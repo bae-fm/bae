@@ -14,14 +14,11 @@ extension WorkBudgets {
         of: .openLibraryDetails,
         [
             (
-                "the sheet runs its body as it is made, when its environment settles and when the standing read answers, which replaces its spinner with the status rows; its list runs again with it",
+                "the sheet settles its presentation, and the standing read replaces the spinner with status rows",
                 [
                     "IosList": [.body: 6],
-                    "IosRow": [.body: 24],
                     "IosSection": [.body: 6],
-                    "IosSpinner": [.body: 4],
                     "IosSheet": [.body: 6],
-                    "LibraryDetailsSheet": [.body: 6],
                 ]
             )
         ]

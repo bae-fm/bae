@@ -20,7 +20,7 @@ public struct LibraryDetailsSheet: View {
     let readStanding: @Sendable (_ libraryId: String) async throws -> BridgeLibraryStanding
 
     @State
-    private var status: SectionLoad<BridgeLibraryStanding> = .loading
+    private var standing = LibraryStandingRead()
 
     public init(
         library: BridgeLibrary,
@@ -29,13 +29,6 @@ public struct LibraryDetailsSheet: View {
     ) {
         self.library = library
         self.readStanding = readStanding
-    }
-    @Environment(\.currentMoment)
-    private var now
-
-    private var storage: BridgeStorageLocation? {
-        if case .openable(let storage) = library.state { return storage }
-        return nil
     }
 
     /// The sheet's height, as the board draws it.
@@ -49,22 +42,63 @@ public struct LibraryDetailsSheet: View {
         ) {
             ScrollView {
                 IosSection {
-                    IosList {
-                        rows
+                    if case .openable(let storage?) = library.state {
+                        IosList {
+                            storageRows(storage)
+                                .modifier(LibraryStandingRows(standing: standing))
+                        }
+                        .task(id: library.id) {
+                            await standing.load(library.id, using: readStanding)
+                        }
+                    }
+                    else {
+                        IosList {
+                            IosRow(Text("Status"), value: Text("Not synced"))
+                        }
                     }
                 }
             }
         }
-        .task { await load() }
         .countsLayout(countsBody)
     }
 
     @ViewBuilder
-    private var rows: some View {
-        if let storage {
-            switch status {
+    private func storageRows(_ storage: BridgeStorageLocation) -> some View {
+        IosRow(Text("Provider"), value: Text(verbatim: storage.displayName))
+        switch storage {
+        case .s3(let bucket, let region, let endpoint, _):
+            if let endpoint {
+                IosRow(Text("Endpoint"), value: Text(verbatim: endpoint))
+            }
+            IosRow(Text("Region"), value: Text(verbatim: region))
+            IosRow(Text("Bucket"), value: Text(verbatim: bucket))
+        case .dropbox, .oneDrive:
+            if let account = storage.accountLabel {
+                IosRow(Text("Account"), value: Text(verbatim: account))
+            }
+            if let folder = storage.folderLabel {
+                IosRow(Text("Folder"), value: Text(verbatim: folder.name))
+            }
+        case .cloudKit:
+            EmptyView()
+        }
+    }
+
+}
+
+/// The standing read changes the rows above the storage information. The
+/// list supplies its storage rows as content.
+private struct LibraryStandingRows: ViewModifier {
+    let standing: LibraryStandingRead
+
+    @Environment(\.clockNow)
+    private var clockNow
+
+    func body(content: Content) -> some View {
+        Group {
+            switch standing.status {
             case .loading:
-                IosRow(Text("Status")) { IosSpinner() }
+                IosRow(Text("Status")) { IosSpinner().equatable() }
             case .failed(let failure):
                 IosRow(
                     Text("Status"),
@@ -80,45 +114,38 @@ public struct LibraryDetailsSheet: View {
                 if let lastSynced = standing.lastSynced {
                     IosRow(
                         Text("Last synced"),
-                        value: Text(verbatim: lastSynced.agoLine(now: now))
+                        value: Text(
+                            verbatim: lastSynced.agoLine(now: CurrentMoment.resolve(clockNow))
+                        )
                     )
                 }
             }
-            IosRow(Text("Provider"), value: Text(verbatim: storage.displayName))
-            switch storage {
-            case .s3(let bucket, let region, let endpoint, _):
-                if let endpoint {
-                    IosRow(Text("Endpoint"), value: Text(verbatim: endpoint))
-                }
-                IosRow(Text("Region"), value: Text(verbatim: region))
-                IosRow(Text("Bucket"), value: Text(verbatim: bucket))
-            case .dropbox, .oneDrive:
-                if let account = storage.accountLabel {
-                    IosRow(Text("Account"), value: Text(verbatim: account))
-                }
-                if let folder = storage.folderLabel {
-                    IosRow(Text("Folder"), value: Text(verbatim: folder.name))
-                }
-            case .cloudKit:
-                EmptyView()
-            }
-        }
-        else {
-            IosRow(Text("Status"), value: Text("Not synced"))
+            content
         }
     }
+}
+
+/// The status the bridge last returned for the presented library.
+@MainActor
+@Observable
+private final class LibraryStandingRead {
+    private(set) var status: SectionLoad<BridgeLibraryStanding> = .loading
 
     /// Read how a library with storage stands. A failure shows in place of
     /// its status.
-    private func load() async {
-        guard storage != nil else { return }
+    func load(
+        _ libraryId: String,
+        using readStanding: @Sendable (String) async throws -> BridgeLibraryStanding
+    ) async {
         do {
-            status = .loaded(try await readStanding(library.id))
+            let result = try await readStanding(libraryId)
+            try Task.checkCancellation()
+            status = .loaded(result)
         }
         catch is CancellationError {}
         catch {
             logger.error(
-                "Reading how \(library.id) stands failed: \(String(reflecting: error))"
+                "Reading how \(libraryId) stands failed: \(String(reflecting: error))"
             )
             guard let failure = DisplayError(error) else { return }
             status = .failed(failure)
