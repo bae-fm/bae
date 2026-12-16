@@ -187,7 +187,6 @@ public final class LibraryBrowseSession {
                 field: .name,
                 direction: .ascending
             ),
-            onInvalidSavedSort: { Self.reportInvalidSort(in: uiStore) },
             makeList: {
                 ComposerList(
                     queries: library.composerList($0),
@@ -201,7 +200,6 @@ public final class LibraryBrowseSession {
                 field: .name,
                 direction: .ascending
             ),
-            onInvalidSavedSort: { Self.reportInvalidSort(in: uiStore) },
             makeList: {
                 ArtistList(
                     queries: library.artistList($0),
@@ -222,22 +220,12 @@ public final class LibraryBrowseSession {
                 field: .dateAdded,
                 direction: .descending
             ),
-            onInvalidSavedSort: { Self.reportInvalidSort(in: uiStore) },
             makeList: {
                 AlbumList(
                     queries: library.albumList($0, grouping.byArtist),
                     onError: { uiStore.showError($0) }
                 )
             }
-        )
-    }
-
-    private static func reportInvalidSort(in uiStore: UiStore) {
-        uiStore.showError(
-            String(
-                localized:
-                    "The saved sort is invalid. The library uses the default sort."
-            )
         )
     }
 

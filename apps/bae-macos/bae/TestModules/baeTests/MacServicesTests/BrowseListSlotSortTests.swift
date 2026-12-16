@@ -20,16 +20,12 @@ struct BrowseListSlotSortTests {
     ]
 
     private func makeSlot(
-        _ defaults: UserDefaults,
-        onInvalidSavedSort: () -> Void = {
-            Issue.record("Unexpected invalid sort")
-        }
+        _ defaults: UserDefaults
     ) -> BrowseListSlot<PaginatedList<BridgeAlbum>, BridgeSortCriterion> {
         BrowseListSlot(
             defaults: defaults,
             defaultsKey: Self.key,
             defaultCriterion: Self.defaultCriteria[0],
-            onInvalidSavedSort: onInvalidSavedSort,
             makeList: { _ in
                 PaginatedList(
                     queries: .fixed([], answers: UnansweredCount()),
@@ -115,10 +111,8 @@ struct BrowseListSlotSortTests {
         try withDefaults { defaults in
             defaults.set(Data("[]".utf8), forKey: Self.key)
 
-            var notices = 0
-            let slot = makeSlot(defaults) { notices += 1 }
+            let slot = makeSlot(defaults)
             #expect(slot.sortCriteria == Self.defaultCriteria)
-            #expect(notices == 1)
         }
     }
 
@@ -131,10 +125,8 @@ struct BrowseListSlotSortTests {
             ]
             defaults.set(try JSONEncoder().encode(criteria), forKey: Self.key)
 
-            var notices = 0
-            let slot = makeSlot(defaults) { notices += 1 }
+            let slot = makeSlot(defaults)
             #expect(slot.sortCriteria == Self.defaultCriteria)
-            #expect(notices == 1)
         }
     }
 

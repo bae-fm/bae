@@ -431,8 +431,8 @@ view's name alone. VoiceOver reads the menu for adding a sort criterion as
 *Add sort criterion*. VoiceOver reads a criterion's direction button as
 *Ascending* or *Descending*, and pressing the button reverses the direction.
 Each Mac library view sorts by at least one field and uses each field once.
-When the saved sort criteria are empty or repeat a field, the Mac shows an
-alert and uses the view's default sort.
+The view uses its default sort when its saved criteria are empty or repeat
+a field.
 On macOS the main window opens with no field holding the keyboard. The title
 bar's search field takes it when the person chooses *Search* in the View menu
 or clicks the field. Its results show in a card under the field, and a result

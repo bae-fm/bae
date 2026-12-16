@@ -59,7 +59,6 @@ public final class BrowseListSlot<
         defaults: UserDefaults = .standard,
         defaultsKey: String,
         defaultCriterion: Criterion,
-        onInvalidSavedSort: () -> Void,
         makeList: @escaping ([Criterion]) -> List
     ) {
         self.defaults = defaults
@@ -68,8 +67,7 @@ public final class BrowseListSlot<
         sortCriteria = Self.loadCriteria(
             defaults: defaults,
             key: defaultsKey,
-            defaultCriterion: defaultCriterion,
-            onInvalidSavedSort: onInvalidSavedSort
+            defaultCriterion: defaultCriterion
         )
     }
 
@@ -146,7 +144,7 @@ public final class BrowseListSlot<
     }
 
     public func removeSortCriterion(_ field: Criterion.Field) {
-        guard sortCriteria.count > 1 else {
+        guard sortChoices.canRemove else {
             logger.info(
                 "The sort has \(sortCriteria.count) criterion remaining. Skipping the request to remove \(String(reflecting: field))."
             )
@@ -196,13 +194,12 @@ public final class BrowseListSlot<
         old?.cancel()
     }
 
-    /// Uses the default for a missing or invalid preference. Reports a
+    /// Uses the default for a missing or invalid preference, and logs a
     /// decoded preference whose fields cannot form a sort.
     private static func loadCriteria(
         defaults: UserDefaults,
         key: String,
-        defaultCriterion: Criterion,
-        onInvalidSavedSort: () -> Void
+        defaultCriterion: Criterion
     ) -> [Criterion] {
         guard let saved = defaults.decoded([Criterion].self, forKey: key)
         else {
@@ -213,7 +210,6 @@ public final class BrowseListSlot<
             logger.error(
                 "Saved sort criteria for \(key) are empty or repeat a field. Sorting by the default."
             )
-            onInvalidSavedSort()
             return [defaultCriterion]
         }
         return saved
