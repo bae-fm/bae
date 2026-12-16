@@ -104,7 +104,7 @@ private struct AlbumGrid: View {
         ForEach(positions, id: \.self) { position in
             tile(list.row(at: position), grouped: grouped)
                 .measuresRow(into: $rowHeight)
-                .task(id: RowLoadID(epoch: list.loadEpoch, index: position)) {
+                .readTaskOnAppearance(id: RowLoadID(epoch: list.loadEpoch, index: position)) {
                     await list.holdPage(containing: position)
                 }
         }

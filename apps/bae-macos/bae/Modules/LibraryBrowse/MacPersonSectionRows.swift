@@ -66,7 +66,7 @@ private struct PositionRows<
         LazyVStack(alignment: .leading, spacing: ThemeSpace.hairline) {
             ForEach(0..<shown, id: \.self) { index in
                 row(list.row(at: index))
-                    .readRowTask(
+                    .readTaskOnAppearance(
                         id: RowLoadID(epoch: list.loadEpoch, index: index)
                     ) {
                         await list.holdPage(containing: index)

@@ -73,8 +73,12 @@ final class MacAppKit {
     /// begins tracking a menu a turn of the main run loop after UIKit shows
     /// its rows.
     func closeShownMenu() async throws {
-        try await Wait.until { !self.trackedMenus.isEmpty }
+        try await waitForMenuTracking()
         try await closeMenus()
+    }
+
+    func waitForMenuTracking() async throws {
+        try await Wait.until { !self.trackedMenus.isEmpty }
     }
 
     /// Closes every menu AppKit tracks, at once, with no animation, and

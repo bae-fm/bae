@@ -147,7 +147,7 @@ private struct HistoryPlays: View {
             LazyVStack(alignment: .leading, spacing: ThemeSpace.hairline) {
                 ForEach(0..<list.positionCount, id: \.self) { index in
                     row(at: index, now: now)
-                        .readRowTask(
+                        .readTaskOnAppearance(
                             id: RowLoadID(epoch: list.loadEpoch, index: index)
                         ) {
                             await list.holdPage(containing: index)

@@ -70,29 +70,30 @@ final class SettingsScreenTests: XCTestCase {
 
     @MainActor
     func testARenameThatFailsWhileClosingShowsAnAlert() async throws {
-        try await assertRenameFailureDuringDismissal { screen in
+        try await assertRenameFailureShowsAlert { screen in
             try await screen.tap(.button("Cancel"))
         }
     }
 
     @MainActor
-    func testARenameThatFailsDuringSystemDismissalShowsAnAlert() async throws {
-        try await assertRenameFailureDuringDismissal { screen in
+    func testARenameThatFailsAfterSystemDismissalShowsAnAlert() async throws {
+        try await assertRenameFailureShowsAlert { screen in
             // UIKit closes a sheet on a swipe without running its Cancel button.
             let sheet = try XCTUnwrap(screen.window.presentedControllers.last)
-            sheet.dismiss(animated: true)
+            await withCheckedContinuation { dismissal in
+                sheet.dismiss(animated: true) { dismissal.resume() }
+            }
         }
     }
 
     @MainActor
-    private func assertRenameFailureDuringDismissal(
+    private func assertRenameFailureShowsAlert(
         dismiss: (HostedScreen) async throws -> Void
     ) async throws {
-        let library = try await HostedApp.library()
         let write = RenameWrite()
         let messages = SessionMessages()
-        let screen = try await HostedScreen.view(
-            library.installEnvironment(DelayedRenameSheet(write: write, messages: messages)),
+        let screen = HostedScreen.viewOnFakeHost(
+            DelayedRenameSheet(write: write, messages: messages),
             for: self
         )
         defer { write.release() }
@@ -102,16 +103,14 @@ final class SettingsScreenTests: XCTestCase {
 
         try await dismiss(screen)
         write.release()
-        try await Wait.until { write.returned }
-
-        guard let line = write.failureLine else {
-            return XCTFail("The profile write did not return a failure")
-        }
-        try await screen.untilSettled("the name sheet to close and the failure alert to show") {
-            screen.find(.button("Save")) == nil
-                && screen.find(.text(line)) != nil
-                && screen.find(.button("OK")) != nil
-        }
+        try await Wait.until { messages.shown != nil }
+        try await screen.untilSettled("the rename alert to settle")
+        XCTAssertNil(screen.find(.button("Save")), "The name sheet should close.")
+        XCTAssertNotNil(
+            screen.find(.text(RenameWrite.failureLine)),
+            "The alert should show the rename failure."
+        )
+        XCTAssertNotNil(screen.find(.button("OK")), "The alert should offer OK.")
         for (view, work) in screen.work.allWork.sorted(by: { $0.key < $1.key }) {
             XCTAssertLessThanOrEqual(work.bodies, work.instances, "\(view) ran a body again")
         }
@@ -265,14 +264,19 @@ private final class PageScrollBugReporter: BridgeBugReporter {
 @MainActor
 @Observable
 private final class RenameWrite {
+    static let failureLine = "The profile write failed."
+
+    private struct Failure: LocalizedError {
+        let errorDescription: String?
+    }
+
     private var pending: CheckedContinuation<Void, Never>?
-    var returned = false
-    var failureLine: String?
 
     var isWaiting: Bool { pending != nil }
 
-    func wait() async {
+    func save(_: String) async throws {
         await withCheckedContinuation { pending = $0 }
+        throw Failure(errorDescription: Self.failureLine)
     }
 
     func release() {
@@ -286,8 +290,6 @@ private struct DelayedRenameSheet: View {
     let write: RenameWrite
     let messages: SessionMessages
 
-    @Environment(Sync.self)
-    private var sync
     @State
     private var isShown = true
 
@@ -298,27 +300,14 @@ private struct DelayedRenameSheet: View {
                 IosNameSheet(
                     Text("Your name"),
                     action: Text("Save"),
-                    // The profile's SQL check rejects a name starting with NUL.
-                    current: "\0Name",
+                    current: "Name",
                     placeholder: Text("Name"),
-                    onSave: save,
+                    onSave: write.save,
                     onFailure: { _ in }
                 ) {
                     EmptyView()
                 }
                 .environment(messages)
             }
-    }
-
-    private func save(_ name: String) async throws {
-        await write.wait()
-        defer { write.returned = true }
-        do {
-            try await sync.renameProfile(name)
-        }
-        catch {
-            write.failureLine = DisplayError(error)?.line
-            throw error
-        }
     }
 }

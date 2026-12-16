@@ -48,7 +48,7 @@ struct DetailReadContainer<
     private var countsBody
 
     private let id: Id
-    private let open: () -> KeyedDetailQuery<Value, Id>
+    private let open: @MainActor @Sendable () -> KeyedDetailQuery<Value, Id>
     private let content: (DetailReadState<Value>, _ retry: @escaping () -> Void) -> Content
 
     @State
@@ -58,7 +58,7 @@ struct DetailReadContainer<
 
     init(
         id: Id,
-        open: @escaping () -> KeyedDetailQuery<Value, Id>,
+        open: @escaping @MainActor @Sendable () -> KeyedDetailQuery<Value, Id>,
         @ViewBuilder content:
             @escaping (DetailReadState<Value>, _ retry: @escaping () -> Void) -> Content
     ) {
@@ -85,11 +85,11 @@ extension View {
     /// `id` is nil. `reader` holds the read, which Retry runs again.
     func detailReading<Value: Sendable, Id: Hashable & Sendable>(
         id: Id?,
-        open: @escaping () -> KeyedDetailQuery<Value, Id>,
+        open: @escaping @MainActor @Sendable () -> KeyedDetailQuery<Value, Id>,
         state: Binding<DetailReadState<Value>>,
         reader: Binding<KeyedDetailReader<Value, Id>?>
     ) -> some View {
-        task(id: id) {
+        readTaskOnAppearance(id: id) {
             guard let id else { return }
             let opened = KeyedDetailReader<Value, Id>(
                 open: open,

@@ -79,7 +79,7 @@ public struct AlbumPageContainer: View {
         }
         // Another release moves the open reads in place, so only the page
         // leaving closes them.
-        .task(id: request) { show() }
+        .readTask(id: request) { show() }
         .task {
             await Task.untilCancelled()
             reader.reader(for: library).close()

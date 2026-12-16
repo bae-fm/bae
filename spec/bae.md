@@ -8366,10 +8366,10 @@ gave it the value. A result that playback reads for itself counts until
 playback has acted on it. Each read that a view schedules counts from the body
 that schedules it, or opens in the model instead of in `.task`: a view
 schedules a read through `readTask`, `readOnAppear` or `readOnChange`, which
-count it from the body until its task or action starts, or, for the read of a
-row of a lazy stack or grid, through `readRowTask`, which counts it from the
-row's appearance, since the container builds rows that it never shows. A hosted test takes one
-calm reading as the sign that the app has settled. The motions are the
+count it from the body until its task or action starts. When SwiftUI can build
+a view without showing it, as with lazy rows, `readTaskOnAppearance` counts
+from the view's appearance. A hosted test takes one calm reading as the sign
+that the app has settled. The motions are the
 Core Animation animations of the window's layers, such as the side pane's and
 the album grid's springs, and every SwiftUI animation. Animations that repeat until their view goes, such as the
 progress bar's march, the storage wait's arc, the logo and the text caret's
@@ -8404,20 +8404,23 @@ A debug build of the iOS app tells a hosted test the same way: no view of the
 test's windows waits to lay out (no view's layer needs layout), no motion with
 an end runs (the Core Animation animations of the windows' layers, which
 include UIKit's, and every SwiftUI animation), and no read is unanswered. A
-hosted test on the fake core (§11.8) adds the fake's side: the fake owes no
-answer, every answer it handed on has been taken, and each read that waits for
-a first value and each image that waits for a picture waits in the fake. A read's answer is taken when its reader
-pulls again or ends, and a call's when the fake's method returns. While the
-windows are quiet and the fake owes an answer, the test's wait hands on the
-next one and reads the app again: reads' answers first, in the order the app
-made the reads, then calls' by name and arguments, one at a time. So an
+view that schedules a read for the album grid or album page counts it until
+its task starts. Lazy grid rows and detail reads in navigation destinations
+start counting when their views appear. A hosted test on the fake core (§11.8)
+also checks that the fake owes no answer, the app took each answer the fake
+handed on, and the fake accounts for each read waiting for a first value and
+each image awaiting a picture. The reader takes an answer when it pulls again
+or ends. A fake call's answer counts until its method returns. While the
+windows are quiet and the fake owes an answer, the test hands on the next one
+and reads the app again. The fake hands on reads' answers in the order the app
+made the reads, then calls' answers by name and arguments, one at a time. So an
 interaction counts the same work on every run, and the app keeps no holder of
 answers. For a hosted window on the real core, the settle wait also checks
 that core has delivered its live query changes. A hosted test that counts an
 interaction fails when the app loses activation while it counts, since the
 person's input lands in the active app. A hosted test performs an interaction
-and waits for the app to settle, and then reads what it did. An optimized build
-counts nothing.
+and waits for the first settled reading, then checks what the interaction did
+once. An optimized build counts nothing.
 
 ### 11.8 The iOS app's hosted tests
 

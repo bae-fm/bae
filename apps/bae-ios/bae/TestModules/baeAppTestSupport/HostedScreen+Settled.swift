@@ -13,40 +13,33 @@ extension HostedScreen {
         let description: String
     }
 
-    /// The one wait for what an interaction did: returns once the app has
-    /// settled (`Settled`) and `condition` holds, or fails naming `what` and
-    /// what still ran when the deadline passed.
+    /// Returns at the first settled reading or reports the work in progress
+    /// when the deadline passed. The caller checks what the interaction did.
     ///
     /// The wait reads the app after each display frame, at the next idle of
     /// the main run loop: a Core Animation animation runs, and core hands a
     /// change to its reads, off the main thread, with nothing that wakes the
-    /// main run loop, so a frame wakes it. An idle can come with main-actor
-    /// work still queued, so the app has settled once two readings in a row
-    /// find nothing running, and `condition` is read then.
+    /// main run loop, so a frame wakes it. A fake call can return before its
+    /// caller resumes on the main actor. The frame and idle give that caller
+    /// its turn, and scheduled reads count from the view's body.
     func untilSettled(
         _ what: @autoclosure () -> String = "the app to settle",
         file: StaticString = #filePath,
-        line: UInt = #line,
-        _ condition: @MainActor () throws -> Bool = { true }
+        line: UInt = #line
     ) async throws {
         let seconds = 5
         let end = ContinuousClock.now.advanced(by: .seconds(seconds))
-        var calmReadings = 0
         var busy = "the test was waiting for its first reading"
-        while ContinuousClock.now < end {
-            await DisplayFrames.wait()
-            try await Wait.nextIdle(before: end, file: file, line: line)
-            window.layoutIfNeeded()
-            if let running = unsettledReading {
+        do {
+            while ContinuousClock.now < end {
+                await DisplayFrames.wait()
+                try await Wait.nextIdle(before: end, file: file, line: line)
+                window.layoutIfNeeded()
+                guard let running = unsettledReading else { return }
                 busy = running
-                calmReadings = 0
-                continue
             }
-            calmReadings += 1
-            guard calmReadings >= 2 else { continue }
-            if try autoreleasepool(invoking: condition) { return }
-            busy = "the app had settled and the condition did not hold"
         }
+        catch is Wait.TimedOut {}
         let failure = SettleTimedOut(
             description: "The test waited \(seconds) seconds for \(what()). At the end, \(busy)."
         )

@@ -75,9 +75,8 @@ final class HostedScreen {
             installed: { AnyView(HostedApp.installed($0, over: library.host)) },
             for: test
         )
-        try await screen.untilSettled("the grid to show \(album)") {
-            screen.find(.button(containing: album)) != nil
-        }
+        try await screen.untilSettled("the grid to settle")
+        _ = try XCTUnwrap(screen.find(.button(containing: album)), "The grid should show \(album).")
         return screen
     }
 
@@ -253,6 +252,11 @@ final class HostedScreen {
     }
 
     // MARK: - Activating
+
+    /// Waits for AppKit to start tracking the menu when the app runs on a Mac.
+    func waitForMenuTracking() async throws {
+        try await appKit?.waitForMenuTracking()
+    }
 
     /// Activates the first element `query` matches, once the window's
     /// transitions have ended and one shows, or chooses it when it is a row of

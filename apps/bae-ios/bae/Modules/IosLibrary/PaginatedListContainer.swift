@@ -45,7 +45,7 @@ public struct PaginatedListContainer<
                 content(list)
             }
         }
-        .task(id: key) {
+        .readTask(id: key) {
             let opened = open()
             opened.replace(list)
             if list == nil { list = opened }

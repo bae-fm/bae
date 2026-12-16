@@ -190,14 +190,30 @@ public final class ScreenSubscription<Source: PulledSubscription>: Sendable {
     /// until its task starts, in `UnansweredCount.unanswered`.
     public enum ScreenReads {
         private static let waiting = UnansweredCount()
+        private static let scheduledReads = UnansweredCount()
+
+        // periphery:ignore - the iPhone settle check reads this count.
+        /// Reads that views scheduled and whose tasks or actions have yet to start.
+        public static var scheduledCount: Int { scheduledReads.value }
+
+        /// A read counts from the body that schedules it to the start of its task or action.
+        public static func scheduled() -> FirstValue {
+            FirstValue(count: scheduledReads)
+        }
 
         /// One read's wait for its first answer, counted from its making
         /// until `answered`, which counts once, or until it goes.
         public final class FirstValue: Sendable {
             private let waits = OSAllocatedUnfairLock(initialState: true)
+            private let count: UnansweredCount
 
-            public init() {
-                ScreenReads.waiting.change(by: 1)
+            public convenience init() {
+                self.init(count: ScreenReads.waiting)
+            }
+
+            fileprivate init(count: UnansweredCount) {
+                self.count = count
+                count.change(by: 1)
             }
 
             deinit {
@@ -210,7 +226,7 @@ public final class ScreenSubscription<Source: PulledSubscription>: Sendable {
                     return waits
                 }
                 guard waited else { return }
-                ScreenReads.waiting.change(by: -1)
+                count.change(by: -1)
             }
         }
     }

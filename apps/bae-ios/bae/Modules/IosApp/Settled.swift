@@ -28,12 +28,15 @@ enum Settled {
         return nil
     }
 
-    /// What the windows still have to lay out or animate, in words; nil when
-    /// nothing. A test on the fake core reads this and the fake's own
-    /// answers (`FakeSettling`).
+    /// What the windows still have to lay out, animate or start reading.
+    /// A test on the fake core reads this and the fake's own answers.
     static func windowWork(_ windows: [UIWindow]) -> String? {
         if let view = windows.lazy.compactMap(awaitingLayout).first {
             return "\(type(of: view)) waits to lay out"
+        }
+        let scheduled = ScreenReads.scheduledCount
+        if scheduled > 0 {
+            return "\(scheduled) scheduled reads wait to start"
         }
         if RunningAnimations.count > 0 {
             return "\(RunningAnimations.count) SwiftUI animations run"

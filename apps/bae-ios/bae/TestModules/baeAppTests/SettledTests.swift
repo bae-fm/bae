@@ -37,11 +37,14 @@ final class SettledTests: XCTestCase {
         )
         try await screen.untilSettled("the library to settle")
         try await screen.tap(.button("More"))
-        try await screen.untilSettled("the menu to show Settings") {
-            screen.find(.button("Settings")) != nil
-        }
-        XCTAssertNotNil(screen.find(.button("Settings")))
+        try await screen.waitForMenuTracking()
+        try await screen.untilSettled("the menu to settle")
+        XCTAssertNotNil(screen.find(.button("Settings")), "The More menu should show Settings.")
         try await screen.untilSettled("the menu to stay settled")
+        XCTAssertNotNil(
+            screen.find(.button("Settings")),
+            "The More menu should still show Settings."
+        )
         try await screen.closeMenu()
     }
 }

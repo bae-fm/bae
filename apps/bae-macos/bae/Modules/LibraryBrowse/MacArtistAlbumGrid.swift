@@ -83,7 +83,8 @@ struct MacArtistAlbumGrid: View {
                         Color.clear.aspectRatio(0.75, contentMode: .fit)
                     }
                 }
-                .readRowTask(id: RowLoadID(epoch: epoch, index: index)) {
+                .readTaskOnAppearance(id: RowLoadID(epoch: epoch, index: index))
+                {
                     await hold(index)
                 }
             }

@@ -19,15 +19,15 @@ extension View {
         #endif
     }
 
-    /// `task(id:_:)` for the read of a row of a lazy stack or grid. A debug
-    /// build counts it from the row's appearance until the task starts: the
-    /// container also builds rows that it never shows, whose task never runs.
-    public func readRowTask<ID: Equatable>(
+    /// `task(id:_:)` for a view that SwiftUI may build without showing, such
+    /// as a lazy row or a navigation destination. A debug build counts from
+    /// the view's appearance until its task starts.
+    public func readTaskOnAppearance<ID: Equatable>(
         id: ID,
         _ action: @escaping @MainActor @Sendable () async -> Void
     ) -> some View {
         #if DEBUG
-            modifier(ScheduledRowRead(id: id, action: action))
+            modifier(ScheduledReadOnAppearance(id: id, action: action))
         #else
             task(id: id) { await action() }
         #endif
@@ -112,7 +112,7 @@ private struct ReadsOnce: Equatable, Sendable {}
         }
     }
 
-    private struct ScheduledRowRead<ID: Equatable>: ViewModifier {
+    private struct ScheduledReadOnAppearance<ID: Equatable>: ViewModifier {
         let id: ID
         let action: @MainActor @Sendable () async -> Void
 
@@ -121,7 +121,7 @@ private struct ReadsOnce: Equatable, Sendable {}
 
         func body(content: Content) -> some View {
             content
-                // Runs as the row appears, and each time `id` changes while
+                // Runs as the view appears, and each time `id` changes while
                 // it shows.
                 .onChange(of: id, initial: true) { [scheduling] _, new in
                     scheduling.schedule(new)
@@ -200,7 +200,7 @@ private struct ReadsOnce: Equatable, Sendable {}
                 waiting = nil
             }
             else if waiting == nil {
-                waiting = ScreenReads.FirstValue()
+                waiting = ScreenReads.scheduled()
             }
         }
 

@@ -126,7 +126,9 @@ struct QueueEntryRowView: View {
         .padding(.bottom, QueueRowMetrics.gap)
         // Loaded or placeholder, every row takes the pitch the table assumes.
         .frame(height: QueueRowMetrics.height)
-        .readRowTask(id: QueueRowLoadID(epoch: loadEpoch, index: source)) {
+        .readTaskOnAppearance(
+            id: QueueRowLoadID(epoch: loadEpoch, index: source)
+        ) {
             await holdRow?(source)
         }
         .countsLayout(countsBody)
