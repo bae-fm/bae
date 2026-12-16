@@ -6,10 +6,8 @@ extension WorkBudgets {
         of: .leaveLibraries,
         [
             (
-                "the library's grid runs again as the pop shows it and its list answers; its tiles and its screen run with it",
+                "the library's screen runs again as the pop shows it and its list answers; its list state runs with it",
                 [
-                    "AlbumGrid": [.body: 2],
-                    "IosAlbumGrid": [.body: 2],
                     "IosLibraryScreen": [.body: 2],
                     "LibraryListState": [.body: 2],
                 ]

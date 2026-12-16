@@ -3,14 +3,6 @@ extension WorkBudgets {
         of: .cancelSearch,
         [
             (
-                "AlbumGrid records the shortest tile so it can size its read window",
-                ["AlbumGrid": [.body: 2]]
-            ),
-            (
-                "AlbumGrid records the tile height and rebuilds its grid to fit the read window",
-                ["IosAlbumGrid": [.body: 2]]
-            ),
-            (
                 "Cancel clears the text and ends search focus as IosLibraryScreen restores the library bar",
                 ["IosLibraryScreen": [.body: 4]]
             ),

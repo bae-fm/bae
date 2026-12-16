@@ -59,7 +59,7 @@ private struct AlbumGrid: View {
     private var open
     /// The shortest line of tiles drawn, which sizes the list's window.
     @State
-    private var rowHeight: CGFloat?
+    private var rows = MeasuredRows()
 
     var body: some View {
         Group {
@@ -78,7 +78,7 @@ private struct AlbumGrid: View {
                 }
             }
         }
-        .fitsWindow(of: list, rowHeight: rowHeight, columns: 2)
+        .fitsWindow(of: list, rows: rows, columns: 2)
         .countsLayout(countsBody)
     }
 
@@ -103,7 +103,7 @@ private struct AlbumGrid: View {
     private func tiles(_ positions: Range<Int>, grouped: Bool) -> some View {
         ForEach(positions, id: \.self) { position in
             tile(list.row(at: position), grouped: grouped)
-                .measuresRow(into: $rowHeight)
+                .measuresRow(into: rows)
                 .readTaskOnAppearance(id: RowLoadID(epoch: list.loadEpoch, index: position)) {
                     await list.holdPage(containing: position)
                 }

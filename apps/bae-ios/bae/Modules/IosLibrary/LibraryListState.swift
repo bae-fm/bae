@@ -100,12 +100,14 @@ extension View {
     /// this view draws `columns` to a line.
     public func fitsWindow<Row: Identifiable & Sendable & Equatable>(
         of list: PaginatedList<Row>,
-        rowHeight: CGFloat?,
+        rows: MeasuredRows,
         columns: Int = 1
     ) -> some View where Row.ID: Sendable {
-        fitsWindow(rowHeight: rowHeight) { height, rowHeight in
-            list.fit(height: height, rowHeight: rowHeight, columns: columns)
-        }
+        modifier(
+            FitsMeasuredWindow(rows: rows) { height, rowHeight in
+                list.fit(height: height, rowHeight: rowHeight, columns: columns)
+            }
+        )
     }
 
     public func fitsWindow(
@@ -115,13 +117,43 @@ extension View {
         modifier(FitsWindow(rowHeight: rowHeight, sizeWindow: sizeWindow))
     }
 
-    /// Report this row's height into `rowHeight`, which keeps the shortest.
-    public func measuresRow(into rowHeight: Binding<CGFloat?>) -> some View {
+    /// Report this row's height into `rows`, which keeps the shortest.
+    public func measuresRow(into rows: MeasuredRows) -> some View {
         onGeometryChange(for: CGFloat.self) {
             $0.size.height
         } action: {
-            guard $0 > 0 else { return }
-            rowHeight.wrappedValue = min(rowHeight.wrappedValue ?? $0, $0)
+            rows.measured($0)
+        }
+    }
+}
+
+/// The shortest row a list has drawn. A view keeps it in a `@State` and
+/// passes it to `measuresRow` and `fitsWindow`: only the window's fit reads
+/// it, so a measure runs no body of the view that holds it.
+@MainActor
+@Observable
+public final class MeasuredRows {
+    /// The shortest height reported, nil until a row reports one.
+    public private(set) var shortest: CGFloat?
+
+    public init() {}
+
+    fileprivate func measured(_ height: CGFloat) {
+        guard height > 0 else { return }
+        shortest = min(shortest ?? height, height)
+    }
+}
+
+private struct FitsMeasuredWindow: ViewModifier {
+    let rows: MeasuredRows
+    let sizeWindow: (CGFloat, CGFloat) -> Void
+
+    @Environment(\.iosScreenRemainingHeight)
+    private var height
+
+    func body(content: Content) -> some View {
+        content.onChange(of: [height, rows.shortest ?? 0], initial: true) { _, measured in
+            sizeWindow(measured[0], measured[1])
         }
     }
 }

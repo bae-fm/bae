@@ -149,19 +149,19 @@ private struct DownloadRows: View {
     @Environment(SessionMessages.self)
     private var messages
     @State
-    private var rowHeight: CGFloat?
+    private var rows = MeasuredRows()
 
     var body: some View {
         LazyVStack(spacing: 0) {
             ForEach(0..<list.positionCount, id: \.self) { position in
                 row(list.row(at: position))
-                    .measuresRow(into: $rowHeight)
+                    .measuresRow(into: rows)
                     .task(id: RowLoadID(epoch: list.loadEpoch, index: position)) {
                         await list.holdPage(containing: position)
                     }
             }
         }
-        .fitsWindow(of: list, rowHeight: rowHeight)
+        .fitsWindow(of: list, rows: rows)
         .countsLayout(countsBody)
     }
 
@@ -180,7 +180,7 @@ private struct DownloadRows: View {
             )
         }
         else {
-            Color.clear.frame(height: rowHeight ?? ThemeSize.hitTarget)
+            Color.clear.frame(height: rows.shortest ?? ThemeSize.hitTarget)
         }
     }
 
