@@ -263,9 +263,10 @@ struct LibraryRemovalsClosedLibraryTests {
     @Test("a removal without opening writes its steps where the row reads them")
     func uncountedRemovalWritesItsSteps() async {
         let watched = WatchedRemovals()
+        let steps = host.closingSteps()
         let removals = LibraryRemovals(
             makeOpenProgress: { host.openProgress() },
-            makeRemovalSteps: { host.closingSteps() },
+            makeRemovalSteps: { steps },
             makeFinishingSteps: { host.setupSteps() },
             unsentOfClosed: { _, _ in
                 Issue.record("nothing is counted")
@@ -276,9 +277,12 @@ struct LibraryRemovalsClosedLibraryTests {
                 return .removed
             },
             removeUnopenable: { libraryId, closing in
-                let shown = await MainActor.run { watched.removals?.removing }
-                #expect(shown?.libraryId == libraryId)
-                #expect(shown?.steps.closing === closing)
+                #expect(closing === steps.closing)
+                let shown = await MainActor.run {
+                    watched.removals?.progress(for: libraryId)
+                }
+                #expect(shown?.closing == steps.steps)
+                #expect(shown?.opening == nil)
                 return .removed
             },
             finishDeletion: { _, _ in
