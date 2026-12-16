@@ -10,14 +10,13 @@ import SwiftUI
 /// answers, a notice with Details and Retry when it failed, `empty` when the
 /// list holds no rows, else the rows (`rows`), whose window fits the screen
 /// from the height of the rows it draws.
-public struct LibraryListState<
-    Row: Identifiable & Sendable & Equatable,
-    Rows: View
->: View where Row.ID: Sendable {
+public struct LibraryListState<Rows: View>: View {
     @CountsBody(LibraryListState.self)
     private var countsBody
 
-    private let list: PaginatedList<Row>
+    private let initialLoadError: () -> DisplayError?
+    private let count: () -> LibraryListCount?
+    private let retry: @MainActor () async -> Void
     private let failed: Text
     private let empty: Text
     private let rows: Rows
@@ -28,13 +27,33 @@ public struct LibraryListState<
     @State
     private var retryLoad = CancellableTaskSlot()
 
-    public init(
+    public init<Row: Identifiable & Sendable & Equatable>(
         _ list: PaginatedList<Row>,
         failed: Text,
         empty: Text,
         @ViewBuilder rows: () -> Rows
+    ) where Row.ID: Sendable {
+        self.init(
+            initialLoadError: { list.initialLoadError },
+            count: { list.count },
+            retry: { await list.loadInitial() },
+            failed: failed,
+            empty: empty,
+            rows: rows
+        )
+    }
+
+    public init(
+        initialLoadError: @escaping () -> DisplayError?,
+        count: @escaping () -> LibraryListCount?,
+        retry: @escaping @MainActor () async -> Void,
+        failed: Text,
+        empty: Text,
+        @ViewBuilder rows: () -> Rows
     ) {
-        self.list = list
+        self.initialLoadError = initialLoadError
+        self.count = count
+        self.retry = retry
         self.failed = failed
         self.empty = empty
         self.rows = rows()
@@ -50,13 +69,13 @@ public struct LibraryListState<
 
     @ViewBuilder
     private var content: some View {
-        if let error = list.initialLoadError {
+        if let error = initialLoadError() {
             IosNotice(
                 failed,
                 tone: .danger,
                 look: .centered,
                 primary: IosNoticeButton(label: Text("Retry")) {
-                    retryLoad.replace { [list] in await list.loadInitial() }
+                    retryLoad.replace(retry)
                 },
                 secondary: IosNoticeButton(label: Text("Details")) {
                     messages.show(error)
@@ -65,7 +84,7 @@ public struct LibraryListState<
             .padding(.horizontal, ThemeSpace.edge)
             .iosFillsScreen()
         }
-        else if let count = list.count {
+        else if let count = count() {
             if count.rows == 0 {
                 IosContentUnavailable(empty).iosFillsScreen()
             }
@@ -84,7 +103,16 @@ extension View {
         rowHeight: CGFloat?,
         columns: Int = 1
     ) -> some View where Row.ID: Sendable {
-        modifier(FitsWindow(list: list, rowHeight: rowHeight, columns: columns))
+        fitsWindow(rowHeight: rowHeight) { height, rowHeight in
+            list.fit(height: height, rowHeight: rowHeight, columns: columns)
+        }
+    }
+
+    public func fitsWindow(
+        rowHeight: CGFloat?,
+        sizeWindow: @escaping (CGFloat, CGFloat) -> Void
+    ) -> some View {
+        modifier(FitsWindow(rowHeight: rowHeight, sizeWindow: sizeWindow))
     }
 
     /// Report this row's height into `rowHeight`, which keeps the shortest.
@@ -98,18 +126,16 @@ extension View {
     }
 }
 
-private struct FitsWindow<Row: Identifiable & Sendable & Equatable>: ViewModifier
-where Row.ID: Sendable {
-    let list: PaginatedList<Row>
+private struct FitsWindow: ViewModifier {
     let rowHeight: CGFloat?
-    let columns: Int
+    let sizeWindow: (CGFloat, CGFloat) -> Void
 
     @Environment(\.iosScreenRemainingHeight)
     private var height
 
     func body(content: Content) -> some View {
         content.onChange(of: [height, rowHeight ?? 0], initial: true) { _, measured in
-            list.fit(height: measured[0], rowHeight: measured[1], columns: columns)
+            sizeWindow(measured[0], measured[1])
         }
     }
 }

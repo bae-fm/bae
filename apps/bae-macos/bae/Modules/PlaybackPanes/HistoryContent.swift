@@ -20,6 +20,7 @@ private struct HistoryContent: View {
     @Environment(UiStore.self)
     private var uiStore
 
+    let store: HistoryStore
     let shown: HistoryStore.Shown
 
     @State
@@ -27,26 +28,27 @@ private struct HistoryContent: View {
 
     var body: some View {
         Group {
-            let list = shown.list
-            if let error = list.initialLoadError {
+            if let error = store.initialLoadError {
                 MacNotice(
                     title: String(localized: "Could not read your library"),
                     advice: nil,
                     error: error,
                     look: .centered,
                     action: error.retryAction {
-                        retryRead.replace { await list.loadInitial() }
+                        retryRead.replace { await store.retry(shown.epoch) }
                     }
                 )
             }
-            else if let count = list.count {
+            else if let count = store.count {
                 let menu = HistoryWords.Menu(extra: count.extra)
                 if count.rows == 0 {
                     HistoryEmpty(menu: menu) { uiStore.showHistory(of: $0) }
                 }
                 else {
                     HistoryPlays(
-                        list: list,
+                        store: store,
+                        epoch: shown.epoch,
+                        positionCount: Int(count.rows),
                         tracks: .history(member: shown.person),
                         menu: menu.inlineMenu(action: false) {
                             uiStore.showHistory(of: $0)
@@ -63,25 +65,27 @@ private struct HistoryContent: View {
     }
 }
 
-/// Presents History when its reads answer, with the modified view before
-/// they do. The last list stays visible while the next filter's reads run.
-struct ShowsHistory: ViewModifier {
+@MainActor
+func historyPane() -> some View {
+    Color.clear.modifier(HistoryPresentation())
+}
+
+/// Pairs History's read lifetime with the pane and presents the last answer.
+private struct HistoryPresentation: ViewModifier {
     @Environment(HistoryStore.self)
     private var store
     @Environment(UiStore.self)
     private var uiStore
 
     func body(content: Content) -> some View {
-        Group {
+        let person = uiStore.historyPerson
+        content.overlay {
             if let shown = store.shown {
-                HistoryContent(shown: shown)
-            }
-            else {
-                content
+                HistoryContent(store: store, shown: shown)
             }
         }
-        .readOnChange(of: uiStore.historyPerson, initial: true) { _, person in
-            store.show(person: person)
+        .readTask(id: person) {
+            await store.show(person: person)
         }
         .onDisappear { store.cancel() }
     }
@@ -135,7 +139,9 @@ private struct HistoryPlays: View {
     @CountsBody(HistoryPlays.self)
     private var countsBody
 
-    let list: HistoryList
+    let store: HistoryStore
+    let epoch: LoadEpoch
+    let positionCount: Int
     /// The list the plays' tracks are picked in: History under its filter.
     let tracks: BridgeTrackList
     /// The choice of whose plays, which ends the first day's heading.
@@ -152,17 +158,19 @@ private struct HistoryPlays: View {
     var body: some View {
         // Read once, so every day heading words Today and Yesterday against
         // the same moment.
-        let now = clockNow ?? .now
+        let now = CurrentMoment.resolve(clockNow)
+        let sizeWindow: (CGFloat, CGFloat) -> Void = { height, rowHeight in
+            store.fit(height: height, rowHeight: rowHeight, for: epoch)
+        }
         ScrollView {
             LazyVStack(alignment: .leading, spacing: ThemeSpace.hairline) {
-                ForEach(0..<list.positionCount, id: \.self) { index in
+                ForEach(0..<positionCount, id: \.self) { index in
+                    let rowID = RowLoadID(epoch: epoch, index: index)
                     row(at: index, now: now)
-                        .readTaskOnAppearance(
-                            id: RowLoadID(epoch: list.loadEpoch, index: index)
-                        ) {
-                            await list.holdPage(containing: index)
+                        .readTaskOnAppearance(id: rowID) {
+                            await store.hold(rowID)
                         }
-                        .measuresRow(into: fit, of: list)
+                        .measuresRow(into: fit, sizeWindow: sizeWindow)
                 }
             }
             // The margin holds the plays' times, which hang left of the
@@ -175,14 +183,14 @@ private struct HistoryPlays: View {
             .padding(.bottom, ThemeSpace.section)
         }
         .scrollIndicators(.never)
-        .measuresScreen(into: fit, of: list)
+        .measuresScreen(into: fit, sizeWindow: sizeWindow)
         .clearsPicksWhenShown()
         .countsLayout(countsBody)
     }
 
     @ViewBuilder
     private func row(at index: Int, now: Date) -> some View {
-        if let play = list.row(at: index) {
+        if let play = store.row(at: index) {
             VStack(alignment: .leading, spacing: 0) {
                 if play.opensDay {
                     MacQueueSection(

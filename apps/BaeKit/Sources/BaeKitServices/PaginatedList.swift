@@ -581,7 +581,7 @@ where Row.ID: Sendable {
 // periphery:ignore
 /// Identity a view folds into its row `.task(id:)` so swapping the list for a
 /// new sort or filter restarts each visible row's load.
-public struct LoadEpoch: Hashable {
+public struct LoadEpoch: Hashable, Sendable {
     public let instance: ObjectIdentifier
 
     public init(instance: ObjectIdentifier) {
@@ -593,7 +593,7 @@ public struct LoadEpoch: Hashable {
 /// A row's load-task identity: which list epoch and which row position. Every
 /// paginated consumer keys its per-row `.task(id:)` on this, so a row's load
 /// restarts when its position changes or when the list is swapped.
-public struct RowLoadID: Hashable {
+public struct RowLoadID: Hashable, Sendable {
     public let epoch: LoadEpoch
     public let index: Int
 

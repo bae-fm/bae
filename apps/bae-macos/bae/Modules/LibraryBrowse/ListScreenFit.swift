@@ -3,10 +3,8 @@ import BaeKitServices
 import SwiftUI
 
 /// What a list on screen measures to size its window: its height, and the
-/// height of the shortest row it has drawn, placeholders included. Each
-/// measurement sizes the list's window at once, so no view holds the
-/// measures in state: a resize step reaches the list, not the view that
-/// holds this.
+/// height of the shortest row it has drawn, placeholders included. The
+/// geometry callbacks size the window without invalidating the list's view.
 @MainActor
 public final class ListScreenFit {
     public init() {}
@@ -14,58 +12,63 @@ public final class ListScreenFit {
     private var height: CGFloat = 0
     private var rowHeight: CGFloat?
 
-    /// The screen is `measured` tall: size `list`'s window to it.
-    func screen<Row: Identifiable & Sendable & Equatable>(
+    fileprivate func screen(
         _ measured: CGFloat,
-        of list: PaginatedList<Row>
-    ) where Row.ID: Sendable {
+        sizeWindow: (CGFloat, CGFloat) -> Void
+    ) {
         guard measured != height else { return }
         height = measured
-        sizeWindow(of: list)
+        if let rowHeight { sizeWindow(height, rowHeight) }
     }
 
-    /// The list drew a row `drawn` tall; the fit keeps the shortest.
-    func row<Row: Identifiable & Sendable & Equatable>(
+    fileprivate func row(
         _ drawn: CGFloat,
-        of list: PaginatedList<Row>
-    ) where Row.ID: Sendable {
+        sizeWindow: (CGFloat, CGFloat) -> Void
+    ) {
         guard drawn > 0, drawn < (rowHeight ?? .infinity) else { return }
         rowHeight = drawn
-        sizeWindow(of: list)
-    }
-
-    private func sizeWindow<Row: Identifiable & Sendable & Equatable>(
-        of list: PaginatedList<Row>
-    ) where Row.ID: Sendable {
-        guard let rowHeight else { return }
-        list.fit(height: height, rowHeight: rowHeight)
+        sizeWindow(height, drawn)
     }
 }
 
 extension View {
-    /// Measure this list's height on screen, and size `list`'s window to the
-    /// rows `fit` says the screen fits.
+    /// Measure this list's height on screen, and size its window to the rows
+    /// `fit` says the screen fits.
+    public func measuresScreen(
+        into fit: ListScreenFit,
+        sizeWindow: @escaping (CGFloat, CGFloat) -> Void
+    ) -> some View {
+        onGeometryChange(for: CGFloat.self) {
+            $0.size.height
+        } action: {
+            fit.screen($0, sizeWindow: sizeWindow)
+        }
+    }
+
     public func measuresScreen<Row: Identifiable & Sendable & Equatable>(
         into fit: ListScreenFit,
         of list: PaginatedList<Row>
     ) -> some View where Row.ID: Sendable {
+        measuresScreen(into: fit) { list.fit(height: $0, rowHeight: $1) }
+    }
+
+    /// Measure this row's height, and size the window to the shortest row
+    /// `fit` has seen.
+    public func measuresRow(
+        into fit: ListScreenFit,
+        sizeWindow: @escaping (CGFloat, CGFloat) -> Void
+    ) -> some View {
         onGeometryChange(for: CGFloat.self) {
             $0.size.height
         } action: {
-            fit.screen($0, of: list)
+            fit.row($0, sizeWindow: sizeWindow)
         }
     }
 
-    /// Measure this row's height into `fit`, which keeps the shortest and
-    /// sizes `list`'s window to it.
     public func measuresRow<Row: Identifiable & Sendable & Equatable>(
         into fit: ListScreenFit,
         of list: PaginatedList<Row>
     ) -> some View where Row.ID: Sendable {
-        onGeometryChange(for: CGFloat.self) {
-            $0.size.height
-        } action: {
-            fit.row($0, of: list)
-        }
+        measuresRow(into: fit) { list.fit(height: $0, rowHeight: $1) }
     }
 }

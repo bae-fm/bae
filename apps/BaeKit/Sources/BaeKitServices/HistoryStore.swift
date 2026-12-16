@@ -2,70 +2,99 @@ import BaeKit
 import Foundation
 import Observation
 
-/// The list History shows: everyone's plays or one person's, read live
-/// through a `HistoryList` while History shows, from `show` to `cancel`. A
-/// new choice of whose plays opens another list, and the store keeps the
-/// list it had until the new one answers, so History keeps drawing the last
-/// plays until the new ones arrive.
+/// Opens the live reads for History and keeps the last plays visible until
+/// both the rows and the count for the next choice answer.
 @MainActor
 @Observable
 public final class HistoryStore {
-    /// The filter and live list on screen, with its first answers or error.
-    public struct Shown {
+    /// The filter on screen and the identity of its reads.
+    public struct Shown: Sendable {
         public let person: String?
-        public let list: HistoryList
+        public let epoch: LoadEpoch
     }
 
-    public private(set) var shown: Shown?
+    private struct Active {
+        let person: String?
+        let list: HistoryList
+    }
 
-    public var list: HistoryList? { shown?.list }
+    private var active: Active?
+
+    public var shown: Shown? {
+        active.map { Shown(person: $0.person, epoch: $0.list.loadEpoch) }
+    }
+
+    public var count: LibraryListCount? { active?.list.count }
+    public var initialLoadError: DisplayError? { active?.list.initialLoadError }
 
     @ObservationIgnored
     private let library: Library
     @ObservationIgnored
     private let onError: (any Error) -> Void
-    /// A list opened for a new choice that has not answered yet.
-    private struct Opening {
-        let list: HistoryList
-        let task: Task<Void, Never>
-    }
-
     @ObservationIgnored
-    private var opening: Opening?
+    private var opening: HistoryList?
 
     public init(library: Library, onError: @escaping (any Error) -> Void) {
         self.library = library
         self.onError = onError
     }
 
-    /// Show the plays of the person with member id `person`, or everyone's
-    /// for `nil`. The view calls it when the choice changes.
-    public func show(person: String?) {
-        opening?.task.cancel()
-        opening?.list.cancel()
-        let newList = HistoryList(
+    /// Show one person's plays, or everyone's when `person` is nil. The
+    /// caller's task lasts until the new reads answer or it is cancelled.
+    public func show(person: String?) async {
+        guard !Task.isCancelled else { return }
+        opening?.cancel()
+        let list = HistoryList(
             queries: library.historyList(person),
             onError: onError
         )
-        newList.replace(list)
-        let task = Task { [weak self] in
-            guard !Task.isCancelled else { return }
-            await newList.loadInitial()
-            await newList.waitForAnswers()
-            guard !Task.isCancelled, let self else { return }
-            self.shown?.list.cancel()
-            self.shown = Shown(person: person, list: newList)
-            self.opening = nil
+        list.replace(active?.list)
+        opening = list
+        defer {
+            if opening === list { opening = nil }
         }
-        opening = Opening(list: newList, task: task)
+        await list.loadInitial()
+        if !Task.isCancelled, opening === list {
+            await list.waitForAnswers()
+        }
+        guard !Task.isCancelled, opening === list else {
+            list.cancel()
+            return
+        }
+        let old = active
+        active = Active(person: person, list: list)
+        old?.list.cancel()
     }
 
-    /// End every read the store holds, once History no longer shows.
+    public func row(at position: Int) -> BridgeHistoryPlay? {
+        active?.list.row(at: position)
+    }
+
+    public func hold(_ row: RowLoadID) async {
+        await list(for: row.epoch)?.holdPage(containing: row.index)
+    }
+
+    public func fit(height: CGFloat, rowHeight: CGFloat, for epoch: LoadEpoch) {
+        list(for: epoch)?.fit(height: height, rowHeight: rowHeight)
+    }
+
+    public func retry(_ epoch: LoadEpoch) async {
+        guard !Task.isCancelled, let list = list(for: epoch),
+            list.initialLoadError != nil
+        else { return }
+        await list.loadInitial()
+    }
+
+    /// Stop the pending and displayed reads when History leaves the screen.
     public func cancel() {
-        opening?.task.cancel()
-        opening?.list.cancel()
+        opening?.cancel()
         opening = nil
-        shown?.list.cancel()
-        shown = nil
+        active?.list.cancel()
+        active = nil
+    }
+
+    private func list(for epoch: LoadEpoch) -> HistoryList? {
+        guard active?.list.loadEpoch == epoch else { return nil }
+        return active?.list
     }
 }

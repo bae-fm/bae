@@ -108,13 +108,13 @@ struct ListResizeTests {
         )
         let recorder = try HostedResize.counter()
         try await HostedInApp.hosting(
-            Color.clear.modifier(ShowsHistory())
+            historyPane()
                 .environment(history)
                 .motionRecorder(recorder)
                 .frame(maxWidth: .infinity, maxHeight: .infinity),
             size: Self.size
         ) { window, host in
-            try await Wait.until { history.list?.count != nil }
+            try await Wait.until { history.count != nil }
             try await SnapshotTestSupport.settle(host)
             let before = try recorder.viewWork.bodies(of: "HistoryPlays")
             try await HostedResize.shorten(window, steps: 30, stride: 5)

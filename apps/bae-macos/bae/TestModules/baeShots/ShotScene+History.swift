@@ -74,7 +74,7 @@ extension ShotScene {
             menuAt.map { AnyView(withTrackMenu(window, at: $0)) }
                 ?? AnyView(window),
             images: images
-        ) { history.list != nil }
+        ) { history.shown != nil }
     }
 
     /// A play the boards list: its time on `day` days before today, its

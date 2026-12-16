@@ -46,7 +46,14 @@ extension EnvironmentValues {
     /// The moment a view words a time against: `clockNow` when a shot sets
     /// it, else the clock.
     public var currentMoment: Date {
-        clockNow ?? Date()
+        CurrentMoment.resolve(clockNow)
+    }
+}
+
+public enum CurrentMoment {
+    /// Use the supplied moment when present, or read the system clock.
+    public static func resolve(_ fixed: Date?) -> Date {
+        fixed ?? .now
     }
 }
 

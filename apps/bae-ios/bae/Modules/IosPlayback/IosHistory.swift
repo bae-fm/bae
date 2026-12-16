@@ -37,6 +37,7 @@ public struct IosHistory: View {
     }
 
     public var body: some View {
+        let person = person
         IosScreen(Text("History"), back: back) {
             if let menu {
                 IosPullDownButton(Text(verbatim: menu.shownName)) {
@@ -54,38 +55,40 @@ public struct IosHistory: View {
         } content: {
             GeometryReader { screen in
                 ScrollView {
-                    if let list = store?.list {
+                    if let store, let shown = store.shown {
                         LibraryListState(
-                            list,
+                            initialLoadError: { store.initialLoadError },
+                            count: { store.count },
+                            retry: { await store.retry(shown.epoch) },
                             failed: Text("Could not read your library"),
                             empty: Text(verbatim: menu?.emptyTitle ?? HistoryWords.noPlays)
                         ) {
-                            TrackMenuHost { opener in HistoryPlays(list: list, opener: opener) }
+                            TrackMenuHost { opener in
+                                HistoryPlays(store: store, epoch: shown.epoch, opener: opener)
+                            }
                         }
                     }
                 }
                 .environment(\.iosScreenRemainingHeight, screen.size.height)
             }
         }
-        .task {
-            let opened = HistoryStore(
-                library: library,
-                onError: { [messages] in messages.show($0) }
-            )
+        .readTask(id: person) {
+            let opened =
+                store
+                ?? HistoryStore(
+                    library: library,
+                    onError: { [messages] in messages.show($0) }
+                )
             store = opened
-            opened.show(person: person)
-            await Task.untilCancelled()
-            opened.cancel()
+            await opened.show(person: person)
         }
-        .onChange(of: person) { _, chosen in
-            store?.show(person: chosen)
-        }
+        .onDisappear { store?.cancel() }
         .countsLayout(countsBody)
     }
 
     /// The choice of whose plays, once the list's count carries it.
     private var menu: HistoryWords.Menu? {
-        guard let count = store?.list?.count else { return nil }
+        guard let count = store?.count else { return nil }
         return HistoryWords.Menu(extra: count.extra)
     }
 }
@@ -96,7 +99,8 @@ private struct HistoryPlays: View {
     @CountsBody(HistoryPlays.self)
     private var countsBody
 
-    let list: HistoryList
+    let store: HistoryStore
+    let epoch: LoadEpoch
     let opener: TrackMenuOpener
 
     @Environment(\.currentMoment)
@@ -109,15 +113,18 @@ private struct HistoryPlays: View {
         // against the same moment.
         let now = currentMoment
         LazyVStack(spacing: 0) {
-            ForEach(0..<list.positionCount, id: \.self) { position in
-                row(list.row(at: position), now: now)
+            ForEach(0..<Int(store.count?.rows ?? 0), id: \.self) { position in
+                let rowID = RowLoadID(epoch: epoch, index: position)
+                row(store.row(at: position), now: now)
                     .measuresRow(into: $rowHeight)
-                    .task(id: RowLoadID(epoch: list.loadEpoch, index: position)) {
-                        await list.holdPage(containing: position)
+                    .task(id: rowID) {
+                        await store.hold(rowID)
                     }
             }
         }
-        .fitsWindow(of: list, rowHeight: rowHeight)
+        .fitsWindow(rowHeight: rowHeight) { height, rowHeight in
+            store.fit(height: height, rowHeight: rowHeight, for: epoch)
+        }
         .countsLayout(countsBody)
     }
 

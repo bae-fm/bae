@@ -4,13 +4,12 @@ import BaeKitStore
 import Foundation
 import Testing
 
-@testable import ShotsHarness
-
 /// A list of plays whose view answers only once the test opens it, and
 /// what each History read asked for.
 private final class HistoryReads: @unchecked Sendable {
     private let lock = NSLock()
     private var asked: [String?] = []
+    private let personRead = AsyncStream<Void>.makeStream()
     private let held = AsyncStream<Void>.makeStream()
 
     var people: [String?] { lock.withLock { asked } }
@@ -26,8 +25,14 @@ private final class HistoryReads: @unchecked Sendable {
             guard person != nil else {
                 return .fixed(everyone, answers: UnansweredCount())
             }
+            personRead.continuation.yield()
             return heldList(theirs)
         })
+    }
+
+    func waitForPersonRead() async {
+        var reads = personRead.stream.makeAsyncIterator()
+        _ = await reads.next()
     }
 
     /// Let the held list answer its first rows.
@@ -97,7 +102,7 @@ struct HistoryStoreTests {
     @Test(
         "a new choice of whose plays opens a new read, and the last plays stay until it answers"
     )
-    func theLastPlaysStayUntilTheNewReadAnswers() async throws {
+    func theLastPlaysStayUntilTheNewReadAnswers() async {
         let reads = HistoryReads()
         let store = HistoryStore(
             library: reads.library(
@@ -107,19 +112,49 @@ struct HistoryStoreTests {
             onError: { Issue.record("Read failed: \($0)") }
         )
 
-        store.show(person: nil)
-        try await Wait.until { store.list?.count?.rows == 2 }
-        let everyone = store.list
+        await store.show(person: nil)
+        #expect(store.count?.rows == 2)
+        let everyone = store.shown?.epoch
 
-        store.show(person: "ben")
+        let opening = Task { await store.show(person: "ben") }
+        defer { opening.cancel() }
+        await reads.waitForPersonRead()
         #expect(reads.people == [nil, "ben"])
-        #expect(store.list === everyone)
+        #expect(store.shown?.epoch == everyone)
 
         reads.release()
-        try await Wait.until { store.list !== everyone }
-        #expect(store.list?.count?.rows == 1)
+        await opening.value
+        #expect(store.shown?.epoch != everyone)
+        #expect(store.shown?.person == "ben")
+        #expect(store.count?.rows == 1)
         store.cancel()
-        #expect(store.list == nil)
+        #expect(store.shown == nil)
+    }
+
+    @MainActor
+    @Test("cancelling a filter read keeps the last plays")
+    func cancelledFilterKeepsDisplayedPlays() async {
+        let reads = HistoryReads()
+        let store = HistoryStore(
+            library: reads.library(
+                everyone: [play("One", by: "ana"), play("Two", by: "ben")],
+                theirs: [play("Two", by: "ben")]
+            ),
+            onError: { Issue.record("Read failed: \($0)") }
+        )
+        defer { store.cancel() }
+        await store.show(person: nil)
+        let everyone = store.shown?.epoch
+
+        let opening = Task { await store.show(person: "ben") }
+        defer { opening.cancel() }
+        await reads.waitForPersonRead()
+        #expect(reads.people == [nil, "ben"])
+        opening.cancel()
+        await opening.value
+
+        #expect(store.shown?.epoch == everyone)
+        #expect(store.count?.rows == 2)
     }
 }
 
