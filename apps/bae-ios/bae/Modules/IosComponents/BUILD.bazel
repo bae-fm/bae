@@ -60,7 +60,6 @@ bae_ios_swift_library(
         "IosPinningScreen.swift",
         "IosPinsAtOnce.swift",
         "IosPlaybackBar.swift",
-        "IosPlaylistHeader.swift",
         "IosProgress.swift",
         "IosPullDownButton.swift",
         "IosPullToClose.swift",

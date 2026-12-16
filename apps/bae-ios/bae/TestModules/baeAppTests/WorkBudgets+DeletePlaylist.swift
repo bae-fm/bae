@@ -24,7 +24,6 @@ extension WorkBudgets {
                     "IosMoreMenu": [.body: 2],
                     "IosNavBar": [.body: 3],
                     "IosScreen": [.body: 2],
-                    "PlaylistScreen": [.body: 2],
                 ]
             ),
             (

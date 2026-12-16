@@ -4909,7 +4909,8 @@ another entry. On Android and iOS a screen reader also offers *Move up* and *Mov
 owner's rows, each a move of one place, except *Move up* on the first entry and
 *Move down* on the last. The row stays where the person let it go until the write returns; then the
 page draws the entries as stored, so a write that fails
-puts the row back.
+puts the row back. On iOS the row stays at the drop position between a
+successful write and the live read's delivery of the stored order.
 
 On Android and iOS a track's menu, on an album's page and on a playlist's,
 offers *Add to playlist…* unless the can-create query says the person can make no

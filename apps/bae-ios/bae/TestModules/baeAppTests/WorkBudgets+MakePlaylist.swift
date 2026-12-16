@@ -34,7 +34,6 @@ extension WorkBudgets {
                     "IosScreen": [.body: 4],
                     "IosSwipeBack": [.body: 3],
                     "IosTrackMenuLayer": [.body: 2],
-                    "PlaylistScreen": [.body: 4],
                     "TrackMenuHost": [.body: 3],
                 ]
             ),

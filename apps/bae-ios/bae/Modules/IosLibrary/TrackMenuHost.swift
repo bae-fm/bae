@@ -6,19 +6,29 @@ import SwiftUI
 
 /// What a track's menu opens over its screen: the track's Credits and the
 /// playlists it can go into.
-public struct TrackMenuOpener {
+public struct TrackMenuOpener: Equatable, Sendable {
+    private let sheets: TrackMenuSheets
+    private let canAddToPlaylist: Bool
+
     /// Open the Credits sheet of the track `trackId` names.
-    let credits: (_ trackId: String) -> Void
+    @MainActor
+    func credits(_ trackId: String) { sheets.openCredits(trackId) }
+
     /// Open the playlists the track `trackId` names can go into; nil while
     /// the person can make no playlist.
-    let addToPlaylist: ((_ trackId: String) -> Void)?
+    @MainActor
+    var addToPlaylist: ((_ trackId: String) -> Void)? {
+        guard canAddToPlaylist else { return nil }
+        return { sheets.openAddToPlaylist($0) }
+    }
 
-    public init(
-        credits: @escaping (_ trackId: String) -> Void,
-        addToPlaylist: ((_ trackId: String) -> Void)?
-    ) {
-        self.credits = credits
-        self.addToPlaylist = addToPlaylist
+    fileprivate init(sheets: TrackMenuSheets, canAddToPlaylist: Bool) {
+        self.sheets = sheets
+        self.canAddToPlaylist = canAddToPlaylist
+    }
+
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.sheets === rhs.sheets && lhs.canAddToPlaylist == rhs.canAddToPlaylist
     }
 }
 
@@ -35,6 +45,16 @@ private enum TrackSheet: Identifiable {
     }
 }
 
+@MainActor
+@Observable
+private final class TrackMenuSheets {
+    var sheet: TrackSheet?
+
+    func openCredits(_ id: String) { sheet = .credits(id) }
+
+    func openAddToPlaylist(_ id: String) { sheet = .playlists(id) }
+}
+
 /// A screen that shows tracks: it reads the person's playlists, and over
 /// its content opens the Credits and Add to playlist sheets that a track's
 /// menu asks for. It gives its content the opener that each track row needs,
@@ -48,7 +68,7 @@ public struct TrackMenuHost<Content: View>: View {
     @Environment(Library.self)
     private var library
     @State
-    private var sheet: TrackSheet?
+    private var sheets = TrackMenuSheets()
     /// The menu a long press on one of the content's rows has open.
     @State
     private var presenter = IosTrackMenuPresenter()
@@ -61,19 +81,28 @@ public struct TrackMenuHost<Content: View>: View {
         LiveReadContainer(open: library.playlistReads.canCreatePlaylist) { canCreate, _ in
             content(
                 TrackMenuOpener(
-                    credits: { sheet = .credits($0) },
-                    addToPlaylist: canCreate.offersAddToPlaylist ? { sheet = .playlists($0) } : nil
+                    sheets: sheets,
+                    canAddToPlaylist: canCreate.offersAddToPlaylist
                 )
             )
         }
         .environment(\.trackMenuPresenter, presenter)
         .overlay { IosTrackMenuLayer(presenter: presenter) }
-        .environmentSheet(item: $sheet) { sheet in
+        .modifier(TrackMenuSheetPresentation(sheets: sheets))
+        .countsLayout(countsBody)
+    }
+}
+
+private struct TrackMenuSheetPresentation: ViewModifier {
+    @Bindable
+    var sheets: TrackMenuSheets
+
+    func body(content: Content) -> some View {
+        content.environmentSheet(item: $sheets.sheet) { sheet in
             switch sheet {
             case .credits(let id): TrackCreditsContainer(trackId: id)
             case .playlists(let id): AddToPlaylistSheet(trackId: id)
             }
         }
-        .countsLayout(countsBody)
     }
 }

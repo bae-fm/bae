@@ -7,6 +7,11 @@ import os.log
 
 private let logger = Logger.bae("IosPageScrollAnchor")
 
+enum IosNavBarContent<Trailing: View> {
+    case fixed(IosBarSubject?, Trailing)
+    case reading(@MainActor (DismissAction) -> (IosBarSubject?, Trailing))
+}
+
 /// A screen's navigation bar, 44 points tall: the back button in the accent,
 /// named by where it goes (`back`, such as Settings), the `title` centred, or under the
 /// bar at the large title's size (`large`) on a screen at the top of its
@@ -29,8 +34,7 @@ struct IosNavBar<Trailing: View>: View {
     private let title: Text?
     private let isLarge: Bool
     private let back: Text?
-    private let subject: IosBarSubject?
-    private let trailing: Trailing
+    private let content: IosNavBarContent<Trailing>
 
     @Environment(\.dismiss)
     private var dismiss
@@ -49,11 +53,19 @@ struct IosNavBar<Trailing: View>: View {
         subject: IosBarSubject? = nil,
         @ViewBuilder trailing: () -> Trailing
     ) {
+        self.init(title, large: large, back: back, content: .fixed(subject, trailing()))
+    }
+
+    init(
+        _ title: Text?,
+        large: Bool,
+        back: Text?,
+        content: IosNavBarContent<Trailing>
+    ) {
         self.title = title
-        self.subject = subject
         self.isLarge = large
         self.back = back
-        self.trailing = trailing()
+        self.content = content
     }
 
     var body: some View {
@@ -73,7 +85,12 @@ struct IosNavBar<Trailing: View>: View {
     }
 
     private var bar: some View {
-        HStack(spacing: 0) {
+        let (subject, trailing) =
+            switch content {
+            case .fixed(let subject, let trailing): (subject, trailing)
+            case .reading(let read): read(dismiss)
+            }
+        return HStack(spacing: 0) {
             if let back {
                 Button {
                     if let iosBack {

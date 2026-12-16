@@ -20,12 +20,10 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "the page's header, its buttons and its entries run as the page is made and again as its head read and its entries read answer",
+                "the playlist head and its Play button update when the head read changes",
                 [
                     "IosButton": [.body: 2],
                     "IosPageHead": [.body: 2],
-                    "IosPlaylistHeader": [.body: 2],
-                    "PlaylistEntries": [.body: 2],
                 ]
             ),
             (
@@ -34,7 +32,6 @@ extension WorkBudgets {
                     "IosMoreMenu": [.body: 2],
                     "IosNavBar": [.body: 2],
                     "IosScreen": [.body: 2],
-                    "PlaylistScreen": [.body: 2],
                     "TrackMenuHost": [.body: 2],
                 ]
             ),

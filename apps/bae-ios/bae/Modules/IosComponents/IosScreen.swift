@@ -18,8 +18,7 @@ public struct IosScreen<Trailing: View, Content: View>: View {
     private let title: Text?
     private let isLarge: Bool
     private let back: Text?
-    private let subject: IosBarSubject?
-    private let trailing: Trailing
+    private let bar: IosNavBarContent<Trailing>
     private let content: Content
 
     public init(
@@ -33,8 +32,20 @@ public struct IosScreen<Trailing: View, Content: View>: View {
         self.title = title
         self.isLarge = large
         self.back = back
-        self.subject = subject
-        self.trailing = trailing()
+        bar = .fixed(subject, trailing())
+        self.content = content()
+    }
+
+    /// Read the bar's subject and controls where SwiftUI draws the bar.
+    public init(
+        back: Text,
+        reading bar: @escaping @MainActor (DismissAction) -> (IosBarSubject?, Trailing),
+        @ViewBuilder content: () -> Content
+    ) {
+        title = nil
+        isLarge = false
+        self.back = back
+        self.bar = .reading(bar)
         self.content = content()
     }
 
@@ -45,10 +56,8 @@ public struct IosScreen<Trailing: View, Content: View>: View {
                     title,
                     large: isLarge,
                     back: back,
-                    subject: subject
-                ) {
-                    trailing
-                }
+                    content: bar
+                )
             }
             content
                 .frame(

@@ -142,7 +142,27 @@ extension View {
         onDismiss: (() -> Void)? = nil,
         @ViewBuilder content: @escaping () -> some View
     ) -> some View {
-        modifier(EnvironmentSheet(isPresented: isPresented, onDismiss: onDismiss, sheet: content))
+        modifier(
+            EnvironmentSheet(
+                presentation: .fixed(isPresented),
+                onDismiss: onDismiss,
+                sheet: content
+            )
+        )
+    }
+
+    /// Read the presentation binding in the modifier that presents the sheet.
+    public func environmentSheet(
+        readingPresentation: @escaping @MainActor () -> Binding<Bool>,
+        @ViewBuilder content: @escaping () -> some View
+    ) -> some View {
+        modifier(
+            EnvironmentSheet(
+                presentation: .reading(readingPresentation),
+                onDismiss: nil,
+                sheet: content
+            )
+        )
     }
 
     /// `sheet(item:content:)`, with the screens' objects installed over the
@@ -156,7 +176,12 @@ extension View {
 }
 
 private struct EnvironmentSheet<Sheet: View>: ViewModifier {
-    let isPresented: Binding<Bool>
+    enum Presentation {
+        case fixed(Binding<Bool>)
+        case reading(@MainActor () -> Binding<Bool>)
+    }
+
+    let presentation: Presentation
     let onDismiss: (() -> Void)?
     let sheet: () -> Sheet
 
@@ -164,7 +189,12 @@ private struct EnvironmentSheet<Sheet: View>: ViewModifier {
     private var environment
 
     func body(content: Content) -> some View {
-        content.sheet(isPresented: isPresented, onDismiss: onDismiss) {
+        let binding =
+            switch presentation {
+            case .fixed(let binding): binding
+            case .reading(let read): read()
+            }
+        content.sheet(isPresented: binding, onDismiss: onDismiss) {
             environment.install(sheet())
         }
     }

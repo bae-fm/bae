@@ -13,12 +13,10 @@ extension WorkBudgets {
         of: .moveEntryByDrag,
         [
             (
-                "the page's header, its buttons and its entries run as the page is made and again as its head read and its entries read answer",
+                "the playlist head and its Play button update when the head read changes",
                 [
                     "IosButton": [.body: 3],
                     "IosPageHead": [.body: 3],
-                    "IosPlaylistHeader": [.body: 3],
-                    "PlaylistEntries": [.body: 3],
                 ]
             ),
             (

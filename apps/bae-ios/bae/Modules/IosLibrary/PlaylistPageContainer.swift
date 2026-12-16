@@ -8,8 +8,7 @@ import os.log
 
 private let logger = Logger.bae("PlaylistPageContainer")
 
-/// A playlist's page, read live, with the sheets a track's menu opens over
-/// it.
+/// A playlist's page and its two live reads.
 public struct PlaylistPageContainer: View {
     @CountsBody(PlaylistPageContainer.self)
     private var countsBody
@@ -17,219 +16,334 @@ public struct PlaylistPageContainer: View {
     let playlistId: String
     let back: Text
 
-    public init(
-        playlistId: String,
-        back: Text
-    ) {
+    @Environment(Library.self)
+    private var library
+    @State
+    private var head = PlaylistPageHead()
+    @State
+    private var entries = PlaylistEntryList()
+    @State
+    private var headReader: KeyedDetailReader<BridgePlaylistHead, String>?
+
+    public init(playlistId: String, back: Text) {
         self.playlistId = playlistId
         self.back = back
     }
 
-    @Environment(Library.self)
-    private var library
-
     public var body: some View {
-        DetailReadContainer(id: playlistId, open: library.playlistReads.playlistHead) {
-            head,
-            retryHead in
-            DetailReadContainer(id: playlistId, open: library.playlistReads.playlistEntries) {
-                entries,
-                retryEntries in
-                TrackMenuHost { opener in
-                    PlaylistScreen(
-                        back: back,
-                        head: head,
-                        entries: entries,
-                        retryHead: retryHead,
-                        retryEntries: retryEntries,
-                        opener: opener
-                    )
-                }
-            }
-        }
+        let head = head
+        let entries = entries
+        PlaylistScreen(
+            playlistId: playlistId,
+            back: back,
+            head: head,
+            entries: entries,
+            retryHead: { headReader?.retry() }
+        )
+        .detailReading(
+            id: playlistId,
+            open: library.playlistReads.playlistHead,
+            state: Binding(get: { head.answer }, set: head.receive),
+            reader: $headReader
+        )
+        .detailReading(
+            id: playlistId,
+            open: library.playlistReads.playlistEntries,
+            state: Binding(get: { entries.answer }, set: entries.receive),
+            reader: Binding(get: { entries.reader }, set: { entries.reader = $0 })
+        )
         .countsLayout(countsBody)
     }
 }
 
-/// A playlist's page with its bar: Back, and More, "Playlist options" to
-/// VoiceOver, with Shuffle, then for the owner Edit playlist… and Delete
-/// playlist…; the playlist's head with Play; and its entries, each with
-/// its menu. A tap on an entry plays the playlist from it. Delete asks
-/// first; a delete that succeeds returns to Playlists, and one that fails
-/// shows why under the bar. A playlist deleted while its page shows says
-/// so in the page's middle.
+/// The playlist's bar and list. The bar reads the playlist's head, and the
+/// list reads the entries and their order.
 private struct PlaylistScreen: View {
     @CountsBody(PlaylistScreen.self)
     private var countsBody
 
+    let playlistId: String
     let back: Text
-    let head: DetailReadState<BridgePlaylistHead>
-    let entries: DetailReadState<[BridgePlaylistEntryRow]>
+    let head: PlaylistPageHead
+    let entries: PlaylistEntryList
     let retryHead: () -> Void
-    let retryEntries: () -> Void
-    let opener: TrackMenuOpener
 
     @Environment(Library.self)
     private var library
     @Environment(Playback.self)
     private var playback
-    @Environment(SessionMessages.self)
-    private var messages
-    @Environment(\.dismiss)
-    private var dismiss
-    /// How far the page has scrolled, which only the bar's title reads.
     @State
     private var scroll = IosPageScroll()
     @State
-    private var editing = false
-    @State
-    private var asksToDelete = false
-    /// Why the last delete failed, under the bar until the next try.
-    @State
-    private var deleteFailure: DisplayError?
+    private var options = PlaylistOptions()
 
     var body: some View {
-        IosScreen(back: back, subject: barSubject) {
-            if case .read(let head) = head {
-                menu(head.summary)
-            }
+        IosScreen(back: back) { dismiss in
+            let navigation = head.navigation
+            return (barSubject(navigation), menu(navigation, dismiss: dismiss))
         } content: {
-            GeometryReader { screen in
-                Group {
-                    switch head {
-                    case .reading:
-                        EmptyView()
-                    case .missing:
-                        ScrollView {
-                            IosContentUnavailable(
-                                Text("This playlist is not in your library anymore.")
-                            )
-                            .iosFillsScreen()
-                        }
-                    case .failed(let error):
-                        ScrollView {
-                            DetailReadFailure(
-                                title: Text("Could not load this playlist"),
-                                error: error,
-                                retry: retryHead
-                            )
-                        }
-                    case .read(let head):
-                        entriesPage(head)
-                    }
+            TrackMenuHost { opener in
+                GeometryReader { screen in
+                    page(opener)
+                        .environment(\.iosScreenRemainingHeight, screen.size.height)
                 }
-                .environment(\.iosScreenRemainingHeight, screen.size.height)
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 IosNowPlayingBarContainer().iosMiniPlayerPlacement()
             }
         }
-        .environmentSheet(isPresented: $editing) {
-            if case .read(let head) = head {
+        .environmentSheet(
+            readingPresentation: {
+                @Bindable
+                var options = options
+                return $options.editing
+            }
+        ) {
+            if let summary = head.answer.value?.summary {
                 let writes = library.playlistWrites
-                let id = head.summary.card.id
                 PlaylistSheet(
                     title: Text("Edit playlist"),
-                    name: head.summary.card.name,
-                    sharing: head.summary.card.sharing
+                    name: summary.card.name,
+                    sharing: summary.card.sharing
                 ) { name, sharing in
-                    try await writes.edit(id, name, sharing)
+                    try await writes.edit(playlistId, name, sharing)
                 }
             }
-        }
-        .confirmationDialog(
-            deleteTitle,
-            isPresented: $asksToDelete,
-            titleVisibility: .visible
-        ) {
-            Button("Delete", role: .destructive, action: delete)
-        } message: {
-            Text("bae will delete this playlist from every device. Its tracks stay in the library.")
         }
         .countsLayout(countsBody)
     }
 
-    /// The playlist in the bar, once the page has read it: with no picture
-    /// where the playlist has no cover.
-    private var barSubject: IosBarSubject? {
-        guard case .read(let head) = head else { return nil }
-        let picture: IosLibraryRowArt =
-            switch head.summary.card.cover {
-            case .single(nil): .none
-            case .single, .grid: .playlist(head.summary.card.cover)
-            }
-        return IosBarSubject(name: head.summary.card.name, picture: picture, scroll: scroll)
-    }
-
-    private var deleteTitle: Text {
-        if case .read(let head) = head {
-            return Text("Delete \(head.summary.card.name)?")
-        }
-        return Text(verbatim: "")
-    }
-
-    /// The page's head and entries, once its entries are read.
     @ViewBuilder
-    private func entriesPage(_ head: BridgePlaylistHead) -> some View {
-        switch entries {
-        case .reading, .missing:
+    private func page(_ opener: TrackMenuOpener) -> some View {
+        switch head.status {
+        case .reading:
             EmptyView()
-        case .failed(let error):
+        case .missing:
             ScrollView {
-                DetailReadFailure(
-                    title: Text("Could not load this playlist"),
-                    error: error,
-                    retry: retryEntries
+                IosContentUnavailable(
+                    Text("This playlist is not in your library anymore.")
+                )
+                .iosFillsScreen()
+            }
+        case .failed(let error):
+            failure(error, retry: retryHead)
+        case .available:
+            switch entries.status {
+            case .reading, .missing:
+                EmptyView()
+            case .failed(let error):
+                failure(error, retry: { entries.reader?.retry() })
+            case .available:
+                PlaylistEntries(
+                    playlistId: playlistId,
+                    yours: head.yours,
+                    entries: entries,
+                    opener: opener,
+                    head: head,
+                    options: options,
+                    scroll: scroll
+                )
+                .equatable()
+            }
+        }
+    }
+
+    private func failure(_ error: DisplayError, retry: @escaping () -> Void) -> some View {
+        ScrollView {
+            DetailReadFailure(
+                title: Text("Could not load this playlist"),
+                error: error,
+                retry: retry
+            )
+        }
+    }
+
+    private func barSubject(_ navigation: PlaylistPageHead.Navigation?) -> IosBarSubject? {
+        guard let navigation else { return nil }
+        let picture: IosLibraryRowArt =
+            switch navigation.cover {
+            case .single(nil): .none
+            case .single, .grid: .playlist(navigation.cover)
+            }
+        return IosBarSubject(name: navigation.name, picture: picture, scroll: scroll)
+    }
+
+    @ViewBuilder
+    private func menu(_ navigation: PlaylistPageHead.Navigation?, dismiss: DismissAction)
+        -> some View
+    {
+        if let navigation {
+            @Bindable
+            var options = options
+            IosMoreMenu(label: Text("Playlist options")) {
+                Button("Shuffle") { playback.playPlaylist(playlistId, nil, true) }
+                if navigation.yours {
+                    Button("Edit playlist…") { options.editing = true }
+                    Button("Delete playlist…", role: .destructive) { options.asksToDelete = true }
+                }
+            }
+            .confirmationDialog(
+                Text("Delete \(navigation.name)?"),
+                isPresented: $options.asksToDelete,
+                titleVisibility: .visible
+            ) {
+                Button("Delete", role: .destructive) {
+                    options.delete(playlistId, writes: library.playlistWrites, dismiss: dismiss)
+                }
+            } message: {
+                Text(
+                    "bae will delete this playlist from every device. Its tracks stay in the library."
                 )
             }
-        case .read(let entries):
-            PlaylistEntries(head: head, entries: entries, opener: opener, scroll: scroll) {
-                deleteFailureNotice
-            }
         }
     }
+}
 
-    @ViewBuilder
-    private var deleteFailureNotice: some View {
-        if let deleteFailure {
-            IosNotice(
-                Text(verbatim: deleteFailure.line),
-                tone: .danger,
-                primary: IosNoticeButton(label: Text("Retry"), action: delete),
-                secondary: IosNoticeButton(label: Text("Details")) {
-                    messages.show(deleteFailure)
+enum PlaylistReadStatus: Equatable {
+    case reading
+    case missing
+    case failed(DisplayError)
+    case available
+
+    init(_ read: DetailReadState<some Sendable>) {
+        switch read {
+        case .reading: self = .reading
+        case .missing: self = .missing
+        case .failed(let error): self = .failed(error)
+        case .read: self = .available
+        }
+    }
+}
+
+/// The head's answer and the fields that change what the page can show.
+@MainActor
+@Observable
+final class PlaylistPageHead {
+    @ObservationIgnored
+    private(set) var answer = DetailReadState<BridgePlaylistHead>.reading
+
+    var facts: Facts? {
+        access(keyPath: \.facts)
+        return answer.value.map { Facts($0.summary) }
+    }
+
+    var navigation: Navigation? {
+        access(keyPath: \.navigation)
+        return answer.value.map { Navigation($0.summary) }
+    }
+
+    var presentation: Presentation? {
+        access(keyPath: \.presentation)
+        return answer.value.map { Presentation($0.summary) }
+    }
+
+    private(set) var status = PlaylistReadStatus.reading
+    private(set) var yours = false
+
+    func receive(_ answer: DetailReadState<BridgePlaylistHead>) {
+        let previous = self.answer.value?.summary
+        let next = answer.value?.summary
+        changing(\.facts, from: previous.map(Facts.init), to: next.map(Facts.init)) {
+            changing(
+                \.navigation,
+                from: previous.map(Navigation.init),
+                to: next.map(Navigation.init)
+            ) {
+                changing(
+                    \.presentation,
+                    from: previous.map(Presentation.init),
+                    to: next.map(Presentation.init)
+                ) {
+                    self.answer = answer
                 }
-            )
-            .padding(.top, ThemeSpace.related)
-            .padding(.horizontal, ThemeSpace.edge)
-        }
-    }
-
-    private func menu(_ summary: BridgePlaylistSummary) -> some View {
-        IosMoreMenu(label: Text("Playlist options")) {
-            Button("Shuffle") { playback.playPlaylist(summary.card.id, nil, true) }
-            if summary.yours {
-                Button("Edit playlist…") { editing = true }
-                Button("Delete playlist…", role: .destructive) { asksToDelete = true }
             }
         }
+        let status = PlaylistReadStatus(answer)
+        if status != self.status { self.status = status }
+        let yours = answer.value?.summary.yours ?? false
+        if yours != self.yours { self.yours = yours }
     }
 
-    /// Delete the playlist; the page returns to Playlists once the delete
-    /// succeeds, and a failure keeps it open with why under the bar.
-    private func delete() {
-        guard case .read(let head) = head else { return }
-        let writes = library.playlistWrites
-        let id = head.summary.card.id
-        deleteFailure = nil
+    private func changing<Value: Equatable>(
+        _ keyPath: KeyPath<PlaylistPageHead, Value>,
+        from old: Value,
+        to new: Value,
+        _ update: () -> Void
+    ) {
+        if old == new {
+            update()
+        }
+        else {
+            withMutation(keyPath: keyPath, update)
+        }
+    }
+
+    /// The fields the bar and its actions read from the playlist's head.
+    struct Navigation: Equatable {
+        let name: String
+        let cover: BridgePlaylistCover
+        let yours: Bool
+
+        init(_ summary: BridgePlaylistSummary) {
+            name = summary.card.name
+            cover = summary.card.cover
+            yours = summary.yours
+        }
+    }
+
+    /// The picture and byline above the facts that change as tracks come and go.
+    struct Presentation: Equatable {
+        let id: String
+        let name: String
+        let cover: BridgePlaylistCover
+        let owner: BridgeMemberRef
+
+        init(_ summary: BridgePlaylistSummary) {
+            id = summary.card.id
+            name = summary.card.name
+            cover = summary.card.cover
+            owner = summary.owner
+        }
+    }
+
+    struct Facts: Equatable {
+        let count: BridgeCountLabel
+        let duration: BridgeDurationUnits?
+        let sharing: BridgeSharing?
+
+        init(_ summary: BridgePlaylistSummary) {
+            count = summary.card.trackCount
+            duration = summary.totalDuration
+            sharing = summary.headerSharing
+        }
+    }
+}
+
+@MainActor
+@Observable
+final class PlaylistOptions {
+    var editing = false
+    var asksToDelete = false
+    private(set) var deleteFailure: DeleteFailure?
+
+    struct DeleteFailure {
+        let error: DisplayError
+        let dismiss: DismissAction
+    }
+
+    /// Delete the playlist and return to Playlists, or offer to retry.
+    func delete(_ playlistId: String, writes: PlaylistWrites, dismiss: DismissAction) {
+        if deleteFailure != nil { deleteFailure = nil }
         Task {
             do {
-                try await writes.delete(id)
+                try await writes.delete(playlistId)
                 dismiss()
             }
             catch {
-                logger.error("delete playlist \(id) failed: \(String(reflecting: error))")
-                deleteFailure = DisplayError(error)
+                logger.error("delete playlist \(playlistId) failed: \(String(reflecting: error))")
+                if let shown = DisplayError(error) {
+                    deleteFailure = DeleteFailure(error: shown, dismiss: dismiss)
+                }
             }
         }
     }
