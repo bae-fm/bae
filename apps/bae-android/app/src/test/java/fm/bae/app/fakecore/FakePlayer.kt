@@ -30,10 +30,9 @@ import uniffi.bae_bridge_playback.NoHandle as PlaybackNoHandle
  */
 internal class FakePlayer(
     private val line: AnswerLine?,
-    private val libraryTracks: List<BridgeListedTrack>,
+    private val tracksById: Map<String, BridgeListedTrack>,
     private val warn: (String) -> Unit,
 ) : FakePlayback(line) {
-    private val tracksById = libraryTracks.associateBy(BridgeListedTrack::trackId)
     private val lock = Any()
     private var kind = BridgePlaybackSourceKind.RELEASE
     private var context: List<BridgeQueueEntry> = emptyList()
@@ -84,28 +83,36 @@ internal class FakePlayer(
             }
         }
 
-    /** Start playing [tracks] from [startIndex] as the context of [kind]. */
+    /** Start playing [trackIds] from [startIndex] as the context of [kind]. */
     fun play(
         kind: BridgePlaybackSourceKind,
-        tracks: List<BridgeListedTrack>,
+        trackIds: List<String>,
         startIndex: Int,
         shuffled: Boolean,
-    ): BridgePlayOutcome =
-        synchronized(lock) {
-            if (tracks.isEmpty()) return@synchronized BridgePlayOutcome.NothingToPlay
-            if (startIndex !in tracks.indices) return@synchronized BridgePlayOutcome.StartMissing
+    ): BridgePlayOutcome {
+        if (trackIds.isEmpty()) return BridgePlayOutcome.NothingToPlay
+        val requested = trackIds.map(tracksById::get)
+        if (requested.getOrNull(startIndex) == null) return BridgePlayOutcome.StartMissing
 
+        val tracks =
+            requested.mapIndexedNotNull { position, track ->
+                track ?: missingTrack("play", trackIds[position])
+            }
+        val cursor = requested.subList(0, startIndex).count { it != null }
+        synchronized(lock) {
             this.kind = kind
             context = tracks.map { BridgeQueueEntry("entry-${++nextEntry}", it) }
-            this.index = startIndex
+            index = cursor
             upNext = emptyList()
             playingFromUpNext = null
             this.shuffled = shuffled
             playing = true
             paused = false
             publish()
-            BridgePlayOutcome.Playing
         }
+        val omitted = requested.size - tracks.size
+        return if (omitted == 0) BridgePlayOutcome.Playing else BridgePlayOutcome.PlayingWithoutTracks(omitted.toUInt())
+    }
 
     override suspend fun playRelease(
         releaseId: String,
@@ -113,8 +120,8 @@ internal class FakePlayer(
         shuffle: Boolean,
     ): BridgePlayOutcome {
         super.playRelease(releaseId, startTrackId, shuffle)
-        val release = libraryTracks.filter { it.display.releaseId == releaseId }
-        val start = if (startTrackId == null) 0 else release.indexOfFirst { it.trackId == startTrackId }
+        val release = tracksById.values.filter { it.display.releaseId == releaseId }.map(BridgeListedTrack::trackId)
+        val start = if (startTrackId == null) 0 else release.indexOf(startTrackId)
         return play(BridgePlaybackSourceKind.RELEASE, release, start, shuffle)
     }
 
@@ -123,39 +130,40 @@ internal class FakePlayer(
         startIndex: UInt,
     ): BridgePlayOutcome {
         super.playTracks(trackIds, startIndex)
-        if (trackIds.isEmpty()) return BridgePlayOutcome.NothingToPlay
-        val start = startIndex.toInt()
-        val requested = trackIds.map(tracksById::get)
-        if (requested.getOrNull(start) == null) return BridgePlayOutcome.StartMissing
-
-        val tracks = requested.filterNotNull()
-        val cursor = requested.subList(0, start).count { it != null }
-        play(BridgePlaybackSourceKind.TRACKS, tracks, cursor, false)
-        val omitted = requested.size - tracks.size
-        return if (omitted == 0) BridgePlayOutcome.Playing else BridgePlayOutcome.PlayingWithoutTracks(omitted.toUInt())
+        return play(BridgePlaybackSourceKind.TRACKS, trackIds, startIndex.toInt(), false)
     }
 
-    private fun track(id: String) = tracksById.getValue(id)
+    private fun missingTrack(
+        method: String,
+        id: String,
+    ): Nothing? {
+        warn("$method skipped missing track $id")
+        return null
+    }
 
     override suspend fun addNext(trackIds: List<String>): UInt {
-        val count = super.addNext(trackIds)
-        enqueue(trackIds, atFront = true)
-        return count
+        super.addNext(trackIds)
+        return enqueue(trackIds, atFront = true, method = "addNext")
     }
 
     override suspend fun addToQueue(trackIds: List<String>): UInt {
-        val count = super.addToQueue(trackIds)
-        enqueue(trackIds, atFront = false)
-        return count
+        super.addToQueue(trackIds)
+        return enqueue(trackIds, atFront = false, method = "addToQueue")
     }
 
     private fun enqueue(
         trackIds: List<String>,
         atFront: Boolean,
-    ) = synchronized(lock) {
-        val added = trackIds.map { BridgeQueueEntry("next-${++nextEntry}", track(it)) }
-        upNext = if (atFront) added + upNext else upNext + added
-        publish()
+        method: String,
+    ): UInt {
+        val tracks = trackIds.mapNotNull { tracksById[it] ?: missingTrack(method, it) }
+        if (tracks.isEmpty()) return 0u
+        synchronized(lock) {
+            val added = tracks.map { BridgeQueueEntry("next-${++nextEntry}", it) }
+            upNext = if (atFront) added + upNext else upNext + added
+            publish()
+        }
+        return tracks.size.toUInt()
     }
 
     override fun pause() {

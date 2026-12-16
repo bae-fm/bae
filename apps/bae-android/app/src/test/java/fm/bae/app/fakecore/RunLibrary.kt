@@ -74,7 +74,7 @@ internal object RunLibrary {
         )
 
     /** The album's tracks in the order it plays them. */
-    val tracks: List<BridgeListedTrack> by lazy {
+    private val tracks: List<BridgeListedTrack> by lazy {
         DISCS.flatMapIndexed { disc, count -> (1..count).map { number -> track(disc + 1, number) } }
     }
 
@@ -131,6 +131,13 @@ internal object RunLibrary {
         val album = album()
         val releases = if (withSecondRelease) listOf(firstRelease(), secondRelease()) else listOf(firstRelease())
         val libraryTracks = if (withSecondRelease) tracks + secondReleaseTracks else tracks
-        return FakeCoreState.openedHandle(line, listOf(album), mapOf(ALBUM_ID to AlbumPageModel(album, releases)), libraryTracks, plays)
+        return FakeCoreState.openedHandle(
+            line,
+            listOf(album),
+            mapOf(ALBUM_ID to AlbumPageModel(album, releases)),
+            tracks = libraryTracks,
+            playlists = listOf(longPlaylist(), shortPlaylist()),
+            plays = plays,
+        )
     }
 }

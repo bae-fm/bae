@@ -67,16 +67,18 @@ internal class FakeCoreState(
             albums: List<BridgeAlbum>,
             models: Map<String, AlbumPageModel>,
             tracks: List<BridgeListedTrack> = emptyList(),
+            playlists: List<PlaylistRecord> = emptyList(),
             plays: List<BridgeHistoryPlay> = emptyList(),
         ): FakeAppHandle {
-            val player = FakePlayer(line, tracks, BaeLogger("bae.FakePlayer")::warning)
+            val tracksById = tracks.associateBy(BridgeListedTrack::trackId)
+            val player = FakePlayer(line, tracksById, BaeLogger("bae.FakePlayer")::warning)
             val handle =
                 FakeAppHandle(
                     line,
                     albumList = FakeAlbumList(albums, line = line),
                     albumModels = models,
                     playback = player,
-                    playlists = FakePlaylistLibrary(line, listOf(RunLibrary.longPlaylist(), RunLibrary.shortPlaylist()), player),
+                    playlists = FakePlaylistLibrary(line, playlists, tracksById, player),
                     history =
                         FakeHistory(
                             line,

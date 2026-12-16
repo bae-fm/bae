@@ -4,13 +4,16 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
+import uniffi.bae_bridge_playlists.BridgeSharing
+import uniffi.bae_bridge_shared.BridgeListedTrack
 import uniffi.bae_bridge_shared.BridgePlayOutcome
 
 class FakePlayerTest {
     private val first = RunLibrary.trackId(1, 1)
     private val second = RunLibrary.trackId(1, 2)
     private val warnings = mutableListOf<String>()
-    private val player = FakePlayer(null, listOf(RunLibrary.track(1, 1), RunLibrary.track(1, 2))) { warnings += it }
+    private val tracks = listOf(RunLibrary.track(1, 1), RunLibrary.track(1, 2)).associateBy(BridgeListedTrack::trackId)
+    private val player = FakePlayer(null, tracks) { warnings += it }
 
     @Test
     fun removingARepeatedTrackRemovesTheRequestedOccurrence() =
@@ -72,6 +75,20 @@ class FakePlayerTest {
                 player.playTracks(listOf("missing-before", first, "missing-after", second), 1u),
             )
             assertEquals(listOf(second), player.subscribeSessionUpNext(10u).next().map { it.track.trackId })
+            assertEquals(
+                listOf("play skipped missing track missing-before", "play skipped missing track missing-after"),
+                warnings,
+            )
+        }
+
+    @Test
+    fun queueCommandsAddOnlyTracksTheLibraryHas() =
+        runTest {
+            assertEquals(1u, player.addToQueue(listOf(first, "missing-last")))
+            assertEquals(2u, player.addNext(listOf("missing-first", second, second)))
+            assertEquals(0u, player.addNext(listOf("missing-only")))
+
+            assertEquals(listOf(second, second, first), player.subscribeUpNext().next().map { it.track.trackId })
         }
 
     @Test
@@ -80,6 +97,19 @@ class FakePlayerTest {
             val handle = RunLibrary.handle(AnswerLine(), withSecondRelease = true)
 
             assertEquals(BridgePlayOutcome.Playing, handle.playback().playRelease(RunLibrary.SECOND_RELEASE_ID, null, false))
+        }
+
+    @Test
+    fun theRunLibraryAddsSecondReleaseTracksToPlaylists() =
+        runTest {
+            val handle = RunLibrary.handle(AnswerLine(), withSecondRelease = true)
+            val trackId = RunLibrary.secondReleaseTrackId(1)
+            val playlists = handle.playlistsArea
+            val existing = RunLibrary.shortPlaylist().id
+
+            assertEquals("position-$existing-$trackId", playlists.appendPlaylistEntry(existing, trackId))
+            val created = playlists.createPlaylist("Second release tracks", BridgeSharing.PRIVATE, listOf(trackId))
+            assertEquals(BridgePlayOutcome.Playing, playlists.playPlaylist(created, null, false))
         }
 
     @Test

@@ -86,7 +86,8 @@ internal object WorksLibrary {
                 DAWN_ID to recordings.filterIndexed { index, _ -> index % 2 == 0 },
                 DUSK_ID to recordings.filterIndexed { index, _ -> index % 2 == 1 },
             )
-        val player = FakePlayer(line, recordings, BaeLogger("bae.FakePlayer")::warning)
+        val tracksById = recordings.associateBy(BridgeListedTrack::trackId)
+        val player = FakePlayer(line, tracksById, BaeLogger("bae.FakePlayer")::warning)
         val handle =
             FakeAppHandle(
                 line,
@@ -106,6 +107,7 @@ internal object WorksLibrary {
                     FakePlaylistLibrary(
                         line,
                         listOf(PlaylistRecord("works-playlist", WORKS_PLAYLIST, BridgeSharing.PRIVATE, emptyList())),
+                        tracksById,
                         player,
                     ),
             )

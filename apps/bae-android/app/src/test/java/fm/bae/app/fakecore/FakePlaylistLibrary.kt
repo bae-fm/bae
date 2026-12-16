@@ -16,7 +16,6 @@ import uniffi.bae_bridge_playlists.PlaylistCountSubscription
 import uniffi.bae_bridge_playlists.PlaylistEntriesSubscription
 import uniffi.bae_bridge_playlists.PlaylistHeadSubscription
 import uniffi.bae_bridge_playlists.PlaylistsSubscription
-import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeListedTrack
 import uniffi.bae_bridge_shared.BridgePlayOutcome
 import uniffi.bae_bridge_playlists.NoHandle as PlaylistsNoHandle
@@ -79,6 +78,7 @@ internal sealed interface PlaylistCall {
 internal class FakePlaylistLibrary(
     private val line: AnswerLine?,
     initial: List<PlaylistRecord>,
+    private val tracksById: Map<String, BridgeListedTrack>,
     private val player: FakePlayer,
 ) : FakePlaylists(line) {
     private val lock = Any()
@@ -182,7 +182,7 @@ internal class FakePlaylistLibrary(
                     .firstOrNull { positionId(playing, playing.tracks[it]) == startPositionId }
                     .let { checkNotNull(it) { "no entry $startPositionId in playlist $playlistId" } }
             }
-        return player.play(BridgePlaybackSourceKind.TRACKS, playing.tracks, start, shuffle)
+        return player.play(BridgePlaybackSourceKind.TRACKS, playing.tracks.map(BridgeListedTrack::trackId), start, shuffle)
     }
 
     override suspend fun removePlaylistEntry(
@@ -226,7 +226,7 @@ internal class FakePlaylistLibrary(
         playlist: String,
         track: String,
     ): String {
-        val added = checkNotNull(RunLibrary.tracks.firstOrNull { it.trackId == track }) { "no track $track" }
+        val added = track(track)
         change(PlaylistCall.AppendEntry(playlist, track)) { all ->
             all.map { if (it.id == playlist) it.copy(tracks = it.tracks + added) else it }
         }
@@ -239,13 +239,12 @@ internal class FakePlaylistLibrary(
         trackIds: List<String>,
     ): String {
         val id = synchronized(lock) { "created-playlist-${++created}" }
-        val tracks =
-            trackIds.map { trackId ->
-                checkNotNull(RunLibrary.tracks.firstOrNull { it.trackId == trackId }) { "no track $trackId" }
-            }
+        val tracks = trackIds.map(::track)
         change(PlaylistCall.Create(name, sharing, trackIds)) { it + PlaylistRecord(id, name, sharing, tracks) }
         return id
     }
+
+    private fun track(id: String): BridgeListedTrack = checkNotNull(tracksById[id]) { "no track $id" }
 }
 
 /** A playlist's head, which answers each id the page points it at and again when the playlist changes. */
