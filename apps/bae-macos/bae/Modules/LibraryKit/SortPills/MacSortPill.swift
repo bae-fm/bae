@@ -14,21 +14,22 @@ struct MacSortPill<Criterion: SortCriterionRepresentable>: View {
     @CountsBody(MacSortPill.self)
     private var countsBody
 
-    @Binding
-    var criterion: Criterion
+    let criterion: Criterion
     /// Fields other pills in the row already sort by.
     let takenFields: Set<Criterion.Field>
     let canRemove: Bool
     /// Re-point this criterion at `field`; the row owns the list.
     let onSetField: (Criterion.Field) -> Void
+    let onSetDirection: (BridgeSortDirection) -> Void
     let onRemove: () -> Void
 
     var body: some View {
         HStack(spacing: ThemeSpace.compact) {
             fieldMenu
             Button {
-                criterion.direction =
+                onSetDirection(
                     criterion.direction == .ascending ? .descending : .ascending
+                )
             } label: {
                 SortSymbol(
                     systemName: criterion.direction == .ascending

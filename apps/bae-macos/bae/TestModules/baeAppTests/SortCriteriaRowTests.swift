@@ -88,15 +88,14 @@ struct SortCriteriaRowTests {
         let size = NSSize(width: 240, height: 44)
         try await SnapshotTestSupport.withHostedWindow(
             MacSortPill(
-                criterion: .constant(
-                    BridgeSortCriterion(
-                        field: .dateAdded,
-                        direction: direction
-                    )
+                criterion: BridgeSortCriterion(
+                    field: .dateAdded,
+                    direction: direction
                 ),
                 takenFields: [],
                 canRemove: false,
                 onSetField: { _ in },
+                onSetDirection: { _ in },
                 onRemove: {}
             )
             .frame(width: size.width, height: size.height),

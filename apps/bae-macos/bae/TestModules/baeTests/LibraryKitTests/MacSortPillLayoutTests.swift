@@ -13,12 +13,14 @@ struct MacSortPillLayoutTests {
     @Test("a removable pill is as wide as its board draws it")
     func removablePillWidth() {
         let pill = MacSortPill(
-            criterion: .constant(
-                BridgeSortCriterion(field: .artist, direction: .ascending)
+            criterion: BridgeSortCriterion(
+                field: .artist,
+                direction: .ascending
             ),
             takenFields: [],
             canRemove: true,
             onSetField: { _ in },
+            onSetDirection: { _ in },
             onRemove: {}
         )
         let width = NSHostingView(rootView: pill).fittingSize.width

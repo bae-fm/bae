@@ -45,10 +45,8 @@ struct LibraryHeadingControls: View {
         _ slot: BrowseListSlot<List, Criterion>
     ) -> some View {
         MacSortCriteria(
-            criteria: Binding(
-                get: { slot.sortCriteria },
-                set: { slot.setSortCriteria($0) }
-            )
+            criteria: { slot.sortCriteria },
+            updateCriteria: slot.updateSortCriteria
         )
     }
 }

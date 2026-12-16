@@ -9,25 +9,47 @@ public struct MacSortCriteria<Criterion: SortCriterionRepresentable>: View {
     @CountsBody(MacSortCriteria.self)
     private var countsBody
 
-    @Binding
-    var criteria: [Criterion]
+    private let criteria: () -> [Criterion]
+    private let updateCriteria: ((inout [Criterion]) -> Void) -> Void
 
     public init(
-        criteria: Binding<[Criterion]>
+        criteria: @escaping () -> [Criterion],
+        updateCriteria: @escaping ((inout [Criterion]) -> Void) -> Void
     ) {
-        _criteria = criteria
+        self.criteria = criteria
+        self.updateCriteria = updateCriteria
     }
 
     public var body: some View {
+        let shown = criteria()
+        let usedFields = Set(shown.map(\.field))
         HStack(spacing: ThemeSpace.related) {
-            ForEach($criteria, id: \.field) { $criterion in
+            ForEach(shown, id: \.field) { criterion in
                 let field = criterion.field
                 MacSortPill(
-                    criterion: $criterion,
+                    criterion: criterion,
                     takenFields: usedFields.subtracting([field]),
-                    canRemove: criteria.count > 1,
-                    onSetField: { criteria.replaceField(field, with: $0) },
-                    onRemove: { criteria.removeAll { $0.field == field } },
+                    canRemove: shown.count > 1,
+                    onSetField: { replacement in
+                        updateCriteria {
+                            $0.replaceField(field, with: replacement)
+                        }
+                    },
+                    onSetDirection: { direction in
+                        updateCriteria { criteria in
+                            if let index = criteria.firstIndex(where: {
+                                $0.field == field
+                            }) {
+                                criteria[index].direction = direction
+                            }
+                        }
+                    },
+                    onRemove: {
+                        updateCriteria { criteria in
+                            guard criteria.count > 1 else { return }
+                            criteria.removeAll { $0.field == field }
+                        }
+                    }
                 )
             }
             let unused = Criterion.Field.allCases.filter {
@@ -40,12 +62,21 @@ public struct MacSortCriteria<Criterion: SortCriterionRepresentable>: View {
                     menu: {
                         for field in unused {
                             MacMenuItem(field.displayName) {
-                                criteria.append(
-                                    Criterion(
-                                        field: field,
-                                        direction: .ascending
+                                updateCriteria { criteria in
+                                    guard
+                                        !criteria.contains(where: {
+                                            $0.field == field
+                                        })
+                                    else {
+                                        return
+                                    }
+                                    criteria.append(
+                                        Criterion(
+                                            field: field,
+                                            direction: .ascending
+                                        )
                                     )
-                                )
+                                }
                             }
                         }
                     }
@@ -71,9 +102,5 @@ public struct MacSortCriteria<Criterion: SortCriterionRepresentable>: View {
             }
         }
         .countsLayout(countsBody)
-    }
-
-    private var usedFields: Set<Criterion.Field> {
-        Set(criteria.map(\.field))
     }
 }

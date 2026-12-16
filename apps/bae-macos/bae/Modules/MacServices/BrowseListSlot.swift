@@ -74,6 +74,14 @@ public final class BrowseListSlot<
         startLoad()
     }
 
+    /// Apply an edit to the current criteria and reload when the sort changes.
+    public func updateSortCriteria(_ edit: (inout [Criterion]) -> Void) {
+        var edited = sortCriteria
+        edit(&edited)
+        guard edited != sortCriteria else { return }
+        setSortCriteria(edited)
+    }
+
     /// Cancel any in-flight rebuild and start a fresh one. The eager-load
     /// entry point (the session calls it at construction for albums) and
     /// the tail of `setSortCriteria`.
