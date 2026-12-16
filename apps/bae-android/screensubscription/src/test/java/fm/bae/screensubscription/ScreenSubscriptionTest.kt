@@ -265,17 +265,18 @@ class ScreenSubscriptionTest {
         }
 
     @Test
-    fun aHeldCallKeepsItsCallerWaitingUntilItsTurn() =
+    fun aCallIsUnansweredUntilItsAnswerArrives() =
         runTest(main) {
             val reads = UnansweredReads()
             reads.holdAnswers()
             val written = CompletableDeferred<Unit>()
             val save = async { reads.whileAnswering { written.await() } }
             runCurrent()
+            assertEquals(1, reads.unansweredCallWaits.size)
 
             written.complete(Unit)
             runCurrent()
-            assertEquals("the caller still waits for its turn", 1, reads.count)
+            assertEquals("its answer waits for its turn", 0, reads.unansweredCallWaits.size)
 
             assertTrue(reads.releaseAnswer())
             save.await()

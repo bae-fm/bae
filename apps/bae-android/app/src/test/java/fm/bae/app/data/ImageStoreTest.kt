@@ -4,7 +4,6 @@ import android.graphics.Bitmap
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.CoreWaits
 import fm.bae.app.FakeAnswered
-import fm.bae.app.FakeCallWaits
 import fm.bae.app.fakecore.AnswerLine
 import fm.bae.app.fakecore.FakeAppHandle
 import fm.bae.app.fakecore.OwingHandle
@@ -99,10 +98,9 @@ class ImageStoreTest {
     @Test
     fun theFakeHandsOnOneFetchForTwoWaitingImageRequests() =
         runBlocking {
-            val calls = FakeCallWaits()
-            val waits = CoreWaits(reads = UnansweredReads(calls))
+            val waits = CoreWaits()
             val line = AnswerLine()
-            val idle = FakeAnswered(line, calls, waits.lifecycle)
+            val idle = FakeAnswered(line, waits)
             val handle =
                 object : FakeAppHandle() {
                     override suspend fun fetchLibraryImageBytes(
@@ -129,7 +127,7 @@ class ImageStoreTest {
                 saved.complete(Unit)
                 save.await()
 
-                assertEquals("two requests wait for the image", 2, calls.count)
+                assertEquals("two requests wait for the image", 2, waits.reads.unansweredCallWaits.size)
                 assertFalse(idle.isIdleNow)
                 assertFalse("the fake handed on the shared fetch", line.isOwing)
                 assertSame(first.await().orFail("the first request"), second.await())

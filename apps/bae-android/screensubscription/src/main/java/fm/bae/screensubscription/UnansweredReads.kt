@@ -19,9 +19,7 @@ import kotlin.coroutines.CoroutineContext
  * and call on the main thread while answers are held, so that the order is the same in every run; opening one on
  * another thread fails.
  */
-class UnansweredReads(
-    private val pendingCalls: PendingCallWaits = PendingCallCount(),
-) : AbstractCoroutineContextElement(Key) {
+class UnansweredReads : AbstractCoroutineContextElement(Key) {
     companion object Key : CoroutineContext.Key<UnansweredReads>
 
     /** The reads and calls that wait for their answer now. */
@@ -44,6 +42,16 @@ class UnansweredReads(
 
     /** How many reads wait for their answer now. */
     val count: Int @Synchronized get() = waiting.size
+
+    /** The calls whose answers have yet to arrive, with one entry per waiting caller. */
+    val unansweredCallWaits: List<AnsweringCall>
+        @Synchronized get() =
+            waiting.mapNotNull { wait ->
+                wait.answeringCall?.takeUnless {
+                    held?.containsKey(wait) ==
+                        true
+                }
+            }
 
     /** One call, which can answer several callers when they share its work. */
     fun newCall(): AnsweringCall = AnsweringCall(this)
@@ -70,16 +78,14 @@ class UnansweredReads(
 
     /**
      * Hands on the held answer of the read or call the app opened first among those that have one, and returns whether
-     * it did. Each pending one-shot call must answer before the next held answer can reach the app.
+     * it did. The caller calls this only once nothing else can arrive before the app takes an answer.
      */
     fun releaseAnswer(): Boolean {
         val answer =
             synchronized(this) {
-                held
-                    ?.takeIf { answers -> pendingCalls.count == answers.keys.count { it.answeringCall != null } }
-                    ?.let { answers ->
-                        answers.entries.minByOrNull { it.value.opening }?.let { answers.remove(it.key) }
-                    }
+                held?.let { answers ->
+                    answers.entries.minByOrNull { it.value.opening }?.let { answers.remove(it.key) }
+                }
             } ?: return false
         // Outside the lock: completing may run the answer's reader at once.
         answer.turn.complete(Unit)
@@ -91,14 +97,14 @@ class UnansweredReads(
 
     @Synchronized
     internal fun asked(wait: ReadAnswerWait) {
-        if (waiting.add(wait)) wait.answeringCall?.let(pendingCalls::started)
+        waiting += wait
     }
 
     /** [wait] waits no more, whoever answered it, so a value held for it is handed on. */
     internal fun answered(wait: ReadAnswerWait) {
         val turn =
             synchronized(this) {
-                if (waiting.remove(wait)) wait.answeringCall?.let(pendingCalls::ended)
+                waiting -= wait
                 held?.remove(wait)
             }
         turn?.turn?.complete(Unit)
@@ -113,30 +119,6 @@ class UnansweredReads(
         wait: ReadAnswerWait,
         opening: Long,
     ): CompletableDeferred<Unit>? = held?.takeIf { wait in waiting }?.getOrPut(wait) { HeldAnswer(opening) }?.turn
-}
-
-/**
- * Counts one-shot waits from request to handoff for each caller. The read tracker calls these methods under its lock.
- */
-interface PendingCallWaits {
-    val count: Int
-
-    fun started(call: AnsweringCall)
-
-    fun ended(call: AnsweringCall)
-}
-
-private class PendingCallCount : PendingCallWaits {
-    override var count = 0
-        private set
-
-    override fun started(call: AnsweringCall) {
-        count++
-    }
-
-    override fun ended(call: AnsweringCall) {
-        count--
-    }
 }
 
 /**

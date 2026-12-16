@@ -10,7 +10,6 @@ import fm.bae.app.playback.AudioFocus
 import fm.bae.app.session.AppSessionHolder
 import fm.bae.app.session.BaeApp
 import fm.bae.app.session.LibraryOpener
-import fm.bae.screensubscription.UnansweredReads
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import uniffi.bae_bridge.BridgeDiagnostics
@@ -23,8 +22,6 @@ import uniffi.bae_bridge.BridgeDiagnostics
  */
 open class FakeCoreTestApp : BaeApp() {
     internal val answerLine = AnswerLine()
-    internal val callWaits = FakeCallWaits()
-    override val coreWaits = CoreWaits(reads = UnansweredReads(callWaits))
 
     /** The handle of the library the app has opened, which a test changes the state of and reads the calls of. */
     @Volatile
