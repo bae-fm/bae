@@ -43,14 +43,14 @@ private struct IosMiniPlayerPlacement: ViewModifier {
                         for: UIResponder.keyboardWillShowNotification
                     )
                 ) { _ in
-                    isKeyboardOpen = true
+                    if !isKeyboardOpen { isKeyboardOpen = true }
                 }
                 .onReceive(
                     NotificationCenter.default.publisher(
                         for: UIResponder.keyboardWillHideNotification
                     )
                 ) { _ in
-                    isKeyboardOpen = false
+                    if isKeyboardOpen { isKeyboardOpen = false }
                 }
                 .accessibilityHidden(true)
         }
