@@ -15,11 +15,11 @@ extension WorkBudgets {
             (
                 "the sheet's presentation makes its views as it opens, and the answers the fake hands on while it opens run them and the screen under it again",
                 [
-                    "IosLibraryScreen": [.body: 3],
-                    "IosList": [.body: 4],
-                    "IosSection": [.body: 4],
-                    "IosSheet": [.body: 3],
-                    "IosTextField": [.body: 3],
+                    "IosLibraryScreen": [.body: 2],
+                    "IosList": [.body: 2],
+                    "IosSection": [.body: 2],
+                    "IosSheet": [.body: 2],
+                    "IosTextField": [.body: 2],
                 ]
             )
         ]

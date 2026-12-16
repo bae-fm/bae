@@ -4,7 +4,7 @@ import BaeKitViews
 extension WorkBudgets {
     static let openLibraryDetailsTurns = TurnException(
         interaction: .openLibraryDetails,
-        turns: 6,
+        turns: 4,
         reason:
             "the menu's closing, the sheet's presentation and the answer of the standing read lay the window out in turns of their own, and the fake hands the answer on"
     )
@@ -16,9 +16,10 @@ extension WorkBudgets {
             (
                 "the sheet settles its presentation, and the standing read replaces the spinner with status rows",
                 [
-                    "IosList": [.body: 6],
-                    "IosSection": [.body: 6],
-                    "IosSheet": [.body: 6],
+                    "IosList": [.body: 2],
+                    "IosSection": [.body: 2],
+                    "IosSheet": [.body: 3],
+                    "LibraryDetailsSheet": [.body: 5],
                 ]
             )
         ]

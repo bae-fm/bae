@@ -78,10 +78,9 @@ public struct IosSheet<Content: View>: View {
     @Environment(\.dismiss)
     private var dismiss
 
-    /// The bottom safe area under the content: the home indicator's, or the
-    /// keyboard's while one is up.
+    /// The home indicator's area under the content.
     @State
-    private var bottomInset: CGFloat = 0
+    private var indicatorBelow: CGFloat = 0
 
     /// The heights of the grabber and bar, and of the content of a sheet as
     /// tall as its content, once laid out.
@@ -112,7 +111,8 @@ public struct IosSheet<Content: View>: View {
         let measuresContent =
             if case .ofContent = height?.size { true }
             else { false }
-        VStack(spacing: 0) {
+        let indicator = height == nil ? nil : IosSheetWindow.key?.indicator
+        return VStack(spacing: 0) {
             VStack(spacing: 0) {
                 Capsule()
                     .fill(Theme.hairlineStrong)
@@ -131,9 +131,13 @@ public struct IosSheet<Content: View>: View {
         }
         .foregroundStyle(Theme.textPrimary)
         .onGeometryChange(for: CGFloat.self) { proxy in
-            proxy.safeAreaInsets.bottom
+            let bottom = proxy.safeAreaInsets.bottom
+            // The keyboard's inset can change without changing the box.
+            // Layout can round the indicator's inset by a fraction of a point.
+            guard let indicator, abs(bottom - indicator) < 1 else { return 0 }
+            return bottom
         } action: { inset in
-            bottomInset = inset
+            indicatorBelow = inset
         }
         // VoiceOver frames a sheet at a drawn height by its whole box, as
         // the board does: the home indicator's area included, and a
@@ -176,19 +180,6 @@ public struct IosSheet<Content: View>: View {
             return nil
         }
         return headHeight + contentHeight
-    }
-
-    /// The home indicator's area under the content of a sheet at a drawn
-    /// height: none while the area there is another's, such as a keyboard's.
-    private var indicatorBelow: CGFloat {
-        // Layout rounds the inset it measures to a fraction of a point off
-        // the window's.
-        guard height != nil, let window = IosSheetWindow.key,
-            abs(bottomInset - window.indicator) < 1
-        else {
-            return 0
-        }
-        return bottomInset
     }
 
     /// Cancel, the title and the action; the title and Done; or Cancel and

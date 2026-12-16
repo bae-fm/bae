@@ -15,9 +15,8 @@ extension WorkBudgets {
             (
                 "the sheet's presentation makes its views as it opens, and the answers the fake hands on while it opens run them and the screen under it again",
                 [
-                    "IosLibraryScreen": [.body: 3],
-                    "IosSheet": [.body: 3],
-                    "IosSyncStatusContainer": [.body: 4],
+                    "IosLibraryScreen": [.body: 2],
+                    "IosSyncStatusContainer": [.body: 3],
                 ]
             )
         ]

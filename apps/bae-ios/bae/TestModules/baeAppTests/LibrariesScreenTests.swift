@@ -72,12 +72,13 @@ final class LibrariesScreenTests: XCTestCase {
     @MainActor
     func testBackReturnsToTheLibrary() async throws {
         let (screen, _) = try await opened()
-        let over = try await screen.counting("leaving Libraries") {
-            try await screen.tap(.button("Albums"))
-            try await screen.untilSettled("the library's screen to show") {
-                screen.find(.button("More")) != nil
-            }
-            return WorkBudgets.overBudget(.leaveLibraries, counter: screen.work)
+        let back = try await screen.element(.button("Albums"))
+        let over = try await screen.performing(
+            .leaveLibraries,
+            settling: "the library's screen to show",
+            until: { screen.find(.button("More")) != nil }
+        ) {
+            try back.activate(menus: screen.menus)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
     }
@@ -117,12 +118,13 @@ final class LibrariesScreenTests: XCTestCase {
     func testDetailsOnARowOpensASheetWithItsStorage() async throws {
         let (screen, library) = try await opened()
         try await screen.tap(.button("Options for Household"))
-        let over = try await screen.counting("opening a library's details") {
-            try await screen.tap(.button("Details…"))
-            try await screen.untilSettled("the details to show") {
-                screen.find(.text("Provider")) != nil
-            }
-            return WorkBudgets.overBudget(.openLibraryDetails, counter: screen.work)
+        let details = try await screen.element(.button("Details…"))
+        let over = try await screen.performing(
+            .openLibraryDetails,
+            settling: "the details to show",
+            until: { screen.find(.text("Provider")) != nil }
+        ) {
+            try await screen.activate(details)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         _ = try await screen.element(.text("Unsent changes"))
