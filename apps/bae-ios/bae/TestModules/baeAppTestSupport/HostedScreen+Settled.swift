@@ -63,6 +63,48 @@ extension HostedScreen {
         XCTAssertTrue(shown(), "After settling, \(what) did not show.", file: file, line: line)
     }
 
+    /// How many times the screen's views named `view` (`ViewWorkCounter`)
+    /// ran their bodies, once no push, pop or presentation runs and the
+    /// count reads the same at two idles of the main run loop in a row: the
+    /// runs that what came before started have all come.
+    func settledBodies(
+        of view: String,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) async throws -> Int {
+        try await wait(for: "the screen's transitions to end", file: file, line: line) {
+            !isTransitioning
+        }
+        try await Wait.untilSteady(file: file, line: line) {
+            self.work.work(of: view)?.bodies
+        }
+        return try XCTUnwrap(
+            work.work(of: view),
+            "no view named \(view) ran its body in the window",
+            file: file,
+            line: line
+        )
+        .bodies
+    }
+
+    /// Whether a view controller of the window runs a push, a pop or a
+    /// presentation.
+    var isTransitioning: Bool {
+        var pending = [window.rootViewController].compactMap { $0 }
+        while let controller = pending.popLast() {
+            if controller.transitionCoordinator != nil || controller.isBeingPresented
+                || controller.isBeingDismissed
+            {
+                return true
+            }
+            pending.append(contentsOf: controller.children)
+            if let presented = controller.presentedViewController {
+                pending.append(presented)
+            }
+        }
+        return false
+    }
+
     /// What keeps the app from settling now. On the fake core, the windows'
     /// work and the fake's own answers (`FakeSettling`), which hands on the
     /// next turn once the windows are quiet; on the started bae's library,
