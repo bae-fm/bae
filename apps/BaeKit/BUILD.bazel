@@ -182,6 +182,7 @@ parallel_swift_library(
         "UITestSupport/FakeCore/FakePlayback.swift",
         "UITestSupport/FakeCore/FakePlaybackState.swift",
         "UITestSupport/FakeCore/FakePlaylists.swift",
+        "UITestSupport/FakeCore/FakeSearch.swift",
         "UITestSupport/FakeCore/FakeSettings.swift",
         "UITestSupport/FakeCore/FakeSettling.swift",
         "UITestSupport/FakeCore/FakeSync.swift",

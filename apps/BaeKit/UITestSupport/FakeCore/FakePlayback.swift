@@ -21,9 +21,12 @@
         /// The receivers the picker lists, when the test gives them; the
         /// picker then lists something. Without them its reads end.
         public var castReceivers: [BridgeListedCastReceiver]?
+        private let playAnswer: BridgePlaybackValues?
 
-        public init(line: OwedAnswers) {
+        public init(line: OwedAnswers, playAnswer: BridgePlaybackValues? = nil)
+        {
             self.line = line
+            self.playAnswer = playAnswer
             queueStatus = FakeQueueStatus(line: line)
             upNext = FakeUpNext(line: line)
             preview = FakePreview(line: line)
@@ -47,6 +50,20 @@
         {
             playbackValues.subscriptionMade()
             return playbackValues
+        }
+
+        public override func playLibraryShuffled() async throws
+            -> BridgePlayOutcome
+        {
+            try await line.call("playLibraryShuffled") {
+                guard let playAnswer else {
+                    preconditionFailure(
+                        "the test gave no playback values for Shuffle library"
+                    )
+                }
+                playbackValues.owe(playAnswer)
+                return .playing
+            }
         }
 
         /// The library holds every track but "missing", which an add leaves out.

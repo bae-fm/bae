@@ -11,17 +11,26 @@
         private let rows: [BridgeAlbumAppearance]
         private let pages: [FakeAlbumPage]
         private let people: FakePeopleState?
+        private let browseRows:
+            (@Sendable (BridgeAlbumsList) -> BridgeAlbumsListRows)?
+        private let sections: [BridgeLibraryBrowseSection]?
 
         public init(
             line: OwedAnswers,
             rows: [BridgeAlbumAppearance],
             pages: [FakeAlbumPage] = [],
-            people: FakePeopleState? = nil
+            people: FakePeopleState? = nil,
+            browseRows: (
+                @Sendable (BridgeAlbumsList) -> BridgeAlbumsListRows
+            )? = nil,
+            sections: [BridgeLibraryBrowseSection]? = nil
         ) {
             self.line = line
             self.rows = rows
             self.pages = pages
             self.people = people
+            self.browseRows = browseRows
+            self.sections = sections
             super.init(noHandle: BridgeAlbums.NoHandle())
         }
 
@@ -50,34 +59,13 @@
             first: UInt64,
             last: UInt64
         ) -> AlbumsListViewSubscription {
-            FakeAlbumsListView(line: line, rows: listRows(of: list))
+            line.record("subscribeListView", "\(list)")
+            return FakeAlbumsListView(line: line, rows: rows(for: list))
         }
 
-        /// The rows of `list`: the library's albums, or the people the test
-        /// gave for the artists and composers lists.
-        private func listRows(of list: BridgeAlbumsList) -> BridgeAlbumsListRows
-        {
-            switch list {
-            case .albumGrid:
-                return .albums(rows: rows)
-            case .artists:
-                return .artists(rows: requiredPeople(for: list).artists)
-            case .composers:
-                return .composers(rows: requiredPeople(for: list).composers)
-            default:
-                preconditionFailure(
-                    "a fake core's albums area is not faked for the list \(list)"
-                )
-            }
-        }
-
-        private func requiredPeople(for list: BridgeAlbumsList)
-            -> FakePeopleState
-        {
+        private func requiredPeople(for list: BridgeAlbumsList) -> FakePeopleState {
             guard let people else {
-                preconditionFailure(
-                    "a fake core listed \(list), which its test gave no people"
-                )
+                preconditionFailure("the test gave no people for \(list)")
             }
             return people
         }
@@ -85,36 +73,59 @@
         public override func subscribeListCount(list: BridgeAlbumsList)
             -> AlbumsListCountSubscription
         {
+            let count: Int
+            let extra: BridgeAlbumsListCountExtra
+            switch rows(for: list) {
+            case .albums(let rows):
+                guard case .albumGrid(_, let grouped) = list else {
+                    preconditionFailure(
+                        "a fake count got album rows for \(list)"
+                    )
+                }
+                count = rows.count
+                extra = .albumGrid(
+                    canShuffle: !rows.isEmpty,
+                    grouped: grouped,
+                    everyCardShowsArtistLine: !grouped
+                )
+            case .artists(let rows):
+                count = rows.count
+                extra = .none
+            case .composers(let rows):
+                count = rows.count
+                extra = .none
+            case .albumTracks:
+                preconditionFailure(
+                    "album tracks do not use the library's list view"
+                )
+            }
+            return FakeAlbumsListCount(line: line, rows: count, extra: extra)
+        }
+
+        private func rows(for list: BridgeAlbumsList) -> BridgeAlbumsListRows {
+            if let browseRows { return browseRows(list) }
             switch list {
             case .albumGrid:
-                FakeAlbumsListCount(
-                    line: line,
-                    rows: rows.count,
-                    extra: .albumGrid(
-                        canShuffle: !rows.isEmpty,
-                        grouped: false,
-                        everyCardShowsArtistLine: true
-                    )
-                )
-            default:
-                FakeAlbumsListCount(
-                    line: line,
-                    rows: listRowCount(of: list),
-                    extra: BridgeAlbumsListCountExtra.none
-                )
+                return .albums(rows: rows)
+            case .artists:
+                return .artists(rows: requiredPeople(for: list).artists)
+            case .composers:
+                return .composers(rows: requiredPeople(for: list).composers)
+            case .albumTracks:
+                preconditionFailure("album tracks do not use the library's list view")
             }
         }
 
-        private func listRowCount(of list: BridgeAlbumsList) -> Int {
-            switch listRows(of: list) {
-            case .artists(let rows): rows.count
-            case .composers(let rows): rows.count
-            case .albums(let rows): rows.count
-            default:
-                preconditionFailure(
-                    "a fake core's albums area has no row count for the list \(list)"
-                )
+        public override func subscribeAlbumSections(
+            sortCriteria: [BridgeSortCriterion]
+        )
+            -> AlbumSectionsSubscription
+        {
+            guard let sections else {
+                preconditionFailure("the test gave no grouped album sections")
             }
+            line.record("subscribeAlbumSections", "\(sortCriteria)")
+            return FakeAlbumSectionsRead(line: line, sections: sections)
         }
 
         /// Where the album's card is in the list, answered once.
@@ -205,6 +216,12 @@
                 return page.storage
             }
         }
+
+        public override func subscribeReleaseDetails()
+            -> ReleaseDetailsSubscription
+        {
+            FakeReleaseDetailsRead(line: line)
+        }
     }
 
     final class FakeAlbumsListView: AlbumsListViewSubscription,
@@ -238,5 +255,57 @@
         }
 
         override func cancel() async throws { deliveries.cancel() }
+    }
+
+    private final class FakeAlbumSectionsRead: AlbumSectionsSubscription,
+        @unchecked Sendable
+    {
+        private let values: PullQueue<[BridgeLibraryBrowseSection]>
+
+        init(line: OwedAnswers, sections: [BridgeLibraryBrowseSection]) {
+            values = PullQueue(line: line, name: "AlbumSectionsSubscription")
+            values.owe(sections)
+            super.init(noHandle: AlbumSectionsSubscription.NoHandle())
+        }
+
+        required init(unsafeFromHandle handle: UInt64) {
+            preconditionFailure(
+                "a fake sections read is made by init(line:sections:)"
+            )
+        }
+
+        override func next() async throws -> [BridgeLibraryBrowseSection] {
+            try await values.next()
+        }
+
+        override func cancel() async throws { values.cancel() }
+    }
+
+    private final class FakeReleaseDetailsRead: ReleaseDetailsSubscription,
+        @unchecked Sendable
+    {
+        private let line: OwedAnswers
+        private let values: PullQueue<BridgeReleaseDetailsSnapshot>
+
+        init(line: OwedAnswers) {
+            self.line = line
+            values = PullQueue(line: line, name: "ReleaseDetailsSubscription")
+            super.init(noHandle: ReleaseDetailsSubscription.NoHandle())
+        }
+
+        required init(unsafeFromHandle handle: UInt64) {
+            preconditionFailure("a fake details read is made by init(line:)")
+        }
+
+        override func setId(id: String) throws {
+            line.record("releaseDetails.setId", id)
+            values.owe(BridgeReleaseDetailsSnapshot(id: id, value: nil))
+        }
+
+        override func next() async throws -> BridgeReleaseDetailsSnapshot {
+            try await values.next()
+        }
+
+        override func cancel() async throws { values.cancel() }
     }
 #endif

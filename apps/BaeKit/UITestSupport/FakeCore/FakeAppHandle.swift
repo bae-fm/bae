@@ -1,5 +1,6 @@
 #if DEBUG
     import BaeKit
+    import BaeKitServices
     import BaeKitStore
     import Foundation
 
@@ -16,6 +17,10 @@
         public let fakePlayback: FakePlayback
         private let albumRows: [BridgeAlbumAppearance]?
         private let albumPages: [FakeAlbumPage]
+        private let searchResults: [String: BridgeSearchResults]
+        private let browseRows: (@Sendable (BridgeAlbumsList) -> BridgeAlbumsListRows)?
+        private let albumSections: [BridgeLibraryBrowseSection]?
+        private let workPages: [WorkPageValue]
         private let peopleState: FakePeopleState?
         private let coverBytes: Data?
         private let history: FakeHistory?
@@ -34,7 +39,12 @@
             line: OwedAnswers = OwedAnswers(),
             albumRows: [BridgeAlbumAppearance]? = nil,
             albumPages: [FakeAlbumPage] = [],
+            searchResults: [String: BridgeSearchResults] = [:],
+            browseRows: (@Sendable (BridgeAlbumsList) -> BridgeAlbumsListRows)? = nil,
+            albumSections: [BridgeLibraryBrowseSection]? = nil,
             people: FakePeopleState? = nil,
+            workPages: [WorkPageValue] = [],
+            playAnswer: BridgePlaybackValues? = nil,
             coverBytes: Data? = nil,
             history: FakeHistory? = nil,
             members: BridgeMembersView? = nil,
@@ -49,6 +59,10 @@
             self.removed = removed
             self.albumRows = albumRows
             self.albumPages = albumPages
+            self.searchResults = searchResults
+            self.browseRows = browseRows
+            self.albumSections = albumSections
+            self.workPages = workPages
             peopleState = people
             self.coverBytes = coverBytes
             self.history = history
@@ -61,7 +75,7 @@
             playlistState = playlists
             fakeSync = FakeSync(line: line)
             fakeTransfers = FakeTransfers(line: line, fixture: transfers)
-            fakePlayback = FakePlayback(line: line)
+            fakePlayback = FakePlayback(line: line, playAnswer: playAnswer)
             super.init(noHandle: AppHandle.NoHandle())
             let settings = fakeSettings
             fakePlayback.onCastEnabled = { enabled in
@@ -76,6 +90,10 @@
         public override func settings() -> BridgeSettings { fakeSettings }
 
         public override func sync() -> BridgeSync { fakeSync }
+
+        public override func search() -> BridgeSearch {
+            FakeSearch(line: line, results: searchResults)
+        }
 
         public override func playback() -> BridgePlayback { fakePlayback }
 
@@ -129,7 +147,9 @@
                 line: line,
                 rows: albumRows,
                 pages: albumPages,
-                people: peopleState
+                people: peopleState,
+                browseRows: browseRows,
+                sections: albumSections
             )
         }
 
@@ -168,7 +188,7 @@
                     "a fake core reached the people area, which its test gave no people"
                 )
             }
-            return FakePeople(line: line, state: peopleState)
+            return FakePeople(line: line, state: peopleState, workPages: workPages)
         }
 
         public override func playlists() -> BridgePlaylists {

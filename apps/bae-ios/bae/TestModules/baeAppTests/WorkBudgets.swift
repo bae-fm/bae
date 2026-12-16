@@ -177,6 +177,72 @@ enum Interaction {
     case addTrackToPlaylist
     /// A tap on Done in the New playlist sheet makes the playlist and opens its page.
     case makePlaylist
+    /// A tap on the back button returns from an album to Albums.
+    case closeAlbumByBackButton
+    /// A swipe from the leading edge returns from an album to Albums.
+    case closeAlbumBySwipe
+    /// A tap on the library's search field opens Search.
+    case openSearch
+    /// Typing an album title shows the albums that match.
+    case searchForAlbum
+    /// Typing a query that matches several kinds shows the results in section order.
+    case searchAcrossSections
+    /// Typing text that matches no record shows an empty result.
+    case searchWithNoMatches
+    /// A tap on Clear empties the field and restores the library view.
+    case clearSearch
+    /// A tap on Cancel closes Search and restores the library view.
+    case cancelSearch
+    /// A tap on an album result opens its album page.
+    case openAlbumFromSearch
+    /// A choice in the view menu opens the album grid.
+    case showAlbums
+    /// A choice in the view menu opens the artists list.
+    case showArtists
+    /// A choice in the view menu opens the composers list.
+    case showComposers
+    /// Group by artist adds an artist heading to the grid.
+    case groupAlbumsByArtist
+    /// Turning off Group by artist returns to a flat grid.
+    case ungroupAlbums
+    /// Title in the More menu orders the albums by title.
+    case sortAlbumsByTitle
+    /// Artist in the More menu orders the albums by artist.
+    case sortAlbumsByArtist
+    /// Year in the More menu orders the albums by year.
+    case sortAlbumsByYear
+    /// Date added in the More menu orders the albums by date added.
+    case sortAlbumsByDateAdded
+    /// Descending in the Albums More menu reverses the order.
+    case reverseAlbumSort
+    /// Name in the Artists More menu orders the artists by name.
+    case sortArtistsByName
+    /// Albums in the Artists More menu orders the artists by album count.
+    case sortArtistsByAlbumCount
+    /// Descending in the Artists More menu reverses the order.
+    case reverseArtistSort
+    /// Name in the Composers More menu orders the composers by name.
+    case sortComposersByName
+    /// Works in the Composers More menu orders the composers by work count.
+    case sortComposersByWorkCount
+    /// Releases in the Composers More menu orders composers by linked release count.
+    case sortComposersByReleaseCount
+    /// Descending in the Composers More menu reverses the order.
+    case reverseComposerSort
+    /// Shuffle library starts playback and the mini player names the track.
+    case shuffleLibrary
+    /// A tap on the person's picture opens the person's menu.
+    case openPersonMenu
+    /// A tap on the grouped grid's heading opens the artist's page.
+    case openArtistFromGroup
+    /// A tap on an artist result opens the artist's page.
+    case openArtistFromSearch
+    /// A tap on a track result opens its album at the track.
+    case openTrackFromSearch
+    /// A tap on a composer result opens the composer's page.
+    case openComposerFromSearch
+    /// A tap on a work result opens the work's page.
+    case openWorkFromSearch
 }
 
 /// The iOS app's budgets of SwiftUI work (`WorkBudgetTable`).
@@ -185,28 +251,44 @@ enum WorkBudgets: WorkBudgetTable {
 
     static let turnExceptions: [TurnException] =
         [
-            openAlbumDetailTurns, openHistoryTurns, openEmptyHistoryTurns, showAPersonsPlaysTurns,
-            showAPersonWithNoPlaysTurns, openPlayedAlbumTurns, openLibrariesTurns,
-            leaveLibrariesTurns,
-            removeOpenLibraryTurns, openLibraryDetailsTurns, askToRemoveLibraryTurns,
-            removeLibraryTurns, switchLibraryTurns,
+            askToRemoveLibraryTurns,
+            browseTurns,
+            cancelSearchTurns,
             chooseKeepUpToTurns,
             choosePinsAtOnceInSettingsTurns,
             chooseToneTurns,
             chooseTrackRatingsTurns,
+            clearSearchTurns,
+            closeAlbumByBackButtonTurns,
+            closeAlbumBySwipeTurns,
             closeFullPlayerTurns,
+            groupAlbumsByArtistTurns,
+            leaveLibrariesTurns,
+            moveQueueRowTurns,
             openAboutTurns,
+            openAlbumDetailTurns,
+            openAlbumFromSearchTurns,
+            openArtistFromGroupTurns,
+            openArtistFromSearchTurns,
+            openComposerFromSearchTurns,
+            openEmptyHistoryTurns,
+            openHistoryTurns,
+            openLibrariesTurns,
+            openLibraryDetailsTurns,
             openLibraryPageTurns,
             openPlayOnTurns,
+            openPlayedAlbumTurns,
             openQueueTurns,
-            skipToQueueRowTurns,
-            removeFromQueueTurns,
-            moveQueueRowTurns,
             openRenameLibraryTurns,
-            openS3KeySheetTurns,
             openS3KeySheetFromSignInTurns,
+            openS3KeySheetTurns,
             openSettingsFromMoreTurns,
             openSyncPageTurns,
+            openTrackFromSearchTurns,
+            openWorkFromSearchTurns,
+            removeFromQueueTurns,
+            removeLibraryTurns,
+            removeOpenLibraryTurns,
             replaceS3KeyTurns,
             openWorkPartTurns,
             openWorkReleaseTurns,
@@ -217,37 +299,104 @@ enum WorkBudgets: WorkBudgetTable {
             addTrackToPlaylistTurns,
             makePlaylistTurns,
             moveEntryByDragTurns,
+            reverseAlbumSortTurns,
+            reverseArtistSortTurns,
+            reverseComposerSortTurns,
+            showAPersonWithNoPlaysTurns,
+            showAPersonsPlaysTurns,
+            showAlbumsTurns,
+            showArtistsTurns,
+            showComposersTurns,
+            shuffleLibraryTurns,
+            skipToQueueRowTurns,
+            sortAlbumsByArtistTurns,
+            sortAlbumsByDateAddedTurns,
+            sortAlbumsByTitleTurns,
+            sortAlbumsByYearTurns,
+            sortArtistsByAlbumCountTurns,
+            sortArtistsByNameTurns,
+            sortComposersByNameTurns,
+            sortComposersByReleaseCountTurns,
+            sortComposersByWorkCountTurns,
+            switchLibraryTurns,
+            ungroupAlbumsTurns,
         ] + transferTurns
 
     static let exceptions: [Exception] =
-        openAlbumDetailExceptions + openHistoryExceptions + openEmptyHistoryExceptions
-        + showAPersonsPlaysExceptions + showAPersonWithNoPlaysExceptions
-        + openPlayedAlbumExceptions + openLibrariesExceptions + leaveLibrariesExceptions
-        + openLibraryDetailsExceptions + switchLibraryExceptions
-        + askToRemoveLibraryExceptions + removeLibraryExceptions
-        + removeOpenLibraryExceptions + transferExceptions
-        + chooseKeepUpToExceptions
-        + choosePinsAtOnceInSettingsExceptions
-        + chooseToneExceptions
-        + chooseTrackRatingsExceptions
-        + closeFullPlayerExceptions
-        + openAboutExceptions
-        + openFullPlayerExceptions
-        + openLibraryPageExceptions
-        + openPlayOnExceptions
-        + openQueueExceptions
-        + skipToQueueRowExceptions
-        + removeFromQueueExceptions
-        + moveQueueRowExceptions
-        + openRenameLibraryExceptions
-        + openS3KeySheetExceptions
-        + openS3KeySheetFromSignInExceptions
-        + openSettingsFromMoreExceptions
-        + openSyncPageExceptions
-        + replaceS3KeyExceptions
-        + setVolumeExceptions
-        + openWorkPartExceptions
-        + openWorkReleaseExceptions
-        + openNewPlaylistSheetExceptions + openPlaylistExceptions + deletePlaylistExceptions
-        + removePlaylistEntryExceptions + moveEntryByDragExceptions + makePlaylistExceptions
+        [
+            askToRemoveLibraryExceptions,
+            cancelSearchExceptions,
+            chooseKeepUpToExceptions,
+            choosePinsAtOnceInSettingsExceptions,
+            chooseToneExceptions,
+            chooseTrackRatingsExceptions,
+            clearSearchExceptions,
+            closeAlbumByBackButtonExceptions,
+            closeAlbumBySwipeExceptions,
+            closeFullPlayerExceptions,
+            groupAlbumsByArtistExceptions,
+            leaveLibrariesExceptions,
+            moveQueueRowExceptions,
+            openAboutExceptions,
+            openAlbumDetailExceptions,
+            openAlbumFromSearchExceptions,
+            openArtistFromGroupExceptions,
+            openArtistFromSearchExceptions,
+            openComposerFromSearchExceptions,
+            openEmptyHistoryExceptions,
+            openFullPlayerExceptions,
+            openHistoryExceptions,
+            openLibrariesExceptions,
+            openLibraryDetailsExceptions,
+            openLibraryPageExceptions,
+            openPlayOnExceptions,
+            openPlayedAlbumExceptions,
+            openQueueExceptions,
+            openRenameLibraryExceptions,
+            openS3KeySheetExceptions,
+            openS3KeySheetFromSignInExceptions,
+            openSearchExceptions,
+            openSettingsFromMoreExceptions,
+            openSyncPageExceptions,
+            openTrackFromSearchExceptions,
+            openWorkFromSearchExceptions,
+            removeFromQueueExceptions,
+            removeLibraryExceptions,
+            removeOpenLibraryExceptions,
+            replaceS3KeyExceptions,
+            reverseAlbumSortExceptions,
+            reverseArtistSortExceptions,
+            reverseComposerSortExceptions,
+            searchAcrossSectionsExceptions,
+            searchForAlbumExceptions,
+            searchWithNoMatchesExceptions,
+            setVolumeExceptions,
+            showAPersonWithNoPlaysExceptions,
+            showAPersonsPlaysExceptions,
+            showAlbumsExceptions,
+            showArtistsExceptions,
+            showComposersExceptions,
+            skipToQueueRowExceptions,
+            sortAlbumsByArtistExceptions,
+            sortAlbumsByDateAddedExceptions,
+            sortAlbumsByTitleExceptions,
+            sortAlbumsByYearExceptions,
+            sortArtistsByAlbumCountExceptions,
+            sortArtistsByNameExceptions,
+            sortComposersByNameExceptions,
+            sortComposersByReleaseCountExceptions,
+            sortComposersByWorkCountExceptions,
+            switchLibraryExceptions,
+            turnExceptions,
+            ungroupAlbumsExceptions,
+            deletePlaylistExceptions,
+            makePlaylistExceptions,
+            moveEntryByDragExceptions,
+            openNewPlaylistSheetExceptions,
+            openPlaylistExceptions,
+            openWorkPartExceptions,
+            openWorkReleaseExceptions,
+            removePlaylistEntryExceptions,
+        ]
+        .flatMap { $0 } + transferExceptions
 }

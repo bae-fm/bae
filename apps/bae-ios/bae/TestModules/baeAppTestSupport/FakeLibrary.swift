@@ -39,7 +39,7 @@ struct FakeLibrary {
         playlists: FakePlaylistState? = nil
     ) {
         let line = OwedAnswers()
-        handle = FakeAppHandle(
+        let handle = FakeAppHandle(
             line: line,
             albumRows: albums.map(\.appearance),
             albumPages: albums,
@@ -52,6 +52,17 @@ struct FakeLibrary {
         )
         handle.fakeSettings.startWith(config)
         handle.fakePlayback.castReceivers = castReceivers
+        self.init(handle: handle, libraries: libraries, recordedStorage: recordedStorage, config: config)
+    }
+
+    init(
+        handle: FakeAppHandle,
+        libraries: [BridgeLibrary] = [.fake(isActive: true)],
+        recordedStorage: BridgeRecordedStorage? = nil,
+        config: BridgeConfig = .fake()
+    ) {
+        self.handle = handle
+        let line = handle.line
         host = FakeBridgeHost(line: line, libraries: libraries)
         let reporter = RecordingBugReporter()
         service = IosServices.AppService(

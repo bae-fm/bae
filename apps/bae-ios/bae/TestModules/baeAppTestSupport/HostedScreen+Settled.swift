@@ -30,11 +30,17 @@ extension HostedScreen {
         let seconds = 5
         let end = ContinuousClock.now.advanced(by: .seconds(seconds))
         var busy = "the test was waiting for its first reading"
+        var previousLayoutTurn = work.layoutTurns
         do {
             while ContinuousClock.now < end {
                 await DisplayFrames.wait()
                 try await Wait.nextIdle(before: end, file: file, line: line)
                 window.layoutIfNeeded()
+                if fake != nil, previousLayoutTurn != work.layoutTurns {
+                    previousLayoutTurn = work.layoutTurns
+                    busy = "the window laid out since the last reading"
+                    continue
+                }
                 if let running = unsettledReading {
                     busy = running
                 }

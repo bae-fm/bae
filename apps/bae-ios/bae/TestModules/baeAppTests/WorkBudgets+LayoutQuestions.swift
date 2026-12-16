@@ -38,6 +38,39 @@ extension WorkBudgets {
         case .pinAlbumRelease: 174
         case .askToUnpinAlbumRelease: 246
         case .unpinAlbumRelease: 82
+        case .closeAlbumByBackButton: 379
+        case .closeAlbumBySwipe: 379
+        case .openSearch: 315
+        case .searchForAlbum: 141
+        case .searchWithNoMatches: 107
+        case .clearSearch: 376
+        case .cancelSearch: 394
+        case .openAlbumFromSearch: 497
+        case .showAlbums: 355
+        case .showArtists: 228
+        case .showComposers: 228
+        case .groupAlbumsByArtist: 130
+        case .ungroupAlbums: 161
+        case .sortAlbumsByTitle: 90
+        case .sortAlbumsByArtist: 90
+        case .sortAlbumsByYear: 90
+        case .sortAlbumsByDateAdded: 90
+        case .reverseAlbumSort: 90
+        case .sortArtistsByName: 59
+        case .sortArtistsByAlbumCount: 59
+        case .reverseArtistSort: 59
+        case .sortComposersByName: 59
+        case .sortComposersByWorkCount: 59
+        case .sortComposersByReleaseCount: 59
+        case .reverseComposerSort: 59
+        case .shuffleLibrary: 153
+        case .openPersonMenu: 32
+        case .searchAcrossSections: 163
+        case .openArtistFromGroup: 440
+        case .openArtistFromSearch: 373
+        case .openTrackFromSearch: 470
+        case .openWorkFromSearch: 248
+        case .openComposerFromSearch: 367
         default: playerQuestions(in: interaction)
         }
     }

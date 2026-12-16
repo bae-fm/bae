@@ -62,8 +62,8 @@ public struct Artwork: View {
             .aspectRatio(1, contentMode: .fit)
             .clipShape(shape)
             .opacity(isDimmed ? ThemeOpacity.dimmed : 1)
-            .onGeometryChange(for: CGFloat.self) {
-                $0.size.width
+            .onGeometryChange(for: CGFloat.self) { [hasImage = content != nil] in
+                hasImage ? $0.size.width : 0
             } action: {
                 side = $0
             }

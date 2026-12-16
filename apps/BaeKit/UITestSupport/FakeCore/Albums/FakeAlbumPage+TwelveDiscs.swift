@@ -10,6 +10,26 @@
         /// The id of `twelveDiscs`.
         public static let twelveDiscsId = "twelve-discs"
 
+        public static let twelveDiscsFirstTrack = BridgeListedTrack(
+            trackId: "\(twelveDiscsId)-1-1",
+            display: BridgeTrackDisplay(
+                title: "Track 1-01",
+                artistLine: .named("Wilder Fenn"),
+                albumId: twelveDiscsId,
+                releaseId: "\(twelveDiscsId)-release",
+                albumTitle: "Twelve Discs",
+                coverImage: nil
+            ),
+            durationClock: BridgeDurationClock(
+                negative: false,
+                hours: nil,
+                minutes: 3,
+                seconds: 20
+            ),
+            durationMs: 200_000,
+            rating: .stars(mine: nil)
+        )
+
         /// The album of twelve discs and 147 tracks that the run library holds
         /// (apps/bae-ios/hosted-tests-library.py): Twelve Discs by Wilder Fenn,
         /// its tracks named "Track 1-01" to "Track 12-13", one group for each

@@ -1,5 +1,6 @@
 #if DEBUG
     import BaeKit
+    import BaeKitServices
     import BaeKitStore
     import Foundation
 
@@ -10,9 +11,12 @@
         private let line: OwedAnswers
         private let state: FakePeopleState
 
-        public init(line: OwedAnswers, state: FakePeopleState) {
+        private let works: [WorkPageValue]
+
+        public init(line: OwedAnswers, state: FakePeopleState, workPages: [WorkPageValue]) {
             self.line = line
             self.state = state
+            works = workPages
             super.init(noHandle: BridgePeople.NoHandle())
         }
 
@@ -191,6 +195,33 @@
             ) {}
         }
 
+        private func work(_ id: String) -> WorkPageValue {
+            guard let work = works.first(where: { $0.work.workId == id }) else {
+                preconditionFailure("the test gave no work page for \(id)")
+            }
+            return work
+        }
+
+        public override func subscribeWorkHead() -> WorkHeadSubscription {
+            FakeWorkHeadRead(line: line) { [self] id in work(id).work }
+        }
+
+        public override func subscribeWorkParts() -> WorkPartsSubscription {
+            FakeWorkPartsRead(line: line) { [self] id in work(id).parts }
+        }
+
+        public override func subscribeWorkReleases() -> WorkReleasesSubscription {
+            FakeWorkReleasesRead(line: line) { [self] id in work(id).releases }
+        }
+
+        public override func subscribeWorkTracks() -> WorkTracksSubscription {
+            FakeWorkTracksRead(line: line) { [self] id in work(id).tracks }
+        }
+
+        public override func subscribeWorkSections() -> WorkSectionsSubscription {
+            FakeWorkSectionsRead(line: line) { [self] id in work(id).sections }
+        }
+
         // MARK: Lists
 
         private func mergeCandidates(_ personId: String, _ text: String)
@@ -240,4 +271,169 @@
             }
         }
     }
+    private final class FakeWorkHeadRead: WorkHeadSubscription,
+        @unchecked Sendable
+    {
+        private let line: OwedAnswers
+        private let answer: @Sendable (String) -> BridgeWorkSummary
+        private let values: PullQueue<BridgeWorkHeadSnapshot>
+
+        init(
+            line: OwedAnswers,
+            answer: @escaping @Sendable (String) -> BridgeWorkSummary
+        ) {
+            self.line = line
+            self.answer = answer
+            values = PullQueue(line: line, name: "WorkHeadSubscription")
+            super.init(noHandle: WorkHeadSubscription.NoHandle())
+        }
+
+        required init(unsafeFromHandle handle: UInt64) {
+            preconditionFailure("a fake read is made by init(line:answer:)")
+        }
+
+        override func setId(id: String) throws {
+            line.record("workHead.setId", id)
+            values.owe(BridgeWorkHeadSnapshot(id: id, value: answer(id)))
+        }
+
+        override func next() async throws -> BridgeWorkHeadSnapshot {
+            try await values.next()
+        }
+
+        override func cancel() async throws { values.cancel() }
+    }
+
+    private final class FakeWorkPartsRead: WorkPartsSubscription,
+        @unchecked Sendable
+    {
+        private let line: OwedAnswers
+        private let answer: @Sendable (String) -> [BridgeWorkSummary]
+        private let values: PullQueue<BridgeWorkPartsSnapshot>
+
+        init(
+            line: OwedAnswers,
+            answer: @escaping @Sendable (String) -> [BridgeWorkSummary]
+        ) {
+            self.line = line
+            self.answer = answer
+            values = PullQueue(line: line, name: "WorkPartsSubscription")
+            super.init(noHandle: WorkPartsSubscription.NoHandle())
+        }
+
+        required init(unsafeFromHandle handle: UInt64) {
+            preconditionFailure("a fake read is made by init(line:answer:)")
+        }
+
+        override func setId(id: String) throws {
+            line.record("workParts.setId", id)
+            values.owe(BridgeWorkPartsSnapshot(id: id, value: answer(id)))
+        }
+
+        override func next() async throws -> BridgeWorkPartsSnapshot {
+            try await values.next()
+        }
+
+        override func cancel() async throws { values.cancel() }
+    }
+
+    private final class FakeWorkReleasesRead: WorkReleasesSubscription,
+        @unchecked Sendable
+    {
+        private let line: OwedAnswers
+        private let answer: @Sendable (String) -> [BridgeWorkReleaseSummary]
+        private let values: PullQueue<BridgeWorkReleasesSnapshot>
+
+        init(
+            line: OwedAnswers,
+            answer: @escaping @Sendable (String) -> [BridgeWorkReleaseSummary]
+        ) {
+            self.line = line
+            self.answer = answer
+            values = PullQueue(line: line, name: "WorkReleasesSubscription")
+            super.init(noHandle: WorkReleasesSubscription.NoHandle())
+        }
+
+        required init(unsafeFromHandle handle: UInt64) {
+            preconditionFailure("a fake read is made by init(line:answer:)")
+        }
+
+        override func setId(id: String) throws {
+            line.record("workReleases.setId", id)
+            values.owe(BridgeWorkReleasesSnapshot(id: id, value: answer(id)))
+        }
+
+        override func next() async throws -> BridgeWorkReleasesSnapshot {
+            try await values.next()
+        }
+
+        override func cancel() async throws { values.cancel() }
+    }
+
+    private final class FakeWorkTracksRead: WorkTracksSubscription,
+        @unchecked Sendable
+    {
+        private let line: OwedAnswers
+        private let answer: @Sendable (String) -> [BridgeListedTrack]
+        private let values: PullQueue<BridgeWorkTracksSnapshot>
+
+        init(
+            line: OwedAnswers,
+            answer: @escaping @Sendable (String) -> [BridgeListedTrack]
+        ) {
+            self.line = line
+            self.answer = answer
+            values = PullQueue(line: line, name: "WorkTracksSubscription")
+            super.init(noHandle: WorkTracksSubscription.NoHandle())
+        }
+
+        required init(unsafeFromHandle handle: UInt64) {
+            preconditionFailure("a fake read is made by init(line:answer:)")
+        }
+
+        override func setId(id: String) throws {
+            line.record("workTracks.setId", id)
+            values.owe(BridgeWorkTracksSnapshot(id: id, value: answer(id)))
+        }
+
+        override func next() async throws -> BridgeWorkTracksSnapshot {
+            try await values.next()
+        }
+
+        override func cancel() async throws { values.cancel() }
+    }
+
+    private final class FakeWorkSectionsRead: WorkSectionsSubscription,
+        @unchecked Sendable
+    {
+        private let line: OwedAnswers
+        private let answer: @Sendable (String) -> BridgeWorkSections
+        private let values: PullQueue<BridgeWorkSectionsSnapshot>
+
+        init(
+            line: OwedAnswers,
+            answer: @escaping @Sendable (String) -> BridgeWorkSections
+        ) {
+            self.line = line
+            self.answer = answer
+            values = PullQueue(line: line, name: "WorkSectionsSubscription")
+            super.init(noHandle: WorkSectionsSubscription.NoHandle())
+        }
+
+        required init(unsafeFromHandle handle: UInt64) {
+            preconditionFailure("a fake read is made by init(line:answer:)")
+        }
+
+        override func setId(id: String) throws {
+            line.record("workSections.setId", id)
+            values.owe(BridgeWorkSectionsSnapshot(id: id, value: answer(id)))
+        }
+
+        override func next() async throws -> BridgeWorkSectionsSnapshot {
+            try await values.next()
+        }
+
+        override func cancel() async throws { values.cancel() }
+    }
+
 #endif
