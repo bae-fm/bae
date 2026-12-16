@@ -192,8 +192,6 @@ private struct TrackRowIndicators: View {
     private var playback
 
     var body: some View {
-        // swiftlint:disable:next redundant_discardable_let
-        let _ = countsBody
         let indicators =
             switch current {
             case .byPlayback: playback.trackIndicators(for: trackId)
@@ -201,6 +199,7 @@ private struct TrackRowIndicators: View {
             case .always: (current: true, playing: playback.nowPlaying.isPlaying)
             }
         row(indicators.current, indicators.playing)
+            .countsLayout(countsBody)
     }
 }
 

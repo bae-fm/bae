@@ -61,8 +61,6 @@ private struct HistoryFilter: View {
     let reading: HistoryReading
 
     var body: some View {
-        // swiftlint:disable:next redundant_discardable_let
-        let _ = countsBody
         Group {
             if let menu = store.filter {
                 IosPullDownButton(Text(verbatim: menu.words.shownName)) {
@@ -86,6 +84,7 @@ private struct HistoryFilter: View {
                 }
             }
         }
+        .countsLayout(countsBody)
     }
 }
 
@@ -96,8 +95,6 @@ private struct HistoryContents: View {
     let store: HistoryStore
 
     var body: some View {
-        // swiftlint:disable:next redundant_discardable_let
-        let _ = countsBody
         Group {
             if let shown = store.shown {
                 LibraryListState(
@@ -115,6 +112,7 @@ private struct HistoryContents: View {
                 }
             }
         }
+        .countsLayout(countsBody)
     }
 }
 

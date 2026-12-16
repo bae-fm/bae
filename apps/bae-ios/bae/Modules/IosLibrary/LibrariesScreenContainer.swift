@@ -101,8 +101,6 @@ private struct LibrariesContents: View {
     let retry: () -> Void
 
     var body: some View {
-        // swiftlint:disable:next redundant_discardable_let
-        let _ = countsBody
         Group {
             switch listing.read {
             case .loading:
@@ -126,6 +124,7 @@ private struct LibrariesContents: View {
                 }
             }
         }
+        .countsLayout(countsBody)
     }
 }
 
@@ -138,8 +137,6 @@ private struct ListedLibraryRows: View {
     let actions: LibraryRowActions
 
     var body: some View {
-        // swiftlint:disable:next redundant_discardable_let
-        let _ = countsBody
         ForEach(listed.libraries) { library in
             LibraryRow.presenting(
                 library: library,
@@ -148,6 +145,7 @@ private struct ListedLibraryRows: View {
                 actions: actions
             )
         }
+        .countsLayout(countsBody)
     }
 
     /// What a library's row says under its name: why it can't open, or the
