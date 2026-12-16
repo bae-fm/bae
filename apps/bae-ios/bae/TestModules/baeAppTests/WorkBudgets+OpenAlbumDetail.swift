@@ -30,7 +30,6 @@ extension WorkBudgets {
                 [
                     "AlbumOptionsMenu": [.body: 2],
                     "AlbumPage": [.body: 2],
-                    "AlbumReleaseDetailsContainer": [.body: 2],
                     "IosAlbumHeader": [.body: 2],
                     "IosButton": [.body: 2],
                     "IosButtonLabel": [.body: 2],

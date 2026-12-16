@@ -134,7 +134,7 @@ struct AlbumPage<Notice: View>: View {
                         .equatable()
                     }
                 }
-                AlbumReleaseDetailsContainer(releaseId: shown.id)
+                AlbumReleaseDetailsContainer(releaseId: shown.id).equatable()
             }
             .onAppear {
                 if let focus { reader.scrollTo(focus, anchor: .center) }

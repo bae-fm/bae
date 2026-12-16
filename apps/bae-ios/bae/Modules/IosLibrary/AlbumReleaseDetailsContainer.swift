@@ -8,7 +8,7 @@ import SwiftUI
 /// The details of the release `releaseId` names, read live, as the album page
 /// draws them under its last track. The block stays empty while the read
 /// answers, and a read that fails says so in a notice with Retry and Details.
-struct AlbumReleaseDetailsContainer: View {
+struct AlbumReleaseDetailsContainer: View, Equatable {
     @CountsBody(AlbumReleaseDetailsContainer.self)
     private var countsBody
 
@@ -18,6 +18,10 @@ struct AlbumReleaseDetailsContainer: View {
     private var reads
     @Environment(SessionMessages.self)
     private var messages
+
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.releaseId == rhs.releaseId
+    }
 
     var body: some View {
         DetailReadContainer(id: releaseId, open: reads.releaseDetails) { state, retry in
