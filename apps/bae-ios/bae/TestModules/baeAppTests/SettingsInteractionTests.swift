@@ -220,7 +220,7 @@ final class SettingsInteractionTests: XCTestCase {
         let screen = settings.screen
         let row = try await screen.element(.button(starting: "Pins at once"))
         let over = try await screen.performing(
-            .choosePinsAtOnce,
+            .choosePinsAtOnceInSettings,
             settling: "5 to be checked",
             until: { screen.find(.button("5"))?.isSelected == true }
         ) {
@@ -282,7 +282,11 @@ struct SettingsFixture {
         open: Bool = true,
         config: BridgeConfig = .fake()
     ) async throws -> SettingsFixture {
-        let library = FakeLibrary(config: config, recordedStorage: storage ? .fakeS3() : nil)
+        let library = FakeLibrary(
+            recordedStorage: storage ? .fakeS3() : nil,
+            restoreCode: .fake,
+            config: config
+        )
         let settings = library.handle.fakeSettings
         settings.libraryName = libraryName
         settings.deviceStorage = .fakeUsual()

@@ -154,7 +154,7 @@ struct SyncFixture {
         shown: BridgeSyncShown = .fixtureSynced,
         onSyncPage: Bool = true
     ) async throws -> SyncFixture {
-        let library = FakeLibrary(recordedStorage: .fakeS3(keyId: keyId))
+        let library = FakeLibrary(recordedStorage: .fakeS3(keyId: keyId), restoreCode: .fake)
         let settings = library.handle.fakeSettings
         settings.libraryName = SettingsFixture.libraryName
         settings.ratingSystems = .fake(canChange: true)

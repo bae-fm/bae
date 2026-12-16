@@ -38,6 +38,12 @@ extension WorkBudgets {
         case .pinAlbumRelease: 174
         case .askToUnpinAlbumRelease: 246
         case .unpinAlbumRelease: 82
+        default: playerQuestions(in: interaction)
+        }
+    }
+
+    private static func playerQuestions(in interaction: Interaction) -> Int {
+        switch interaction {
         case .openFullPlayer: 108
         case .resumeFromMiniPlayer: 0
         case .nextFromMiniPlayer: 39
@@ -54,6 +60,12 @@ extension WorkBudgets {
         case .skipToQueueRow: 983
         case .removeFromQueue: 66
         case .moveQueueRow: 98
+        default: settingsQuestions(in: interaction)
+        }
+    }
+
+    private static func settingsQuestions(in interaction: Interaction) -> Int {
+        switch interaction {
         case .openSettingsFromMore: 948
         case .openAbout: 412
         case .chooseTone: 642
@@ -65,7 +77,7 @@ extension WorkBudgets {
         case .chooseLoudness: 55
         case .turnOnPlayOnOtherDevices: 149
         case .turnOnPinOverWiFi: 55
-        case .choosePinsAtOnce: 1077
+        case .choosePinsAtOnceInSettings: 1077
         case .chooseKeepUpTo: 569
         case .clearCache: 0
         case .openSyncPage: 980
@@ -82,6 +94,7 @@ extension WorkBudgets {
         case .retryRemoval: 0
         case .retryFailedStep: 0
         case .showFailureDetails: 54
+        default: preconditionFailure("no layout total for \(interaction)")
         }
     }
 }

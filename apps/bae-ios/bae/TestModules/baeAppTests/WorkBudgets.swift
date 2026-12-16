@@ -116,7 +116,7 @@ enum Interaction {
     /// A tap on Pin over Wi-Fi only turns it on.
     case turnOnPinOverWiFi
     /// A tap on Pins at once and then on a count checks the count.
-    case choosePinsAtOnce
+    case choosePinsAtOnceInSettings
     /// A tap on Keep up to and then on a size checks the size.
     case chooseKeepUpTo
     /// A tap on Clear cache clears the cache.
@@ -155,30 +155,32 @@ enum Interaction {
 enum WorkBudgets: WorkBudgetTable {
     typealias BudgetedInteraction = Interaction
 
-    static let turnExceptions: [TurnException] = [
-        openAlbumDetailTurns, openHistoryTurns, openEmptyHistoryTurns, showAPersonsPlaysTurns,
-        showAPersonWithNoPlaysTurns, openPlayedAlbumTurns, openLibrariesTurns, leaveLibrariesTurns,
-        removeOpenLibraryTurns, openLibraryDetailsTurns, askToRemoveLibraryTurns,
-        removeLibraryTurns, switchLibraryTurns,
-        chooseKeepUpToTurns,
-        choosePinsAtOnceTurns,
-        chooseToneTurns,
-        chooseTrackRatingsTurns,
-        closeFullPlayerTurns,
-        openAboutTurns,
-        openLibraryPageTurns,
-        openPlayOnTurns,
-        openQueueTurns,
-        skipToQueueRowTurns,
-        removeFromQueueTurns,
-        moveQueueRowTurns,
-        openRenameLibraryTurns,
-        openS3KeySheetTurns,
-        openS3KeySheetFromSignInTurns,
-        openSettingsFromMoreTurns,
-        openSyncPageTurns,
-        replaceS3KeyTurns,
-    ] + transferTurns
+    static let turnExceptions: [TurnException] =
+        [
+            openAlbumDetailTurns, openHistoryTurns, openEmptyHistoryTurns, showAPersonsPlaysTurns,
+            showAPersonWithNoPlaysTurns, openPlayedAlbumTurns, openLibrariesTurns,
+            leaveLibrariesTurns,
+            removeOpenLibraryTurns, openLibraryDetailsTurns, askToRemoveLibraryTurns,
+            removeLibraryTurns, switchLibraryTurns,
+            chooseKeepUpToTurns,
+            choosePinsAtOnceInSettingsTurns,
+            chooseToneTurns,
+            chooseTrackRatingsTurns,
+            closeFullPlayerTurns,
+            openAboutTurns,
+            openLibraryPageTurns,
+            openPlayOnTurns,
+            openQueueTurns,
+            skipToQueueRowTurns,
+            removeFromQueueTurns,
+            moveQueueRowTurns,
+            openRenameLibraryTurns,
+            openS3KeySheetTurns,
+            openS3KeySheetFromSignInTurns,
+            openSettingsFromMoreTurns,
+            openSyncPageTurns,
+            replaceS3KeyTurns,
+        ] + transferTurns
 
     static let exceptions: [Exception] =
         openAlbumDetailExceptions + openHistoryExceptions + openEmptyHistoryExceptions
@@ -188,7 +190,7 @@ enum WorkBudgets: WorkBudgetTable {
         + askToRemoveLibraryExceptions + removeLibraryExceptions
         + removeOpenLibraryExceptions + transferExceptions
         + chooseKeepUpToExceptions
-        + choosePinsAtOnceExceptions
+        + choosePinsAtOnceInSettingsExceptions
         + chooseToneExceptions
         + chooseTrackRatingsExceptions
         + closeFullPlayerExceptions

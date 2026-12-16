@@ -22,15 +22,15 @@ struct FakeLibrary {
     /// A library whose grid lists `albums`, each with the page its album
     /// opens, whose History answers `history`, whose person is the own member
     /// of `people`, and a device that lists `libraries`, over the preferences
-    /// in `config`, the library records `recordedStorage` when given, and the
-    /// picker lists `castReceivers` when given.
+    /// in `config`, whose library records `recordedStorage` when given, and whose picker
+    /// lists `castReceivers` when given.
     init(
         albums: [FakeAlbumPage] = [.twelveDiscs],
         history: FakeHistory = FakeHistory(plays: [], people: []),
         libraries: [BridgeLibrary] = [.fake(isActive: true)],
         people: BridgeMembersView? = nil,
         transfers: FakeTransfers.Fixture = .init(),
-        recordedStorage: BridgeRecordedStorage = LibrarySessionSeed.fake.recordedStorage,
+        recordedStorage: BridgeRecordedStorage? = nil,
         restoreCode: BridgeRestoreCodeShare? = nil,
         config: BridgeConfig = .fake(),
         castReceivers: [BridgeListedCastReceiver]? = nil
@@ -58,7 +58,7 @@ struct FakeLibrary {
             seed: LibrarySessionSeed(
                 uploadsPaused: LibrarySessionSeed.fake.uploadsPaused,
                 saving: LibrarySessionSeed.fake.saving,
-                recordedStorage: recordedStorage
+                recordedStorage: recordedStorage ?? LibrarySessionSeed.fake.recordedStorage
             ),
             host: host
         )
