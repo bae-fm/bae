@@ -7,6 +7,9 @@ import fm.bae.app.counting
 import fm.bae.app.uitest.UiTestLaunch
 import fm.bae.app.uitest.initialLibraries
 import fm.bae.app.uitest.openLibraryHandle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import uniffi.bae_bridge.AppHandle
 import uniffi.bae_bridge.AppHandleInterface
 import uniffi.bae_bridge.BridgeHost
@@ -15,6 +18,7 @@ import uniffi.bae_bridge.BridgeJoinControl
 import uniffi.bae_bridge.BridgeLibraryClosing
 import uniffi.bae_bridge.BridgeLibraryListing
 import uniffi.bae_bridge.BridgeLibraryOpening
+import uniffi.bae_bridge.BridgeLibraryRemoval
 import uniffi.bae_bridge.BridgeLibrarySetup
 import uniffi.bae_bridge.OpenedLibrary
 import uniffi.bae_bridge.initApp
@@ -63,14 +67,12 @@ interface LibraryOpener {
         opening: BridgeLibraryOpening,
     ): OpenedApp
 
-    /**
-     * Open [libraryId], which no session has open, on the calling thread to remove it: a launch's fixture goes into
-     * the first library the app opens for a session, never into one it removes.
-     */
-    fun openToRemove(
+    /** Open and remove a library that has no open session, and close the handle. */
+    suspend fun removeClosedLibrary(
         libraryId: String,
         opening: BridgeLibraryOpening,
-    ): OpenedApp
+        closing: BridgeLibraryClosing,
+    ): BridgeLibraryRemoval
 
     /** Open the library that a restore, a join or a device reset produced, on the calling thread. */
     fun open(
@@ -105,10 +107,22 @@ class CoreLibraryOpener(
         opening: BridgeLibraryOpening,
     ): OpenedApp = CoreOpenedApp(openLibraryHandle(libraryId, restorePlayback, bridgeHost, opening, launch), waits)
 
-    override fun openToRemove(
+    override suspend fun removeClosedLibrary(
         libraryId: String,
         opening: BridgeLibraryOpening,
-    ): OpenedApp = CoreOpenedApp(initApp(libraryId, false, bridgeHost, opening), waits)
+        closing: BridgeLibraryClosing,
+    ): BridgeLibraryRemoval {
+        var opened: AppHandle? = null
+        try {
+            val handle =
+                withContext(Dispatchers.IO) {
+                    initApp(libraryId, false, bridgeHost, opening).also { opened = it }
+                }
+            return handle.removeLibrary(closing)
+        } finally {
+            opened?.let { handle -> withContext(NonCancellable + Dispatchers.IO) { handle.close() } }
+        }
+    }
 
     override fun open(
         library: OpenedLibrary,

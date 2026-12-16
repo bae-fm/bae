@@ -12,7 +12,7 @@ internal object LibraryScreenBudgets {
     private const val OTHER_LIBRARY_REMOVED =
         "the rows show the removal in progress and then the updated library list"
     private const val OTHER_LIBRARY_REMOVAL_FAILED =
-        "the confirmation closes, the rows show the removal in progress, and then the failure dialog opens"
+        "the confirmation closes, the rows disable their menus during removal, and the menus return when the failure dialog opens"
 
     val exceptions: List<WorkBudgets.Exception> =
         listOf(
@@ -59,30 +59,30 @@ internal object LibraryScreenBudgets {
                 "AndroidIconButton",
                 Interaction.FAIL_OTHER_LIBRARY_REMOVAL,
                 Work.COMPOSITIONS,
-                3,
+                6,
                 OTHER_LIBRARY_REMOVAL_FAILED,
             ),
             WorkBudgets.Exception(
                 "AndroidMoreMenu",
                 Interaction.FAIL_OTHER_LIBRARY_REMOVAL,
                 Work.COMPOSITIONS,
-                3,
+                6,
                 OTHER_LIBRARY_REMOVAL_FAILED,
             ),
-            WorkBudgets.Exception("AndroidRow", Interaction.FAIL_OTHER_LIBRARY_REMOVAL, Work.COMPOSITIONS, 4, OTHER_LIBRARY_REMOVAL_FAILED),
+            WorkBudgets.Exception("AndroidRow", Interaction.FAIL_OTHER_LIBRARY_REMOVAL, Work.COMPOSITIONS, 8, OTHER_LIBRARY_REMOVAL_FAILED),
             WorkBudgets.Exception(
                 "LibraryMenu",
                 Interaction.FAIL_OTHER_LIBRARY_REMOVAL,
                 Work.COMPOSITIONS,
-                3,
+                6,
                 OTHER_LIBRARY_REMOVAL_FAILED,
             ),
-            WorkBudgets.Exception("LibraryRow", Interaction.FAIL_OTHER_LIBRARY_REMOVAL, Work.COMPOSITIONS, 6, OTHER_LIBRARY_REMOVAL_FAILED),
+            WorkBudgets.Exception("LibraryRow", Interaction.FAIL_OTHER_LIBRARY_REMOVAL, Work.COMPOSITIONS, 8, OTHER_LIBRARY_REMOVAL_FAILED),
             WorkBudgets.Exception(
                 "LibraryRowEnd",
                 Interaction.FAIL_OTHER_LIBRARY_REMOVAL,
                 Work.COMPOSITIONS,
-                3,
+                6,
                 OTHER_LIBRARY_REMOVAL_FAILED,
             ),
             WorkBudgets.Exception(
@@ -109,7 +109,7 @@ internal object LibraryScreenBudgets {
     val frameExceptions: List<WorkBudgets.FrameException> =
         listOf(
             WorkBudgets.FrameException(Interaction.ASK_TO_REMOVE_OTHER_LIBRARY, 5, REMOVAL_STEPS),
-            WorkBudgets.FrameException(Interaction.FAIL_OTHER_LIBRARY_REMOVAL, 3, OTHER_LIBRARY_REMOVAL_FAILED),
+            WorkBudgets.FrameException(Interaction.FAIL_OTHER_LIBRARY_REMOVAL, 4, OTHER_LIBRARY_REMOVAL_FAILED),
             WorkBudgets.FrameException(Interaction.ENTER_INVITE, 3, INVITE_LOOKUP),
             WorkBudgets.FrameException(Interaction.OPEN_ADD_LIBRARY, 33, MEASURED_OVER_DEFAULT),
             WorkBudgets.FrameException(Interaction.OPEN_LIBRARIES, 2, MEASURED_OVER_DEFAULT),

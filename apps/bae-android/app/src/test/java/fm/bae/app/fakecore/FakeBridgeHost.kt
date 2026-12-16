@@ -57,7 +57,9 @@ internal open class FakeBridgeHost(
             val listed =
                 registered.values
                     .map { it.copy(isActive = it.id == lastOpenedId) }
-                    .sortedByDescending { it.isActive }
+                    .sortedWith(
+                        compareByDescending<BridgeLibrary> { it.isActive }.thenBy { it.name == null }.thenBy { it.name },
+                    )
             BridgeLibraryListing(libraries = listed, hasLibraries = listed.isNotEmpty(), activeNeighbors = null)
         }
 

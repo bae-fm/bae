@@ -9,6 +9,7 @@ import uniffi.bae_bridge.BridgeJoinControl
 import uniffi.bae_bridge.BridgeLibraryClosing
 import uniffi.bae_bridge.BridgeLibraryListing
 import uniffi.bae_bridge.BridgeLibraryOpening
+import uniffi.bae_bridge.BridgeLibraryRemoval
 import uniffi.bae_bridge.BridgeLibrarySetup
 import uniffi.bae_bridge.FastValueStream
 import uniffi.bae_bridge.NoHandle
@@ -50,17 +51,20 @@ internal class FakeLibraryOpener(
         return session(libraryId)
     }
 
-    override fun openToRemove(
+    override suspend fun removeClosedLibrary(
         libraryId: String,
         opening: BridgeLibraryOpening,
-    ): OpenedApp {
-        device.opening(libraryId, restorePlayback = false)
-        val removing =
-            object : FakeAppHandle(line) {
-                override suspend fun removeLibrary(closing: BridgeLibraryClosing?) = device.removeOpenedLibrary(libraryId)
+        closing: BridgeLibraryClosing,
+    ): BridgeLibraryRemoval {
+        val result =
+            runCatching {
+                device.opening(libraryId, restorePlayback = false)
+                device.opened(libraryId)
+                device.removeOpenedLibrary(libraryId)
             }
-        device.opened(libraryId)
-        return FakeOpenedApp(OwingHandle(removing, line), removing)
+        return suspendCoroutine { caller ->
+            line.owedByCall("removeClosedLibrary", listOf(libraryId)) { caller.resumeWith(result) }
+        }
     }
 
     override fun open(

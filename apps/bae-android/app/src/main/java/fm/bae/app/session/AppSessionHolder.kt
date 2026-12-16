@@ -44,9 +44,7 @@ import uniffi.bae_bridge.BridgeDeviceReset
 import uniffi.bae_bridge.BridgeDiagnostics
 import uniffi.bae_bridge.BridgeHostInterface
 import uniffi.bae_bridge.BridgeLibrary
-import uniffi.bae_bridge.BridgeLibraryClosing
 import uniffi.bae_bridge.BridgeLibraryListing
-import uniffi.bae_bridge.BridgeLibraryOpening
 import uniffi.bae_bridge.BridgeLibraryRemoval
 import uniffi.bae_bridge.BridgeLibrarySetup
 import uniffi.bae_bridge.BridgeScreen
@@ -597,30 +595,6 @@ object AppSessionHolder {
             closeShowing(open, context, onScreen)
             reloadLibraries(context)
             onScreen(AppScreen.Onboarding)
-        }
-    }
-
-    /**
-     * Remove [libraryId], which no session has open: open it off the main
-     * thread, since core leaves the store from an open library, then remove it,
-     * writing the open's steps to [opening] and the removal's to [closing]. The
-     * handle is closed whatever the outcome; a removal that failed leaves the
-     * library on the device, and one whose files remain carries its own retry.
-     */
-    suspend fun removeClosedLibrary(
-        libraries: LibraryOpener,
-        libraryId: String,
-        opening: BridgeLibraryOpening,
-        closing: BridgeLibraryClosing,
-    ): BridgeLibraryRemoval {
-        val handle =
-            withContext(Dispatchers.IO) {
-                libraries.openToRemove(libraryId, opening)
-            }
-        try {
-            return handle.raw.removeLibrary(closing)
-        } finally {
-            withContext(NonCancellable + Dispatchers.IO) { handle.close() }
         }
     }
 

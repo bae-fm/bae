@@ -12,7 +12,6 @@ import fm.bae.app.data.LibraryOpenProgress
 import fm.bae.app.data.LibrarySetupProgress
 import fm.bae.app.during
 import fm.bae.app.failure
-import fm.bae.app.session.AppSessionHolder
 import fm.bae.app.session.LibraryOpener
 import fm.bae.app.ui.components.RemovalLoss
 import fm.bae.fastvalues.LatestSource
@@ -75,8 +74,7 @@ class LibraryRemovalsCore(
                     LibraryClosingSteps(libraries.newClosing(), scope, bugs).use { closing ->
                         LibraryOpenProgress(libraries.newOpening(), scope, bugs).use { progress ->
                             steps.show(progress.steps, closing.steps)
-                            AppSessionHolder.removeClosedLibrary(
-                                libraries,
+                            libraries.removeClosedLibrary(
                                 libraryId,
                                 progress.opening,
                                 closing.closing,
