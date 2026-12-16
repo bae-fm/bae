@@ -2,6 +2,7 @@ import FakeCore
 import XCTest
 
 @testable import baeAppTestSupport
+@testable import ShotsHarness
 
 /// The person lifts an entry with a long press and drops it below another, in
 /// a window of the running app. Core moves the entry, the page lists it in
@@ -30,7 +31,7 @@ final class PlaylistEntryDragMovesItTests: XCTestCase {
         let before = try await screen.element(first).frame.minY
         let over = try await screen.counting("moving the entry") {
             try await screen.moveRow(first, to: second)
-            try await screen.wait(for: "core to receive the move") {
+            try await Wait.until {
                 !library.calls(startingWith: "movePlaylistEntry").isEmpty
             }
             try await screen.untilSettled()
