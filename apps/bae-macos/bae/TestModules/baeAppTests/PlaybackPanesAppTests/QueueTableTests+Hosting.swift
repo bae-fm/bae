@@ -171,21 +171,26 @@ extension QueueTableTests {
         let location: NSPoint
 
         @MainActor
-        init(
+        convenience init(
             lane: String,
             entryId: String,
             trackId: String,
             from: Int,
             at location: NSPoint
         ) {
+            self.init(
+                payload: [lane, entryId, trackId, String(from)]
+                    .joined(separator: "\n"),
+                at: location
+            )
+        }
+
+        @MainActor
+        init(payload: String, at location: NSPoint) {
             self.location = location
             super.init()
             pasteboard.declareTypes([.queueEntry], owner: nil)
-            pasteboard.setString(
-                [lane, entryId, trackId, String(from)]
-                    .joined(separator: "\n"),
-                forType: .queueEntry
-            )
+            pasteboard.setString(payload, forType: .queueEntry)
         }
 
         var draggingDestinationWindow: NSWindow? { nil }

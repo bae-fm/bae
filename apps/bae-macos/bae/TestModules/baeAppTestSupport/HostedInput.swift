@@ -209,6 +209,9 @@ enum HostedInput {
         autoreleasepool { window.makeFirstResponder(responder) }
     }
 
+}
+
+extension HostedInput {
     /// A press of `control` at `point` in its window's coordinates, with
     /// `modifiers` held, that runs the control's own mouse-tracking loop to
     /// its release, as a person's press of a slider or a table's row does.
@@ -232,6 +235,31 @@ enum HostedInput {
         modifiers: NSEvent.ModifierFlags = []
     ) throws {
         let window = try #require(control.window)
+        try track(at: point, releasedAt: end, modifiers: modifiers, in: window)
+        {
+            control.mouseDown(with: $0)
+        }
+    }
+
+    /// Sends a press through the window while its slider consumes the
+    /// queued movement and release.
+    static func track(
+        in window: NSWindow,
+        at point: NSPoint,
+        releasedAt end: NSPoint
+    ) throws {
+        try track(at: point, releasedAt: end, modifiers: [], in: window) {
+            window.sendEvent($0)
+        }
+    }
+
+    private static func track(
+        at point: NSPoint,
+        releasedAt end: NSPoint?,
+        modifiers: NSEvent.ModifierFlags,
+        in window: NSWindow,
+        begin: (NSEvent) -> Void
+    ) throws {
         try autoreleasepool {
             NSApp.postEvent(
                 try mouseEvent(
@@ -248,8 +276,8 @@ enum HostedInput {
                     atStart: true
                 )
             }
-            control.mouseDown(
-                with: try mouseEvent(
+            begin(
+                try mouseEvent(
                     .leftMouseDown,
                     at: point,
                     in: window,
@@ -282,6 +310,16 @@ enum HostedInput {
                 inMode: .default,
                 dequeue: true
             )
+        }
+    }
+
+    static func sendPointer(
+        _ type: NSEvent.EventType,
+        at point: NSPoint,
+        in window: NSWindow
+    ) throws {
+        try autoreleasepool {
+            window.sendEvent(try mouseEvent(type, at: point, in: window))
         }
     }
 

@@ -385,8 +385,12 @@ enum Interaction {
     case goToNowPlayingFromQueue
     /// Choose Play in a queued track’s menu.
     case playQueuedEntry
+    /// A double-click on a queue row skips to its entry.
+    case playQueuedEntryByDoubleClick
     /// Choose Remove from queue in a queued track’s menu.
     case removeQueuedEntry
+    /// A click on Remove in the hovered queue row removes its entry.
+    case removeHoveredQueueEntry
     /// Drag a queued track to a new place in Up next.
     case reorderQueuedEntry
     /// Press Clear in Up next.
@@ -556,8 +560,9 @@ enum WorkBudgets: WorkBudgetTable {
             addToQueueFromHistoryMenuTurns,
             openPlayOnTurns,
             nextTrackTurns,
+            resumeNowPlayingTurns,
+            pauseNowPlayingTurns,
             previousTrackTurns,
-            changePlaybackVolumeTurns,
             goToNowPlayingTurns,
             openQueuePaneTurns,
             closeQueuePaneTurns,
@@ -565,9 +570,12 @@ enum WorkBudgets: WorkBudgetTable {
             selectHistoryTabTurns,
             goToNowPlayingFromQueueTurns,
             playQueuedEntryTurns,
+            playQueuedEntryByDoubleClickTurns,
             removeQueuedEntryTurns,
+            removeHoveredQueueEntryTurns,
             reorderQueuedEntryTurns,
             clearUpNextTurns,
+            clearPlayingFromTurns,
             turnOnQueueShuffleTurns,
             turnOffQueueShuffleTurns,
             browsePersonSourcesTurns,
@@ -679,7 +687,6 @@ enum WorkBudgets: WorkBudgetTable {
         nextTrackExceptions,
         previousTrackExceptions,
         restartTrackExceptions,
-        changePlaybackVolumeExceptions,
         mutePlaybackExceptions,
         unmutePlaybackExceptions,
         repeatContextExceptions,
@@ -692,7 +699,9 @@ enum WorkBudgets: WorkBudgetTable {
         selectHistoryTabExceptions,
         goToNowPlayingFromQueueExceptions,
         playQueuedEntryExceptions,
+        playQueuedEntryByDoubleClickExceptions,
         removeQueuedEntryExceptions,
+        removeHoveredQueueEntryExceptions,
         clearUpNextExceptions,
         turnOnQueueShuffleExceptions,
         turnOffQueueShuffleExceptions,

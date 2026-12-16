@@ -3,9 +3,9 @@ import BaeKitViews
 extension WorkBudgets {
     static let turnOnQueueShuffleTurns = TurnException(
         interaction: .turnOnQueueShuffle,
-        turns: 5,
+        turns: 6,
         reason:
-            "The queue updates the shuffle glyph, then the new count and rows replace the old upcoming order."
+            "The shuffle button shows its press and release, then the new count and rows replace the old upcoming order."
     )
 
     static let turnOnQueueShuffleExceptions = exceptions(

@@ -17,10 +17,7 @@ extension GridWindow {
         at point: CGPoint,
         modifiers: NSEvent.ModifierFlags = []
     ) throws {
-        let inWindow = NSPoint(
-            x: point.x,
-            y: window.frame.height - point.y
-        )
+        let inWindow = inWindow(point)
         var view = window.contentView?.superview?.hitTest(inWindow)
         while let found = view {
             if let control = found as? NSControl {
@@ -63,6 +60,7 @@ extension GridWindow {
         case tab = "AXRadioButton"
         case textField = "AXTextField"
         case link = "AXLink"
+        case slider = "AXSlider"
     }
 
     /// Clicks the middle of the control of `role` that the accessibility tree

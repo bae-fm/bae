@@ -1,5 +1,4 @@
 import AppKit
-import ApplicationServices
 import BaeKit
 import FakeCore
 import Testing
@@ -20,12 +19,12 @@ struct NowPlayingSettingsTests {
 
     @Test("Dragging Volume sends live levels and stores the drop level once")
     func volumeDragShowsAndStoresTheDropLevel() async throws {
-        try await Fixture.open { playback, run in
+        try await Fixture.open { playback, run, line in
             let control = try #require(
                 run.window.contentView?
                     .firstDescendant(ofType: VolumeSliderInput.Control.self)
             )
-            _ = try run.playbackAccessibilityNode("Volume", role: .slider)
+            _ = try run.control("Volume", as: .slider)
             run.window.layoutIfNeeded()
             let frame = control.bounds
             let start = control.convert(
@@ -36,37 +35,35 @@ struct NowPlayingSettingsTests {
                 CGPoint(x: frame.midX, y: frame.midY),
                 to: nil
             )
-            let calls = try #require(run.fake?.line.calls)
+            let calls = line.calls
             let mark = calls.all.count
-            try await run.checkPlaybackInteraction(.changePlaybackVolume) {
+            line.hold(call: "setVolume")
+            try await run.checkPlaybackInteraction(
+                .changePlaybackVolume,
+                on: line
+            ) {
+                #expect(control.accessibilityValue() as? Int == 50)
                 playback.oweNowPlaying(
                     Fixture.current,
                     playing: false,
                     volume: 0.5,
                     muted: false
                 )
+                try await run.settled()
+                try #require(line.handOnHeld(call: "setVolume"))
             } perform: {
-                try HostedInput.track(control, at: start, releasedAt: end)
+                try HostedInput.track(
+                    in: run.window,
+                    at: start,
+                    releasedAt: end
+                )
                 try await Wait.until("the final volume write") {
                     calls.all.dropFirst(mark)
                         .contains { $0.name == "setVolume" }
                 }
-            } shows: { () async throws in
-                let recent = calls.all.dropFirst(mark)
-                let live = recent.filter { $0.name == "setVolumeLive" }
-                    .compactMap { Float($0.arguments) }
-                #expect(live.count == 2)
-                #expect(live.first.map { abs($0 - 0.25) < 0.01 } == true)
-                #expect(live.last.map { abs($0 - 0.5) < 0.01 } == true)
-                let writes = recent.filter { $0.name == "setVolume" }
-                #expect(writes.count == 1)
-                let write = try #require(writes.first)
-                let level = try #require(Float(write.arguments))
-                #expect(abs(level - 0.5) < 0.01)
-                let visible = try run.playbackAccessibilityNode(
-                    "Volume",
-                    role: .slider
-                )
+            } shows: { () throws in
+                try expectVolumeCalls(calls.all.dropFirst(mark))
+                let visible = try run.control("Volume", as: .slider)
                 guard case .number(let percent) = visible.value else {
                     Issue.record("Volume has no displayed percentage")
                     return
@@ -74,6 +71,21 @@ struct NowPlayingSettingsTests {
                 #expect(percent == 50)
             }
         }
+    }
+
+    private func expectVolumeCalls(_ recent: ArraySlice<RecordedCall>) throws {
+        let live = recent.filter { $0.name == "setVolumeLive" }
+        let levels = try live.map { call in
+            try #require(Float(call.arguments), "Volume sent \(call.arguments)")
+        }
+        #expect(levels.count == 2)
+        #expect(levels.first.map { abs($0 - 0.25) < 0.01 } == true)
+        #expect(levels.last.map { abs($0 - 0.5) < 0.01 } == true)
+        let writes = recent.filter { $0.name == "setVolume" }
+        #expect(writes.count == 1)
+        let write = try #require(writes.first)
+        let level = try #require(Float(write.arguments))
+        #expect(abs(level - 0.5) < 0.01)
     }
 
     @Test("Mute switches the volume control to Unmute")
@@ -89,11 +101,12 @@ struct NowPlayingSettingsTests {
     private func changeMute(from muted: Bool, interaction: Interaction)
         async throws
     {
-        try await Fixture.open(muted: muted) { playback, run in
+        try await Fixture.open(muted: muted) { playback, run, line in
             let point = try run.middle(of: muted ? "Unmute" : "Mute")
             try await run.checkPlaybackInteraction(
                 interaction,
-                calls: [RecordedCall("setMuted", "\(!muted)")]
+                on: line,
+                call: RecordedCall("setMuted", "\(!muted)")
             ) {
                 playback.oweNowPlaying(
                     Fixture.current,
@@ -103,7 +116,7 @@ struct NowPlayingSettingsTests {
                 )
             } perform: {
                 try run.click(at: point)
-            } shows: { () async throws in
+            } shows: { () throws in
                 #expect(
                     try run.element(
                         named: muted ? "Mute" : "Unmute",
@@ -150,20 +163,18 @@ struct NowPlayingSettingsTests {
         reading: String,
         interaction: Interaction
     ) async throws {
-        try await Fixture.open(repeatMode: mode) { playback, run in
+        try await Fixture.open(repeatMode: mode) { playback, run, line in
             let point = try run.middle(of: "Repeat")
             try await run.checkPlaybackInteraction(
                 interaction,
-                calls: [RecordedCall("setRepeatMode", "\(selected)")]
+                on: line,
+                call: RecordedCall("setRepeatMode", "\(selected)")
             ) {
                 playback.queueStatus.owe(Fixture.status(repeatMode: selected))
             } perform: {
                 try run.click(at: point)
-            } shows: { () async throws in
-                let repeatButton = try run.playbackAccessibilityNode(
-                    "Repeat",
-                    role: .button
-                )
+            } shows: { () throws in
+                let repeatButton = try run.control("Repeat")
                 guard case .text(let value) = repeatButton.value else {
                     Issue.record("Repeat has no displayed mode")
                     return
@@ -175,22 +186,16 @@ struct NowPlayingSettingsTests {
 
     @Test("Play on opens the picker with its no-receivers message")
     func playOnShowsTheEmptyPicker() async throws {
-        try await Fixture.open(castEnabled: true) { _, run in
-            let button = try run.accessibleButton("Play on…")
-            run.window.layoutIfNeeded()
+        try await Fixture.open(castEnabled: true) { _, run, line in
+            let point = try run.middle(of: "Play on…")
             try await run.checkPlaybackInteraction(
                 .openPlayOn,
-                calls: [RecordedCall("startCastDiscovery", "picker")],
+                on: line,
+                call: RecordedCall("startCastDiscovery", "picker"),
                 perform: {
-                    #expect(
-                        AXUIElementPerformAction(
-                            button,
-                            kAXPressAction as CFString
-                        )
-                            == .success
-                    )
+                    try await run.pressAndRelease(at: point)
                 },
-                shows: { () async throws in
+                shows: {
                     let empty = try await run.layerElement("No receivers found")
                     #expect(
                         try run.layerWords(in: empty.window).contains("Play on")

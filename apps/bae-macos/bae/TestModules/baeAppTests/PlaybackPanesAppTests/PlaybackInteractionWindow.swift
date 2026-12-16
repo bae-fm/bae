@@ -1,5 +1,4 @@
 import AppKit
-import ApplicationServices
 import BaeKit
 import FakeCore
 import Testing
@@ -18,7 +17,6 @@ enum PlaybackInteractionWindow {
     static func open(
         playing: Bool = false,
         positionMs: Int64 = 5_000,
-        volume: Float = 0.25,
         muted: Bool = false,
         repeatMode: BridgeRepeatMode = .off,
         shuffled: Bool = false,
@@ -26,22 +24,26 @@ enum PlaybackInteractionWindow {
         upNext: [BridgeQueueEntry] = [],
         upcoming: [BridgeQueueEntry] = [],
         pane: SidePaneTab? = nil,
-        _ body: (FakePlayback, GridWindow) async throws -> Void
+        scrollsGrid: Bool = false,
+        history: FakeHistory? = nil,
+        _ body: (FakePlayback, GridWindow, OwedAnswers) async throws -> Void
     ) async throws {
+        func seedReceivers(in app: FakeApp) {
+            if castEnabled { app.handle.fakePlayback.seedCastReceivers([]) }
+        }
+
         try await FakeApp.with(
-            albums: FakeAlbumPage.runLibrary(covers: false),
-            history: try FakeHistory.runLibrary(),
+            albums: scrollsGrid ? scrollingLibrary : library,
+            history: history,
             config: .fake(castEnabled: castEnabled),
             playlists: FakePlaylistState(),
-            prepare: { app in
-                if castEnabled { app.handle.fakePlayback.seedCastReceivers([]) }
-            }
+            prepare: seedReceivers
         ) { app in
             let playback = app.handle.fakePlayback
             playback.oweNowPlaying(
                 current,
                 playing: playing,
-                volume: volume,
+                volume: 0.25,
                 muted: muted
             )
             playback.timeline.owe(line(for: current, at: positionMs))
@@ -50,7 +52,8 @@ enum PlaybackInteractionWindow {
                     repeatMode: repeatMode,
                     shuffled: shuffled,
                     upNext: upNext,
-                    hasContext: !upcoming.isEmpty
+                    hasContext: !upcoming.isEmpty,
+                    hasPrevious: !upcoming.isEmpty
                 )
             )
             playback.upNext.owe(upNext)
@@ -61,48 +64,79 @@ enum PlaybackInteractionWindow {
                     run.target.uiStore.openSidePane(pane)
                 }
                 try await run.settled()
-                try await body(playback, run)
+                try await body(playback, run, app.line)
             }
         }
     }
 
-    static let current = track("Album 40 Track 12-12", id: "track-40-12-12")
-    static let previous = track("Album 40 Track 12-11", id: "track-40-12-11")
-    static let next = track("Album 40 Track 12-13", id: "track-40-12-13")
+    private static let album = FakeAlbumPage.album(
+        number: 40,
+        tracks: 3,
+        hasCover: false
+    )
+    private static let library =
+        (1...12)
+        .map {
+            FakeAlbumPage.album(number: $0, tracks: 1, hasCover: false)
+        } + [album]
+    private static let scrollingLibrary =
+        library
+        + (13...36)
+        .map {
+            FakeAlbumPage.album(number: $0, tracks: 1, hasCover: false)
+        }
 
-    static func track(_ title: String, id: String) -> BridgeListedTrack {
-        BridgeListedTrack(
-            trackId: id,
+    static let previous = listed(on: album, at: 0)
+    static let current = listed(on: album, at: 1)
+    static let next = listed(on: album, at: 2)
+
+    static func queueTrack(_ index: Int) -> BridgeListedTrack {
+        listed(on: library[index], at: 0)
+    }
+
+    private static func listed(on page: FakeAlbumPage, at index: Int)
+        -> BridgeListedTrack
+    {
+        let row = page.page.trackList.trackGroups[0].tracks[index]
+        return BridgeListedTrack(
+            trackId: row.id,
             display: BridgeTrackDisplay(
-                title: title,
-                artistLine: .named("Wilder Fenn"),
-                albumId: "album-40",
-                releaseId: "release-40",
-                albumTitle: "Album 40",
-                coverImage: nil
+                title: row.title,
+                artistLine: row.displayArtist ?? page.album.artistLine,
+                albumId: page.album.id,
+                releaseId: page.release.id,
+                albumTitle: page.album.title,
+                coverImage: page.album.cover
             ),
-            durationClock: .length(ms: 200_000),
-            durationMs: 200_000,
-            rating: .hidden
+            durationClock: row.durationClock,
+            durationMs: FakeAlbumPage.runTrackDurationMs,
+            rating: row.rating
         )
+    }
+
+    static var revealCall: RecordedCall {
+        let id = BridgeAlbumDetailRequest(
+            albumId: current.display.albumId,
+            chosenReleaseId: current.display.releaseId,
+            trackId: nil
+        )
+        return RecordedCall("albumTrackList.setId", "\(id)")
     }
 
     static func status(
         repeatMode: BridgeRepeatMode = .off,
         shuffled: Bool = false,
         upNext: [BridgeQueueEntry] = [],
-        hasContext: Bool = false
+        hasContext: Bool = false,
+        hasPrevious: Bool = false
     ) -> BridgeQueueStatus {
-        BridgeQueueStatus(
-            context: hasContext
-                ? BridgePlaybackContext(kind: .release, sourceTitle: "Album 40")
-                : nil,
-            shuffled: shuffled,
-            repeatMode: repeatMode,
-            hasNext: hasContext || !upNext.isEmpty,
-            hasPrevious: true,
+        .fake(
             upNextCount: UInt32(upNext.count),
-            isEmpty: !hasContext && upNext.isEmpty
+            hasContext: hasContext,
+            repeatMode: repeatMode,
+            shuffled: shuffled,
+            sourceTitle: album.album.title,
+            hasPrevious: hasPrevious
         )
     }
 
@@ -110,19 +144,12 @@ enum PlaybackInteractionWindow {
         for track: BridgeListedTrack,
         at position: Int64,
         seeks: UInt64 = 0
-    )
-        -> BridgePlaybackTimeline
-    {
-        BridgePlaybackTimeline(
-            library: BridgeTimelinePoint(
-                trackId: track.trackId,
-                positionMs: position,
-                durationMs: 200_000,
-                moving: false,
-                atMs: 0,
-                seeks: seeks
-            ),
-            preview: nil
+    ) -> BridgePlaybackTimeline {
+        FakePlaybackState.timeline(
+            trackId: track.trackId,
+            durationMs: track.durationMs,
+            positionMs: position,
+            seeks: seeks
         )
     }
 }
@@ -158,72 +185,52 @@ extension FakePlayback {
 extension GridWindow {
     func checkPlaybackInteraction(
         _ interaction: Interaction,
-        calls expected: [RecordedCall] = [],
-        answer: () -> Void = {},
+        on line: OwedAnswers,
+        call expected: RecordedCall? = nil,
+        answer: (() async throws -> Void)? = nil,
         perform: () async throws -> Void,
         shows: () async throws -> Void
     ) async throws {
-        let app = try #require(fake)
-        let calls = app.line.calls
-        try await settled()
-        let mark = calls.all.count
-        let counter = recorder.viewWork
-        try await counting("\(interaction)", counter: counter) {
-            try await perform()
-            if !expected.isEmpty {
-                try await Wait.until(
-                    "the core calls \(expected); got \(calls.all.dropFirst(mark))"
-                ) {
-                    expected.allSatisfy {
-                        calls.all.dropFirst(mark).contains($0)
+        let mark = line.calls.all.count
+        let over = try await overBudget(
+            interaction,
+            performing: {
+                try await perform()
+                if answer != nil, let expected {
+                    try await Wait.until("core to receive \(expected)") {
+                        line.calls.all.dropFirst(mark).contains(expected)
                     }
                 }
+                if let answer {
+                    try await settled()
+                    try await answer()
+                }
             }
-            answer()
-            try await settled("\(interaction) to settle")
-        }
-        let over = WorkBudgets.overBudget(interaction, counter: counter)
+        )
         #expect(
             over.isEmpty,
             "\(interaction):\n\(over.joined(separator: "\n"))"
         )
-        for call in expected {
-            #expect(calls.all.dropFirst(mark).filter { $0 == call }.count == 1)
+        if let expected {
+            let observed = line.calls.all.dropFirst(mark)
+                .filter { $0.name == expected.name }
+            #expect(observed == [expected])
         }
         try await shows()
     }
 
-    func windowPoint(_ point: CGPoint) -> CGPoint {
-        CGPoint(x: point.x, y: window.frame.height - point.y)
-    }
-
-    func accessibleButton(_ name: String) throws -> AXUIElement {
-        let buttons = try AccessibilityTree.elements(
-            of: window,
-            roles: [kAXButtonRole],
-            subject: name
-        )
-        for button in buttons {
-            let reader = AccessibilityTree.Reader.self
-            if try reader.string(button, kAXTitleAttribute) == name
-                || reader.string(button, kAXDescriptionAttribute) == name
-            {
-                return button
-            }
+    /// Delivers press and release as separate events so the pressed appearance
+    /// settles before the control handles release.
+    func pressAndRelease(at point: CGPoint) async throws {
+        let location = inWindow(point)
+        try HostedInput.sendPointer(.leftMouseDown, at: location, in: window)
+        do {
+            try await settled()
         }
-        throw ControlMissing(name: name, role: .button, named: [])
-    }
-
-    func playbackAccessibilityNode(_ name: String, role: NSAccessibility.Role)
-        throws
-        -> AccessibilityTree.Node
-    {
-        let nodes = try AccessibilityTree.read(of: window, subject: name).nodes
-        return try #require(
-            nodes.first {
-                $0.role == role.rawValue && names($0).contains(name)
-            },
-            "the window does not show \(name)"
-        )
+        catch {
+            try HostedInput.sendPointer(.leftMouseUp, at: location, in: window)
+            throw error
+        }
+        try HostedInput.sendPointer(.leftMouseUp, at: location, in: window)
     }
 }

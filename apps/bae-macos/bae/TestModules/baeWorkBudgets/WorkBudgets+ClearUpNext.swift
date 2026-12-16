@@ -3,9 +3,9 @@ import BaeKitViews
 extension WorkBudgets {
     static let clearUpNextTurns = TurnException(
         interaction: .clearUpNext,
-        turns: 3,
+        turns: 5,
         reason:
-            "The queue status and the Up next rows arrive separately before the table removes the rows."
+            "The Clear button shows its press and release. The queue status and Up next rows arrive separately."
     )
 
     static let clearUpNextExceptions = exceptions(

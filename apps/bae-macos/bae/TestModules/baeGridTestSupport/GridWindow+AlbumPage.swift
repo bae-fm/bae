@@ -135,7 +135,7 @@ extension GridWindow {
         try take(.leftMouseUp, at: point, modifiers: modifiers)
     }
 
-    private func inWindow(_ point: CGPoint) -> NSPoint {
+    func inWindow(_ point: CGPoint) -> NSPoint {
         NSPoint(x: point.x, y: window.frame.height - point.y)
     }
 

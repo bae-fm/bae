@@ -110,9 +110,6 @@ struct QueueEntryRowView: View {
                 MacQueueRow(
                     item: item,
                     isHovered: { rowHover.entryId == item.id },
-                    onHoverChanged: { hovering in
-                        rowHover.set(hovering, entryId: item.id)
-                    },
                     onSkipTo: onSkipTo,
                     onRemove: onRemove,
                     list: picksIn

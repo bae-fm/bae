@@ -1,5 +1,4 @@
 import AppKit
-import ApplicationServices
 import BaeKit
 import FakeCore
 import Testing
@@ -42,12 +41,12 @@ struct NowPlayingInteractionTests {
         command: String
     ) async throws {
         let playing = label == "Pause"
-        try await Fixture.open(playing: playing) { playback, run in
-            let button = try run.accessibleButton(label)
-            run.window.layoutIfNeeded()
+        try await Fixture.open(playing: playing) { playback, run, line in
+            let point = try run.middle(of: label)
             try await run.checkPlaybackInteraction(
                 interaction,
-                calls: [RecordedCall(command)]
+                on: line,
+                call: RecordedCall(command)
             ) {
                 playback.oweNowPlaying(
                     Fixture.current,
@@ -56,11 +55,8 @@ struct NowPlayingInteractionTests {
                     muted: false
                 )
             } perform: {
-                #expect(
-                    AXUIElementPerformAction(button, kAXPressAction as CFString)
-                        == .success
-                )
-            } shows: { () async throws in
+                try await run.pressAndRelease(at: point)
+            } shows: { () throws in
                 #expect(try run.isPlaying(Fixture.current.display.title))
                 #expect(
                     try run.element(
@@ -98,14 +94,16 @@ struct NowPlayingInteractionTests {
         interaction: Interaction,
         to track: BridgeListedTrack
     ) async throws {
-        let upcoming = [BridgeQueueEntry(entryId: "next", track: Fixture.next)]
+        let upcoming = [BridgeQueueEntry(entryId: "c3", track: Fixture.next)]
         try await Fixture.open(positionMs: 1_000, upcoming: upcoming) {
             playback,
-            run in
+            run,
+            line in
             let point = try run.middle(of: button)
             try await run.checkPlaybackInteraction(
                 interaction,
-                calls: [RecordedCall(command)]
+                on: line,
+                call: RecordedCall(command)
             ) {
                 playback.oweNowPlaying(
                     track,
@@ -116,7 +114,7 @@ struct NowPlayingInteractionTests {
                 playback.timeline.owe(Fixture.line(for: track, at: 0))
             } perform: {
                 try run.click(at: point)
-            } shows: { () async throws in
+            } shows: { () throws in
                 #expect(try run.isPlaying(track.display.title))
                 #expect(try run.lists("0:00"))
             }
@@ -125,17 +123,18 @@ struct NowPlayingInteractionTests {
 
     @Test("Previous past three seconds restarts the paused track")
     func previousRestartsTheTrack() async throws {
-        try await Fixture.open { playback, run in
+        try await Fixture.open { playback, run, line in
             let point = try run.middle(of: "Previous")
             #expect(try run.lists("0:05"))
             try await run.checkPlaybackInteraction(
                 .restartTrack,
-                calls: [RecordedCall("previousTrack")]
+                on: line,
+                call: RecordedCall("previousTrack")
             ) {
                 playback.timeline.owe(Fixture.line(for: Fixture.current, at: 0))
             } perform: {
                 try run.click(at: point)
-            } shows: { () async throws in
+            } shows: { () throws in
                 #expect(try run.isPlaying(Fixture.current.display.title))
                 #expect(try run.lists("0:00"))
                 #expect(try run.element(named: "Play", as: .button) != nil)
@@ -145,7 +144,7 @@ struct NowPlayingInteractionTests {
 
     @Test("Dragging the seek bar moves the playback clock to the drop")
     func seekShowsTheDroppedPosition() async throws {
-        try await Fixture.open { playback, run in
+        try await Fixture.open { playback, run, line in
             let control = try #require(
                 run.window.contentView?.firstDescendant(ofType: SeekSlider.self)
             )
@@ -158,28 +157,33 @@ struct NowPlayingInteractionTests {
                 CGPoint(x: track.midX, y: track.midY),
                 to: nil
             )
-            try await run.checkPlaybackInteraction(.seekNowPlaying) {
+            let mark = line.calls.all.count
+            let position = Int64(Fixture.current.durationMs / 2)
+            try await run.checkPlaybackInteraction(.seekNowPlaying, on: line) {
                 playback.timeline.owe(
-                    Fixture.line(for: Fixture.current, at: 100_000, seeks: 1)
+                    Fixture.line(for: Fixture.current, at: position, seeks: 1)
                 )
             } perform: {
-                try HostedInput.track(control, at: start, releasedAt: end)
-                let call = try #require(
-                    run.fake?.line.calls.all.last,
-                    "the seek sends a core call"
+                try HostedInput.track(
+                    in: run.window,
+                    at: start,
+                    releasedAt: end
                 )
-                #expect(call.name == "seekByRatio")
-                let ratio = try #require(Double(call.arguments))
+            } shows: { () throws in
+                let seeks = line.calls.all.dropFirst(mark)
+                    .filter { $0.name == "seekByRatio" }
+                #expect(seeks.count == 1)
+                let seek = try #require(seeks.first)
+                let ratio = try #require(Double(seek.arguments))
                 #expect(abs(ratio - 0.5) < 0.01)
-            } shows: { () async throws in
-                #expect(try run.lists("1:40"))
+                #expect(try run.lists("1:30"))
             }
         }
     }
 
     @Test("Clicking the playing track reveals its row in the library")
     func goToNowPlayingRevealsTrack() async throws {
-        try await Fixture.open { _, run in
+        try await Fixture.open { _, run, line in
             let title = Fixture.current.display.title
             let button = try #require(
                 try run.element(
@@ -191,10 +195,12 @@ struct NowPlayingInteractionTests {
             #expect(try !run.gridShows(title))
             try await run.checkPlaybackInteraction(
                 .goToNowPlaying,
+                on: line,
+                call: Fixture.revealCall,
                 perform: {
                     try run.click(at: point)
                 },
-                shows: { () async throws in
+                shows: { () throws in
                     #expect(try run.gridShows(title))
                 }
             )

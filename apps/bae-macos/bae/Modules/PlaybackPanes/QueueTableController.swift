@@ -313,6 +313,12 @@ extension QueueTableController {
             cell.shown = now
             cell.host.rootView = rowView(for: row)
         }
+        if case .entry(_, _, let id) = row {
+            cell.host.trackHover(of: id, in: surroundings?.rowHover)
+        }
+        else {
+            cell.host.trackHover(of: nil, in: nil)
+        }
         cell.host.beginsDrag = { [weak self, weak cell] event in
             guard let self, let cell else { return }
             beginDrag(from: cell, event: event)
@@ -350,7 +356,7 @@ extension QueueTableController {
         let dragging = NSDraggingItem(pasteboardWriter: pasteboardItem)
         dragging.setDraggingFrame(cell.frame, contents: snapshot(of: cell))
         surroundings?.rowHover.clear()
-        table.beginDraggingSession(with: [dragging], event: event, source: self)
+        table.startRowDrag(dragging, event, self)
     }
 
     private func snapshot(of view: NSView) -> NSImage {

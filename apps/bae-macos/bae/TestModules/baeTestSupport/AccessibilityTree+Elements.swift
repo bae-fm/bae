@@ -1,7 +1,11 @@
 import AppKit
 import ApplicationServices
+import BaeKit
+import OSLog
 
 @testable import ShotsHarness
+
+private let treeLogger = Logger.bae("AccessibilityTree")
 
 extension AccessibilityTree {
     /// The elements of `window`'s tree whose role is one of `roles`, each
@@ -19,6 +23,9 @@ extension AccessibilityTree {
             if AXUIElementCopyAttributeNames(element, &attributes)
                 == .apiDisabled
             {
+                treeLogger.info(
+                    "The accessibility API could not list the attributes of \(String(describing: element)) in \(subject)'s window"
+                )
                 return []
             }
             let role = try Reader.string(element, kAXRoleAttribute)

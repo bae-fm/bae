@@ -12,7 +12,6 @@ struct MacQueueRow: View {
 
     let item: BridgeQueueEntry
     let isHovered: () -> Bool
-    let onHoverChanged: (Bool) -> Void
     let onSkipTo: (String) -> Void
     let onRemove: (String) -> Void
     /// The lane the row is in, which core reads the order of its tracks
@@ -34,7 +33,6 @@ struct MacQueueRow: View {
             picked: actions.picks.contains(item.track.trackId),
             onRemove: { onRemove(item.id) }
         )
-        .onHover(perform: onHoverChanged)
         .onTapGesture(count: 2) {
             onSkipTo(item.id)
         }

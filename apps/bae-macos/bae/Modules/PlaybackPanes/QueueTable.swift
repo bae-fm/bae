@@ -142,6 +142,12 @@ final class QueueScrollView: NSScrollView {
 /// The table, which tells its owner when a drag over it ends.
 final class QueueNSTableView: NSTableView {
     var onDragEnd: (() -> Void)?
+    /// Hands off the row's drag to AppKit.
+    lazy var startRowDrag:
+        (NSDraggingItem, NSEvent, any NSDraggingSource) -> Void = {
+            [unowned self] item, event, source in
+            beginDraggingSession(with: [item], event: event, source: source)
+        }
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -194,6 +200,48 @@ extension NSPasteboard.PasteboardType {
 final class QueueRowHostingView: NSHostingView<AnyView> {
     var beginsDrag: ((NSEvent) -> Void)?
     private var pressedAt: NSPoint?
+    private var pointerArea: NSTrackingArea?
+    private var pointerInside = false
+    private var hover: (entry: String, state: QueueRowHover)?
+
+    /// A reused cell follows the pointer with the entry it now shows.
+    func trackHover(of entry: String?, in state: QueueRowHover?) {
+        if hover?.entry == entry, hover?.state === state { return }
+        if let hover { hover.state.set(false, entryId: hover.entry) }
+        if let entry, let state {
+            hover = (entry, state)
+            if pointerInside { state.set(true, entryId: entry) }
+        }
+        else {
+            hover = nil
+        }
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        guard pointerArea == nil else { return }
+        let area = NSTrackingArea(
+            rect: .zero,
+            options: [
+                .mouseEnteredAndExited, .activeInActiveApp, .inVisibleRect,
+            ],
+            owner: self
+        )
+        addTrackingArea(area)
+        pointerArea = area
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        super.mouseEntered(with: event)
+        pointerInside = true
+        if let hover { hover.state.set(true, entryId: hover.entry) }
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        super.mouseExited(with: event)
+        pointerInside = false
+        if let hover { hover.state.set(false, entryId: hover.entry) }
+    }
 
     /// How far the pointer moves before a press is a drag: a click that
     /// wavers by a point or two stays a click.

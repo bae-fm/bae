@@ -13,15 +13,15 @@ extension FakeAlbumPage {
     /// The library that the Mac window tests run on: albums 01 to 39 of eight
     /// tracks and album 00 of sixty, each of one artist, albums 41 to 49 of four tracks, and the
     /// twelve-disc album, "Album 40", as the oldest. The grid lists the newest
-    /// first, so the album of twelve discs is its last card. Each album has one release. Tests that exercise cover loading keep the
-    /// cover references.
-    static func runLibrary(covers: Bool = true) -> [FakeAlbumPage] {
+    /// first, so the album of twelve discs is its last card. Each album has
+    /// one release with a cover.
+    static func runLibrary() -> [FakeAlbumPage] {
         let counts =
             (0..<40).reversed().map { (number: $0, tracks: $0 == 0 ? 60 : 8) }
             + (41..<50).reversed().map { (number: $0, tracks: 4) }
         return counts.map {
-            album(number: $0.number, tracks: $0.tracks, hasCover: covers)
-        } + [twelveDisc(hasCover: covers)]
+            album(number: $0.number, tracks: $0.tracks)
+        } + [twelveDisc()]
     }
 
     /// The one picture that every cover read of the run library answers with,
@@ -65,7 +65,7 @@ extension FakeAlbumPage {
         )
     }
 
-    private static func twelveDisc(hasCover: Bool) -> FakeAlbumPage {
+    private static func twelveDisc() -> FakeAlbumPage {
         let groups = twelveDiscTrackCounts.enumerated()
             .map { disc, count in
                 let tracks = (1...count)
@@ -85,7 +85,7 @@ extension FakeAlbumPage {
                     secondColumnStart: PreviewData.secondColumnStart(tracks)
                 )
             }
-        return page(number: 40, groups: groups, hasCover: hasCover)
+        return page(number: 40, groups: groups)
     }
 
     private static func page(
@@ -119,13 +119,15 @@ extension FakeAlbumPage {
         )
     }
 
+    static let runTrackDurationMs: UInt64 = 180_000
+
     private static func track(id: String, title: String, position: String)
         -> BridgeTrack
     {
         BridgeTrack(
             id: id,
             title: title,
-            durationClock: .length(ms: 180_000),
+            durationClock: .length(ms: runTrackDurationMs),
             displayArtist: nil,
             positionText: position,
             rating: .stars(mine: nil)

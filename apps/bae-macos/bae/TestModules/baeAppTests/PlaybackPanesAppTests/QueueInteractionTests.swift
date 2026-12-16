@@ -1,5 +1,4 @@
 import AppKit
-import ApplicationServices
 import BaeKit
 import FakeCore
 import Testing
@@ -15,36 +14,50 @@ import Testing
 @Suite("Queue interactions", .serialized)
 struct QueueInteractionTests {
     private typealias Fixture = PlaybackInteractionWindow
-    private static let manual = entries(
-        lane: "manual",
-        titles: ["Queued One", "Queued Two", "Queued Three"]
-    )
-    private static let upcoming = entries(
-        lane: "context",
-        titles: ["Upcoming One", "Upcoming Two"]
-    )
-
-    private static func entries(lane: String, titles: [String])
-        -> [BridgeQueueEntry]
-    {
-        titles.enumerated()
-            .map { index, title in
-                let id = "\(lane)-\(index)"
-                return BridgeQueueEntry(
-                    entryId: id,
-                    track: Fixture.track(title, id: "track-\(id)")
-                )
-            }
-    }
+    private static let manual = (0..<3)
+        .map { index in
+            BridgeQueueEntry(
+                entryId: "m\(index + 1)",
+                track: Fixture.queueTrack(index)
+            )
+        }
+    private static let upcoming = (0..<2)
+        .map { index in
+            BridgeQueueEntry(
+                entryId: "c\(index + 3)",
+                track: Fixture.queueTrack(index + 3)
+            )
+        }
 
     @Test("Play in a queue row's menu shows that entry as now playing")
     func playQueuedEntryShowsItNowPlaying() async throws {
+        try await playQueuedEntry(.playQueuedEntry) { run, point in
+            try run.rightClick(at: point)
+            try await run.chooseInMenu("Play")
+        }
+    }
+
+    @Test("Double-clicking a queue row shows that entry as now playing")
+    func doubleClickQueuedEntryShowsItNowPlaying() async throws {
+        try await playQueuedEntry(.playQueuedEntryByDoubleClick) { run, point in
+            try run.doubleClick(at: point)
+        }
+    }
+
+    private func playQueuedEntry(
+        _ interaction: Interaction,
+        perform: (GridWindow, CGPoint) async throws -> Void
+    ) async throws {
         let entry = Self.manual[0]
-        try await Fixture.open(upNext: [entry], pane: .queue) { playback, run in
+        try await Fixture.open(upNext: [entry], pane: .queue) {
+            playback,
+            run,
+            line in
             let row = try queueRow(entry, in: run)
             try await run.checkPlaybackInteraction(
-                .playQueuedEntry,
-                calls: [RecordedCall("skipToEntry", entry.entryId)]
+                interaction,
+                on: line,
+                call: RecordedCall("skipToEntry", entry.entryId)
             ) {
                 playback.oweNowPlaying(
                     entry.track,
@@ -53,12 +66,12 @@ struct QueueInteractionTests {
                     muted: false
                 )
                 playback.timeline.owe(Fixture.line(for: entry.track, at: 0))
-                playback.queueStatus.owe(Fixture.status())
                 playback.upNext.owe([])
+                try await run.settled()
+                playback.queueStatus.owe(Fixture.status())
             } perform: {
-                try run.rightClick(at: row.center)
-                try await run.chooseInMenu("Play")
-            } shows: { () async throws in
+                try await perform(run, row.center)
+            } shows: { () throws in
                 #expect(try run.isPlaying(entry.track.display.title))
                 #expect(try run.lists("Queue is empty"))
             }
@@ -67,22 +80,85 @@ struct QueueInteractionTests {
 
     @Test("Remove from queue leaves the other entries in order")
     func removeQueuedEntryLeavesTheOtherEntries() async throws {
+        try await removeQueuedEntry(.removeQueuedEntry) { run, point in
+            try run.rightClick(at: point)
+            try await run.chooseInMenu("Remove from queue")
+        }
+    }
+
+    @Test(
+        "Hovering reveals Remove and clicking it leaves the other entries in order"
+    )
+    func removeHoveredEntryLeavesTheOtherEntries() async throws {
+        try await removeQueuedEntry(.removeHoveredQueueEntry) { run, point in
+            #expect(
+                try run.element(named: "Remove from queue", as: .button) == nil
+            )
+            try enterQueueRow(at: point, in: run)
+            try await run.settled()
+            let remove = try run.middle(of: "Remove from queue")
+            try await run.pressAndRelease(at: remove)
+        }
+    }
+
+    /// AppKit creates tracking-area enter events from the system pointer.
+    /// Give the row under the point that event without moving the system pointer.
+    private func enterQueueRow(at point: CGPoint, in run: GridWindow) throws {
+        let location = run.inWindow(point)
+        let content = try #require(run.window.contentView)
+        var hit = content.superview?.hitTest(location)
+        while let view = hit, !(view is QueueRowHostingView) {
+            hit = view.superview
+        }
+        let row = try #require(hit as? QueueRowHostingView)
+        try #require(
+            row.trackingAreas.contains {
+                ($0.owner as? QueueRowHostingView) === row
+                    && $0.options.contains(.mouseEnteredAndExited)
+            }
+        )
+        try autoreleasepool {
+            let entered = try #require(
+                NSEvent.enterExitEvent(
+                    with: .mouseEntered,
+                    location: location,
+                    modifierFlags: [],
+                    timestamp: ProcessInfo.processInfo.systemUptime,
+                    windowNumber: run.window.windowNumber,
+                    context: nil,
+                    eventNumber: 0,
+                    trackingNumber: 0,
+                    userData: nil
+                )
+            )
+            row.mouseEntered(with: entered)
+        }
+    }
+
+    private func removeQueuedEntry(
+        _ interaction: Interaction,
+        perform: (GridWindow, CGPoint) async throws -> Void
+    ) async throws {
         let entry = Self.manual[1]
         let remaining = [Self.manual[0], Self.manual[2]]
         try await Fixture.open(upNext: Self.manual, pane: .queue) {
             playback,
-            run in
+            run,
+            line in
             let row = try queueRow(entry, in: run)
+            line.hold(call: "removeEntry")
             try await run.checkPlaybackInteraction(
-                .removeQueuedEntry,
-                calls: [RecordedCall("removeEntry", entry.entryId)]
+                interaction,
+                on: line,
+                call: RecordedCall("removeEntry", entry.entryId)
             ) {
                 playback.queueStatus.owe(Fixture.status(upNext: remaining))
                 playback.upNext.owe(remaining)
+                try await run.settled()
+                try #require(line.handOnHeld(call: "removeEntry"))
             } perform: {
-                try run.rightClick(at: row.center)
-                try await run.chooseInMenu("Remove from queue")
-            } shows: { () async throws in
+                try await perform(run, row.center)
+            } shows: { () throws in
                 #expect(
                     try titles(in: run, among: Self.manual)
                         == remaining.map(\.track.display.title)
@@ -90,56 +166,9 @@ struct QueueInteractionTests {
             }
         }
     }
+}
 
-    @Test("Dropping a queue row moves it to the shown gap with one reorder")
-    func dragQueuedEntryMovesItToTheDropGap() async throws {
-        let entry = Self.manual[0]
-        let order = [Self.manual[1], Self.manual[0], Self.manual[2]]
-        try await Fixture.open(upNext: Self.manual, pane: .queue) {
-            playback,
-            run in
-            let table = try #require(
-                run.window.contentView?
-                    .firstDescendant(ofType: QueueNSTableView.self)
-            )
-            let edge = table.convert(
-                NSPoint(x: 100, y: table.rect(ofRow: 3).minY + 2),
-                to: nil
-            )
-            let drag = QueueTableTests.FakeDrag(
-                lane: "manual",
-                entryId: entry.entryId,
-                trackId: entry.track.trackId,
-                from: 0,
-                at: edge
-            )
-            let calls = try #require(run.fake?.line.calls)
-            try await run.checkPlaybackInteraction(
-                .reorderQueuedEntry,
-                calls: [
-                    RecordedCall("reorderEntry", "\(entry.entryId), manual, 1")
-                ]
-            ) {
-                playback.upNext.owe(order)
-            } perform: {
-                #expect(table.draggingEntered(drag) == .move)
-                #expect(table.draggingUpdated(drag) == .move)
-                #expect(!calls.all.contains { $0.name == "reorderEntry" })
-                #expect(table.performDragOperation(drag))
-                let shown = try QueueTableTests.shownEntries(
-                    of: table,
-                    rows: 1...3
-                )
-                #expect(shown == order.map(\.entryId))
-            } shows: { () async throws in
-                #expect(
-                    try titles(in: run, among: Self.manual)
-                        == order.map(\.track.display.title)
-                )
-            }
-        }
-    }
-
+extension QueueInteractionTests {
     @Test("Clear up next leaves the playing track and Playing from")
     func clearUpNextLeavesPlayingFrom() async throws {
         try await clearLane(upNext: true)
@@ -155,30 +184,28 @@ struct QueueInteractionTests {
             upNext: Self.manual,
             upcoming: Self.upcoming,
             pane: .queue
-        ) { playback, run in
-            let button = try run.accessibleButton(
-                upNext ? "Clear up next" : "Clear playing from"
+        ) { playback, run, line in
+            let point = try run.middle(
+                of:
+                    upNext ? "Clear up next" : "Clear playing from"
             )
             let remaining = upNext ? Self.upcoming : Self.manual
             try await run.checkPlaybackInteraction(
                 upNext ? .clearUpNext : .clearPlayingFrom,
-                calls: [
-                    RecordedCall(upNext ? "clearUpNext" : "clearPlayingFrom")
-                ]
+                on: line,
+                call: RecordedCall(upNext ? "clearUpNext" : "clearPlayingFrom")
             ) {
                 playback.queueStatus.owe(
                     Fixture.status(
                         upNext: upNext ? [] : Self.manual,
-                        hasContext: upNext
+                        hasContext: upNext,
+                        hasPrevious: upNext
                     )
                 )
                 if upNext { playback.upNext.owe([]) }
             } perform: {
-                #expect(
-                    AXUIElementPerformAction(button, kAXPressAction as CFString)
-                        == .success
-                )
-            } shows: { () async throws in
+                try await run.pressAndRelease(at: point)
+            } shows: { () throws in
                 #expect(try run.isPlaying(Fixture.current.display.title))
                 #expect(
                     try titles(in: run, among: Self.manual + Self.upcoming)
@@ -204,44 +231,57 @@ struct QueueInteractionTests {
             upNext: Self.manual,
             upcoming: Self.upcoming,
             pane: .queue
-        ) { playback, run in
+        ) { playback, run, line in
             let name = shuffled ? "Turn off shuffle" : "Shuffle"
-            let button = try #require(
-                run.elements(of: .button).last { run.names($0).contains(name) },
-                "the transport offers \(name)"
-            )
-            let point = run.frame(of: button).center
+            let point = try transportShuffle(name, in: run)
             let selected = !shuffled
             let order =
                 selected ? Array(Self.upcoming.reversed()) : Self.upcoming
             try await run.checkPlaybackInteraction(
                 shuffled ? .turnOffQueueShuffle : .turnOnQueueShuffle,
-                calls: [RecordedCall("setShuffle", "\(selected)")]
+                on: line,
+                call: RecordedCall("setShuffle", "\(selected)")
             ) {
                 playback.upcoming = order
                 playback.queueStatus.owe(
                     Fixture.status(
                         shuffled: selected,
                         upNext: Self.manual,
-                        hasContext: true
+                        hasContext: true,
+                        hasPrevious: true
                     )
                 )
             } perform: {
-                try run.click(at: point)
-            } shows: { () async throws in
+                try await run.pressAndRelease(at: point)
+            } shows: { () throws in
                 #expect(try run.isPlaying(Fixture.current.display.title))
                 #expect(
                     try titles(in: run, among: Self.manual + Self.upcoming)
                         == (Self.manual + order).map(\.track.display.title)
                 )
-                #expect(
-                    try run.element(
-                        named: selected ? "Turn off shuffle" : "Shuffle",
-                        as: .button
-                    ) != nil
+                _ = try transportShuffle(
+                    selected ? "Turn off shuffle" : "Shuffle",
+                    in: run
                 )
             }
         }
+    }
+
+    private func transportShuffle(_ name: String, in run: GridWindow) throws
+        -> CGPoint
+    {
+        let repeatPoint = try run.middle(of: "Repeat")
+        let node = try #require(
+            run.elements(of: .button)
+                .first {
+                    let point = run.frame(of: $0).center
+                    return run.names($0).contains(name)
+                        && abs(point.y - repeatPoint.y) < 1
+                        && point.x < repeatPoint.x
+                },
+            "The transport offers \(name)"
+        )
+        return run.frame(of: node).center
     }
 
     private func queueRow(_ entry: BridgeQueueEntry, in run: GridWindow) throws
@@ -258,19 +298,113 @@ struct QueueInteractionTests {
         throws -> [String]
     {
         let words = Set(entries.map(\.track.display.title))
-        guard
-            let table = run.window.contentView?
-                .firstDescendant(ofType: QueueNSTableView.self)
-        else {
-            return []
-        }
+        let table = try #require(
+            run.window.contentView?
+                .firstDescendant(ofType: QueueNSTableView.self),
+            "The queue shows no table"
+        )
         let visible = table.convert(table.visibleRect, to: nil)
         return try run.texts()
             .filter {
                 words.contains($0.text)
-                    && visible.contains(run.windowPoint($0.frame.center))
+                    && visible.contains(run.inWindow($0.frame.center))
             }
             .sorted { $0.frame.midY < $1.frame.midY }
             .map(\.text)
+    }
+}
+
+extension QueueInteractionTests {
+    @Test("Dropping a queue row moves it to the shown gap with one reorder")
+    func dragQueuedEntryMovesItToTheDropGap() async throws {
+        let entry = Self.manual[0]
+        let order = [Self.manual[1], Self.manual[0], Self.manual[2]]
+        try await Fixture.open(upNext: Self.manual, pane: .queue) {
+            playback,
+            run,
+            line in
+            let table = try #require(
+                run.window.contentView?
+                    .firstDescendant(ofType: QueueNSTableView.self)
+            )
+            let edge = table.convert(
+                NSPoint(x: 100, y: table.rect(ofRow: 3).minY + 2),
+                to: nil
+            )
+            let start = run.inWindow(try queueRow(entry, in: run).center)
+            line.hold(call: "reorderEntry")
+            try await run.checkPlaybackInteraction(
+                .reorderQueuedEntry,
+                on: line,
+                call: RecordedCall(
+                    "reorderEntry",
+                    "\(entry.entryId), manual, 1"
+                )
+            ) {
+                let shown = try QueueTableTests.shownEntries(
+                    of: table,
+                    rows: 1...3
+                )
+                #expect(shown == order.map(\.entryId))
+                playback.upNext.owe(order)
+                try await run.settled()
+                try #require(line.handOnHeld(call: "reorderEntry"))
+            } perform: {
+                try dragRow(from: start, to: edge, in: table, on: line)
+            } shows: { () throws in
+                #expect(
+                    try titles(in: run, among: Self.manual)
+                        == order.map(\.track.display.title)
+                )
+            }
+        }
+    }
+
+    private func dragRow(
+        from start: CGPoint,
+        to edge: CGPoint,
+        in table: QueueNSTableView,
+        on line: OwedAnswers
+    ) throws {
+        let window = try #require(table.window)
+        let mark = line.calls.all.count
+        let capture = CallLog<String>()
+        table.startRowDrag = { item, _, _ in
+            guard let board = item.item as? NSPasteboardItem,
+                let payload = board.string(forType: .queueEntry)
+            else {
+                Issue.record("The row started a drag without a queue entry")
+                return
+            }
+            capture.record(payload)
+        }
+        try HostedInput.sendPointer(
+            .leftMouseDown,
+            at: start,
+            in: window
+        )
+        try HostedInput.sendPointer(
+            .leftMouseDragged,
+            at: edge,
+            in: window
+        )
+        try HostedInput.sendPointer(
+            .leftMouseUp,
+            at: edge,
+            in: window
+        )
+        #expect(capture.all.count == 1)
+        let payload = try #require(
+            capture.all.first,
+            "The row started no drag"
+        )
+        let drag = QueueTableTests.FakeDrag(payload: payload, at: edge)
+        #expect(table.draggingEntered(drag) == .move)
+        #expect(table.draggingUpdated(drag) == .move)
+        #expect(
+            !line.calls.all.dropFirst(mark)
+                .contains { $0.name == "reorderEntry" }
+        )
+        try #require(table.performDragOperation(drag))
     }
 }

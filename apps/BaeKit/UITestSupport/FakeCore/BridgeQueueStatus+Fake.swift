@@ -7,16 +7,22 @@
         public static func fake(
             upNextCount: UInt32 = 0,
             hasContext: Bool = false,
-            repeatMode: BridgeRepeatMode = .off
+            repeatMode: BridgeRepeatMode = .off,
+            shuffled: Bool = false,
+            sourceTitle: String? = nil,
+            hasPrevious: Bool = false
         ) -> BridgeQueueStatus {
             BridgeQueueStatus(
                 context: hasContext
-                    ? BridgePlaybackContext(kind: .release, sourceTitle: nil)
+                    ? BridgePlaybackContext(
+                        kind: .release,
+                        sourceTitle: sourceTitle
+                    )
                     : nil,
-                shuffled: false,
+                shuffled: shuffled,
                 repeatMode: repeatMode,
-                hasNext: hasContext || upNextCount > 0,
-                hasPrevious: false,
+                hasNext: repeatMode != .off || hasContext || upNextCount > 0,
+                hasPrevious: hasPrevious,
                 upNextCount: upNextCount,
                 isEmpty: !hasContext && upNextCount == 0
             )

@@ -11,10 +11,10 @@ final class QueueRowHover {
     }
 
     func set(_ hovering: Bool, entryId: String) {
-        if hovering {
+        if hovering, self.entryId != entryId {
             self.entryId = entryId
         }
-        else if self.entryId == entryId {
+        else if !hovering, self.entryId == entryId {
             // One row's exit can arrive after another row's enter.
             self.entryId = nil
         }

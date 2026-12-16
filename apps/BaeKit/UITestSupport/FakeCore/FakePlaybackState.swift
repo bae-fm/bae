@@ -28,14 +28,28 @@
             of track: BridgeNowPlayingTrack,
             positionMs: Int64
         ) -> BridgePlaybackTimeline {
+            timeline(
+                trackId: track.track.trackId,
+                durationMs: track.track.durationMs,
+                positionMs: positionMs,
+                seeks: 0
+            )
+        }
+
+        public static func timeline(
+            trackId: String,
+            durationMs: UInt64?,
+            positionMs: Int64,
+            seeks: UInt64
+        ) -> BridgePlaybackTimeline {
             BridgePlaybackTimeline(
                 library: BridgeTimelinePoint(
-                    trackId: track.track.trackId,
+                    trackId: trackId,
                     positionMs: positionMs,
-                    durationMs: track.track.durationMs,
+                    durationMs: durationMs,
                     moving: false,
                     atMs: 0,
-                    seeks: 0
+                    seeks: seeks
                 ),
                 preview: nil
             )
