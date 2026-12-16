@@ -69,13 +69,4 @@ final class FakeApp {
     /// The answers the fake core owes, which `Wait.untilSettled(window:fake:)`
     /// hands on.
     var line: OwedAnswers { handle.line }
-
-    /// `view` with what the app installs in its views' environment over this
-    /// service, and what `surroundings` adds to it.
-    func install(
-        _ view: some View,
-        in surroundings: AppHostedWindow.Surroundings
-    ) -> AnyView {
-        AppHost.installed(view, in: surroundings, over: service)
-    }
 }

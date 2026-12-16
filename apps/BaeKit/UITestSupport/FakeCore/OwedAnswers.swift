@@ -63,12 +63,18 @@
         private var onTheirWayNow = 0
         private var owedNow = 0
         private var waitingNow = 0
-        private var callsOwedNow = 0
+        private var imagesOwedNow = 0
         /// What the line owes and has on its way, for a wait that reads them
         /// under observation. Written after each change, outside the lock, so
         /// that no observer runs under it.
         private let counts = Recorded(
-            Counts(version: 0, owed: 0, onTheirWay: 0, waiting: 0, callsOwed: 0)
+            Counts(
+                version: 0,
+                owed: 0,
+                onTheirWay: 0,
+                waiting: 0,
+                imagesOwed: 0
+            )
         )
         private var version = 0
 
@@ -77,7 +83,7 @@
             var owed: Int
             var onTheirWay: Int
             var waiting: Int
-            var callsOwed: Int
+            var imagesOwed: Int
         }
 
         public init() {}
@@ -88,9 +94,9 @@
         /// How many readers wait for a value, owed or not.
         public var readersWaiting: Int { counts.value.waiting }
 
-        /// How many calls wait in the line for their answer, held calls apart:
-        /// the app's images that wait for a picture wait for such a call.
-        public var callsOwed: Int { counts.value.callsOwed }
+        /// How many image fetches wait in the line for their answer, held calls
+        /// apart: the app's images that wait for a picture wait for such a call.
+        public var imagesOwed: Int { counts.value.imagesOwed }
 
         /// How many answers the line handed on and the app has not taken.
         public var onTheirWay: Int { counts.value.onTheirWay }
@@ -204,6 +210,9 @@
             calls.record(RecordedCall(name, arguments))
         }
 
+        /// The name of the call that fetches an image's bytes.
+        static let imageFetch = "fetchLibraryImageBytes"
+
         typealias Resume = CheckedContinuation<Void, Never>
 
         private struct ParkedCall {
@@ -234,9 +243,10 @@
         /// of what waits.
         func recount() {
             let readsOwed = reads.filter { $0.isOwed }.count
-            let callsOwed = parked.filter { !held.contains($0.name) }.count
-            owedNow = readsOwed + callsOwed
-            callsOwedNow = callsOwed
+            let notHeld = parked.filter { !held.contains($0.name) }
+            owedNow = readsOwed + notHeld.count
+            imagesOwedNow =
+                notHeld.filter { $0.name == Self.imageFetch }.count
             waitingNow = reads.filter { $0.isWaiting }.count
         }
 
@@ -252,7 +262,7 @@
                     owed: owedNow,
                     onTheirWay: onTheirWayNow,
                     waiting: waitingNow,
-                    callsOwed: callsOwedNow
+                    imagesOwed: imagesOwedNow
                 )
             }
             // A later change may publish first; the newest version wins.

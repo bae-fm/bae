@@ -86,7 +86,7 @@
             image: BridgeImageRef,
             pixels: UInt32?
         ) async throws -> Data? {
-            try await line.call("fetchLibraryImageBytes", "\(image.id)") {
+            try await line.call(OwedAnswers.imageFetch, "\(image.id)") {
                 coverBytes
             }
         }

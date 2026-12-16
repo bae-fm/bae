@@ -2,13 +2,16 @@ import BaeKit
 import FakeCore
 import Foundation
 
+@testable import Fixtures
+@testable import MacServices
+
 extension FakeAlbumPage {
     /// The title of the run library's album of twelve discs and 147 tracks,
     /// which is the library's oldest and so the last card of the grid.
     static let twelveDiscAlbum = "Album 40"
 
-    /// The library that the Mac window tests run on: albums 00 to 39 of eight
-    /// tracks, each of one artist, albums 41 to 49 of four tracks, and the
+    /// The library that the Mac window tests run on: albums 01 to 39 of eight
+    /// tracks and album 00 of sixty, each of one artist, albums 41 to 49 of four tracks, and the
     /// twelve-disc album, "Album 40", as the oldest. The grid lists the newest
     /// first, so the album of twelve discs is its last card. Each album has
     /// one release with a cover.
@@ -28,9 +31,6 @@ extension FakeAlbumPage {
             preconditionFailure("the cover picture was not made: \(error)")
         }
     }
-
-    /// The discs' track counts of the twelve-disc album.
-    private static let discs = [16, 14, 13, 14, 10, 9, 13, 13, 11, 10, 11, 13]
 
     private static func name(_ number: Int) -> String {
         number < 10 ? "Album 0\(number)" : "Album \(number)"
@@ -53,14 +53,14 @@ extension FakeAlbumPage {
                     heading: nil,
                     tracks: tracks,
                     totalDuration: nil,
-                    secondColumnStart: secondColumnStart(tracks)
+                    secondColumnStart: PreviewData.secondColumnStart(tracks)
                 )
             ]
         )
     }
 
     private static func twelveDisc() -> FakeAlbumPage {
-        let groups = discs.enumerated()
+        let groups = twelveDiscTrackCounts.enumerated()
             .map { disc, count in
                 let tracks = (1...count)
                     .map { index in
@@ -76,7 +76,7 @@ extension FakeAlbumPage {
                     heading: .disc(disc: UInt32(disc + 1)),
                     tracks: tracks,
                     totalDuration: nil,
-                    secondColumnStart: secondColumnStart(tracks)
+                    secondColumnStart: PreviewData.secondColumnStart(tracks)
                 )
             }
         return page(number: 40, groups: groups)
@@ -119,11 +119,5 @@ extension FakeAlbumPage {
             positionText: position,
             rating: .stars(mine: nil)
         )
-    }
-
-    /// Where core starts a group's second column: after half its tracks,
-    /// rounded up, when it has more than eight.
-    private static func secondColumnStart(_ tracks: [BridgeTrack]) -> UInt32? {
-        tracks.count > 8 ? UInt32((tracks.count + 1) / 2) : nil
     }
 }

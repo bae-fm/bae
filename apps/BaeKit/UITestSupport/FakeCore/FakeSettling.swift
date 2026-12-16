@@ -30,7 +30,7 @@
                     "\(onTheirWay) answers the fake handed on wait for the app to take them"
             }
             let unanswered = UnansweredCount.unanswered
-            let inTheFake = line.readersWaiting + line.callsOwed
+            let inTheFake = line.readersWaiting + line.imagesOwed
             if unanswered > inTheFake {
                 return
                     "\(unanswered - inTheFake) reads or images wait for an answer that is not in the fake"

@@ -8394,7 +8394,7 @@ an end runs (the Core Animation animations of the windows' layers, which
 include UIKit's, and every SwiftUI animation), and no read is unanswered. A
 hosted test on the fake core (§11.8) adds the fake's side: the fake owes no
 answer, every answer it handed on has been taken, and each read that waits for
-a first value waits in the fake. A read's answer is taken when its reader
+a first value and each image that waits for a picture waits in the fake. A read's answer is taken when its reader
 pulls again or ends, and a call's when the fake's method returns. While the
 windows are quiet and the fake owes an answer, the test's wait hands on the
 next one and reads the app again: reads' answers first, in the order the app
