@@ -1,6 +1,5 @@
 import BaeKit
 import FakeCore
-import Foundation
 import Testing
 
 extension FakeHistory {
@@ -19,15 +18,35 @@ extension FakeHistory {
         avatarVersion: nil
     )
 
-    /// The three plays of the run library, newest first: tracks 1 and 2 of
-    /// Album 10 by this device's person on one day, and track 3 of Album 11 by
-    /// the guest on the day before.
-    static func runLibrary() throws -> FakeHistory {
-        try FakeHistory(
+    /// The run library's three plays, newest first, under two local dates.
+    static func runLibrary(albums: [FakeAlbumPage]) throws -> FakeHistory {
+        let first = try #require(albums.first { $0.album.id == "album-10" })
+        let second = try #require(albums.first { $0.album.id == "album-11" })
+        let today = BridgeDay(year: 2026, month: 9, day: 21)
+        let yesterday = BridgeDay(year: 2026, month: 9, day: 20)
+        return FakeHistory(
             plays: [
-                play(album: 10, track: 1, by: runPerson, at: 1_790_000_000),
-                play(album: 10, track: 2, by: runPerson, at: 1_789_999_000),
-                play(album: 11, track: 3, by: runGuest, at: 1_789_900_000),
+                play(
+                    of: first,
+                    trackId: "track-10-1",
+                    by: runPerson,
+                    on: today,
+                    at: (14, 13)
+                ),
+                play(
+                    of: first,
+                    trackId: "track-10-2",
+                    by: runPerson,
+                    on: today,
+                    at: (13, 56)
+                ),
+                play(
+                    of: second,
+                    trackId: "track-11-3",
+                    by: runGuest,
+                    on: yesterday,
+                    at: (10, 26)
+                ),
             ],
             people: [runPerson, runGuest]
         )
@@ -37,54 +56,4 @@ extension FakeHistory {
     static let runTitles = [
         "Album 10 Track 1", "Album 10 Track 2", "Album 11 Track 3",
     ]
-
-    private static func play(
-        album: Int,
-        track: Int,
-        by member: BridgeMemberRef,
-        at seconds: Int64
-    ) throws -> BridgeHistoryPlay {
-        let date = Date(timeIntervalSince1970: TimeInterval(seconds))
-        let parts = Calendar.current.dateComponents(
-            [.year, .month, .day],
-            from: date
-        )
-        let year = try #require(
-            parts.year,
-            "The calendar must return a year for \(date)."
-        )
-        let month = try #require(
-            parts.month,
-            "The calendar must return a month for \(date)."
-        )
-        let day = try #require(
-            parts.day,
-            "The calendar must return a day for \(date)."
-        )
-        return BridgeHistoryPlay(
-            id: "play-\(album)-\(track)",
-            track: BridgeListedTrack(
-                trackId: "track-\(album)-\(track)",
-                display: BridgeTrackDisplay(
-                    title: "Album \(album) Track \(track)",
-                    artistLine: .named("Artist"),
-                    albumId: "album-\(album)",
-                    releaseId: "release-\(album)",
-                    albumTitle: "Album \(album)",
-                    coverImage: nil
-                ),
-                durationClock: .length(ms: 180_000),
-                durationMs: 180_000,
-                rating: .hidden
-            ),
-            startedAt: seconds * 1000,
-            playedOn: BridgeDay(
-                year: Int32(year),
-                month: UInt8(month),
-                day: UInt8(day)
-            ),
-            opensDay: track != 2,
-            member: member
-        )
-    }
 }

@@ -27,7 +27,10 @@ import Testing
 @Suite("History in the side pane", .serialized)
 struct HistoryPaneInteractionTests {
     private static let titles = FakeHistory.runTitles
-    private static let historyFixture = Result { try FakeHistory.runLibrary() }
+    private static let albums = FakeAlbumPage.runLibrary()
+    private static let historyFixture = Result {
+        try FakeHistory.runLibrary(albums: albums)
+    }
 
     @Test("History in the person's menu lists the plays, newest first")
     func historyInThePersonsMenuListsThePlays() async throws {
@@ -59,7 +62,6 @@ struct HistoryPaneInteractionTests {
     @Test("A person's name in the choice shows that person's plays")
     func aPersonsNameInTheChoiceShowsTheirPlays() async throws {
         try await Self.open { app, run in
-            let uiStore = run.target.uiStore
             try await run.showHistory()
             let choice = try run.middle(
                 of: HistoryWords.everyone,
@@ -67,11 +69,7 @@ struct HistoryPaneInteractionTests {
             )
             let guest = FakeHistory.runGuest
 
-            let over = try await run.overBudget(
-                .showHistoryOfPerson,
-                settling: "History to show \(guest.name)'s plays",
-                until: { uiStore.historyPerson == guest.member }
-            ) {
+            let over = try await run.overBudget(.showHistoryOfPerson) {
                 try await run.choose(guest.name, fromMenuAt: choice)
             }
 
@@ -101,7 +99,10 @@ struct HistoryPaneInteractionTests {
                 try run.doubleClick(at: row.center)
             }
 
-            try run.expectPageListing(title)
+            #expect(
+                try run.pageWords().contains(title),
+                "the page lists no \(title)"
+            )
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
@@ -122,42 +123,106 @@ struct HistoryPaneInteractionTests {
                 try await run.chooseInMenu("Go to album")
             }
 
-            try run.expectPageListing(title)
+            #expect(
+                try run.pageWords().contains(title),
+                "the page lists no \(title)"
+            )
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
     @Test("Play in a play's menu plays the track's release from the track")
     func playInTheMenuPlaysTheTrack() async throws {
-        try await Self.menuCall(
-            "Play",
-            of: Self.titles[1],
-            as: .playFromHistoryMenu,
-            calls: "playRelease",
-            with: "track-10-2"
+        let track = try Self.historyFixture.get().plays[1].track
+        let playing = BridgeNowPlayingTrack(
+            track: BridgePlayingTrack(
+                trackId: track.trackId,
+                durationMs: track.durationMs
+            ),
+            display: .library(track: track)
         )
+        let start = String(describing: Optional(track.trackId))
+        try await Self.open { app, run in
+            try await Self.menuCall(
+                "Play",
+                of: track.display.title,
+                as: .playFromHistoryMenu,
+                calls: RecordedCall(
+                    "playRelease",
+                    "\(track.display.releaseId), \(start), false"
+                ),
+                in: run,
+                app: app
+            ) {
+                app.handle.fakePlayback.playbackValues.owe(
+                    .fakePlaying(playing)
+                )
+            }
+            #expect(
+                try run.element(
+                    startingWith: "Now playing, \(track.display.title) by ",
+                    as: .button
+                ) != nil
+            )
+        }
     }
 
     @Test("Play next in a play's menu puts the track first in Up next")
     func playNextInTheMenuPutsTheTrackFirst() async throws {
-        try await Self.menuCall(
+        try await Self.queueCall(
             "Play next",
-            of: Self.titles[0],
             as: .playNextFromHistoryMenu,
-            calls: "addPickedNext",
-            with: "track-10-1"
+            named: "addPickedNext",
+            atFront: true
         )
     }
 
     @Test("Add to queue in a play's menu puts the track last in Up next")
     func addToQueueInTheMenuPutsTheTrackLast() async throws {
-        try await Self.menuCall(
+        try await Self.queueCall(
             "Add to queue",
-            of: Self.titles[0],
             as: .addToQueueFromHistoryMenu,
-            calls: "addPickedToQueue",
-            with: "track-10-1"
+            named: "addPickedToQueue",
+            atFront: false
         )
+    }
+
+    private static func queueCall(
+        _ line: String,
+        as interaction: Interaction,
+        named name: String,
+        atFront: Bool
+    ) async throws {
+        let plays = try historyFixture.get().plays
+        let track = plays[0].track
+        let added = BridgeQueueEntry(entryId: "added", track: track)
+        let existing = BridgeQueueEntry(
+            entryId: "existing",
+            track: plays[2].track
+        )
+        let entries = atFront ? [added, existing] : [existing, added]
+        let list = BridgeTrackList.release
+        try await open { app, run in
+            let playback = app.handle.fakePlayback
+            playback.upNext.owe([existing])
+            playback.queueStatus.owe(.fake(upNextCount: 1))
+            try await menuCall(
+                line,
+                of: track.display.title,
+                as: interaction,
+                calls: RecordedCall(name, "\(list), \([track.trackId])"),
+                in: run,
+                app: app
+            ) {
+                playback.upNext.owe(entries)
+                playback.queueStatus.owe(
+                    .fake(upNextCount: UInt32(entries.count))
+                )
+            }
+            run.target.uiStore.selectSidePaneTab(.queue)
+            try await run.settled("Up next to show its tracks")
+            #expect(try run.upNext() == entries.map(\.track.display.title))
+        }
     }
 
     /// Opens a window over the fake core and calls `body` with it, once the
@@ -166,13 +231,12 @@ struct HistoryPaneInteractionTests {
         _ body: (FakeApp, GridWindow) async throws -> Void
     ) async throws {
         try await FakeApp.with(
-            albums: FakeAlbumPage.runLibrary(),
+            albums: albums,
             cover: FakeAlbumPage.runCover,
             history: try historyFixture.get()
         ) { app in
             app.handle.deliverSyncStatus(.fakeSynced())
             try await GridWindow.open(.landscape, on: app) { run in
-                run.leavesHistoryClosed()
                 try await run.settled("the person's menu to show") {
                     try run.element(named: "Your menu", as: .popUpButton)
                         != nil
@@ -182,34 +246,35 @@ struct HistoryPaneInteractionTests {
         }
     }
 
-    /// Chooses `line` in the menu of the play of `title` in History, and
-    /// expects the fake core to be called `name` with the track `trackId`.
+    /// Performs the menu command, checks its call and hands on its effect
+    /// before the test reads the screen.
     private static func menuCall(
         _ line: String,
         of title: String,
         as interaction: Interaction,
-        calls name: String,
-        with trackId: String
+        calls call: RecordedCall,
+        in run: GridWindow,
+        app: FakeApp,
+        answer: () -> Void
     ) async throws {
-        try await open { app, run in
-            try await run.showHistory()
-            let row = try run.playRow(title)
-
-            let over = try await run.overBudget(
-                interaction,
-                settling: "the core to be called to \(line)",
-                until: {
-                    app.handle.line.calls.all.contains {
-                        $0.name == name && $0.arguments.contains(trackId)
-                    }
-                }
+        try await run.showHistory()
+        let row = try run.playRow(title)
+        let over = try await run.overBudget(
+            interaction,
+            settling: "the app to show the effect of \(line)",
+            until: { true }
+        ) {
+            try run.rightClick(at: row.center)
+            try await run.chooseInMenu(line)
+            try await Wait.until(
+                "the fake to receive \(call), recorded \(app.line.calls.all)"
             ) {
-                try run.rightClick(at: row.center)
-                try await run.chooseInMenu(line)
+                app.line.calls.all.contains(call)
             }
-
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            answer()
         }
+
+        #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
     }
 
     /// The call that opens History's reads for the person `member`, or for
@@ -220,16 +285,6 @@ struct HistoryPaneInteractionTests {
 }
 
 extension GridWindow {
-    /// Puts the side pane and its History choice back once the window has
-    /// closed.
-    fileprivate func leavesHistoryClosed() {
-        let uiStore = target.uiStore
-        afterwards {
-            uiStore.selectSidePaneTab(.queue)
-            uiStore.showHistory(of: nil)
-        }
-    }
-
     /// Opens the side pane on History, as the test's setup, and returns once
     /// the pane lists the plays.
     fileprivate func showHistory() async throws {
@@ -257,21 +312,16 @@ extension GridWindow {
     /// Expects a heading for each day that a play was played on, worded as
     /// the app words it.
     fileprivate func expectDayHeadings(for plays: [BridgeHistoryPlay]) throws {
-        for play in plays {
-            let heading = HistoryWords.day(play.playedOn)
-            #expect(try lists(heading), "History lists no heading \(heading)")
-        }
-    }
-
-    /// Expects the album page, which the grid shows, to list `title`.
-    fileprivate func expectPageListing(_ title: String) throws {
-        let page = try pageFrame()
-        #expect(
-            try texts()
-                .contains {
-                    $0.text == title && page.contains($0.frame.center)
-                },
-            "the page lists no \(title)"
+        let now = Date.now
+        let headings = Set(
+            plays.map { HistoryWords.day($0.playedOn, now: now) }
         )
+        let words = Set(try texts().map(\.text))
+        for heading in headings {
+            #expect(
+                words.contains(heading),
+                "History lists no heading \(heading)"
+            )
+        }
     }
 }

@@ -17,26 +17,6 @@ extension GridWindow {
         }
     }
 
-    /// The titles of the tracks the queue lists under Up next, in order.
-    func upNext() throws -> [String] {
-        let texts = try texts()
-        guard let heading = texts.first(where: { $0.text == "Up next" }) else {
-            return []
-        }
-        let end =
-            texts.first { $0.text.hasPrefix("Playing from") }?.frame.minY
-            ?? .infinity
-        return
-            texts.filter {
-                $0.frame.minX >= heading.frame.minX - 1
-                    && $0.frame.midY > heading.frame.maxY
-                    && $0.frame.midY < end
-                    && $0.text.contains(" Track ")
-            }
-            .sorted { $0.frame.midY < $1.frame.midY }
-            .map(\.text)
-    }
-
     /// The titles of `album`'s four tracks, in order.
     func tracks(of album: String) -> [String] {
         (1...4).map { "\(album) Track \($0)" }

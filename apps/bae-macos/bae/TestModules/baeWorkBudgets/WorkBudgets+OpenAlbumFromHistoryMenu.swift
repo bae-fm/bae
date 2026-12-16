@@ -23,14 +23,6 @@ extension WorkBudgets {
                     "MacAlbumGrid": [.body: 4]
                 ]
             ),
-            (
-                "the window's controls run their bodies again as a menu, sheet, popover, panel or picture viewer opens or closes over the window, though most show what they showed before",
-                [
-                    "MacButton": [.body: 11],
-                    "MacMenuOpener": [.body: 9],
-                    "ModalHosted": [.body: 9],
-                ]
-            ),
         ]
     )
 }
