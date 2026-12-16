@@ -35,7 +35,6 @@ extension HostedScreen {
             while ContinuousClock.now < end {
                 await DisplayFrames.wait()
                 try await Wait.nextIdle(before: end, file: file, line: line)
-                window.layoutIfNeeded()
                 let windowWork =
                     isTransitioning
                     ? "a view controller is in transition"

@@ -515,30 +515,32 @@ private struct MainWindowOverDelegate {
 
 extension SettingsInteractionWindow {
     func settled() async throws {
-        try await Wait.untilSettled(
-            window: window,
-            fake: app.line,
-            waitForWindow: waitForSheetFocus
-        )
-        if let main {
-            try await Wait.untilSettled(window: main, fake: app.line)
+        for shown in [window] + (main.map { [$0] } ?? []) {
+            try await Wait.untilSettled(
+                window: shown,
+                fake: app.line,
+                waitForWindow: {
+                    try await waitForSheetFocus(of: shown, before: $0)
+                }
+            )
         }
     }
 
-    private func waitForSheetFocus(before deadline: ContinuousClock.Instant)
-        async throws
-    {
-        guard let sheet = window.attachedSheet, !sheet.isKeyWindow else {
+    private func waitForSheetFocus(
+        of shown: NSWindow,
+        before deadline: ContinuousClock.Instant
+    ) async throws {
+        guard let sheet = shown.attachedSheet, !sheet.isKeyWindow else {
             return
         }
         try await Wait.until(
             notices: [
                 Wait.Notice(NSWindow.didBecomeKeyNotification, of: sheet),
-                Wait.Notice(NSWindow.didEndSheetNotification, of: window),
+                Wait.Notice(NSWindow.didEndSheetNotification, of: shown),
             ],
             by: deadline
         ) {
-            sheet.isKeyWindow || window.attachedSheet !== sheet
+            sheet.isKeyWindow || shown.attachedSheet !== sheet
         }
     }
 }
