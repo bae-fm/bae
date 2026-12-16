@@ -1264,6 +1264,10 @@ rust_static_library(
     ],
     aliases = {":bae-bridge": "bae_bridge_rlib"},
     lint_config = ":lints",
+    exec_properties = select({
+        "//bazel/macos:optimized_thin_lto": {"cpu_count": "4"},
+        "//conditions:default": {},
+    }),
     tags = ["manual"],
 )
 
@@ -1279,6 +1283,10 @@ rust_shared_library(
     ],
     aliases = {":bae-bridge": "bae_bridge_rlib"},
     lint_config = ":lints",
+    exec_properties = select({
+        "//bazel/macos:optimized_thin_lto": {"cpu_count": "4"},
+        "//conditions:default": {},
+    }),
     tags = ["manual"],
 )
 

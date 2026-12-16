@@ -235,6 +235,10 @@ BUILD_SCRIPT_DATA = {
 # third-party crate's library no exec_properties, so the table names only
 # workspace crates.
 CPU_COUNT = {
+    # The Mac's local release uses 64 codegen units. Its ThinLTO link can
+    # use the four cores that builds allows per action. The shipped profile
+    # uses fat LTO with one codegen unit and keeps the worker's default.
+    "bae-bridge": {"link": {"//bazel/macos:optimized_thin_lto": 4}},
     "bae-import-tables": {"lib": 2, "unit_tests": 2},
 }
 
