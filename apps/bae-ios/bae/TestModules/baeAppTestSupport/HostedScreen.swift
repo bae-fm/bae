@@ -178,22 +178,18 @@ final class HostedScreen {
         return try await shown(root, for: test)
     }
 
-    /// A test can present several screens. The first reserves the foreground
-    /// until XCTest has closed the screens in reverse order.
-    private static weak var foregroundTest: XCTestCase?
+    /// The Mac runner gives the bundle one connection. XCTest runs
+    /// teardown blocks in reverse order, closing the screen before release.
+    static var foreground: HostForeground?
 
     private static func reserveForeground(for test: XCTestCase) async throws {
-        guard ProcessInfo.processInfo.isiOSAppOnMac, foregroundTest !== test else { return }
-        if let turn = try await HostForeground.acquire() {
-            foregroundTest = test
-            test.addTeardownBlock { @MainActor in
-                foregroundTest = nil
-                try turn.close()
-            }
-            if UIApplication.shared.applicationState != .active {
-                _ = MacAppKit.application.perform(NSSelectorFromString("activate"))
-                try await ActivationLoss.waitUntilActive()
-            }
+        guard ProcessInfo.processInfo.isiOSAppOnMac else { return }
+        let session = try XCTUnwrap(foreground, "The iPhone test host did not register.")
+        try await session.acquire()
+        test.addTeardownBlock { try await session.release() }
+        if UIApplication.shared.applicationState != .active {
+            _ = MacAppKit.application.perform(NSSelectorFromString("activate"))
+            try await ActivationLoss.waitUntilActive()
         }
     }
 

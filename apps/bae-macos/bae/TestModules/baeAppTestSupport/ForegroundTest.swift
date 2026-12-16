@@ -1,9 +1,17 @@
+import AppKit
 import HostForeground
 import Testing
+
+@testable import ShotsHarness
 
 /// A Mac test that activates its own window outside the grid and settings
 /// harnesses. Parameterized tests reserve the foreground per case.
 struct ForegroundTest: TestTrait, TestScoping {
+    @MainActor
+    static var host: HostForeground?
+    @TaskLocal
+    private static var reserved = false
+
     func provideScope(
         for test: Test,
         testCase: Test.Case?,
@@ -16,13 +24,61 @@ struct ForegroundTest: TestTrait, TestScoping {
         testCase == nil ? nil : self
     }
 
-    static func run<Result>(
-        isolation: isolated (any Actor)? = #isolation,
-        _ body: () async throws -> Result
+    /// The accessory app needs a window on its display to activate.
+    /// The test reserves the turn before opening that window.
+    @MainActor
+    static func activate() async throws {
+        try requireTurn()
+        guard !NSApp.isActive else { return }
+        NSApp.activate(ignoringOtherApps: true)
+        try await Wait.until(
+            notices: [
+                Wait.Notice(
+                    NSApplication.didBecomeActiveNotification,
+                    of: NSApp
+                )
+            ],
+            by: ContinuousClock.now.advanced(by: .seconds(5))
+        ) {
+            NSApp.isActive
+        }
+    }
+
+    private static func requireTurn() throws {
+        try #require(
+            reserved,
+            "An interaction that activates bae needs a foreground turn."
+        )
+    }
+
+    nonisolated(nonsending) static func run<Result>(
+        _ body: nonisolated(nonsending) () async throws -> Result
     ) async throws -> Result {
-        let turn = try await HostForeground.acquire()
-        defer { turn?.closeFile() }
-        return try await body()
+        let registered = await host
+        let foreground = try #require(
+            registered,
+            "The Mac test host did not register."
+        )
+        try await foreground.acquire()
+        let result: Result
+        do {
+            result = try await $reserved.withValue(true, operation: body)
+        }
+        catch {
+            let testError = error
+            do {
+                try await foreground.release()
+            }
+            catch {
+                Issue.record(
+                    error,
+                    "The runner could not release the Mac foreground."
+                )
+            }
+            throw testError
+        }
+        try await foreground.release()
+        return result
     }
 }
 

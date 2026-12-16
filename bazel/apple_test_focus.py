@@ -16,11 +16,11 @@ def lock(file):
 
 
 class Foreground:
-    """One runner per launch. Runners in the same login share the file lock.
+    """The iPhone app cannot open the Mac's lock file inside its sandbox.
 
-    The sandboxed iPhone app cannot open the Mac's lock file. A connection
-    to its own runner lasts from setup through teardown. A process exit
-    closes the connection, including when Xcode stops a test that timed out.
+    A host registers once over a private connection and requests a turn
+    for each foreground test. The runner releases the lock on disconnect
+    too, including when Xcode terminates a test that timed out.
     """
 
     def __init__(self, listener, file):
@@ -35,7 +35,12 @@ class Foreground:
             while True:
                 client, _ = self.listener.accept()
                 with client:
-                    self.handle(client)
+                    try:
+                        self.handle(client)
+                    except (ConnectionError, TimeoutError):
+                        # Xcode may kill the host and restart it for the
+                        # remaining cases. The new process registers again.
+                        continue
         except OSError as error:
             self.error = error
             self.listener.close()
@@ -46,18 +51,25 @@ class Foreground:
             if stream.readline(34) != (self.token + "\n").encode():
                 return
             client.settimeout(None)
+            # Before the first registration, the launch has the foreground.
             if not self.ready:
-                # Xcode can activate the app before a test gets control.
                 fcntl.flock(self.file, fcntl.LOCK_UN)
                 self.ready = True
-                client.sendall(b"R")
-                return
-            lock(self.file)
-            try:
-                client.sendall(b"F")
-                stream.read(1)
-            finally:
-                fcntl.flock(self.file, fcntl.LOCK_UN)
+            client.sendall(b"R")
+            while request := stream.read(1):
+                if request != b"A":
+                    raise OSError("The app sent an invalid foreground request")
+                lock(self.file)
+                try:
+                    client.sendall(b"F")
+                    release = stream.read(1)
+                finally:
+                    fcntl.flock(self.file, fcntl.LOCK_UN)
+                if not release:
+                    return
+                if release != b"D":
+                    raise OSError("The app sent an invalid foreground release")
+                client.sendall(b"D")
 
     def run(self, command):
         lock(self.file)

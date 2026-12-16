@@ -1,8 +1,6 @@
-import AppKit
 import FakeCore
 
 @testable import BaeKitViews
-@testable import ShotsHarness
 
 /// Counts the views' work and fails if the app loses activation.
 enum CountedInteraction {
@@ -13,29 +11,12 @@ enum CountedInteraction {
         counter: ViewWorkCounter,
         _ body: @MainActor () async throws -> Result
     ) async throws -> Result {
-        try await activate()
+        try await ForegroundTest.activate()
         return try await FakeCountedInteraction.run(
             interaction,
             watching: { ActivationLoss() },
             start: { counter.startInteraction() },
             body
         )
-    }
-
-    @MainActor
-    private static func activate() async throws {
-        guard !NSApp.isActive else { return }
-        NSApp.activate(ignoringOtherApps: true)
-        try await Wait.until(
-            notices: [
-                Wait.Notice(
-                    NSApplication.didBecomeActiveNotification,
-                    of: NSApp
-                )
-            ],
-            by: ContinuousClock.now.advanced(by: .seconds(5))
-        ) {
-            NSApp.isActive
-        }
     }
 }

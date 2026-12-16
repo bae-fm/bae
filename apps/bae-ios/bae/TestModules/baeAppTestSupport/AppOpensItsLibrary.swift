@@ -38,12 +38,10 @@ final class AppOpensItsLibrary: NSObject, XCTestObservation {
             // their length to each step.
             UIView.setAnimationsEnabled(false)
             if ProcessInfo.processInfo.isiOSAppOnMac {
-                do {
+                HostedScreen.foreground = HostForeground(
+                    address: ProcessInfo.processInfo.environment["BAE_FOREGROUND"]
+                ) {
                     try MacTestDisplay.showTheAppsWindow(within: Self.seconds)
-                    try HostForeground.register()
-                }
-                catch {
-                    preconditionFailure("\(error)")
                 }
             }
             let deadline = Wake()
