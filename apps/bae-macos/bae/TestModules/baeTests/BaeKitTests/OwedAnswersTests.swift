@@ -22,16 +22,6 @@ struct OwedAnswersTests {
         }
     }
 
-    /// Calls `name` once on the line, noting its answer when it comes.
-    private func call(_ name: String, _ arguments: String = "") {
-        Task { [line, received] in
-            let answer = try await line.call(name, arguments) {
-                "\(name)(\(arguments))"
-            }
-            received.record(answer)
-        }
-    }
-
     @Test("a read owes nothing until its test gives it a value")
     func aReadOwesNothingWithoutAValue() async throws {
         let read = PullQueue<String>(line: line)
@@ -154,6 +144,44 @@ struct OwedAnswersTests {
         pull(read)
 
         try await Wait.until { received.all == ["first"] }
+    }
+
+    @Test("a read made off the main thread stops, naming itself")
+    func aReadMadeOffTheMainThreadStops() async throws {
+        let result = await #expect(
+            processExitsWith: .signal(SIGTRAP),
+            observing: [\.standardErrorContent]
+        ) {
+            let line = OwedAnswers()
+            await Task.detached {
+                _ = PullQueue<Int>(
+                    line: line,
+                    name: "AlbumsListViewSubscription"
+                )
+            }
+            .value
+        }
+        let exit = try #require(result)
+        let message = try #require(
+            String(bytes: exit.standardErrorContent, encoding: .utf8)
+        )
+        #expect(
+            message.contains(
+                "the fake core read AlbumsListViewSubscription was made off the main thread"
+            )
+        )
+    }
+}
+
+extension OwedAnswersTests {
+    /// Calls `name` once on the line, noting its answer when it comes.
+    private func call(_ name: String, _ arguments: String = "") {
+        Task { [line, received] in
+            let answer = try await line.call(name, arguments) {
+                "\(name)(\(arguments))"
+            }
+            received.record(answer)
+        }
     }
 
     @Test("reads come in the order the app made them, before calls")
@@ -292,31 +320,5 @@ struct OwedAnswersTests {
 
         try await Wait.until { received.all.count == 2 }
         #expect(line.handOnEverythingOwed() == 0)
-    }
-
-    @Test("a read made off the main thread stops, naming itself")
-    func aReadMadeOffTheMainThreadStops() async throws {
-        let result = await #expect(
-            processExitsWith: .signal(SIGTRAP),
-            observing: [\.standardErrorContent]
-        ) {
-            let line = OwedAnswers()
-            await Task.detached {
-                _ = PullQueue<Int>(
-                    line: line,
-                    name: "AlbumsListViewSubscription"
-                )
-            }
-            .value
-        }
-        let exit = try #require(result)
-        let message = try #require(
-            String(bytes: exit.standardErrorContent, encoding: .utf8)
-        )
-        #expect(
-            message.contains(
-                "the fake core read AlbumsListViewSubscription was made off the main thread"
-            )
-        )
     }
 }

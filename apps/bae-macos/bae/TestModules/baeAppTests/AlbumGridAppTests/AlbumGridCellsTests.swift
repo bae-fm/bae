@@ -28,33 +28,7 @@ struct AlbumGridCellsTests {
         handle.line.handOnNext()
         let delivery = try await pulled.value
         try await read.cancel()
-        let section = BridgeLibraryBrowseSection.fixture(
-            "artist-a",
-            title: "Artist A",
-            firstPosition: 0,
-            albumCount: 2
-        )
-        let hosted = try await HostedAlbumGrid.host(
-            preloaded: true,
-            sections: [section],
-            rows: delivery.rows
-        ) { list in
-            MacAlbumGrid(
-                source: AlbumGridSource(
-                    list: list,
-                    sortCriteria: []
-                ),
-                fullWidth: true,
-                selection: AlbumGridSelection(),
-                onPlay: { _ in },
-                onAddToQueue: { _ in },
-                onAddNext: { _ in },
-                onDeleteAlbum: { _ in },
-                expansionContent: { _, _ in EmptyView() }
-            )
-            .transaction { $0.disablesAnimations = true }
-            .hostedAsMainContent()
-        }
+        let hosted = try await hostGroupedCreditsGrid(rows: delivery.rows)
         defer { hosted.window.close() }
         let tree = try AccessibilityTree.read(
             of: hosted.window,
@@ -80,6 +54,39 @@ struct AlbumGridCellsTests {
         // No card names the group's artist.
         #expect(!texts.contains { $0.0 == "Artist A" })
         try expectOneHeading(tree.nodes, above: [duet, solo])
+    }
+
+    @MainActor
+    private func hostGroupedCreditsGrid(
+        rows: [BridgeAlbumAppearance]
+    ) async throws -> HostedAlbumGrid {
+        let section = BridgeLibraryBrowseSection.fixture(
+            "artist-a",
+            title: "Artist A",
+            firstPosition: 0,
+            albumCount: 2
+        )
+        return try await HostedAlbumGrid.host(
+            preloaded: true,
+            sections: [section],
+            rows: rows
+        ) { list in
+            MacAlbumGrid(
+                source: AlbumGridSource(
+                    list: list,
+                    sortCriteria: []
+                ),
+                fullWidth: true,
+                selection: AlbumGridSelection(),
+                onPlay: { _ in },
+                onAddToQueue: { _ in },
+                onAddNext: { _ in },
+                onDeleteAlbum: { _ in },
+                expansionContent: { _, _ in EmptyView() }
+            )
+            .transaction { $0.disablesAnimations = true }
+            .hostedAsMainContent()
+        }
     }
 
     /// One heading above `cards`, which is a button, names the group's artist.
