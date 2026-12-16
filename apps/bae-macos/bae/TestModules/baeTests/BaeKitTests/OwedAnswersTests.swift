@@ -325,7 +325,7 @@ extension OwedAnswersTests {
     @Test("closing the fake cancels waiting and later calls")
     func closingCancelsWaitingAndLaterCalls() async throws {
         let waiting = Task {
-            try await line.call("fetchLibraryImageBytes") {}
+            try await line.call("fetchLibraryImageBytes", "first-cover") {}
         }
         try await Wait.until { line.imagesOwed == 1 }
 
@@ -335,8 +335,14 @@ extension OwedAnswersTests {
             try await waiting.value
         }
         await #expect(throws: CancellationError.self) {
-            try await line.call("fetchLibraryImageBytes") {}
+            try await line.call("fetchLibraryImageBytes", "late-cover") {}
         }
+        #expect(
+            line.calls.all == [
+                RecordedCall("fetchLibraryImageBytes", "first-cover"),
+                RecordedCall("fetchLibraryImageBytes", "late-cover"),
+            ]
+        )
         #expect(line.isSettled)
     }
 }

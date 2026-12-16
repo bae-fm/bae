@@ -2,6 +2,9 @@
     import BaeKit
     import BaeKitStore
     import Foundation
+    import OSLog
+
+    private let logger = Logger.bae("FakeCore")
 
     /// A call the screen made on the fake core: its name and its arguments, as
     /// text.
@@ -223,13 +226,12 @@
                     recount()
                     return true
                 }
+                // A test that waits on the log finds an open call parked.
+                record(name, arguments)
                 guard queued else {
                     continuation.resume(throwing: CancellationError())
                     return
                 }
-                // The call is logged once it waits, so a test that waits on the
-                // log finds it parked.
-                calls.record(RecordedCall(name, arguments))
             }
             defer { locking { onTheirWayNow -= 1 } }
             return try answer()
@@ -266,8 +268,13 @@
                 "the fake core read \(name) was made off the main thread, where the order of its answers would differ between runs"
             )
             locking {
-                guard !isClosed, !reads.contains(where: { $0 === slot })
-                else { return }
+                guard !isClosed else {
+                    logger.warning(
+                        "The fake core received the \(name) read after the test closed its answer line"
+                    )
+                    return
+                }
+                guard !reads.contains(where: { $0 === slot }) else { return }
                 slot.number = reads.count
                 reads.append(slot)
                 recount()
