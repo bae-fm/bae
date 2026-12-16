@@ -1,5 +1,6 @@
 package fm.bae.app.fakecore
 
+import fm.bae.app.data.LiveValue
 import kotlinx.coroutines.channels.Channel
 import uniffi.bae_bridge.NoHandle
 import uniffi.bae_bridge_people.BridgeCatalogSearchState
@@ -97,14 +98,10 @@ internal class PullChannel<V>(
 internal class OweOnChange<V>(
     private val deliver: (V) -> Unit,
 ) {
-    private class Answer<V>(
-        val value: V,
-    )
-
-    private var last: Answer<V>? = null
+    private var last: LiveValue.Current<V>? = null
 
     constructor(alreadyOwed: V, deliver: (V) -> Unit) : this(deliver) {
-        last = Answer(alreadyOwed)
+        last = LiveValue.Current(alreadyOwed)
     }
 
     fun replayTo(reader: (V) -> Unit) {
@@ -119,7 +116,7 @@ internal class OweOnChange<V>(
 
     /** Hand [value] on whether or not it is the one last handed on, as when a read is pointed at a new id. */
     fun oweAlways(value: V) {
-        last = Answer(value)
+        last = LiveValue.Current(value)
         deliver(value)
     }
 }
