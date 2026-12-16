@@ -230,3 +230,9 @@ bae_swift_test_library(
         "//apps/bae-macos/bae/TestModules/baeTestSupport",
     ],
 )
+
+filegroup(
+    name = "shots_declared",
+    srcs = glob(["*.swift"]),
+    visibility = ["//apps/bae-macos/bae/TestModules/baeShots:__pkg__"],
+)

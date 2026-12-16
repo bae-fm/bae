@@ -70,6 +70,8 @@ bae_ios_swift_test_library(
 # The declared shots, which a shots take's comparison reads (//:shots_inputs).
 filegroup(
     name = "shots_declared",
-    srcs = glob(["**"]),
+    srcs = glob(["*.swift"]) + [
+        "//apps/bae-ios/bae/TestModules/baeShotsHost/ShotScenes/Components:shots_declared",
+    ],
     visibility = ["//:__pkg__"],
 )

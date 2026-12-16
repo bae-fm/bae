@@ -82,3 +82,9 @@ bae_ios_swift_test_library(
         "//apps/bae-ios/bae/TestModules/baeShotsHost/ShotScenes",
     ],
 )
+
+filegroup(
+    name = "shots_declared",
+    srcs = glob(["*.swift"]),
+    visibility = ["//apps/bae-ios/bae/TestModules/baeShotsHost/ShotScenes:__pkg__"],
+)
