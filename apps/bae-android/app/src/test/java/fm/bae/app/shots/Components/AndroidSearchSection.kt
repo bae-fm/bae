@@ -8,6 +8,18 @@ class AndroidSearchSectionShots : BaeBoardShot() {
     @Test
     fun androidComponentSearchSectionDefault() =
         component("android.component.search-section.default") {
-            InsidePreviewPage { AndroidSearchSection("Albums") }
+            AndroidSearchSection("Albums")
+        }
+
+    @Test
+    fun androidComponentSearchSectionCount() =
+        component("android.component.search-section.count") {
+            AndroidSearchSection("Works", count = { 2 })
+        }
+
+    @Test
+    fun androidComponentSearchSectionSeeAll() =
+        component("android.component.search-section.see-all") {
+            AndroidSearchSection("Albums", count = { 24 }, onSeeAll = {})
         }
 }
