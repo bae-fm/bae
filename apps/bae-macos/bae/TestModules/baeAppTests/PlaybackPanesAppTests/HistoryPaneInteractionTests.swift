@@ -27,6 +27,7 @@ import Testing
 @Suite("History in the side pane", .serialized)
 struct HistoryPaneInteractionTests {
     private static let titles = FakeHistory.runTitles
+    private static let historyFixture = Result { try FakeHistory.runLibrary() }
 
     @Test("History in the person's menu lists the plays, newest first")
     func historyInThePersonsMenuListsThePlays() async throws {
@@ -49,7 +50,7 @@ struct HistoryPaneInteractionTests {
                 try run.element(named: HistoryWords.everyone, as: .popUpButton)
                     != nil
             )
-            try run.expectDayHeadings()
+            try run.expectDayHeadings(for: Self.historyFixture.get().plays)
             #expect(app.handle.line.calls.all.contains(Self.history(nil)))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
@@ -167,7 +168,7 @@ struct HistoryPaneInteractionTests {
         try await FakeApp.with(
             albums: FakeAlbumPage.runLibrary(),
             cover: FakeAlbumPage.runCover,
-            history: try FakeHistory.runLibrary()
+            history: try historyFixture.get()
         ) { app in
             app.handle.deliverSyncStatus(.fakeSynced())
             try await GridWindow.open(.landscape, on: app) { run in
@@ -255,10 +256,9 @@ extension GridWindow {
 
     /// Expects a heading for each day that a play was played on, worded as
     /// the app words it.
-    fileprivate func expectDayHeadings() throws {
-        let days = try FakeHistory.runLibrary().plays.map(\.playedOn)
-        for day in days {
-            let heading = HistoryWords.day(day)
+    fileprivate func expectDayHeadings(for plays: [BridgeHistoryPlay]) throws {
+        for play in plays {
+            let heading = HistoryWords.day(play.playedOn)
             #expect(try lists(heading), "History lists no heading \(heading)")
         }
     }
