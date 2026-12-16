@@ -61,20 +61,6 @@ class CoreWaits(
     /** Whether the app waits for no answer from core. */
     val isEmpty: Boolean get() = reads.count == 0 && calls.count == 0 && changes.none && lifecycle.running.isEmpty()
 
-    /**
-     * Hands on the held answer of the read or call the app opened first ([UnansweredReads.releaseAnswer]), and returns
-     * whether it did. It hands on none while anything may still change what the app takes next: while core works on
-     * something that will change what an open library shows, while the app runs a call on core or lists, opens, closes
-     * or removes a library, or while a one-shot call has yet to answer. The values then reach the app in the same order
-     * in every run, however long core and the calls take.
-     */
-    fun releaseHeld(): Boolean =
-        changes.coreIdle &&
-            calls.count == 0 &&
-            lifecycle.running.isEmpty() &&
-            reads.unansweredCallWaits.isEmpty() &&
-            reads.releaseAnswer()
-
     override fun toString(): String {
         val unanswered = "${reads.count} reads unanswered, calls: ${calls.running}"
         return "$unanswered, undelivered: $changes, lifecycle: ${lifecycle.running}"
@@ -159,10 +145,6 @@ class UndeliveredChanges(
     /** Whether core has delivered every change of every open library. */
     val none: Boolean
         @Synchronized get() = libraries.all { undelivered(it) == 0uL }
-
-    /** Whether core works on nothing that will change what an open library shows: what is left waits for the app. */
-    val coreIdle: Boolean
-        @Synchronized get() = libraries.all { works(it) == 0uL }
 
     /**
      * [counted], the handle of [library] as its session holds it, with [library]'s changes counted here until the

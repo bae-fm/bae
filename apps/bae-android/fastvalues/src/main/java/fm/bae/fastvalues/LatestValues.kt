@@ -121,7 +121,7 @@ class LatestStream<V : Any> private constructor(
         val stream = open()
         fed = true
         // A stream answers only once a value is due, so it owes the app no value while nothing moves.
-        val pulls = ScreenSubscription.ofFastValues(pulled(stream.next, stream.cancel), scope, ::take, onError)
+        val pulls = ScreenSubscription.ofChanges(pulled(stream.next, stream.cancel), scope, ::take, onError)
         // The feed's end reaches the Views on the main thread, as each pulled value does, even once its scope ends.
         return LatestFeed(pulls) { scope.launch(NonCancellable + Dispatchers.Main.immediate) { empty() } }
     }

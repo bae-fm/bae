@@ -8,7 +8,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.plus
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -21,7 +20,6 @@ import org.junit.Before
 import org.junit.Test
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
-import kotlin.concurrent.thread
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ScreenSubscriptionTest {
@@ -190,85 +188,9 @@ class ScreenSubscriptionTest {
         }
 
     @Test
-    fun heldAnswersReachTheScreenOneAtATimeInTheOrderTheAppOpenedThem() =
-        runTest(main) {
-            val reads = UnansweredReads()
-            reads.holdAnswers()
-            val firstSource = Pulls<String>()
-            val secondSource = Pulls<String>()
-            val values = mutableListOf<String>()
-            ScreenSubscription(firstSource, screenScope() + reads, values::add, {})
-            ScreenSubscription(secondSource, screenScope() + reads, values::add, {})
-            runCurrent()
-
-            secondSource.deliver("second")
-            runCurrent()
-            firstSource.deliver("first")
-            runCurrent()
-            assertEquals("no answer reaches the screen before its turn", emptyList<String>(), values)
-
-            assertTrue(reads.releaseAnswer())
-            runCurrent()
-            assertEquals(listOf("first"), values)
-            assertTrue(reads.releaseAnswer())
-            runCurrent()
-
-            assertEquals(listOf("first", "second"), values)
-            assertEquals(0, reads.count)
-        }
-
-    @Test
-    fun aChangeTakesItsTurnInTheOrderTheAppOpenedItsRead() =
-        runTest(main) {
-            val reads = UnansweredReads()
-            reads.holdAnswers()
-            val firstSource = Pulls<String>()
-            val secondSource = Pulls<String>()
-            val values = mutableListOf<String>()
-            ScreenSubscription.ofChanges(firstSource, screenScope() + reads, values::add, {})
-            ScreenSubscription.ofChanges(secondSource, screenScope() + reads, values::add, {})
-            runCurrent()
-
-            secondSource.deliver("second changed")
-            runCurrent()
-            firstSource.deliver("first changed")
-            runCurrent()
-            assertTrue(reads.releaseAnswer())
-            assertTrue(reads.releaseAnswer())
-            runCurrent()
-
-            assertEquals(listOf("first changed", "second changed"), values)
-        }
-
-    /** A detail page's read makes its wait when the library opens and opens its read only when the page shows. */
-    @Test
-    fun aReadStandsWhereTheAppOpenedItNotWhereItsWaitWasMade() =
-        runTest(main) {
-            val reads = UnansweredReads()
-            reads.holdAnswers()
-            val wait = ReadAnswerWait(reads)
-            val earlierSource = Pulls<String>()
-            val laterSource = Pulls<String>()
-            val values = mutableListOf<String>()
-            ScreenSubscription(earlierSource, screenScope() + reads, values::add, {})
-            wait.ask()
-            ScreenSubscription.answering(laterSource, screenScope() + reads, wait, values::add, {})
-            runCurrent()
-
-            laterSource.deliver("opened later")
-            earlierSource.deliver("opened earlier")
-            runCurrent()
-            assertTrue(reads.releaseAnswer())
-            runCurrent()
-
-            assertEquals(listOf("opened earlier"), values)
-        }
-
-    @Test
     fun aCallIsUnansweredUntilItsAnswerArrives() =
         runTest(main) {
             val reads = UnansweredReads()
-            reads.holdAnswers()
             val written = CompletableDeferred<Unit>()
             val save = async { reads.whileAnswering { written.await() } }
             runCurrent()
@@ -276,88 +198,16 @@ class ScreenSubscriptionTest {
 
             written.complete(Unit)
             runCurrent()
-            assertEquals("its answer waits for its turn", 0, reads.unansweredCallWaits.size)
-
-            assertTrue(reads.releaseAnswer())
             save.await()
+
+            assertEquals(0, reads.unansweredCallWaits.size)
             assertEquals(0, reads.count)
         }
 
     @Test
-    fun aReadOpenedOffTheMainThreadWhileAnswersAreHeldFails() {
-        val reads = UnansweredReads()
-        reads.holdAnswers()
-
-        var failure: Throwable? = null
-        thread { failure = runCatching { runBlocking { reads.whileAnswering {} } }.exceptionOrNull() }.join()
-
-        assertTrue("$failure", failure is IllegalStateException)
-    }
-
-    @Test
-    fun aStartedReadsFirstValueTakesNoTurn() =
+    fun aReadTheCallerAnswersCountsUntilTheCallerRecognizesTheAnswer() =
         runTest(main) {
             val reads = UnansweredReads()
-            reads.holdAnswers()
-            val source = Pulls<String>()
-            source.deliver("first")
-
-            val started = async(reads) { source.start() }
-
-            assertEquals("first", started.await().first)
-            assertEquals(0, reads.count)
-        }
-
-    @Test
-    fun aChangeTakesItsTurnWhileAnswersAreHeld() =
-        runTest(main) {
-            val reads = UnansweredReads()
-            reads.holdAnswers()
-            val source = Pulls<String>()
-            val values = mutableListOf<String>()
-            ScreenSubscription(source, screenScope() + reads, values::add, {})
-            source.deliver("first")
-            runCurrent()
-            reads.releaseAnswer()
-            runCurrent()
-
-            source.deliver("changed")
-            source.deliver("changed again")
-            runCurrent()
-            assertEquals("no change reaches the screen before its turn", listOf("first"), values)
-            assertEquals(1, reads.count)
-
-            assertTrue(reads.releaseAnswer())
-            runCurrent()
-            assertEquals("each change has a turn of its own", listOf("first", "changed"), values)
-            assertTrue(reads.releaseAnswer())
-            runCurrent()
-
-            assertEquals(listOf("first", "changed", "changed again"), values)
-            assertEquals(0, reads.count)
-        }
-
-    @Test
-    fun aFastValueIsHandedToNoScreenWhileAnswersAreHeld() =
-        runTest(main) {
-            val reads = UnansweredReads()
-            reads.holdAnswers()
-            val source = Pulls<String>()
-            val values = mutableListOf<String>()
-            ScreenSubscription.ofFastValues(source, screenScope() + reads, values::add, {})
-
-            source.deliver("moved")
-            runCurrent()
-
-            assertEquals(emptyList<String>(), values)
-            assertEquals(0, reads.count)
-        }
-
-    @Test
-    fun aReadTheCallerAnswersTakesATurnForEachRequest() =
-        runTest(main) {
-            val reads = UnansweredReads()
-            reads.holdAnswers()
             val wait = ReadAnswerWait(reads)
             val source = Pulls<String>()
             val values = mutableListOf<String>()
@@ -369,53 +219,12 @@ class ScreenSubscriptionTest {
 
             source.deliver("answers the request before")
             runCurrent()
-            assertTrue(reads.releaseAnswer())
-            runCurrent()
             assertEquals("the request is still unanswered", 1, reads.count)
 
             source.deliver("answer")
             runCurrent()
-            assertTrue(reads.releaseAnswer())
-            runCurrent()
 
             assertEquals(listOf("answers the request before", "answer"), values)
-            assertEquals(0, reads.count)
-        }
-
-    @Test
-    fun aHeldValueIsHandedOnOnceTheCallerAnswersItsWait() =
-        runTest(main) {
-            val reads = UnansweredReads()
-            reads.holdAnswers()
-            val wait = ReadAnswerWait(reads)
-            val source = Pulls<String>()
-            val values = mutableListOf<String>()
-            ScreenSubscription.answering(source, screenScope() + reads, wait, values::add, {})
-            wait.ask()
-            source.deliver("held")
-            runCurrent()
-
-            wait.answer()
-            source.deliver("next")
-            runCurrent()
-            assertTrue(reads.releaseAnswer())
-            runCurrent()
-
-            assertEquals("the read goes on handing on its values", listOf("held", "next"), values)
-        }
-
-    @Test
-    fun aSaveIsCountedUntilItReturns() =
-        runTest(main) {
-            val reads = UnansweredReads()
-            val written = CompletableDeferred<Unit>()
-            val save = async { reads.whileAnswering { written.await() } }
-            runCurrent()
-            assertEquals("the save has not returned", 1, reads.count)
-
-            written.complete(Unit)
-            save.await()
-
             assertEquals(0, reads.count)
         }
 

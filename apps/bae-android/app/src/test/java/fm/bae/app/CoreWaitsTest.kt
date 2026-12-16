@@ -2,7 +2,6 @@ package fm.bae.app
 
 import fm.bae.app.fakecore.FakeAppHandle
 import fm.bae.app.fakecore.FakePlaylists
-import fm.bae.screensubscription.whileAnswering
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
@@ -120,42 +119,6 @@ class CoreWaitsTest {
             playing.cancelAndJoin()
 
             assertEquals(0, waits.calls.count)
-        }
-
-    /**
-     * A held value waits while core works or a call runs, and reaches its caller once nothing else can arrive first.
-     */
-    @Test
-    fun aHeldValueIsHandedOnOnlyOnceCoreAndTheCallsAreDone() =
-        runBlocking {
-            var works = 1uL
-            val changes = UndeliveredChanges(undelivered = { 1uL }, works = { works })
-            val waiting = CoreWaits(changes)
-            changes.following(AppHandle(NoHandle), handle)
-            waiting.reads.holdAnswers()
-            val handedOn = async(start = CoroutineStart.UNDISPATCHED) { waiting.reads.whileAnswering {} }
-
-            assertEquals("core works on something", false, waiting.releaseHeld())
-            works = 0uL
-
-            val playing =
-                async(start = CoroutineStart.UNDISPATCHED) {
-                    waiting.calls
-                        .counting(handle)
-                        .playlistsArea
-                        .playPlaylist("playlist-1", null, false)
-                }
-            assertEquals("a call runs", false, waiting.releaseHeld())
-            handle.outcome.complete(BridgePlayOutcome.Playing)
-            playing.await()
-
-            val written = CompletableDeferred<Unit>()
-            val writing = async(start = CoroutineStart.UNDISPATCHED) { waiting.reads.whileAnswering { written.await() } }
-            assertEquals("a one-shot call waits for its answer", false, waiting.releaseHeld())
-            writing.cancelAndJoin()
-
-            assertEquals(true, waiting.releaseHeld())
-            handedOn.await()
         }
 
     /** Plays once a test completes [outcome], and fails each deletion with [failure]. */

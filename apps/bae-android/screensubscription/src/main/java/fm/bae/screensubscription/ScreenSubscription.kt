@@ -50,8 +50,7 @@ class StartedSubscription<Value>(
 
 /**
  * Wait for the first value of these pulls, which the calling coroutine's [UnansweredReads] counts meanwhile. A first
- * read that fails throws its failure. The value takes no turn: a library's open waits for it, nothing shows it until
- * the open has every one, and held answers are handed on only once no open runs.
+ * read that fails throws its failure.
  */
 suspend fun <Value> PulledSubscription<Value>.start(): StartedSubscription<Value> {
     val first = ReadAnswerWait(currentCoroutineContext()[UnansweredReads])
@@ -90,11 +89,7 @@ suspend fun <Value> PulledSubscription<Value>.pullEach(
 /**
  * The one way a screen reads a subscription: [pullEach] on the main thread, handing each value to
  * the screen there, until [stop] or until the subscription ends. The [UnansweredReads] of [scope]
- * counts a subscription that owes its first value until that value or a failure, or until it ends,
- * and a value that answers no wait, a change, from its arrival until it is handed on. Each value
- * takes its turn in the read's place before it is handed on, so while answers are held the app
- * draws each value apart, however close together core sends them. A stream of fast values takes no
- * turn and is counted nowhere.
+ * counts a subscription until its first value, failure, or end.
  */
 class ScreenSubscription<Value> private constructor(
     private val source: PulledSubscription<Value>,
@@ -107,9 +102,6 @@ class ScreenSubscription<Value> private constructor(
     private sealed interface Answers {
         /** Nothing: the source answers only when its value changes. */
         data object Changes : Answers
-
-        /** Nothing, and the values come too often to count: a stream of fast values. */
-        data object FastValues : Answers
 
         /** The subscription's own wait for its first value, which that value or failure answers. */
         class FirstValue(
@@ -136,26 +128,18 @@ class ScreenSubscription<Value> private constructor(
         Answers.FirstValue(ReadAnswerWait(scope.coroutineContext[UnansweredReads]).apply { ask() }),
     )
 
-    private val reads = scope.coroutineContext[UnansweredReads]
-
     private var stopped = false
-
-    /**
-     * Where this read stands in the order the app opened its reads and calls, which its values take their turns in; a
-     * stream of fast values takes none.
-     */
-    private val opening: Long = if (answers == Answers.FastValues) 0 else reads?.open() ?: 0
 
     private val pulls: Job =
         scope
             .launch(Dispatchers.Main.immediate) {
                 source.pullEach(
                     onValue = { value ->
-                        handingOn()
+                        answered()
                         onValue(value)
                     },
                     onError = { error ->
-                        handingOn()
+                        answered()
                         onError(error)
                     },
                 )
@@ -163,44 +147,13 @@ class ScreenSubscription<Value> private constructor(
             // A job that ends by itself, or that a closed scope never started, leaves no wait behind.
             .also { job -> job.invokeOnCompletion { ended() } }
 
-    private suspend fun handingOn() {
-        when (answers) {
-            Answers.FastValues -> {}
-
-            Answers.Changes -> {
-                changeTurn()
-            }
-
-            is Answers.FirstValue -> {
-                if (answers.wait.isAsked) {
-                    answers.wait.turn(opening)
-                    answers.wait.answer()
-                } else {
-                    changeTurn()
-                }
-            }
-
-            is Answers.Requests -> {
-                if (answers.wait.isAsked) answers.wait.turn(opening) else changeTurn()
-            }
-        }
-    }
-
-    /** Count a change until its turn comes. */
-    private suspend fun changeTurn() {
-        // A wait of its own: a change answers nothing the read's caller asks, and one may ask while the change waits.
-        val change = ReadAnswerWait(reads)
-        change.ask()
-        try {
-            change.turn(opening)
-        } finally {
-            change.answer()
-        }
+    private fun answered() {
+        (answers as? Answers.FirstValue)?.wait?.answer()
     }
 
     private fun ended() {
         when (answers) {
-            Answers.Changes, Answers.FastValues -> {}
+            Answers.Changes -> {}
 
             is Answers.FirstValue -> {
                 answers.wait.answer()
@@ -224,28 +177,6 @@ class ScreenSubscription<Value> private constructor(
             onValue: (Value) -> Unit,
             onError: (BridgeException) -> Unit,
         ): ScreenSubscription<Value> = ScreenSubscription(source, scope, onValue, onError, Answers.Changes)
-
-        /**
-         * Read [source], a stream of fast values, which holds nothing until something moves. How many
-         * values core sends while a call runs depends on how long the call takes, so while answers are
-         * held, in an interaction test, [onValue] is handed none, and the app does the same work in
-         * every run.
-         */
-        fun <Value> ofFastValues(
-            source: PulledSubscription<Value>,
-            scope: CoroutineScope,
-            onValue: (Value) -> Unit,
-            onError: (BridgeException) -> Unit,
-        ): ScreenSubscription<Value> {
-            val reads = scope.coroutineContext[UnansweredReads]
-            return ScreenSubscription(
-                source,
-                scope,
-                { value -> if (reads?.holdsAnswers != true) onValue(value) },
-                onError,
-                Answers.FastValues,
-            )
-        }
 
         /**
          * Read [source], whose values answer what the caller asks of it through [wait]: the caller asks the wait

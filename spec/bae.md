@@ -8138,24 +8138,6 @@ The app also counts each load of a picture, and of the levels and tiles a
 viewer zooms, from the request until the picture is handed to what asked for
 it, since a picture decodes on a thread of its own after core has answered.
 
-Core answers on threads of its own, a save writes on one and a picture decodes
-on one, so how many values arrive between two frames, and so how often a screen
-redraws, would depend on how busy the machine is. An interaction test on the
-real core therefore has the app hold each value that arrives, a live read's first value or a later
-change of it, a save's, a picture's, a pull's retry's or one of the welcome's
-two calls', and take them one at a time, each once the app has nothing left to
-compose, lay out or animate. The app takes one only once nothing else can
-arrive before it: core works on nothing that would change what the app sees
-(the first of core's two counts, below), the app runs no call of the open
-library and none that lists, opens, closes or removes libraries, and each
-save, picture load, pull's retry and welcome's call has answered. The app takes
-the held values in the order it opened their reads and calls, which it does on
-its main thread, so that order is the same in every run. The first values that
-a library's open waits for are not held, since no screen shows them until the
-open has all of them. The app takes no value of a fast stream, such as a
-library close's steps, while a test counts this way: how many values core sends
-depends on how long the call that sends them takes.
-
 A write's call returns before core runs the live queries the write changed, so
 a debug build of core counts, in each open library, what is still on its way to
 the apps: each live query that a write changed, from the write until a run of
@@ -8290,19 +8272,6 @@ its target's timeout as the limit, counts no work, and has the app hold none of
 core's answers. The welcome on a phone creates no library, so the fourth test
 has the launch make the host's create-and-open calls that the Mac's welcome
 makes.
-
-Every app's interaction test hands the app core's answers one at a time: a test
-on the real core has the app hold them, as the paragraphs above say, and an
-Android, an iPhone or a Mac test on the fake core has the fake hold them, as
-the paragraph on the fake core says (§11.7). On the real core, each screen read goes on pulling its
-values from core while a test counts, and each value waits in the holder until
-the test's wait for the app to settle finds nothing to lay out or animate and
-core with nothing to work on or hand its reads. The wait then hands on the
-first value of the read the app opened first. An interaction therefore counts
-the same work on every run, as far as core's answers decide it. A test fails
-when its app loses activation during a count, since the window then lays out
-once more for no action of the person's, and a count that depends on which app
-has focus is not a measurement.
 
 ### 11.6 Counted SwiftUI work
 
