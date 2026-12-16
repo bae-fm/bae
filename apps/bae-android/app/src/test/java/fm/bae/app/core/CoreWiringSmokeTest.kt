@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BaeTestApp
+import fm.bae.app.CreatedAtLaunchTestApp
 import fm.bae.app.RUN_LIBRARY
 import fm.bae.app.TWELVE_DISC_ALBUM
 import fm.bae.app.activity.MainActivity
@@ -57,6 +58,7 @@ class CoreWiringSmokeTest {
     }
 
     @Test
+    @Config(application = CreatedAtLaunchTestApp::class)
     fun aDeviceWithNoLibraryGetsOneFromTheHostAndOpensIt() {
         compose.waitUntilShown(TWELVE_DISC_ALBUM)
         compose.openLibraries()

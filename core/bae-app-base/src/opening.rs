@@ -312,8 +312,8 @@ pub enum LibrarySource {
 /// What the cast controller uses to find receivers.
 #[derive(Clone, Copy)]
 pub enum ReceiverDiscovery {
-    /// Browse the network on the device. In the phone build that runs on a
-    /// desktop, use the receiver services the host test lists instead.
+    /// Browse for receivers on the device. The phone build on a host reports
+    /// an empty list and opens no discovery sockets.
     App,
     /// Use an empty list of receiver services in tests.
     #[cfg(any(feature = "test-utils", all(debug_assertions, desktop)))]
@@ -321,32 +321,16 @@ pub enum ReceiverDiscovery {
 }
 
 impl ReceiverDiscovery {
-    fn resolve(
-        self,
-        _app_dir: &bae_app_dir::AppDir,
-    ) -> Result<bae_cast::renderer::RendererDiscovery, BootstrapError> {
+    fn resolve(self) -> bae_cast::renderer::RendererDiscovery {
         use bae_cast::renderer::RendererDiscovery;
 
         match self {
             #[cfg(not(bae_phone))]
-            Self::App => Ok(RendererDiscovery::builtin()),
+            Self::App => RendererDiscovery::builtin(),
             #[cfg(bae_phone)]
-            Self::App => {
-                use bae_cast::renderer::discovery::reported::ReportedRenderer;
-
-                let internal = |error: &dyn std::fmt::Display| {
-                    BootstrapError::Internal(format!("the host test's receivers: {error}"))
-                };
-                let services = match _app_dir.host_test_receivers().map_err(|e| internal(&e))? {
-                    Some(json) => {
-                        ReportedRenderer::list_from_json(&json).map_err(|e| internal(&e))?
-                    }
-                    None => Vec::new(),
-                };
-                Ok(RendererDiscovery::reported(services))
-            }
+            Self::App => RendererDiscovery::reported(),
             #[cfg(any(feature = "test-utils", all(debug_assertions, desktop)))]
-            Self::Empty => Ok(RendererDiscovery::reported(Vec::new())),
+            Self::Empty => RendererDiscovery::reported(),
         }
     }
 }
@@ -396,7 +380,7 @@ where
     T: Send + 'static,
     F: FnOnce(OpenLibrary, tokio::runtime::Runtime) -> Result<T, BootstrapError> + Send + 'static,
 {
-    let discovery = discovery.resolve(&app_dir)?;
+    let discovery = discovery.resolve();
     // What to bring up, the store to open, and where a registered library's
     // storage is read from when its open fails.
     let (opening, (library_id, store, registered_dir)) = match source {

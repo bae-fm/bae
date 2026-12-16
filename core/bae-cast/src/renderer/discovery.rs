@@ -23,7 +23,6 @@ use crate::renderer::RendererDevice;
 /// A DNS-SD service type a renderer advertises itself on, which decides how
 /// bae reads its TXT record.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-#[cfg_attr(bae_phone, derive(serde::Deserialize), serde(rename_all = "lowercase"))]
 pub enum RendererServiceType {
     /// Google Cast receivers.
     GoogleCast,
@@ -97,11 +96,10 @@ impl RendererDiscovery {
         Self::Builtin(BuiltinDiscovery::new())
     }
 
-    /// A test's device source, which lists `services` each time a browse
-    /// starts and the services the test reports later, and holds no socket.
+    /// A device source for tests that starts with an empty list and opens no socket.
     #[cfg(any(test, bae_phone, all(debug_assertions, desktop), feature = "test-utils"))]
-    pub fn reported(services: Vec<reported::ReportedRenderer>) -> Self {
-        Self::Reported(reported::ReportedDiscovery::new(services))
+    pub fn reported() -> Self {
+        Self::Reported(reported::ReportedDiscovery::new())
     }
 
     /// Every list to watch for changes — one per underlying browse — so a caller

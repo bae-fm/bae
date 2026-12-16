@@ -8272,12 +8272,13 @@ counting that as work of its own, so the test can look at the screen while the c
 runs. The test hands on a held call's answer itself, the one that arrived first.
 
 The Android smoke tests run a debug build on the real core. The test process
-keeps the library's keys in memory. Each test starts with an empty device.
-The launch creates a local library through the host, and the app opens it
-with a fixture of one album and one track. The track lasts a second. The
-audio output stops pulling after three quarters of a second, so a play counts
-(§5.3) and the output stops pulling before the track ends. An optimized build
-counts no work.
+keeps the library's keys in memory. The grid, rating and playback tests share
+a fixture of one album and one track. The process prepares the local library
+once, closes it and copies it into each of those tests' app directories.
+The creation test starts with an empty device and creates its own library
+through the host. The fixture track lasts a second. The audio output stops
+pulling after three quarters of a second, so a play counts (§5.3) and the
+output stops pulling before the track ends. An optimized build counts no work.
 
 The Android app's `CoreWiringSmokeTest` runs four tests on the real core, in the
 app's own activity: the grid shows the

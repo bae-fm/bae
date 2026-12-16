@@ -41,7 +41,7 @@ pub async fn start_services_on(
         false,
         Arc::new(bae_playback::WallPlaybackClock::new(library.clock().clone())),
         crate::PlaybackOutput::Device(device),
-        bae_cast::renderer::RendererDiscovery::reported(Vec::new()),
+        bae_cast::renderer::RendererDiscovery::reported(),
         coven::Coven::in_memory(library.manager().library_path().join("device-keychain")),
     )
     .await

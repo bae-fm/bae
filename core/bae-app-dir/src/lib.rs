@@ -19,10 +19,6 @@ use std::path::{Path, PathBuf};
 
 /// bae-owned preferences and caches, separate from coven's `stores` directory.
 const LIBRARIES_DIRNAME: &str = "libraries";
-/// The file an Android host test writes its cast receivers to, in the app
-/// directory (`AppDir::host_test_receivers`).
-#[cfg(bae_phone)]
-const HOST_TEST_RECEIVERS_FILE: &str = "host-test-receivers.json";
 /// The file a test writes the address of its stand-in catalog server to, in
 /// the app directory (`AppDir::host_test_catalog_server`).
 #[cfg(any(bae_phone, debug_assertions))]
@@ -185,16 +181,6 @@ impl AppDir {
         files: coven::FileBudget,
     ) -> Result<coven::Coven, coven::KeyError> {
         Ok(coven::Coven::in_memory_sharing(self.path.clone(), bugs, files))
-    }
-
-    /// The cast receivers an Android host test reports, as the JSON text of
-    /// the file the test wrote in the app directory before it opened the
-    /// library, or `None` when the test wrote none. The phones' build on a
-    /// desktop host (`bae_phone`) lists these instead of browsing the host's
-    /// network.
-    #[cfg(bae_phone)]
-    pub fn host_test_receivers(&self) -> Result<Option<String>, AppDirError> {
-        read_optional_file(&self.path.join(HOST_TEST_RECEIVERS_FILE))
     }
 
     /// The origin (`http://host:port`) of the server a test answers the

@@ -18,11 +18,7 @@ use crate::renderer::RendererDevice;
 /// its TXT record. Turning this into a [`RendererDevice`] — which key names the
 /// device, which names it, what its TXT bits mean — happens here, not in the
 /// host.
-///
-/// A host test lists its services as a JSON array of these, with the service type
-/// named `googlecast`, `airplay` or `raop`.
 #[derive(Debug, Clone, PartialEq, Eq)]
-#[cfg_attr(bae_phone, derive(serde::Deserialize), serde(deny_unknown_fields))]
 pub struct ReportedRenderer {
     pub service_type: RendererServiceType,
     /// The service instance name (`Living Room`), which is also the identity a
@@ -33,14 +29,6 @@ pub struct ReportedRenderer {
     pub port: u16,
     /// The service's TXT record. Keys are matched case-insensitively.
     pub txt: HashMap<String, String>,
-}
-
-#[cfg(bae_phone)]
-impl ReportedRenderer {
-    /// The services a host test lists, from the JSON array it wrote.
-    pub fn list_from_json(json: &str) -> Result<Vec<Self>, serde_json::Error> {
-        serde_json::from_str(json)
-    }
 }
 
 /// One resolved service, at the type its mapping produced.
@@ -54,9 +42,6 @@ enum ReportedEntry {
 /// finds the services and pushes each one in.
 pub struct ReportedDiscovery {
     devices: PublishedDevices,
-    /// The services reported at the start of each browse, for a host test
-    /// that lists receivers with no one to report them later.
-    seed: Vec<ReportedRenderer>,
     /// What the host has reported this browse, keyed by service type and
     /// instance name — the identity it reports a loss by. `None` while not
     /// browsing, so a report outside a browse accumulates nothing.
@@ -64,9 +49,9 @@ pub struct ReportedDiscovery {
 }
 
 impl ReportedDiscovery {
-    /// A source that reports `seed` each time a browse starts.
-    pub fn new(seed: Vec<ReportedRenderer>) -> Self {
-        Self { devices: PublishedDevices::new(), seed, reported: None }
+    /// Start with an empty device list.
+    pub(super) fn new() -> Self {
+        Self { devices: PublishedDevices::new(), reported: None }
     }
 
     /// Follow the live device list.
@@ -93,9 +78,6 @@ impl ReportedDiscovery {
         }
         self.reported = Some(HashMap::new());
         self.devices.clear();
-        for service in self.seed.clone() {
-            self.report(service);
-        }
     }
 
     /// Stop browsing: later reports accumulate nothing. The last published

@@ -136,8 +136,7 @@ fn reported_cast_service(instance: &str, id: &str, port: u16) -> ReportedRendere
 /// which holds no socket.
 #[test]
 fn discovery_and_casting_follow_the_cast_setting() {
-    let (runtime, controller, library, _tmp) =
-        test_controller(RendererDiscovery::reported(Vec::new()));
+    let (runtime, controller, library, _tmp) = test_controller(RendererDiscovery::reported());
 
     assert!(
         !runtime.block_on(bae_preferences::preferences(library.store())).unwrap().cast_enabled,
@@ -170,8 +169,7 @@ fn discovery_and_casting_follow_the_cast_setting() {
 /// browsing: the stop is not undone by the read that finishes after it.
 #[test]
 fn a_stop_before_the_setting_is_read_wins() {
-    let (runtime, controller, library, _tmp) =
-        test_controller(RendererDiscovery::reported(Vec::new()));
+    let (runtime, controller, library, _tmp) = test_controller(RendererDiscovery::reported());
     runtime.block_on(library.preferences().set_cast_enabled(true)).unwrap();
 
     let mut decided = controller.browsing_decided.subscribe();
@@ -187,8 +185,7 @@ fn a_stop_before_the_setting_is_read_wins() {
 /// watcher does this, so writing the setting is all a caller has to do.
 #[test]
 fn turning_casting_off_stops_browsing() {
-    let (runtime, controller, library, _tmp) =
-        test_controller(RendererDiscovery::reported(Vec::new()));
+    let (runtime, controller, library, _tmp) = test_controller(RendererDiscovery::reported());
 
     runtime.block_on(library.preferences().set_cast_enabled(true)).unwrap();
     start_discovery(&runtime, &controller);
@@ -210,8 +207,7 @@ fn turning_casting_off_stops_browsing() {
 /// the last of them.
 #[test]
 fn browsing_runs_while_the_settings_page_or_the_picker_is_open() {
-    let (runtime, controller, library, _tmp) =
-        test_controller(RendererDiscovery::reported(Vec::new()));
+    let (runtime, controller, library, _tmp) = test_controller(RendererDiscovery::reported());
     set_casting(&runtime, &controller, &library, true);
 
     start_discovery_for(&runtime, &controller, BrowsingFor::SettingsPage);
@@ -233,8 +229,7 @@ fn browsing_runs_while_the_settings_page_or_the_picker_is_open() {
 /// one, so what the first has found stays listed.
 #[test]
 fn a_second_place_opening_keeps_what_the_browse_found() {
-    let (runtime, controller, library, _tmp) =
-        test_controller(RendererDiscovery::reported(Vec::new()));
+    let (runtime, controller, library, _tmp) = test_controller(RendererDiscovery::reported());
     set_casting(&runtime, &controller, &library, true);
     start_discovery_for(&runtime, &controller, BrowsingFor::SettingsPage);
     controller.renderer_found(reported_cast_service("Kitchen", "cast-1", 8009));
@@ -249,8 +244,7 @@ fn a_second_place_opening_keeps_what_the_browse_found() {
 /// in.
 #[test]
 fn casting_turned_off_and_on_follows_the_open_page() {
-    let (runtime, controller, library, _tmp) =
-        test_controller(RendererDiscovery::reported(Vec::new()));
+    let (runtime, controller, library, _tmp) = test_controller(RendererDiscovery::reported());
     set_casting(&runtime, &controller, &library, true);
     start_discovery_for(&runtime, &controller, BrowsingFor::SettingsPage);
 
@@ -269,8 +263,7 @@ fn casting_turned_off_and_on_follows_the_open_page() {
 /// the setting is one gate rather than one per device source.
 #[test]
 fn reported_devices_follow_the_host_browser_and_the_cast_setting() {
-    let (runtime, controller, library, _tmp) =
-        test_controller(RendererDiscovery::reported(Vec::new()));
+    let (runtime, controller, library, _tmp) = test_controller(RendererDiscovery::reported());
 
     let port = refusing_loopback_port();
     start_discovery(&runtime, &controller);
@@ -337,8 +330,7 @@ fn controller_with_silent_receiver() -> (
     bae_util::test_files::TestFolder,
     SilentReceiver,
 ) {
-    let (runtime, controller, library, tmp) =
-        test_controller(RendererDiscovery::reported(Vec::new()));
+    let (runtime, controller, library, tmp) = test_controller(RendererDiscovery::reported());
     set_casting(&runtime, &controller, &library, true);
     start_discovery(&runtime, &controller);
     let receiver = SilentReceiver::listen();
@@ -422,8 +414,7 @@ fn a_newer_cast_calls_off_the_one_still_connecting() {
 #[cfg(feature = "discovery-test")]
 #[test]
 fn discovery_writes_the_receivers_the_library_found() {
-    let (runtime, controller, library, _tmp) =
-        test_controller(RendererDiscovery::reported(Vec::new()));
+    let (runtime, controller, library, _tmp) = test_controller(RendererDiscovery::reported());
     let store = library.store();
     let listed = LiveValues::new(
         store.subscribe(DiscoveredReceiverValuesParams {}).process(|rows| {
@@ -478,8 +469,7 @@ fn discovery_writes_the_receivers_the_library_found() {
 
 #[test]
 fn session_server_start_does_not_reenter_the_owned_runtime() {
-    let (runtime, controller, _library, _tmp) =
-        test_controller(RendererDiscovery::reported(Vec::new()));
+    let (runtime, controller, _library, _tmp) = test_controller(RendererDiscovery::reported());
 
     runtime.block_on(async {
         controller
@@ -502,8 +492,7 @@ fn ids() -> coven::IdSourceRef {
 /// connection is attempted, with the setting named in the error.
 #[test]
 fn an_unreadable_airplay_advertisement_is_refused() {
-    let (runtime, controller, library, _tmp) =
-        test_controller(RendererDiscovery::reported(Vec::new()));
+    let (runtime, controller, library, _tmp) = test_controller(RendererDiscovery::reported());
     set_casting(&runtime, &controller, &library, true);
     start_discovery(&runtime, &controller);
     // A port that refuses connections: a cast that connected would fail
@@ -540,8 +529,7 @@ fn an_airplay2_receiver_without_bit_48_and_without_flags_pairs_transiently() {
 /// bae connects anywhere.
 #[test]
 fn a_restricted_receiver_is_refused_without_connecting() {
-    let (runtime, controller, library, _tmp) =
-        test_controller(RendererDiscovery::reported(Vec::new()));
+    let (runtime, controller, library, _tmp) = test_controller(RendererDiscovery::reported());
     set_casting(&runtime, &controller, &library, true);
     start_discovery(&runtime, &controller);
     // A port that refuses connections: a cast that connected would fail with
@@ -591,8 +579,7 @@ fn cast_to_scripted_airplay2(
     script: airplay::fake_receiver::PairSetupScript,
     features: &str,
 ) -> (Result<(), CastError>, bae_playback::PlaybackProgressFeed, tokio::runtime::Runtime) {
-    let (runtime, controller, library, _tmp) =
-        test_controller(RendererDiscovery::reported(Vec::new()));
+    let (runtime, controller, library, _tmp) = test_controller(RendererDiscovery::reported());
     set_casting(&runtime, &controller, &library, true);
     start_discovery(&runtime, &controller);
     let port = airplay::fake_receiver::listen_for_pair_setup(script);
@@ -726,8 +713,7 @@ fn a_closed_controller_serves_nothing_and_takes_no_cast() {
 
 #[test]
 fn dropping_the_controller_ends_it_and_its_tasks() {
-    let (runtime, controller, _library, _tmp) =
-        test_controller(RendererDiscovery::reported(Vec::new()));
+    let (runtime, controller, _library, _tmp) = test_controller(RendererDiscovery::reported());
     let weak = Arc::downgrade(&controller);
     // The controller's own watch closes when the controller drops: a task
     // writing a list may hold it until that write ends.
@@ -796,7 +782,7 @@ fn cast_a_release_to_a_fake_chromecast() -> CastToFake {
         ));
     let controller = open.controller(
         runtime.handle().clone(),
-        RendererDiscovery::reported(Vec::new()),
+        RendererDiscovery::reported(),
         ServingNetwork::Loopback,
         ids(),
         device_secrets(&device),
