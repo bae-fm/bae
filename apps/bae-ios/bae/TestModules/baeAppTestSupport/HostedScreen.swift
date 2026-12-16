@@ -158,6 +158,8 @@ final class HostedScreen {
         window.rootViewController?.dismiss(animated: false)
         window.isHidden = true
         window.rootViewController = nil
+        // The app's reads end with its windows, as a closed library's do.
+        fake?.cancelEveryRead()
     }
 
     // MARK: - Reading
