@@ -8404,19 +8404,22 @@ A debug build of the iOS app tells a hosted test the same way: no view of the
 test's windows waits to lay out (no view's layer needs layout), no motion with
 an end runs (the Core Animation animations of the windows' layers, which
 include UIKit's, and every SwiftUI animation), and no read is unanswered. A
-view that schedules a read for the album grid or album page counts it until
-its task starts. Lazy grid rows and detail reads in navigation destinations
-start counting when their views appear. A hosted test on the fake core (§11.8)
-also checks that the fake owes no answer, the app took each answer the fake
-handed on, and the fake accounts for each read waiting for a first value and
-each image awaiting a picture. The reader takes an answer when it pulls again
-or ends. A fake call's answer counts until its method returns. While the
-windows are quiet and the fake owes an answer, the test hands on the next one
-and reads the app again. The fake hands on reads' answers in the order the app
-made the reads, then calls' answers by name and arguments, one at a time. So an
+hosted test on the fake core (§11.8) adds the fake's side: the fake owes no
+answer, every answer it handed on has been taken, and each read that waits for
+a first value and each image that waits for a picture waits in the fake. A read's answer is taken when its reader
+pulls again or ends, and a call's when the fake's method returns. While the
+windows are quiet and the fake owes an answer, the test's wait hands on the
+next one and reads the app again: reads' answers first, in the order the app
+made the reads, then calls' by name and arguments, one at a time. So an
 interaction counts the same work on every run, and the app keeps no holder of
-answers. For a hosted window on the real core, the settle wait also checks
-that core has delivered its live query changes. A hosted test that counts an
+answers.
+
+A view that schedules a read for the album grid or album page counts it until
+its task starts. Lazy grid rows and detail reads in navigation destinations
+start counting when their views appear.
+
+For a hosted window on the real core, the settle wait also checks that core has
+delivered its live query changes. A hosted test that counts an
 interaction fails when the app loses activation while it counts, since the
 person's input lands in the active app. A hosted test performs an interaction
 and waits for the first settled reading, then checks what the interaction did
