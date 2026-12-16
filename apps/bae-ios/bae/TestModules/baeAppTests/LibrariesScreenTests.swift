@@ -83,6 +83,37 @@ final class LibrariesScreenTests: XCTestCase {
     }
 
     @MainActor
+    func testUnreadableLibrariesOfferRemovalWithoutOpening() async throws {
+        let unnamed = BridgeLibrary(
+            id: "damaged-name",
+            name: nil,
+            path: "/libraries/damaged-name",
+            state: .nameUnreadable,
+            isActive: false,
+            offersOpen: false
+        )
+        let unreadable = BridgeLibrary.fake(
+            id: "damaged-settings",
+            name: "Practice",
+            state: .unreadable(
+                error: .Diagnostic(category: .config, detail: "Unreadable settings")
+            ),
+            offersOpen: false
+        )
+        let library = FakeLibrary(libraries: Self.libraries + [unnamed, unreadable])
+        let screen = try await HostedScreen.fakeLibrary(library, showing: Self.album, for: self)
+        try await screen.tap(.button("More"))
+        try await screen.tap(.button("Libraries"))
+        try await screen.untilSettled("the unreadable libraries to show") {
+            screen.find(.text(unnamed.id)) != nil
+        }
+        _ = try await screen.element(.button("Remove…"))
+        _ = try await screen.element(.button("Options for Practice"))
+        XCTAssertNil(screen.find(.button(starting: unnamed.title)))
+        XCTAssertNil(screen.find(.button(starting: unreadable.title)))
+    }
+
+    @MainActor
     func testDetailsOnARowOpensASheetWithItsStorage() async throws {
         let (screen, library) = try await opened()
         try await screen.tap(.button("Options for Household"))

@@ -49,19 +49,23 @@ extension ShotScene {
     ) -> ShotScene {
         component(id, width: wideColumn, height: height) {
             let standing = PreviewData.standingSynced
+            let progress =
+                removing
+                ? LibraryClosingSteps(
+                    host: BaeHost.inTemporaryFolder(),
+                    at: leavingLibrary
+                )
+                .steps
+                : nil
             MacWelcomeLibraries(
                 libraries: PreviewData.boardLibraries + extra,
                 disabled: removing,
                 canDeleteActiveLibrary: true,
-                removing: removing
-                    ? RunningRemoval(
-                        libraryId: PreviewData.homeMusic.id,
-                        steps: LibraryClosingSteps(
-                            host: BaeHost.inTemporaryFolder(),
-                            at: leavingLibrary
-                        )
-                    ) : nil,
-                opening: nil,
+                progress: { libraryId in
+                    guard libraryId == PreviewData.homeMusic.id, let progress
+                    else { return nil }
+                    return .removing(steps: progress, opening: nil)
+                },
                 openFailure: openFailure,
                 unreadableInstallation: unreadableInstallation,
                 onDiscardInstallation: { _ in },

@@ -33,7 +33,6 @@ public struct LibraryRow: View, Equatable {
 
     private let library: BridgeLibrary
     private let subtitle: Text?
-    private let opens: Bool
     private let actions: LibraryRowActions
 
     /// The row is disabled while another library is busy. The busy library
@@ -41,19 +40,18 @@ public struct LibraryRow: View, Equatable {
     public static func presenting(
         library: BridgeLibrary,
         subtitle: Text? = nil,
-        opens: Bool,
         removals: LibraryRemovals,
         actions: LibraryRowActions
     ) -> some View {
-        LibraryRow(library: library, subtitle: subtitle, opens: opens, actions: actions)
+        LibraryRow(library: library, subtitle: subtitle, actions: actions)
             .equatable()
-            .modifier(LibraryRowAvailability(library: library, removals: removals))
+            .modifier(LibraryActionAvailability(removals: removals, action: .library(library)))
     }
 
     /// The action handlers refer to the same screen while its removal model
     /// stays the same. The full record matters because the actions use it.
     public nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.library == rhs.library && lhs.subtitle == rhs.subtitle && lhs.opens == rhs.opens
+        lhs.library == rhs.library && lhs.subtitle == rhs.subtitle
             && lhs.actions.removal === rhs.actions.removal
     }
 
@@ -62,7 +60,7 @@ public struct LibraryRow: View, Equatable {
             Text(verbatim: library.title),
             subtitle: library.stateLine.map { Text(verbatim: $0) } ?? subtitle,
             tone: library.stateLine == nil ? nil : .danger,
-            press: opens ? .runs { actions.onOpen(library) } : nil
+            press: library.offersOpen ? .runs { actions.onOpen(library) } : nil
         ) {
             if case .nameUnreadable = library.state {
                 IosButton(Text("Remove…"), kind: .plain) {
@@ -90,29 +88,39 @@ public struct LibraryRow: View, Equatable {
     }
 }
 
-/// Presentation changes with the operation on the device; the ordinary
-/// row reads no removal state.
-private struct LibraryRowAvailability: ViewModifier {
-    let library: BridgeLibrary
+/// Shows progress on the library that runs a count or removal, and disables
+/// the other actions while it runs. A code deletion also disables saved codes.
+struct LibraryActionAvailability: ViewModifier {
+    @CountsBody(LibraryActionAvailability.self)
+    private var countsBody
+
+    enum Action {
+        case library(BridgeLibrary)
+        case savedCodes(SavedRestoreCodes)
+        case other
+    }
+
     let removals: LibraryRemovals
+    var action: Action = .other
 
     @ViewBuilder
     func body(content: Content) -> some View {
-        let opening = removals.opening
-        let removing = removals.removing
-        if removing?.libraryId == library.id || opening?.libraryId == library.id {
-            LibraryRowProgress(
-                library: library,
-                opening: opening?.libraryId == library.id ? opening : nil,
-                removing: removing?.libraryId == library.id ? removing : nil
-            )
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
+        if case .library(let library) = action, let progress = removals.progress(for: library.id) {
+            LibraryRowProgress(library: library, progress: progress)
         }
         else {
-            let busy = opening != nil || removing != nil
+            let isOff = removals.isBusy || isDeletingCode
             content
-                .disabled(busy)
-                .opacity(busy ? ThemeOpacity.off : 1)
+                .disabled(isOff)
+                .opacity(isOff ? ThemeOpacity.off : 1)
         }
+    }
+
+    private var isDeletingCode: Bool {
+        if case .savedCodes(let codes) = action { return codes.deletingLibraryId != nil }
+        return false
     }
 }
 
@@ -123,9 +131,7 @@ private struct LibraryRowProgress: View {
     private var countsBody
 
     let library: BridgeLibrary
-
-    let opening: ClosedLibraryOpening?
-    let removing: RunningRemoval?
+    let progress: LibraryRemovalProgress
 
     var body: some View {
         HStack(spacing: ThemeSpace.group) {
@@ -133,8 +139,8 @@ private struct LibraryRowProgress: View {
                 Text(verbatim: library.title)
                     .themeText(.body)
                     .foregroundStyle(Theme.textPrimary)
-                if let removing {
-                    IosProgressContainer(steps: removing.steps.steps, look: .note) {
+                if let closing = progress.closing {
+                    IosProgressContainer(steps: closing, look: .note) {
                         openingProgress(leaving: true)
                     }
                 }
@@ -158,8 +164,8 @@ private struct LibraryRowProgress: View {
 
     @ViewBuilder
     private func openingProgress(leaving: Bool) -> some View {
-        if let opening {
-            IosProgressContainer(steps: opening.progress.steps, look: .note) {
+        if let opening = progress.opening {
+            IosProgressContainer(steps: opening, look: .note) {
                 waiting(leaving: leaving)
             }
         }

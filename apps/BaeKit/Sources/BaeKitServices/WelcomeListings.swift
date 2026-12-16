@@ -1,8 +1,5 @@
 import BaeKit
 import Observation
-import os.log
-
-private let logger = Logger.bae("WelcomeListings")
 
 /// The welcome's two lists: the libraries on this device, and the restore
 /// codes saved in iCloud Keychain for libraries not on it. Core leaves out the
@@ -13,8 +10,14 @@ private let logger = Logger.bae("WelcomeListings")
 @Observable
 public final class WelcomeListings {
     /// Libraries on this device.
-    public private(set) var localLibraries: SectionLoad<[BridgeLibrary]> =
-        .loading
+    public var localLibraries: SectionLoad<[BridgeLibrary]> {
+        switch localListing.read {
+        case .loading: .loading
+        case .failed(let error): .failed(error)
+        case .loaded(let listed): .loaded(listed.libraries)
+        }
+    }
+    private let localListing = LibraryListing()
     /// Restore codes saved in iCloud Keychain for libraries not on this
     /// device.
     public let savedCodes = SavedRestoreCodes()
@@ -53,25 +56,6 @@ public final class WelcomeListings {
 
     /// Read the libraries on this device, again after a failed read.
     public func loadLocalLibraries(from setup: LibrarySetup) async {
-        do {
-            let discovered = try await setup.listLibraries()
-            try Task.checkCancellation()
-            localLibraries = .loaded(discovered)
-        }
-        catch is CancellationError {
-            logger.debug("Local library discovery cancelled")
-        }
-        catch {
-            // A failure, not an empty list, so it doesn't read as first run.
-            // No line means core reported a cancellation.
-            guard let failure = DisplayError(error) else {
-                logger.debug("Local library discovery cancelled")
-                return
-            }
-            logger.error(
-                "Local library discovery failed: \(String(reflecting: error))"
-            )
-            localLibraries = .failed(failure)
-        }
+        await localListing.load(using: setup.listLibraries)
     }
 }

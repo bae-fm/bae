@@ -36,66 +36,82 @@ public struct IosHistory: View {
         IosScreen(
             Text("History"),
             back: back,
-            liveTrailing: {
-                filter(store)
-            },
-            liveContent: {
-                GeometryReader { screen in
-                    ScrollView {
-                        plays(store)
-                    }
-                    .environment(\.iosScreenRemainingHeight, screen.size.height)
+            trailing: { HistoryFilter(store: store, reading: reading) }
+        ) {
+            GeometryReader { screen in
+                ScrollView {
+                    HistoryContents(store: store)
                 }
+                .environment(\.iosScreenRemainingHeight, screen.size.height)
             }
-        )
+        }
         .readTaskOnAppearance(id: ObjectIdentifier(store)) {
-            if store.shown == nil {
-                await reading.showSelection(in: store)
-            }
+            await reading.showSelection(in: store)
         }
         .onDisappear { reading.stop() }
         .countsLayout(countsBody)
     }
+}
 
-    @ViewBuilder
-    private func filter(_ store: HistoryStore) -> some View {
-        if let count = store.count {
-            let menu = HistoryWords.Menu(extra: count.extra)
-            IosPullDownButton(Text(verbatim: menu.shownName)) {
-                Picker(
-                    selection: Binding(
-                        get: { store.shown?.person },
-                        set: { reading.choose($0, in: store) }
-                    )
-                ) {
-                    Text(verbatim: HistoryWords.everyone).tag(String?.none)
-                    ForEach(menu.people, id: \.member) { someone in
-                        Text(verbatim: someone.name).tag(Optional(someone.member))
+private struct HistoryFilter: View {
+    @CountsBody(HistoryFilter.self)
+    private var countsBody
+
+    let store: HistoryStore
+    let reading: HistoryReading
+
+    var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
+        Group {
+            if let menu = store.filter {
+                IosPullDownButton(Text(verbatim: menu.words.shownName)) {
+                    Picker(
+                        selection: Binding(
+                            get: { menu.person },
+                            set: { reading.choose($0, in: store) }
+                        )
+                    ) {
+                        Text(verbatim: HistoryWords.everyone).tag(String?.none)
+                        ForEach(menu.words.people, id: \.member) { someone in
+                            Text(verbatim: someone.name).tag(Optional(someone.member))
+                        }
+                        if let formerMember = menu.selectedFormerMember {
+                            Text(verbatim: formerMember.name).tag(Optional(formerMember.id))
+                        }
+                    } label: {
+                        EmptyView()
                     }
-                } label: {
-                    EmptyView()
+                    .pickerStyle(.inline)
                 }
-                .pickerStyle(.inline)
             }
         }
     }
+}
 
-    @ViewBuilder
-    private func plays(_ store: HistoryStore) -> some View {
-        if let shown = store.shown {
-            LibraryListState(
-                initialLoadError: { store.initialLoadError },
-                count: { store.count },
-                retry: { await store.retry(shown.epoch) },
-                failed: Text("Could not read your library"),
-                empty: Text(
-                    verbatim: store.count.map {
-                        HistoryWords.Menu(extra: $0.extra).emptyTitle
-                    } ?? HistoryWords.noPlays
-                )
-            ) {
-                TrackMenuHost { opener in
-                    HistoryPlays(store: store, epoch: shown.epoch, opener: opener)
+private struct HistoryContents: View {
+    @CountsBody(HistoryContents.self)
+    private var countsBody
+
+    let store: HistoryStore
+
+    var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
+        Group {
+            if let shown = store.shown {
+                LibraryListState(
+                    initialLoadError: { store.initialLoadError },
+                    count: { store.count },
+                    retry: { await store.retry(shown.epoch) },
+                    failed: Text("Could not read your library"),
+                    emptyMessage: { count in
+                        Text(verbatim: HistoryWords.Menu(extra: count.extra).emptyTitle)
+                    }
+                ) {
+                    TrackMenuHost { opener in
+                        HistoryPlays(store: store, epoch: shown.epoch, opener: opener)
+                    }
                 }
             }
         }

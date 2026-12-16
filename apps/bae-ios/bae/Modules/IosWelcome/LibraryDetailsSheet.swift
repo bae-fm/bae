@@ -3,9 +3,6 @@ import BaeKitServices
 import BaeKitViews
 import IosComponents
 import SwiftUI
-import os.log
-
-private let logger = Logger.bae("LibraryDetailsSheet")
 
 /// A library in a sheet titled with its name, with Done: how it stands with
 /// its storage, when it last synced, and where it is stored. The bridge
@@ -83,72 +80,46 @@ public struct LibraryDetailsSheet: View {
             EmptyView()
         }
     }
-
 }
 
-/// The standing read changes the rows above the storage information. The
-/// list supplies its storage rows as content.
+/// The standing read changes the rows above the storage information.
 private struct LibraryStandingRows: ViewModifier {
+    @CountsBody(LibraryStandingRows.self)
+    private var countsBody
+
     let standing: LibraryStandingRead
 
     @Environment(\.clockNow)
     private var clockNow
 
+    @ViewBuilder
     func body(content: Content) -> some View {
-        Group {
-            switch standing.status {
-            case .loading:
-                IosRow(Text("Status")) { IosSpinner().equatable() }
-            case .failed(let failure):
-                IosRow(
-                    Text("Status"),
-                    subtitle: Text(verbatim: failure.line),
-                    tone: .danger
-                )
-            case .loaded(let standing):
-                IosRow(
-                    Text("Status"),
-                    value: Text(verbatim: standing.statusLine),
-                    tone: standing.statusTone
-                )
-                if let lastSynced = standing.lastSynced {
-                    IosRow(
-                        Text("Last synced"),
-                        value: Text(
-                            verbatim: lastSynced.agoLine(now: CurrentMoment.resolve(clockNow))
-                        )
-                    )
-                }
-            }
-            content
-        }
-    }
-}
-
-/// The status the bridge last returned for the presented library.
-@MainActor
-@Observable
-private final class LibraryStandingRead {
-    private(set) var status: SectionLoad<BridgeLibraryStanding> = .loading
-
-    /// Read how a library with storage stands. A failure shows in place of
-    /// its status.
-    func load(
-        _ libraryId: String,
-        using readStanding: @Sendable (String) async throws -> BridgeLibraryStanding
-    ) async {
-        do {
-            let result = try await readStanding(libraryId)
-            try Task.checkCancellation()
-            status = .loaded(result)
-        }
-        catch is CancellationError {}
-        catch {
-            logger.error(
-                "Reading how \(libraryId) stands failed: \(String(reflecting: error))"
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
+        switch standing.status {
+        case .loading:
+            IosRow(Text("Status")) { IosSpinner().equatable() }
+        case .failed(let failure):
+            IosRow(
+                Text("Status"),
+                subtitle: Text(verbatim: failure.line),
+                tone: .danger
             )
-            guard let failure = DisplayError(error) else { return }
-            status = .failed(failure)
+        case .loaded(let standing):
+            IosRow(
+                Text("Status"),
+                value: Text(verbatim: standing.statusLine),
+                tone: standing.statusTone
+            )
+            if let lastSynced = standing.lastSynced {
+                IosRow(
+                    Text("Last synced"),
+                    value: Text(
+                        verbatim: lastSynced.agoLine(now: CurrentMoment.resolve(clockNow))
+                    )
+                )
+            }
         }
+        content
     }
 }

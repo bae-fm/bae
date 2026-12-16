@@ -27,6 +27,28 @@ public final class HistoryStore {
     public var count: LibraryListCount? { active?.list.count }
     public var initialLoadError: DisplayError? { active?.list.initialLoadError }
 
+    /// The displayed filter and its menu, from the same list.
+    public struct Filter {
+        public let person: String?
+        public let words: HistoryWords.Menu
+
+        /// A selected person can leave the household while their plays stay on screen.
+        public var selectedFormerMember: (id: String, name: String)? {
+            guard let person, case .member(let name) = words.shown,
+                !words.people.contains(where: { $0.member == person })
+            else { return nil }
+            return (person, name)
+        }
+    }
+
+    public var filter: Filter? {
+        guard let active, let count = active.list.count else { return nil }
+        return Filter(
+            person: active.person,
+            words: HistoryWords.Menu(extra: count.extra)
+        )
+    }
+
     @ObservationIgnored
     private let library: Library
     @ObservationIgnored

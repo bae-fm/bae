@@ -18,7 +18,7 @@ public struct LibraryListState<Rows: View>: View {
     private let count: () -> LibraryListCount?
     private let retry: @MainActor () async -> Void
     private let failed: Text
-    private let empty: Text
+    private let emptyMessage: (LibraryListCount) -> Text
     private let rows: Rows
 
     @Environment(SessionMessages.self)
@@ -38,7 +38,7 @@ public struct LibraryListState<Rows: View>: View {
             count: { list.count },
             retry: { await list.loadInitial() },
             failed: failed,
-            empty: empty,
+            emptyMessage: { _ in empty },
             rows: rows
         )
     }
@@ -48,14 +48,14 @@ public struct LibraryListState<Rows: View>: View {
         count: @escaping () -> LibraryListCount?,
         retry: @escaping @MainActor () async -> Void,
         failed: Text,
-        empty: Text,
+        emptyMessage: @escaping (LibraryListCount) -> Text,
         @ViewBuilder rows: () -> Rows
     ) {
         self.initialLoadError = initialLoadError
         self.count = count
         self.retry = retry
         self.failed = failed
-        self.empty = empty
+        self.emptyMessage = emptyMessage
         self.rows = rows()
     }
 
@@ -86,7 +86,7 @@ public struct LibraryListState<Rows: View>: View {
         }
         else if let count = count() {
             if count.rows == 0 {
-                IosContentUnavailable(empty).iosFillsScreen()
+                IosContentUnavailable(emptyMessage(count)).iosFillsScreen()
             }
             else {
                 rows

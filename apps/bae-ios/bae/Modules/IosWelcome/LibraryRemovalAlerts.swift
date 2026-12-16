@@ -12,44 +12,13 @@ extension View {
         relist: @escaping () async -> Void,
         onFilesRemain: @escaping (DisplayError?) -> Void
     ) -> some View {
-        modifier(
-            LibraryRemovalPresentation(
+        overlay {
+            LibraryRemovalAlerts(
                 removal: removal,
                 removals: removals,
                 relist: relist,
                 onFilesRemain: onFilesRemain
             )
-        )
-    }
-}
-
-/// Reads the decision to present independently of the library list.
-private struct LibraryRemovalPresentation: ViewModifier {
-    let removal: ClosedLibraryRemoval
-    let removals: LibraryRemovals
-    let relist: () async -> Void
-    let onFilesRemain: (DisplayError?) -> Void
-
-    func body(content: Content) -> some View {
-        content.overlay {
-            if let failed = removals.failed {
-                LibraryRemovalAlerts(
-                    presented: .failure(failed),
-                    removal: removal,
-                    removals: removals,
-                    relist: relist,
-                    onFilesRemain: onFilesRemain
-                )
-            }
-            else if let pending = removal.pending {
-                LibraryRemovalAlerts(
-                    presented: .question(pending),
-                    removal: removal,
-                    removals: removals,
-                    relist: relist,
-                    onFilesRemain: onFilesRemain
-                )
-            }
         }
     }
 }
@@ -60,12 +29,6 @@ private struct LibraryRemovalAlerts: View {
     @CountsBody(LibraryRemovalAlerts.self)
     private var countsBody
 
-    enum Presented {
-        case question(PendingRemoval)
-        case failure(FailedRemoval)
-    }
-
-    let presented: Presented
     let removal: ClosedLibraryRemoval
     let removals: LibraryRemovals
     let relist: () async -> Void
@@ -73,11 +36,11 @@ private struct LibraryRemovalAlerts: View {
 
     var body: some View {
         Group {
-            switch presented {
-            case .question(let pending):
-                question(pending)
-            case .failure(let failed):
+            if let failed = removals.failed {
                 failure(failed)
+            }
+            else if let pending = removal.pending {
+                question(pending)
             }
         }
         .countsLayout(countsBody)

@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitConcurrency
+import BaeKitStore
 import Observation
 import os.log
 
@@ -16,13 +17,25 @@ private let logger = Logger.bae("LibraryRemovals")
 public final class LibraryRemovals {
     /// The removal running from where libraries are listed, with its steps.
     public private(set) var removing: RunningRemoval?
-    /// The library that isn't open which counting or removing it is opening
-    /// now, with the open's steps.
-    public var opening: ClosedLibraryOpening? {
-        counting ?? removing?.opening
-    }
+    /// A count or removal is using a closed library.
+    public var isBusy: Bool { counting != nil || removing != nil }
 
-    private var counting: ClosedLibraryOpening?
+    private var counting:
+        (libraryId: String, steps: LatestSource<BridgeOpenProgress>)?
+
+    /// The operation's step sources for one library row.
+    public func progress(for libraryId: String) -> LibraryRemovalProgress? {
+        let opening = counting.flatMap {
+            $0.libraryId == libraryId ? $0.steps : nil
+        }
+        if let removing, removing.libraryId == libraryId {
+            return .removing(
+                steps: removing.steps,
+                opening: opening ?? removing.opening
+            )
+        }
+        return opening.map { .counting($0) }
+    }
     /// A removal that left the store but not this device's files for it.
     /// A removal that stopped before the store was deleted shows only its
     /// `unfinishedError`: the library is still here, with nothing to finish.
@@ -124,11 +137,8 @@ public final class LibraryRemovals {
             return .uncounted
         }
         let progress = makeOpenProgress()
-        counting = ClosedLibraryOpening(
-            libraryId: library.id,
-            progress: progress
-        )
-        defer { counting = nil }
+        counting = (library.id, progress.steps)
+        defer { withExtendedLifetime(progress) { counting = nil } }
         do {
             return .counted(
                 holdsUnsent: try await unsentOfClosed(
@@ -202,10 +212,8 @@ public final class LibraryRemovals {
         let steps = makeRemovalSteps()
         removing = RunningRemoval(
             libraryId: library.id,
-            steps: steps,
-            opening: opening.map {
-                ClosedLibraryOpening(libraryId: library.id, progress: $0)
-            }
+            steps: steps.steps,
+            opening: opening?.steps
         )
         dismissFailure()
         let task = Task {
@@ -385,35 +393,31 @@ extension LibraryRemovals {
     }
 }
 
-/// A library that isn't open which counting or removing it is opening, with
-/// the open's steps.
-public struct ClosedLibraryOpening: Sendable {
-    public let libraryId: String
-    public let progress: LibraryOpenProgress
+/// The steps a library row can show during a count or removal.
+public enum LibraryRemovalProgress: Sendable {
+    case counting(LatestSource<BridgeOpenProgress>)
+    case removing(
+        steps: LatestSource<BridgeClosingProgress>,
+        opening: LatestSource<BridgeOpenProgress>?
+    )
+
+    public var opening: LatestSource<BridgeOpenProgress>? {
+        switch self {
+        case .counting(let steps): steps
+        case .removing(_, let opening): opening
+        }
+    }
+
+    public var closing: LatestSource<BridgeClosingProgress>? {
+        if case .removing(let steps, _) = self { return steps }
+        return nil
+    }
 }
 
 /// A removal of a library that isn't open, with the steps it runs once the
 /// library is open, or at once for one that can't open.
 public struct RunningRemoval: Sendable {
     public let libraryId: String
-    public let steps: LibraryClosingSteps
-
-    let opening: ClosedLibraryOpening?
-
-    init(
-        libraryId: String,
-        steps: LibraryClosingSteps,
-        opening: ClosedLibraryOpening?
-    ) {
-        self.libraryId = libraryId
-        self.steps = steps
-        self.opening = opening
-    }
-
-    #if DEBUG
-        /// A removal a shot shows running.
-        public init(libraryId: String, steps: LibraryClosingSteps) {
-            self.init(libraryId: libraryId, steps: steps, opening: nil)
-        }
-    #endif
+    public let steps: LatestSource<BridgeClosingProgress>
+    let opening: LatestSource<BridgeOpenProgress>?
 }

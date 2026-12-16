@@ -22,7 +22,7 @@ struct WelcomeLibraryDetails: View {
     /// The library's standing, read as the popover appears; only a
     /// library with storage has one.
     @State
-    private var status: SectionLoad<BridgeLibraryStanding> = .loading
+    private var standing = LibraryStandingRead()
     @Environment(\.currentMoment)
     private var now
 
@@ -44,14 +44,18 @@ struct WelcomeLibraryDetails: View {
         .padding(.bottom, popoverInset)
         .frame(width: 348)
         .background(Theme.surfaceElevated)
-        .readTask { await load() }
+        .readTask(id: library.id, reads: storage != nil) {
+            if storage != nil {
+                await standing.load(library.id, using: readStanding)
+            }
+        }
         .countsLayout(countsBody)
     }
 
     @ViewBuilder
     private var rows: some View {
         if let storage {
-            switch status {
+            switch standing.status {
             case .loading:
                 MacSpinner()
             case .failed(let failure):
@@ -73,20 +77,6 @@ struct WelcomeLibraryDetails: View {
         }
         else {
             MacRow("Status", value: String(localized: "Not synced"))
-        }
-    }
-
-    /// Read the status of a library that has storage. A failure shows in
-    /// place of its rows.
-    private func load() async {
-        guard storage != nil else { return }
-        do {
-            status = .loaded(try await readStanding(library.id))
-        }
-        catch is CancellationError {}
-        catch {
-            guard let failure = DisplayError(error) else { return }
-            status = .failed(failure)
         }
     }
 }

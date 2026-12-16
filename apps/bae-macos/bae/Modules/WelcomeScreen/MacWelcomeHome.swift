@@ -238,8 +238,7 @@ struct MacWelcomeHome<RestoreCodes: View>: View {
                             libraries: discoveredLibraries,
                             disabled: isBusy,
                             canDeleteActiveLibrary: canDeleteActiveLibrary,
-                            removing: removals.removing,
-                            opening: removals.opening,
+                            progress: removals.progress(for:),
                             openFailure: openFailureInList,
                             unreadableInstallation: unreadableInstallation,
                             onDiscardInstallation: { libraryId in

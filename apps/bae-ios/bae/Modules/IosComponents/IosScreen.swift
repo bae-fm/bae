@@ -19,21 +19,8 @@ public struct IosScreen<Trailing: View, Content: View>: View {
     private let isLarge: Bool
     private let back: Text?
     private let subject: IosBarSubject?
-    private let trailing: BodyInput<Trailing>
-    private let content: BodyInput<Content>
-
-    private enum BodyInput<Value: View> {
-        case built(Value)
-        case build(@MainActor () -> Value)
-
-        @MainActor
-        var value: Value {
-            switch self {
-            case .built(let value): value
-            case .build(let build): build()
-            }
-        }
-    }
+    private let trailing: Trailing
+    private let content: Content
 
     public init(
         _ title: Text? = nil,
@@ -47,24 +34,8 @@ public struct IosScreen<Trailing: View, Content: View>: View {
         self.isLarge = large
         self.back = back
         self.subject = subject
-        self.trailing = .built(trailing())
-        self.content = .built(content())
-    }
-
-    /// Read live inputs in the screen, without invalidating the caller when
-    /// the trailing controls or content change.
-    public init(
-        _ title: Text,
-        back: Text,
-        @ViewBuilder liveTrailing: @escaping @MainActor () -> Trailing,
-        @ViewBuilder liveContent: @escaping @MainActor () -> Content
-    ) {
-        self.title = title
-        self.back = back
-        self.isLarge = false
-        self.subject = nil
-        self.trailing = .build(liveTrailing)
-        self.content = .build(liveContent)
+        self.trailing = trailing()
+        self.content = content()
     }
 
     public var body: some View {
@@ -76,10 +47,10 @@ public struct IosScreen<Trailing: View, Content: View>: View {
                     back: back,
                     subject: subject
                 ) {
-                    trailing.value
+                    trailing
                 }
             }
-            content.value
+            content
                 .frame(
                     maxWidth: .infinity,
                     maxHeight: .infinity,

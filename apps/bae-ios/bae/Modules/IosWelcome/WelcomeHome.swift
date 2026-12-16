@@ -134,7 +134,7 @@ struct WelcomeHome: View {
         IosWelcomeActions(
             onScanCode: { choose(.scanCode) },
             onEnterCode: { choose(.enterCode) },
-            off: isBusy
+            off: removals.isBusy
         )
     }
 
@@ -159,10 +159,6 @@ struct WelcomeHome: View {
         case .enterCode: onEnterCode()
         case nil: break
         }
-    }
-
-    private var isBusy: Bool {
-        removals.removing != nil || removals.opening != nil
     }
 
     @ViewBuilder
@@ -215,7 +211,6 @@ struct WelcomeHome: View {
                 ForEach(listings.localLibraries.value ?? []) { library in
                     LibraryRow.presenting(
                         library: library,
-                        opens: library.offersOpen,
                         removals: removals,
                         actions: LibraryRowActions(
                             removal: removal,
@@ -234,7 +229,7 @@ struct WelcomeHome: View {
                             discarding = unreadableInstallation
                         }
                     }
-                    .modifier(LibraryRemovalDisabled(removals: removals))
+                    .modifier(LibraryActionAvailability(removals: removals))
                 }
                 IosRow(
                     Text("Add library"),
@@ -242,7 +237,7 @@ struct WelcomeHome: View {
                     lead: .symbol("plus"),
                     press: .runs { addingLibrary = true }
                 )
-                .modifier(LibraryRemovalDisabled(removals: removals))
+                .modifier(LibraryActionAvailability(removals: removals))
             }
         }
     }
@@ -268,20 +263,6 @@ struct WelcomeHome: View {
             return
         }
         removal.ask(library, in: removals)
-    }
-}
-
-/// Disables a welcome action while a library opens to count unsent changes
-/// or leaves the store.
-private struct LibraryRemovalDisabled: ViewModifier {
-    let removals: LibraryRemovals
-    var alsoDisabled = false
-
-    func body(content: Content) -> some View {
-        let busy = alsoDisabled || removals.removing != nil || removals.opening != nil
-        content
-            .disabled(busy)
-            .opacity(busy ? ThemeOpacity.off : 1)
     }
 }
 
@@ -357,9 +338,9 @@ private struct SavedCodesSection: View {
                             onDelete: { codes.askToDelete(entry) }
                         )
                         .modifier(
-                            LibraryRemovalDisabled(
+                            LibraryActionAvailability(
                                 removals: removals,
-                                alsoDisabled: codes.deletingLibraryId != nil
+                                action: .savedCodes(codes)
                             )
                         )
                     }

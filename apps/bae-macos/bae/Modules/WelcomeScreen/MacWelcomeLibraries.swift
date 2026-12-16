@@ -18,11 +18,8 @@ struct MacWelcomeLibraries: View {
     let libraries: [BridgeLibrary]
     let disabled: Bool
     let canDeleteActiveLibrary: Bool
-    /// The removal running from here, with its steps.
-    let removing: RunningRemoval?
-    /// The library that isn't open which counting or removing it is
-    /// opening now.
-    let opening: ClosedLibraryOpening?
+    /// The count or removal steps the named library's row shows.
+    let progress: (String) -> LibraryRemovalProgress?
     /// A failed open of one of `libraries`, shown joined under its row.
     var openFailure: LoadError?
     /// The library whose unfinished join or restore on this Mac can't be
@@ -57,15 +54,14 @@ struct MacWelcomeLibraries: View {
                         MacHairline(faint: true)
                             .padding(.horizontal, ThemeSpace.group)
                     }
+                    let activity = progress(library.id)
                     LibraryRow(
                         library: library,
                         disabled: disabled,
                         deleteDisabled: library.isActive
                             && !canDeleteActiveLibrary,
-                        openSteps: opening?.libraryId == library.id
-                            ? opening?.progress.steps : nil,
-                        removalSteps: removing?.libraryId == library.id
-                            ? removing?.steps.steps : nil,
+                        openSteps: activity?.opening,
+                        removalSteps: activity?.closing,
                         onOpen: onOpen,
                         onFinish: onFinish,
                         onFinishRemoving: onFinishRemoving,
