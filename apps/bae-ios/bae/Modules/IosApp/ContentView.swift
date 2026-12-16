@@ -28,8 +28,11 @@ public struct ContentView: View {
         services {
             VStack(spacing: 0) {
                 if !isLibraryOpen {
-                    IosWelcome.LaunchProblemNotices(problems: holder.launchProblems) {
-                        problemDetails = $0
+                    let problems = holder.launchProblems.problems
+                    if !problems.isEmpty {
+                        IosWelcome.LaunchProblemNotices(problems: problems) {
+                            problemDetails = $0
+                        }
                     }
                 }
                 screen

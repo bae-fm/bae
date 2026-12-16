@@ -11,11 +11,11 @@ public struct LaunchProblemNotices: View {
     @CountsBody(LaunchProblemNotices.self)
     private var countsBody
 
-    let problems: LaunchProblems
+    let problems: [AppProblem]
     let onDetails: (DisplayError) -> Void
 
     public init(
-        problems: LaunchProblems,
+        problems: [AppProblem],
         onDetails: @escaping (DisplayError) -> Void
     ) {
         self.problems = problems
@@ -23,24 +23,20 @@ public struct LaunchProblemNotices: View {
     }
 
     public var body: some View {
-        Group {
-            if !problems.problems.isEmpty {
-                VStack(spacing: ThemeSpace.related) {
-                    ForEach(problems.problems) { problem in
-                        IosNotice(
-                            Text(verbatim: problem.title),
-                            subtitle: problem.advice.map { Text(verbatim: $0) },
-                            tone: .danger,
-                            primary: IosNoticeButton(label: Text("Details")) {
-                                onDetails(problem.error)
-                            }
-                        )
+        VStack(spacing: ThemeSpace.related) {
+            ForEach(problems) { problem in
+                IosNotice(
+                    Text(verbatim: problem.title),
+                    subtitle: problem.advice.map { Text(verbatim: $0) },
+                    tone: .danger,
+                    primary: IosNoticeButton(label: Text("Details")) {
+                        onDetails(problem.error)
                     }
-                }
-                .padding(.horizontal, ThemeSpace.edge)
-                .padding(.vertical, ThemeSpace.related)
+                )
             }
         }
+        .padding(.horizontal, ThemeSpace.edge)
+        .padding(.vertical, ThemeSpace.related)
         .countsLayout(countsBody)
     }
 }
