@@ -85,10 +85,7 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
     /// once the grid has shown the card or flashed the row, or sooner when
     /// the grid holds no card of the album, cannot read where the card is,
     /// or the person scrolls, clicks a card or opens another album.
-    private var reveal: AlbumReveal? {
-        get { revealedTrack.reveal }
-        nonmutating set { revealedTrack.reveal = newValue }
-    }
+    private var reveal: AlbumReveal? { revealedTrack.reveal }
     /// Holds `reveal`, which the detail's rows read for their track, so that
     /// the detail's slot is not built again as the reveal starts or ends.
     @State
@@ -182,6 +179,7 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
         .transaction { viewport.animatesChanges = !$0.disablesAnimations }
         .modifier(Reads(grid: self))
         .onDisappear {
+            endReveal()
             if state == nil {
                 held.closeDetail()
             }
@@ -193,7 +191,8 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
             // An album opened from outside the grid clears the picks, as a
             // plain click on a card does.
             selection.clear()
-            reveal = request
+            revealedTrack.begin(request)
+            updateRevealPlace()
         }
         .countsLayout(countsBody)
     }
@@ -224,19 +223,25 @@ extension MacAlbumGrid {
         return place
     }
 
-    /// The reveal and what core answered for where its album's card is: a
-    /// reveal names the open album, so the open album's place is the card the
-    /// grid scrolls to. The reveal starts again each time core places the
-    /// card elsewhere before the grid has shown it.
-    private var revealTarget: RevealTarget? {
-        guard let reveal else { return nil }
+    /// Start scrolling when the request has a card, and follow its place
+    /// until the grid shows it.
+    private func updateRevealPlace() {
+        guard let reveal else { return }
         guard let request = placeRequest, request.albumId == reveal.albumId,
             let place = lists.openPlaces.place(request)
-        else { return RevealTarget(reveal: reveal, place: .waiting) }
-        return RevealTarget(
-            reveal: reveal,
-            place: place.map(RevealPlace.card) ?? .noCard
-        )
+        else {
+            revealedTrack.waitForPlace()
+            viewport.endRevealScroll()
+            return
+        }
+        guard let place else {
+            albumGridLogger.warning(
+                "No card of album \(reveal.albumId) under the current sort; ending its reveal"
+            )
+            endReveal(of: reveal.albumId)
+            return
+        }
+        revealedTrack.show(at: place) { await show(reveal, at: place) }
     }
 
     /// The open album's card at the position core places it, once core has
@@ -272,7 +277,6 @@ extension MacAlbumGrid {
         let grid: MacAlbumGrid
 
         func body(content: Content) -> some View {
-            let target = grid.revealTarget
             content
                 .modifier(
                     AlbumGridListSwitch(
@@ -291,17 +295,6 @@ extension MacAlbumGrid {
                 .modifier(AlbumGridPageChoice(read: grid.readPage))
                 .onChange(of: grid.uiStore.selectedAlbumId, initial: true) {
                     grid.detailSelectionChanged(from: $0, to: $1)
-                }
-                .onChange(of: grid.reveal) { _, reveal in
-                    if reveal == nil {
-                        grid.viewport.holdRowBelowContent(nil)
-                        grid.viewport.endRevealScroll()
-                    }
-                }
-                // Only a target with a card waits to read a page.
-                .readTask(id: target, reads: target?.place.isCard ?? false) {
-                    guard let target else { return }
-                    await grid.show(target.reveal, at: target.place)
                 }
         }
     }
@@ -339,12 +332,15 @@ extension MacAlbumGrid {
 
     /// Follows the chosen card and closes the detail when its card leaves.
     private func followOpenPlace() async {
+        updateRevealPlace()
         guard let request = placeRequest else {
             lists.openPlaces.clear()
             return
         }
         await lists.openPlaces.follow(request, in: library) { place in
-            if place == nil, placeRequest == request {
+            guard placeRequest == request else { return }
+            updateRevealPlace()
+            if place == nil {
                 uiStore.closeAlbumDetail(ifSelected: request.albumId)
             }
         } showError: { error in
@@ -359,7 +355,7 @@ extension MacAlbumGrid {
         to albumId: String?
     ) {
         // Another album open, or none: the person moved on.
-        revealedTrack.end(exceptOf: albumId)
+        if reveal?.albumId != albumId { endReveal() }
         guard closed != albumId || (albumId == nil && detailCard != nil)
         else { return }
         // A detail that opens where none stood is a new slot.
@@ -387,26 +383,6 @@ let albumGridRingReach: CGFloat = 2
 struct PlacedRowFrame: Equatable {
     let trackId: String
     let frame: CGRect
-}
-
-/// A reveal, with what core answered for where its album's card is.
-private struct RevealTarget: Equatable {
-    let reveal: AlbumReveal
-    let place: RevealPlace
-}
-
-/// What core answered for where the card of a reveal's album is.
-private enum RevealPlace: Equatable {
-    /// Core has not answered for the album yet.
-    case waiting
-    /// The grid shows no card of the album.
-    case noCard
-    case card(BridgeAlbumPlace)
-
-    var isCard: Bool {
-        if case .card = self { return true }
-        return false
-    }
 }
 
 extension MacAlbumGrid {
@@ -621,23 +597,8 @@ extension MacAlbumGrid {
     /// card elsewhere, either of which cancels this task: the rows on screen
     /// hold their own pages, and without the hold the far page the scroll
     /// goes to could be dropped before it gets there.
-    private func show(_ reveal: AlbumReveal, at place: RevealPlace) async {
+    private func show(_ reveal: AlbumReveal, at card: BridgeAlbumPlace) async {
         viewport.endRevealScroll()
-        let card: BridgeAlbumPlace
-        switch place {
-        case .waiting:
-            // The grid shows the reveal once core answers.
-            return
-        case .noCard:
-            // Nothing to show, so nothing for the reveal to wait for.
-            albumGridLogger.warning(
-                "No card of album \(reveal.albumId) under the current sort; ending its reveal"
-            )
-            endReveal(of: reveal.albumId)
-            return
-        case .card(let placed):
-            card = placed
-        }
         albumGridLogger.debug(
             "reveal of \(reveal.albumId), track \(String(describing: reveal.trackId)): showing it at \(String(describing: card))"
         )
@@ -729,7 +690,6 @@ extension MacAlbumGrid {
         guard let reveal else { return }
         guard let trackId = reveal.trackId else {
             albumGridLogger.debug("reveal of \(reveal.albumId): shown")
-            viewport.endRevealScroll()
             endReveal(of: reveal.albumId)
             return
         }
@@ -757,7 +717,6 @@ extension MacAlbumGrid {
             albumGridLogger.debug(
                 "reveal: row \(row.trackId) needs no scroll (\(String(describing: row))); flashing it"
             )
-            viewport.endRevealScroll()
             endReveal(of: reveal.albumId)
             uiStore.flashTrack(row.trackId)
             #if DEBUG
@@ -771,10 +730,14 @@ extension MacAlbumGrid {
         viewport.scrollsToRow(at: offset, inDetailOf: reveal.albumId)
     }
 
-    /// Ends the reveal of `albumId`; a reveal of another album that came
-    /// meanwhile stays.
-    private func endReveal(of albumId: String) {
-        revealedTrack.end(of: albumId)
+    /// Ends the reveal and releases its scroll and page hold.
+    private func endReveal(of albumId: String? = nil) {
+        guard let reveal, albumId == nil || reveal.albumId == albumId else {
+            return
+        }
+        revealedTrack.end()
+        viewport.holdRowBelowContent(nil)
+        viewport.endRevealScroll()
     }
 
     /// Follows the place of the album the grid keeps on top, once the
@@ -834,7 +797,7 @@ extension MacAlbumGrid {
         }
         // The person scrolling ends the reveal: the grid no longer shows
         // what they asked to see.
-        viewport.onWheel = { reveal = nil }
+        viewport.onWheel = { endReveal() }
     }
 
     /// Where core places the card the grid keeps on top, once it answers
@@ -878,7 +841,7 @@ extension MacAlbumGrid {
             revealArrived()
         }
         if phase != .idle {
-            reveal = nil
+            endReveal()
         }
         #if DEBUG
             if phase == .idle {
@@ -928,7 +891,7 @@ extension MacAlbumGrid {
         else {
             selection.clear()
             // The person chose what to look at.
-            revealedTrack.end()
+            endReveal()
             // The card the person clicked stays where it is on screen as its
             // detail opens or closes, whatever else moves.
             viewport.anchorCard(

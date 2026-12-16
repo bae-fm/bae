@@ -1,3 +1,5 @@
+import BaeKit
+import BaeKitStore
 import MacServices
 import SwiftUI
 
@@ -26,24 +28,49 @@ struct RevealedTrackRowKey: PreferenceKey {
 @MainActor
 @Observable
 final class RevealedTrack {
-    var reveal: AlbumReveal?
+    private(set) var reveal: AlbumReveal?
+    @ObservationIgnored
+    private var destination: BridgeAlbumPlace?
+    @ObservationIgnored
+    private var scroll: Task<Void, Never>?
 
     /// The track whose row the reveal names, if any.
     var id: String? { reveal?.trackId }
 
-    /// Ends the reveal of `albumId`; a reveal of another album stays.
-    func end(of albumId: String) {
-        if reveal?.albumId == albumId { reveal = nil }
+    func begin(_ request: AlbumReveal) {
+        waitForPlace()
+        reveal = request
     }
 
-    /// Ends the reveal of any album other than `albumId`.
-    func end(exceptOf albumId: String?) {
-        if let reveal, reveal.albumId != albumId { self.reveal = nil }
+    /// The card's place changed. Hold the page at its new place.
+    func show(
+        at place: BridgeAlbumPlace,
+        _ work: @escaping @MainActor () async -> Void
+    ) {
+        guard destination != place else { return }
+        waitForPlace()
+        destination = place
+        #if DEBUG
+            let scheduled = ScreenReads.scheduled()
+        #endif
+        scroll = Task {
+            #if DEBUG
+                scheduled.answered()
+            #endif
+            guard !Task.isCancelled else { return }
+            await work()
+        }
     }
 
-    /// Ends the reveal, if there is one.
+    func waitForPlace() {
+        scroll?.cancel()
+        scroll = nil
+        destination = nil
+    }
+
     func end() {
-        if reveal != nil { reveal = nil }
+        waitForPlace()
+        reveal = nil
     }
 }
 
