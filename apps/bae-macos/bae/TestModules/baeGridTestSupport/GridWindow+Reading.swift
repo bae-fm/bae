@@ -144,6 +144,11 @@ extension GridWindow {
         node.names
     }
 
+    /// The names of an element and the words it displays.
+    func words(_ node: AccessibilityTree.Node) -> [String] {
+        names(node) + [node.textWords].compactMap { $0 }
+    }
+
     /// The element of `role` named `name`, when the window lists one.
     func element(named name: String, as role: Role) throws
         -> AccessibilityTree.Node?

@@ -41,9 +41,7 @@ extension GridWindow {
     /// controls.
     func layerWords(in window: NSWindow) throws -> [String] {
         try AccessibilityTree.layerNodes(in: window)
-            .flatMap { node in
-                names(node) + [node.textWords].compactMap { $0 }
-            }
+            .flatMap(words)
     }
 
     /// The first enabled button, in a layer, for which `matches` holds of one

@@ -54,11 +54,8 @@ extension GridWindow {
     /// the screen showed, or why the tree could not be read.
     func shownWords() -> String {
         do {
-            return try AccessibilityTree.read(of: window, subject: "the window")
-                .nodes
-                .map {
-                    "\($0.role): \(names($0) + [$0.textWords].compactMap { $0 })"
-                }
+            return try AccessibilityTree.layerNodes(in: window)
+                .map { "\($0.role): \(words($0))" }
                 .joined(separator: "\n")
         }
         catch {

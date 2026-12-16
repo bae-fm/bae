@@ -74,9 +74,7 @@ extension GridWindow {
     /// elements.
     func pageWords() throws -> [String] {
         try pageNodes()
-            .flatMap { node in
-                names(node) + [node.textWords].compactMap { $0 }
-            }
+            .flatMap(words)
     }
 
     /// Where the open page's text reading `words` stands, scrolling the grid
