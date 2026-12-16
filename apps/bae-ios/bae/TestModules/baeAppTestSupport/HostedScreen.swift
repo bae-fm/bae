@@ -262,10 +262,14 @@ final class HostedScreen {
 
     /// Whether a view controller of the window runs a push, a pop or a
     /// presentation.
-    private var isTransitioning: Bool {
+    var isTransitioning: Bool {
         var pending = [window.rootViewController].compactMap { $0 }
         while let controller = pending.popLast() {
-            if controller.transitionCoordinator != nil { return true }
+            if controller.transitionCoordinator != nil || controller.isBeingPresented
+                || controller.isBeingDismissed
+            {
+                return true
+            }
             pending.append(contentsOf: controller.children)
             if let presented = controller.presentedViewController {
                 pending.append(presented)

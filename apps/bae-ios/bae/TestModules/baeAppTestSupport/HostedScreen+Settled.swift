@@ -25,7 +25,8 @@ extension HostedScreen {
     func untilSettled(
         _ what: @autoclosure () -> String = "the app to settle",
         file: StaticString = #filePath,
-        line: UInt = #line
+        line: UInt = #line,
+        until reached: () -> Bool = { true }
     ) async throws {
         let seconds = 5
         let end = ContinuousClock.now.advanced(by: .seconds(seconds))
@@ -35,8 +36,15 @@ extension HostedScreen {
                 await DisplayFrames.wait()
                 try await Wait.nextIdle(before: end, file: file, line: line)
                 window.layoutIfNeeded()
-                guard let running = unsettledReading else { return }
-                busy = running
+                if let running = unsettledReading {
+                    busy = running
+                }
+                else if reached() {
+                    return
+                }
+                else {
+                    busy = "the interaction's result had not arrived"
+                }
             }
         }
         catch is Wait.TimedOut {}
@@ -64,6 +72,7 @@ extension HostedScreen {
     /// next turn once the windows are quiet; on the started bae's library,
     /// the windows' work and core's counts.
     private var unsettledReading: String? {
+        if isTransitioning { return "a view controller is in transition" }
         if let fake {
             return FakeSettling.unsettled(
                 line: fake,

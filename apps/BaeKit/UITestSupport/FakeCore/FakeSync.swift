@@ -9,6 +9,8 @@
         public let syncStatus: FakeSyncStatus
         public let syncIndicator: FakeSyncIndicator
         public let uploadingLine: FakeUploadingLine
+        public let pinningLine: FakePinningLine
+        public let syncing: FakeSyncing
         private let line: OwedAnswers
 
         public init(line: OwedAnswers) {
@@ -16,6 +18,8 @@
             syncStatus = FakeSyncStatus(line: line)
             syncIndicator = FakeSyncIndicator(line: line)
             uploadingLine = FakeUploadingLine(line: line)
+            pinningLine = FakePinningLine(line: line)
+            syncing = FakeSyncing(line: line)
             super.init(noHandle: BridgeSync.NoHandle())
         }
 
@@ -37,6 +41,7 @@
         }
 
         public override func subscribeSyncStatus() -> SyncStatusSubscription {
+            line.record("subscribeSyncStatus")
             syncStatus.subscriptionMade()
             return syncStatus
         }
@@ -49,7 +54,9 @@
         }
 
         public override func subscribeSyncing() -> SyncingSubscription {
-            SilentSyncing(line: line)
+            line.record("subscribeSyncing")
+            syncing.values.made()
+            return syncing
         }
 
         public override func subscribeUploadingLine()
@@ -60,7 +67,9 @@
         }
 
         public override func subscribePinningLine() -> PinningLineSubscription {
-            SilentPinningLine(line: line)
+            line.record("subscribePinningLine")
+            pinningLine.values.made()
+            return pinningLine
         }
 
         public override func subscribeMovingToThisDeviceLine()

@@ -4214,9 +4214,13 @@ queues only that release's failed pin. The phones' Pinning screen offers Pause
 while the queue holds an entry, and Retry while an entry has failed. The phones' Pinning screen offers Pins at once, each count from 1 up to the
 limit with the chosen one raised, then a quiet heading that sums
 up the queue and what holds it back ("1 pinning · 2 queued to pin · Paused"),
-then each entry in the order queued. With nothing queued it says "Nothing to
-pin". Each entry keeps its release's file count and total size from the write that queued it, so its row (on a Mac's transfer queues and the phones' Pinning screen) still says *Release no longer in library* and "4 files · 120 MB" once the library has dropped the release and its files. While a release's pin waits, its
-storage band offers Cancel pinning in Pin's place, which takes the entry out of
+then each entry in the order queued. On iOS, Cancel on a row cancels its pin.
+A failed row offers Details, which opens an alert, and Retry, which queues
+that release again. An empty queue says "Nothing to pin". Each entry keeps
+its release's file count and total size from the write that queued it. If
+the library removes the release, its row on the Mac's transfer queues and
+the phones' Pinning screen still says *Release no longer in library* and
+"4 files · 120 MB". While a release's pin waits, its storage band offers Cancel pinning in Pin's place, which takes the entry out of
 the queue and removes what it downloaded. A failed download shows on its
 release in Storage Manager, whose *Retry* queues the release's pin again; nothing retries it on its own. A read that fails, as a
 track plays, leaves no record: its failure goes to whatever read it. A release
@@ -8332,8 +8336,11 @@ budget table names each exception to a default: the view type or the window,
 the interaction, the number and what the app does
 that needs it. On the iOS app and the Mac app, opening
 the twelve-disc album's detail from the grid, over the fake core, checks that the detail lists the
-album's tracks and that every view stays within its budget. When a click on an album
-card opens its detail on the Mac grid, the window may lay out in up to six turns.
+album's tracks and that every view stays within its budget. The iOS tests
+also count interactions in the Activity sheet, on the Pinning screen and
+on Storage's Releases page, and count Pin and Unpin from the album menu.
+When a click on an album card opens its detail on the Mac grid, the window
+may lay out in up to six turns.
 The click, core's answer with the card's position, the album read and the
 detail's measured height each require a layout. AppKit can lay out the window
 in up to two more turns without running any view's body.

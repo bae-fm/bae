@@ -3,14 +3,18 @@
     import BaeKitStore
     import Foundation
 
-    /// The Pinning line, which never changes: a pull waits until it is cancelled.
-    public final class SilentPinningLine: PinningLineSubscription,
+    /// The Pinning line the test hands to the Activity sheet.
+    public final class FakePinningLine: PinningLineSubscription,
         @unchecked Sendable
     {
         public let values: PullQueue<BridgeDownloadQueueActivity?>
 
         public init(line: OwedAnswers) {
-            values = PullQueue(line: line, name: "PinningLineSubscription")
+            values = PullQueue(
+                line: line,
+                name: "PinningLineSubscription",
+                registered: false
+            )
             super.init(noHandle: PinningLineSubscription.NoHandle())
         }
 

@@ -3,13 +3,16 @@
     import BaeKitStore
     import Foundation
 
-    /// Preferences that never change after the ones the service was built with:
-    /// a pull waits until the caller cancels it.
-    public final class SilentConfig: ConfigSubscription, @unchecked Sendable {
-        private let values: PullQueue<BridgeConfig>
+    /// The preferences the test hands to the app.
+    public final class FakeConfig: ConfigSubscription, @unchecked Sendable {
+        public let values: PullQueue<BridgeConfig>
 
         public init(line: OwedAnswers) {
-            values = PullQueue(line: line, name: "ConfigSubscription")
+            values = PullQueue(
+                line: line,
+                name: "ConfigSubscription",
+                registered: false
+            )
             super.init(noHandle: ConfigSubscription.NoHandle())
         }
 

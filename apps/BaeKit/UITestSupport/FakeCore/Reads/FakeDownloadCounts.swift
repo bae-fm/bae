@@ -3,12 +3,11 @@
     import BaeKitStore
     import Foundation
 
-    /// The download queue's counts, which never change: a pull waits until it is
-    /// cancelled.
-    public final class SilentDownloadCounts: DownloadCountsSubscription,
+    /// The queue's counts, which the test hands to each reader.
+    public final class FakeDownloadCounts: DownloadCountsSubscription,
         @unchecked Sendable
     {
-        private let values: PullQueue<BridgeDownloadCounts>
+        public let values: PullQueue<BridgeDownloadCounts>
 
         public init(line: OwedAnswers) {
             values = PullQueue(line: line, name: "DownloadCountsSubscription")

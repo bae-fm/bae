@@ -7,7 +7,10 @@
     /// The settings of `FakeAppHandle`: silent reads, and the membership and
     /// invite reads it records.
     public final class FakeSettings: BridgeSettings, @unchecked Sendable {
+        public let config: FakeConfig
+        private let deviceStorage = Recorded<BridgeDeviceStorage?>(nil)
         private let line: OwedAnswers
+        private let restoreCode: BridgeRestoreCodeShare?
         private let invites: FakeInvites
         private let subscribedNames = CallLog<String>()
         private let waitingReads =
@@ -46,11 +49,14 @@
         public init(
             line: OwedAnswers,
             people: BridgeMembersView? = nil,
-            libraryId: String = "library-1"
+            libraryId: String = "library-1",
+            restoreCode: BridgeRestoreCodeShare? = nil
         ) {
             self.line = line
             self.people = people
             self.libraryId = libraryId
+            self.restoreCode = restoreCode
+            config = FakeConfig(line: line)
             invites = FakeInvites(line: line)
             super.init(noHandle: BridgeSettings.NoHandle())
         }
@@ -78,7 +84,45 @@
         }
 
         public override func subscribeConfig() -> ConfigSubscription {
-            SilentConfig(line: line)
+            line.record("subscribeConfig")
+            config.values.made()
+            return config
+        }
+
+        public override func subscribeDeviceStorage()
+            -> DeviceStorageSubscription
+        {
+            line.record("subscribeDeviceStorage")
+            return FakeDeviceStorage(
+                line: line,
+                measurement: deviceStorage.value
+            )
+        }
+
+        public func setDeviceStorage(_ measurement: BridgeDeviceStorage) {
+            deviceStorage.change { $0 = measurement }
+        }
+
+        public override func subscribeRatingSystems()
+            -> RatingSystemsSubscription
+        {
+            line.record("subscribeRatingSystems")
+            return FakeRatingSystems(line: line)
+        }
+
+        public override func setMaxConcurrentDownloads(n: UInt32) async throws {
+            try await line.call("setMaxConcurrentDownloads", String(n)) {}
+        }
+
+        public override func generateRestoreCode() async throws
+            -> BridgeRestoreCodeShare
+        {
+            guard let restoreCode else {
+                preconditionFailure(
+                    "the fake core has no restore code for this library"
+                )
+            }
+            return try await line.call("generateRestoreCode") { restoreCode }
         }
 
         public override func subscribeSaving() -> SavingSubscription {
@@ -164,5 +208,58 @@
                     + refused.map { .refused(refused: $0) }
             )
         }
+    }
+
+    /// The Storage page's measurement as the test supplies it.
+    private final class FakeDeviceStorage: DeviceStorageSubscription,
+        @unchecked Sendable
+    {
+        private let values: PullQueue<BridgeDeviceStorage>
+
+        init(line: OwedAnswers, measurement: BridgeDeviceStorage?) {
+            values = PullQueue(line: line, name: "DeviceStorageSubscription")
+            if let measurement { values.owe(measurement) }
+            super.init(noHandle: DeviceStorageSubscription.NoHandle())
+        }
+
+        required init(unsafeFromHandle handle: UInt64) {
+            preconditionFailure(
+                "a fake storage measurement needs an answer line"
+            )
+        }
+
+        override func next() async throws -> BridgeDeviceStorage {
+            try await values.next()
+        }
+        override func cancel() async throws { values.cancel() }
+    }
+
+    private final class FakeRatingSystems: RatingSystemsSubscription,
+        @unchecked Sendable
+    {
+        private let values: PullQueue<BridgeRatingSystems>
+
+        init(line: OwedAnswers) {
+            values = PullQueue(line: line, name: "RatingSystemsSubscription")
+            values.owe(
+                BridgeRatingSystems(
+                    albums: .stars,
+                    tracks: .stars,
+                    canChange: false
+                )
+            )
+            super.init(noHandle: RatingSystemsSubscription.NoHandle())
+        }
+
+        required init(unsafeFromHandle handle: UInt64) {
+            preconditionFailure(
+                "a fake rating systems read needs an answer line"
+            )
+        }
+
+        override func next() async throws -> BridgeRatingSystems {
+            try await values.next()
+        }
+        override func cancel() async throws { values.cancel() }
     }
 #endif

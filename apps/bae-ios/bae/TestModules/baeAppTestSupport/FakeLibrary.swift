@@ -25,7 +25,10 @@ struct FakeLibrary {
         albums: [FakeAlbumPage] = [.twelveDiscs],
         history: FakeHistory = FakeHistory(plays: [], people: []),
         libraries: [BridgeLibrary] = [.fake(isActive: true)],
-        people: BridgeMembersView? = nil
+        people: BridgeMembersView? = nil,
+        transfers: FakeTransfers.Fixture = .init(),
+        recordedStorage: BridgeRecordedStorage = LibrarySessionSeed.fake.recordedStorage,
+        restoreCode: BridgeRestoreCodeShare? = nil
     ) {
         let line = OwedAnswers()
         handle = FakeAppHandle(
@@ -33,7 +36,9 @@ struct FakeLibrary {
             albumRows: albums.map(\.appearance),
             albumPages: albums,
             history: history,
-            members: people
+            members: people,
+            transfers: transfers,
+            restoreCode: restoreCode
         )
         host = FakeBridgeHost(line: line, libraries: libraries)
         let reporter = RecordingBugReporter()
@@ -43,7 +48,11 @@ struct FakeLibrary {
             diagnostics: configureDiagnostics(config: .disabled, bugReporter: reporter),
             bugReports: BugReports(reporter),
             config: .fake(),
-            seed: .fake,
+            seed: LibrarySessionSeed(
+                uploadsPaused: LibrarySessionSeed.fake.uploadsPaused,
+                saving: LibrarySessionSeed.fake.saving,
+                recordedStorage: recordedStorage
+            ),
             host: host
         )
         let host = host

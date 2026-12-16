@@ -3,13 +3,47 @@
     import BaeKitStore
     import Foundation
 
-    /// The transfers area of `FakeAppHandle`, whose reads and feeds hand over
-    /// nothing.
+    /// The test's transfer lists and counts, with writes recorded in the line.
     public final class FakeTransfers: BridgeTransfers, @unchecked Sendable {
-        private let line: OwedAnswers
+        public struct Fixture: Sendable {
+            let downloads: [BridgeDownloadOp]
+            let downloadCounts: BridgeDownloadCounts?
+            let releases: [BridgePhoneReleaseFilter: [BridgePhoneReleaseRow]]
 
-        public init(line: OwedAnswers) {
+            public init(
+                downloads: [BridgeDownloadOp] = [],
+                downloadCounts: BridgeDownloadCounts? = nil,
+                releases: [BridgePhoneReleaseFilter: [BridgePhoneReleaseRow]] =
+                    [:]
+            ) {
+                self.downloads = downloads
+                self.downloadCounts = downloadCounts
+                self.releases = releases
+            }
+        }
+
+        private struct DownloadReads {
+            var counts: BridgeDownloadCounts?
+            var rows: [BridgeDownloadOp]
+            var countsReaders: [FakeDownloadCounts] = []
+            var listCountReaders: [FakeTransfersListCount] = []
+            var windowReaders: [FakeTransfersListView] = []
+        }
+
+        private let line: OwedAnswers
+        private let releases:
+            [BridgePhoneReleaseFilter: [BridgePhoneReleaseRow]]
+        private let downloads: Recorded<DownloadReads>
+
+        public init(line: OwedAnswers, fixture: Fixture = .init()) {
             self.line = line
+            releases = fixture.releases
+            downloads = Recorded(
+                DownloadReads(
+                    counts: fixture.downloadCounts,
+                    rows: fixture.downloads
+                )
+            )
             super.init(noHandle: BridgeTransfers.NoHandle())
         }
 
@@ -25,7 +59,137 @@
         public override func subscribeDownloadCounts()
             -> DownloadCountsSubscription
         {
-            SilentDownloadCounts(line: line)
+            line.record("subscribeDownloadCounts")
+            let read = FakeDownloadCounts(line: line)
+            downloads.change { state in
+                if let counts = state.counts { read.values.owe(counts) }
+                state.countsReaders.append(read)
+            }
+            return read
+        }
+
+        /// A fresh result of the queue counts query, for both current and later reads.
+        public func oweDownloadCounts(_ value: BridgeDownloadCounts) {
+            downloads.change { state in
+                state.counts = value
+                for read in state.countsReaders { read.values.owe(value) }
+            }
+        }
+
+        /// The queue's new rows, from the test, and the new list count if its size changed.
+        public func oweDownloadRows(_ rows: [BridgeDownloadOp]) {
+            downloads.change { state in
+                let list = FakeTransfersListView.Rows.downloads(rows)
+                if rows.count != state.rows.count {
+                    for read in state.listCountReaders {
+                        read.owe(list.countValue)
+                    }
+                }
+                state.rows = rows
+                for read in state.windowReaders { read.oweRows(list) }
+            }
+        }
+
+        public override func subscribeListView(
+            list: BridgeTransfersList,
+            first: UInt64,
+            last: UInt64
+        ) -> TransfersListViewSubscription {
+            line.record(
+                "transfers.subscribeListView",
+                "\(list), \(first), \(last)"
+            )
+            switch list {
+            case .downloads:
+                return downloads.change { state in
+                    let read = FakeTransfersListView(
+                        line: line,
+                        rows: .downloads(state.rows),
+                        first: first,
+                        last: last
+                    )
+                    state.windowReaders.append(read)
+                    return read
+                }
+            case .phoneReleases(let filter):
+                return FakeTransfersListView(
+                    line: line,
+                    rows: releaseRows(filter),
+                    first: first,
+                    last: last
+                )
+            case .storage:
+                preconditionFailure(
+                    "the fake core has no desktop Storage Manager list"
+                )
+            }
+        }
+
+        public override func subscribeListCount(list: BridgeTransfersList)
+            -> TransfersListCountSubscription
+        {
+            line.record("transfers.subscribeListCount", "\(list)")
+            switch list {
+            case .downloads:
+                return downloads.change { state in
+                    let rows = FakeTransfersListView.Rows.downloads(state.rows)
+                    let read = FakeTransfersListCount(
+                        line: line,
+                        count: rows.countValue
+                    )
+                    state.listCountReaders.append(read)
+                    return read
+                }
+            case .phoneReleases(let filter):
+                return FakeTransfersListCount(
+                    line: line,
+                    count: releaseRows(filter).countValue
+                )
+            case .storage:
+                preconditionFailure(
+                    "the fake core has no desktop Storage Manager list"
+                )
+            }
+        }
+
+        private func releaseRows(_ filter: BridgePhoneReleaseFilter)
+            -> FakeTransfersListView.Rows
+        {
+            guard let rows = releases[filter] else {
+                preconditionFailure(
+                    "the fake core has no phone release rows for \(filter)"
+                )
+            }
+            return .releases(rows)
+        }
+
+        public override func setDownloadsPaused(paused: Bool) async throws {
+            try await line.call("setDownloadsPaused", String(paused)) {}
+        }
+
+        public override func retryDownloads() async throws {
+            try await line.call("retryDownloads") {}
+        }
+
+        public override func retryDownload(releaseId: String) async throws {
+            try await line.call("retryDownload", releaseId) {}
+        }
+
+        public override func cancelDownload(releaseId: String) async throws {
+            try await line.call("cancelDownload", releaseId) {}
+        }
+
+        public override func queuePinReleases(releaseIds: [String]) async throws
+        {
+            try await line.call(
+                "queuePinReleases",
+                String(reflecting: releaseIds)
+            ) {}
+        }
+
+        public override func unpinReleases(releaseIds: [String]) async throws {
+            try await line.call("unpinReleases", String(reflecting: releaseIds))
+            {}
         }
 
         public override func feedUploadFileShares() -> TransfersFastValueStream

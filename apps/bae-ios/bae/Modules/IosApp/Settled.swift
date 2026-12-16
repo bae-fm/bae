@@ -43,7 +43,11 @@ enum Settled {
         }
         let time = CACurrentMediaTime()
         if let running = windows.lazy
-            .compactMap({ LayerAnimations.running(in: $0.layer, at: time) })
+            .compactMap({
+                LayerAnimations.running(in: $0.layer, at: time) { layer in
+                    layer.delegate is UIActivityIndicatorView
+                }
+            })
             .first
         {
             return "a Core Animation animation of \(running) runs"

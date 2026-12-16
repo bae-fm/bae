@@ -37,6 +37,30 @@ enum Interaction {
     case removeLibrary
     /// Choosing Remove… in the open library's row menu closes the library.
     case removeOpenLibrary
+    case openTransferActivity
+    case closeTransferActivity
+    case openPinningFromActivity
+    case pausePinningFromActivity
+    case resumePinningFromActivity
+    case openSyncFromActivity
+    case showActivityProblem
+    case dismissActivityProblem
+    case pausePinQueue
+    case resumePinQueue
+    case retryPinQueue
+    case retryPin
+    case showPinFailure
+    case cancelPin
+    case choosePinsAtOnce
+    case leavePinning
+    case openStorageReleases
+    case filterStoragePinned
+    case filterStorageNotPinned
+    case filterStorageAll
+    case leaveStorageReleases
+    case pinAlbumRelease
+    case askToUnpinAlbumRelease
+    case unpinAlbumRelease
 }
 
 /// The iOS app's budgets of SwiftUI work (`WorkBudgetTable`).
@@ -48,7 +72,7 @@ enum WorkBudgets: WorkBudgetTable {
         showAPersonWithNoPlaysTurns, openPlayedAlbumTurns, openLibrariesTurns, leaveLibrariesTurns,
         removeOpenLibraryTurns, openLibraryDetailsTurns, askToRemoveLibraryTurns,
         removeLibraryTurns, switchLibraryTurns,
-    ]
+    ] + transferTurns
 
     static let exceptions: [Exception] =
         openAlbumDetailExceptions + openHistoryExceptions + openEmptyHistoryExceptions
@@ -56,5 +80,5 @@ enum WorkBudgets: WorkBudgetTable {
         + openPlayedAlbumExceptions + openLibrariesExceptions + leaveLibrariesExceptions
         + openLibraryDetailsExceptions + switchLibraryExceptions
         + askToRemoveLibraryExceptions + removeLibraryExceptions
-        + removeOpenLibraryExceptions
+        + removeOpenLibraryExceptions + transferExceptions
 }

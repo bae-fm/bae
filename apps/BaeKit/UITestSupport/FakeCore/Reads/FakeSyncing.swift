@@ -3,12 +3,16 @@
     import BaeKitStore
     import Foundation
 
-    /// Whether sync is syncing, which never changes: a pull waits until it is cancelled.
-    public final class SilentSyncing: SyncingSubscription, @unchecked Sendable {
+    /// The Syncing changes state the test hands to the Activity sheet.
+    public final class FakeSyncing: SyncingSubscription, @unchecked Sendable {
         public let values: PullQueue<BridgeSyncing>
 
         public init(line: OwedAnswers) {
-            values = PullQueue(line: line, name: "SyncingSubscription")
+            values = PullQueue(
+                line: line,
+                name: "SyncingSubscription",
+                registered: false
+            )
             super.init(noHandle: SyncingSubscription.NoHandle())
         }
 

@@ -15,7 +15,8 @@
         public init(
             album: BridgeAlbum,
             release: BridgeRelease,
-            trackGroups: [BridgeTrackGroup]
+            trackGroups: [BridgeTrackGroup],
+            storage: BridgeReleaseStorageBand = .fakeOnOneDevice
         ) {
             page = AlbumPageValue(
                 head: BridgeAlbumHead(
@@ -36,7 +37,7 @@
                     revealedItemIndex: nil
                 )
             )
-            storage = .fakeOnOneDevice
+            self.storage = storage
         }
 
         /// The album's card in the library's grid, as core sends it.

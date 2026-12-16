@@ -12,6 +12,7 @@
         public let line: OwedAnswers
         public let fakeSettings: FakeSettings
         public let fakeSync: FakeSync
+        public let fakeTransfers: FakeTransfers
         public let fakePlayback: FakePlayback
         private let albumRows: [BridgeAlbumAppearance]?
         private let albumPages: [FakeAlbumPage]
@@ -36,6 +37,8 @@
             coverBytes: Data? = nil,
             history: FakeHistory? = nil,
             members: BridgeMembersView? = nil,
+            transfers: FakeTransfers.Fixture = .init(),
+            restoreCode: BridgeRestoreCodeShare? = nil,
             libraryId: String = "library-1",
             removed: @escaping @Sendable () -> Void = {}
         ) {
@@ -50,9 +53,11 @@
             fakeSettings = FakeSettings(
                 line: line,
                 people: members,
-                libraryId: libraryId
+                libraryId: libraryId,
+                restoreCode: restoreCode
             )
             fakeSync = FakeSync(line: line)
+            fakeTransfers = FakeTransfers(line: line, fixture: transfers)
             fakePlayback = FakePlayback(line: line)
             super.init(noHandle: AppHandle.NoHandle())
         }
@@ -164,7 +169,7 @@
         }
 
         public override func transfers() -> BridgeTransfers {
-            FakeTransfers(line: line)
+            fakeTransfers
         }
 
         /// A cover or portrait the app draws: the fake answers with the one
