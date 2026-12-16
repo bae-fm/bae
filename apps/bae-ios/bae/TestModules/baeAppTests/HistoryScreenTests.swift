@@ -45,8 +45,8 @@ final class HistoryScreenTests: XCTestCase {
         _ = try await screen.element(.any(containing: HistoryWords.day(HistoryFixture.olderDay)))
         _ = try await screen.element(.button("Everyone"))
         XCTAssertEqual(
-            library.line.calls.all.map(\.name).filter { $0 == "historyView" },
-            ["historyView"]
+            library.line.calls.all.map(\.name).filter { $0 == "listView.history" },
+            ["listView.history"]
         )
     }
 
@@ -84,7 +84,7 @@ final class HistoryScreenTests: XCTestCase {
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         _ = try await screen.element(.button(containing: "Track 2-03"))
         XCTAssertEqual(
-            library.line.calls.all.filter { $0.name == "historyView" }.map(\.arguments),
+            library.line.calls.all.filter { $0.name == "listView.history" }.map(\.arguments),
             ["everyone", HistoryFixture.ben.member]
         )
     }
@@ -105,7 +105,7 @@ final class HistoryScreenTests: XCTestCase {
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         _ = try await screen.element(.button("Cleo"))
         XCTAssertEqual(
-            library.line.calls.all.filter { $0.name == "historyView" }.map(\.arguments),
+            library.line.calls.all.filter { $0.name == "listView.history" }.map(\.arguments),
             ["everyone", HistoryFixture.cleo.member]
         )
     }

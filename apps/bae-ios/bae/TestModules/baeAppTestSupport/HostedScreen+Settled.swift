@@ -47,6 +47,18 @@ extension HostedScreen {
         throw failure
     }
 
+    /// Waits for the app to settle, then fails when `shown` does not hold:
+    /// what the interaction was to show is on screen once the app has settled.
+    func untilSettled(
+        _ what: String,
+        file: StaticString = #filePath,
+        line: UInt = #line,
+        _ shown: () -> Bool
+    ) async throws {
+        try await untilSettled(what, file: file, line: line)
+        XCTAssertTrue(shown(), "After settling, \(what) did not show.", file: file, line: line)
+    }
+
     /// What keeps the app from settling now. On the fake core, the windows'
     /// work and the fake's own answers (`FakeSettling`), which hands on the
     /// next turn once the windows are quiet; on the started bae's library,
