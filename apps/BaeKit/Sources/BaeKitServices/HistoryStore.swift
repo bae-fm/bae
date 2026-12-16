@@ -10,8 +10,15 @@ import Observation
 @MainActor
 @Observable
 public final class HistoryStore {
-    /// The list on screen, `nil` until the first one answers.
-    public private(set) var list: HistoryList?
+    /// The filter and live list on screen, with its first answers or error.
+    public struct Shown {
+        public let person: String?
+        public let list: HistoryList
+    }
+
+    public private(set) var shown: Shown?
+
+    public var list: HistoryList? { shown?.list }
 
     @ObservationIgnored
     private let library: Library
@@ -42,10 +49,12 @@ public final class HistoryStore {
         )
         newList.replace(list)
         let task = Task { [weak self] in
+            guard !Task.isCancelled else { return }
             await newList.loadInitial()
+            await newList.waitForAnswers()
             guard !Task.isCancelled, let self else { return }
-            self.list?.cancel()
-            self.list = newList
+            self.shown?.list.cancel()
+            self.shown = Shown(person: person, list: newList)
             self.opening = nil
         }
         opening = Opening(list: newList, task: task)
@@ -56,7 +65,7 @@ public final class HistoryStore {
         opening?.task.cancel()
         opening?.list.cancel()
         opening = nil
-        list?.cancel()
-        list = nil
+        shown?.list.cancel()
+        shown = nil
     }
 }

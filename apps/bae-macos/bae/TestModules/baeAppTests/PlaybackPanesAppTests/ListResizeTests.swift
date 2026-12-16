@@ -108,7 +108,7 @@ struct ListResizeTests {
         )
         let recorder = try HostedResize.counter()
         try await HostedInApp.hosting(
-            HistoryContent()
+            Color.clear.modifier(ShowsHistory())
                 .environment(history)
                 .motionRecorder(recorder)
                 .frame(maxWidth: .infinity, maxHeight: .infinity),

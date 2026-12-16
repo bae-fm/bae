@@ -13,67 +13,77 @@ import SwiftUI
 /// the first day's heading names whose plays it shows and opens the choice,
 /// which the list's count carries; with no plays, the choice sits under the
 /// line that says so.
-struct HistoryContent: View {
+private struct HistoryContent: View {
     @CountsBody(HistoryContent.self)
     private var countsBody
 
-    @Environment(HistoryStore.self)
-    private var store
     @Environment(UiStore.self)
     private var uiStore
+
+    let shown: HistoryStore.Shown
 
     @State
     private var retryRead = CancellableTaskSlot()
 
     var body: some View {
         Group {
-            if let list = store.list {
-                if let error = list.initialLoadError {
-                    MacNotice(
-                        title: String(localized: "Could not read your library"),
-                        advice: nil,
-                        error: error,
-                        look: .centered,
-                        action: error.retryAction {
-                            retryRead.replace { await list.loadInitial() }
+            let list = shown.list
+            if let error = list.initialLoadError {
+                MacNotice(
+                    title: String(localized: "Could not read your library"),
+                    advice: nil,
+                    error: error,
+                    look: .centered,
+                    action: error.retryAction {
+                        retryRead.replace { await list.loadInitial() }
+                    }
+                )
+            }
+            else if let count = list.count {
+                let menu = HistoryWords.Menu(extra: count.extra)
+                if count.rows == 0 {
+                    HistoryEmpty(menu: menu) { uiStore.showHistory(of: $0) }
+                }
+                else {
+                    HistoryPlays(
+                        list: list,
+                        tracks: .history(member: shown.person),
+                        menu: menu.inlineMenu(action: false) {
+                            uiStore.showHistory(of: $0)
                         }
                     )
                 }
-                else if let count = list.count {
-                    let menu = HistoryWords.Menu(extra: count.extra)
-                    if count.rows == 0 {
-                        HistoryEmpty(menu: menu) { uiStore.showHistory(of: $0) }
-                    }
-                    else {
-                        HistoryPlays(
-                            list: list,
-                            tracks: .history(member: uiStore.historyPerson),
-                            menu: menu.inlineMenu(action: false) {
-                                uiStore.showHistory(of: $0)
-                            }
-                        )
-                    }
-                }
-                else {
-                    // The count is a local read; nothing shows until it
-                    // lands.
-                    Color.clear
-                }
             }
             else {
-                // The first rows are a local read; nothing shows until they
-                // land.
                 Color.clear
+            }
+        }
+        .onDisappear { retryRead.cancel() }
+        .countsLayout(countsBody)
+    }
+}
+
+/// Presents History when its reads answer, with the modified view before
+/// they do. The last list stays visible while the next filter's reads run.
+struct ShowsHistory: ViewModifier {
+    @Environment(HistoryStore.self)
+    private var store
+    @Environment(UiStore.self)
+    private var uiStore
+
+    func body(content: Content) -> some View {
+        Group {
+            if let shown = store.shown {
+                HistoryContent(shown: shown)
+            }
+            else {
+                content
             }
         }
         .readOnChange(of: uiStore.historyPerson, initial: true) { _, person in
             store.show(person: person)
         }
-        .onDisappear {
-            retryRead.cancel()
-            store.cancel()
-        }
-        .countsLayout(countsBody)
+        .onDisappear { store.cancel() }
     }
 }
 
@@ -188,6 +198,7 @@ private struct HistoryPlays: View {
                     timeWidth: Self.timeWidth,
                     tracks: tracks
                 )
+                .id(play.id)
             }
         }
         else {

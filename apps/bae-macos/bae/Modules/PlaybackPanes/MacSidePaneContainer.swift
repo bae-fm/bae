@@ -46,7 +46,7 @@ public struct MacSidePaneContainer: View {
                 case .playlists:
                     PlaylistsContent()
                 case .history:
-                    HistoryContent()
+                    Color.clear.modifier(ShowsHistory())
                 }
             }
         )
