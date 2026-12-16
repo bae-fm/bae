@@ -95,7 +95,8 @@ public final class LibrarySetup: Sendable, Observable {
     public static func live(
         host: BridgeHost,
         deviceName: String,
-        bugReporter: any BridgeBugReporter
+        bugReporter: any BridgeBugReporter,
+        wiring: HostWiring? = nil
     ) -> LibrarySetup {
         LibrarySetup(
             listLibraries: { try await host.listLibraries().libraries },
@@ -129,9 +130,12 @@ public final class LibrarySetup: Sendable, Observable {
                     bugReporter: bugReporter
                 )
             },
-            makeSetupSteps: {
-                LibrarySetupSteps(host: host, bugReporter: bugReporter)
-            }
+            makeSetupSteps: (wiring
+                ?? .live(
+                    host: host,
+                    bugReporter: bugReporter
+                ))
+                .setupSteps
         )
     }
 

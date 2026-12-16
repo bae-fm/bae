@@ -4,6 +4,39 @@ import WorkBudgetTable
 /// An interaction the person has with the app, which one interaction test
 /// performs.
 enum Interaction {
+    /// Create new library opens the creator's name step.
+    case startNewLibrary
+    /// Typing the creator's name enables Create.
+    case typeCreatorName
+    /// Cancel closes the new library's name step.
+    case cancelLibraryCreation
+    /// Create makes a library and opens it.
+    case createWelcomeLibrary
+    /// Add library opens the menu for creating, scanning or entering a code.
+    case showAddLibraryMenu
+    /// Clicking a library on the welcome list opens it.
+    case openWelcomeLibrary
+    /// Details shows a listed library's sync status and storage.
+    case showWelcomeLibraryDetails
+    /// Remove in the library's menu asks for confirmation.
+    case askToRemoveWelcomeLibrary
+    /// Cancel dismisses the warning and leaves the library on the Mac.
+    case cancelWelcomeRemoval
+    /// Confirming Remove takes the library out of the list.
+    case removeWelcomeLibrary
+    /// Enter code opens the code entry sheet.
+    case openWelcomeCodeEntry
+    /// Typing a code groups its characters and enables Continue.
+    case typeWelcomeCode
+    /// Cancel dismisses the code entry sheet.
+    case cancelWelcomeCodeEntry
+    /// Try again opens the library once the keychain answers.
+    case retryLockedWelcomeLibrary
+    /// Retry opens a library whose database was busy.
+    case retryBusyWelcomeLibrary
+    /// Details shows why a library's data kept it from opening.
+    case showWelcomeOpenFailureDetails
+
     /// A click on Sync in Library settings opens the sync status.
     case openSyncSettings
     /// A click on Show on the Sync page reveals the restore code.
@@ -477,6 +510,18 @@ enum WorkBudgets: WorkBudgetTableWithTurns {
 
     static let turnExceptions: [TurnException] =
         settingsTurnExceptions + [
+            startNewLibraryTurns,
+            showWelcomeLibraryDetailsTurns,
+            cancelWelcomeCodeEntryTurns,
+            cancelLibraryCreationTurns,
+            createWelcomeLibraryTurns,
+            openWelcomeLibraryTurns,
+            askToRemoveWelcomeLibraryTurns,
+            removeWelcomeLibraryTurns,
+            openWelcomeCodeEntryTurns,
+            typeWelcomeCodeTurns,
+            retryLockedWelcomeLibraryTurns,
+            retryBusyWelcomeLibraryTurns,
             openAlbumDetailTurns,
             playAlbumFromCardMenuTurns,
             addAlbumSortCriterionTurns,
@@ -597,6 +642,20 @@ enum WorkBudgets: WorkBudgetTableWithTurns {
         .flatMap { $0 }
 
     private static let openingExceptions: [[Exception]] = [
+        startNewLibraryExceptions,
+        showWelcomeLibraryDetailsExceptions,
+        cancelWelcomeCodeEntryExceptions,
+        cancelLibraryCreationExceptions,
+        createWelcomeLibraryExceptions,
+        showAddLibraryMenuExceptions,
+        openWelcomeLibraryExceptions,
+        askToRemoveWelcomeLibraryExceptions,
+        removeWelcomeLibraryExceptions,
+        openWelcomeCodeEntryExceptions,
+        typeWelcomeCodeExceptions,
+        retryLockedWelcomeLibraryExceptions,
+        retryBusyWelcomeLibraryExceptions,
+        showWelcomeOpenFailureDetailsExceptions,
         openSyncSettingsExceptions,
         showRestoreCodeExceptions,
         openAlbumDetailExceptions,

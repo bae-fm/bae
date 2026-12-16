@@ -21,13 +21,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// which each library's service hands its reads: made in a debug build,
     /// where the tests run, and nil in a release.
     @ObservationIgnored
-    let heldAnswers: HeldAnswers? = {
+    let heldAnswers: HeldAnswers?
+
+    static func makeHeldAnswers() -> HeldAnswers? {
         #if DEBUG
             HeldAnswers()
         #else
             nil
         #endif
-    }()
+    }
     private(set) var applicationServices: ApplicationServices?
     var appService: AppService?
     var requiredApplicationServices: ApplicationServices {
@@ -79,38 +81,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @ObservationIgnored
     private lazy var opener: LibrarySessionOpener<AppHandle, AppService> = {
         // Captured so the `@Sendable` closure reads no main-actor state.
-        let host = requiredApplicationServices.host
-        #if DEBUG
-            let fixture = UITestFixture(
-                path: AppRuntime.libraryFixtureForUITesting(
-                    environment: baeAppProcessEnvironment
-                )
-            )
-        #endif
+        let openHandle = requiredApplicationServices.openLocalHandle
         return LibrarySessionOpener<AppHandle, AppService>(
             makeHandle: { libraryId, opening in
                 // The "Restore on launch" preference.
                 let restorePlayback = UserDefaults.standard.bool(
                     forKey: "persistPlayback"
                 )
-                #if DEBUG
-                    if let fixturePath = fixture.take() {
-                        return try initAppOnFixture(
-                            libraryId: libraryId,
-                            restorePlayback: restorePlayback,
-                            fixturePath: fixturePath,
-                            host: host,
-                            opening: opening
-                        )
-                    }
-                #endif
-                return try initApp(
-                    libraryId: libraryId,
-                    restorePlayback: restorePlayback,
-                    // Telemetry is up before the library opens.
-                    host: host,
-                    opening: opening
-                )
+                return try openHandle(libraryId, restorePlayback, opening)
             },
             makeService: { [weak self] handle, config, seed in
                 guard let self else {
@@ -160,12 +138,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     init(
         runtime: AppRuntime,
+        heldAnswers: HeldAnswers? = AppDelegate.makeHeldAnswers(),
+        bugReports: BugReports = BugReports(CoreBugReporter()),
         makeApplicationServices: (BugReports) -> ApplicationServices = {
             ApplicationServices(bugReports: $0)
         }
     ) {
         self.runtime = runtime
-        let bugReports = BugReports(CoreBugReporter())
+        self.heldAnswers = heldAnswers
         self.bugReports = bugReports
         modalWindows = ModalWindows(bugReporter: bugReports)
         applicationServices =
@@ -292,10 +272,7 @@ extension AppDelegate {
     func openLocalLibrary(id libraryId: String) {
         loadError = nil
         screen = .loading(.opening)
-        let progress = LibraryOpenProgress(
-            host: requiredApplicationServices.host,
-            bugReporter: bugReports
-        )
+        let progress = requiredApplicationServices.wiring.openProgress()
         openProgress = progress
         opener.open(libraryId: libraryId, progress: progress) {
             [weak self] outcome in

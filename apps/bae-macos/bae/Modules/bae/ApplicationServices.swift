@@ -95,6 +95,10 @@ private func currentDeviceName() -> String {
 final class ApplicationServices {
     let diagnostics: BridgeDiagnostics
     let host: BridgeHost
+    let wiring: HostWiring
+    let openLocalHandle:
+        @Sendable (String, Bool, BridgeLibraryOpening) throws
+            -> AppHandle
     let mediaControlService: MediaControlService
     /// The name this Mac registers under when it joins or sets up a library.
     let deviceName: String
@@ -103,26 +107,81 @@ final class ApplicationServices {
     let updaterController: SPUStandardUpdaterController
     let checkForUpdatesViewModel: CheckForUpdatesViewModel
 
-    init(bugReports: BugReports) {
-        diagnostics = BaeDiagnostics.configure(
+    convenience init(bugReports: BugReports) {
+        let diagnostics = BaeDiagnostics.configure(
             source: "macos",
             edition: baeAppEdition,
             bugReporter: bugReports
         )
-        host = makeHost(
+        let host = makeHost(
             diagnostics: diagnostics,
             appDir: baeAppDir(environment: baeAppProcessEnvironment)
         )
+        let wiring = HostWiring.live(host: host, bugReporter: bugReports)
+        #if DEBUG
+            let fixture = UITestFixture(
+                path: AppRuntime.libraryFixtureForUITesting(
+                    environment: baeAppProcessEnvironment
+                )
+            )
+            let openLocalHandle:
+                @Sendable (
+                    String, Bool, BridgeLibraryOpening
+                ) throws -> AppHandle = { libraryId, restorePlayback, opening in
+                    if let fixturePath = fixture.take() {
+                        return try initAppOnFixture(
+                            libraryId: libraryId,
+                            restorePlayback: restorePlayback,
+                            fixturePath: fixturePath,
+                            host: host,
+                            opening: opening
+                        )
+                    }
+                    return try wiring.openHandle(
+                        libraryId,
+                        restorePlayback,
+                        opening
+                    )
+                }
+        #else
+            let openLocalHandle = wiring.openHandle
+        #endif
+        self.init(
+            host: host,
+            wiring: wiring,
+            diagnostics: diagnostics,
+            deviceName: currentDeviceName(),
+            bugReports: bugReports,
+            openLocalHandle: openLocalHandle
+        )
+    }
+
+    init(
+        host: BridgeHost,
+        wiring: HostWiring,
+        diagnostics: BridgeDiagnostics,
+        deviceName: String,
+        bugReports: BugReports,
+        openLocalHandle: (
+            @Sendable (String, Bool, BridgeLibraryOpening) throws
+                -> AppHandle
+        )? = nil
+    ) {
+        self.host = host
+        self.wiring = wiring
+        self.openLocalHandle = openLocalHandle ?? wiring.openHandle
+        self.diagnostics = diagnostics
+        self.deviceName = deviceName
         mediaControlService = MediaControlService()
-        deviceName = currentDeviceName()
         librarySetup = LibrarySetup.live(
             host: host,
             deviceName: deviceName,
-            bugReporter: bugReports
+            bugReporter: bugReports,
+            wiring: wiring
         )
         libraryRemovals = LibraryRemovals.live(
             host: host,
-            bugReporter: bugReports
+            wiring: wiring
         )
         // `startSelfUpdates` starts it once the app has launched, in the build
         // that updates itself.
