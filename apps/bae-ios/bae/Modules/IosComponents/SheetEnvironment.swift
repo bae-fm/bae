@@ -200,7 +200,8 @@ private struct EnvironmentSheet<Sheet: View>: ViewModifier {
             case .fixed(let binding): binding
             case .reading(let read): read()
             }
-        return content
+        return
+            content
             .background { window.anchor.allowsHitTesting(false).accessibilityHidden(true) }
             .sheet(isPresented: binding, onDismiss: onDismiss) {
                 environment.install(sheet())
