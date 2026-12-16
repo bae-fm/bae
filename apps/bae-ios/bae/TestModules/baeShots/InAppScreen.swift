@@ -21,15 +21,17 @@ enum InAppScreen {
         guard let library = dlopen("/usr/lib/libAccessibility.dylib", RTLD_NOW) else {
             throw Missing(description: "libAccessibility.dylib did not load")
         }
-        guard NSObject().responds(to: NSSelectorFromString(automationTypeName)) else {
-            throw Missing(description: "NSObject has no \(automationTypeName) any more")
-        }
         for name in ["_AXSApplicationAccessibilitySetEnabled", "_AXSSetAutomationEnabled"] {
             guard let symbol = dlsym(library, name) else {
                 throw Missing(description: "libAccessibility has no \(name) any more")
             }
             typealias Set = @convention(c) (Bool) -> Void
             unsafeBitCast(symbol, to: Set.self)(true)
+        }
+        // The accessibility runtime adds this method to NSObject only once it
+        // is on, so the check follows the two calls above.
+        guard NSObject().responds(to: NSSelectorFromString(automationTypeName)) else {
+            throw Missing(description: "NSObject has no \(automationTypeName) any more")
         }
     }
 
