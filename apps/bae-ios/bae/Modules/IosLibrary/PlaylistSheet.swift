@@ -9,8 +9,8 @@ private let logger = Logger.bae("PlaylistSheet")
 /// A playlist's name and who sees it, in a sheet titled `title` with Cancel
 /// and Done: Name, then Who sees it, Only me or Everyone, with the choice's
 /// note under it. Done stays off while core says the name is blank and
-/// while `save` runs; it closes the sheet once `save` returns, and a failure
-/// keeps the sheet open with why. New playlist and Edit playlist share it.
+/// while `save` runs. New playlist stays open while it saves. The sheet
+/// closes on success and shows why a save failed.
 struct PlaylistSheet: View {
     @CountsBody(PlaylistSheet.self)
     private var countsBody
@@ -29,6 +29,8 @@ struct PlaylistSheet: View {
     private var saving: Task<Void, Never>?
     @State
     private var failure: DisplayError?
+    @FocusState
+    private var nameFocused: Bool
 
     enum Mode {
         case create
@@ -70,13 +72,19 @@ struct PlaylistSheet: View {
                 cancelSave()
                 dismiss()
             },
+            cancelOff: locksDismissal,
             height: IosSheetHeight(points: Self.height, orLarge: true)
         ) {
             ScrollView {
                 VStack(spacing: 0) {
                     IosSection {
                         IosList {
-                            nameField
+                            IosTextField(
+                                text: $name,
+                                placeholder: Text(verbatim: ""),
+                                title: Text("Name")
+                            )
+                            .focused(focus)
                         }
                     }
                     IosSection(Text("Who sees it"), note: Text(verbatim: sharing.note)) {
@@ -93,36 +101,36 @@ struct PlaylistSheet: View {
                     }
                 }
             }
+            .disabled(locksDismissal)
         }
+        .interactiveDismissDisabled(locksDismissal)
         .onDisappear(perform: cancelSave)
         .countsLayout(countsBody)
     }
 
-    @ViewBuilder
-    private var nameField: some View {
-        let field = IosTextField(text: $name, placeholder: Text(verbatim: ""), title: Text("Name"))
-        if case .edit(let focus) = mode {
-            field.focused(focus)
-        }
-        else {
-            field
+    private var locksDismissal: Bool {
+        guard case .create = mode else { return false }
+        return saving != nil
+    }
+
+    private var focus: FocusState<Bool>.Binding {
+        switch mode {
+        case .create: $nameFocused
+        case .edit(let focus): focus
         }
     }
 
     private func done() {
         guard saving == nil else { return }
-        let restoreFocus: FocusState<Bool>.Binding?
-        if case .edit(let focus) = mode, focus.wrappedValue {
-            focus.wrappedValue = false
-            restoreFocus = focus
-        }
-        else {
-            restoreFocus = nil
-        }
+        let draftName = name
+        let draftSharing = sharing
+        let focus = focus
+        let hadFocus = focus.wrappedValue
+        focus.wrappedValue = false
         failure = nil
         saving = Task {
             do {
-                try await save(name, sharing)
+                try await save(draftName, draftSharing)
                 guard !Task.isCancelled else { return }
                 dismiss()
             }
@@ -131,7 +139,7 @@ struct PlaylistSheet: View {
                 logger.error("save playlist failed: \(String(reflecting: error))")
                 failure = DisplayError(error)
                 saving = nil
-                restoreFocus?.wrappedValue = true
+                if hadFocus { focus.wrappedValue = true }
             }
         }
     }

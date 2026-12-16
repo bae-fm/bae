@@ -12,6 +12,32 @@ import XCTest
 /// Spec, §5.3 *Playlists*: Done makes the playlist and opens its page.
 final class NewPlaylistDoneMakesItAndOpensItTests: XCTestCase {
     @MainActor
+    func testTheSheetCannotBeCancelledWhileItSaves() async throws {
+        let library = FakeLibrary.withPlaylists()
+        let create = "createPlaylistOfPicked"
+        library.line.hold(call: create)
+        let screen = try await HostedScreen.playlists(over: library, for: self)
+        try await screen.settledTap(.button("New playlist"))
+        try await screen.replaceText(in: .field("Name"), with: "Made Playlist")
+        try await screen.wait(for: "Done to turn on") {
+            screen.find(.button("Done"))?.isEnabled == true
+        }
+        try await screen.tap(.button("Done"))
+        try await screen.untilSettled("the playlist write to reach core") {
+            library.calls(startingWith: create).count == 1
+        }
+        let cancel = try await screen.element(.button("Cancel"))
+        XCTAssertFalse(cancel.isEnabled)
+        let done = try await screen.element(.button("Done"))
+        XCTAssertFalse(done.isEnabled)
+        XCTAssertTrue(library.line.handOnHeld(call: create))
+        try await screen.untilSettled("the new playlist to open") {
+            screen.find(.button("Playlist options")) != nil
+        }
+        XCTAssertNil(screen.find(.field("Name")))
+    }
+
+    @MainActor
     func testItsPageShowsTheName() async throws {
         let library = FakeLibrary.withPlaylists()
         let screen = try await HostedScreen.playlists(over: library, for: self)
@@ -20,8 +46,6 @@ final class NewPlaylistDoneMakesItAndOpensItTests: XCTestCase {
         try await screen.untilSettled("Done to turn on") {
             screen.find(.button("Done"))?.isEnabled == true
         }
-        screen.window.endEditing(true)
-        try await screen.untilSettled("the playlist form to finish editing")
         let done = try await screen.element(.button("Done"))
         let over = try await screen.performing(
             .makePlaylist,

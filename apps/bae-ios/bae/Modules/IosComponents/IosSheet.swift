@@ -72,6 +72,7 @@ public struct IosSheet<Content: View>: View {
     private let title: Text
     private let end: IosSheetEnd
     private let onCancel: (() -> Void)?
+    private let cancelOff: Bool
     private let height: IosSheetHeight?
     private let content: Content
 
@@ -101,12 +102,14 @@ public struct IosSheet<Content: View>: View {
         _ title: Text,
         end: IosSheetEnd,
         onCancel: (() -> Void)? = nil,
+        cancelOff: Bool = false,
         height: IosSheetHeight? = nil,
         @ViewBuilder content: () -> Content
     ) {
         self.title = title
         self.end = end
         self.onCancel = onCancel
+        self.cancelOff = cancelOff
         self.height = height
         self.content = content()
     }
@@ -217,7 +220,8 @@ public struct IosSheet<Content: View>: View {
                     Text("Cancel").themeText(.body)
                 }
                 .buttonStyle(IosSheetBarButtonStyle())
-                .foregroundStyle(Theme.accent)
+                .foregroundStyle(cancelOff ? Theme.textTertiary : Theme.accent)
+                .disabled(cancelOff)
             }
             Spacer(minLength: ThemeSpace.group)
             switch end {
