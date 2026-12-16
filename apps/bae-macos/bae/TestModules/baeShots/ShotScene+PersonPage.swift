@@ -855,27 +855,7 @@ extension ShotScene {
         case .editor(let shot):
             presentEditor(shot, for: name, headReader: openHead(), in: uiStore)
         case .link:
-            let headReader = openHead()
-            // The editor's Link sheet, hung from the editor's sheet as the
-            // editor hangs it.
-            uiStore.presentSheet { _ in
-                MacPersonEditor(
-                    personId: name,
-                    headReader: headReader,
-                    onClose: {}
-                )
-                .background(Theme.surfaceElevated)
-                .sheet(isPresented: .constant(true)) {
-                    MacLinkCatalogSheet(
-                        personId: name,
-                        personName: name,
-                        catalog: .musicBrainz,
-                        onClose: {}
-                    )
-                    .background { DisableSheetAnimation() }
-                }
-                .background { DisableSheetAnimation() }
-            }
+            presentLink(for: name, headReader: openHead(), in: uiStore)
         case .pictures(let shot):
             presentPictures(
                 shot,
@@ -904,6 +884,31 @@ extension ShotScene {
                 )
                 .background { DisableSheetAnimation() }
             }
+        }
+    }
+
+    private static func presentLink(
+        for name: String,
+        headReader: PersonHeadReader,
+        in uiStore: UiStore
+    ) {
+        uiStore.presentSheet { _ in
+            MacPersonEditor(
+                personId: name,
+                headReader: headReader,
+                onClose: {}
+            )
+            .background(Theme.surfaceElevated)
+            .sheet(isPresented: .constant(true)) {
+                MacLinkCatalogSheet(
+                    personId: name,
+                    personName: name,
+                    catalog: .musicBrainz,
+                    onClose: {}
+                )
+                .background { DisableSheetAnimation() }
+            }
+            .background { DisableSheetAnimation() }
         }
     }
 
