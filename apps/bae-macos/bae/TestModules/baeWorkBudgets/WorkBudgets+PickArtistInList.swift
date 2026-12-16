@@ -36,6 +36,7 @@ extension WorkBudgets {
                     "MacButton": [.body: 2],
                     "MacIconButton": [.body: 2],
                     "MacMenuOpener": [.body: 2],
+                    "MacMoreMenu": [.body: 2],
                 ]
             ),
         ]

@@ -19,6 +19,7 @@ extension WorkBudgets {
                     "MacSortCriteria": [.body: 6],
                     "MacSortPill": [.body: 6],
                     "ModalHosted": [.body: 6],
+                    "SecondaryButtonStyle.Face": [.body: 2],
                 ]
             )
         ]
