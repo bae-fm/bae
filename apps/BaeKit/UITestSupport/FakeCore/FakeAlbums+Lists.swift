@@ -49,7 +49,10 @@
 
         func place(for request: PlaceRequest) -> BridgeAlbumPlace? {
             let rows = gridRows(
-                for: .albumGrid(sort: request.sort, groupByArtist: request.groupByArtist)
+                for: .albumGrid(
+                    sort: request.sort,
+                    groupByArtist: request.groupByArtist
+                )
             )
             let sections = request.groupByArtist ? groupedSections : []
             func sectionId(at position: Int) -> String? {
@@ -102,7 +105,9 @@
             }
         }
 
-        private func gridRows(for list: BridgeAlbumsList) -> [BridgeAlbumAppearance] {
+        private func gridRows(for list: BridgeAlbumsList)
+            -> [BridgeAlbumAppearance]
+        {
             let fixture: [BridgeAlbumAppearance]
             if let browseRows {
                 guard case .albums(let rows) = browseRows(list) else {

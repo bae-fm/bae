@@ -92,7 +92,9 @@
         public override func playReleases(releaseIds: [String]) async throws
             -> BridgePlayOutcome
         {
-            try await line.call("playReleases", "\(releaseIds)") { try play(call: "playReleases") }
+            try await line.call("playReleases", "\(releaseIds)") {
+                try play(call: "playReleases")
+            }
         }
 
         public override func addToQueue(trackIds: [String]) async throws

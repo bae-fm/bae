@@ -299,7 +299,10 @@
             -> AlbumsListCountSubscription
         {
             line.record("subscribeListCount", "\(list)")
-            let read = FakeAlbumsListCount(line: line, result: Result { try count(for: list) })
+            let read = FakeAlbumsListCount(
+                line: line,
+                result: Result { try count(for: list) }
+            )
             deletion?.countReads.record((list, read))
             return read
         }
@@ -466,7 +469,9 @@
         }
 
         func owe(_ rows: Result<BridgeAlbumsListRows, any Error>) {
-            deliveries.owe(rows.map { BridgeAlbumsListView(start: 0, rows: $0) })
+            deliveries.owe(
+                rows.map { BridgeAlbumsListView(start: 0, rows: $0) }
+            )
         }
 
         required init(unsafeFromHandle handle: UInt64) {
