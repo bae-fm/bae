@@ -47,18 +47,23 @@ extension GridWindow {
 
     /// The words of the window's static texts and the names of its elements.
     func shownNames() throws -> [String] {
-        try AccessibilityTree.read(of: window, subject: "the window").nodes
-            .flatMap { names($0) + [$0.textWords].compactMap { $0 } }
+        try layerWords(in: window)
     }
 
     /// What the window's accessibility tree lists, for a failure to say what
-    /// the screen showed.
-    func shownWords() -> [String] {
-        ((try? AccessibilityTree.read(of: window, subject: "the window"))?
-            .nodes ?? [])
-            .map {
-                "\($0.role): \(names($0) + [$0.textWords].compactMap { $0 })"
-            }
+    /// the screen showed, or why the tree could not be read.
+    func shownWords() -> String {
+        do {
+            return try AccessibilityTree.read(of: window, subject: "the window")
+                .nodes
+                .map {
+                    "\($0.role): \(names($0) + [$0.textWords].compactMap { $0 })"
+                }
+                .joined(separator: "\n")
+        }
+        catch {
+            return "the window's tree could not be read: \(error)"
+        }
     }
 
     /// The point in the middle of the page's menu button, named More.

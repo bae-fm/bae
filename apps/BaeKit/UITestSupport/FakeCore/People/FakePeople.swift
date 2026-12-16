@@ -159,17 +159,6 @@
             ) {}
         }
 
-        public override func linkPersonCatalogRecord(
-            personId: String,
-            catalog: BridgeLookupCatalog,
-            recordId: String
-        ) async throws {
-            try await line.call(
-                "linkPersonCatalogRecord",
-                "\(personId), \(catalog), \(recordId)"
-            ) {}
-        }
-
         // MARK: Lists
 
         private func mergeCandidates(_ personId: String, _ text: String)
@@ -212,7 +201,10 @@
             case .personWorks(let rows): rows.count
             case .personMembers(let rows): rows.count
             case .personMerge(let rows): rows.count
-            default: 0
+            default:
+                preconditionFailure(
+                    "a fake core's people list \(list) has no row count"
+                )
             }
         }
     }

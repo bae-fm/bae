@@ -30,8 +30,10 @@ struct PersonEditorInteractionTests {
 
             let over = try await run.overBudget(
                 .editPerson,
-                settling: "the editor to open",
-                until: { run.window.attachedSheet != nil }
+                settling: "the editor to open and the menu to close",
+                until: {
+                    run.window.attachedSheet != nil && OpenMenu.lines() == nil
+                }
             ) {
                 try await run.choose("Edit…", fromMenuAt: more)
             }
@@ -89,6 +91,11 @@ struct PersonEditorInteractionTests {
                 try run.press(browse)
             }
 
+            let read = app.line.calls.all.filter {
+                $0.name == "subscribePersonSourcePictures"
+            }
+            #expect(read.count == 1, "the calls: \(app.line.calls.all)")
+            #expect(read.first?.arguments == "person-artist")
             let pictures = try #require(editor.attachedSheet)
             let words = try run.layerWords(in: pictures)
             #expect(
@@ -101,7 +108,7 @@ struct PersonEditorInteractionTests {
 
     @Test("Link <catalog>… opens the artists the catalog lists")
     func linkOpensTheCatalogsArtists() async throws {
-        try await GridWindow.openOnPeople { run, _ in
+        try await GridWindow.openOnPeople { run, app in
             try await run.showPeople(.artists, listing: "Artist")
             try await run.pickPerson("Artist", showing: "Albums")
             let editor = try await run.openPersonEditor()
@@ -118,6 +125,11 @@ struct PersonEditorInteractionTests {
                 try run.press(link)
             }
 
+            let searched = app.line.calls.all.filter {
+                $0.name == "subscribeCatalogArtistSearch"
+            }
+            #expect(searched.count == 1, "the calls: \(app.line.calls.all)")
+            #expect(searched.first?.arguments == "musicBrainz, Artist")
             let sheet = try #require(editor.attachedSheet)
             let words = try run.layerWords(in: sheet)
             #expect(

@@ -7,11 +7,9 @@
     final class FakePeopleListCount: PeopleListCountSubscription,
         @unchecked Sendable
     {
-        private let line: OwedAnswers
         private let values: PullQueue<BridgePeopleListCount>
 
         init(line: OwedAnswers, value: BridgePeopleListCount) {
-            self.line = line
             values = PullQueue(line: line, name: "PeopleListCountSubscription")
             values.owe(value)
             super.init(noHandle: PeopleListCountSubscription.NoHandle())

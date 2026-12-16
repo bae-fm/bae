@@ -11,7 +11,7 @@ bae_swift_test_library(
         "PersonSaveInteractionTests.swift",
         "PersonPageResizeTests.swift",
         "PersonSeeAllVirtualizationTests.swift",
-        "PersonWindow.swift",
+        "GridWindow+People.swift",
         "WorkPageFailureTests.swift",
     ],
     module_name = "LibraryBrowseAppTests",

@@ -4,8 +4,7 @@
 
     /// What core answers the people reads of a `FakeAppHandle`: the artists
     /// and composers lists, each person's page, and what the merge sheet and
-    /// the catalog search list. A later area of the fake, such as a work's
-    /// page, adds its state here.
+    /// the catalog search list.
     public struct FakePeopleState: Sendable {
         public var artists: [BridgeArtistSummary]
         public var composers: [BridgeComposerSummary]

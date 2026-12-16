@@ -87,7 +87,15 @@
         {
             switch list {
             case .albumGrid:
-                FakeAlbumsListCount(line: line, rows: rows.count)
+                FakeAlbumsListCount(
+                    line: line,
+                    rows: rows.count,
+                    extra: .albumGrid(
+                        canShuffle: !rows.isEmpty,
+                        grouped: false,
+                        everyCardShowsArtistLine: true
+                    )
+                )
             default:
                 FakeAlbumsListCount(
                     line: line,
@@ -101,7 +109,11 @@
             switch listRows(of: list) {
             case .artists(let rows): rows.count
             case .composers(let rows): rows.count
-            default: 0
+            case .albums(let rows): rows.count
+            default:
+                preconditionFailure(
+                    "a fake core's albums area has no row count for the list \(list)"
+                )
             }
         }
 

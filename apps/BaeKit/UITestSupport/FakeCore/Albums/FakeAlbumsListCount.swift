@@ -13,7 +13,7 @@
         init(
             line: OwedAnswers,
             rows: Int,
-            extra: BridgeAlbumsListCountExtra? = nil
+            extra: BridgeAlbumsListCountExtra
         ) {
             values = PullQueue(line: line, name: "AlbumsListCountSubscription")
             values.owe(
@@ -21,11 +21,6 @@
                     rows: UInt64(rows),
                     items: UInt64(rows),
                     extra: extra
-                        ?? .albumGrid(
-                            canShuffle: rows > 0,
-                            grouped: false,
-                            everyCardShowsArtistLine: true
-                        )
                 )
             )
             super.init(noHandle: AlbumsListCountSubscription.NoHandle())
