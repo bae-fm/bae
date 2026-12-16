@@ -9,6 +9,13 @@ extension WorkBudgets {
         case .showAPersonsPlays: 132
         case .showAPersonWithNoPlays: 106
         case .openPlayedAlbum: 740
+        case .openLibraries: 332
+        case .leaveLibraries: 366
+        case .openLibraryDetails: 449
+        case .askToRemoveLibrary: 356
+        case .removeLibrary: 480
+        case .switchLibrary: 0
+        case .removeOpenLibrary: 108
         }
     }
 }

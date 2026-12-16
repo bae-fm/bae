@@ -51,6 +51,16 @@
             }
         }
 
+        /// How a library stands with its storage, which the fake always
+        /// answers as holding unsent changes.
+        open override func libraryStanding(libraryId: String) async throws
+            -> BridgeLibraryStanding
+        {
+            try await line.call("libraryStanding", libraryId) {
+                BridgeLibraryStanding(state: .unsentChanges, lastSynced: nil)
+            }
+        }
+
         /// The reset of a library on this device, which the caller confirms
         /// after the person accepted its warning; nothing here confirms it.
         open override func prepareDeviceReset(

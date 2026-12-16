@@ -1,0 +1,182 @@
+import BaeKit
+import FakeCore
+import XCTest
+
+@testable import baeAppTestSupport
+
+/// The Libraries screen, which the library screen's More menu opens, over a
+/// fake core on a device that lists the open library, Household, in the
+/// cloud, and another, Studio, that is only on this device.
+///
+/// Spec, §9.5: Libraries lists each library on the device with its storage
+/// provider and account, and a tap on another library opens it in place of
+/// the open one; §6.4: a row's menu removes the library after a question,
+/// and removing the open library closes it first; §11.6: each view's work in
+/// an interaction stays within its budget.
+final class LibrariesScreenTests: XCTestCase {
+    private static let album = "Twelve Discs, Wilder Fenn"
+    private static let cloud = BridgeStorageLocation.s3(
+        bucket: "household-music",
+        region: "eu-west-1",
+        endpoint: nil,
+        profile: nil
+    )
+
+    private static let libraries = [
+        BridgeLibrary.fake(
+            id: "library-1",
+            name: "Household",
+            state: .openable(storage: cloud),
+            isActive: true
+        ),
+        BridgeLibrary.fake(id: "library-2", name: "Studio"),
+    ]
+
+    @MainActor
+    private func more(_ choice: String) async throws -> (HostedScreen, FakeLibrary) {
+        let library = FakeLibrary(libraries: Self.libraries)
+        let screen = try await HostedScreen.fakeLibrary(library, showing: Self.album, for: self)
+        try await screen.tap(.button("More"))
+        return (screen, library)
+    }
+
+    /// Opens Libraries and waits for both rows.
+    @MainActor
+    private func opened() async throws -> (HostedScreen, FakeLibrary) {
+        let (screen, library) = try await more("Libraries")
+        try await screen.tap(.button("Libraries"))
+        try await screen.untilSettled("Libraries to list its libraries") {
+            screen.find(.button(starting: "Studio")) != nil
+        }
+        return (screen, library)
+    }
+
+    @MainActor
+    func testChoosingLibrariesInTheMoreMenuListsEachLibraryWithItsStorage() async throws {
+        let (screen, _) = try await more("Libraries")
+        let over = try await screen.counting("opening Libraries") {
+            try await screen.tap(.button("Libraries"))
+            try await screen.untilSettled("Libraries to list its libraries") {
+                screen.find(.button(starting: "Studio")) != nil
+            }
+            return WorkBudgets.overBudget(.openLibraries, counter: screen.work)
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        _ = try await screen.element(.text("Libraries"))
+        _ = try await screen.element(
+            .button(ending: Self.cloud.accountLine)
+        )
+        _ = try await screen.element(.button(ending: "Local only"))
+    }
+
+    @MainActor
+    func testBackReturnsToTheLibrary() async throws {
+        let (screen, _) = try await opened()
+        let over = try await screen.counting("leaving Libraries") {
+            try await screen.tap(.button("Albums"))
+            try await screen.untilSettled("the library's screen to show") {
+                screen.find(.button("More")) != nil
+            }
+            return WorkBudgets.overBudget(.leaveLibraries, counter: screen.work)
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+    }
+
+    @MainActor
+    func testDetailsOnARowOpensASheetWithItsStorage() async throws {
+        let (screen, library) = try await opened()
+        try await screen.tap(.button("Options for Household"))
+        let over = try await screen.counting("opening a library's details") {
+            try await screen.tap(.button("Details…"))
+            try await screen.untilSettled("the details to show") {
+                screen.find(.text("Provider")) != nil
+            }
+            return WorkBudgets.overBudget(.openLibraryDetails, counter: screen.work)
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        _ = try await screen.element(.text("Unsent changes"))
+        _ = try await screen.element(.text("Bucket"))
+        XCTAssertEqual(
+            library.line.calls.all.filter { $0.name == "libraryStanding" }.map(\.arguments),
+            ["library-1"]
+        )
+    }
+
+    @MainActor
+    func testATapOnAnotherLibraryOpensItInPlaceOfTheOpenOne() async throws {
+        let (screen, library) = try await opened()
+        let over = try await screen.counting("opening another library") {
+            try await screen.tap(.button(starting: "Studio"))
+            try await screen.untilSettled("the library to open") {
+                library.line.calls.all.contains { $0.name == "switchLibrary" }
+            }
+            return WorkBudgets.overBudget(.switchLibrary, counter: screen.work)
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        XCTAssertEqual(
+            library.line.calls.all.filter { $0.name == "switchLibrary" }.map(\.arguments),
+            ["library-2"]
+        )
+    }
+
+    @MainActor
+    func testRemoveOnAnotherLibraryAsksBeforeRemovingIt() async throws {
+        let (screen, library) = try await opened()
+        try await screen.tap(.button("Options for Studio"))
+        let over = try await screen.counting("asking to remove another library") {
+            try await screen.tap(.button("Remove…"))
+            try await screen.untilSettled("the question to show") {
+                screen.find(.button("Cancel")) != nil
+            }
+            return WorkBudgets.overBudget(.askToRemoveLibrary, counter: screen.work)
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        _ = try await screen.element(.text("Remove Studio from this iPhone?"))
+        _ = try await screen.element(
+            .text("The library will remain in the cloud and on your other devices.")
+        )
+        XCTAssertEqual(
+            library.line.calls.all.filter { $0.name == "unsentBeforeRemoval" }.map(\.arguments),
+            ["library-2"]
+        )
+        XCTAssertFalse(library.line.calls.all.contains { $0.name == "removeLibrary" })
+    }
+
+    @MainActor
+    func testConfirmingTheRemovalOfAnotherLibraryRemovesItFromTheList() async throws {
+        let (screen, library) = try await opened()
+        try await screen.tap(.button("Options for Studio"))
+        try await screen.tap(.button("Remove…"))
+        try await screen.untilSettled("the question to show") {
+            screen.find(.button("Remove")) != nil
+        }
+        let over = try await screen.counting("removing another library") {
+            try await screen.tap(.button("Remove"))
+            try await screen.untilSettled("the library to leave the list") {
+                screen.find(.button(starting: "Studio")) == nil
+            }
+            return WorkBudgets.overBudget(.removeLibrary, counter: screen.work)
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        XCTAssertEqual(
+            library.line.calls.all.filter { $0.name == "removeLibrary" }.map(\.arguments),
+            ["library-2"]
+        )
+        _ = try await screen.element(.button(starting: "Household"))
+    }
+
+    @MainActor
+    func testRemoveOnTheOpenLibraryClosesItFirst() async throws {
+        let (screen, library) = try await opened()
+        try await screen.tap(.button("Options for Household"))
+        let over = try await screen.counting("removing the open library") {
+            try await screen.tap(.button("Remove…"))
+            try await screen.untilSettled("the library to close") {
+                library.line.calls.all.contains { $0.name == "leaveLibrary" }
+            }
+            return WorkBudgets.overBudget(.removeOpenLibrary, counter: screen.work)
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        XCTAssertFalse(library.line.calls.all.contains { $0.name == "unsentBeforeRemoval" })
+    }
+}

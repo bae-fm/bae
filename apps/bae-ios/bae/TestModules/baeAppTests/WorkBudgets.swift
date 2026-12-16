@@ -19,6 +19,24 @@ enum Interaction {
     case showAPersonWithNoPlays
     /// A tap on a play in History opens the play's album.
     case openPlayedAlbum
+    /// Choosing Libraries in the library screen's More menu opens the screen
+    /// that lists the device's libraries.
+    case openLibraries
+    /// Back on Libraries returns to the library screen.
+    case leaveLibraries
+    /// Choosing Details… in a library's row menu opens a sheet with how the
+    /// library stands and where it is stored.
+    case openLibraryDetails
+    /// A tap on another library's row opens it in place of the open one.
+    case switchLibrary
+    /// Choosing Remove… in another library's row menu asks whether to remove
+    /// it.
+    case askToRemoveLibrary
+    /// Choosing Remove in the question removes the library and lists the
+    /// rest.
+    case removeLibrary
+    /// Choosing Remove… in the open library's row menu closes the library.
+    case removeOpenLibrary
 }
 
 /// The iOS app's budgets of SwiftUI work (`WorkBudgetTable`).
@@ -27,11 +45,16 @@ enum WorkBudgets: WorkBudgetTable {
 
     static let turnExceptions: [TurnException] = [
         openAlbumDetailTurns, openHistoryTurns, openEmptyHistoryTurns, showAPersonsPlaysTurns,
-        showAPersonWithNoPlaysTurns, openPlayedAlbumTurns,
+        showAPersonWithNoPlaysTurns, openPlayedAlbumTurns, openLibrariesTurns, leaveLibrariesTurns,
+        removeOpenLibraryTurns, openLibraryDetailsTurns, askToRemoveLibraryTurns,
+        removeLibraryTurns,
     ]
 
     static let exceptions: [Exception] =
         openAlbumDetailExceptions + openHistoryExceptions + openEmptyHistoryExceptions
         + showAPersonsPlaysExceptions + showAPersonWithNoPlaysExceptions
-        + openPlayedAlbumExceptions
+        + openPlayedAlbumExceptions + openLibrariesExceptions + leaveLibrariesExceptions
+        + openLibraryDetailsExceptions + switchLibraryExceptions
+        + askToRemoveLibraryExceptions + removeLibraryExceptions
+        + removeOpenLibraryExceptions
 }

@@ -50,16 +50,4 @@ final class LibraryScreenTests: XCTestCase {
         try await screen.tap(.button(starting: "Ivo Dane"))
         _ = try await screen.element(.button(starting: "Album 1"))
     }
-
-    @MainActor
-    func testLibrariesListsTheOpenLibrary() async throws {
-        let screen = try await HostedScreen.library(for: self)
-        try await screen.tap(.button("More"))
-        try await screen.tap(.button("Libraries"))
-        _ = try await screen.element(.text("Libraries"))
-        // The fixture's library has no cloud home.
-        _ = try await screen.element(.button(ending: "Local only"))
-        try await screen.tap(.button("Albums"))
-        _ = try await screen.element(.button("More"))
-    }
 }

@@ -19,10 +19,12 @@ struct FakeLibrary {
     var line: OwedAnswers { handle.line }
 
     /// A library whose grid lists `albums`, each with the page its album
-    /// opens, whose History answers `history`, whose person is the own member of `people`.
+    /// opens, whose History answers `history`, whose person is the own member
+    /// of `people`, and a device that lists `libraries`.
     init(
         albums: [FakeAlbumPage] = [.twelveDiscs],
         history: FakeHistory = FakeHistory(plays: [], people: []),
+        libraries: [BridgeLibrary] = [.fake(isActive: true)],
         people: BridgeMembersView? = nil
     ) {
         let line = OwedAnswers()
@@ -33,7 +35,7 @@ struct FakeLibrary {
             history: history,
             members: people
         )
-        host = FakeBridgeHost(line: line, libraries: [.fake(isActive: true)])
+        host = FakeBridgeHost(line: line, libraries: libraries)
         let reporter = RecordingBugReporter()
         service = IosServices.AppService(
             appHandle: handle,

@@ -69,8 +69,10 @@
             // view goes.
             guard !BarFill.runsWithPlayback(animation) else { return false }
             // A repeat count of the largest float is how AppKit's indeterminate
-            // progress asks to repeat for as long as its view stands.
-            guard animation.repeatCount < .greatestFiniteMagnitude,
+            // progress asks to repeat for as long as its view stands, and one
+            // of the largest 32-bit integer how UIKit's spinner asks, under
+            // the iPhone app on a Mac.
+            guard animation.repeatCount < Float(Int32.max),
                 animation.repeatDuration != .infinity,
                 animation.duration.isFinite
             else { return false }
