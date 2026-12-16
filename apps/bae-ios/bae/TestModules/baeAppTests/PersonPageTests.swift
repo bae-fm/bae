@@ -31,21 +31,55 @@ final class PersonPageTests: XCTestCase {
     }
 
     func testSeeAllShowsTheAlbumsOmittedFromTheArtistPage() async throws {
-        let (_, screen) = try await artistPage(page: Fixture.artistWithAlbums)
+        let (library, screen) = try await artistPage(page: Fixture.artistWithAlbums)
         let lastAlbum = HostedQuery.button(starting: Fixture.wholeListAlbum.album.title)
         XCTAssertNil(screen.find(lastAlbum))
-        try await screen.checkWork(.seeAllPersonAlbums, activating: .button(starting: "See all"))
+        let before = library.line.calls.all.count
+        try await screen.checkWork(
+            .seeAllPersonAlbums,
+            activating: .button(starting: "See all"),
+            setupIsSettled: true
+        )
         XCTAssertNotNil(screen.find(.any(containing: "Albums · " + Fixture.artist)))
         XCTAssertNotNil(screen.find(lastAlbum))
+
+        let list = BridgePeopleList.personSection(personId: Fixture.artistId, section: .albums)
+        let calls = library.line.calls.all.dropFirst(before)
+        XCTAssertEqual(
+            calls.filter { $0.name == "people.subscribeListCount" },
+            [RecordedCall("people.subscribeListCount", "\(list)")]
+        )
+        let windows = calls.filter { $0.name == "people.subscribeListView" }
+        XCTAssertEqual(windows.count, 1)
+        XCTAssertTrue(windows.first?.arguments.hasPrefix("\(list), ") == true)
+        XCTAssertEqual(
+            calls.filter { $0.name == "subscribePersonHead" },
+            [RecordedCall("subscribePersonHead")]
+        )
+        XCTAssertEqual(
+            calls.filter { $0.name == "personHead.setId" },
+            [RecordedCall("personHead.setId", Fixture.artistId)]
+        )
     }
 
     func testBackFromTheWholeListReturnsToTheArtist() async throws {
-        let (_, screen) = try await artistPage(page: Fixture.artistWithAlbums)
+        let (library, screen) = try await artistPage(page: Fixture.artistWithAlbums)
         try await screen.tap(.button(starting: "See all"))
         try await screen.untilSettled()
-        try await screen.checkWork(.closePersonSection, activating: .button("Back"))
+        let before = library.line.calls.all.count
+        try await screen.checkWork(
+            .closePersonSection,
+            activating: .button("Back"),
+            setupIsSettled: true
+        )
         XCTAssertNotNil(screen.find(.text(Fixture.artist)))
         XCTAssertNotNil(screen.find(.button(starting: "See all")))
+        XCTAssertFalse(
+            library.line.calls.all.dropFirst(before)
+                .filter { $0.name == "PersonHeadSubscription.cancel" }
+                .isEmpty,
+            "Back did not cancel the section's person header subscription"
+        )
     }
 
     func testAnAlbumRowOnTheArtistPageOpensTheAlbum() async throws {
@@ -133,11 +167,17 @@ final class PersonPageTests: XCTestCase {
     func testEditShowsThePicturesFieldsAndLinkedRecords() async throws {
         let (library, screen) = try await artistPage()
         try await screen.tap(Self.options)
+        let before = library.line.calls.all.count
         try await screen.checkWork(.openPersonEditor, activating: .button("Edit…"))
         XCTAssertNotNil(screen.find(.button("Browse sources…")))
         XCTAssertNotNil(screen.find(.text("Name")))
         XCTAssertNotNil(screen.find(.text("Bio")))
         XCTAssertNotNil(screen.find(.text("Links")))
+        XCTAssertEqual(
+            library.line.calls.all.dropFirst(before)
+                .filter { $0.name == "subscribePersonEditText" },
+            [RecordedCall("subscribePersonEditText")]
+        )
         assertCall("personEditText.setId", Fixture.artistId + ", nil", in: library)
         assertCall("subscribePersonPictures", Fixture.artistId, in: library)
     }

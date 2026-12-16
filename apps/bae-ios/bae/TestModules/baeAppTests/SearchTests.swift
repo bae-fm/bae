@@ -127,31 +127,33 @@ final class SearchTests: XCTestCase {
 
     @MainActor
     func testClearRestoresTheGridAndLeavesSearchOpen() async throws {
-        let (_, screen) = try await searchScreen(typing: Self.absentQuery)
-        let clear = try await screen.element(.button("Clear"))
+        let (library, screen) = try await searchScreen(typing: Self.absentQuery)
+        let before = library.line.calls.all.count
 
-        try await screen.checkWork(.clearSearch, setupIsSettled: true) {
-            try clear.activate(menus: screen.menus)
-        }
+        try await screen.checkWork(.clearSearch, activating: .button("Clear"), setupIsSettled: true)
 
         XCTAssertNotNil(screen.find(Self.tile))
         XCTAssertNotNil(screen.find(Self.searchField))
         XCTAssertNil(screen.find(.button("Clear")))
         XCTAssertNil(screen.find(.text("No results for zzqx")))
+        assertSearchCancelled(in: library, since: before)
     }
 
     @MainActor
     func testCancelClosesSearchAndRestoresTheGrid() async throws {
-        let (_, screen) = try await searchScreen(typing: Self.absentQuery)
-        let cancel = try await screen.element(.button("Cancel"))
+        let (library, screen) = try await searchScreen(typing: Self.absentQuery)
+        let before = library.line.calls.all.count
 
-        try await screen.checkWork(.cancelSearch, setupIsSettled: true) {
-            try cancel.activate(menus: screen.menus)
-        }
+        try await screen.checkWork(
+            .cancelSearch,
+            activating: .button("Cancel"),
+            setupIsSettled: true
+        )
 
         XCTAssertNotNil(screen.find(Self.tile))
         XCTAssertNil(screen.find(Self.searchField))
         XCTAssertNil(screen.find(.button("Cancel")))
+        assertSearchCancelled(in: library, since: before)
 
         try await screen.tap(Self.searchButton)
         try await screen.untilSettled()
@@ -273,6 +275,23 @@ final class SearchTests: XCTestCase {
     @MainActor
     private func searchCalls(_ library: FakeLibrary) -> [RecordedCall] {
         library.line.calls.all.filter { $0.name == "librarySearch.setQuery" }
+    }
+
+    @MainActor
+    private func assertSearchCancelled(
+        in library: FakeLibrary,
+        since before: Int,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        let cancels = library.line.calls.all.dropFirst(before)
+            .filter { $0.name == "LibrarySearchSubscription.cancel" }
+        XCTAssertFalse(
+            cancels.isEmpty,
+            "The screen did not cancel the search subscription",
+            file: file,
+            line: line
+        )
     }
 }
 
