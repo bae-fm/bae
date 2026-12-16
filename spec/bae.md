@@ -9144,17 +9144,15 @@ and offers *Check for updates…* on the Mac. The logo on About floats on
 each platform, as the welcome screen's does.
 On the Mac and iOS the logo holds still when Reduce Motion is on.
 
-Bazel's Mac release targets produce *release builds*. The other Mac app
-targets produce *dev builds*, including optimized dev builds. GitHub's
-release workflow signs and notarizes the production release builds and
-publishes them. A release build updates itself and rejects `--dev-reset`.
-A dev build accepts `--dev-reset <profile>`, which `scripts/reset-bae.py`
-passes. Dev builds skip automatic updates and disable *Check for updates…*
-in the app menu and in About. Sync's *Update…* (§6.4) opens no updater in a
-dev build. The release workflow
-strips the shipped executables' symbol tables and uploads the full edition's
-dSYM to the crash reporter. baeium sends no crash reports. Dev builds keep
-their symbols.
+On the Mac, a *release build* starts its updater at launch. The app
+ignores `--dev-reset` and starts normally. GitHub's release workflow
+signs, notarizes and publishes the Mac releases.
+A *dev build*, including an optimized dev build, accepts
+`--dev-reset <profile>`. Dev builds skip automatic updates and disable
+*Check for updates…* in the app menu and in About. Sync's *Update…* (§6.4)
+opens no updater in a dev build. The release workflow strips the shipped
+executables' symbol tables and uploads the full edition's dSYM to the crash
+reporter. baeium sends no crash reports. Dev builds keep their symbols.
 
 ---
 
