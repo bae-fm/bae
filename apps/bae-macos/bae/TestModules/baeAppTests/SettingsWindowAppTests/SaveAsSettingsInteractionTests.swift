@@ -87,11 +87,10 @@ struct SaveAsSettingsInteractionTests {
                     ]
                 ) {
                     try settings.click(add)
-                    try await Wait.untilSettled(
-                        "the format editor to take focus",
-                        window: settings.window,
-                        fake: settings.app.line
-                    ) { settings.window.attachedSheet?.isKeyWindow == true }
+                    try await settings.settled()
+                    try #require(
+                        settings.window.attachedSheet?.isKeyWindow == true
+                    )
                     fakeSettings.oweHeldPreset()
                 } check: {
                     let sheet = try #require(settings.window.attachedSheet)

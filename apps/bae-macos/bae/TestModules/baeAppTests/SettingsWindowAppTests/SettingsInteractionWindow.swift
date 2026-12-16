@@ -226,19 +226,30 @@ struct SettingsInteractionWindow {
     }
 
     func settled() async throws {
-        try await Wait.untilSettled(window: window, fake: app.line)
+        try await Wait.untilSettled(
+            window: window,
+            fake: app.line,
+            waitForWindow: waitForSheetFocus
+        )
+        if let main {
+            try await Wait.untilSettled(window: main, fake: app.line)
+        }
+    }
+
+    private func waitForSheetFocus(before deadline: ContinuousClock.Instant)
+        async throws
+    {
         guard let sheet = window.attachedSheet, !sheet.isKeyWindow else {
             return
         }
-        // AppKit can attach the sheet before giving it keyboard focus.
-        try await Wait.until(notices: [
-            Wait.Notice(NSWindow.didBecomeKeyNotification, of: sheet),
-            Wait.Notice(NSWindow.didEndSheetNotification, of: window),
-        ]) {
-            window.attachedSheet?.isKeyWindow ?? true
-        }
-        if let main {
-            try await Wait.untilSettled(window: main, fake: app.line)
+        try await Wait.until(
+            notices: [
+                Wait.Notice(NSWindow.didBecomeKeyNotification, of: sheet),
+                Wait.Notice(NSWindow.didEndSheetNotification, of: window),
+            ],
+            by: deadline
+        ) {
+            sheet.isKeyWindow || window.attachedSheet !== sheet
         }
     }
 

@@ -121,6 +121,9 @@ extension Wait {
         before end: ContinuousClock.Instant = ContinuousClock.now.advanced(
             by: .seconds(5)
         ),
+        waitForWindow:
+            @MainActor (ContinuousClock.Instant) async throws -> Void = { _ in
+            },
         file: StaticString = #filePath,
         line: UInt = #line,
         _ condition: @MainActor () throws -> Bool = { true }
@@ -131,7 +134,8 @@ extension Wait {
             before: end,
             source: (file, line)
         ) {
-            FakeSettling.unsettled(
+            try await waitForWindow(end)
+            return FakeSettling.unsettled(
                 line: lineOfAnswers,
                 windowWork: Settled.windowWork(window)
             )
@@ -147,7 +151,7 @@ extension Wait {
         window: NSWindow,
         before end: ContinuousClock.Instant,
         source: (file: StaticString, line: UInt),
-        reading: @MainActor () -> String?
+        reading: @MainActor () async throws -> String?
     ) async throws {
         var busy = "the wait had yet to read the app"
         do {
@@ -166,7 +170,7 @@ extension Wait {
                     file: source.file,
                     line: source.line
                 )
-                guard let running = reading() else { return }
+                guard let running = try await reading() else { return }
                 busy = running
             }
         }
