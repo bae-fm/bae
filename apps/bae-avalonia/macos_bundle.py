@@ -13,7 +13,7 @@ import subprocess
 import sys
 import tempfile
 
-CHECK = Path(__file__).resolve().parent.parent / "scripts" / "check-bundled-libraries.py"
+CHECK = Path(__file__).resolve().parents[2] / "scripts" / "check-bundled-libraries.py"
 
 
 def run(*args):
