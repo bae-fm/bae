@@ -83,6 +83,9 @@ import BaeKit
             host = MacPopoverHostingView(
                 rootView: AnyView(MacPopoverFace(model: model))
             )
+            // The session sizes the panel to the hosted content. AppKit
+            // needs its intrinsic-size invalidations, not min or max bounds.
+            host.sizingOptions = [.intrinsicContentSize]
             panel.isReleasedWhenClosed = false
             panel.isOpaque = false
             panel.backgroundColor = .clear
