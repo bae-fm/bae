@@ -3,6 +3,7 @@ load("@rules_apple//apple:ios.bzl", "ios_xctestrun_runner")
 load("@rules_cc//cc:cc_library.bzl", "cc_library")
 load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("@rules_swift//swift:swift.bzl", "swift_interop_hint")
+load("//bazel:apple_test_runner.bzl", "apple_test_runner")
 load("//bazel:check_srcs.bzl", "check_srcs")
 load(":mac_runner.bzl", "mac_runner")
 
@@ -130,16 +131,21 @@ sh_binary(
     srcs = ["keep-simulator.sh"],
 )
 
-# The runner of every simulator test: on the device builds leased to the test,
-# an iPhone 17 of iOS 27.2, whose screen of 402 by 874 points is the iOS screen
-# component's (design/system/components/IosScreen). The run neither boots nor
-# shuts it down, and builds ends and uninstalls its apps after the test.
+# Tests without an app host run directly through simctl on the simulator
+# builds leases to the test. Requesting a result bundle forces xcodebuild,
+# so the tests with app hosts add the reporter separately.
 ios_xctestrun_runner(
-    name = "simulator_runner",
+    name = "unhosted_simulator_runner",
     clean_up_simulator_action = ":keep_simulator",
     create_simulator_action = ":builds_simulator",
     device_type = "iPhone 17",
     os_version = "27.2",
+    visibility = ["//apps/bae-ios/bae:__pkg__"],
+)
+
+apple_test_runner(
+    name = "simulator_runner",
+    runner = ":unhosted_simulator_runner",
     visibility = ["//apps/bae-ios/bae:__pkg__"],
 )
 
@@ -153,10 +159,15 @@ ios_xctestrun_runner(
 # The display program it builds runs on the Mac that runs the tests, so the
 # runner and its tools build for a Mac, whichever platform comes first.
 mac_runner(
-    name = "hosted_tests_runner",
+    name = "mac_device_runner",
     display = "//apps/bae-ios:hosted_tests_display",
     exec_compatible_with = ["@platforms//os:macos"],
     runner = ":device_runner",
+)
+
+apple_test_runner(
+    name = "hosted_tests_runner",
+    runner = ":mac_device_runner",
     visibility = ["//apps/bae-ios/bae:__pkg__"],
 )
 

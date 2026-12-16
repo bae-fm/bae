@@ -12,7 +12,6 @@ load(":swift_bindings.bzl", "macos_swift_bindings")
 exports_files([
     "Info.plist",
     "workspace_status.sh",
-    "test_results.py",
     "ui_test_runner.template.sh",
 ])
 

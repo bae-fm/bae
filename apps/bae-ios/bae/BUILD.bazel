@@ -137,7 +137,7 @@ ios_unit_test(
     env = SIMULATOR_ENV,
     exec_properties = SIMULATOR,
     minimum_os_version = MINIMUM_OS,
-    runner = SIMULATOR_RUNNER,
+    runner = "//bazel/ios:unhosted_simulator_runner",
     tags = ["simulator"],
     timeout = "moderate",
     deps = ["//apps/bae-ios/bae/TestModules/baeKitTests"],

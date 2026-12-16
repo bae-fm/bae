@@ -15,7 +15,6 @@ fi
 
 test_bundle="%(test_bundle_path)s"
 app="%(test_host_path)s"
-post_action="%(post_action)s"
 
 root="$(mktemp -d "${TEST_TMPDIR:-${TMPDIR:-/tmp}}/ui_test.XXXXXX")"
 trap 'rm -rf "$root"' EXIT
@@ -114,16 +113,13 @@ cat >"$xctestrun" <<XCTESTRUN
 </plist>
 XCTESTRUN
 
-export TEST_XCRESULT_BUNDLE_PATH="$TEST_UNDECLARED_OUTPUTS_DIR/tests.xcresult"
-export TEST_LOG_FILE="$root/test.log"
 rm -rf "$TEST_XCRESULT_BUNDLE_PATH"
 status=0
 xcodebuild test-without-building \
     -destination "platform=macOS,arch=$(uname -m)" \
     -resultBundlePath "$TEST_XCRESULT_BUNDLE_PATH" \
     -xctestrun "$xctestrun" \
-    "$@" 2>&1 | tee -i "$TEST_LOG_FILE" || status=$?
-
-TEST_EXIT_CODE=$status "$post_action"
+    "$@" || status=$?
 
 rm -f "${TEST_PREMATURE_EXIT_FILE:-/nonexistent}"
+exit "$status"

@@ -5,8 +5,8 @@ load("@rules_apple//apple:macos.bzl", "macos_ui_test", "macos_unit_test")
 load("@rules_apple//apple/internal/testing:macos_rules.bzl", macos_unit_test_rule = "macos_unit_test")
 load("@rules_apple//apple/testing/default_runner:macos_test_runner.bzl", "macos_test_runner")
 load("@rules_cc//cc:objc_library.bzl", "objc_library")
+load("//bazel:apple_test_runner.bzl", "apple_test_runner")
 load("//bazel:shots.bzl", "shots_env_inherit", "shots_properties", "shots_tags")
-load(":python_step.bzl", "python_step")
 load(":ui_test_runner.bzl", "macos_ui_test_runner")
 
 # The name rules_apple's macOS test run gives the bundle it runs
@@ -31,13 +31,6 @@ def _tags(opens_windows, by_name = False, ci = False):
 def _display(opens_windows):
     """The tests open windows, so they run only on a Mac whose screen is free."""
     return {"display": "1", "pool": "display"} if opens_windows else {}
-
-def _results_step(name):
-    """The step after a bundle's run that decides whether it passed."""
-    python_step(
-        name = name + "_results",
-        script = "//bazel/macos:test_results.py",
-    )
 
 def bae_mac_test(
         name,
@@ -120,13 +113,14 @@ def bae_mac_test(
         )
         infoplists = [name + "_infoplist"]
 
-    _results_step(name)
     macos_test_runner(
-        name = name + "_runner",
+        name = name + "_xcode_runner",
         pre_action = pre_action,
-        post_action = name + "_results",
-        post_action_determines_exit_code = True,
         swift_test_modules = [Label(dep).name for dep in deps],
+    )
+    apple_test_runner(
+        name = name + "_runner",
+        runner = name + "_xcode_runner",
     )
 
     host_args = ["--command_line_args=" + ",".join(command_line_args)] if command_line_args else []
@@ -213,10 +207,10 @@ def bae_mac_ui_test(name, test_host, deps, timeout, ci = False):
         timeout: Bazel's limit of a whole run.
         ci: whether a whole run of the bundle is for CI alone.
     """
-    _results_step(name)
-    macos_ui_test_runner(
+    macos_ui_test_runner(name = name + "_xcode_runner")
+    apple_test_runner(
         name = name + "_runner",
-        post_action = name + "_results",
+        runner = name + "_xcode_runner",
     )
     macos_ui_test(
         name = name,
