@@ -41,6 +41,8 @@ open class FakeCoreTestApp : BaeApp() {
     /** The clock stands at [FakeCoreState.NOW_MS], the moment the fake's plays began. */
     override val nowMs: () -> Long get() = { FakeCoreState.NOW_MS }
 
+    override val pickedImageDispatcher get() = Dispatchers.Main.immediate
+
     override fun configureDiagnostics(): BridgeDiagnostics = FakeBridgeDiagnostics()
 
     override fun openLibraries(

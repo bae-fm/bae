@@ -1,8 +1,5 @@
 package fm.bae.app.core
 
-import android.app.Activity
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
@@ -15,10 +12,8 @@ import fm.bae.app.ui.work.Interaction
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import uniffi.bae_bridge_settings.BridgeHistorySharing
-import java.io.ByteArrayInputStream
 
 /** Each interaction with People and devices and its dialogs, in the app's own activity over the fake core. */
 @RunWith(BaeRobolectricTestRunner::class)
@@ -46,8 +41,7 @@ class MembersInteractionTest : SettingsInteraction() {
         compose.openPeople()
 
         val picked = TestImages.jpeg(64)
-        val uri = pictureUri(picked)
-        val counter = compose.counting { pickPicture(uri) }
+        val counter = compose.counting { compose.pickPhoto(picked) { compose.clickText("Picture") } }
 
         compose.onNodeWithText("Remove picture").assertIsDisplayed()
         assertEquals(listOf(SettingsCall.Avatar(picked.toList())), settings.calls)
@@ -57,7 +51,8 @@ class MembersInteractionTest : SettingsInteraction() {
     @Test
     fun removePictureClearsThePicture() {
         compose.openPeople()
-        pickPicture(pictureUri(TestImages.jpeg(64)))
+        compose.pickPhoto(TestImages.jpeg(64)) { compose.clickText("Picture") }
+        compose.waitForIdle()
 
         val counter =
             compose.counting {
@@ -68,25 +63,6 @@ class MembersInteractionTest : SettingsInteraction() {
         compose.onNodeWithText("Remove picture").assertDoesNotExist()
         assertEquals(SettingsCall.Avatar(null), settings.calls.last())
         assertWithinBudget(Interaction.REMOVE_PICTURE, counter)
-    }
-
-    private fun pictureUri(bytes: ByteArray): Uri =
-        Uri.parse("content://fm.bae.app.test/profile.jpg").also { uri ->
-            shadowOf(compose.activity.contentResolver).registerInputStreamSupplier(uri) { ByteArrayInputStream(bytes) }
-        }
-
-    /** Taps Picture and gives the picker the URI of the picture the person picked. */
-    private fun pickPicture(uri: Uri) {
-        compose.clickText("Picture")
-        compose.runOnUiThread {
-            val activity = shadowOf(compose.activity)
-            activity.receiveResult(
-                activity.nextStartedActivityForResult.intent,
-                Activity.RESULT_OK,
-                Intent().setData(uri),
-            )
-        }
-        compose.waitForIdle()
     }
 
     @Test

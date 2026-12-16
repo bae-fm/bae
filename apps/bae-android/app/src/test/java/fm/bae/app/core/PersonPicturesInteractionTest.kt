@@ -1,8 +1,5 @@
 package fm.bae.app.core
 
-import android.app.Activity
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -14,6 +11,7 @@ import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.HARBOR_ARTIST
 import fm.bae.app.PeopleFakeApp
 import fm.bae.app.data.TestImages
+import fm.bae.app.fakecore.FakeAppHandle
 import fm.bae.app.fakecore.PersonCall
 import fm.bae.app.ui.work.Interaction
 import org.junit.Assert.assertEquals
@@ -21,9 +19,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import java.io.ByteArrayInputStream
+import uniffi.bae_bridge_shared.BridgeImageRef
+import uniffi.bae_bridge_shared.BridgeLibraryImageType
+import kotlin.math.roundToInt
 
 /**
  * The person's interactions with a person's kept pictures, from the editor, in the app's own activity over the fake core.
@@ -89,26 +88,29 @@ class PersonPicturesInteractionTest : PersonInteraction() {
 
     @Test
     fun addPictureKeepsThePickedImage() {
-        val uri = Uri.parse("content://fm.bae.app.test/picked.jpg")
         val picked = TestImages.jpeg(64)
-        shadowOf(compose.activity.contentResolver)
-            .registerInputStreamSupplier(uri) { ByteArrayInputStream(picked) }
         openEditor()
         compose.clickText("Browse sources…")
         perform(
             Interaction.ADD_PERSON_PICTURE,
-            action = {
-                compose.onNodeWithText("Add picture…").performClick()
-                compose.runOnUiThread {
-                    val activity = shadowOf(compose.activity)
-                    val picker = activity.nextStartedActivityForResult.intent
-                    activity.receiveResult(picker, Activity.RESULT_OK, Intent().setData(uri))
-                }
-            },
+            action = { compose.pickPhoto(picked) { compose.onNodeWithText("Add picture…").performClick() } },
             shows = {
                 compose.onNodeWithText("Main").assertIsDisplayed()
                 compose.onAllNodes(pictureTile).assertCountEquals(1)
                 assertEquals(PersonCall.KeepPicture(personId(HARBOR_ARTIST), picked.toList(), null), peoplePages.calls.drop(1).single())
+                val type = BridgeLibraryImageType.PERSON_PICTURE
+                val picture = BridgeImageRef("person-picture-1", "person-picture-1", type)
+                val pixels =
+                    compose
+                        .onAllNodes(pictureTile)[0]
+                        .fetchSemanticsNode()
+                        .boundsInRoot.width
+                        .roundToInt()
+                        .toUInt()
+                assertEquals(
+                    listOf(FakeAppHandle.LibraryImageCall(picture, pixels)),
+                    handle.libraryImageCalls.filter { it.image.imageType == type },
+                )
             },
         )
     }

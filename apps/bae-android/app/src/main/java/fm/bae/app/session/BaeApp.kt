@@ -91,6 +91,9 @@ open class BaeApp : Application() {
     /** The dispatcher that writes this device's appearance preferences. */
     open val appearanceIoDispatcher: CoroutineDispatcher get() = Dispatchers.IO
 
+    /** The dispatcher that reads the image selected in the system photo picker. */
+    open val pickedImageDispatcher: CoroutineDispatcher get() = Dispatchers.IO
+
     /** The telemetry sink the app starts with, which core makes. */
     protected open fun configureDiagnostics(): BridgeDiagnostics = BaeDiagnostics.configure()
 

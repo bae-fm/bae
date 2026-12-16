@@ -14,6 +14,7 @@ import fm.bae.app.BaeLogger
 import fm.bae.app.DisplayError
 import fm.bae.app.R
 import fm.bae.app.ui.components.AndroidRow
+import fm.bae.app.ui.components.LocalPickedImageDispatcher
 import fm.bae.app.ui.components.RowIcon
 import fm.bae.app.ui.components.face
 import fm.bae.app.ui.components.readPickedImage
@@ -35,6 +36,7 @@ fun PictureRows(
 ) {
     val scope = rememberScreenScope()
     val context = LocalContext.current
+    val pictureDispatcher = LocalPickedImageDispatcher.current
     val unreadable = stringResource(R.string.people_picture_unreadable)
     var saving by remember { mutableStateOf(false) }
 
@@ -59,7 +61,7 @@ fun PictureRows(
     }
     val picker =
         rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-            if (uri != null) save { readPickedImage(context, uri) }
+            if (uri != null) save { readPickedImage(context, uri, pictureDispatcher) }
         }
     AndroidRow(
         title = stringResource(R.string.people_picture),

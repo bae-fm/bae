@@ -36,6 +36,7 @@ import fm.bae.app.ui.components.AndroidButton
 import fm.bae.app.ui.components.AndroidScreen
 import fm.bae.app.ui.components.AndroidSearchSection
 import fm.bae.app.ui.components.ButtonKind
+import fm.bae.app.ui.components.LocalPickedImageDispatcher
 import fm.bae.app.ui.components.readPickedImage
 import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.settings.ReadFailure
@@ -65,6 +66,7 @@ internal fun rememberPictureAdder(
 ): () -> Unit {
     val scope = rememberScreenScope()
     val context = LocalContext.current
+    val pictureDispatcher = LocalPickedImageDispatcher.current
     val unreadable = stringResource(R.string.people_picture_unreadable)
     val picker =
         rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -74,7 +76,7 @@ internal fun rememberPictureAdder(
                 val answeringCall = scope.coroutineContext[UnansweredReads]?.newCall()
                 answeringCall.awaitAnswer {
                     try {
-                        val bytes = readPickedImage(context, uri)
+                        val bytes = readPickedImage(context, uri, pictureDispatcher)
                         session.messages.performAndWait("keep a picture of $personId") {
                             answeringCall.insideAnswering {
                                 session.appHandle.peopleArea.keepPersonPicture(

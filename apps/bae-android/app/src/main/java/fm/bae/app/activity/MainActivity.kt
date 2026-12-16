@@ -18,6 +18,7 @@ import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.LocalNowMs
 import fm.bae.app.ui.appearance.AppearanceStore
 import fm.bae.app.ui.appearance.appearanceFile
+import fm.bae.app.ui.components.LocalPickedImageDispatcher
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
@@ -47,7 +48,11 @@ class MainActivity : ComponentActivity() {
         setContent {
             BaeTheme(appearance) {
                 ActivityAppearance()
-                CompositionLocalProvider(LocalCoreWaits provides app.coreWaits, LocalNowMs provides app.nowMs) {
+                CompositionLocalProvider(
+                    LocalCoreWaits provides app.coreWaits,
+                    LocalNowMs provides app.nowMs,
+                    LocalPickedImageDispatcher provides app.pickedImageDispatcher,
+                ) {
                     ContentView(
                         oauthProviders = app.oauthProviders,
                         oauthProvidersError = app.oauthProvidersError,
