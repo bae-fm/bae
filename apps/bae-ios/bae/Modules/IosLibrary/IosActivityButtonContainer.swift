@@ -13,6 +13,10 @@ struct IosActivityButtonContainer: View {
 
     @Environment(SyncActivityStore.self)
     private var store
+    @Environment(SessionMessages.self)
+    private var messages
+    @Environment(\.openLibraryRoute)
+    private var open
     @Environment(\.launchProblems)
     private var launchProblems
     /// The problems the person dismissed, which stay out of the sheet and
@@ -21,15 +25,20 @@ struct IosActivityButtonContainer: View {
     private var dismissed: Set<ActivityProblemID> = []
     @State
     private var isSheetShown = false
+    @State
+    private var afterDismissal: ActivityDestination?
 
     /// The Activity sheet's height, as the board draws it.
     private static var sheetHeight: CGFloat { 480 }
 
     var body: some View {
-        IosActivityButton(state(problems)) {
-            isSheetShown = true
+        // The sheet stays presented when its contents clear and the button disappears.
+        ZStack {
+            IosActivityButton(state(problems)) {
+                isSheetShown = true
+            }
         }
-        .environmentSheet(isPresented: $isSheetShown) {
+        .environmentSheet(isPresented: $isSheetShown, onDismiss: sheetDismissed) {
             IosSheet(
                 Text(verbatim: localizedCoreString("core.activity.title")),
                 end: .done,
@@ -37,11 +46,30 @@ struct IosActivityButtonContainer: View {
             ) {
                 ActivitySheetContent(
                     dismissed: $dismissed,
-                    close: { isSheetShown = false }
+                    close: closeSheet
                 )
             }
         }
         .countsLayout(countsBody)
+    }
+
+    private func closeSheet(then destination: ActivityDestination) {
+        afterDismissal = destination
+        isSheetShown = false
+    }
+
+    private func sheetDismissed() {
+        let destination = afterDismissal
+        afterDismissal = nil
+        switch destination {
+        case .problem(let problem): messages.show(problem)
+        case .pinning: open(.pinning)
+        case .sync:
+            open(.settings)
+            open(.settingsPage(.library))
+            open(.sync)
+        case nil: break
+        }
     }
 
     private var problems: ActivityProblems {
@@ -66,6 +94,12 @@ struct IosActivityButtonContainer: View {
     }
 }
 
+private enum ActivityDestination {
+    case problem(AppProblem)
+    case pinning
+    case sync
+}
+
 /// The Activity sheet's problems and transfers. A tap on a problem closes
 /// the sheet and opens an alert with its causes. Sync's own failure offers
 /// Open sync settings, which closes the sheet and opens Settings at Library and then Sync, and a
@@ -76,7 +110,7 @@ private struct ActivitySheetContent: View {
 
     @Binding
     var dismissed: Set<ActivityProblemID>
-    let close: () -> Void
+    let close: (ActivityDestination) -> Void
 
     @Environment(SyncActivityStore.self)
     private var store
@@ -86,8 +120,6 @@ private struct ActivitySheetContent: View {
     private var messages
     @Environment(Downloads.self)
     private var downloads
-    @Environment(\.openLibraryRoute)
-    private var open
 
     var body: some View {
         let problems = ActivityProblems(
@@ -107,8 +139,7 @@ private struct ActivitySheetContent: View {
                         primary: id == .syncFailure ? openSyncSettings : nil,
                         onDismiss: { dismissed.insert(id) },
                         onOpen: {
-                            close()
-                            messages.show(problem)
+                            close(.problem(problem))
                         }
                     )
                 }
@@ -125,10 +156,7 @@ private struct ActivitySheetContent: View {
         IosNoticeButton(
             label: Text(verbatim: localizedCoreString("core.activity.open_settings"))
         ) {
-            close()
-            open(.settings)
-            open(.settingsPage(.library))
-            open(.sync)
+            close(.sync)
         }
     }
 
@@ -185,8 +213,7 @@ private struct ActivitySheetContent: View {
                     }
                 ),
                 onOpen: {
-                    close()
-                    open(.pinning)
+                    close(.pinning)
                 }
             )
         }

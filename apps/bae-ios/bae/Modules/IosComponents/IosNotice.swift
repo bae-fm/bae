@@ -186,8 +186,8 @@ public struct IosNotice: View {
         )
     }
 
-    /// The row, with a tap behind it when it opens something, so that the
-    /// words stay text and Dismiss and the buttons stay buttons.
+    /// A tap behind the row opens the notice. VoiceOver opens it through the
+    /// title, which leaves the row's buttons with their own actions.
     @ViewBuilder
     private var openableRow: some View {
         if let onOpen {
@@ -197,7 +197,6 @@ public struct IosNotice: View {
                         .contentShape(.rect)
                         .onTapGesture(perform: onOpen)
                 }
-                .accessibilityAction(.default, onOpen)
         }
         else {
             row
@@ -209,7 +208,7 @@ public struct IosNotice: View {
     private var lead: some View {
         HStack(alignment: .top, spacing: ThemeSpace.group) {
             VStack(alignment: .leading, spacing: ThemeSpace.line) {
-                title.themeText(.body)
+                openableTitle
                 if let subtitle {
                     subtitle
                         .themeText(.detail)
@@ -235,6 +234,17 @@ public struct IosNotice: View {
                 // title.
                 .accessibilitySortPriority(subtitle == nil ? 0 : -1)
             }
+        }
+    }
+
+    @ViewBuilder
+    private var openableTitle: some View {
+        if let onOpen {
+            title.themeText(.body)
+                .accessibilityAction(.default, onOpen)
+        }
+        else {
+            title.themeText(.body)
         }
     }
 }
