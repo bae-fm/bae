@@ -1,7 +1,5 @@
 #if DEBUG
     import BaeKit
-    import BaeKitStore
-    import Foundation
 
     /// A `BridgePlayback` that answers the playback reads the apps' `AppService`
     /// starts, and the queue's adds. A suspending call waits in the line for its
@@ -18,14 +16,8 @@
         public var upcoming: [BridgeQueueEntry] = []
         private let upcomingViews = CallLog<FakeUpcomingView>()
         private let upcomingCounts = CallLog<FakeUpcomingCount>()
-        private let receivers = Recorded<[BridgeListedCastReceiver]?>(nil)
-        private let receiverReads = CallLog<FakeCastReceivers>()
+        private let casting: FakeCastPlayback
         private let playAnswer: BridgePlaybackValues?
-
-        public var castReceivers: [BridgeListedCastReceiver]? {
-            get { receivers.value }
-            set { receivers.change { $0 = newValue } }
-        }
 
         public init(line: OwedAnswers, playAnswer: BridgePlaybackValues? = nil)
         {
@@ -37,6 +29,10 @@
             mediaControl = FakeMediaControl(line: line)
             playbackValues = FakePlaybackValues(line: line)
             timeline = FakePlaybackTimeline(line: line)
+            casting = FakeCastPlayback(
+                line: line,
+                playbackValues: playbackValues
+            )
             super.init(noHandle: BridgePlayback.NoHandle())
         }
 
@@ -53,9 +49,7 @@
             -> PlaybackValuesSubscription
         {
             playbackValues.subscriptionMade()
-            if let active = castReceivers?.first(where: \.isCasting) {
-                oweCastPlayback(.on(device: active.receiver))
-            }
+            casting.owePlaybackIfCasting()
             return playbackValues
         }
 
@@ -81,19 +75,6 @@
                 guard playAnswer != nil else { return .playing }
                 return play()
             }
-        }
-
-        private func play() -> BridgePlayOutcome {
-            guard let playAnswer else {
-                preconditionFailure("the test gave no playback values for Play")
-            }
-            playbackValues.owe(playAnswer)
-            return .playing
-        }
-
-        /// The library holds every track but "missing", which an add leaves out.
-        private func tracksAdded(_ trackIds: [String]) -> UInt32 {
-            UInt32(trackIds.filter { $0 != "missing" }.count)
         }
 
         public override func addToQueue(trackIds: [String]) async throws
@@ -211,16 +192,6 @@
             return read
         }
 
-        /// The queue now plays from `rows`: each read of the upcoming tracks
-        /// answers them on its next pull.
-        public func deliverUpcoming(_ rows: [BridgeQueueEntry]) {
-            upcoming = rows
-            for read in upcomingViews.all { read.deliver(rows: rows) }
-            for read in upcomingCounts.all {
-                read.deliver(count: UInt64(rows.count))
-            }
-        }
-
         public override func skipToEntry(entryId: String) async throws {
             try await line.call("skipToEntry", entryId) {}
         }
@@ -251,27 +222,19 @@
         }
 
         public override func startCastDiscovery(asker: BridgeBrowsingFor) {
-            line.record("startCastDiscovery", "\(asker)")
+            casting.startCastDiscovery(asker: asker)
         }
 
         public override func stopCastDiscovery(asker: BridgeBrowsingFor) {
-            line.record("stopCastDiscovery", "\(asker)")
+            casting.stopCastDiscovery(asker: asker)
         }
 
         public override func stopCasting() {
-            line.record("stopCasting")
-            stopCurrentCast()
+            casting.stopCasting()
         }
 
-        /// Called with the answer of a write that turns Play on other devices
-        /// on or off, which changes the preferences.
-        public var onCastEnabled: (@Sendable (Bool) -> Void)?
-        var onCastTranscodeFormat: (@Sendable (BridgeCastTranscodeFormat) -> Void)?
-
         public override func setCastEnabled(enabled: Bool) async throws {
-            try await line.call("setCastEnabled", "\(enabled)") {}
-            onCastEnabled?(enabled)
-            if !enabled { stopCurrentCast() }
+            try await casting.setCastEnabled(enabled: enabled)
         }
 
         public override func setCastTranscodeFormat(
@@ -279,78 +242,26 @@
         )
             async throws
         {
-            try await line.call("setCastTranscodeFormat", "\(format)") {}
-            onCastTranscodeFormat?(format)
+            try await casting.setCastTranscodeFormat(format: format)
         }
 
         public override func subscribeCastPickerListsNothing()
             -> CastPickerListsNothingSubscription
         {
-            castReceivers == nil
-                ? NoCastPickerListsNothing()
-                : FakeCastListsNothing(
-                    line: line,
-                    listsNothing: castReceivers?.isEmpty == true
-                )
+            casting.subscribeCastPickerListsNothing()
         }
 
         public override func subscribeCastReceivers()
             -> CastReceiversSubscription
         {
-            guard let listed = castReceivers else { return NoCastReceivers() }
-            let read = FakeCastReceivers(line: line, receivers: listed)
-            receiverReads.record(read)
-            return read
+            casting.subscribeCastReceivers()
         }
 
         public override func castTo(
             deviceId: String,
             prompt: any AirPlayCodePromptCallback
         ) async throws {
-            try await line.call("castTo", deviceId) {
-                try receivers.change { current in
-                    guard var listed = current,
-                        let index = listed.firstIndex(where: {
-                            $0.receiver.id == deviceId
-                        })
-                    else {
-                        throw BridgeError.Diagnostic(
-                            category: .internal,
-                            detail: "no such Cast device"
-                        )
-                    }
-                    for receiver in listed.indices {
-                        listed[receiver].isCasting = receiver == index
-                    }
-                    current = listed
-                    for read in receiverReads.all { read.owe(listed) }
-                    oweCastPlayback(.on(device: listed[index].receiver))
-                }
-            }
-        }
-
-        private func stopCurrentCast() {
-            receivers.change { current in
-                guard var listed = current,
-                    let index = listed.firstIndex(where: \.isCasting)
-                else { return }
-                listed[index].isCasting = false
-                current = listed
-                for read in receiverReads.all { read.owe(listed) }
-                oweCastPlayback(.local)
-            }
-        }
-
-        private func oweCastPlayback(_ destination: BridgeRemotePlayback) {
-            playbackValues.owe(
-                BridgePlaybackValues(
-                    state: .stopped,
-                    volume: 1,
-                    isMuted: false,
-                    remote: destination,
-                    failure: nil
-                )
-            )
+            try await casting.castTo(deviceId: deviceId)
         }
 
         public override func subscribeQueueStatus() -> QueueStatusSubscription {
@@ -372,6 +283,50 @@
         {
             mediaControl.subscriptionMade()
             return mediaControl
+        }
+    }
+
+    extension FakePlayback {
+        public var castReceivers: [BridgeListedCastReceiver]? {
+            get { casting.castReceivers }
+            set { casting.castReceivers = newValue }
+        }
+
+        /// Called with the answer of a write that turns Play on other devices
+        /// on or off, which changes the preferences.
+        public var onCastEnabled: (@Sendable (Bool) -> Void)? {
+            get { casting.onCastEnabled }
+            set { casting.onCastEnabled = newValue }
+        }
+
+        var onCastTranscodeFormat:
+            (@Sendable (BridgeCastTranscodeFormat) -> Void)?
+        {
+            get { casting.onCastTranscodeFormat }
+            set { casting.onCastTranscodeFormat = newValue }
+        }
+
+        /// The queue now plays from `rows`: each read of the upcoming tracks
+        /// answers them on its next pull.
+        public func deliverUpcoming(_ rows: [BridgeQueueEntry]) {
+            upcoming = rows
+            for read in upcomingViews.all { read.deliver(rows: rows) }
+            for read in upcomingCounts.all {
+                read.deliver(count: UInt64(rows.count))
+            }
+        }
+
+        private func play() -> BridgePlayOutcome {
+            guard let playAnswer else {
+                preconditionFailure("the test gave no playback values for Play")
+            }
+            playbackValues.owe(playAnswer)
+            return .playing
+        }
+
+        /// The library holds every track but "missing", which an add leaves out.
+        private func tracksAdded(_ trackIds: [String]) -> UInt32 {
+            UInt32(trackIds.filter { $0 != "missing" }.count)
         }
     }
 #endif

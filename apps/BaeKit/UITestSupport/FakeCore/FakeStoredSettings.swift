@@ -1,5 +1,6 @@
 #if DEBUG
     import BaeKit
+    import BaeKitServices
     import BaeKitStore
 
     /// The fake's save-format and name-pattern reads and writes.
@@ -24,7 +25,11 @@
             preconditionFailure("a fake area is made by init(line:)")
         }
 
-        var savingState: BridgeSaving? { saving.value.state }
+        public override func getSaving() async throws -> BridgeSaving {
+            try await line.call("getSaving") {
+                saving.value.state ?? LibrarySessionSeed.fake.saving
+            }
+        }
 
         public override func subscribeSaving() -> SavingSubscription {
             let read = SilentSaving(line: line)

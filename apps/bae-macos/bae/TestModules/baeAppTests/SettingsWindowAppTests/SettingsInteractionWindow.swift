@@ -88,22 +88,7 @@ struct SettingsInteractionWindow {
                     window.contentViewController = nil
                 }
                 let host = try #require(window.contentView)
-                window.animationBehavior = .none
-                try await AppHostedWindow.putOnDisplay(window)
-                NSApp.activate(ignoringOtherApps: true)
-                window.makeKeyAndOrderFront(nil)
-                try await Wait.until(
-                    notices: [
-                        Wait.Notice(
-                            NSWindow.didBecomeKeyNotification,
-                            of: window
-                        ),
-                        Wait.Notice(
-                            NSApplication.didBecomeActiveNotification,
-                            of: NSApp
-                        ),
-                    ]
-                ) { window.isKeyWindow && NSApp.isActive }
+                try await showOnDisplay(window)
                 let settings = Self(
                     window: window,
                     host: host,
@@ -114,6 +99,22 @@ struct SettingsInteractionWindow {
                 try await body(settings)
             }
         }
+    }
+
+    private static func showOnDisplay(_ window: NSWindow) async throws {
+        window.animationBehavior = .none
+        try await AppHostedWindow.putOnDisplay(window)
+        NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
+        try await Wait.until(
+            notices: [
+                Wait.Notice(NSWindow.didBecomeKeyNotification, of: window),
+                Wait.Notice(
+                    NSApplication.didBecomeActiveNotification,
+                    of: NSApp
+                ),
+            ]
+        ) { window.isKeyWindow && NSApp.isActive }
     }
 
     private static func makeController(

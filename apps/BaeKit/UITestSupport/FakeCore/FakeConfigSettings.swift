@@ -1,0 +1,327 @@
+#if DEBUG
+    import BaeKit
+    import BaeKitStore
+
+    /// The fake preferences read and the calls that change its values.
+    public class FakeConfigSettings: FakeStoredSettings, @unchecked Sendable {
+        public let config: FakeConfig
+        private let configState = Recorded<BridgeConfig?>(nil)
+        private let usesSettingsFixture: Bool
+        public let detailWriteError = Recorded<BridgeError?>(nil)
+        private let libraryId: String
+
+        #if os(macOS)
+            public let mcpWriteError = Recorded<BridgeError?>(nil)
+            public let discogsToken = Recorded<String?>(nil)
+            public let discogsSaveOutcome = Recorded(
+                BridgeDiscogsSaveOutcome.valid
+            )
+            public let discogsRecheckStatus = Recorded<
+                BridgeDiscogsTokenStatus?
+            >(nil)
+        #endif
+
+        init(line: OwedAnswers, libraryId: String, seed: FakeSettingsSeed?) {
+            self.libraryId = libraryId
+            config = FakeConfig(line: line)
+            usesSettingsFixture = seed != nil
+            super.init(line: line, saving: seed?.saving)
+            if let seed {
+                startWith(seed.config)
+                config.values.owe(seed.config)
+            }
+        }
+
+        public required init(unsafeFromHandle handle: UInt64) {
+            preconditionFailure("a fake area is made by init(line:)")
+        }
+
+        /// A freshly opened library's configuration, which the session's
+        /// open reads once.
+        public override func getConfig() async throws -> BridgeConfig {
+            try await line.call("getConfig") {
+                configState.value ?? .fake(libraryId: libraryId)
+            }
+        }
+
+        public override func subscribeConfig() -> ConfigSubscription {
+            line.record("subscribeConfig")
+            config.values.made()
+            return config
+        }
+
+        public override func setMetadataSourceEnabled(
+            source: BridgeLookupCatalog,
+            enabled: Bool
+        ) async throws {
+            try await line.call(
+                "setMetadataSourceEnabled",
+                "\(source), \(enabled)"
+            ) {
+                try updateConfig { config in
+                    guard
+                        let index = config.lookupCatalogs.firstIndex(where: {
+                            $0.catalog == source
+                        })
+                    else {
+                        preconditionFailure(
+                            "the test gave no setting for \(source)"
+                        )
+                    }
+                    guard enabled || config.lookupCatalogs[index].canChange
+                    else {
+                        throw BridgeError.Diagnostic(
+                            category: .config,
+                            detail:
+                                "\(source) is the only source left to search"
+                        )
+                    }
+                    config.lookupCatalogs[index].availability =
+                        enabled
+                        ? (source == .discogs && !config.discogsUsable
+                            ? .notConfigured : .on)
+                        : .off
+                    if source == .discogs, !enabled {
+                        #if os(macOS)
+                            discogsToken.change { $0 = nil }
+                        #endif
+                        config.discogsTokenStatus = .notConfigured
+                        config.discogsUsable = false
+                    }
+                    Self.updateCatalogChoices(&config)
+                }
+            }
+        }
+
+        /// The app tells core the language it is shown in as it starts.
+        public override func setSortLanguage(tag: String) async throws {
+            try await line.call("setSortLanguage", tag) {}
+        }
+
+        #if os(macOS)
+            public override func getMcpServerStatus() async throws
+                -> BridgeServerStatus
+            {
+                try await line.call("getMcpServerStatus") {
+                    guard let mcp = configState.value?.mcp else {
+                        throw BridgeError.Diagnostic(
+                            category: .internal,
+                            detail: "getMcpServerStatus has no settings fixture"
+                        )
+                    }
+                    guard mcp.enabled else { return .disabled }
+                    return .running(url: "http://127.0.0.1:\(mcp.port)/mcp")
+                }
+            }
+
+            public override func setMcpServerConfig(enabled: Bool, port: UInt16)
+                async throws
+            {
+                try await line.call("setMcpServerConfig", "\(enabled), \(port)")
+                {
+                    if let error = mcpWriteError.value { throw error }
+                    let config = BridgeMcpConfig(enabled: enabled, port: port)
+                    updateConfig { $0.mcp = config }
+                }
+            }
+
+            public override func getDiscogsToken() async throws -> String? {
+                try await line.call("getDiscogsToken") { discogsToken.value }
+            }
+
+            public override func saveDiscogsToken(token: String) async throws
+                -> BridgeDiscogsSaveOutcome
+            {
+                try await line.call("saveDiscogsToken", token) {
+                    let outcome = discogsSaveOutcome.value
+                    switch outcome {
+                    case .rejected:
+                        break
+                    case .valid, .unvalidated:
+                        discogsToken.change { $0 = token }
+                        updateConfig {
+                            Self.setDiscogsStatus(
+                                outcome == .valid ? .valid : .unvalidated,
+                                in: &$0
+                            )
+                        }
+                    }
+                    return outcome
+                }
+            }
+
+            /// The app rechecks a Discogs key it saved while offline.
+            public override func revalidateDiscogsToken() async throws {
+                try await line.call("revalidateDiscogsToken") {
+                    guard let status = discogsRecheckStatus.value else {
+                        return
+                    }
+                    updateConfig { Self.setDiscogsStatus(status, in: &$0) }
+                }
+            }
+        #endif
+
+        public override func setPauseBetweenSides(enabled: Bool) async throws {
+            try await line.call("setPauseBetweenSides", "\(enabled)") {}
+            changeConfig {
+                $0.pauseBetweenSides = enabled
+            }
+        }
+
+        public override func setSidePauseCountdown(
+            countdown: BridgeSidePauseCountdown
+        )
+            async throws
+        {
+            try await line.call("setSidePauseCountdown", "\(countdown)") {}
+            changeConfig { $0.sidePauseCountdown = countdown }
+        }
+
+        public override func setLoudness(loudness: BridgeLoudness) async throws
+        {
+            try await line.call("setLoudness", "\(loudness)") {}
+            changeConfig { $0.loudness = loudness }
+        }
+
+        public override func setMaxConcurrentDownloads(n: UInt32) async throws {
+            try await line.call("setMaxConcurrentDownloads", "\(n)") {}
+            changeConfig { $0.maxConcurrentDownloads = n }
+        }
+
+        public override func setAlbumHeadDetail(detail: BridgeAlbumHeadDetail)
+            async throws
+        {
+            try await line.call("setAlbumHeadDetail", "\(detail)") {
+                if let error = detailWriteError.value { throw error }
+                updateConfig { $0.albumHeadDetail = detail }
+            }
+        }
+
+        public override func setMaxConcurrentUploads(n: UInt32)
+            async throws
+        {
+            try await line.call("setMaxConcurrentUploads", "\(n)") {
+                updateConfig { $0.maxConcurrentUploads = n }
+            }
+        }
+
+        public override func setIdentifyAutomatically(enabled: Bool)
+            async throws
+        {
+            try await line.call("setIdentifyAutomatically", "\(enabled)") {
+                updateConfig { $0.identifyAutomatically = enabled }
+            }
+        }
+
+        public override func setImportWhenIdentified(enabled: Bool)
+            async throws
+        {
+            try await line.call("setImportWhenIdentified", "\(enabled)") {
+                updateConfig { $0.importWhenIdentified = enabled }
+            }
+        }
+
+        public override func setImportDestination(
+            destination: BridgeImportDestination
+        )
+            async throws
+        {
+            try await line.call("setImportDestination", "\(destination)") {
+                updateConfig { $0.importDestination = destination }
+            }
+        }
+
+        public override func setSaveEmbedCover(on: Bool)
+            async throws
+        {
+            try await line.call("setSaveEmbedCover", "\(on)") {
+                updateConfig { $0.saveExtras.embedCover = on }
+            }
+        }
+
+        public override func setSaveCoverFile(on: Bool)
+            async throws
+        {
+            try await line.call("setSaveCoverFile", "\(on)") {
+                updateConfig { $0.saveExtras.coverFile = on }
+            }
+        }
+
+        public override func setSaveLoudnessTags(on: Bool)
+            async throws
+        {
+            try await line.call("setSaveLoudnessTags", "\(on)") {
+                updateConfig { $0.saveExtras.loudnessTags = on }
+            }
+        }
+
+        public override func setAskBeforeUnpinning(enabled: Bool) async throws {
+            try await line.call("setAskBeforeUnpinning", "\(enabled)") {}
+            changeConfig { $0.askBeforeUnpinning = enabled }
+        }
+
+    }
+
+    extension FakeConfigSettings {
+        /// The preferences the writes change, which the config reads follow.
+        /// A test that changes them from outside hands the new value on with
+        /// `changeConfig`, after `startWith` gave the ones the service started
+        /// with.
+        public func changeConfig(_ change: (inout BridgeConfig) -> Void) {
+            updateConfig(change)
+        }
+
+        /// Gives the preferences the service starts with.
+        public func startWith(_ config: BridgeConfig) {
+            configState.change { $0 = config }
+        }
+        func updateConfig(_ change: (inout BridgeConfig) throws -> Void)
+            rethrows
+        {
+            try configState.change { current in
+                guard var value = current else {
+                    preconditionFailure(
+                        "the test gave no preferences to update"
+                    )
+                }
+                try change(&value)
+                guard value != current else { return }
+                current = value
+                if usesSettingsFixture {
+                    config.values.owe(value)
+                }
+                else {
+                    config.values.deliver(value)
+                }
+            }
+        }
+
+        private static func updateCatalogChoices(_ config: inout BridgeConfig) {
+            let asked = config.lookupCatalogs.filter { $0.availability == .on }
+            let last = asked.count == 1 ? asked.first?.catalog : nil
+            config.hasSourceToSearch = !asked.isEmpty
+            for index in config.lookupCatalogs.indices {
+                config.lookupCatalogs[index].canChange =
+                    config.lookupCatalogs[index].catalog != last
+            }
+        }
+
+        #if os(macOS)
+            private static func setDiscogsStatus(
+                _ status: BridgeDiscogsTokenStatus,
+                in config: inout BridgeConfig
+            ) {
+                config.discogsTokenStatus = status
+                config.discogsUsable =
+                    status == .valid || status == .unvalidated
+                if let index = config.lookupCatalogs.firstIndex(where: {
+                    $0.catalog == .discogs && $0.availability != .off
+                }) {
+                    config.lookupCatalogs[index].availability =
+                        config.discogsUsable ? .on : .notConfigured
+                }
+                updateCatalogChoices(&config)
+            }
+        #endif
+    }
+#endif
