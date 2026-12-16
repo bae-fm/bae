@@ -26,26 +26,12 @@
             self.state = state
             self.mergeAnswers = mergeAnswers
             self.editor = editor
-            pictures = FakePersonPictures(
-                line: line,
-                state: state,
-                editor: editor
-            )
+            pictures = .init(line: line, state: state, editor: editor)
             super.init(noHandle: BridgePeople.NoHandle())
         }
 
         public required init(unsafeFromHandle handle: UInt64) {
             preconditionFailure("a fake area is made by init(line:state:)")
-        }
-
-        func accessed() -> FakePeople {
-            line.record("people")
-            if state == nil {
-                line.fail(
-                    "The app requested the people area, but the test gave no people fixture"
-                )
-            }
-            return self
         }
 
         public override func subscribePersonHead() -> PersonHeadSubscription {
@@ -194,15 +180,15 @@
 
         public override func subscribeWorkHead() -> WorkHeadSubscription {
             line.record("subscribeWorkHead")
-            return FakeWorkHeadRead(line: line) { id in
-                try self.work(id, read: "workHead")?.work
+            return FakeWorkHeadRead(line: line) {
+                try self.work($0, read: "workHead")?.work
             }
         }
 
         public override func subscribeWorkParts() -> WorkPartsSubscription {
             line.record("subscribeWorkParts")
-            return FakeWorkPartsRead(line: line) { id in
-                try self.work(id, read: "workParts")?.parts
+            return FakeWorkPartsRead(line: line) {
+                try self.work($0, read: "workParts")?.parts
             }
         }
 
@@ -369,6 +355,16 @@
     }
 
     extension FakePeople {
+        func accessed() -> FakePeople {
+            line.record("people")
+            if state == nil {
+                line.fail(
+                    "The app requested the people area, but the test gave no people fixture"
+                )
+            }
+            return self
+        }
+
         // The head read is retained by this area. Its answer uses the fixture
         // and edited heads without retaining the area.
         private var answerHead: @Sendable (String) throws -> BridgePersonHead {
