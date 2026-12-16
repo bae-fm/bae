@@ -99,11 +99,9 @@ private struct PlaylistScreen: View {
         ) {
             if let summary = head.answer.value?.summary {
                 let writes = library.playlistWrites
-                PlaylistSheet(
-                    title: Text("Edit playlist"),
+                EditPlaylistSheet(
                     name: summary.card.name,
-                    sharing: summary.card.sharing,
-                    mode: .edit
+                    sharing: summary.card.sharing
                 ) { name, sharing in
                     try await writes.edit(playlistId, name, sharing)
                 }

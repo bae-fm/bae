@@ -50,6 +50,7 @@ public struct PlaylistsScreenContainer: View {
             let writes = library.playlistWrites
             PlaylistSheet(title: Text("New playlist")) { name, sharing in
                 let id = try await writes.createOfPicked(.release, name, sharing, [])
+                try Task.checkCancellation()
                 open(.playlist(id: id))
             }
         }

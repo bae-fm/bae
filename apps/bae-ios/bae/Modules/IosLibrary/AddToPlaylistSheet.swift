@@ -62,6 +62,7 @@ struct AddToPlaylistSheet: View {
                     sharing,
                     [trackId]
                 )
+                try Task.checkCancellation()
                 // Closing this sheet closes the New playlist sheet over it.
                 dismiss()
             }

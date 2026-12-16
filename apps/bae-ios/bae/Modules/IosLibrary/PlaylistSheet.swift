@@ -26,15 +26,13 @@ struct PlaylistSheet: View {
     @State
     private var sharing: BridgeSharing
     @State
-    private var saving = false
+    private var saving: Task<Void, Never>?
     @State
     private var failure: DisplayError?
-    @FocusState
-    private var nameFocused: Bool
 
     enum Mode {
         case create
-        case edit
+        case edit(FocusState<Bool>.Binding)
     }
 
     /// The choices of who sees a playlist, in the order the control shows
@@ -63,7 +61,15 @@ struct PlaylistSheet: View {
     var body: some View {
         IosSheet(
             title,
-            end: .action(Text("Done"), off: enteredNameIsBlank(text: name) || saving, run: done),
+            end: .action(
+                Text("Done"),
+                off: enteredNameIsBlank(text: name) || saving != nil,
+                run: done
+            ),
+            onCancel: {
+                cancelSave()
+                dismiss()
+            },
             height: IosSheetHeight(points: Self.height, orLarge: true)
         ) {
             ScrollView {
@@ -88,14 +94,15 @@ struct PlaylistSheet: View {
                 }
             }
         }
+        .onDisappear(perform: cancelSave)
         .countsLayout(countsBody)
     }
 
     @ViewBuilder
     private var nameField: some View {
         let field = IosTextField(text: $name, placeholder: Text(verbatim: ""), title: Text("Name"))
-        if mode == .edit {
-            field.focused($nameFocused)
+        if case .edit(let focus) = mode {
+            field.focused(focus)
         }
         else {
             field
@@ -103,22 +110,56 @@ struct PlaylistSheet: View {
     }
 
     private func done() {
-        guard !saving else { return }
-        let restoreFocus = mode == .edit && nameFocused
-        if restoreFocus { nameFocused = false }
-        saving = true
+        guard saving == nil else { return }
+        let restoreFocus: FocusState<Bool>.Binding?
+        if case .edit(let focus) = mode, focus.wrappedValue {
+            focus.wrappedValue = false
+            restoreFocus = focus
+        }
+        else {
+            restoreFocus = nil
+        }
         failure = nil
-        Task {
+        saving = Task {
             do {
                 try await save(name, sharing)
+                guard !Task.isCancelled else { return }
                 dismiss()
             }
             catch {
+                guard !Task.isCancelled else { return }
                 logger.error("save playlist failed: \(String(reflecting: error))")
                 failure = DisplayError(error)
-                saving = false
-                if restoreFocus { nameFocused = true }
+                saving = nil
+                restoreFocus?.wrappedValue = true
             }
         }
+    }
+
+    private func cancelSave() {
+        saving?.cancel()
+    }
+}
+
+struct EditPlaylistSheet: View {
+    @CountsBody(EditPlaylistSheet.self)
+    private var countsBody
+
+    let name: String
+    let sharing: BridgeSharing
+    let save: (_ name: String, _ sharing: BridgeSharing) async throws -> Void
+
+    @FocusState
+    private var nameFocused: Bool
+
+    var body: some View {
+        PlaylistSheet(
+            title: Text("Edit playlist"),
+            name: name,
+            sharing: sharing,
+            mode: .edit($nameFocused),
+            save: save
+        )
+        .countsLayout(countsBody)
     }
 }
