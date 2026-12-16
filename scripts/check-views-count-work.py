@@ -106,6 +106,7 @@ BODY_ONLY = {
     ),
     f"{APP}SettingsWindow/FormerDevicesDisclosure.swift:"
     "FormerDevicesDisclosure": SECTION,
+    f"{APP}SettingsWindow/FormatsSettingsTab.swift:FormatsSection": SECTION,
     f"{APP}SettingsWindow/LibrarySettingsTab.swift:LibraryRestoreCodeSection": (
         SECTION
     ),

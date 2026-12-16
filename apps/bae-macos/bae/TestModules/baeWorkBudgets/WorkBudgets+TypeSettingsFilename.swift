@@ -16,6 +16,7 @@ extension WorkBudgets {
                     "MacBoxRows": [.body: 6],
                     "MacButton": [.body: 3],
                     "MacFileNameField": [.body: 4],
+                    "MacFileNameFieldContainer": [.body: 2],
                     "MacIconButton": [.body: 2],
                     "MacMenuOpener": [.body: 2],
                     "MacMoreMenu": [.body: 2],

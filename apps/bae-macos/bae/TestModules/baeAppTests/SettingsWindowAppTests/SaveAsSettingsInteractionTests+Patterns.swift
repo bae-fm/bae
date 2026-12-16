@@ -6,6 +6,7 @@ import FakeCore
 import Testing
 
 @testable import ShotsHarness
+@testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 @testable import baeWorkBudgets
@@ -20,6 +21,9 @@ extension SaveAsSettingsInteractionTests {
             let expected: [BridgeSaveFilenamePiece] = [
                 .text(text: "Copy "), .value(value: .trackNumber),
             ]
+            settings.app.handle.fakeSettings.answerFilenameWrite(
+                with: filenameWithTrackNumber
+            )
             try await settings.interact(
                 .addSettingsFilenameValue,
                 calls: [RecordedCall("setFilenamePieces", "\(expected)")]
@@ -43,6 +47,13 @@ extension SaveAsSettingsInteractionTests {
             let expected: [BridgeSaveFolderPiece] = [
                 .text(text: "Copy "), .value(value: .catalogNumber),
             ]
+            var answer = namePatterns.saving.folderPattern
+            answer.pieces = expected
+            answer.note = .preview(parts: [.text(text: "Copy HR-1042")])
+            answer.addValues = [
+                .artist, .album, .albumYear, .releaseYear, .label,
+            ]
+            settings.app.handle.fakeSettings.answerFolderWrite(with: answer)
             try await settings.interact(
                 .addSettingsFolderValue,
                 calls: [RecordedCall("setFolderPieces", "\(expected)")]
@@ -61,6 +72,9 @@ extension SaveAsSettingsInteractionTests {
             let field = try settings.control("File name", role: kAXTextAreaRole)
             let first: [BridgeSaveFilenamePiece] = [.text(text: "Copy C")]
             let last: [BridgeSaveFilenamePiece] = [.text(text: "Copy CD")]
+            let fake = settings.app.handle.fakeSettings
+            fake.answerFilenameWrite(with: filenameText("Copy C"))
+            fake.answerFilenameWrite(with: filenameText("Copy CD"))
             try await settings.interact(
                 .typeSettingsFilename,
                 calls: [
@@ -87,6 +101,9 @@ extension SaveAsSettingsInteractionTests {
             )
             let first: [BridgeSaveFolderPiece] = [.text(text: "Copy L")]
             let last: [BridgeSaveFolderPiece] = [.text(text: "Copy LP")]
+            let fake = settings.app.handle.fakeSettings
+            fake.answerFolderWrite(with: folderText("Copy L"))
+            fake.answerFolderWrite(with: folderText("Copy LP"))
             try await settings.interact(
                 .typeSettingsFolderName,
                 calls: [
@@ -153,6 +170,9 @@ extension SaveAsSettingsInteractionTests {
     ) async throws {
         try settings.expectText("Preview: Copy 04.flac")
         let expected: [BridgeSaveFilenamePiece] = [.text(text: "Copy ")]
+        settings.app.handle.fakeSettings.answerFilenameWrite(
+            with: filenameText("Copy ")
+        )
         let text = editor.string as NSString
         let chip = text.range(of: "\u{FFFC}")
         try #require(chip.location != NSNotFound)
@@ -174,7 +194,7 @@ extension SaveAsSettingsInteractionTests {
 
     private var filenameWithChip: LibrarySessionSeed {
         var saving = namePatterns.saving
-        saving.filenamePieces.append(.value(value: .trackNumber))
+        saving.filenamePattern = filenameWithTrackNumber
         return LibrarySessionSeed(
             uploadsPaused: false,
             saving: saving,
@@ -184,12 +204,39 @@ extension SaveAsSettingsInteractionTests {
 
     private var namePatterns: LibrarySessionSeed {
         var saving = LibrarySessionSeed.fake.saving
-        saving.filenamePieces = [.text(text: "Copy ")]
-        saving.folderPieces = [.text(text: "Copy ")]
+        saving.filenamePattern = filenameText("Copy ")
+        saving.folderPattern = folderText("Copy ")
         return LibrarySessionSeed(
             uploadsPaused: false,
             saving: saving,
             recordedStorage: LibrarySessionSeed.fake.recordedStorage
         )
+    }
+
+    private var filenameWithTrackNumber: BridgeSaveFilenamePattern {
+        BridgeSaveFilenamePattern(
+            pieces: [.text(text: "Copy "), .value(value: .trackNumber)],
+            note: .preview(parts: [.text(text: "Copy 04.flac")]),
+            addValues: [
+                .title, .artist, .album, .albumYear, .releaseYear, .discNumber,
+                .trackTotal,
+            ]
+        )
+    }
+
+    private func filenameText(_ text: String) -> BridgeSaveFilenamePattern {
+        var pattern = LibrarySessionSeed.fake.saving.filenamePattern
+        pattern.pieces = [.text(text: text)]
+        pattern.note = .preview(parts: [
+            .text(text: text), .text(text: ".flac"),
+        ])
+        return pattern
+    }
+
+    private func folderText(_ text: String) -> BridgeSaveFolderPattern {
+        var pattern = LibrarySessionSeed.fake.saving.folderPattern
+        pattern.pieces = [.text(text: text)]
+        pattern.note = .preview(parts: [.text(text: text)])
+        return pattern
     }
 }

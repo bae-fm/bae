@@ -91,7 +91,7 @@ extension ShotScene {
             )
             let sheet = SavePresetEditor(
                 preset: PreviewData.savePresets[1],
-                presets: PreviewData.savePresets,
+                changeFormat: { _ in },
                 update: { _ in },
                 rename: { _ in .saved }
             )

@@ -31,7 +31,13 @@ struct FormatsSettingsTab: View {
     var body: some View {
         SettingsPane(.formats) {
             Form {
-                formatsSection
+                FormatsSection(
+                    edit: { editingPreset = EditingPreset(id: $0) },
+                    delete: { id in
+                        set { try await outputs.deleteSavePreset(id) }
+                    },
+                    add: addPreset
+                )
                 namesSection
                 extrasSection
             }
@@ -40,7 +46,6 @@ struct FormatsSettingsTab: View {
         .sheet(item: $editingPreset) { editing in
             SavePresetSheet(
                 presetId: editing.id,
-                presets: configStore.savePresets,
                 update: replacePreset,
                 onEnded: { editingPreset = nil }
             )
@@ -49,23 +54,9 @@ struct FormatsSettingsTab: View {
     }
 
     private var namesSection: some View {
-        let configStore = configStore
-        return MacSection("Names") {
-            MacFileNameField(
-                title: "File name",
-                readPattern: { configStore.filenamePattern },
-                readPreviewSuffix: {
-                    "." + configStore.lastSavePreset.codec.fileExtension
-                },
-                setPieces: outputs.setFilenamePieces,
-                fail: { uiStore.showError($0) }
-            )
-            MacFileNameField(
-                title: "Folder name",
-                readPattern: { configStore.folderPattern },
-                setPieces: outputs.setFolderPieces,
-                fail: { uiStore.showError($0) }
-            )
+        MacSection("Names") {
+            MacFileNameFieldContainer(kind: .file)
+            MacFileNameFieldContainer(kind: .folder)
         }
     }
 
@@ -112,27 +103,6 @@ struct FormatsSettingsTab: View {
         )
     }
 
-    private var formatsSection: some View {
-        let presets = configStore.savePresets
-        let canDelete = bridgeSavePresetCanDelete(presets: presets)
-        return MacSection {
-            ForEach(presets, id: \.id) { preset in
-                PresetRow(
-                    preset: preset,
-                    canDelete: canDelete,
-                    edit: { editingPreset = EditingPreset(id: preset.id) },
-                    delete: { deletePreset(id: preset.id) }
-                )
-            }
-        } header: {
-            Text("Formats")
-        } footer: {
-            MacSheetFooter {
-                MacButton("Add format…", action: addPreset)
-            }
-        }
-    }
-
     /// Write a change of a preset's codec or quality, which keeps its name.
     private func replacePreset(_ preset: BridgeSavePreset) {
         set {
@@ -140,10 +110,6 @@ struct FormatsSettingsTab: View {
                 throw SavePresetNameTaken(name: preset.name)
             }
         }
-    }
-
-    private func deletePreset(id: String) {
-        set { try await outputs.deleteSavePreset(id) }
     }
 
     /// Adds the preset core makes for a new format and opens its editor once
@@ -174,6 +140,41 @@ struct FormatsSettingsTab: View {
     }
 }
 
+private struct FormatsSection: View {
+    @CountsBody(FormatsSection.self)
+    private var countsBody
+
+    let edit: (String) -> Void
+    let delete: (String) -> Void
+    let add: () -> Void
+
+    @Environment(ConfigStore.self)
+    private var configStore
+
+    var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
+        let presets = configStore.savePresets
+        let canDelete = configStore.canDeleteSavePreset
+        MacSection {
+            ForEach(presets, id: \.id) { preset in
+                PresetRow(
+                    preset: preset,
+                    canDelete: canDelete,
+                    edit: { edit(preset.id) },
+                    delete: { delete(preset.id) }
+                )
+            }
+        } header: {
+            Text("Formats")
+        } footer: {
+            MacSheetFooter {
+                MacButton("Add format…", action: add)
+            }
+        }
+    }
+}
+
 /// Core refused a preset's write because another preset has its name, where
 /// the screen had no field to say so in.
 private struct SavePresetNameTaken: LocalizedError {
@@ -191,12 +192,11 @@ private struct SavePresetSheet: View {
     private var countsBody
 
     let presetId: String
-    /// Every format, this one included, which the editor uses to pick the
-    /// name a codec change gives this format.
-    let presets: [BridgeSavePreset]
     let update: (BridgeSavePreset) -> Void
     let onEnded: () -> Void
 
+    @Environment(ConfigStore.self)
+    private var configStore
     @Environment(Outputs.self)
     private var outputs
     @Environment(UiStore.self)
@@ -211,7 +211,7 @@ private struct SavePresetSheet: View {
             if case .showing(let preset) = read.state {
                 SavePresetEditor(
                     preset: preset,
-                    presets: presets,
+                    changeFormat: { changeFormat(of: preset, to: $0) },
                     update: update,
                     rename: { try await outputs.replaceSavePreset($0) }
                 )
@@ -233,6 +233,30 @@ private struct SavePresetSheet: View {
             if state == .ended { onEnded() }
         }
         .countsLayout(countsBody)
+    }
+
+    private func changeFormat(
+        of preset: BridgeSavePreset,
+        to format: BridgeSaveFormat
+    ) {
+        let otherNames = configStore.savePresets
+            .filter { $0.id != preset.id }
+            .map(\.name)
+        do {
+            var changed = preset
+            changed.codec = preset.codec.switched(to: format)
+            changed.name = try bridgeSaveNameAfterFormatChange(
+                name: preset.name,
+                from: preset.codec.format,
+                to: format,
+                taken: otherNames,
+                zeroDigit: Outputs.zeroDigit
+            )
+            update(changed)
+        }
+        catch {
+            uiStore.showError(error)
+        }
     }
 }
 

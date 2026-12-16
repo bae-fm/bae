@@ -82,11 +82,14 @@ pub fn bridge_save_name_after_format_change(
     ))
 }
 
-/// Whether a format of `presets` can be deleted: the only one left cannot.
-#[uniffi::export]
-pub fn bridge_save_preset_can_delete(presets: Vec<BridgeSavePreset>) -> bool {
-    let presets: Vec<_> = presets.into_iter().map(BridgeSavePreset::into_core).collect();
-    bae_preferences::SavePreset::can_delete(&presets)
+/// How this device saves, as its settings show it.
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct BridgeSaving {
+    pub save_presets: Vec<BridgeSavePreset>,
+    pub can_delete_save_preset: bool,
+    pub filename_pattern: BridgeSaveFilenamePattern,
+    pub folder_pattern: BridgeSaveFolderPattern,
+    pub last_save_preset: BridgeSavePreset,
 }
 
 /// How adding or changing one save preset ended.

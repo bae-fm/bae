@@ -12,13 +12,25 @@ extension BridgeSaving {
         )
         return BridgeSaving(
             savePresets: [flac],
-            filenamePieces: [],
-            filenamePatternError: .empty,
-            folderPieces: [
-                .value(value: .artist), .text(text: " - "),
-                .value(value: .album),
-            ],
-            folderPatternError: nil,
+            canDeleteSavePreset: false,
+            filenamePattern: BridgeSaveFilenamePattern(
+                pieces: [],
+                note: .invalid(error: .empty),
+                addValues: [
+                    .trackNumber, .title, .artist, .album, .albumYear,
+                    .releaseYear, .discNumber, .trackTotal,
+                ]
+            ),
+            folderPattern: BridgeSaveFolderPattern(
+                pieces: [
+                    .value(value: .artist), .text(text: " - "),
+                    .value(value: .album),
+                ],
+                note: .preview(parts: [
+                    .artistName, .text(text: " - "), .albumTitle,
+                ]),
+                addValues: [.albumYear, .releaseYear, .label, .catalogNumber]
+            ),
             lastSavePreset: flac
         )
     }

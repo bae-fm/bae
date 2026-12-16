@@ -3,15 +3,14 @@ import BaeKitServices
 import BaeKitViews
 import Combine
 import FormFields
+import MacServices
 import SwiftUI
 
 /// A value a save name pattern fills in, as the pane's chips offer it.
 protocol SaveNameValue: Hashable {
-    /// Every value, in the order the "Add:" row offers them.
+    /// The values the field can read from a chip's pasteboard identifier.
     static var allValues: [Self] { get }
     var label: String { get }
-    /// This value in the settings preview.
-    var sampleValue: String { get }
     /// The string a chip drag carries; it never leaves the drag session.
     var dragId: String { get }
 }
@@ -31,17 +30,64 @@ protocol SaveNamePiece: Hashable {
     var content: SaveNamePieceContent<Value> { get }
 }
 
-extension SaveNamePiece {
-    /// The settings preview of a pattern's name: each value as its sample,
-    /// the typed text as typed.
-    static func previewName(pieces: [Self]) -> String {
-        pieces.map { piece in
-            switch piece.content {
-            case .value(let value): value.sampleValue
-            case .text(let text): text
-            }
+extension BridgeSaveNamePreviewPart {
+    fileprivate var localizedText: String {
+        switch self {
+        case .text(let text): text
+        case .trackTitle: String(localized: "Track title")
+        case .artistName: String(localized: "Artist name")
+        case .albumTitle: String(localized: "Album title")
+        case .labelName: String(localized: "Label name")
         }
-        .joined()
+    }
+}
+
+struct MacFileNameFieldContainer: View {
+    @CountsBody(MacFileNameFieldContainer.self)
+    private var countsBody
+
+    enum Kind {
+        case file
+        case folder
+    }
+
+    @Environment(ConfigStore.self)
+    private var configStore
+    @Environment(Outputs.self)
+    private var outputs
+    @Environment(UiStore.self)
+    private var uiStore
+
+    let kind: Kind
+
+    var body: some View {
+        field.countsLayout(countsBody)
+    }
+
+    @ViewBuilder
+    private var field: some View {
+        switch kind {
+        case .file:
+            let pattern = configStore.filenamePattern
+            MacFileNameField(
+                title: "File name",
+                pieces: pattern.pieces,
+                note: pattern.note,
+                addValues: pattern.addValues,
+                setPieces: outputs.setFilenamePieces,
+                fail: { uiStore.showError($0) }
+            )
+        case .folder:
+            let pattern = configStore.folderPattern
+            MacFileNameField(
+                title: "Folder name",
+                pieces: pattern.pieces,
+                note: pattern.note,
+                addValues: pattern.addValues,
+                setPieces: outputs.setFolderPieces,
+                fail: { uiStore.showError($0) }
+            )
+        }
     }
 }
 
@@ -68,10 +114,9 @@ struct MacFileNameField<Piece: SaveNamePiece>: View {
     private var countsBody
 
     let title: LocalizedStringKey
-    /// Read the saved pattern and its validation result in the field's body.
-    let readPattern: @MainActor () -> SaveNamePattern<Piece>
-    /// What follows the preview's name: the extension of the file it names.
-    var readPreviewSuffix: @MainActor () -> String = { "" }
+    let pieces: [Piece]
+    let note: BridgeSaveNameNote
+    let addValues: [Piece.Value]?
     /// Store the pattern, in the order the field changes it.
     let setPieces: @MainActor ([Piece]) async throws -> Void
     let fail: @MainActor (Error) -> Void
@@ -83,13 +128,11 @@ struct MacFileNameField<Piece: SaveNamePiece>: View {
     private var focused = false
 
     var body: some View {
-        let pattern = readPattern()
-        let values = availableValues(in: pattern.pieces)
         VStack(alignment: .leading, spacing: ThemeSpace.related) {
             Text(title)
                 .themeText(.body)
             SaveNameField(
-                pieces: pattern.pieces,
+                pieces: pieces,
                 adds: adds.eraseToAnyPublisher(),
                 focused: $focused,
                 setPieces: setPieces,
@@ -100,33 +143,36 @@ struct MacFileNameField<Piece: SaveNamePiece>: View {
                 FieldChrome(
                     focused: focused,
                     style: .boxedMultiline,
-                    invalid: pattern.error != nil
+                    invalid: invalid
                 )
             )
             // The row aligns by its title's and note's text, not the field's.
             .alignmentGuide(.firstTextBaseline) { $0[.bottom] }
             .alignmentGuide(.lastTextBaseline) { $0[.bottom] }
-            if let error = pattern.error {
+            switch note {
+            case .invalid(let error):
                 Text(error.message)
                     .themeText(.detail)
                     .foregroundStyle(Theme.danger)
-            }
-            else {
-                let name =
-                    Piece.previewName(pieces: pattern.pieces)
-                    + readPreviewSuffix()
+            case .preview(let parts):
+                let name = parts.map(\.localizedText).joined()
                 Text(
                     "Preview: \(Text(name).monospaced())"
                 )
                 .themeText(.detail)
                 .foregroundStyle(Theme.textSecondary)
             }
-            if !values.isEmpty {
-                addRow(values)
+            if let addValues {
+                addRow(addValues)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .countsLayout(countsBody)
+    }
+
+    private var invalid: Bool {
+        if case .invalid = note { return true }
+        return false
     }
 
     private func addRow(_ values: [Piece.Value]) -> some View {
@@ -161,15 +207,6 @@ struct MacFileNameField<Piece: SaveNamePiece>: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func availableValues(in pieces: [Piece]) -> [Piece.Value] {
-        let held = Set(
-            pieces.compactMap { piece -> Piece.Value? in
-                guard case .value(let value) = piece.content else { return nil }
-                return value
-            }
-        )
-        return Piece.Value.allValues.filter { !held.contains($0) }
-    }
 }
 
 extension BridgeSaveFilenamePiece: SaveNamePiece {
@@ -225,20 +262,6 @@ extension BridgeSaveFilenameValue: SaveNameValue {
         }
     }
 
-    /// Numbers stay unlocalized, as in real filenames.
-    var sampleValue: String {
-        switch self {
-        case .title: String(localized: "Track title")
-        case .artist: String(localized: "Artist name")
-        case .album: String(localized: "Album title")
-        case .albumYear: "1992"
-        case .releaseYear: "2020"
-        case .trackNumber: "04"
-        case .discNumber: "1"
-        case .trackTotal: "12"
-        }
-    }
-
     var dragId: String {
         switch self {
         case .title: "title"
@@ -266,18 +289,6 @@ extension BridgeSaveFolderValue: SaveNameValue {
         case .releaseYear: String(localized: "Release year")
         case .label: String(localized: "Label")
         case .catalogNumber: String(localized: "Catalog number")
-        }
-    }
-
-    /// Numbers stay unlocalized, as in real folder names.
-    var sampleValue: String {
-        switch self {
-        case .artist: String(localized: "Artist name")
-        case .album: String(localized: "Album title")
-        case .albumYear: "1992"
-        case .releaseYear: "2020"
-        case .label: String(localized: "Label name")
-        case .catalogNumber: "HR-1042"
         }
     }
 

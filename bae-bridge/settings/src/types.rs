@@ -15,6 +15,7 @@ mod personal;
 mod restore_code;
 mod save_codec;
 mod save_format;
+mod save_name_pattern;
 mod services;
 
 pub use admin_change::*;
@@ -27,6 +28,7 @@ pub use personal::*;
 pub use restore_code::*;
 pub use save_codec::*;
 pub use save_format::*;
+pub use save_name_pattern::*;
 pub use services::*;
 
 #[cfg(test)]

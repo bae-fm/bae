@@ -754,13 +754,7 @@ extension PreviewData {
         storage: BridgeStorageLocation? = nil,
         storageAccess: BridgeMemberAccess? = nil,
         savePresets: [BridgeSavePreset] = PreviewData.savePresets,
-        lastSavePreset: BridgeSavePreset? = nil,
-        filenamePieces: [BridgeSaveFilenamePiece] = PreviewData
-            .exportFilenamePieces,
-        filenamePatternError: BridgeNamePatternError? = nil,
-        folderPieces: [BridgeSaveFolderPiece] = PreviewData
-            .exportFolderPieces,
-        folderPatternError: BridgeNamePatternError? = nil
+        lastSavePreset: BridgeSavePreset? = nil
     ) -> ConfigStore {
         let tokenStatus =
             discogsTokenStatus ?? (discogsUsable ? .valid : .notConfigured)
@@ -768,6 +762,7 @@ extension PreviewData {
             musicBrainz: musicBrainz,
             discogs: discogs ?? (discogsUsable ? .on : .notConfigured)
         )
+        let last = lastSavePreset ?? savePresets[0]
         return ConfigStore(
             config: Config(
                 bridge: BridgeConfig(
@@ -808,13 +803,10 @@ extension PreviewData {
             ),
             saving: BridgeSaving(
                 savePresets: savePresets,
-                filenamePieces: filenamePieces,
-                filenamePatternError: filenamePatternError,
-                folderPieces: folderPieces,
-                folderPatternError: folderPatternError,
-                // Core's new library uses the first format, so the
-                // preview does too unless a fixture passes another.
-                lastSavePreset: lastSavePreset ?? savePresets[0]
+                canDeleteSavePreset: savePresets.count > 1,
+                filenamePattern: exportFilenamePattern(codec: last.codec),
+                folderPattern: exportFolderPattern,
+                lastSavePreset: last
             ),
             recorded: BridgeRecordedStorage(
                 location: storage,
@@ -830,14 +822,33 @@ extension PreviewData {
 
     /// The file name pattern a new library starts with, for seeding
     /// shot configs (mirrors bae-preferences' default).
-    public static let exportFilenamePieces: [BridgeSaveFilenamePiece] = [
-        .value(value: .trackNumber), .text(text: " "),
-        .value(value: .title),
-    ]
+    public static func exportFilenamePattern(codec: BridgeSaveCodec)
+        -> BridgeSaveFilenamePattern
+    {
+        BridgeSaveFilenamePattern(
+            pieces: [
+                .value(value: .trackNumber), .text(text: " "),
+                .value(value: .title),
+            ],
+            note: .preview(parts: [
+                .text(text: "04 "), .trackTitle,
+                .text(text: "." + bridgeSaveCodecExtension(codec: codec)),
+            ]),
+            addValues: [
+                .artist, .album, .albumYear, .releaseYear, .discNumber,
+                .trackTotal,
+            ]
+        )
+    }
+
     /// The folder name pattern a new library starts with.
-    public static let exportFolderPieces: [BridgeSaveFolderPiece] = [
-        .value(value: .artist), .text(text: " - "), .value(value: .album),
-    ]
+    public static let exportFolderPattern = BridgeSaveFolderPattern(
+        pieces: [
+            .value(value: .artist), .text(text: " - "), .value(value: .album),
+        ],
+        note: .preview(parts: [.artistName, .text(text: " - "), .albumTitle]),
+        addValues: [.albumYear, .releaseYear, .label, .catalogNumber]
+    )
     /// The cover and loudness settings a new library starts with: all on.
     public static let saveExtras = BridgeSaveExtras(
         embedCover: true,

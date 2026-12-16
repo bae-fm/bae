@@ -1,5 +1,4 @@
 import BaeKit
-import BaeKitServices
 import SwiftUI
 
 @testable import MacServices
@@ -12,31 +11,28 @@ extension ShotScene {
     /// pattern, and a pattern the name can't be made from.
     public static let macFileNameFieldScenes: [ShotScene] = [
         component("mac.component.file-name-field.file-name", height: 200) {
+            let pattern = PreviewData.exportFilenamePattern(
+                codec: .flac(bitDepth: .sameAsSource)
+            )
             ShotBox {
                 MacFileNameField(
                     title: "File name",
-                    readPattern: {
-                        SaveNamePattern(
-                            pieces: PreviewData.exportFilenamePieces,
-                            error: nil
-                        )
-                    },
-                    readPreviewSuffix: { ".flac" },
+                    pieces: pattern.pieces,
+                    note: pattern.note,
+                    addValues: pattern.addValues,
                     setPieces: { _ in },
                     fail: { _ in }
                 )
             }
         },
         component("mac.component.file-name-field.typed-text", height: 200) {
+            let pattern = PreviewData.exportFolderPattern
             ShotBox {
                 MacFileNameField(
                     title: "Folder name",
-                    readPattern: {
-                        SaveNamePattern(
-                            pieces: PreviewData.exportFolderPieces,
-                            error: nil
-                        )
-                    },
+                    pieces: pattern.pieces,
+                    note: pattern.note,
+                    addValues: pattern.addValues,
                     setPieces: { _ in },
                     fail: { _ in }
                 )
@@ -46,15 +42,14 @@ extension ShotScene {
             ShotBox {
                 MacFileNameField<BridgeSaveFolderPiece>(
                     title: "Folder name",
-                    readPattern: {
-                        SaveNamePattern(
-                            pieces: [
-                                .value(value: .artist), .text(text: " / "),
-                                .value(value: .album),
-                            ],
-                            error: .forbiddenCharacter(character: "/")
-                        )
-                    },
+                    pieces: [
+                        .value(value: .artist), .text(text: " / "),
+                        .value(value: .album),
+                    ],
+                    note: .invalid(error: .forbiddenCharacter(character: "/")),
+                    addValues: [
+                        .albumYear, .releaseYear, .label, .catalogNumber,
+                    ],
                     setPieces: { _ in },
                     fail: { _ in }
                 )

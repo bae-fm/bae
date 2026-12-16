@@ -41,10 +41,20 @@ enum BoardConfig {
     /// How the library saves as the boards show it.
     static let saving = BridgeSaving(
         savePresets: [flac],
-        filenamePieces: [],
-        filenamePatternError: nil,
-        folderPieces: [],
-        folderPatternError: nil,
+        canDeleteSavePreset: false,
+        filenamePattern: BridgeSaveFilenamePattern(
+            pieces: [],
+            note: .invalid(error: .empty),
+            addValues: [
+                .trackNumber, .title, .artist, .album, .albumYear, .releaseYear,
+                .discNumber, .trackTotal,
+            ]
+        ),
+        folderPattern: BridgeSaveFolderPattern(
+            pieces: [],
+            note: .invalid(error: .empty),
+            addValues: [.artist, .album, .albumYear, .releaseYear, .label, .catalogNumber]
+        ),
         lastSavePreset: flac
     )
 

@@ -319,8 +319,21 @@ extension SaveAsSettingsInteractionTests {
 
     private var twoFormats: LibrarySessionSeed {
         var saving = LibrarySessionSeed.fake.saving
-        saving.filenamePieces = [.value(value: .title)]
-        saving.folderPieces = [.value(value: .album)]
+        saving.filenamePattern = BridgeSaveFilenamePattern(
+            pieces: [.value(value: .title)],
+            note: .preview(parts: [.trackTitle, .text(text: ".flac")]),
+            addValues: [
+                .trackNumber, .artist, .album, .albumYear, .releaseYear,
+                .discNumber, .trackTotal,
+            ]
+        )
+        saving.folderPattern = BridgeSaveFolderPattern(
+            pieces: [.value(value: .album)],
+            note: .preview(parts: [.albumTitle]),
+            addValues: [
+                .artist, .albumYear, .releaseYear, .label, .catalogNumber,
+            ]
+        )
         saving.savePresets.append(
             BridgeSavePreset(
                 id: "mp3",
@@ -328,6 +341,7 @@ extension SaveAsSettingsInteractionTests {
                 codec: .mp3(bitrateKbps: 320)
             )
         )
+        saving.canDeleteSavePreset = true
         return LibrarySessionSeed(
             uploadsPaused: false,
             saving: saving,

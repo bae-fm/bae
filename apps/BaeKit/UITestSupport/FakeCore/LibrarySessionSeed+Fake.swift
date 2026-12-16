@@ -20,10 +20,23 @@
                 uploadsPaused: false,
                 saving: BridgeSaving(
                     savePresets: [flac],
-                    filenamePieces: [],
-                    filenamePatternError: nil,
-                    folderPieces: [],
-                    folderPatternError: nil,
+                    canDeleteSavePreset: false,
+                    filenamePattern: BridgeSaveFilenamePattern(
+                        pieces: [],
+                        note: .preview(parts: [.text(text: ".flac")]),
+                        addValues: [
+                            .trackNumber, .title, .artist, .album, .albumYear,
+                            .releaseYear, .discNumber, .trackTotal,
+                        ]
+                    ),
+                    folderPattern: BridgeSaveFolderPattern(
+                        pieces: [],
+                        note: .preview(parts: []),
+                        addValues: [
+                            .artist, .album, .albumYear, .releaseYear, .label,
+                            .catalogNumber,
+                        ]
+                    ),
                     lastSavePreset: flac
                 ),
                 recordedStorage: recordedStorage

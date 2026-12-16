@@ -13,8 +13,7 @@ struct SavePresetEditor: View {
     private var countsBody
 
     let preset: BridgeSavePreset
-    /// Every format, this one included, for the name a format change gives.
-    let presets: [BridgeSavePreset]
+    let changeFormat: (BridgeSaveFormat) -> Void
     let update: (BridgeSavePreset) -> Void
     /// Write the preset with a new name; core answers whether another format
     /// has it.
@@ -70,11 +69,6 @@ struct SavePresetEditor: View {
     /// Core refused the name in the field: another format has it.
     private var nameTaken: Bool {
         refusedName == nameDraft
-    }
-
-    /// The names of the other formats.
-    private var otherNames: [String] {
-        presets.filter { $0.id != preset.id }.map(\.name)
     }
 
     /// The format's one quality setting: a bit depth for a lossless codec, a
@@ -156,26 +150,7 @@ struct SavePresetEditor: View {
             "Format",
             selection: Binding(
                 get: { preset.codec.format },
-                set: { format in
-                    var changed = preset
-                    changed.codec = preset.codec.switched(to: format)
-                    // A name that is still a format's prefill follows the
-                    // format; a name the user typed stays put.
-                    do {
-                        changed.name = try bridgeSaveNameAfterFormatChange(
-                            name: preset.name,
-                            from: preset.codec.format,
-                            to: format,
-                            taken: otherNames,
-                            zeroDigit: Outputs.zeroDigit
-                        )
-                    }
-                    catch {
-                        uiStore.showError(error)
-                        return
-                    }
-                    update(changed)
-                }
+                set: changeFormat
             )
         ) {
             Self.formatOptions

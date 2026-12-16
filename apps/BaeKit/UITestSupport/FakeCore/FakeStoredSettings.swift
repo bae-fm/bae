@@ -13,6 +13,10 @@
             var read: SilentSaving?
             var presetReads: [String: [FakeSavePreset]] = [:]
             var heldPreset: String?
+            var filenameWrites:
+                [[BridgeSaveFilenamePiece]: BridgeSaveFilenamePattern] = [:]
+            var folderWrites:
+                [[BridgeSaveFolderPiece]: BridgeSaveFolderPattern] = [:]
         }
 
         init(line: OwedAnswers, saving: BridgeSaving?) {
@@ -110,10 +114,12 @@
             pieces: [BridgeSaveFilenamePiece]
         ) async throws {
             try await line.call("setFilenamePieces", "\(pieces)") {
-                updateSaving {
-                    $0.filenamePieces = pieces
-                    $0.filenamePatternError = pieces.isEmpty ? .empty : nil
+                guard let answer = saving.value.filenameWrites[pieces] else {
+                    preconditionFailure(
+                        "The test gave no answer for setFilenamePieces: \(pieces)"
+                    )
                 }
+                updateSaving { $0.filenamePattern = answer }
             }
         }
 
@@ -121,10 +127,12 @@
             async throws
         {
             try await line.call("setFolderPieces", "\(pieces)") {
-                updateSaving {
-                    $0.folderPieces = pieces
-                    $0.folderPatternError = pieces.isEmpty ? .empty : nil
+                guard let answer = saving.value.folderWrites[pieces] else {
+                    preconditionFailure(
+                        "The test gave no answer for setFolderPieces: \(pieces)"
+                    )
                 }
+                updateSaving { $0.folderPattern = answer }
             }
         }
 
@@ -159,6 +167,17 @@
     }
 
     extension FakeStoredSettings {
+        /// Publish this read value when the field writes its pieces.
+        public func answerFilenameWrite(with pattern: BridgeSaveFilenamePattern)
+        {
+            saving.change { $0.filenameWrites[pattern.pieces] = pattern }
+        }
+
+        /// Publish this read value when the field writes its pieces.
+        public func answerFolderWrite(with pattern: BridgeSaveFolderPattern) {
+            saving.change { $0.folderWrites[pattern.pieces] = pattern }
+        }
+
         /// Leave this preset’s first answer in the fake while its sheet opens.
         public func holdFirstPreset(id: String) {
             saving.change { $0.heldPreset = id }
@@ -185,6 +204,16 @@
                 }
                 var value = previous
                 let result = try change(&value)
+                value.canDeleteSavePreset = value.savePresets.count > 1
+                if value.lastSavePreset.codec != previous.lastSavePreset.codec,
+                    case .preview(var parts) = value.filenamePattern.note
+                {
+                    let suffix = bridgeSaveCodecExtension(
+                        codec: value.lastSavePreset.codec
+                    )
+                    parts[parts.count - 1] = .text(text: "." + suffix)
+                    value.filenamePattern.note = .preview(parts: parts)
+                }
                 guard value != previous else { return result }
                 state.state = value
                 state.read?.values.owe(value)
