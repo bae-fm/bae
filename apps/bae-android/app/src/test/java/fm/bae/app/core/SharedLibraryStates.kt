@@ -4,7 +4,7 @@ import android.content.Context
 import fm.bae.app.HANG_GUARD_MS
 import fm.bae.app.createRunLibrary
 import fm.bae.app.playback.AudioFocus
-import fm.bae.app.runFixture
+import fm.bae.app.smokeFixture
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
@@ -50,7 +50,7 @@ internal object SharedLibraryStates {
             try {
                 BridgeHost(diagnostics, BridgeAppDir(File(folder, "home").absolutePath), AudioFocus(context)).use { host ->
                     val libraryId = waiting { createRunLibrary(host) }
-                    val fixture = File(folder, "library.json").apply { writeText(runFixture().toString()) }
+                    val fixture = File(folder, "library.json").apply { writeText(smokeFixture().toString()) }
                     val handle = initAppOnFixture(libraryId, false, fixture.absolutePath, host, BridgeLibraryOpening(host))
                     try {
                         awaitSync(handle)

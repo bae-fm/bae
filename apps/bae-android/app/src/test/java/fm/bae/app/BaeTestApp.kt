@@ -37,7 +37,7 @@ open class BaeTestApp : BaeApp() {
     override val uiTestLaunch: UiTestLaunch? by lazy {
         when (startingLibraries) {
             StartingLibraries.BuiltAtLaunch -> {
-                val fixtureFile = File(cacheDir, "library.json").apply { writeText(creationFixture().toString()) }
+                val fixtureFile = File(cacheDir, "library.json").apply { writeText(smokeFixture().toString()) }
                 UiTestLaunch(fixtureFile.absolutePath) { host -> createRunLibrary(host) }
             }
 
@@ -115,13 +115,13 @@ private fun receiversJson(): JSONArray =
         },
     )
 
-/** The title of the run fixture's album of twelve discs. */
+/** The title of the fixture album. */
 const val TWELVE_DISC_ALBUM = "Album 00"
 
-/** The title of the run fixture's playlist of three tracks of [TWELVE_DISC_ALBUM], in the order of their titles. */
+/** The title of the fake library's playlist of three tracks of [TWELVE_DISC_ALBUM], in the order of their titles. */
 const val LONG_PLAYLIST = "Late night"
 
-/** The title of the run fixture's playlist of one track, [TWELVE_DISC_ALBUM]'s first. */
+/** The title of the fake library's playlist of one track, [TWELVE_DISC_ALBUM]'s first. */
 const val SHORT_PLAYLIST = "Kitchen radio"
 
 /** The track of [TWELVE_DISC_ALBUM] on [disc] and at [number], which the run fixture titles. */
@@ -130,49 +130,18 @@ fun twelveDiscTrack(
     number: Int,
 ): String = "$TWELVE_DISC_ALBUM Track $disc-%02d".format(number)
 
-/**
- * The library the test process copies for the read, write and playback smoke tests.
- */
-internal fun runFixture(): JSONObject {
-    val discs = listOf(16, 14, 13, 14, 10, 9, 13, 13, 11, 10, 11, 13)
-    val tracks =
-        discs.mapIndexed { disc, count ->
-            JSONArray((1..count).map { twelveDiscTrack(disc + 1, it) })
-        }
-    val long = playlist(LONG_PLAYLIST, (1..3).map { twelveDiscTrack(1, it) })
-    val short = playlist(SHORT_PLAYLIST, listOf(twelveDiscTrack(1, 1)))
-    return fixture(tracks, listOf(long, short))
-}
-
-/** The creation smoke test needs one album with one track. */
-private fun creationFixture(): JSONObject = fixture(listOf(JSONArray(listOf(twelveDiscTrack(1, 1)))), emptyList())
-
-private fun fixture(
-    discs: List<JSONArray>,
-    playlists: List<JSONObject>,
-): JSONObject {
+/** The smoke tests use one album with one track. */
+internal fun smokeFixture(): JSONObject {
     val album =
         JSONObject()
             .put("title", TWELVE_DISC_ALBUM)
             .put("artists", JSONArray(listOf("Artist")))
-            .put("discs", JSONArray(discs))
+            .put("discs", JSONArray(listOf(JSONArray(listOf(twelveDiscTrack(1, 1))))))
     return JSONObject()
         .put("albums", JSONArray(listOf(album)))
-        .put("playlists", JSONArray(playlists))
+        .put("playlists", JSONArray())
         .put("works", JSONArray())
 }
-
-/** A playlist named [name] of the tracks [titles] of [TWELVE_DISC_ALBUM], in order. */
-private fun playlist(
-    name: String,
-    titles: List<String>,
-): JSONObject =
-    JSONObject()
-        .put("name", name)
-        .put(
-            "tracks",
-            JSONArray(titles.map { JSONObject().put("album", TWELVE_DISC_ALBUM).put("track", it) }),
-        )
 
 /**
  * The folder for SQLite's temporary tables in this test process. Core names one folder for the whole process, as the
