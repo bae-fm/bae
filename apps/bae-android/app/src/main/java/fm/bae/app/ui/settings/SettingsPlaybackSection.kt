@@ -39,8 +39,6 @@ import fm.bae.app.ui.components.AndroidSection
 import fm.bae.app.ui.components.RowSwitch
 import fm.bae.app.ui.components.joinsTileAbove
 import fm.bae.app.ui.work.countsLayout
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.withContext
 import uniffi.bae_bridge_playback.BridgeCastReceiver
 import uniffi.bae_bridge_playback.BridgeListedCastReceiver
 import uniffi.bae_bridge_settings.BridgeConfig
@@ -54,7 +52,6 @@ import uniffi.bae_bridge_shared.BridgeSidePauseCountdown
 internal fun SettingsPlaybackSection(
     session: OpenLibrary,
     config: BridgeConfig,
-    ioDispatcher: CoroutineDispatcher,
     modifier: Modifier = Modifier,
     onBack: () -> Unit,
 ) {
@@ -68,7 +65,7 @@ internal fun SettingsPlaybackSection(
 
     fun setPlayOnOtherDevices(enabled: Boolean) {
         session.messages.perform("update play on other devices setting") {
-            withContext(ioDispatcher) { session.cast.setEnabled(enabled) }
+            session.cast.setEnabled(enabled)
         }
     }
 
@@ -97,10 +94,10 @@ internal fun SettingsPlaybackSection(
         transcodeFormat = config.castTranscodeFormat,
         onBack = onBack,
         onPauseBetweenSides = {
-            session.update("pause", it, ioDispatcher, BridgeSettingsInterface::setPauseBetweenSides)
+            session.update("pause", it, BridgeSettingsInterface::setPauseBetweenSides)
         },
-        onCountdown = { session.update("countdown", it, ioDispatcher, BridgeSettingsInterface::setSidePauseCountdown) },
-        onLoudness = { session.update("loudness", it, ioDispatcher, BridgeSettingsInterface::setLoudness) },
+        onCountdown = { session.update("countdown", it, BridgeSettingsInterface::setSidePauseCountdown) },
+        onLoudness = { session.update("loudness", it, BridgeSettingsInterface::setLoudness) },
         onRestoreOnLaunch = { enabled ->
             restoreOnLaunch = enabled
             RestorePlaybackPref.save(context, enabled)
@@ -115,21 +112,20 @@ internal fun SettingsPlaybackSection(
         onDisconnect = session.cast::stopCasting,
         onTranscodeFormatChange = { format ->
             session.messages.perform("update cast conversion format") {
-                withContext(ioDispatcher) { session.cast.setTranscodeFormat(format) }
+                session.cast.setTranscodeFormat(format)
             }
         },
         modifier = modifier.countsLayout("SettingsPlaybackSection"),
     )
 }
 
-/** Sets one of the library's playback settings through the bridge, off the main thread. */
+/** Sets one of the library's playback settings through the bridge. */
 private fun <T> OpenLibrary.update(
     setting: String,
     value: T,
-    ioDispatcher: CoroutineDispatcher,
     change: suspend BridgeSettingsInterface.(T) -> Unit,
 ) {
-    messages.perform("update $setting setting") { withContext(ioDispatcher) { appHandle.settingsArea.change(value) } }
+    messages.perform("update $setting setting") { appHandle.settingsArea.change(value) }
 }
 
 /**

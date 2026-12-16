@@ -29,8 +29,6 @@ import fm.bae.app.ui.components.AndroidScreen
 import fm.bae.app.ui.components.Logo
 import fm.bae.app.ui.navigation.LibraryDestination
 import fm.bae.app.ui.work.countsLayout
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import uniffi.bae_bridge.BridgeScreen
 import uniffi.bae_bridge.BridgeTelemetryEvent
 import uniffi.bae_bridge_settings.BridgeConfig
@@ -42,7 +40,6 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onPush: (LibraryDestination) -> Unit,
     modifier: Modifier = Modifier,
-    ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     val config = session.configStore.config.collectAsState()
 
@@ -73,7 +70,6 @@ fun SettingsScreen(
             SettingsPlaybackSection(
                 session = session,
                 config = config.value,
-                ioDispatcher = ioDispatcher,
                 onBack = { page = null },
                 modifier = modifier.countsLayout("SettingsScreen"),
             )
