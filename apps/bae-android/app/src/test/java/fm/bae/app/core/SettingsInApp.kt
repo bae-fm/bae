@@ -9,6 +9,7 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
+import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -53,6 +54,14 @@ internal fun InAppRule.openSettings() {
 /** Clicks the row or button whose text is [text], and waits for the app to settle. */
 internal fun InAppRule.clickText(text: String) {
     onNodeWithText(text).performClick()
+    waitForIdle()
+}
+
+/** Opens More, chooses [item], and waits for the app to settle. */
+internal fun ComposeTestRule.chooseFromMoreMenu(item: String) {
+    onNodeWithContentDescription("More").performClick()
+    waitForIdle()
+    onNodeWithText(item).performClick()
     waitForIdle()
 }
 

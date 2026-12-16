@@ -92,6 +92,7 @@ bae_swift_test_library(
         "WorkBudgets+ShuffleAlbum.swift",
         "WorkBudgets+SwitchAlbumDetailInRow.swift",
         "WorkBudgets+SwitchAlbumDetailToAnotherRow.swift",
+        "WorkBudgets+SyncSettings.swift",
         "WorkBudgets+TypeSearch.swift",
         "WorkBudgets+TypeSearchWithNoMatches.swift",
         "WorkBudgets+UngroupAlbums.swift",

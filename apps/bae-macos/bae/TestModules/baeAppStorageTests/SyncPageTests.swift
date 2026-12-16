@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitViews
 import FakeCore
 import SwiftUI
 import Testing
@@ -10,112 +11,129 @@ import Testing
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeTestSupport
+@testable import baeWorkBudgets
 
 /// The Sync page over a library with storage.
 @MainActor
 @Suite("A library with storage")
 struct SyncPageTests {
     private static let size = NSSize(width: 620, height: 700)
+    private static let restoreCode = BridgeRestoreCodeShare.fake
 
     @Test("the Library pane's Sync page says the library is synced")
     func syncPageSaysSynced() async throws {
-        try await HostedInApp.hosting(Self.pane, size: Self.size) {
-            window,
-            host in
-            try await Wait.untilLaidOut(host) {
-                try Self.syncRow(in: window) != nil
+        try await Self.withLibraryPane { window, app, counter, row in
+            let calls = app.line.calls.all
+            try await CountedInteraction.run("open Sync", counter: counter) {
+                try HostedInput.click(at: row.center(in: window), in: window)
+                try await Wait.untilSettled(
+                    "the Sync page to show its status",
+                    window: window,
+                    fake: app.line
+                ) {
+                    let words = try Self.nodes(in: window)
+                        .compactMap(\.textWords)
+                    return words.contains("Status") && words.contains("Synced")
+                }
             }
-            let row = try #require(try Self.syncRow(in: window))
-            try HostedInput.click(at: row.center(in: window), in: window)
-
-            try await Wait.untilLaidOut(host) {
-                let words = try Self.nodes(in: window).compactMap(\.textWords)
-                return words.contains("Status") && words.contains("Synced")
-            }
+            #expect(app.line.calls.all == calls)
+            Self.expectWork(.openSyncSettings, counter: counter)
         }
     }
 
     @Test("the Sync page shows the restore code core returns")
     func syncPageShowsRestoreCode() async throws {
-        let restoreCode = BridgeRestoreCodeShare.fake
+        try await Self.withLibraryPane { window, app, counter, row in
+            try HostedInput.click(at: row.center(in: window), in: window)
+            try await Wait.untilSettled(
+                "the masked restore code",
+                window: window,
+                fake: app.line
+            ) {
+                try Self.showButton(in: window) != nil
+            }
+            #expect(
+                try Self.nodes(in: window)
+                    .contains {
+                        $0.description == "Restore code, partly hidden"
+                    }
+            )
+            let show = try #require(try Self.showButton(in: window))
+            let calls = app.line.calls.all
+            try await CountedInteraction.run(
+                "show the restore code",
+                counter: counter
+            ) {
+                try HostedInput.click(at: show.center(in: window), in: window)
+                try await Wait.untilSettled(
+                    "the shown restore code",
+                    window: window,
+                    fake: app.line
+                ) {
+                    try Self.nodes(in: window)
+                        .contains { $0.textWords == Self.restoreCode.code }
+                }
+            }
+            #expect(app.line.calls.all == calls)
+            Self.expectWork(.showRestoreCode, counter: counter)
+        }
+    }
+
+    private static func withLibraryPane(
+        _ body: (NSWindow, FakeApp, ViewWorkCounter, AccessibilityTree.Node)
+            async throws -> Void
+    ) async throws {
         try await GridHost.alone {
             try await FakeApp.with(
                 albums: [],
                 recordedStorage: .fakeS3(),
                 restoreCode: restoreCode
             ) { app in
+                let counter = ViewWorkCounter()
                 app.handle.deliverSyncStatus(.fakeSynced())
                 try await SnapshotTestSupport.withHostedWindow(
                     AppHost.installed(
-                        Self.pane,
+                        pane.environment(\.viewWorkCounter, counter),
                         in: .stores,
                         over: app.service
                     ),
-                    size: Self.size
+                    size: size
                 ) { window, _ in
                     try await AppHostedWindow.putOnDisplay(window)
-                    try await Self.revealRestoreCode(
-                        restoreCode.code,
-                        in: window,
-                        over: app
+                    try await Wait.untilSettled(
+                        "the Library pane to request the restore code and show its Sync row",
+                        window: window,
+                        fake: app.line
+                    ) {
+                        try syncRow(in: window) != nil
+                            && !restoreCodeCalls(app).isEmpty
+                    }
+                    #expect(
+                        restoreCodeCalls(app) == [
+                            RecordedCall("generateRestoreCode")
+                        ]
+                    )
+                    try await body(
+                        window,
+                        app,
+                        counter,
+                        try #require(try syncRow(in: window))
                     )
                 }
-                #expect(
-                    app.line.calls.all.filter {
-                        $0.name == "generateRestoreCode"
-                    } == [RecordedCall("generateRestoreCode")]
-                )
             }
         }
     }
 
-    private static func revealRestoreCode(
-        _ code: String,
-        in window: NSWindow,
-        over app: FakeApp
-    ) async throws {
-        try await Wait.untilSettled(
-            "the Sync row",
-            window: window,
-            fake: app.line
-        ) {
-            try syncRow(in: window) != nil
-        }
-        let sync = try #require(try syncRow(in: window))
-        try HostedInput.click(at: sync.center(in: window), in: window)
+    private static func restoreCodeCalls(_ app: FakeApp) -> [RecordedCall] {
+        app.line.calls.all.filter { $0.name == "generateRestoreCode" }
+    }
 
-        @MainActor
-        func showButton() throws -> AccessibilityTree.Node? {
-            try nodes(in: window)
-                .first {
-                    $0.role == NSAccessibility.Role.button.rawValue
-                        && $0.controlName == "Show"
-                }
-        }
-
-        try await Wait.untilSettled(
-            "the masked restore code",
-            window: window,
-            fake: app.line
-        ) {
-            try showButton() != nil
-        }
-        #expect(
-            try nodes(in: window)
-                .contains {
-                    $0.description == "Restore code, partly hidden"
-                }
-        )
-        let show = try #require(try showButton())
-        try HostedInput.click(at: show.center(in: window), in: window)
-
-        try await Wait.untilSettled(
-            "the shown restore code",
-            window: window,
-            fake: app.line
-        ) {
-            try nodes(in: window).contains { $0.textWords == code }
-        }
+    private static func expectWork(
+        _ interaction: Interaction,
+        counter: ViewWorkCounter
+    ) {
+        let over = WorkBudgets.overBudget(interaction, counter: counter)
+        #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
     }
 
     private static func nodes(in window: NSWindow) throws -> [AccessibilityTree
@@ -132,6 +150,16 @@ struct SyncPageTests {
             .first {
                 $0.role == NSAccessibility.Role.button.rawValue
                     && $0.description?.hasPrefix("Sync, ") == true
+            }
+    }
+
+    private static func showButton(in window: NSWindow) throws
+        -> AccessibilityTree.Node?
+    {
+        try nodes(in: window)
+            .first {
+                $0.role == NSAccessibility.Role.button.rawValue
+                    && $0.controlName == "Show"
             }
     }
 

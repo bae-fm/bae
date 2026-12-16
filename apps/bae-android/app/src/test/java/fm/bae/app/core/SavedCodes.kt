@@ -5,9 +5,6 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.junit4.ComposeTestRule
-import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 
 /** The heading of the welcome's list of restore codes saved on the phone. */
 internal const val SAVED_CODES_LISTED = "Saved on this device"
@@ -17,9 +14,4 @@ internal fun ComposeTestRule.savedCodeRow(): SemanticsNodeInteraction =
     onNode(SemanticsMatcher("taps to restore") { it.config.getOrNull(SemanticsActions.OnClick)?.label == "Restore" })
 
 /** The person chooses Delete… in the saved code's ⋮ menu, and waits for the app to settle. */
-internal fun ComposeTestRule.chooseDeleteSavedCode() {
-    onNodeWithContentDescription("More").performClick()
-    waitForIdle()
-    onNodeWithText("Delete…").performClick()
-    waitForIdle()
-}
+internal fun ComposeTestRule.chooseDeleteSavedCode() = chooseFromMoreMenu("Delete…")

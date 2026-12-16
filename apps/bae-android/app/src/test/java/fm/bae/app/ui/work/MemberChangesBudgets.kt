@@ -22,7 +22,7 @@ internal object MemberChangesBudgets {
     val frameExceptions: List<WorkBudgets.FrameException> =
         listOf(
             WorkBudgets.FrameException(Interaction.ASK_TO_REMOVE_DEVICE, 5, DEVICE_MENU_THEN_REMOVAL),
-            WorkBudgets.FrameException(Interaction.ASK_TO_REMOVE_PERSON, 2, MEASURED),
+            WorkBudgets.FrameException(Interaction.ASK_TO_REMOVE_PERSON, 2, MEMBER_ROW_THEN_REMOVAL),
             WorkBudgets.FrameException(Interaction.OPEN_MEMBER_PAGE, 4, RUNS_AS_EACH_READ_ANSWERS),
         )
 }
@@ -32,3 +32,6 @@ private const val ROLE_CHANGE_ROWS =
 
 private const val DEVICE_MENU_THEN_REMOVAL =
     "the menu opens and then closes as the removal confirmation appears"
+
+private const val MEMBER_ROW_THEN_REMOVAL =
+    "the member page places the removal row, then the confirmation lays out in its own window"

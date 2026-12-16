@@ -98,7 +98,7 @@ enum class Interaction(
     /** The People and devices row on the Library page opens People and devices. */
     OPEN_PEOPLE,
 
-    /** Dismiss on a finished change in the Library page's changes box removes the change. */
+    /** Dismiss on a finished change removes it from the changes box. */
     DISMISS_ADMIN_CHANGE,
 
     /** The Name row on People and devices renames the person. */

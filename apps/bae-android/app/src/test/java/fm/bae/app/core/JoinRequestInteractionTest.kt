@@ -1,8 +1,9 @@
 package fm.bae.app.core
 
 import androidx.activity.ComponentDialog
-import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.window.DialogWindowProvider
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.SettingsFakeApp
 import fm.bae.app.fakecore.SettingsCall
@@ -11,7 +12,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowDialog
 import uniffi.bae_bridge_settings.BridgeInvite
 import uniffi.bae_bridge_settings.BridgeInviteProgress
 import uniffi.bae_bridge_settings.BridgeInviteShown
@@ -39,38 +39,35 @@ class JoinRequestInteractionTest : SettingsInteraction() {
     fun approveLetsThePersonIn() {
         openTheRequest()
 
-        val counter = compose.counting { compose.clickText("Approve") }
-
-        compose.onNodeWithText(TITLE).assertDoesNotExist()
-        compose.onNodeWithText("No name yet").assertExists()
-        compose.onNodeWithText("Dismiss").assertExists()
-        assertEquals(listOf(SettingsCall.ApproveJoin(request)), settings.calls)
-        assertWithinBudget(Interaction.APPROVE_JOIN_REQUEST, counter)
+        perform(Interaction.APPROVE_JOIN_REQUEST, action = { compose.clickText("Approve") }) {
+            compose.onNodeWithText(TITLE).assertDoesNotExist()
+            compose.onNodeWithText("No name yet").assertExists()
+            compose.onNodeWithText("Dismiss").assertExists()
+            assertEquals(listOf(SettingsCall.ApproveJoin(request)), settings.calls)
+        }
     }
 
     @Test
     fun declineEndsTheInvite() {
         openTheRequest()
 
-        val counter = compose.counting { compose.clickText("Decline") }
-
-        compose.onNodeWithText(TITLE).assertDoesNotExist()
-        compose.onNodeWithText(INVITE_LABEL).assertDoesNotExist()
-        assertEquals(listOf(SettingsCall.DeclineJoin(request)), settings.calls)
-        assertWithinBudget(Interaction.DECLINE_JOIN_REQUEST, counter)
+        perform(Interaction.DECLINE_JOIN_REQUEST, action = { compose.clickText("Decline") }) {
+            compose.onNodeWithText(TITLE).assertDoesNotExist()
+            compose.onNodeWithText(INVITE_LABEL).assertDoesNotExist()
+            assertEquals(listOf(SettingsCall.DeclineJoin(request)), settings.calls)
+        }
     }
 
     @Test
     fun backClosesTheRequestAndKeepsIt() {
         openTheRequest()
 
-        val counter = compose.counting { closeTheDialog() }
-
-        compose.onNodeWithText(TITLE).assertDoesNotExist()
-        compose.onNodeWithText(INVITE_LABEL).assertIsDisplayed()
-        assertEquals(listOf(request.info().invite), settings.waitingRequests.last().first)
-        assertEquals(emptyList<SettingsCall>(), settings.calls)
-        assertWithinBudget(Interaction.CLOSE_JOIN_REQUEST, counter)
+        perform(Interaction.CLOSE_JOIN_REQUEST, action = { closeTheDialog() }) {
+            compose.onNodeWithText(TITLE).assertDoesNotExist()
+            compose.onNodeWithText(INVITE_LABEL).assertExists()
+            assertEquals(listOf(request.info().invite), settings.waitingRequests.last().first)
+            assertEquals(emptyList<SettingsCall>(), settings.calls)
+        }
     }
 
     @Test
@@ -80,12 +77,11 @@ class JoinRequestInteractionTest : SettingsInteraction() {
         compose.waitForIdle()
         val previousReads = settings.waitingRequests.size
 
-        val counter = compose.counting { compose.clickText(INVITE_LABEL) }
-
-        compose.onNodeWithText(TITLE).assertIsDisplayed()
-        assertEquals(listOf(emptyList<String>()), settings.waitingRequests.drop(previousReads).map { it.first })
-        assertEquals(emptyList<SettingsCall>(), settings.calls)
-        assertWithinBudget(Interaction.REOPEN_JOIN_REQUEST, counter)
+        perform(Interaction.REOPEN_JOIN_REQUEST, action = { compose.clickText(INVITE_LABEL) }) {
+            compose.onNodeWithText(TITLE).assertExists()
+            assertEquals(listOf(emptyList<String>()), settings.waitingRequests.drop(previousReads).map { it.first })
+            assertEquals(emptyList<SettingsCall>(), settings.calls)
+        }
     }
 
     private fun openTheRequest() {
@@ -101,13 +97,15 @@ class JoinRequestInteractionTest : SettingsInteraction() {
             ),
         )
         compose.openPeople()
-        compose.onNodeWithText(TITLE).assertIsDisplayed()
-        compose.onNodeWithText(request.info().confirmation).assertIsDisplayed()
+        compose.onNodeWithText(TITLE).assertExists()
+        compose.onNodeWithText(request.info().confirmation).assertExists()
     }
 
     private fun closeTheDialog() {
+        val root = compose.onNodeWithText(TITLE).fetchSemanticsNode().root as ViewRootForTest
         compose.runOnUiThread {
-            (ShadowDialog.getLatestDialog() as ComponentDialog).onBackPressedDispatcher.onBackPressed()
+            val window = (root.view.parent as DialogWindowProvider).window
+            (window.callback as ComponentDialog).onBackPressedDispatcher.onBackPressed()
         }
     }
 

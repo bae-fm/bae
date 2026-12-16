@@ -4,6 +4,11 @@ import WorkBudgetTable
 /// An interaction the person has with the app, which one interaction test
 /// performs.
 enum Interaction {
+    /// A click on Sync in Library settings opens the sync status.
+    case openSyncSettings
+    /// A click on Show on the Sync page reveals the restore code.
+    case showRestoreCode
+
     /// A click on an album's card in the grid opens the album's detail.
     case openAlbumDetail
     /// A click on Less or More changes the album header's Detail setting.
@@ -342,6 +347,8 @@ enum WorkBudgets: WorkBudgetTable {
     ]
 
     static let exceptions: [Exception] = [
+        openSyncSettingsExceptions,
+        showRestoreCodeExceptions,
         openAlbumDetailExceptions,
         changeAlbumDetailExceptions,
         addAlbumNextFromCardMenuExceptions,

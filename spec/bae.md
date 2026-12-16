@@ -8238,7 +8238,8 @@ members and devices, and the provider step and result of a cut-off. They
 check what the app shows when the person approves or declines a join, changes
 a role, removes a person or device, or confirms or defers a cut-off. They
 check the calls and their arguments, including that closing a confirmation
-leaves the library's state as it was.
+leaves the library's state as it was and that Dismiss clears a finished role
+change.
 
 The Android welcome tests give the fake a phone with no library, with a saved
 restore code, or with a restore that stopped partway. They enter synthetic
@@ -8341,9 +8342,11 @@ and every answer it handed on has been taken, and the app's reads that wait
 for a first value and its images that wait for a picture all wait in the fake. A Mac screen test on the fake core
 builds the app's `AppService` over the fake in a window of its own, and the
 test's wait for the app to settle hands on the fake's answers. The started
-bae, and the library it opened, stay as they are. The Mac Sync page test gives
-the fake a library with storage and a restore code. The test checks that the
-Library pane requests the code and that Show reveals it on the Sync page.
+bae, and the library it opened, stay as they are. The Mac Sync page tests give
+the fake a library with storage, a sync status and a restore code. The tests
+check that the Library pane requests the code, that the Sync page shows the
+status and that Show reveals the code the app has already received. They count
+the work of opening Sync and revealing the code.
 Core counts a result
 until its read pulls again or ends, and a read pulls again only after it handed
 the value on to the screen, so the signal sees each turn between core's answer

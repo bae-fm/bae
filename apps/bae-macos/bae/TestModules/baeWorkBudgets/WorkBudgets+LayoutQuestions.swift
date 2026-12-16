@@ -11,6 +11,8 @@ extension WorkBudgets {
     }
 
     private static let layoutQuestionTotals: [Interaction: Int] = [
+        .openSyncSettings: 1210,
+        .showRestoreCode: 971,
         // a ceiling: the highest of the runs, whose counts differ
         .openAlbumDetail: 3833,
         .changeAlbumDetail: 4359,

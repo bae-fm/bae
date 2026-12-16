@@ -1,11 +1,11 @@
 package fm.bae.app.core
 
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.FakeCoreTestApp
 import fm.bae.app.fakecore.SettingsCall
 import fm.bae.app.fakecore.SettingsLibrary
+import fm.bae.app.fakecore.SettingsLibrary.LAPTOP_ID
 import fm.bae.app.ui.work.Interaction
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -27,26 +27,24 @@ class DeviceCutOffInteractionTest : SettingsInteraction() {
     fun notYetClosesTheProviderStep() {
         openOwnProviderStep()
 
-        val counter = compose.counting { compose.clickText("Not yet") }
-
-        compose.onNodeWithText(PROVIDER_STEP).assertDoesNotExist()
-        compose.onNodeWithText(RETRY_TITLE).assertDoesNotExist()
-        assertEquals(listOf(SettingsCall.RemoveDevice(LAPTOP_ID)), settings.calls)
-        assertWithinBudget(Interaction.PUT_OFF_CUT_OFF, counter)
+        perform(Interaction.PUT_OFF_CUT_OFF, action = { compose.clickText("Not yet") }) {
+            compose.onNodeWithText(PROVIDER_STEP).assertDoesNotExist()
+            compose.onNodeWithText(RETRY_TITLE).assertDoesNotExist()
+            assertEquals(listOf(SettingsCall.RemoveDevice(LAPTOP_ID)), settings.calls)
+        }
     }
 
     @Test
     fun confirmingCutsTheDeviceOff() {
         openOwnProviderStep()
-        settings.finishDeviceRemoval(LAPTOP_ID)
+        settings.finishLaptopRemoval()
         compose.waitForIdle()
 
-        val counter = compose.counting { compose.clickText("I cut off this device") }
-
-        compose.onNodeWithText(PROVIDER_STEP).assertDoesNotExist()
-        compose.onNodeWithText(RETRY_TITLE).assertDoesNotExist()
-        assertEquals(listOf(SettingsCall.RemoveDevice(LAPTOP_ID), SettingsCall.ConfirmCutOff(LAPTOP_ID)), settings.calls)
-        assertWithinBudget(Interaction.CONFIRM_CUT_OFF, counter)
+        perform(Interaction.CONFIRM_CUT_OFF, action = { compose.clickText("I cut off this device") }) {
+            compose.onNodeWithText(PROVIDER_STEP).assertDoesNotExist()
+            compose.onNodeWithText(RETRY_TITLE).assertDoesNotExist()
+            assertEquals(listOf(SettingsCall.RemoveDevice(LAPTOP_ID), SettingsCall.ConfirmCutOff(LAPTOP_ID)), settings.calls)
+        }
     }
 
     @Test
@@ -54,40 +52,37 @@ class DeviceCutOffInteractionTest : SettingsInteraction() {
         openOwnProviderStep()
         settings.cutOffOutcome = BridgeDeviceCutOff.DEVICE_NOT_GONE
 
-        val counter = compose.counting { compose.clickText("I cut off this device") }
-
-        compose.onNodeWithText(RETRY_TITLE).assertIsDisplayed()
-        compose.onNodeWithText("Try again after the next sync.").assertIsDisplayed()
-        assertEquals(listOf(SettingsCall.RemoveDevice(LAPTOP_ID), SettingsCall.ConfirmCutOff(LAPTOP_ID)), settings.calls)
-        assertWithinBudget(Interaction.CONFIRM_CUT_OFF_TOO_EARLY, counter)
+        perform(Interaction.CONFIRM_CUT_OFF_TOO_EARLY, action = { compose.clickText("I cut off this device") }) {
+            compose.onNodeWithText(RETRY_TITLE).assertExists()
+            compose.onNodeWithText("Try again after the next sync.").assertExists()
+            assertEquals(listOf(SettingsCall.RemoveDevice(LAPTOP_ID), SettingsCall.ConfirmCutOff(LAPTOP_ID)), settings.calls)
+        }
     }
 
     @Test
     fun retryAfterTheRemovalSyncsCutsTheDeviceOff() {
         openRetry()
-        settings.finishDeviceRemoval(LAPTOP_ID)
+        settings.finishLaptopRemoval()
         settings.cutOffOutcome = BridgeDeviceCutOff.CONFIRMED
         compose.waitForIdle()
 
-        val counter = compose.counting { compose.clickText("Retry") }
-
-        compose.onNodeWithText(RETRY_TITLE).assertDoesNotExist()
-        assertEquals(
-            listOf(SettingsCall.RemoveDevice(LAPTOP_ID), SettingsCall.ConfirmCutOff(LAPTOP_ID), SettingsCall.ConfirmCutOff(LAPTOP_ID)),
-            settings.calls,
-        )
-        assertWithinBudget(Interaction.RETRY_CUT_OFF, counter)
+        perform(Interaction.RETRY_CUT_OFF, action = { compose.clickText("Retry") }) {
+            compose.onNodeWithText(RETRY_TITLE).assertDoesNotExist()
+            assertEquals(
+                listOf(SettingsCall.RemoveDevice(LAPTOP_ID), SettingsCall.ConfirmCutOff(LAPTOP_ID), SettingsCall.ConfirmCutOff(LAPTOP_ID)),
+                settings.calls,
+            )
+        }
     }
 
     @Test
     fun notYetClosesTheRetry() {
         openRetry()
 
-        val counter = compose.counting { compose.clickText("Not yet") }
-
-        compose.onNodeWithText(RETRY_TITLE).assertDoesNotExist()
-        assertEquals(listOf(SettingsCall.RemoveDevice(LAPTOP_ID), SettingsCall.ConfirmCutOff(LAPTOP_ID)), settings.calls)
-        assertWithinBudget(Interaction.PUT_OFF_CUT_OFF_RETRY, counter)
+        perform(Interaction.PUT_OFF_CUT_OFF_RETRY, action = { compose.clickText("Not yet") }) {
+            compose.onNodeWithText(RETRY_TITLE).assertDoesNotExist()
+            assertEquals(listOf(SettingsCall.RemoveDevice(LAPTOP_ID), SettingsCall.ConfirmCutOff(LAPTOP_ID)), settings.calls)
+        }
     }
 
     @Test
@@ -98,11 +93,10 @@ class DeviceCutOffInteractionTest : SettingsInteraction() {
         openProviderStep(offersCutOff = false)
         compose.onNodeWithText("I cut off this device").assertDoesNotExist()
 
-        val counter = compose.counting { compose.clickText("Close") }
-
-        compose.onNodeWithText(PROVIDER_STEP).assertDoesNotExist()
-        assertEquals(listOf(SettingsCall.RemoveDevice(OTHER_DEVICE_ID)), settings.calls)
-        assertWithinBudget(Interaction.CLOSE_PROVIDER_STEP, counter)
+        perform(Interaction.CLOSE_PROVIDER_STEP, action = { compose.clickText("Close") }) {
+            compose.onNodeWithText(PROVIDER_STEP).assertDoesNotExist()
+            assertEquals(listOf(SettingsCall.RemoveDevice(OTHER_DEVICE_ID)), settings.calls)
+        }
     }
 
     private fun openOwnProviderStep() {
@@ -113,16 +107,16 @@ class DeviceCutOffInteractionTest : SettingsInteraction() {
     private fun openProviderStep(offersCutOff: Boolean) {
         settings.deviceRemoval =
             BridgeDeviceRemoval(BridgeProviderSignOut.RemoveAppAccess(BridgeCloudProvider.DROPBOX), offersCutOff)
-        compose.chooseDeviceRemoval()
+        compose.chooseFromMoreMenu("Remove…")
         compose.clickText("Remove")
-        compose.onNodeWithText(PROVIDER_STEP).assertIsDisplayed()
+        compose.onNodeWithText(PROVIDER_STEP).assertExists()
     }
 
     private fun openRetry() {
         openOwnProviderStep()
         settings.cutOffOutcome = BridgeDeviceCutOff.DEVICE_NOT_GONE
         compose.clickText("I cut off this device")
-        compose.onNodeWithText(RETRY_TITLE).assertIsDisplayed()
+        compose.onNodeWithText(RETRY_TITLE).assertExists()
     }
 
     private companion object {

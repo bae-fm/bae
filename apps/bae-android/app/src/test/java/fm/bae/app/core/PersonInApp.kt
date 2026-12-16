@@ -4,9 +4,6 @@ import android.content.Intent
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import fm.bae.app.fakecore.BrowseLibrary
 import org.junit.Assert.assertEquals
 import org.robolectric.Shadows.shadowOf
@@ -45,13 +42,8 @@ internal fun InAppRule.openArtistEditor(name: String) {
     chooseOnPerson("Edit…")
 }
 
-/** Opens the page's ⋮ menu and chooses [item]. */
-internal fun InAppRule.chooseOnPerson(item: String) {
-    onNodeWithContentDescription("More").performClick()
-    waitForIdle()
-    onNodeWithText(item).performClick()
-    waitForIdle()
-}
+/** Opens the person page's More menu and chooses [item]. */
+internal fun InAppRule.chooseOnPerson(item: String) = chooseFromMoreMenu(item)
 
 /** The address of the page the app last asked another app to show, if it asked. */
 internal fun InAppRule.openedAddress(): String? {

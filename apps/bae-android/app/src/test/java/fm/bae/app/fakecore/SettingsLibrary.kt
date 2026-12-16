@@ -7,6 +7,7 @@ import fm.bae.app.TWELVE_DISC_ALBUM
 import fm.bae.app.creditLineNamed
 import fm.bae.app.shots.RESTORE_CODE
 import fm.bae.app.ui.PreviewData
+import uniffi.bae_bridge.BridgeLibraryState
 import uniffi.bae_bridge_playback.BridgeBrowsingFor
 import uniffi.bae_bridge_settings.BridgeActiveDevice
 import uniffi.bae_bridge_settings.BridgeAddDevice
@@ -30,6 +31,7 @@ import uniffi.bae_bridge_settings.BridgeInviteShown
 import uniffi.bae_bridge_settings.BridgeJoinRequest
 import uniffi.bae_bridge_settings.BridgeLibraryMember
 import uniffi.bae_bridge_settings.BridgeLoudness
+import uniffi.bae_bridge_settings.BridgeMember
 import uniffi.bae_bridge_settings.BridgeMemberAccess
 import uniffi.bae_bridge_settings.BridgeMemberRole
 import uniffi.bae_bridge_settings.BridgeMemberRoleChange
@@ -49,18 +51,23 @@ import uniffi.bae_bridge_shared.BridgeSyncTone
 import uniffi.bae_bridge_transfers.BridgePhoneReleasePlace
 import uniffi.bae_bridge_transfers.BridgePhoneReleaseRow
 
-/** A library with S3 storage, one member, and the releases and receivers its settings show. */
+/** A library with cloud storage, one member, and the releases and receivers its settings show. */
 internal object SettingsLibrary {
     const val ID = "settings-library"
     const val ACCESS_KEY = "fixture-access"
     const val PAIRING_ID = "fixture-pairing"
     const val INVITE_ID = "fixture-invite"
     const val RENAME_OPERATION = 1L
+    const val MEMBER_OPERATION = 2L
+    const val LAPTOP_ID = 2uL
 
     fun device(
         storage: BridgeRecordedStorage =
             BridgeFixtures.recordedStorage().copy(access = BridgeMemberAccess.S3AccessKey(ACCESS_KEY)),
-    ) = FakeCoreState(listOf(BridgeFixtures.library(ID, RUN_LIBRARY))) { _, line -> handle(line, storage) }
+    ): FakeCoreState {
+        val library = BridgeFixtures.library(ID, RUN_LIBRARY).copy(state = BridgeLibraryState.Openable(storage.location))
+        return FakeCoreState(listOf(library)) { _, line -> handle(line, storage) }
+    }
 
     private fun handle(
         line: AnswerLine,
@@ -177,6 +184,33 @@ internal sealed interface SettingsCall {
     data object RestoreCode : SettingsCall
 }
 
+/** A member with one removable device whose role the admin can change. */
+internal fun otherMembership(
+    id: String,
+    role: BridgeMemberRole,
+    access: BridgeMemberAccess,
+    device: BridgeActiveDevice,
+) = BridgeMember(
+    id = id,
+    role = role,
+    access = access,
+    isSelf = false,
+    canRemove = true,
+    roleChange = role.availableChange(),
+    activeDevices = listOf(device),
+    formerDevices = emptyList(),
+    activeDeviceCount = 1u,
+    formerDeviceCount = 0u,
+)
+
+private fun BridgeMemberRole.availableChange(): BridgeMemberRoleChange =
+    BridgeMemberRoleChange(
+        role = if (this == BridgeMemberRole.ADMIN) BridgeMemberRole.MEMBER else BridgeMemberRole.ADMIN,
+        enabled = true,
+    )
+
+private val noChanges = BridgeAdminChanges(emptyList(), any = false)
+
 /** The reads of the Settings pages and the changes their calls make to the library's state. */
 internal class SettingsLibraryReads(
     private val line: AnswerLine,
@@ -204,8 +238,7 @@ internal class SettingsLibraryReads(
     private val inviteListReads = Delivery<List<BridgeInvite>>()
     private val libraryChanges = Delivery<BridgeAdminChanges>()
     private val memberChanges = mutableMapOf<BridgeAdminChangePlace, Delivery<BridgeAdminChanges>>()
-    private val finishedMemberChanges = mutableMapOf<BridgeAdminChangePlace, List<BridgeAdminChange>>()
-    private var nextOperation = SettingsLibrary.RENAME_OPERATION + 1
+    private var finishedMemberChangeAt: BridgeAdminChangePlace? = null
 
     init {
         publishPeople()
@@ -213,7 +246,7 @@ internal class SettingsLibraryReads(
         nameReads.publish(RUN_LIBRARY)
         ratingReads.publish(ratings)
         inviteListReads.publish(emptyList())
-        libraryChanges.publish(BridgeAdminChanges(emptyList(), any = false))
+        libraryChanges.publish(noChanges)
     }
 
     private fun publishPeople() {
@@ -300,23 +333,36 @@ internal class SettingsLibraryReads(
 
     private fun changesAt(place: BridgeAdminChangePlace): Delivery<BridgeAdminChanges> =
         memberChanges.getOrPut(place) {
-            Delivery<BridgeAdminChanges>().also { it.publish(BridgeAdminChanges(emptyList(), any = false)) }
+            Delivery<BridgeAdminChanges>().also { it.publish(noChanges) }
         }
 
     private fun finishChange(
         place: BridgeAdminChangePlace,
-        kind: BridgeAdminChangeKind,
+        change: () -> BridgeAdminChangeKind,
     ) {
-        val change = BridgeAdminChange(nextOperation++, kind, BridgeAdminChangeState.Done)
-        val finished = finishedMemberChanges[place].orEmpty() + change
-        finishedMemberChanges[place] = finished
-        changesAt(place).publish(BridgeAdminChanges(finished, any = true))
+        check(finishedMemberChangeAt == null) { "Dismiss the finished member change before finishing another" }
+        val finished = BridgeAdminChange(SettingsLibrary.MEMBER_OPERATION, change(), BridgeAdminChangeState.Done)
+        finishedMemberChangeAt = place
+        changesAt(place).publish(BridgeAdminChanges(listOf(finished), any = true))
     }
 
     override suspend fun acknowledgeAdminChange(operation: Long) =
         write(SettingsCall.Acknowledge(operation)) {
-            check(operation == SettingsLibrary.RENAME_OPERATION)
-            libraryChanges.publish(BridgeAdminChanges(emptyList(), any = false))
+            when (operation) {
+                SettingsLibrary.RENAME_OPERATION -> {
+                    libraryChanges.publish(noChanges)
+                }
+
+                SettingsLibrary.MEMBER_OPERATION -> {
+                    val place = checkNotNull(finishedMemberChangeAt)
+                    finishedMemberChangeAt = null
+                    changesAt(place).publish(noChanges)
+                }
+
+                else -> {
+                    error("Unknown admin change operation $operation")
+                }
+            }
         }
 
     override suspend fun setRatingSystem(
@@ -360,19 +406,21 @@ internal class SettingsLibraryReads(
         member: String,
         role: BridgeMemberRole,
     ) = write(SettingsCall.SetRole(member, role)) {
-        val previous = others.getValue(member)
-        val nextRole = if (role == BridgeMemberRole.ADMIN) BridgeMemberRole.MEMBER else BridgeMemberRole.ADMIN
-        others[member] =
-            previous.copy(membership = previous.membership.copy(role = role, roleChange = BridgeMemberRoleChange(nextRole, true)))
-        publishPeople()
-        finishChange(BridgeAdminChangePlace.Member(member), BridgeAdminChangeKind.SetRole(member, previous.profile?.name, role))
+        finishChange(BridgeAdminChangePlace.Member(member)) {
+            val previous = others.getValue(member)
+            others[member] = previous.copy(membership = previous.membership.copy(role = role, roleChange = role.availableChange()))
+            publishPeople()
+            BridgeAdminChangeKind.SetRole(member, previous.profile?.name, role)
+        }
     }
 
     override suspend fun removeMember(member: String) =
         write(SettingsCall.RemoveMember(member)) {
-            val removed = checkNotNull(others.remove(member))
-            publishPeople()
-            finishChange(BridgeAdminChangePlace.Members, BridgeAdminChangeKind.RemoveMember(member, removed.profile?.name))
+            finishChange(BridgeAdminChangePlace.Members) {
+                val removed = checkNotNull(others.remove(member))
+                publishPeople()
+                BridgeAdminChangeKind.RemoveMember(member, removed.profile?.name)
+            }
         }
 
     override suspend fun removeDevice(device: ULong): BridgeDeviceRemoval {
@@ -381,25 +429,25 @@ internal class SettingsLibraryReads(
     }
 
     /** Delivers the membership and admin change reads once the removal has reached the library. */
-    fun finishDeviceRemoval(device: ULong) =
+    fun finishLaptopRemoval() =
         synchronized(this) {
-            val owner = (listOf(person) + others.values).single { member -> member.membership.activeDevices.any { it.id == device } }
-            val active = owner.membership.activeDevices
-            val removed = active.single { it.id == device }
-            val former = owner.membership.formerDevices + BridgeFormerDevice(device, removed.name, BridgeFormerDeviceState.REMOVED)
-            val changed =
-                owner.copy(
-                    membership =
-                        owner.membership.copy(
-                            activeDevices = active - removed,
-                            activeDeviceCount = (active.size - 1).toUInt(),
-                            formerDevices = former,
-                            formerDeviceCount = former.size.toUInt(),
-                        ),
-                )
-            if (owner.membership.isSelf) person = changed else others[owner.membership.id] = changed
-            publishPeople()
-            finishChange(BridgeAdminChangePlace.Members, BridgeAdminChangeKind.RemoveDevice(device, removed.name))
+            finishChange(BridgeAdminChangePlace.Members) {
+                val active = person.membership.activeDevices
+                val laptop = active.single { it.id == SettingsLibrary.LAPTOP_ID }
+                val former = person.membership.formerDevices + BridgeFormerDevice(laptop.id, laptop.name, BridgeFormerDeviceState.REMOVED)
+                person =
+                    person.copy(
+                        membership =
+                            person.membership.copy(
+                                activeDevices = active - laptop,
+                                activeDeviceCount = (active.size - 1).toUInt(),
+                                formerDevices = former,
+                                formerDeviceCount = former.size.toUInt(),
+                            ),
+                    )
+                publishPeople()
+                BridgeAdminChangeKind.RemoveDevice(laptop.id, laptop.name)
+            }
         }
 
     override suspend fun confirmDeviceCutOff(device: ULong): BridgeDeviceCutOff {
@@ -480,22 +528,22 @@ internal class SettingsLibraryReads(
 
     override suspend fun approveJoinRequest(request: BridgeJoinRequest) =
         write(SettingsCall.ApproveJoin(request)) {
-            val pending = checkNotNull(invite)
-            val info = request.info()
-            check(info.invite == pending.id)
-            publishInvite(null)
-            val member =
-                PreviewData.member(id = info.member, role = BridgeMemberRole.MEMBER, isSelf = false).copy(
-                    access = pending.access,
-                    roleChange = BridgeMemberRoleChange(BridgeMemberRole.ADMIN, true),
-                    activeDevices = listOf(BridgeActiveDevice(id = 10uL, name = info.deviceName, isSelf = false, canRemove = true)),
-                    formerDevices = emptyList(),
-                    activeDeviceCount = 1u,
-                    formerDeviceCount = 0u,
-                )
-            others[info.member] = BridgeLibraryMember(profile = null, membership = member)
-            publishPeople()
-            finishChange(BridgeAdminChangePlace.Members, BridgeAdminChangeKind.Approve(info.member, info.name))
+            finishChange(BridgeAdminChangePlace.Members) {
+                val pending = checkNotNull(invite)
+                val info = request.info()
+                check(info.invite == pending.id)
+                val member =
+                    otherMembership(
+                        info.member,
+                        BridgeMemberRole.MEMBER,
+                        pending.access,
+                        BridgeActiveDevice(id = 10uL, name = info.deviceName, isSelf = false, canRemove = true),
+                    )
+                publishInvite(null)
+                others[info.member] = BridgeLibraryMember(profile = null, membership = member)
+                publishPeople()
+                BridgeAdminChangeKind.Approve(info.member, info.name)
+            }
         }
 
     override suspend fun declineJoinRequest(request: BridgeJoinRequest) =
