@@ -79,8 +79,7 @@ final class FakeApp {
         )
         defer {
             app.service.deactivateMediaControls()
-            // The app's reads end with its windows, as a closed library's do.
-            app.line.cancelEveryRead()
+            app.line.close()
         }
         return try await body(app)
     }

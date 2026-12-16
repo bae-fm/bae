@@ -59,6 +59,8 @@
         public let calls = CallLog<RecordedCall>()
 
         private let lock = NSLock()
+        /// Whether the test has closed this line. Read under the line's lock.
+        private(set) var isClosed = false
         private var reads: [any OwingRead] = []
         private var parked: [ParkedCall] = []
         private var held: Set<String> = []
@@ -139,17 +141,22 @@
             return handed != nil
         }
 
-        /// Answers every reader that waits for a value that the read was
-        /// cancelled, as the app's stores do when a window's screens go. A test
-        /// ends with it, so that the reads of its app, which no screen of a later
-        /// test shares, count as no unanswered read in the process.
-        public func cancelEveryRead() {
-            let resumes: [() -> Void] = locking {
-                let resumes = reads.compactMap { $0.takeWaiting() }
+        /// Closes the fake's line when its test ends. Pending and later
+        /// pulls and calls receive cancellation.
+        public func close() {
+            let (waitingReads, waitingCalls) = locking {
+                isClosed = true
+                let waitingReads = reads.compactMap { $0.takeWaiting() }
+                let waitingCalls = parked
+                reads.removeAll()
+                parked.removeAll()
                 recount()
-                return resumes
+                return (waitingReads, waitingCalls)
             }
-            for resume in resumes { resume() }
+            for resume in waitingReads { resume() }
+            for call in waitingCalls {
+                call.resume.resume(throwing: CancellationError())
+            }
         }
 
         /// Hands on every answer that is owed now, in turn order, and returns
@@ -200,8 +207,10 @@
             _ arguments: String = "",
             answer: @Sendable () throws -> Value
         ) async throws -> Value {
-            await withCheckedContinuation { (continuation: Resume) in
-                locking {
+            try await withCheckedThrowingContinuation {
+                (continuation: Resume) in
+                let queued = locking {
+                    guard !isClosed else { return false }
                     arrivals += 1
                     parked.append(
                         ParkedCall(
@@ -212,6 +221,11 @@
                         )
                     )
                     recount()
+                    return true
+                }
+                guard queued else {
+                    continuation.resume(throwing: CancellationError())
+                    return
                 }
                 // The call is logged once it waits, so a test that waits on the
                 // log finds it parked.
@@ -229,7 +243,7 @@
         /// The name of the call that fetches an image's bytes.
         static let imageFetch = "fetchLibraryImageBytes"
 
-        typealias Resume = CheckedContinuation<Void, Never>
+        typealias Resume = CheckedContinuation<Void, any Error>
 
         private struct ParkedCall {
             let name: String
@@ -252,7 +266,8 @@
                 "the fake core read \(name) was made off the main thread, where the order of its answers would differ between runs"
             )
             locking {
-                guard !reads.contains(where: { $0 === slot }) else { return }
+                guard !isClosed, !reads.contains(where: { $0 === slot })
+                else { return }
                 slot.number = reads.count
                 reads.append(slot)
                 recount()

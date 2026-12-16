@@ -125,6 +125,11 @@
                 let handOn: (() -> Void)? = slot.line.locked {
                     // The reader pulls again: it has taken the last answer.
                     takeLast()
+                    if slot.line.isClosed {
+                        return {
+                            continuation.resume(throwing: BridgeError.Cancelled)
+                        }
+                    }
                     slot.puller = continuation
                     if slot.authorized > 0, !slot.pending.isEmpty {
                         slot.authorized -= 1
