@@ -514,6 +514,20 @@ enum Interaction {
     case showRecordingCredits
     /// A click on Back on a work's page shows the page it was opened from.
     case backFromWorkPage
+    /// A click on Rename… in Settings' Library pane opens the Rename library
+    /// sheet.
+    case openRenameLibrary
+    /// A click on Rename in the Rename library sheet renames the library.
+    case renameLibrary
+    /// A click on Set up a cloud home… in Settings' Library pane opens the
+    /// setup sheet.
+    case openCloudHomeSetup
+    /// Heart in the Albums pop-up of Settings' Library pane makes the library
+    /// rate albums with hearts.
+    case chooseAlbumRatingSystem
+    /// Heart in the Tracks pop-up of Settings' Library pane makes the library
+    /// rate tracks with hearts.
+    case chooseTrackRatingSystem
 }
 
 /// The Mac app's budgets of SwiftUI work (`WorkBudgetTable`). A view type has a
@@ -818,6 +832,8 @@ extension WorkBudgets {
 
 extension WorkBudgets {
     private static let settingsTurnExceptions: [TurnException] = [
+        chooseAlbumRatingSystemTurns,
+        chooseTrackRatingSystemTurns,
         addSettingsSaveFormatTurns,
         changeAlbumDetailTurns,
         changeSettingsMcpPortTurns,
@@ -847,6 +863,9 @@ extension WorkBudgets {
     ]
 
     private static let settingsExceptions: [[Exception]] = [
+        chooseAlbumRatingSystemExceptions,
+        chooseTrackRatingSystemExceptions,
+        renameLibraryExceptions,
         addSettingsSaveFormatExceptions,
         askToDeleteSettingsSaveFormatExceptions,
         askToDisableSettingsCastExceptions,

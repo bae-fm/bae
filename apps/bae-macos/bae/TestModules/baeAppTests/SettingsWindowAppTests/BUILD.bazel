@@ -8,6 +8,7 @@ bae_swift_test_library(
         "CastSettingsInteractionTests.swift",
         "DiscogsKeyFocusTests.swift",
         "ImportSettingsTabTests.swift",
+        "LibrarySettingsInteractionTests.swift",
         "MacFolderPickerAccessibilityTests.swift",
         "PeopleAndDevicesPageTests.swift",
         "PlaybackSettingsInteractionTests.swift",

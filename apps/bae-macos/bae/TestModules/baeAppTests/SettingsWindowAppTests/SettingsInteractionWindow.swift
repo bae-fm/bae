@@ -47,6 +47,7 @@ struct SettingsInteractionWindow {
         seed: LibrarySessionSeed = .fake,
         appearance: AppearanceMode? = nil,
         copySubsonicAddress: @escaping @MainActor (String) -> Void = { _ in },
+        onRenameLibrary: @escaping @MainActor () -> Void = {},
         prepare: (FakeApp) -> Void = { _ in },
         body: (SettingsInteractionWindow) async throws -> Void
     ) async throws {
@@ -80,7 +81,7 @@ struct SettingsInteractionWindow {
                     navigation: navigation,
                     defaults: defaults,
                     updates: updates,
-                    copySubsonicAddress: copySubsonicAddress
+                    actions: (copySubsonicAddress, onRenameLibrary)
                 )
                 let window = try #require(controller.window)
                 defer {
@@ -101,7 +102,7 @@ struct SettingsInteractionWindow {
         }
     }
 
-    private static func showOnDisplay(_ window: NSWindow) async throws {
+    static func showOnDisplay(_ window: NSWindow) async throws {
         window.animationBehavior = .none
         try await AppHostedWindow.putOnDisplay(window)
         NSApp.activate(ignoringOtherApps: true)
@@ -122,7 +123,10 @@ struct SettingsInteractionWindow {
         navigation: SettingsNavigation,
         defaults: UserDefaults,
         updates: CheckForUpdatesViewModel,
-        copySubsonicAddress: @escaping @MainActor (String) -> Void
+        actions: (
+            copySubsonicAddress: @MainActor (String) -> Void,
+            onRenameLibrary: @MainActor () -> Void
+        )
     ) -> (HostingWindowController, ViewWorkCounter) {
         let counter = ViewWorkCounter()
         let content = app.service
@@ -131,9 +135,9 @@ struct SettingsInteractionWindow {
                     checkForUpdatesViewModel: updates,
                     onResetDevice: {},
                     onRestoreFromCode: {},
-                    onRenameLibrary: {},
+                    onRenameLibrary: actions.onRenameLibrary,
                     onRemoveLibrary: {},
-                    copySubsonicAddress: copySubsonicAddress
+                    copySubsonicAddress: actions.copySubsonicAddress
                 )
                 .environment(navigation)
             )
