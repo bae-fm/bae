@@ -106,7 +106,7 @@ enum HostedInput {
 
     /// The keys the tests press: what each types and which key it is.
     enum Key {
-        case `return`, escape, space, leftArrow, rightArrow, downArrow
+        case `return`, escape, space, leftArrow, rightArrow, downArrow, upArrow
         /// The keys the main menu's shortcuts and the search field are sent.
         case a, l, one, two, slash, delete, forwardDelete, tab
 
@@ -130,6 +130,11 @@ enum HostedInput {
                     utf16CodeUnits: [UInt16(NSDownArrowFunctionKey)],
                     count: 1
                 )
+            case .upArrow:
+                String(
+                    utf16CodeUnits: [UInt16(NSUpArrowFunctionKey)],
+                    count: 1
+                )
             case .a: "a"
             case .l: "l"
             case .one: "1"
@@ -150,6 +155,7 @@ enum HostedInput {
             case .leftArrow: 123
             case .rightArrow: 124
             case .downArrow: 125
+            case .upArrow: 126
             case .a: 0
             case .l: 37
             case .one: 18
@@ -185,6 +191,15 @@ enum HostedInput {
                     in: window,
                     at: timestamp
                 )
+            )
+        }
+    }
+
+    /// Sends a key through the application so local event monitors see it.
+    static func applicationKeyDown(_ key: Key, in window: NSWindow) throws {
+        try autoreleasepool {
+            NSApp.sendEvent(
+                try keyEvent(key.characters, code: key.code, in: window)
             )
         }
     }

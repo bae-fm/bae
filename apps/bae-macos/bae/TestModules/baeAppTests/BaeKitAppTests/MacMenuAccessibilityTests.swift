@@ -146,7 +146,7 @@ struct MacMenuAccessibilityTests {
             let menu = NSApp.windows.compactMap(\.contentView)
                 .first { $0.accessibilityRole() == .menu }
             #expect(menu != nil, "pressing the pop-up opens no menu")
-            HostedMenus.close()
+            try HostedMenus.close()
         }
     }
 

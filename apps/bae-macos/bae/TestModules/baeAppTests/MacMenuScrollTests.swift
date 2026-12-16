@@ -116,13 +116,17 @@ struct MacMenuScrollTests {
         window.isReleasedWhenClosed = false
         window.animationBehavior = .none
         defer { window.close() }
-        let lineCount = 400
+        let tallest = try #require(
+            NSScreen.screens.map(\.visibleFrame.height).max()
+        )
+        let lineCount = Int(tallest / MacMenuMetrics.itemHeight) + 2
         let session = try await openMenu(over: window, lines: lineCount)
         defer { session.close() }
         #expect(window.isKeyWindow)
         let content = try #require(
             window.childWindows?.compactMap(\.contentView)
                 .first { $0.accessibilityRole() == .menu }
+                as? NSHostingView<AnyView>
         )
         let panel = try #require(content.window)
         let room = MacMenuMetrics.shadowRoom
@@ -133,7 +137,9 @@ struct MacMenuScrollTests {
         )
 
         let counter = ViewWorkCounter()
-        session.countViewWork(with: counter)
+        content.rootView = AnyView(
+            content.rootView.environment(\.viewWorkCounter, counter)
+        )
         try await Wait.untilSettled(window: panel, core: nil)
         let initialLines = try #require(
             content.accessibilityChildren() as? [NSAccessibilityElement]
@@ -142,7 +148,7 @@ struct MacMenuScrollTests {
         #expect(lastLine.accessibilityFrame().maxY < face.minY)
 
         try await CountedInteraction.run("scroll the menu", counter: counter) {
-            try pressUp(in: window)
+            try HostedInput.applicationKeyDown(.upArrow, in: window)
             try await Wait.untilSettled(window: panel, core: nil)
         }
         let lines = try #require(
@@ -191,23 +197,5 @@ struct MacMenuScrollTests {
                 kind: .menu
             )
         )
-    }
-
-    private func pressUp(in window: NSWindow) throws {
-        let event = try #require(
-            NSEvent.keyEvent(
-                with: .keyDown,
-                location: .zero,
-                modifierFlags: [],
-                timestamp: 0,
-                windowNumber: window.windowNumber,
-                context: nil,
-                characters: "",
-                charactersIgnoringModifiers: "",
-                isARepeat: false,
-                keyCode: 126
-            )
-        )
-        NSApp.sendEvent(event)
     }
 }

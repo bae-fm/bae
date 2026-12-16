@@ -376,20 +376,6 @@ import BaeKit
         /// Whether this menu is the one open.
         var isOpen: Bool { Self.current === self }
 
-        #if DEBUG
-            /// Installs the test's counter in the root menu's own window.
-            func countViewWork(with counter: ViewWorkCounter) {
-                guard let host = levels.first?.host else {
-                    preconditionFailure(
-                        "Open the menu before counting its work"
-                    )
-                }
-                host.rootView = AnyView(
-                    host.rootView.environment(\.viewWorkCounter, counter)
-                )
-            }
-        #endif
-
         /// Shows `entries` in place of the menu's own lines while it is
         /// open, the highlight where it was; the menu's top stays put and
         /// its height follows.

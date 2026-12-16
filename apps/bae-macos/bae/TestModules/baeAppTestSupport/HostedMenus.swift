@@ -29,7 +29,7 @@ enum HostedMenus {
     static func titles(of control: NSView) throws -> [String]? {
         guard let lines = try open(control) else { return nil }
         let titles = lines.compactMap { $0.accessibilityLabel() }
-        close()
+        try close()
         return titles
     }
 
@@ -50,24 +50,12 @@ enum HostedMenus {
 
     /// Close the open menu with Escape, which the menu reads from the
     /// application's events as a person's key press arrives.
-    static func close() {
+    static func close() throws {
         guard
             let panel = NSApp.windows.first(where: {
                 $0.contentView?.accessibilityRole() == .menu
-            }),
-            let escape = NSEvent.keyEvent(
-                with: .keyDown,
-                location: .zero,
-                modifierFlags: [],
-                timestamp: ProcessInfo.processInfo.systemUptime,
-                windowNumber: panel.windowNumber,
-                context: nil,
-                characters: "\u{1b}",
-                charactersIgnoringModifiers: "\u{1b}",
-                isARepeat: false,
-                keyCode: 53
-            )
+            })
         else { return }
-        autoreleasepool { NSApp.sendEvent(escape) }
+        try HostedInput.applicationKeyDown(.escape, in: panel)
     }
 }
