@@ -1,0 +1,321 @@
+import BaeKit
+import FakeCore
+import XCTest
+
+@testable import IosComponents
+@testable import IosServices
+@testable import baeAppTestSupport
+
+/// Settings and its pages, over a fake core that gives the library the
+/// storage, name and ratings the pages show. Each test performs one
+/// interaction as the person does, waits until the app has settled, reads the
+/// budget check before it reads the window's accessibility tree, then checks
+/// what the screen shows and which call the screen made.
+///
+/// Spec, §9.5 Settings, Appendix C; §11.6: each view's work in an
+/// interaction stays within its budget.
+@MainActor
+final class SettingsInteractionTests: XCTestCase {
+    func testChoosingSettingsInTheMoreMenuOpensTheListOfPages() async throws {
+        let settings = try await SettingsFixture.open(for: self, page: nil, open: false)
+        let screen = settings.screen
+        let over = try await screen.performing(
+            .openSettingsFromMore,
+            settling: "Settings to list its pages",
+            until: { screen.find(.button(starting: "Appearance")) != nil }
+        ) {
+            try await screen.tap(.button("More"))
+            try await screen.tap(.button("Settings"))
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        _ = try await screen.element(.button(containing: "on this iPhone"))
+    }
+
+    func testTappingAboutShowsTheVersion() async throws {
+        let settings = try await SettingsFixture.open(for: self, page: nil)
+        let screen = settings.screen
+        let about = try await screen.element(.button(starting: "About"))
+        let over = try await screen.performing(
+            .openAbout,
+            settling: "About to show the version",
+            until: {
+                screen.find(.any(starting: "Version")) != nil
+                    && screen.find(.button("Settings")) != nil
+            }
+        ) {
+            try about.activate(menus: screen.menus)
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+    }
+
+    func testTappingToneOpensItsChoicesAndAChoiceChecksIt() async throws {
+        let settings = try await SettingsFixture.open(for: self, page: "Appearance")
+        let screen = settings.screen
+        let tone = try await screen.element(.button(starting: "Tone, "))
+        let earlier = String(tone.label.dropFirst("Tone, ".count))
+        let chosen = earlier == "Midnight" ? "Plum" : "Midnight"
+        let over = try await screen.performing(
+            .chooseTone,
+            settling: "\(chosen) to be checked",
+            until: { screen.find(.button(chosen))?.isSelected == true }
+        ) {
+            try tone.activate(menus: screen.menus)
+            try await screen.tap(.button(chosen))
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        // The tone lasts from one run to the next, so the test puts back the
+        // one it found.
+        try await screen.tap(.button(earlier))
+        try await screen.wait(for: "\(earlier) to be checked") {
+            screen.find(.button(earlier))?.isSelected == true
+        }
+    }
+
+    func testTappingLibraryShowsItsNameAndSyncAndRatings() async throws {
+        let settings = try await SettingsFixture.open(for: self, page: nil, storage: true)
+        let screen = settings.screen
+        let library = try await screen.element(.button(starting: "Library"))
+        let over = try await screen.performing(
+            .openLibraryPage,
+            settling: "the Library page to show its rows",
+            until: {
+                screen.find(.button(starting: "Sync")) != nil
+                    && screen.find(.button(starting: "Name")) != nil
+            }
+        ) {
+            try library.activate(menus: screen.menus)
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        _ = try await screen.element(.button(starting: "Name, \(SettingsFixture.libraryName)"))
+        _ = try await screen.element(.button(starting: "Albums"))
+        _ = try await screen.element(.button(starting: "Tracks"))
+    }
+
+    func testTappingNameOpensTheRenameSheetForAnAdmin() async throws {
+        let settings = try await SettingsFixture.open(for: self, page: "Library", storage: true)
+        let screen = settings.screen
+        let name = try await screen.element(.button(starting: "Name"))
+        let over = try await screen.performing(
+            .openRenameLibrary,
+            settling: "the Rename library sheet to show",
+            until: { screen.find(.text("Rename library")) != nil }
+        ) {
+            try name.activate(menus: screen.menus)
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        _ = try await screen.element(.button("Rename"))
+        screen.window.endEditing(true)
+        try await screen.tap(.button("Cancel"))
+        try await screen.gone(.text("Rename library"))
+    }
+
+    func testChoosingStarsForTracksChecksItAndSetsTheRatingSystem() async throws {
+        let settings = try await SettingsFixture.open(for: self, page: "Library", storage: true)
+        let screen = settings.screen
+        let tracks = try await screen.element(.button(starting: "Tracks"))
+        let over = try await screen.performing(
+            .chooseTrackRatings,
+            settling: "the call to reach the core",
+            until: { settings.calls.contains("setRatingSystem(tracks, stars)") }
+        ) {
+            try tracks.activate(menus: screen.menus)
+            try await screen.tap(.button("Stars"))
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        XCTAssertTrue(
+            settings.calls.contains("setRatingSystem(tracks, stars)"),
+            "\(settings.calls)"
+        )
+    }
+
+    func testTurningPauseBetweenSidesOffTurnsResumeAutomaticallyOff() async throws {
+        let settings = try await SettingsFixture.open(
+            for: self,
+            page: "Playback",
+            config: .fake(pauseBetweenSides: true)
+        )
+        let screen = settings.screen
+        let pause = HostedQuery.toggle("Pause between sides and discs")
+        let resume = HostedQuery.button(starting: "Resume automatically")
+        _ = try await screen.element(pause)
+        let pauseShown = try await screen.element(pause)
+        XCTAssertEqual(pauseShown.value, "1")
+        let over = try await screen.performing(
+            .turnOffPauseBetweenSides,
+            settling: "Resume automatically to turn off",
+            until: { screen.find(resume)?.isEnabled == false }
+        ) {
+            try await screen.tap(pause)
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        XCTAssertTrue(
+            settings.calls.contains("setPauseBetweenSides(false)"),
+            "\(settings.calls)"
+        )
+    }
+
+    func testTurningRestoreOnLaunchOffIsLastingForTheNextLaunch() async throws {
+        let settings = try await SettingsFixture.open(for: self, page: "Playback")
+        let screen = settings.screen
+        let restore = HostedQuery.toggle("Restore on launch")
+        let shown = try await screen.element(restore)
+        XCTAssertEqual(shown.value, "1")
+        let over = try await screen.performing(
+            .turnOffRestoreOnLaunch,
+            settling: "Restore on launch to turn off",
+            until: { screen.find(restore)?.value == "0" }
+        ) {
+            try await screen.tap(restore)
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        XCTAssertFalse(RestorePlayback.isOn, "the next launch restores no playback")
+        // The choice lasts from one run to the next, so the test turns it
+        // back on.
+        try await screen.tap(restore)
+        try await screen.wait(for: "Restore on launch to turn back on") {
+            screen.find(restore)?.value == "1"
+        }
+    }
+
+    func testChoosingPerTrackLoudnessChecksItAndSetsLoudness() async throws {
+        let settings = try await SettingsFixture.open(for: self, page: "Playback")
+        let screen = settings.screen
+        let perTrack = try await screen.element(.button("Per track"))
+        let over = try await screen.performing(
+            .chooseLoudness,
+            settling: "Per track to be checked",
+            until: { screen.find(.button("Per track"))?.isSelected == true }
+        ) {
+            try perTrack.activate(menus: screen.menus)
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        XCTAssertTrue(settings.calls.contains("setLoudness(track)"), "\(settings.calls)")
+    }
+
+    func testTurningOnPlayOnOtherDevicesSearchesForReceivers() async throws {
+        let settings = try await SettingsFixture.open(for: self, page: "Playback")
+        let screen = settings.screen
+        let playOn = HostedQuery.toggle("Play on other devices")
+        _ = try await screen.element(playOn)
+        let over = try await screen.performing(
+            .turnOnPlayOnOtherDevices,
+            settling: "the receivers to list",
+            until: { screen.find(.any(starting: "Convert to")) != nil }
+        ) {
+            try await screen.tap(playOn)
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        XCTAssertTrue(settings.calls.contains("setCastEnabled(true)"), "\(settings.calls)")
+    }
+
+    func testTurningPinOverWiFiOnSetsItAndTheSwitchReadsOn() async throws {
+        let settings = try await SettingsFixture.open(for: self, page: "Transfers")
+        let screen = settings.screen
+        let wifi = HostedQuery.toggle("Pin over Wi-Fi only")
+        _ = try await screen.element(wifi)
+        let over = try await screen.performing(
+            .turnOnPinOverWiFi,
+            settling: "the switch to read on",
+            until: { screen.find(wifi)?.value == "1" }
+        ) {
+            try await screen.tap(wifi)
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        XCTAssertTrue(settings.calls.contains("setUnmeteredOnly(true)"), "\(settings.calls)")
+    }
+
+    func testChoosingFivePinsAtOnceShowsFiveAsTheRowsValue() async throws {
+        let settings = try await SettingsFixture.open(for: self, page: "Transfers")
+        let screen = settings.screen
+        let row = try await screen.element(.button(starting: "Pins at once"))
+        let over = try await screen.performing(
+            .choosePinsAtOnce,
+            settling: "5 to be checked",
+            until: { screen.find(.button("5"))?.isSelected == true }
+        ) {
+            try row.activate(menus: screen.menus)
+            try await screen.tap(.button("5"))
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        XCTAssertNotNil(screen.find(.button("8")))
+        XCTAssertTrue(settings.calls.contains("setMaxConcurrentDownloads(5)"), "\(settings.calls)")
+    }
+
+    func testChoosingTenGigabytesForKeepUpToChecksItAndSetsTheLimit() async throws {
+        let settings = try await SettingsFixture.open(for: self, page: "Storage")
+        let screen = settings.screen
+        let keep = try await screen.element(.button(starting: "Keep up to"))
+        let over = try await screen.performing(
+            .chooseKeepUpTo,
+            settling: "the call to reach the core",
+            until: { settings.calls.contains("setCacheLimit(gb10)") }
+        ) {
+            try keep.activate(menus: screen.menus)
+            try await screen.tap(.button("10 GB"))
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        XCTAssertTrue(settings.calls.contains("setCacheLimit(gb10)"), "\(settings.calls)")
+    }
+
+    func testTappingClearCacheClearsTheCache() async throws {
+        let settings = try await SettingsFixture.open(for: self, page: "Storage")
+        let screen = settings.screen
+        let clear = try await screen.element(.button(starting: "Clear cache"))
+        let over = try await screen.performing(
+            .clearCache,
+            settling: "the call to reach the core",
+            until: { settings.calls.contains("clearCache") }
+        ) {
+            try clear.activate(menus: screen.menus)
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+    }
+}
+
+/// A library over the fake core with Settings open, on `page` when given.
+@MainActor
+struct SettingsFixture {
+    static let libraryName = "Fake Library"
+
+    let library: FakeLibrary
+    let screen: HostedScreen
+
+    var calls: PlayerFixture.Calls {
+        PlayerFixture.Calls(all: library.line.calls.all.map(\.description))
+    }
+
+    static func open(
+        for test: XCTestCase,
+        page: String?,
+        storage: Bool = false,
+        open: Bool = true,
+        config: BridgeConfig = .fake()
+    ) async throws -> SettingsFixture {
+        let library = FakeLibrary(config: config, recordedStorage: storage ? .fakeS3() : nil)
+        let settings = library.handle.fakeSettings
+        settings.libraryName = libraryName
+        settings.deviceStorage = .fakeUsual()
+        settings.ratingSystems = .fake(canChange: true)
+        library.handle.fakeSync.unmeteredOnly = false
+        let screen = try await HostedScreen.fakeLibrary(
+            library,
+            showing: "Twelve Discs, Wilder Fenn",
+            for: test
+        )
+        settings.deliverMembership(BridgeMembership(members: [], selfIsAdmin: true))
+        if open {
+            try await screen.tap(.button("More"))
+            try await screen.tap(.button("Settings"))
+            try await screen.untilSettled("Settings to list its pages") {
+                screen.find(.button(starting: "Appearance")) != nil
+            }
+            if let page {
+                try await screen.tap(.button(starting: page))
+                try await screen.untilSettled("the \(page) page to show") {
+                    screen.find(.button("Settings")) != nil
+                }
+            }
+        }
+        return SettingsFixture(library: library, screen: screen)
+    }
+}
