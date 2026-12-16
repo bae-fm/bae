@@ -76,6 +76,14 @@ final class MacAppKit {
     func closeShownMenu() async throws {
         try await waitForMenuTracking()
         try await closeMenus()
+        // AppKit posts the end of tracking before leaving the menu's run loop.
+        let returned = Wake()
+        RunLoop.main.perform(inModes: [.default]) { returned.fire() }
+        try await returned.fired(
+            before: ContinuousClock.now.advanced(by: HangGuard.duration),
+            file: #filePath,
+            line: #line
+        )
     }
 
     func waitForMenuTracking() async throws {
