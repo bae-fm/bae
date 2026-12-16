@@ -66,14 +66,6 @@ extension WorkBudgets {
                     "PersonPictureContainer": [.body: 4],
                 ]
             ),
-            (
-                "the page's container and its track menu's host run as the page is made and again as its reads answer",
-                [
-                    "AlbumPageContainer": [.body: 2],
-                    "IosTrackMenuLayer": [.body: 2],
-                    "TrackMenuHost": [.body: 2],
-                ]
-            ),
         ]
     )
 }

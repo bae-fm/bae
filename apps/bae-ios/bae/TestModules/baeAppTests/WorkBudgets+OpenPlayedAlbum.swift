@@ -36,17 +36,11 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "the page opens over History, whose screen, plays and pull-down run again with the push, and its track rows, their menus and their person pictures run again as the page's reads answer",
+                "the album push updates the views in History below it, and the playlist and album reads answer while the new page opens",
                 [
-                    "AlbumPageContainer": [.body: 2],
-                    "Avatar": [.body: 8],
                     "IosListHeading": [.body: 9],
                     "IosPullDownButton": [.body: 2],
-                    "IosTrackMenuItems": [.body: 6],
-                    "IosTrackMenuLayer": [.body: 3],
-                    "IosTrackRow": [.body: 44],
                     "LiveReadContainer": [.body: 3],
-                    "TrackMenuHost": [.body: 3],
                 ]
             ),
             (
