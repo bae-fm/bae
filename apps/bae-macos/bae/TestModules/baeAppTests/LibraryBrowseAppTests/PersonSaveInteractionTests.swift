@@ -1,0 +1,100 @@
+import AppKit
+import BaeKit
+import Testing
+
+@testable import LibraryKit
+@testable import MacServices
+@testable import bae
+@testable import baeAppHost
+@testable import baeAppTestSupport
+@testable import baeGridTestSupport
+@testable import baeWorkBudgets
+
+/// The person saves a person's editor and merges two people, in a window of the
+/// test's own over a fake core (`FakePeopleState.runLibrary`), and check the
+/// call the screen makes.
+///
+/// Spec, §2.3, *Editing a person*: Save writes what the person changed in one
+/// write and closes the editor; *Merge…*: the sheet merges the page's person
+/// with the one picked, keeping the page's own name first.
+@MainActor
+@Suite("Saving and merging people", .serialized)
+struct PersonSaveInteractionTests {
+    @Test("Save writes the added other name and closes the editor")
+    func saveWritesTheAddedName() async throws {
+        try await GridWindow.openOnPeople { run, app in
+            try await run.showPeople(.artists, listing: "Artist")
+            try await run.pickPerson("Artist", showing: "Albums")
+            let editor = try await run.openPersonEditor()
+            try await run.type(
+                "Edited Alias",
+                intoFieldOf: editor,
+                named: "Another name"
+            )
+            try run.press(
+                try await run.layerControl(named: "+ Add", "the editor's + Add")
+            )
+            try await run.settled("the name to join the other names")
+            let save = try await run.layerControl(
+                named: "Save",
+                "the editor's Save"
+            )
+
+            let over = try await run.overBudget(
+                .savePerson,
+                settling: "the editor to close on the saved name",
+                until: { run.window.attachedSheet == nil }
+            ) {
+                try run.press(save)
+            }
+
+            let saved = app.line.calls.all.filter { $0.name == "editPerson" }
+            #expect(saved.count == 1, "the calls: \(app.line.calls.all)")
+            #expect(saved.first?.arguments.contains("Edited Alias") == true)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("Merge asks core to merge the two people and closes the sheet")
+    func mergeAsksCoreToMerge() async throws {
+        try await GridWindow.openOnPeople { run, app in
+            try await run.showPeople(.artists, listing: "Artist")
+            try await run.pickPerson("Artist", showing: "Albums")
+            try await run.chooseFromPageMenu("Merge…")
+            let sheet = try await run.openSheet()
+            try await run.type("Composer 01", intoFieldOf: sheet, named: "Name")
+            try run.press(
+                try await run.layerControl(
+                    containing: "Composer 01",
+                    "the found Composer 01"
+                )
+            )
+            try run.press(
+                try await run.layerControl(
+                    named: "Merge…",
+                    "the sheet's Merge…"
+                )
+            )
+            let merge = try await run.layerControl(
+                named: "Merge",
+                "the sheet's Merge"
+            )
+
+            let over = try await run.overBudget(
+                .mergePerson,
+                settling: "the sheet to close on the merged person",
+                until: { run.window.attachedSheet == nil }
+            ) {
+                try run.press(merge)
+            }
+
+            let merged = app.line.calls.all.filter { $0.name == "mergePeople" }
+            #expect(merged.count == 1, "the calls: \(app.line.calls.all)")
+            #expect(
+                merged.first?.arguments
+                    == "person-artist, person-composer-01, this"
+            )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+}

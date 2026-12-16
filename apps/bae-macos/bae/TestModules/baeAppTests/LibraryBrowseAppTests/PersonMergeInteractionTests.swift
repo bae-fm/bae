@@ -1,0 +1,164 @@
+import AppKit
+import BaeKit
+import Testing
+
+@testable import LibraryKit
+@testable import MacServices
+@testable import bae
+@testable import baeAppHost
+@testable import baeAppTestSupport
+@testable import baeGridTestSupport
+@testable import baeWorkBudgets
+
+/// The person merges the artist with a composer, up to the sheet's last step,
+/// in a window of the test's own over a fake core
+/// (`FakePeopleState.runLibrary`).
+///
+/// Spec, §2.3, *Editing a person*: **Merge…** opens a sheet on a Mac whose
+/// field finds the other person among everyone bae knows, not the page's own
+/// person; picking one shows both people, each with the sections their page has
+/// and how many tiles or rows each lists, and asks which of the two names the
+/// page keeps.
+@MainActor
+@Suite("Merging a person with another")
+struct PersonMergeInteractionTests {
+    @Test(
+        "Merge… in the page's menu opens the sheet that finds the other person"
+    )
+    func mergeOpensTheFinder() async throws {
+        try await GridWindow.openOnPeople { run, app in
+            try await run.showPeople(.artists, listing: "Artist")
+            try await run.pickPerson("Artist", showing: "Albums")
+            let more = try run.moreMenuPoint()
+
+            let over = try await run.overBudget(
+                .openMergeSheet,
+                settling: "the merge sheet to open",
+                until: { run.window.attachedSheet != nil }
+            ) {
+                try await run.choose("Merge…", fromMenuAt: more)
+            }
+
+            let words = try run.layerWords(
+                in: try #require(run.window.attachedSheet)
+            )
+            #expect(
+                words.contains("Merge Artist with"),
+                "the sheet shows \(words)"
+            )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("Typing in the sheet's field lists the people it finds")
+    func typingListsThePeopleFound() async throws {
+        try await GridWindow.openOnPeople { run, app in
+            let sheet = try await run.openMergeSheet()
+            try await run.focusField(of: sheet, named: "Name")
+            let typing = try #require(sheet.firstResponder as? NSTextView)
+
+            let over = try await run.overBudget(
+                .findMergePerson,
+                settling: "the people found to list",
+                until: { true }
+            ) {
+                typing.insertText(
+                    "Composer 0",
+                    replacementRange: typing.selectedRange()
+                )
+                try await run.settled("the people found to list") {
+                    try run.layerWords(in: sheet)
+                        .contains { $0.hasPrefix("Composer 02") }
+                }
+            }
+
+            let words = try run.layerWords(in: sheet)
+            #expect(
+                words.contains { $0.hasPrefix("Composer 01") },
+                "the sheet shows \(words)"
+            )
+            #expect(
+                !words.contains { $0.hasPrefix("Artist") },
+                "the sheet lists the page's own person: \(words)"
+            )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("A click on a found person picks them")
+    func clickPicksThePerson() async throws {
+        try await GridWindow.openOnPeople { run, app in
+            let sheet = try await run.openMergeSheet()
+            try await run.type("Composer 0", intoFieldOf: sheet, named: "Name")
+            let found = try await run.layerControl(
+                containing: "Composer 01",
+                "the found Composer 01"
+            )
+
+            let over = try await run.overBudget(
+                .pickMergePerson,
+                settling: "Merge… to be enabled",
+                until: { true }
+            ) {
+                try run.press(found)
+                try await run.settled("Merge… to be enabled") {
+                    try run.enabledLayerControl(named: "Merge…", in: sheet)
+                        != nil
+                }
+            }
+
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("Merge… shows both people and asks which name the page keeps")
+    func mergeShowsThePreview() async throws {
+        try await GridWindow.openOnPeople { run, app in
+            let sheet = try await run.openMergeSheet()
+            try await run.type("Composer 0", intoFieldOf: sheet, named: "Name")
+            try run.press(
+                try await run.layerControl(
+                    containing: "Composer 01",
+                    "the found Composer 01"
+                )
+            )
+            let merge = try await run.layerControl(
+                named: "Merge…",
+                "the sheet's Merge…"
+            )
+
+            let over = try await run.overBudget(
+                .previewMerge,
+                settling: "the preview to show",
+                until: { true }
+            ) {
+                try run.press(merge)
+                try await run.settled("the preview to show") {
+                    try run.layerWords(in: sheet)
+                        .contains("Merge Artist and Composer 01?")
+                }
+            }
+
+            let words = try run.layerWords(in: sheet)
+            #expect(
+                words.contains("Which name does the page keep?"),
+                "the sheet shows \(words)"
+            )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+}
+
+extension GridWindow {
+    /// Opens the merge sheet of the artist's page, as setup.
+    fileprivate func openMergeSheet() async throws -> NSWindow {
+        try await showPeople(.artists, listing: "Artist")
+        try await pickPerson("Artist", showing: "Albums")
+        try await chooseFromPageMenu("Merge…")
+        let sheet = try await openSheet()
+        try await settled("the merge sheet to list its field") {
+            try layerWords(in: sheet).contains("Merge Artist with")
+        }
+        return sheet
+    }
+}

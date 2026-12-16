@@ -1,0 +1,163 @@
+import AppKit
+import BaeKit
+import Testing
+
+@testable import LibraryKit
+@testable import MacServices
+@testable import bae
+@testable import baeAppHost
+@testable import baeAppTestSupport
+@testable import baeGridTestSupport
+@testable import baeWorkBudgets
+
+/// The person opens a person's editor from the page's menu and works in it, in
+/// a window of the test's own over a fake core (`FakePeopleState.runLibrary`),
+/// where the artist is linked to no catalog.
+///
+/// Spec, §2.3, *Editing a person*: **Edit…** opens a dialog on a Mac, which
+/// shows the person's kept pictures with **Browse sources…**, the fields, the
+/// person's other names, then **Linked to**, where **Link <catalog>…** shows
+/// for a catalog the person has no record in.
+@MainActor
+@Suite("Working in a person's editor")
+struct PersonEditorInteractionTests {
+    @Test("Edit… in the page's menu opens the editor")
+    func editOpensTheEditor() async throws {
+        try await GridWindow.openOnPeople { run, app in
+            try await run.showPeople(.artists, listing: "Artist")
+            try await run.pickPerson("Artist", showing: "Albums")
+            let more = try run.moreMenuPoint()
+
+            let over = try await run.overBudget(
+                .editPerson,
+                settling: "the editor to open",
+                until: { run.window.attachedSheet != nil }
+            ) {
+                try await run.choose("Edit…", fromMenuAt: more)
+            }
+
+            let words = try run.layerWords(
+                in: try #require(run.window.attachedSheet)
+            )
+            for heading in ["Pictures", "Other names", "Linked to"] {
+                #expect(words.contains(heading), "the editor shows \(words)")
+            }
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("Cancel closes the editor")
+    func cancelClosesTheEditor() async throws {
+        try await GridWindow.openOnPeople { run, app in
+            try await run.showPeople(.artists, listing: "Artist")
+            try await run.pickPerson("Artist", showing: "Albums")
+            _ = try await run.openPersonEditor()
+            let cancel = try await run.layerControl(
+                named: "Cancel",
+                "the editor's Cancel"
+            )
+
+            let over = try await run.overBudget(
+                .cancelPersonEdit,
+                settling: "the editor to close",
+                until: { run.window.attachedSheet == nil }
+            ) {
+                try run.press(cancel)
+            }
+
+            #expect(try run.listsHeading("Albums"))
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("Browse sources… opens the person's pictures")
+    func browseSourcesOpensThePictures() async throws {
+        try await GridWindow.openOnPeople { run, app in
+            try await run.showPeople(.artists, listing: "Artist")
+            try await run.pickPerson("Artist", showing: "Albums")
+            let editor = try await run.openPersonEditor()
+            let browse = try await run.layerControl(
+                named: "Browse sources…",
+                "the editor's Browse sources…"
+            )
+
+            let over = try await run.overBudget(
+                .browsePersonSources,
+                settling: "the pictures to open",
+                until: { editor.attachedSheet != nil }
+            ) {
+                try run.press(browse)
+            }
+
+            let pictures = try #require(editor.attachedSheet)
+            let words = try run.layerWords(in: pictures)
+            #expect(
+                words.contains { $0.hasPrefix("Kept") },
+                "the pictures show \(words)"
+            )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("Link <catalog>… opens the artists the catalog lists")
+    func linkOpensTheCatalogsArtists() async throws {
+        try await GridWindow.openOnPeople { run, _ in
+            try await run.showPeople(.artists, listing: "Artist")
+            try await run.pickPerson("Artist", showing: "Albums")
+            let editor = try await run.openPersonEditor()
+            let link = try await run.layerControl(
+                containing: "Link MusicBrainz",
+                "the editor's Link MusicBrainz…"
+            )
+
+            let over = try await run.overBudget(
+                .openLinkCatalogSheet,
+                settling: "the catalog's artists to list",
+                until: { editor.attachedSheet != nil }
+            ) {
+                try run.press(link)
+            }
+
+            let sheet = try #require(editor.attachedSheet)
+            let words = try run.layerWords(in: sheet)
+            #expect(
+                words.contains { $0.contains("the test group") },
+                "the sheet shows \(words)"
+            )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("+ Add adds the typed name to the other names")
+    func addAddsTheTypedName() async throws {
+        try await GridWindow.openOnPeople { run, app in
+            try await run.showPeople(.artists, listing: "Artist")
+            try await run.pickPerson("Artist", showing: "Albums")
+            let editor = try await run.openPersonEditor()
+            try await run.type(
+                "Another Alias",
+                intoFieldOf: editor,
+                named: "Another name"
+            )
+            let add = try await run.layerControl(
+                named: "+ Add",
+                "the editor's + Add"
+            )
+
+            let over = try await run.overBudget(
+                .addOtherName,
+                settling: "the name to join the other names",
+                until: { true }
+            ) {
+                try run.press(add)
+            }
+
+            let words = try run.layerWords(in: editor)
+            #expect(
+                words.filter { $0 == "Other name" }.count == 1,
+                "the editor shows \(words)"
+            )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+}

@@ -196,6 +196,49 @@ enum Interaction {
     case playNextFromHistoryMenu
     /// Add to queue in a History play's menu puts the track at the end of Up next.
     case addToQueueFromHistoryMenu
+    /// A click on an artist's row in the artists list shows their page beside
+    /// the list.
+    case pickArtistInList
+    /// A click on a composer's row in the composers list shows their page
+    /// beside the list.
+    case pickComposerInList
+    /// A click on Back over an artist's page beside the list clears the pick.
+    case goBackToArtistList
+    /// A click on See all in a section's heading shows the section's whole
+    /// list in the page's place.
+    case openSeeAll
+    /// A click on Back over a section's whole list shows the person's page.
+    case goBackFromSeeAll
+    /// A click on Back over a person's page opened in place shows what the
+    /// Library showed before.
+    case goBackFromPersonPage
+    /// A click on an album of an artist's Albums section opens the album.
+    case openAlbumFromPersonPage
+    /// Edit… in a person page's menu opens the editor.
+    case editPerson
+    /// A click on Cancel in the person editor closes it.
+    case cancelPersonEdit
+    /// A click on + Add in the editor's Other names adds the typed name.
+    case addOtherName
+    /// A click on Save in the person editor writes the changes and closes it.
+    case savePerson
+    /// A click on Browse sources… in the person editor opens the pictures.
+    case browsePersonSources
+    /// A click on Link <catalog>… in the person editor opens the catalog's
+    /// artists.
+    case openLinkCatalogSheet
+    /// Merge… in a person page's menu opens the sheet that finds the other
+    /// person.
+    case openMergeSheet
+    /// Typing in the merge sheet's field lists the people it finds.
+    case findMergePerson
+    /// A click on a found person in the merge sheet picks them.
+    case pickMergePerson
+    /// A click on Merge… in the merge sheet shows both people and the page
+    /// they become.
+    case previewMerge
+    /// A click on Merge in the merge sheet merges the two people.
+    case mergePerson
 }
 
 /// The Mac app's budgets of SwiftUI work (`WorkBudgetTable`). A view type has a
@@ -283,6 +326,18 @@ enum WorkBudgets: WorkBudgetTable {
         playFromHistoryMenuTurns,
         playNextFromHistoryMenuTurns,
         addToQueueFromHistoryMenuTurns,
+        browsePersonSourcesTurns,
+        cancelPersonEditTurns,
+        editPersonTurns,
+        goBackFromSeeAllTurns,
+        mergePersonTurns,
+        openAlbumFromPersonPageTurns,
+        openLinkCatalogSheetTurns,
+        openMergeSheetTurns,
+        openSeeAllTurns,
+        pickArtistInListTurns,
+        pickComposerInListTurns,
+        previewMergeTurns,
     ]
 
     static let exceptions: [Exception] = [
@@ -362,6 +417,20 @@ enum WorkBudgets: WorkBudgetTable {
         playFromHistoryMenuExceptions,
         playNextFromHistoryMenuExceptions,
         addToQueueFromHistoryMenuExceptions,
+        addOtherNameExceptions,
+        browsePersonSourcesExceptions,
+        cancelPersonEditExceptions,
+        editPersonExceptions,
+        goBackFromSeeAllExceptions,
+        mergePersonExceptions,
+        openAlbumFromPersonPageExceptions,
+        openLinkCatalogSheetExceptions,
+        openMergeSheetExceptions,
+        openSeeAllExceptions,
+        pickArtistInListExceptions,
+        pickComposerInListExceptions,
+        previewMergeExceptions,
+        savePersonExceptions,
     ]
     .flatMap { $0 }
 }

@@ -985,7 +985,9 @@ Each section heading shows how many tiles or rows the section lists (*Works*
 counts works, not the parts beneath them), and nothing else shows a count but
 the merge preview (below). A section shows two rows of tiles; *Works* shows its
 first five works with the parts beneath them, and *Members* and *Member of*
-their first five rows. When a section lists more, **See all** in its heading
+their first five rows. On a Mac, a click on a tile of an *Albums* or role
+section opens that album in the Library's album grid, with its detail open.
+When a section lists more, **See all** in its heading
 opens the whole list: on a phone a screen
 pushed over the page, on a Mac the card, in the page's place, titled with the section's name and
 the person's name and listing the section's rows. Its Back returns to the person's page. On Android and
