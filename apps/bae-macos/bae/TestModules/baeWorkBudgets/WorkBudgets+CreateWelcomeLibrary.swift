@@ -46,6 +46,13 @@ extension WorkBudgets {
                     "PageBackground": [.body: 2],
                 ]
             ),
+            (
+                "the native tab strip replaces its hosted drawing when the title bar updates after measuring the search field",
+                [
+                    "SectionPills": [.body: 2],
+                    "ShadowedFace": [.body: 4],
+                ]
+            ),
         ]
     )
 }

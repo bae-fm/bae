@@ -40,6 +40,11 @@ extension AccessibilityTree {
 }
 
 extension AccessibilityTree.Node {
+    /// The names different kinds of accessibility elements expose.
+    var names: [String] {
+        [title, description, titleElementWords].compactMap { $0 }
+    }
+
     /// The words of a static text; nil for any other element.
     var textWords: String? {
         guard role == NSAccessibility.Role.staticText.rawValue,

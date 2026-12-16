@@ -328,6 +328,8 @@ extension MainWindowController {
         library: @escaping @MainActor () -> MainAppMenuTarget?,
         motionRecorder: MotionRecorderHandle? = nil,
         filePanels: any FilePanelPresenter = SystemFilePanels(),
+        clockNow: Date? = nil,
+        allowsAnimations: Bool = true,
         onClose: @escaping () -> Void
     ) {
         let searchFocusRequests = PassthroughSubject<Void, Never>()
@@ -346,6 +348,13 @@ extension MainWindowController {
                 searchFocusRequests: searchFocusRequests,
                 showLimits: { limitChanges.send($0) }
             )
+            .environment(\.clockNow, clockNow)
+            .transaction {
+                if !allowsAnimations {
+                    $0.animation = nil
+                    $0.disablesAnimations = true
+                }
+            }
             .mainWindowShell(
                 motionRecorder: motionRecorder,
                 filePanels: filePanels,

@@ -22,6 +22,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// where the tests run, and nil in a release.
     @ObservationIgnored
     let heldAnswers: HeldAnswers?
+    @ObservationIgnored
+    let restoresPlaybackOnLaunch: @Sendable () -> Bool
 
     static func makeHeldAnswers() -> HeldAnswers? {
         #if DEBUG
@@ -82,13 +84,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var opener: LibrarySessionOpener<AppHandle, AppService> = {
         // Captured so the `@Sendable` closure reads no main-actor state.
         let openHandle = requiredApplicationServices.openLocalHandle
+        let restoresPlayback = restoresPlaybackOnLaunch
         return LibrarySessionOpener<AppHandle, AppService>(
             makeHandle: { libraryId, opening in
-                // The "Restore on launch" preference.
-                let restorePlayback = UserDefaults.standard.bool(
-                    forKey: "persistPlayback"
-                )
-                return try openHandle(libraryId, restorePlayback, opening)
+                try openHandle(libraryId, restoresPlayback(), opening)
             },
             makeService: { [weak self] handle, config, seed in
                 guard let self else {
@@ -140,12 +139,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         runtime: AppRuntime,
         heldAnswers: HeldAnswers? = AppDelegate.makeHeldAnswers(),
         bugReports: BugReports = BugReports(CoreBugReporter()),
+        restoresPlaybackOnLaunch: @escaping @Sendable () -> Bool = {
+            UserDefaults.standard.bool(forKey: "persistPlayback")
+        },
         makeApplicationServices: (BugReports) -> ApplicationServices = {
             ApplicationServices(bugReports: $0)
         }
     ) {
         self.runtime = runtime
         self.heldAnswers = heldAnswers
+        self.restoresPlaybackOnLaunch = restoresPlaybackOnLaunch
         self.bugReports = bugReports
         modalWindows = ModalWindows(bugReporter: bugReports)
         applicationServices =
@@ -303,14 +306,10 @@ extension AppDelegate {
         // The store is already open, so no open runs a step.
         openProgress = nil
         let libraryId = library.libraryId()
+        let restoresPlayback = restoresPlaybackOnLaunch
         opener.open(
             makeHandle: {
-                try library.open(
-                    // The "Restore on launch" preference.
-                    restorePlayback: UserDefaults.standard.bool(
-                        forKey: "persistPlayback"
-                    )
-                )
+                try library.open(restorePlayback: restoresPlayback())
             },
             onOutcome: { [weak self] outcome in
                 self?

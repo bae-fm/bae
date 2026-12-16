@@ -117,7 +117,8 @@ public final class AppSessionHolder {
                 setup: LibrarySetup.live(
                     host: host,
                     deviceName: Self.deviceName,
-                    bugReporter: bugReports
+                    bugReporter: bugReports,
+                    wiring: wiring
                 ),
                 removals: LibraryRemovals.live(host: host, wiring: wiring)
             )

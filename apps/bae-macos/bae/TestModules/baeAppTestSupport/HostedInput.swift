@@ -170,23 +170,43 @@ enum HostedInput {
 
     /// A press of `key` delivered to `window`.
     static func keyDown(_ key: Key, in window: NSWindow) throws {
-        try sendKey(key.characters, code: key.code, in: window)
+        let timestamp = ProcessInfo.processInfo.systemUptime
+        try sendKey(key.characters, code: key.code, in: window, at: timestamp)
+    }
+
+    /// Sends a key through AppKit's application-level routing.
+    static func dispatch(_ key: Key, in window: NSWindow) throws {
+        let timestamp = ProcessInfo.processInfo.systemUptime
+        try autoreleasepool {
+            NSApp.sendEvent(
+                try keyEvent(
+                    key.characters,
+                    code: key.code,
+                    in: window,
+                    at: timestamp
+                )
+            )
+        }
     }
 
     /// Sends one key event for each typed character.
     static func type(_ text: String, in window: NSWindow) throws {
+        let timestamp = ProcessInfo.processInfo.systemUptime
         for character in text {
-            try sendKey(String(character), code: 0, in: window)
+            try sendKey(String(character), code: 0, in: window, at: timestamp)
         }
     }
 
     private static func sendKey(
         _ characters: String,
         code: UInt16,
-        in window: NSWindow
+        in window: NSWindow,
+        at timestamp: TimeInterval
     ) throws {
         try autoreleasepool {
-            window.sendEvent(try keyEvent(characters, code: code, in: window))
+            window.sendEvent(
+                try keyEvent(characters, code: code, in: window, at: timestamp)
+            )
         }
     }
 
@@ -195,9 +215,15 @@ enum HostedInput {
     @discardableResult
     static func keyEquivalent(_ key: Key, in view: NSView) throws -> Bool {
         let window = try #require(view.window)
+        let timestamp = ProcessInfo.processInfo.systemUptime
         return try autoreleasepool {
             view.performKeyEquivalent(
-                with: try keyEvent(key.characters, code: key.code, in: window)
+                with: try keyEvent(
+                    key.characters,
+                    code: key.code,
+                    in: window,
+                    at: timestamp
+                )
             )
         }
     }
@@ -351,14 +377,15 @@ extension HostedInput {
     private static func keyEvent(
         _ characters: String,
         code: UInt16,
-        in window: NSWindow
+        in window: NSWindow,
+        at timestamp: TimeInterval
     ) throws -> NSEvent {
         try #require(
             NSEvent.keyEvent(
                 with: .keyDown,
                 location: .zero,
                 modifierFlags: [],
-                timestamp: ProcessInfo.processInfo.systemUptime,
+                timestamp: timestamp,
                 windowNumber: window.windowNumber,
                 context: nil,
                 characters: characters,
@@ -378,14 +405,25 @@ extension HostedInput {
         in window: NSWindow,
         xOffset: CGFloat = 0
     ) throws {
+        try click(at: point(of: node, in: window, xOffset: xOffset), in: window)
+    }
+
+    static func press(_ node: AccessibilityTree.Node, in window: NSWindow)
+        throws
+    {
+        try press(at: point(of: node, in: window, xOffset: 0), in: window)
+    }
+
+    private static func point(
+        of node: AccessibilityTree.Node,
+        in window: NSWindow,
+        xOffset: CGFloat
+    ) -> NSPoint {
         let root = window.sheetRoot
         var point = node.center(in: root)
         point.x += xOffset
-        try click(
-            at: window.convertPoint(
-                fromScreen: root.convertPoint(toScreen: point)
-            ),
-            in: window
+        return window.convertPoint(
+            fromScreen: root.convertPoint(toScreen: point)
         )
     }
 }

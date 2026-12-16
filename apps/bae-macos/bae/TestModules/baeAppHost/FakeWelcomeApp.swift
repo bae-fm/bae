@@ -24,13 +24,15 @@ struct FakeWelcomeApp {
 
     static func with<Result>(
         host: FakeBridgeHost,
-        openLocalHandle: OpenHandle? = nil,
+        wiring: HostWiring,
+        openLocalHandle: @escaping OpenHandle,
         _ body: (FakeWelcomeApp) async throws -> Result
     ) async throws -> Result {
         try await GridHost.alone {
             defer { host.line.close() }
             let delegate = welcomeDelegate(
                 over: host,
+                wiring: wiring,
                 openLocalHandle: openLocalHandle
             )
             let folder = FileManager.default.temporaryDirectory
@@ -51,6 +53,8 @@ struct FakeWelcomeApp {
                 },
                 motionRecorder: recorder,
                 filePanels: SystemPanel.Asked(),
+                clockNow: Date(timeIntervalSince1970: 0),
+                allowsAnimations: false,
                 onClose: {}
             )
             guard let window = controller.window else {
@@ -67,6 +71,7 @@ struct FakeWelcomeApp {
             }
             try await AppHostedWindow.putOnDisplay(window)
             window.animationBehavior = .none
+            window.holdsSpinnersStill = true
             NSApp.activate(ignoringOtherApps: true)
             controller.showWindow(nil)
             return try await body(
@@ -81,22 +86,27 @@ struct FakeWelcomeApp {
 
     private static func welcomeDelegate(
         over host: FakeBridgeHost,
-        openLocalHandle: OpenHandle?
+        wiring: HostWiring,
+        openLocalHandle: @escaping OpenHandle
     ) -> AppDelegate {
         let delegate = AppDelegate(
             runtime: .application,
             heldAnswers: nil,
-            bugReports: .recording()
-        ) { bugReports in
-            ApplicationServices(
-                host: host,
-                wiring: host.wiring(),
-                diagnostics: BaeDiagnostics.disabled(bugReporter: bugReports),
-                deviceName: "Test Mac",
-                bugReports: bugReports,
-                openLocalHandle: openLocalHandle
-            )
-        }
+            bugReports: .recording(),
+            restoresPlaybackOnLaunch: { true },
+            makeApplicationServices: { bugReports in
+                ApplicationServices(
+                    host: host,
+                    wiring: wiring,
+                    diagnostics: BaeDiagnostics.disabled(
+                        bugReporter: bugReports
+                    ),
+                    deviceName: "Test Mac",
+                    bugReports: bugReports,
+                    openLocalHandle: openLocalHandle
+                )
+            }
+        )
         delegate.presentWelcome(mode: nil)
         return delegate
     }

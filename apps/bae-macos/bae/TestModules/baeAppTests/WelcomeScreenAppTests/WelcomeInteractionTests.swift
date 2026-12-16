@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitServices
 import BaeKitStore
 import FakeCore
 import Testing
@@ -14,6 +15,19 @@ import Testing
 @Suite("The welcome screen", .serialized)
 struct WelcomeInteractionTests {
     private static let library = BridgeLibrary.fake(name: "Home library")
+    private static let otherLibrary = BridgeLibrary.fake(
+        id: "other-library",
+        name: "Other library"
+    )
+    private static let unreadableLibrary = BridgeLibrary.fake(
+        name: "Home library",
+        state: .unreadable(
+            error: .Diagnostic(
+                category: .databaseDamaged,
+                detail: "Unreadable settings"
+            )
+        )
+    )
     private static let syncedLibrary = BridgeLibrary.fake(
         name: "Home library",
         state: .openable(
@@ -59,6 +73,7 @@ struct WelcomeInteractionTests {
             try await welcome.countPress(.cancelLibraryCreation, "Cancel")
             #expect(try welcome.control("Create new library…") != nil)
             #expect(try !welcome.shows("Start a new library"))
+            welcome.expectChooserReads()
         }
     }
 
@@ -72,8 +87,10 @@ struct WelcomeInteractionTests {
             try await welcome.countPress(.createWelcomeLibrary, "Create") {
                 welcome.app.libraryIsOpen
             }
-            #expect(welcome.calls("createLibrary") == ["Nora, Test Mac"])
-            #expect(welcome.calls("openCreatedLibrary") == ["new-library"])
+            #expect(
+                welcome.calls("createLibrary") == ["nil, Nora, Test Mac, setup"]
+            )
+            #expect(welcome.calls("openCreatedLibrary") == ["true"])
             #expect(try welcome.shows("No albums"))
         }
     }
@@ -103,7 +120,9 @@ struct WelcomeInteractionTests {
             } until: {
                 welcome.app.libraryIsOpen
             }
-            #expect(welcome.calls("openLibrary") == [Self.library.id])
+            #expect(
+                welcome.calls("openLibrary") == ["\(Self.library.id), true"]
+            )
             #expect(try welcome.shows("No albums"))
         }
     }
@@ -111,16 +130,9 @@ struct WelcomeInteractionTests {
     @Test("Details shows the library's last known sync status and storage")
     func detailsShowsStandingAndStorage() async throws {
         try await withWelcome(libraries: [Self.syncedLibrary]) { welcome in
-            // AppKit lists the popover's text after an accessibility client
-            // has queried its first instance.
-            try await welcome.openDetails()
-            let first = try #require(welcome.popover)
-            _ = try welcome.words(in: first)
-            try welcome.escape(from: first)
-            try await welcome.settle { welcome.popover == nil }
             try await welcome.openLibraryMenu()
             try await welcome.count(.showWelcomeLibraryDetails) {
-                try welcome.choose("Details…")
+                try OpenMenu.press("Details…")
             } until: {
                 welcome.popover != nil
             }
@@ -139,12 +151,58 @@ struct WelcomeInteractionTests {
         }
     }
 
+    @Test("Enter code shows a field and disables Continue")
+    func enterCodeShowsTheEmptySheet() async throws {
+        try await withWelcome { welcome in
+            try await welcome.countPress(.openWelcomeCodeEntry, "Enter code") {
+                welcome.window.attachedSheet != nil
+            }
+            #expect(
+                try welcome.shows(
+                    "Enter your restore code, or an invite to a library."
+                )
+            )
+            #expect(try welcome.control("Continue")?.enabled == false)
+            welcome.expectChooserReads()
+        }
+    }
+
+    @Test("Typing a code groups its characters and turns on Continue")
+    func typingCodeGroupsItAndTurnsOnContinue() async throws {
+        try await withWelcome { welcome in
+            try await welcome.openCodeSheet()
+            try await welcome.count(.typeWelcomeCode) {
+                try welcome.type("abcde")
+            }
+            #expect(try welcome.fieldValues().contains("abcd e"))
+            #expect(try welcome.control("Continue")?.enabled == true)
+        }
+    }
+
+    @Test("Cancel closes the Enter code sheet")
+    func cancelClosesCodeEntry() async throws {
+        try await withWelcome { welcome in
+            try await welcome.openCodeSheet()
+            let sheet = try #require(welcome.window.attachedSheet)
+            try await welcome.count(.cancelWelcomeCodeEntry) {
+                try HostedInput.dispatch(.escape, in: sheet)
+            } until: {
+                welcome.window.attachedSheet == nil
+            }
+            #expect(try welcome.control("Enter code") != nil)
+            welcome.expectChooserReads()
+        }
+    }
+
+}
+
+extension WelcomeInteractionTests {
     @Test("Remove asks to remove the named library from this Mac")
     func removeAsksBeforeRemoving() async throws {
         try await withWelcome(libraries: [Self.syncedLibrary]) { welcome in
             try await welcome.openLibraryMenu()
             try await welcome.count(.askToRemoveWelcomeLibrary) {
-                try welcome.choose("Remove…")
+                try OpenMenu.press("Remove…")
             }
             #expect(try welcome.shows("Remove Home library from this Mac?"))
             #expect(
@@ -163,78 +221,140 @@ struct WelcomeInteractionTests {
     func cancelRemovalKeepsTheLibrary() async throws {
         try await withWelcome(libraries: [Self.syncedLibrary]) { welcome in
             try await welcome.askToRemove()
-            try await welcome.countPress(.cancelWelcomeRemoval, "Cancel")
-            #expect(welcome.window.attachedSheet == nil)
+            try await welcome.countPress(.cancelWelcomeRemoval, "Cancel") {
+                welcome.window.attachedSheet == nil
+            }
             #expect(try welcome.libraryRow(Self.syncedLibrary.title) != nil)
             #expect(welcome.calls("removeLibrary").isEmpty)
         }
     }
 
-    @Test("Confirming Remove takes the library out of the list")
-    func confirmingRemovalTakesTheLibraryOutOfTheList() async throws {
-        try await withWelcome(libraries: [Self.syncedLibrary]) { welcome in
+    @Test(
+        "Remove shows progress, disables other library actions and removes the library"
+    )
+    func confirmingRemovalShowsProgressAndRemovesTheLibrary() async throws {
+        try await withWelcome(libraries: [
+            Self.syncedLibrary, Self.otherLibrary,
+        ]) { welcome in
             try await welcome.askToRemove()
-            try await welcome.countPress(.removeWelcomeLibrary, "Remove") {
-                welcome.host.libraries.isEmpty
-            }
-            #expect(try welcome.control("Create new library…") != nil)
-            #expect(try welcome.libraryRow(Self.syncedLibrary.title) == nil)
-            #expect(welcome.calls("removeLibrary") == [Self.syncedLibrary.id])
-        }
-    }
-
-    @Test("Enter code shows a field and disables Continue")
-    func enterCodeShowsTheEmptySheet() async throws {
-        try await withWelcome { welcome in
-            try await welcome.countPress(.openWelcomeCodeEntry, "Enter code") {
-                welcome.window.attachedSheet != nil
+            let call = "removeLibrary"
+            let line = welcome.host.line
+            line.hold(call: call)
+            line.hold(call: "listLibraries")
+            try await welcome.count(.removeWelcomeLibrary) {
+                try welcome.press("Remove")
+                try await welcome.settle { !welcome.calls(call).isEmpty }
+                try welcome.host.showRemovalStep()
+                try await welcome.settle {
+                    try welcome.shows("Deleting this device’s files…")
+                }
+                #expect(try welcome.libraryRow(Self.syncedLibrary.title) != nil)
+                #expect(
+                    try welcome.libraryRow(Self.otherLibrary.title)?.enabled
+                        == false
+                )
+                #expect(
+                    try welcome.control("Add library…", role: "AXPopUpButton")?
+                        .enabled == false
+                )
+                #expect(
+                    try welcome.controls("More", role: "AXPopUpButton").count
+                        == 1
+                )
+                try #require(line.handOnHeld(call: call))
+                try await welcome.settle {
+                    !welcome.calls("listLibraries").isEmpty
+                }
+                try #require(line.handOnHeld(call: "listLibraries"))
+            } until: {
+                try welcome.libraryRow(Self.syncedLibrary.title) == nil
             }
             #expect(
+                try welcome.libraryRow(Self.otherLibrary.title)?.enabled == true
+            )
+            #expect(welcome.calls(call) == [Self.syncedLibrary.id])
+            #expect(
+                welcome.calls("openForRemoval") == [
+                    "\(Self.syncedLibrary.id), false"
+                ]
+            )
+        }
+    }
+
+    @Test("Delete warns that the local library will be deleted for good")
+    func deleteAsksBeforeDeleting() async throws {
+        try await withWelcome(libraries: [Self.library]) { welcome in
+            try await welcome.openLibraryMenu()
+            try await welcome.count(.askToDeleteWelcomeLibrary) {
+                try OpenMenu.press("Delete…")
+            } until: {
+                welcome.window.attachedSheet != nil
+            }
+            #expect(try welcome.shows("Delete Home library?"))
+            #expect(
                 try welcome.shows(
-                    "Enter your restore code, or an invite to a library."
+                    "This library is not synced, so it will be deleted for good. Your audio files stay in their folders."
                 )
             )
-            #expect(try welcome.control("Continue")?.enabled == false)
+            #expect(welcome.calls("unsentBeforeRemoval") == [Self.library.id])
+            #expect(welcome.calls("removeLibrary").isEmpty)
         }
     }
 
-    @Test("Typing a code groups its characters and turns on Continue")
-    func typingCodeGroupsItAndTurnsOnContinue() async throws {
-        try await withWelcome { welcome in
-            try await welcome.openCodeSheet()
-            try await welcome.count(.typeWelcomeCode) {
-                for letter in "abcde" {
-                    try welcome.type(String(letter))
-                    try await welcome.settle()
-                }
+    @Test("Confirming Delete removes the local library from the list")
+    func confirmingDeleteTakesTheLibraryOutOfTheList() async throws {
+        try await withWelcome(libraries: [Self.library]) { welcome in
+            try await welcome.askToRemove("Delete…")
+            try await welcome.countPress(.deleteWelcomeLibrary, "Delete") {
+                try welcome.control("Create new library…") != nil
             }
-            let values = try welcome.fieldValues()
-            let words = try welcome.words()
-            withKnownIssue("The focused code field displays its ungrouped text")
-            {
-                #expect(values.contains("abcd e"), "\(words)")
-            } when: {
-                values.contains("abcde")
-            }
-            #expect(try welcome.control("Continue")?.enabled == true)
+            #expect(try welcome.libraryRow(Self.library.title) == nil)
+            #expect(welcome.calls("removeLibrary") == [Self.library.id])
+            #expect(
+                welcome.calls("openForRemoval") == ["\(Self.library.id), false"]
+            )
         }
     }
 
-    @Test("Cancel closes the Enter code sheet")
-    func cancelClosesCodeEntry() async throws {
-        try await withWelcome { welcome in
-            try await welcome.openCodeSheet()
-            let sheet = try #require(welcome.window.attachedSheet)
-            try await welcome.count(.cancelWelcomeCodeEntry) {
-                try welcome.escape(from: sheet)
+    @Test("Remove warns about unsent changes when the library cannot open")
+    func removeUnopenableLibraryWarnsOfUncountedLoss() async throws {
+        try await withWelcome(libraries: [Self.unreadableLibrary]) { welcome in
+            try await welcome.openLibraryMenu()
+            try await welcome.count(.askToRemoveUnopenableWelcomeLibrary) {
+                try OpenMenu.press("Remove…")
             } until: {
-                welcome.window.attachedSheet == nil
+                welcome.window.attachedSheet != nil
             }
-            #expect(welcome.window.attachedSheet == nil)
-            #expect(try welcome.control("Enter code") != nil)
+            #expect(try welcome.shows("Remove Home library from this Mac?"))
+            #expect(
+                try welcome.shows(
+                    "This library cannot be opened, so any changes on this Mac that were not sent are lost. Its copy on this Mac is deleted; if the library is kept in the cloud, it stays there."
+                )
+            )
+            #expect(welcome.calls("unsentBeforeRemoval").isEmpty)
+            #expect(welcome.calls("removeUnopenableLibrary").isEmpty)
         }
     }
 
+    @Test("Confirming Remove takes out the library that cannot open")
+    func confirmingUnopenableRemovalTakesTheLibraryOutOfTheList() async throws {
+        try await withWelcome(libraries: [Self.unreadableLibrary]) { welcome in
+            try await welcome.askToRemove()
+            try await welcome.countPress(
+                .removeUnopenableWelcomeLibrary,
+                "Remove"
+            ) {
+                try welcome.control("Create new library…") != nil
+            }
+            #expect(try welcome.libraryRow(Self.unreadableLibrary.title) == nil)
+            #expect(welcome.calls("removeLibrary").isEmpty)
+            #expect(
+                welcome.calls("removeUnopenableLibrary") == [
+                    Self.unreadableLibrary.id
+                ]
+            )
+        }
+    }
 }
 
 extension WelcomeInteractionTests {
@@ -254,7 +374,9 @@ extension WelcomeInteractionTests {
             ) {
                 welcome.app.libraryIsOpen
             }
-            #expect(welcome.calls("openLibrary") == [Self.library.id])
+            #expect(
+                welcome.calls("openLibrary") == ["\(Self.library.id), true"]
+            )
             #expect(try welcome.shows("No albums"))
         }
     }
@@ -274,7 +396,9 @@ extension WelcomeInteractionTests {
             try await welcome.countPress(.retryBusyWelcomeLibrary, "Retry") {
                 welcome.app.libraryIsOpen
             }
-            #expect(welcome.calls("openLibrary") == [Self.library.id])
+            #expect(
+                welcome.calls("openLibrary") == ["\(Self.library.id), true"]
+            )
             #expect(try welcome.shows("No albums"))
         }
     }
@@ -312,12 +436,13 @@ extension WelcomeInteractionTests {
         let host = WelcomeHost(libraries: libraries)
         let openHandle = host.wiring().openHandle
         let openLocal: FakeWelcomeApp.OpenHandle = { id, restore, opening in
-            host.line.record("openLibrary", id)
+            host.line.record("openLibrary", "\(id), \(restore)")
             if let error = host.openError.value { throw error }
             return try openHandle(id, restore, opening)
         }
         try await FakeWelcomeApp.with(
             host: host,
+            wiring: host.welcomeWiring(),
             openLocalHandle: openLocal
         ) { app in
             defer { HostedMenus.close() }
@@ -335,6 +460,47 @@ extension WelcomeInteractionTests {
 
 private final class WelcomeHost: FakeBridgeHost, @unchecked Sendable {
     let openError = Recorded<BridgeOpenError?>(nil)
+    private let removal = Recorded<WelcomeRemoval?>(nil)
+    private let creationSetup = Recorded<BridgeLibrarySetup?>(nil)
+
+    func welcomeWiring() -> HostWiring {
+        let base = wiring()
+        return HostWiring(
+            openProgress: base.openProgress,
+            closingSteps: { [self] in
+                let closing = WelcomeRemoval(line: line)
+                removal.change { $0 = closing }
+                return LibraryClosingSteps(
+                    closing: closing,
+                    bugReporter: RecordingBugReporter()
+                )
+            },
+            setupSteps: { [self] in
+                let steps = base.setupSteps()
+                creationSetup.change { $0 = steps.setup }
+                return steps
+            },
+            openHandle: { [self] id, restore, opening in
+                line.record("openForRemoval", "\(id), \(restore)")
+                return try base.openHandle(id, restore, opening)
+            }
+        )
+    }
+
+    func showRemovalStep() throws {
+        let closing = try #require(removal.value)
+        closing.steps.values.owe([
+            BridgeFastValueChange(
+                key: Data(),
+                value: .closingStep(
+                    progress: BridgeClosingProgress(
+                        step: .deletingFiles,
+                        key: "core.library.closing_step.deleting_files"
+                    )
+                )
+            )
+        ])
+    }
 
     override func createLibrary(
         name: String?,
@@ -342,11 +508,50 @@ private final class WelcomeHost: FakeBridgeHost, @unchecked Sendable {
         deviceName: String,
         setup: BridgeLibrarySetup
     ) async throws -> OpenedLibrary {
-        try await line.call("createLibrary", "\(creatorName), \(deviceName)") {
+        let setupArgument =
+            setup === creationSetup.value ? "setup" : "other setup"
+        return try await line.call(
+            "createLibrary",
+            "\(String(reflecting: name)), \(creatorName), \(deviceName), \(setupArgument)"
+        ) {
             let id = "new-library"
             libraries = [.fake(id: id, name: "New library", isActive: true)]
             return CreatedLibrary(id: id, line: line)
         }
+    }
+}
+
+private final class WelcomeRemoval: BridgeLibraryClosing, @unchecked Sendable {
+    let steps: Steps
+
+    init(line: OwedAnswers) {
+        steps = Steps(line: line)
+        super.init(noHandle: BridgeLibraryClosing.NoHandle())
+    }
+
+    required init(unsafeFromHandle handle: UInt64) {
+        preconditionFailure("use init(line:)")
+    }
+
+    override func feedClosingSteps() -> FastValueStream { steps }
+
+    final class Steps: FastValueStream, @unchecked Sendable {
+        let values: PullQueue<[BridgeFastValueChange]>
+
+        init(line: OwedAnswers) {
+            values = PullQueue(line: line, name: "Removal progress")
+            super.init(noHandle: FastValueStream.NoHandle())
+        }
+
+        required init(unsafeFromHandle handle: UInt64) {
+            preconditionFailure("use init(line:)")
+        }
+
+        override func next() async throws -> [BridgeFastValueChange] {
+            try await values.next()
+        }
+
+        override func cancel() { values.cancel() }
     }
 }
 
@@ -367,7 +572,7 @@ private final class CreatedLibrary: OpenedLibrary, @unchecked Sendable {
     override func libraryId() -> String { id }
 
     override func open(restorePlayback: Bool) throws -> AppHandle {
-        line.record("openCreatedLibrary", id)
+        line.record("openCreatedLibrary", "\(restorePlayback)")
         return FakeAppHandle(line: line, albumRows: [], libraryId: id)
     }
 }
@@ -398,7 +603,7 @@ private final class WelcomeWindow {
         _ act: () async throws -> Void,
         until condition: @MainActor () throws -> Bool = { true }
     ) async throws {
-        let start = host.line.calls.all.count
+        callOffset = host.line.calls.all.count
         try await CountedInteraction.run(
             String(describing: interaction),
             counter: app.counter
@@ -406,99 +611,27 @@ private final class WelcomeWindow {
             try await act()
             try await settle(condition)
         }
-        callOffset = start
         let over = WorkBudgets.overBudget(interaction, counter: app.counter)
-        let issue: Comment? =
-            switch interaction {
-            case .cancelWelcomeCodeEntry
-            where over.count == 1 && codeSheetLayoutAccountsForTheExcess():
-                "AppKit sometimes lays out the dismissing code sheet again"
-            case .createWelcomeLibrary
-            where over.count == 2 && tabsAccountForTheExcess():
-                "The native tab strip sometimes rebuilds its pills after opening"
-            case .retryLockedWelcomeLibrary
-            where over.count == 5 && openedWindowAccountsForTheExcess(1311):
-                "The title bar sometimes redraws its controls after the locked library opens"
-            case .showWelcomeLibraryDetails
-            where over.count == 1 && detailsRefreshAccountsForTheExcess():
-                "The popover sometimes redraws Library Details during presentation"
-            case .retryBusyWelcomeLibrary
-            where (over.count == 1 && layoutQuestions == 1264)
-                || (over.count == 5 && openedWindowAccountsForTheExcess(1284)):
-                "Retry sometimes lays out the title bar again as the library opens"
-            default:
-                nil
-            }
-        withKnownIssue(issue, isIntermittent: true) {
-            #expect(
-                over.isEmpty,
-                "\(interaction): \(over.joined(separator: "\n"))"
-            )
-        } when: {
-            issue != nil
-        }
+        #expect(over.isEmpty, "\(interaction): \(over.joined(separator: "\n"))")
     }
 
-    private func tabsAccountForTheExcess() -> Bool {
-        let pills = app.counter.work(of: "SectionPills")
-        let faces = app.counter.work(of: "ShadowedFace")
-        return pills?.instances == 1 && pills?.bodies == 2
-            && faces?.instances == 2 && faces?.bodies == 4
-    }
-
-    private func openedWindowAccountsForTheExcess(_ observedQuestions: Int)
-        -> Bool
-    {
-        let views = [
-            "MacActivityButton", "MacAvatarButton", "MacSectionTabs",
-            "PageBackground",
-        ]
-        return layoutQuestions == observedQuestions
-            && views.allSatisfy { view in
-                let work = app.counter.work(of: view)
-                return work?.instances == 1 && work?.bodies == 2
-            }
-    }
-
-    private func detailsRefreshAccountsForTheExcess() -> Bool {
-        let details = app.counter.work(of: "WelcomeLibraryDetails")
-        return details?.instances == 1 && details?.bodies == 7
-    }
-
-    private var layoutQuestions: Int {
-        app.counter.allWork.values.reduce(0) {
-            $0 + $1.sizes + $1.placements + $1.count(of: .alignment)
-        }
-    }
-
-    private func codeSheetLayoutAccountsForTheExcess() -> Bool {
-        let sheet: Set = [
-            "BoxedField", "CodeField", "EnterCodeSheet", "MacSheet",
-            "SheetMessage",
-        ]
-        var otherQuestions = 0
-        var sheetQuestions = 0
-        for (view, counts) in app.counter.allWork {
-            let questions =
-                counts.sizes + counts.placements
-                + counts.count(of: .alignment)
-            if sheet.contains(view) {
-                sheetQuestions += questions
-            }
-            else {
-                otherQuestions += questions
-            }
-        }
-        return (30...31).contains(sheetQuestions)
-            && otherQuestions
-                == WorkBudgets.layoutQuestionTotals[.cancelWelcomeCodeEntry]
-    }
 }
 
 extension WelcomeWindow {
-    func calls(_ name: String) -> [String] {
+    private var interactionCalls: ArraySlice<RecordedCall> {
         host.line.calls.all.dropFirst(callOffset)
-            .filter { $0.name == name }.map(\.arguments)
+    }
+
+    func calls(_ name: String) -> [String] {
+        interactionCalls.filter { $0.name == name }.map(\.arguments)
+    }
+
+    func expectChooserReads() {
+        #expect(
+            interactionCalls.map(\.name).sorted() == [
+                "listLibraries", "savedRestoreCodes",
+            ]
+        )
     }
 
     func openLibraryMenu() async throws {
@@ -506,20 +639,9 @@ extension WelcomeWindow {
         try await settle { !OpenMenu.titles().isEmpty }
     }
 
-    func openDetails() async throws {
+    func askToRemove(_ title: String = "Remove…") async throws {
         try await openLibraryMenu()
-        try choose("Details…")
-        try await settle { popover != nil }
-    }
-
-    func escape(from window: NSWindow) throws {
-        let event = try keyEvent("\u{1b}", code: 53, in: window)
-        autoreleasepool { NSApp.sendEvent(event) }
-    }
-
-    func askToRemove() async throws {
-        try await openLibraryMenu()
-        try choose("Remove…")
+        try OpenMenu.press(title)
         try await settle { window.attachedSheet != nil }
     }
 
@@ -528,25 +650,20 @@ extension WelcomeWindow {
         try await settle { window.attachedSheet?.isKeyWindow == true }
     }
 
-    func choose(_ title: String) throws {
-        let line = try #require(OpenMenu.line(title), "\(OpenMenu.titles())")
-        try #require(line.accessibilityPerformPress())
-    }
-
     func clickLibrary(_ title: String) throws {
         let node = try #require(try libraryRow(title))
         try click(node)
     }
 
     func click(_ node: AccessibilityTree.Node) throws {
-        try HostedInput.click(at: node.center(in: window), in: window)
+        try HostedInput.click(node, in: window)
     }
 
     func libraryRow(_ title: String) throws -> AccessibilityTree.Node? {
         try nodes()
             .first {
                 $0.textWords == title
-                    || ($0.role == "AXButton" && names($0).contains(title))
+                    || ($0.role == "AXButton" && $0.names.contains(title))
             }
     }
 
@@ -581,49 +698,27 @@ extension WelcomeWindow {
     }
 
     private func press(_ node: AccessibilityTree.Node) throws {
-        let inputWindow = window.attachedSheet ?? window
-        let point = window.convertPoint(toScreen: node.center(in: window))
-        try HostedInput.press(
-            at: inputWindow.convertPoint(fromScreen: point),
-            in: inputWindow
-        )
+        try HostedInput.press(node, in: window.attachedSheet ?? window)
     }
 
     func type(_ text: String) throws {
-        let inputWindow = window.attachedSheet ?? window
-        for character in text {
-            let key = try keyEvent(String(character), code: 0, in: inputWindow)
-            autoreleasepool { inputWindow.sendEvent(key) }
-        }
-    }
-
-    private func keyEvent(_ text: String, code: UInt16, in window: NSWindow)
-        throws -> NSEvent
-    {
-        try #require(
-            NSEvent.keyEvent(
-                with: .keyDown,
-                location: .zero,
-                modifierFlags: [],
-                timestamp: ProcessInfo.processInfo.systemUptime,
-                windowNumber: window.windowNumber,
-                context: nil,
-                characters: text,
-                charactersIgnoringModifiers: text,
-                isARepeat: false,
-                keyCode: code
-            )
-        )
+        try HostedInput.type(text, in: window.attachedSheet ?? window)
     }
 
     func control(_ title: String, role: String = "AXButton") throws
         -> AccessibilityTree.Node?
     {
-        try nodes().first { $0.role == role && names($0).contains(title) }
+        try controls(title, role: role).first
     }
 
-    func shows(_ text: String, in layer: NSWindow? = nil) throws -> Bool {
-        try nodes(in: layer).contains { $0.textWords == text }
+    func controls(_ title: String, role: String) throws -> [AccessibilityTree
+        .Node]
+    {
+        try nodes().filter { $0.role == role && $0.names.contains(title) }
+    }
+
+    func shows(_ text: String) throws -> Bool {
+        try nodes().contains { $0.textWords == text }
     }
 
     func words(in layer: NSWindow? = nil) throws -> [String] {
@@ -632,7 +727,7 @@ extension WelcomeWindow {
                 let value: String? =
                     if case .text(let text)? = node.value { text }
                     else { nil }
-                return names(node) + [value].compactMap { $0 }
+                return node.names + [value].compactMap { $0 }
             }
     }
 
@@ -655,7 +750,4 @@ extension WelcomeWindow {
         .nodes
     }
 
-    private func names(_ node: AccessibilityTree.Node) -> [String] {
-        [node.title, node.description, node.titleElementWords].compactMap { $0 }
-    }
 }

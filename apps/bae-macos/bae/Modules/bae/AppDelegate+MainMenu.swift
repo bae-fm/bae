@@ -17,7 +17,7 @@ extension AppDelegate: NSMenuItemValidation {
         case #selector(showSettingsWindow(_:)):
             return applicationServices != nil
         case #selector(restorePlaybackOnLaunch(_:)):
-            menuItem.state = restoresPlaybackOnLaunch ? .on : .off
+            menuItem.state = restoresPlaybackOnLaunch() ? .on : .off
             return true
         default:
             return true
@@ -62,8 +62,4 @@ extension AppDelegate: NSMenuItemValidation {
         )
     }
 
-    /// The "Restore on launch" preference.
-    private var restoresPlaybackOnLaunch: Bool {
-        UserDefaults.standard.bool(forKey: "persistPlayback")
-    }
 }

@@ -7,16 +7,25 @@ extension WorkBudgets {
         .cancelLibraryCreation: 314,
         .createWelcomeLibrary: 1474,
         .showAddLibraryMenu: 0,
-        .openWelcomeLibrary: 1292,
+        // The library window lays out the title bar and its search field together.
+        .openWelcomeLibrary: 1320,
         .showWelcomeLibraryDetails: 346,
         .askToRemoveWelcomeLibrary: 1077,
         .cancelWelcomeRemoval: 0,
-        .removeWelcomeLibrary: 1324,
+        // The row lays out its reported step before the refreshed list lays out.
+        .removeWelcomeLibrary: 2063,
+        .askToDeleteWelcomeLibrary: 1077,
+        .deleteWelcomeLibrary: 1320,
+        .askToRemoveUnopenableWelcomeLibrary: 0,
+        .removeUnopenableWelcomeLibrary: 1831,
         .openWelcomeCodeEntry: 682,
-        .typeWelcomeCode: 460,
-        .cancelWelcomeCodeEntry: 314,
-        .retryLockedWelcomeLibrary: 1262,
-        .retryBusyWelcomeLibrary: 1262,
+        // The field lays out the edited text and the formatted code.
+        .typeWelcomeCode: 520,
+        // AppKit can lay out the outgoing sheet as the chooser reloads.
+        .cancelWelcomeCodeEntry: 345,
+        // AppKit places the title-bar controls as the library window opens.
+        .retryLockedWelcomeLibrary: 1311,
+        .retryBusyWelcomeLibrary: 1284,
         .showWelcomeOpenFailureDetails: 0,
         .resumeNowPlaying: 227,
         .pauseNowPlaying: 227,

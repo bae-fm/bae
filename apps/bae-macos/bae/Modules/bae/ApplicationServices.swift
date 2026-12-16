@@ -162,14 +162,13 @@ final class ApplicationServices {
         diagnostics: BridgeDiagnostics,
         deviceName: String,
         bugReports: BugReports,
-        openLocalHandle: (
-            @Sendable (String, Bool, BridgeLibraryOpening) throws
-                -> AppHandle
-        )? = nil
+        openLocalHandle:
+            @escaping @Sendable (String, Bool, BridgeLibraryOpening) throws
+            -> AppHandle
     ) {
         self.host = host
         self.wiring = wiring
-        self.openLocalHandle = openLocalHandle ?? wiring.openHandle
+        self.openLocalHandle = openLocalHandle
         self.diagnostics = diagnostics
         self.deviceName = deviceName
         mediaControlService = MediaControlService()

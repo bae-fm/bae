@@ -99,14 +99,16 @@ extension HostedApp {
     static func installed(_ view: some View, over host: FakeBridgeHost) -> some View {
         let reporter = RecordingBugReporter()
         let bugReports = BugReports(reporter)
+        let wiring = host.wiring()
         let ready = ReadyLaunch(
             host: host,
             setup: LibrarySetup.live(
                 host: host,
                 deviceName: "iPhone",
-                bugReporter: bugReports
+                bugReporter: bugReports,
+                wiring: wiring
             ),
-            removals: LibraryRemovals.live(host: host, wiring: host.wiring())
+            removals: LibraryRemovals.live(host: host, wiring: wiring)
         )
         return
             view

@@ -140,16 +140,15 @@ extension GridWindow {
             .contains { $0 == title || $0.hasPrefix("\(title),") }
     }
 
-    /// The names an element goes by.
     func names(_ node: AccessibilityTree.Node) -> [String] {
-        [node.title, node.description, node.titleElementWords].compactMap { $0 }
+        node.names
     }
 
     /// The element of `role` named `name`, when the window lists one.
     func element(named name: String, as role: Role) throws
         -> AccessibilityTree.Node?
     {
-        try elements(of: role).first { names($0).contains(name) }
+        try elements(of: role).first { $0.names.contains(name) }
     }
 
     /// The element of `role` whose name begins with `prefix`, when the window
@@ -159,7 +158,7 @@ extension GridWindow {
         -> AccessibilityTree.Node?
     {
         try elements(of: role)
-            .first { node in names(node).contains { $0.hasPrefix(prefix) } }
+            .first { node in node.names.contains { $0.hasPrefix(prefix) } }
     }
 
     // MARK: Keys

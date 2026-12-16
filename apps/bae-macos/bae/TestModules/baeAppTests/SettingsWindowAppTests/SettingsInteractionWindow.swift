@@ -359,11 +359,7 @@ extension SettingsInteractionWindow {
     }
 
     func pressMenuItem(_ name: String) throws {
-        let item = try #require(
-            OpenMenu.line(name),
-            "The menu shows \(OpenMenu.titles())"
-        )
-        try #require(item.accessibilityPerformPress())
+        try OpenMenu.press(name)
     }
 
     func type(

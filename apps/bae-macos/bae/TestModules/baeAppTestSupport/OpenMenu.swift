@@ -1,4 +1,5 @@
 import AppKit
+import Testing
 
 /// bae's open menu, as VoiceOver and the tests read it: bae draws a menu in
 /// a panel of its own whose content is a menu, each line an accessibility
@@ -26,6 +27,11 @@ enum OpenMenu {
     /// list.
     static func titles() -> [String] {
         allLines().compactMap { $0.accessibilityLabel() }
+    }
+
+    static func press(_ title: String) throws {
+        let item = try #require(line(title), "The menu shows \(titles())")
+        try #require(item.accessibilityPerformPress())
     }
 
     private static func allLines() -> [NSAccessibilityElement] {

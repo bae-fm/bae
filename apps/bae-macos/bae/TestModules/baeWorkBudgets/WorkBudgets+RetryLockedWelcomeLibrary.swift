@@ -21,8 +21,12 @@ extension WorkBudgets {
                 "the library's pending grid becomes an empty grid and the title bar updates its search",
                 [
                     "LibraryView": [.body: 2],
+                    "MacActivityButton": [.body: 2],
+                    "MacAvatarButton": [.body: 2],
                     "MacSearchField": [.body: 2],
+                    "MacSectionTabs": [.body: 2],
                     "MacTitleBar": [.body: 2],
+                    "PageBackground": [.body: 2],
                 ]
             ),
             (

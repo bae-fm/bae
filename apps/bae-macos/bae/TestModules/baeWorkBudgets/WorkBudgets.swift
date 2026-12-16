@@ -24,6 +24,14 @@ enum Interaction {
     case cancelWelcomeRemoval
     /// Confirming Remove takes the library out of the list.
     case removeWelcomeLibrary
+    /// Delete in a local library's menu asks for confirmation.
+    case askToDeleteWelcomeLibrary
+    /// Confirming Delete takes a local library out of the list.
+    case deleteWelcomeLibrary
+    /// Remove asks for confirmation when a library cannot open.
+    case askToRemoveUnopenableWelcomeLibrary
+    /// Confirming Remove takes a library that cannot open out of the list.
+    case removeUnopenableWelcomeLibrary
     /// Enter code opens the code entry sheet.
     case openWelcomeCodeEntry
     /// Typing a code groups its characters and enables Continue.
@@ -509,19 +517,7 @@ enum WorkBudgets: WorkBudgetTableWithTurns {
     typealias BudgetedInteraction = Interaction
 
     static let turnExceptions: [TurnException] =
-        settingsTurnExceptions + [
-            startNewLibraryTurns,
-            showWelcomeLibraryDetailsTurns,
-            cancelWelcomeCodeEntryTurns,
-            cancelLibraryCreationTurns,
-            createWelcomeLibraryTurns,
-            openWelcomeLibraryTurns,
-            askToRemoveWelcomeLibraryTurns,
-            removeWelcomeLibraryTurns,
-            openWelcomeCodeEntryTurns,
-            typeWelcomeCodeTurns,
-            retryLockedWelcomeLibraryTurns,
-            retryBusyWelcomeLibraryTurns,
+        settingsTurnExceptions + welcomeTurnExceptions + [
             openAlbumDetailTurns,
             playAlbumFromCardMenuTurns,
             addAlbumSortCriterionTurns,
@@ -638,24 +634,11 @@ enum WorkBudgets: WorkBudgetTableWithTurns {
         ]
 
     static let exceptions: [Exception] =
-        (openingExceptions + settingsExceptions + libraryExceptions)
+        (welcomeExceptions + openingExceptions + settingsExceptions
+        + libraryExceptions)
         .flatMap { $0 }
 
     private static let openingExceptions: [[Exception]] = [
-        startNewLibraryExceptions,
-        showWelcomeLibraryDetailsExceptions,
-        cancelWelcomeCodeEntryExceptions,
-        cancelLibraryCreationExceptions,
-        createWelcomeLibraryExceptions,
-        showAddLibraryMenuExceptions,
-        openWelcomeLibraryExceptions,
-        askToRemoveWelcomeLibraryExceptions,
-        removeWelcomeLibraryExceptions,
-        openWelcomeCodeEntryExceptions,
-        typeWelcomeCodeExceptions,
-        retryLockedWelcomeLibraryExceptions,
-        retryBusyWelcomeLibraryExceptions,
-        showWelcomeOpenFailureDetailsExceptions,
         openSyncSettingsExceptions,
         showRestoreCodeExceptions,
         openAlbumDetailExceptions,
@@ -778,6 +761,46 @@ enum WorkBudgets: WorkBudgetTableWithTurns {
         pickComposerInListExceptions,
         previewMergeExceptions,
         savePersonExceptions,
+    ]
+}
+
+extension WorkBudgets {
+    private static let welcomeTurnExceptions: [TurnException] = [
+        startNewLibraryTurns,
+        showWelcomeLibraryDetailsTurns,
+        cancelWelcomeCodeEntryTurns,
+        cancelLibraryCreationTurns,
+        createWelcomeLibraryTurns,
+        openWelcomeLibraryTurns,
+        askToRemoveWelcomeLibraryTurns,
+        removeWelcomeLibraryTurns,
+        askToDeleteWelcomeLibraryTurns,
+        deleteWelcomeLibraryTurns,
+        removeUnopenableWelcomeLibraryTurns,
+        openWelcomeCodeEntryTurns,
+        typeWelcomeCodeTurns,
+        retryLockedWelcomeLibraryTurns,
+        retryBusyWelcomeLibraryTurns,
+    ]
+
+    private static let welcomeExceptions: [[Exception]] = [
+        startNewLibraryExceptions,
+        showWelcomeLibraryDetailsExceptions,
+        cancelWelcomeCodeEntryExceptions,
+        cancelLibraryCreationExceptions,
+        createWelcomeLibraryExceptions,
+        showAddLibraryMenuExceptions,
+        openWelcomeLibraryExceptions,
+        askToRemoveWelcomeLibraryExceptions,
+        removeWelcomeLibraryExceptions,
+        askToDeleteWelcomeLibraryExceptions,
+        deleteWelcomeLibraryExceptions,
+        removeUnopenableWelcomeLibraryExceptions,
+        openWelcomeCodeEntryExceptions,
+        typeWelcomeCodeExceptions,
+        retryLockedWelcomeLibraryExceptions,
+        retryBusyWelcomeLibraryExceptions,
+        showWelcomeOpenFailureDetailsExceptions,
     ]
 }
 
