@@ -144,12 +144,12 @@ extension WorkBudgets {
         .pickMergePerson: 59,
         .previewMerge: 284,
         .mergePerson: 1491,
-        .openWorkFromComposerPage: 959,  // a ceiling: the highest of the runs, whose counts differ
-        .openPartFromComposerPage: 618,
-        .openPartFromWorkPage: 536,  // a ceiling: the highest of the runs, whose counts differ
-        .openReleaseFromWorkPage: 887,
-        .openAlbumFromRecording: 880,  // a ceiling: the highest of the runs, whose counts differ
-        .showRecordingCredits: 2564,
-        .backFromWorkPage: 941,
+        .openWorkFromComposerPage: 1154,  // a ceiling: the highest of the runs, whose counts differ
+        .openPartFromComposerPage: 1132,
+        .openPartFromWorkPage: 423,
+        .openReleaseFromWorkPage: 853,
+        .openAlbumFromRecording: 859,  // a ceiling: the highest of the runs, whose counts differ
+        .showRecordingCredits: 1077,
+        .backFromWorkPage: 875,
     ]
 }

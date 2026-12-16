@@ -5,7 +5,7 @@ extension WorkBudgets {
         interaction: .openReleaseFromWorkPage,
         turns: 8,
         reason:
-            "the window lays out as the grid takes the page's place, scrolls to the album and opens its detail"
+            "the window lays out as the album's page takes the work's place in the grid and as each cover and read answers"
     )
 
     static let openReleaseFromWorkPageExceptions = exceptions(
@@ -18,7 +18,7 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "the grid draws as it takes the page's place, scrolls to the album and opens its detail",
+                "the grid draws as the album's page opens in it and as its reads answer",
                 [
                     "MacAlbumGrid": [.body: 5],
                 ]

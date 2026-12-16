@@ -3,7 +3,7 @@ import BaeKitViews
 extension WorkBudgets {
     static let openPartFromComposerPageTurns = TurnException(
         interaction: .openPartFromComposerPage,
-        turns: 9,
+        turns: 7,
         reason:
             "the window lays out as the work's page takes the composer's place and as each of the page's reads and pictures answers"
     )
@@ -20,8 +20,8 @@ extension WorkBudgets {
             (
                 "the library draws as the page takes its place and as the page's reads answer",
                 [
-                    "LibraryView": [.body: 7],
-                    "MacWorkPage": [.body: 7],
+                    "LibraryView": [.body: 3],
+                    "MacWorkPage": [.body: 3],
                 ]
             ),
             (

@@ -1513,12 +1513,15 @@ given name when it has both. Core gives each recording its track as it does
 for every track list (§9.7), so a recording has a length, and a composer's
 track credit has one too. On the phones each recording and track credit is the
 track row with the track menu (§5.3), and a tap opens its album at the track. On a
-Mac a recording and a composer's track credit offer the track menu (§5.3).
-On a Mac a work's page opens as a person's page does: from
+Mac a recording and a composer's track credit offer the track menu (§5.3), and a
+double click on a recording opens its album in the grid at the track. A click on
+a release row opens the release's album in the grid, in place of the work's
+page. On a Mac a work's page opens as a person's page does: from
 Details, a person's page, search or another page, in the Library in place of
 what it showed, at full width, with Back (§2.1, *Browsing*). A part listed in
 Details or on a person's page opens the page of the work it is part of; on
-its work's page, a part opens its own page.
+its work's page, a part opens its own page. Back on a work's page shows the
+page the work was opened from.
 
 ### 2.5 Catalog records
 

@@ -5,7 +5,7 @@ extension WorkBudgets {
         interaction: .openWorkFromComposerPage,
         turns: 7,
         reason:
-            "the window lays out as the work's page takes the composer's place and as each of the page's reads and pictures answers; some runs split the steps over a turn more; a ceiling: the highest of the runs, whose counts differ"
+            "the window lays out as the work's page takes the composer's place and as each of the page's reads and pictures answers; a ceiling: the highest of the runs, whose counts differ"
     )
 
     static let openWorkFromComposerPageExceptions = exceptions(

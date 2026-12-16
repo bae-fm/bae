@@ -1,15 +1,19 @@
 import AppKit
+import BaeKit
+import FakeCore
 import Testing
 
 @testable import MacServices
 @testable import ShotsHarness
 @testable import bae
+@testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
+@testable import baeTestSupport
 @testable import baeWorkBudgets
 
 /// The person opens a work's page from a composer's page and uses it, in a
-/// window of the running app: its parts, releases and recordings, and Back.
+/// window of the test's own over a fake core (`WorkPageFixture`): its parts, releases and recordings, and Back.
 /// The library's first work has a part, a release and two recordings, and its
 /// composer's page lists them.
 ///
@@ -23,17 +27,13 @@ import Testing
 @MainActor
 @Suite("A work's page")
 struct WorkPageInteractionTests {
-    private static let composer = "Composer 01"
-    private static let work = "Work 01"
-    private static let part = "Movement One"
-    private static let album = "Album 05"
-    private static let recording = "Album 05 Track 1"
+    private typealias Fixture = WorkPageFixture
 
     @Test("A work on a composer's page opens its page with Back")
     func workOnTheComposerPageOpensItsPage() async throws {
-        try await GridWindow.open(.landscape) { run in
+        try await open { run, app in
             try await run.openComposerPage()
-            let work = try await run.resultPoint(Self.work)
+            let work = try await run.row(Fixture.work)
             let over = try await run.overBudget(
                 .openWorkFromComposerPage,
                 settling: "the work's page to open",
@@ -42,18 +42,21 @@ struct WorkPageInteractionTests {
                 try run.click(at: work)
             }
 
-            #expect(try run.lists(Self.work))
-            #expect(try run.lists(Self.recording))
-            #expect(run.buttonNames().contains("Back to \(Self.composer)"))
+            #expect(try run.lists(Fixture.work))
+            #expect(try run.lists(Fixture.recording))
+            #expect(
+                run.buttonNames().contains("Back to \(Fixture.composer)")
+            )
+            #expect(workHeads(app) == [Fixture.workId])
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
     @Test("A part on a composer's page opens the page of its work")
     func partOnTheComposerPageOpensItsWorksPage() async throws {
-        try await GridWindow.open(.landscape) { run in
+        try await open { run, app in
             try await run.openComposerPage()
-            let part = try await run.resultPoint(Self.part)
+            let part = try await run.row(Fixture.part)
             let over = try await run.overBudget(
                 .openPartFromComposerPage,
                 settling: "the page of the part's work to open",
@@ -62,18 +65,21 @@ struct WorkPageInteractionTests {
                 try run.click(at: part)
             }
 
-            #expect(try run.lists(Self.work))
-            #expect(try run.listsRow(Self.part))
-            #expect(run.buttonNames().contains("Back to \(Self.composer)"))
+            #expect(try run.lists(Fixture.work))
+            #expect(try run.listsRow(Fixture.part))
+            #expect(
+                run.buttonNames().contains("Back to \(Fixture.composer)")
+            )
+            #expect(workHeads(app) == [Fixture.workId])
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
     @Test("A part on a work's page opens its own page")
     func partOnTheWorksPageOpensItsPage() async throws {
-        try await GridWindow.open(.landscape) { run in
+        try await open { run, app in
             try await run.openWorkPage()
-            let part = try await run.resultPoint(Self.part)
+            let part = try await run.row(Fixture.part)
             let over = try await run.overBudget(
                 .openPartFromWorkPage,
                 settling: "the part's page to open",
@@ -82,18 +88,24 @@ struct WorkPageInteractionTests {
                 try run.click(at: part)
             }
 
-            #expect(try run.lists(Self.part))
-            #expect(try !run.listsRow(Self.part))
-            #expect(run.buttonNames().contains("Back to \(Self.work)"))
+            #expect(try run.lists(Fixture.part))
+            #expect(try !run.listsRow(Fixture.part))
+            #expect(run.buttonNames().contains("Back to \(Fixture.work)"))
+            // The Back of the part's page reads the title of the work it returns to.
+            #expect(
+                workHeads(app) == [
+                    Fixture.workId, Fixture.partId, Fixture.workId,
+                ]
+            )
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
     @Test("A release on a work's page opens its album in the grid")
     func releaseOnTheWorksPageOpensItsAlbum() async throws {
-        try await GridWindow.open(.landscape) { run in
+        try await open { run, _ in
             try await run.openWorkPage()
-            let release = try await run.resultPoint(Self.album)
+            let release = try await run.row(Fixture.album)
             let over = try await run.overBudget(
                 .openReleaseFromWorkPage,
                 settling: "the album to open in the grid",
@@ -106,16 +118,16 @@ struct WorkPageInteractionTests {
                 try run.click(at: release)
             }
 
-            #expect(try run.lists(Self.recording))
+            #expect(try run.lists(Fixture.recording))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
     @Test("A double click on a recording opens its album at the track")
     func doubleClickOnARecordingOpensItsAlbumAtTheTrack() async throws {
-        try await GridWindow.open(.landscape) { run in
+        try await open { run, _ in
             try await run.openWorkPage()
-            let row = try await run.recordingRow(Self.recording)
+            let row = try await run.recordingRow(Fixture.recording)
             let over = try await run.overBudget(
                 .openAlbumFromRecording,
                 settling: "the track to be revealed in its album",
@@ -129,25 +141,25 @@ struct WorkPageInteractionTests {
             }
 
             #expect(run.target.uiStore.libraryPages.isEmpty)
-            #expect(try run.gridShows(Self.recording))
+            #expect(try run.gridShows(Fixture.recording))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
     @Test("Credits in a recording's menu opens the track's credits")
     func creditsInARecordingsMenuOpensTheCredits() async throws {
-        try await GridWindow.open(.landscape) { run in
+        try await open { run, _ in
             try await run.openWorkPage()
-            let row = try await run.recordingRow(Self.recording)
+            let row = try await run.recordingRow(Fixture.recording)
             let over = try await run.overBudget(.showRecordingCredits) {
                 try await run.openCredits(at: row)
             }
             try await run.reopenCredits(at: row)
-            let title = try await run.layerElement(Self.recording)
+            let title = try await run.layerElement(Fixture.recording)
             let words = try run.layerWords(in: title.window)
             #expect(
-                words.contains { $0.contains(Self.work) },
-                "the popover does not show \(Self.work): \(words)"
+                words.contains { $0.contains(Fixture.work) },
+                "the popover does not show \(Fixture.work): \(words)"
             )
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
@@ -155,7 +167,7 @@ struct WorkPageInteractionTests {
 
     @Test("Back on a work's page shows the composer's page again")
     func backShowsThePageTheWorkWasOpenedFrom() async throws {
-        try await GridWindow.open(.landscape) { run in
+        try await open { run, _ in
             try await run.openWorkPage()
             let back = try #require(
                 try run.element(startingWith: "Back to", as: .button)
@@ -169,33 +181,67 @@ struct WorkPageInteractionTests {
                 try run.click(at: point)
             }
 
-            #expect(try run.lists(Self.composer))
-            #expect(try run.listsRow(Self.work))
+            #expect(try run.lists(Fixture.composer))
+            #expect(try run.listsRow(Fixture.work))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
+    }
+
+    /// Runs `body` in a window over a fake core that gives the work page
+    /// fixture.
+    private func open(
+        _ body: (GridWindow, FakeApp) async throws -> Void
+    ) async throws {
+        try await FakeApp.with(
+            albums: Fixture.albums,
+            people: Fixture.people,
+            cover: FakeAlbumPage.runCover
+        ) { app in
+            try await GridWindow.open(.landscape, on: app) { run in
+                try await body(run, app)
+            }
+        }
+    }
+
+    /// The works whose heads the app asked core for, in order.
+    private func workHeads(_ app: FakeApp) -> [String] {
+        app.line.calls.all.filter { $0.name == "workHead.setId" }
+            .map(\.arguments)
     }
 }
 
 extension GridWindow {
-    /// Opens the page of the composer named `composer` from a search, as the
-    /// setup of an interaction with it, and returns once its works list.
+    /// Opens the composer's page, as the page opens in place of the grid from
+    /// an album, a credit or search, and returns once its works list.
     fileprivate func openComposerPage() async throws {
-        try await search(for: "Composer 01")
-        try await pickResult("Composer 01")
+        target.uiStore.openPerson(WorkPageFixture.composerId)
         try await settled("the composer's page to open") {
             target.uiStore.libraryPages.count == 1
         }
-        _ = try await resultPoint("Work 01")
+        _ = try await row(WorkPageFixture.work)
     }
 
     /// Opens the page of the first work from its composer's page.
     fileprivate func openWorkPage() async throws {
         try await openComposerPage()
-        try click(at: try await resultPoint("Work 01"))
+        try click(at: try await row(WorkPageFixture.work))
         try await settled("the work's page to open") {
             target.uiStore.libraryPages.count == 2
         }
-        _ = try await recordingRow("Album 05 Track 1")
+        _ = try await recordingRow(WorkPageFixture.recording)
+    }
+
+    /// Where the row, a button, titled `title` stands on the open page, once
+    /// the page lists it in place.
+    fileprivate func row(_ title: String) async throws -> CGPoint {
+        var point: CGPoint?
+        try await settled("the page to list \(title)") {
+            point = try elements(of: .button)
+                .first { isRow($0, titled: title) }
+                .map { frame(of: $0).center }
+            return point != nil
+        }
+        return try #require(point)
     }
 
     /// Whether the open page lists a row, a button, titled `title`.

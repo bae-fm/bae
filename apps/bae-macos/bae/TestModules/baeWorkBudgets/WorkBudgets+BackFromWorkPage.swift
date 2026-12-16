@@ -3,9 +3,9 @@ import BaeKitViews
 extension WorkBudgets {
     static let backFromWorkPageTurns = TurnException(
         interaction: .backFromWorkPage,
-        turns: 9,
+        turns: 8,
         reason:
-            "the window lays out as the composer's page takes the work's place and as each of the page's reads and pictures answers"
+            "the window lays out as the composer's page takes the work's place and as each of its sections, rows and pictures answers"
     )
 
     static let backFromWorkPageExceptions = exceptions(
@@ -14,11 +14,11 @@ extension WorkBudgets {
             (
                 "each cover shows its placeholder until its picture decodes",
                 [
-                    "Artwork": [.body: 8],
+                    "Artwork": [.body: 6],
                 ]
             ),
             (
-                "the composer's page draws as it takes the work's place, again as each of its reads answers, and again as it takes the window's width for its columns",
+                "the composer's page draws as it takes its place and as its sections and rows answer",
                 [
                     "MacPersonPage": [.body: 5],
                     "MacPersonSection": [.body: 2],
@@ -28,7 +28,7 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "the page's buttons and menu draw again as the page takes its place",
+                "the page's more menu and its button draw again as the page takes its place",
                 [
                     "BoxedIconFace": [.body: 2],
                     "MacButton": [.body: 2],

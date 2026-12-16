@@ -13,6 +13,7 @@ bae_swift_test_library(
         "PersonSaveInteractionTests.swift",
         "PersonSeeAllVirtualizationTests.swift",
         "WorkPageFailureTests.swift",
+        "WorkPageFixture.swift",
         "WorkPageInteractionTests.swift",
     ],
     module_name = "LibraryBrowseAppTests",
