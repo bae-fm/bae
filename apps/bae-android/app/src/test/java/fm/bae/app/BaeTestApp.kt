@@ -1,6 +1,5 @@
 package fm.bae.app
 
-import fm.bae.app.core.SharedLibraryStates
 import fm.bae.app.session.AppSessionHolder
 import fm.bae.app.session.BaeApp
 import fm.bae.app.session.CoreLibraryOpener
@@ -9,40 +8,20 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import org.json.JSONArray
 import org.json.JSONObject
-import uniffi.bae_bridge.BridgeHost
+import uniffi.bae_bridge.BridgeLibrarySetup
 import java.io.File
 
 /**
- * The smoke tests start [BaeApp] over the host build of the bridge, with the keys in memory and the device's files
- * in Robolectric's test folders. The device starts with [startingLibraries] and closes its library and bridge
- * host at the end of the test. The host lists [RECEIVER_NAMES] from the test fixture.
+ * The smoke tests start [BaeApp] over the host build of the bridge. The launch creates a library in Robolectric's
+ * test folders and opens it with the fixture. The bridge keeps the keys in memory. The app closes the library and
+ * the host at the end of the test.
  */
-open class BaeTestApp : BaeApp() {
-    /** The host over core, which the tests of this app that run on a real core use directly. */
-    val bridgeHost: BridgeHost get() = (libraries as CoreLibraryOpener).bridgeHost
-
-    /** The libraries the device starts with: by default a copy of the run's library, alone. */
-    protected open val startingLibraries: StartingLibraries
-        get() = StartingLibraries.RunLibraryCopy
-
-    override fun onCreate() {
-        // The host reads the receivers file when a library opens, which is after the app's startup.
-        File(filesDir, ".bae").apply { mkdirs() }.resolve(RECEIVERS_FILE).writeText(receiversJson().toString())
-        super.onCreate()
-        if (startingLibraries == StartingLibraries.RunLibraryCopy && startupError == null) {
-            SharedLibraryStates.restore(this, bridgeHost)
-        }
-    }
-
-    override val uiTestLaunch: UiTestLaunch? by lazy {
-        when (startingLibraries) {
-            StartingLibraries.BuiltAtLaunch -> {
-                val fixtureFile = File(cacheDir, "library.json").apply { writeText(smokeFixture().toString()) }
-                UiTestLaunch(fixtureFile.absolutePath) { host -> createRunLibrary(host) }
-            }
-
-            StartingLibraries.RunLibraryCopy -> {
-                null
+class BaeTestApp : BaeApp() {
+    override val uiTestLaunch: UiTestLaunch by lazy {
+        val fixtureFile = File(cacheDir, "library.json").apply { writeText(smokeFixture().toString()) }
+        UiTestLaunch(fixtureFile.absolutePath) { host ->
+            BridgeLibrarySetup(host).use { setup ->
+                host.createLibrary(RUN_LIBRARY, "UI Test", "UI Test Phone", setup).close()
             }
         }
     }
@@ -59,79 +38,15 @@ open class BaeTestApp : BaeApp() {
                 finishOnMain(scope, "closing the open library") { AppSessionHolder.closeForLibraries(this@BaeTestApp) {} }
                 scope.cancel()
             }
-            bridgeHost.close()
+            (libraries as CoreLibraryOpener).bridgeHost.close()
         }
         diagnostics.close()
         super.onTerminate()
     }
 }
 
-/** The libraries a [BaeTestApp]'s device starts with. */
-sealed interface StartingLibraries {
-    /**
-     * A copy of the run's library, opened on the run's fixture and synced, alone, which the test process builds once
-     * and the app's startup writes into the device.
-     */
-    data object RunLibraryCopy : StartingLibraries
-
-    /** The launch creates the run's library with storage and opens it on the run's fixture. */
-    data object BuiltAtLaunch : StartingLibraries
-}
-
-/**
- * The name of the run's library. A screen lays a name out again only when its width changes, so a name that core made
- * up, which differs from run to run, would change the work a test counts.
- */
-const val RUN_LIBRARY = "Test Library"
-
-/** The name of the second library in a device's list. */
-const val SECOND_LIBRARY = "Second Library"
-
-/** The titles of the tracks of the second release that the two-releases fake app gives [TWELVE_DISC_ALBUM]. */
-val SECOND_RELEASE_TRACKS = (1..3).map { "$TWELVE_DISC_ALBUM Other Track $it" }
-
-/** The file name of the first picture of the two-releases fake app's second release by name, which its gallery opens on. */
-const val FIRST_PICTURE = "front.jpg"
-
-/** The file name of the second picture of the two-releases fake app's second release. */
-const val SECOND_PICTURE = "spine.jpg"
-
-/** The names of the cast receivers the interaction tests' app lists, in the order the list shows them. */
-val RECEIVER_NAMES = listOf("Test Speaker A", "Test Speaker B")
-
-/** The file in bae's folder under the app's files that the host build reads its cast receivers from (bae-app-dir's `host_test_receivers`). */
-private const val RECEIVERS_FILE = "host-test-receivers.json"
-
-/** The receivers the host build reports for each Cast service the file names, as a Cast speaker advertises itself. */
-private fun receiversJson(): JSONArray =
-    JSONArray(
-        RECEIVER_NAMES.mapIndexed { index, name ->
-            JSONObject()
-                .put("service_type", "googlecast")
-                .put("instance_name", "test-speaker-${index + 1}")
-                .put("addr", "192.0.2.${index + 10}")
-                .put("port", 8009)
-                .put("txt", JSONObject().put("id", "test-speaker-id-${index + 1}").put("fn", name).put("md", "Test Model"))
-        },
-    )
-
-/** The title of the fixture album. */
-const val TWELVE_DISC_ALBUM = "Album 00"
-
-/** The title of the fake library's playlist of three tracks of [TWELVE_DISC_ALBUM], in the order of their titles. */
-const val LONG_PLAYLIST = "Late night"
-
-/** The title of the fake library's playlist of one track, [TWELVE_DISC_ALBUM]'s first. */
-const val SHORT_PLAYLIST = "Kitchen radio"
-
-/** The track of [TWELVE_DISC_ALBUM] on [disc] and at [number], which the run fixture titles. */
-fun twelveDiscTrack(
-    disc: Int,
-    number: Int,
-): String = "$TWELVE_DISC_ALBUM Track $disc-%02d".format(number)
-
 /** The smoke tests use one album with one track. */
-internal fun smokeFixture(): JSONObject {
+private fun smokeFixture(): JSONObject {
     val album =
         JSONObject()
             .put("title", TWELVE_DISC_ALBUM)
@@ -148,4 +63,4 @@ internal fun smokeFixture(): JSONObject {
  * app names its cache folder at launch, and refuses another, so every test names this one. Test processes that run at
  * once share it: SQLite gives each temporary file a name of its own.
  */
-internal fun processTemporaryTables(): File = File(System.getProperty("java.io.tmpdir"), "bae-temporary-tables").apply { mkdirs() }
+private fun processTemporaryTables(): File = File(System.getProperty("java.io.tmpdir"), "bae-temporary-tables").apply { mkdirs() }

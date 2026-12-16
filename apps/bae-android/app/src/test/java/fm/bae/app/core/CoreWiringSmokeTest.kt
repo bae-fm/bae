@@ -10,7 +10,6 @@ import androidx.compose.ui.test.performClick
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BaeTestApp
 import fm.bae.app.RUN_LIBRARY
-import fm.bae.app.StartingLibraries
 import fm.bae.app.TWELVE_DISC_ALBUM
 import fm.bae.app.activity.MainActivity
 import fm.bae.app.twelveDiscTrack
@@ -20,11 +19,9 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * The four smoke tests of the Android app on the real core, which the host build of the bridge
- * (bae-bridge/build-android-host.sh) runs on a library with the run's fixture: core's reads reach the screen, a write
- * reaches core and its live read shows it, playback's commands and updates reach the bar, and the host's calls create
- * a library that the app opens. Each waits for its result on the screen and counts no work, so the app holds none of
- * core's answers.
+ * These tests run the Android app on the real core with one album and one track. They check that the grid shows
+ * core's reads, core's live read shows a rating after a write, the playback bar shows the track that starts, and
+ * the host creates a library that the app opens. Each test waits for its result on the screen and counts no work.
  */
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35], application = BaeTestApp::class, qualifiers = "w411dp-h914dp")
@@ -60,7 +57,6 @@ class CoreWiringSmokeTest {
     }
 
     @Test
-    @Config(application = CreatedAtLaunchTestApp::class)
     fun aDeviceWithNoLibraryGetsOneFromTheHostAndOpensIt() {
         compose.waitUntilShown(TWELVE_DISC_ALBUM)
         compose.openLibraries()
@@ -73,9 +69,4 @@ class CoreWiringSmokeTest {
         onNodeWithText(TWELVE_DISC_ALBUM).performClick()
         waitUntilShows(hasText("Play"))
     }
-}
-
-/** [BaeTestApp] on a device with no library, whose launch has the host create the run's library, which the app then opens. */
-class CreatedAtLaunchTestApp : BaeTestApp() {
-    override val startingLibraries: StartingLibraries get() = StartingLibraries.BuiltAtLaunch
 }

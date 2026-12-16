@@ -508,3 +508,40 @@ object BridgeFixtures {
 
 /** A credit line as plain text, for a test that does not read it in a language. */
 fun plainCreditText(line: BridgeCreditLine): String = line.names.joinToString(", ") { it.name }
+
+/** The name the fake and smoke tests give their fixture library. */
+const val RUN_LIBRARY = "Test Library"
+
+/** The name of the second library in a device's list. */
+const val SECOND_LIBRARY = "Second Library"
+
+/** The title of the fixture album. */
+const val TWELVE_DISC_ALBUM = "Album 00"
+
+/** The title of the fake library's playlist of three tracks of [TWELVE_DISC_ALBUM], in the order of their titles. */
+const val LONG_PLAYLIST = "Late night"
+
+/** The title of the fake library's playlist of one track, [TWELVE_DISC_ALBUM]'s first. */
+const val SHORT_PLAYLIST = "Kitchen radio"
+
+/** The title of the track on [disc] at [number] in [TWELVE_DISC_ALBUM]. */
+fun twelveDiscTrack(
+    disc: Int,
+    number: Int,
+): String = "$TWELVE_DISC_ALBUM Track $disc-%02d".format(number)
+
+/** The titles of the tracks on the fake album's second release. */
+val SECOND_RELEASE_TRACKS = (1..3).map { "$TWELVE_DISC_ALBUM Other Track $it" }
+
+/** The file name of the first picture on the fake album's second release. */
+const val FIRST_PICTURE = "front.jpg"
+
+/** The file name of the second picture on the fake album's second release. */
+const val SECOND_PICTURE = "spine.jpg"
+
+/** The names of the receivers the settings fake reports, in order. */
+val RECEIVER_NAMES = listOf("Test Speaker A", "Test Speaker B")
+
+/** The S3 credentials the fake-core tests enter. */
+internal const val TEST_ACCESS_KEY = "test-access"
+internal const val TEST_SECRET_KEY = "test-secret"
