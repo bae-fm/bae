@@ -6,6 +6,11 @@
 
     /// The preferences, membership and invitations of a fake library.
     public final class FakeSettings: FakeStoredSettings, @unchecked Sendable {
+        public let config: FakeConfig
+        let configState = Recorded<BridgeConfig?>(nil)
+        private let usesSettingsFixture: Bool
+        public let detailWriteError = Recorded<BridgeError?>(nil)
+
         #if os(macOS)
             private let subsonic = Recorded<SilentSubsonic?>(nil)
             public let subsonicState = Recorded<BridgeSubsonicView?>(nil)
@@ -88,8 +93,14 @@
             self.libraryId = libraryId
             self.restoreCode = restoreCode
             self.ratingChanged = ratingChanged
+            config = FakeConfig(line: line)
+            usesSettingsFixture = seed != nil
             invites = FakeInvites(line: line)
-            super.init(line: line, seed: seed)
+            super.init(line: line, saving: seed?.saving)
+            if let seed {
+                startWith(seed.config)
+                config.values.owe(seed.config)
+            }
         }
 
         public required init(unsafeFromHandle handle: UInt64) {
@@ -116,6 +127,12 @@
             try await line.call("getRecordedStorage") {
                 LibrarySessionSeed.fake.recordedStorage
             }
+        }
+
+        public override func subscribeConfig() -> ConfigSubscription {
+            line.record("subscribeConfig")
+            config.values.made()
+            return config
         }
 
         public override func setRating(
@@ -348,6 +365,100 @@
 
         // MARK: Writes
 
+        public override func setPauseBetweenSides(enabled: Bool) async throws {
+            try await line.call("setPauseBetweenSides", "\(enabled)") {}
+            changeConfig {
+                $0.pauseBetweenSides = enabled
+            }
+        }
+
+        public override func setSidePauseCountdown(
+            countdown: BridgeSidePauseCountdown
+        )
+            async throws
+        {
+            try await line.call("setSidePauseCountdown", "\(countdown)") {}
+            changeConfig { $0.sidePauseCountdown = countdown }
+        }
+
+        public override func setLoudness(loudness: BridgeLoudness) async throws
+        {
+            try await line.call("setLoudness", "\(loudness)") {}
+            changeConfig { $0.loudness = loudness }
+        }
+
+        public override func setMaxConcurrentDownloads(n: UInt32) async throws {
+            try await line.call("setMaxConcurrentDownloads", "\(n)") {}
+            changeConfig { $0.maxConcurrentDownloads = n }
+        }
+
+        public override func setAlbumHeadDetail(detail: BridgeAlbumHeadDetail)
+            async throws
+        {
+            try await line.call("setAlbumHeadDetail", "\(detail)") {
+                if let error = detailWriteError.value { throw error }
+                updateConfig { $0.albumHeadDetail = detail }
+            }
+        }
+
+        public override func setMaxConcurrentUploads(n: UInt32)
+            async throws
+        {
+            try await line.call("setMaxConcurrentUploads", "\(n)") {
+                updateConfig { $0.maxConcurrentUploads = n }
+            }
+        }
+
+        public override func setIdentifyAutomatically(enabled: Bool)
+            async throws
+        {
+            try await line.call("setIdentifyAutomatically", "\(enabled)") {
+                updateConfig { $0.identifyAutomatically = enabled }
+            }
+        }
+
+        public override func setImportWhenIdentified(enabled: Bool)
+            async throws
+        {
+            try await line.call("setImportWhenIdentified", "\(enabled)") {
+                updateConfig { $0.importWhenIdentified = enabled }
+            }
+        }
+
+        public override func setImportDestination(
+            destination: BridgeImportDestination
+        )
+            async throws
+        {
+            try await line.call("setImportDestination", "\(destination)") {
+                updateConfig { $0.importDestination = destination }
+            }
+        }
+
+        public override func setSaveEmbedCover(on: Bool)
+            async throws
+        {
+            try await line.call("setSaveEmbedCover", "\(on)") {
+                updateConfig { $0.saveExtras.embedCover = on }
+            }
+        }
+
+        public override func setSaveCoverFile(on: Bool)
+            async throws
+        {
+            try await line.call("setSaveCoverFile", "\(on)") {
+                updateConfig { $0.saveExtras.coverFile = on }
+            }
+        }
+
+        public override func setSaveLoudnessTags(on: Bool)
+            async throws
+        {
+            try await line.call("setSaveLoudnessTags", "\(on)") {
+                updateConfig { $0.saveExtras.loudnessTags = on }
+            }
+        }
+
         public override func setAskBeforeUnpinning(enabled: Bool) async throws {
             try await line.call("setAskBeforeUnpinning", "\(enabled)") {}
             changeConfig { $0.askBeforeUnpinning = enabled }
@@ -443,6 +554,27 @@
     }
 
     extension FakeSettings {
+        func updateConfig(_ change: (inout BridgeConfig) throws -> Void)
+            rethrows
+        {
+            try configState.change { current in
+                guard var value = current else {
+                    preconditionFailure(
+                        "the test gave no preferences to update"
+                    )
+                }
+                try change(&value)
+                guard value != current else { return }
+                current = value
+                if usesSettingsFixture {
+                    config.values.owe(value)
+                }
+                else {
+                    config.values.deliver(value)
+                }
+            }
+        }
+
         private static func updateCatalogChoices(_ config: inout BridgeConfig) {
             let asked = config.lookupCatalogs.filter { $0.availability == .on }
             let last = asked.count == 1 ? asked.first?.catalog : nil

@@ -20,7 +20,6 @@
         private let upcomingCounts = CallLog<FakeUpcomingCount>()
         private let receivers = Recorded<[BridgeListedCastReceiver]?>(nil)
         private let receiverReads = CallLog<FakeCastReceivers>()
-        private let settings: FakeSettings
         private let playAnswer: BridgePlaybackValues?
 
         public var castReceivers: [BridgeListedCastReceiver]? {
@@ -28,13 +27,9 @@
             set { receivers.change { $0 = newValue } }
         }
 
-        public init(
-            line: OwedAnswers,
-            settings: FakeSettings,
-            playAnswer: BridgePlaybackValues? = nil
-        ) {
+        public init(line: OwedAnswers, playAnswer: BridgePlaybackValues? = nil)
+        {
             self.line = line
-            self.settings = settings
             self.playAnswer = playAnswer
             queueStatus = FakeQueueStatus(line: line)
             upNext = FakeUpNext(line: line)
@@ -268,11 +263,15 @@
             stopCurrentCast()
         }
 
+        /// Called with the answer of a write that turns Play on other devices
+        /// on or off, which changes the preferences.
+        public var onCastEnabled: (@Sendable (Bool) -> Void)?
+        var onCastTranscodeFormat: (@Sendable (BridgeCastTranscodeFormat) -> Void)?
+
         public override func setCastEnabled(enabled: Bool) async throws {
-            try await line.call("setCastEnabled", "\(enabled)") {
-                settings.updateConfig { $0.castEnabled = enabled }
-                if !enabled { stopCurrentCast() }
-            }
+            try await line.call("setCastEnabled", "\(enabled)") {}
+            onCastEnabled?(enabled)
+            if !enabled { stopCurrentCast() }
         }
 
         public override func setCastTranscodeFormat(
@@ -280,18 +279,19 @@
         )
             async throws
         {
-            try await line.call("setCastTranscodeFormat", "\(format)") {
-                settings.updateConfig { $0.castTranscodeFormat = format }
-            }
+            try await line.call("setCastTranscodeFormat", "\(format)") {}
+            onCastTranscodeFormat?(format)
         }
 
         public override func subscribeCastPickerListsNothing()
             -> CastPickerListsNothingSubscription
         {
-            guard let listed = castReceivers else {
-                return NoCastPickerListsNothing()
-            }
-            return FakeCastListsNothing(line: line, listsNothing: listed.isEmpty)
+            castReceivers == nil
+                ? NoCastPickerListsNothing()
+                : FakeCastListsNothing(
+                    line: line,
+                    listsNothing: castReceivers?.isEmpty == true
+                )
         }
 
         public override func subscribeCastReceivers()

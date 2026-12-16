@@ -2,14 +2,10 @@
     import BaeKit
     import BaeKitStore
 
-    /// The fake's stored preferences and save-format reads.
+    /// The fake's save-format and name-pattern reads and writes.
     public class FakeStoredSettings: BridgeSettings, @unchecked Sendable {
         let line: OwedAnswers
-        public let config: FakeConfig
-        let configState: Recorded<BridgeConfig?>
-        private let owesInitialConfig: Bool
         private let saving: Recorded<Saving>
-        public let detailWriteError = Recorded<BridgeError?>(nil)
 
         private struct Saving {
             var state: BridgeSaving?
@@ -18,12 +14,9 @@
             var heldPreset: String?
         }
 
-        init(line: OwedAnswers, seed: FakeSettingsSeed?) {
+        init(line: OwedAnswers, saving: BridgeSaving?) {
             self.line = line
-            config = FakeConfig(line: line)
-            configState = Recorded(seed?.config)
-            owesInitialConfig = seed != nil
-            self.saving = Recorded(Saving(state: seed?.saving))
+            self.saving = Recorded(Saving(state: saving))
             super.init(noHandle: BridgeSettings.NoHandle())
         }
 
@@ -32,116 +25,6 @@
         }
 
         var savingState: BridgeSaving? { saving.value.state }
-
-        public override func subscribeConfig() -> ConfigSubscription {
-            line.record("subscribeConfig")
-            config.values.made()
-            if owesInitialConfig, let value = configState.value {
-                config.values.owe(value)
-            }
-            return config
-        }
-
-        public override func setAlbumHeadDetail(detail: BridgeAlbumHeadDetail)
-            async throws
-        {
-            try await line.call("setAlbumHeadDetail", "\(detail)") {
-                if let error = detailWriteError.value { throw error }
-                updateConfig { $0.albumHeadDetail = detail }
-            }
-        }
-
-        public override func setPauseBetweenSides(enabled: Bool)
-            async throws
-        {
-            try await line.call("setPauseBetweenSides", "\(enabled)") {
-                updateConfig { $0.pauseBetweenSides = enabled }
-            }
-        }
-
-        public override func setSidePauseCountdown(
-            countdown: BridgeSidePauseCountdown
-        )
-            async throws
-        {
-            try await line.call("setSidePauseCountdown", "\(countdown)") {
-                updateConfig { $0.sidePauseCountdown = countdown }
-            }
-        }
-
-        public override func setLoudness(loudness: BridgeLoudness)
-            async throws
-        {
-            try await line.call("setLoudness", "\(loudness)") {
-                updateConfig { $0.loudness = loudness }
-            }
-        }
-
-        public override func setMaxConcurrentUploads(n: UInt32)
-            async throws
-        {
-            try await line.call("setMaxConcurrentUploads", "\(n)") {
-                updateConfig { $0.maxConcurrentUploads = n }
-            }
-        }
-
-        public override func setMaxConcurrentDownloads(n: UInt32)
-            async throws
-        {
-            try await line.call("setMaxConcurrentDownloads", "\(n)") {
-                updateConfig { $0.maxConcurrentDownloads = n }
-            }
-        }
-
-        public override func setIdentifyAutomatically(enabled: Bool)
-            async throws
-        {
-            try await line.call("setIdentifyAutomatically", "\(enabled)") {
-                updateConfig { $0.identifyAutomatically = enabled }
-            }
-        }
-
-        public override func setImportWhenIdentified(enabled: Bool)
-            async throws
-        {
-            try await line.call("setImportWhenIdentified", "\(enabled)") {
-                updateConfig { $0.importWhenIdentified = enabled }
-            }
-        }
-
-        public override func setImportDestination(
-            destination: BridgeImportDestination
-        )
-            async throws
-        {
-            try await line.call("setImportDestination", "\(destination)") {
-                updateConfig { $0.importDestination = destination }
-            }
-        }
-
-        public override func setSaveEmbedCover(on: Bool)
-            async throws
-        {
-            try await line.call("setSaveEmbedCover", "\(on)") {
-                updateConfig { $0.saveExtras.embedCover = on }
-            }
-        }
-
-        public override func setSaveCoverFile(on: Bool)
-            async throws
-        {
-            try await line.call("setSaveCoverFile", "\(on)") {
-                updateConfig { $0.saveExtras.coverFile = on }
-            }
-        }
-
-        public override func setSaveLoudnessTags(on: Bool)
-            async throws
-        {
-            try await line.call("setSaveLoudnessTags", "\(on)") {
-                updateConfig { $0.saveExtras.loudnessTags = on }
-            }
-        }
 
         public override func subscribeSaving() -> SavingSubscription {
             let read = SilentSaving(line: line)
@@ -271,27 +154,6 @@
     }
 
     extension FakeStoredSettings {
-        func updateConfig(_ change: (inout BridgeConfig) throws -> Void)
-            rethrows
-        {
-            try configState.change { current in
-                guard var value = current else {
-                    preconditionFailure(
-                        "the test gave no preferences to update"
-                    )
-                }
-                try change(&value)
-                guard value != current else { return }
-                current = value
-                if owesInitialConfig {
-                    config.values.owe(value)
-                }
-                else {
-                    config.values.deliver(value)
-                }
-            }
-        }
-
         /// Leave this preset’s first answer in the fake while its sheet opens.
         public func holdFirstPreset(id: String) {
             saving.change { $0.heldPreset = id }

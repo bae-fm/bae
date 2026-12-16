@@ -7,14 +7,7 @@
         /// `changeConfig`, after `startWith` gave the ones the service started
         /// with.
         public func changeConfig(_ change: (inout BridgeConfig) -> Void) {
-            guard var config = configState.value else {
-                preconditionFailure(
-                    "a test changed the preferences before it gave the ones the service starts with (startWith)"
-                )
-            }
-            change(&config)
-            configState.change { $0 = config }
-            self.config.values.deliver(config)
+            updateConfig(change)
         }
 
         /// Gives the preferences the service starts with.

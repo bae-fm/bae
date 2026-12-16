@@ -123,12 +123,15 @@
                     area?.changedStorage(releaseId: releaseId)
                 }
             }
-            fakePlayback = FakePlayback(
-                line: line,
-                settings: fakeSettings,
-                playAnswer: playAnswer
-            )
+            fakePlayback = FakePlayback(line: line, playAnswer: playAnswer)
             super.init(noHandle: AppHandle.NoHandle())
+            let settings = fakeSettings
+            fakePlayback.onCastEnabled = { enabled in
+                settings.changeConfig { $0.castEnabled = enabled }
+            }
+            fakePlayback.onCastTranscodeFormat = { format in
+                settings.changeConfig { $0.castTranscodeFormat = format }
+            }
         }
 
         public required init(unsafeFromHandle handle: UInt64) {
