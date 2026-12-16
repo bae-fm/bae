@@ -5,33 +5,33 @@
     /// sends them: a track of the library, the values and the queue status
     /// around it, and queue rows.
     public enum FakePlaybackState {
+        /// The length of every track below, in milliseconds.
+        static let trackLengthMs: UInt64 = 200_000
+
         /// The album the tracks below belong to, and its artist.
         public static let album = "Quiet Album"
         public static let artist = "Fake Artist"
 
-        /// The library's track `title` with its length in milliseconds.
-        public static func track(
-            _ title: String,
-            durationMs: UInt64 = 200_000
-        ) -> BridgeNowPlayingTrack {
+        /// The library's track `title`, `trackLengthMs` long.
+        public static func track(_ title: String) -> BridgeNowPlayingTrack {
             BridgeNowPlayingTrack(
                 track: BridgePlayingTrack(
                     trackId: id(title),
-                    durationMs: durationMs
+                    durationMs: trackLengthMs
                 ),
-                display: .library(track: listed(title, durationMs: durationMs))
+                display: .library(track: listed(title))
             )
         }
 
         /// The playback line standing `positionMs` into `track`.
         public static func timeline(
             of track: BridgeNowPlayingTrack,
-            positionMs: UInt64 = 30_000
+            positionMs: Int64
         ) -> BridgePlaybackTimeline {
             BridgePlaybackTimeline(
                 library: BridgeTimelinePoint(
                     trackId: track.track.trackId,
-                    positionMs: Int64(positionMs),
+                    positionMs: positionMs,
                     durationMs: track.track.durationMs,
                     moving: false,
                     atMs: 0,
@@ -69,11 +69,9 @@
             "track-\(title.lowercased().replacingOccurrences(of: " ", with: "-"))"
         }
 
-        private static func listed(
-            _ title: String,
-            durationMs: UInt64 = 200_000
-        ) -> BridgeListedTrack {
-            BridgeListedTrack(
+        private static func listed(_ title: String) -> BridgeListedTrack {
+            let durationMs = trackLengthMs
+            return BridgeListedTrack(
                 trackId: id(title),
                 display: BridgeTrackDisplay(
                     title: title,
@@ -91,57 +89,6 @@
                 ),
                 durationMs: durationMs,
                 rating: .hidden
-            )
-        }
-    }
-
-    extension BridgePlaybackValues {
-        /// Playback on `track`, at full volume on this device.
-        public static func fakePlaying(_ track: BridgeNowPlayingTrack)
-            -> BridgePlaybackValues
-        {
-            BridgePlaybackValues(
-                state: .playing(track: track),
-                volume: 1,
-                isMuted: false,
-                remote: .local,
-                failure: nil
-            )
-        }
-
-        /// Playback paused on `track`, at full volume on this device.
-        public static func fakePaused(_ track: BridgeNowPlayingTrack)
-            -> BridgePlaybackValues
-        {
-            BridgePlaybackValues(
-                state: .paused(track: track, reason: .manual),
-                volume: 1,
-                isMuted: false,
-                remote: .local,
-                failure: nil
-            )
-        }
-    }
-
-    extension BridgeQueueStatus {
-        /// The queue's status with `upNextCount` tracks in Up next, and the
-        /// release playing as its context when `hasContext`.
-        public static func fake(
-            upNextCount: UInt32 = 0,
-            hasContext: Bool = false,
-            repeatMode: BridgeRepeatMode = .off,
-            shuffled: Bool = false
-        ) -> BridgeQueueStatus {
-            BridgeQueueStatus(
-                context: hasContext
-                    ? BridgePlaybackContext(kind: .release, sourceTitle: nil)
-                    : nil,
-                shuffled: shuffled,
-                repeatMode: repeatMode,
-                hasNext: hasContext || upNextCount > 0,
-                hasPrevious: false,
-                upNextCount: upNextCount,
-                isEmpty: !hasContext && upNextCount == 0
             )
         }
     }

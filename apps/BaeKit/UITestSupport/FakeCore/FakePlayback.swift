@@ -16,6 +16,8 @@
         private let line: OwedAnswers
         /// The tracks the queue plays from, after the one playing.
         public var upcoming: [BridgeQueueEntry] = []
+        private let upcomingViews = CallLog<FakeUpcomingView>()
+        private let upcomingCounts = CallLog<FakeUpcomingCount>()
         /// The receivers the picker lists, when the test gives them; the
         /// picker then lists something. Without them its reads end.
         public var castReceivers: [BridgeListedCastReceiver]?
@@ -164,13 +166,30 @@
             first: UInt64,
             last: UInt64
         ) -> UpcomingViewSubscription {
-            FakeUpcomingView(line: line, rows: upcoming)
+            let read = FakeUpcomingView(line: line, rows: upcoming)
+            upcomingViews.record(read)
+            return read
         }
 
         public override func subscribeUpcomingCount(shuffled: Bool)
             -> UpcomingCountSubscription
         {
-            FakeUpcomingCount(line: line, count: UInt64(upcoming.count))
+            let read = FakeUpcomingCount(
+                line: line,
+                count: UInt64(upcoming.count)
+            )
+            upcomingCounts.record(read)
+            return read
+        }
+
+        /// The queue now plays from `rows`: each read of the upcoming tracks
+        /// answers them on its next pull.
+        public func deliverUpcoming(_ rows: [BridgeQueueEntry]) {
+            upcoming = rows
+            for read in upcomingViews.all { read.deliver(rows: rows) }
+            for read in upcomingCounts.all {
+                read.deliver(count: UInt64(rows.count))
+            }
         }
 
         public override func skipToEntry(entryId: String) async throws {

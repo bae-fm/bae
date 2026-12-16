@@ -20,12 +20,12 @@ final class PlayerInteractionTests: XCTestCase {
     func testTappingTheMiniPlayersTrackOpensTheFullPlayer() async throws {
         let player = try await PlayerFixture.open(for: self)
         let track = try await player.screen.element(HostedScreen.miniPlayer)
-        let over = try await player.screen.counting("opening the full player") {
+        let over = try await player.screen.performing(
+            .openFullPlayer,
+            settling: "the full player to show",
+            until: { player.screen.find(HostedScreen.fullPlayerQueue) != nil }
+        ) {
             try track.activate(menus: player.screen.menus)
-            try await player.screen.untilSettled("the full player to show") {
-                player.screen.find(HostedScreen.fullPlayerQueue) != nil
-            }
-            return WorkBudgets.overBudget(.openFullPlayer, counter: player.screen.work)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         _ = try await player.screen.element(.any(starting: PlayerFixture.title))
@@ -37,97 +37,116 @@ final class PlayerInteractionTests: XCTestCase {
     func testTappingTheMiniPlayersPlayResumesPlaybackAndItShowsPause() async throws {
         let player = try await PlayerFixture.open(for: self)
         let play = try await player.screen.element(.button("Play"))
-        let over = try await player.screen.counting("resuming from the mini player") {
+        let over = try await player.screen.performing(
+            .resumeFromMiniPlayer,
+            settling: "the bar to show Pause",
+            until: { player.screen.find(.button("Pause")) != nil }
+        ) {
             try play.activate(menus: player.screen.menus)
-            try await player.screen.untilSettled("the call to reach the core") {
-                player.calls.contains("resume")
-            }
+            try await player.untilCalled("resume")
             player.library.handle.deliverPlayback(.fakePlaying(PlayerFixture.track))
-            try await player.screen.untilSettled("the bar to show Pause") {
-                player.screen.find(.button("Pause")) != nil
-            }
-            return WorkBudgets.overBudget(.resumeFromMiniPlayer, counter: player.screen.work)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         XCTAssertNil(player.screen.find(.button("Play")))
     }
 
-    func testTappingTheMiniPlayersNextAsksCoreForTheNextTrack() async throws {
+    func testTappingTheMiniPlayersNextShowsTheNextTrack() async throws {
         let player = try await PlayerFixture.open(for: self)
         let next = try await player.screen.element(.button("Next"))
-        let over = try await player.screen.counting("skipping from the mini player") {
-            try next.activate(menus: player.screen.menus)
-            try await player.screen.untilSettled("the call to reach the core") {
-                player.calls.contains("nextTrack")
+        let title = "Second Song"
+        let following = FakePlaybackState.track(title)
+        let over = try await player.screen.performing(
+            .nextFromMiniPlayer,
+            settling: "the bar to show \(title)",
+            until: {
+                player.screen.find(.button(starting: "Now playing, \(title)")) != nil
             }
-            return WorkBudgets.overBudget(.nextFromMiniPlayer, counter: player.screen.work)
+        ) {
+            try next.activate(menus: player.screen.menus)
+            try await player.untilCalled("nextTrack")
+            player.library.handle.deliverPlayback(.fakePaused(following))
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        XCTAssertNil(player.screen.find(.button(starting: "Now playing, \(PlayerFixture.title)")))
     }
 
     func testTappingPauseInTheFullPlayerPausesPlaybackAndItShowsPlay() async throws {
         let player = try await PlayerFixture.open(for: self, playing: true, fullPlayer: true)
         let pause = try await player.screen.element(.button("Pause"))
-        let over = try await player.screen.counting("pausing in the full player") {
+        let over = try await player.screen.performing(
+            .pauseInFullPlayer,
+            settling: "the player to show Play",
+            until: { player.screen.find(.button("Play")) != nil }
+        ) {
             try pause.activate(menus: player.screen.menus)
-            try await player.screen.untilSettled("the call to reach the core") {
-                player.calls.contains("pause")
-            }
+            try await player.untilCalled("pause")
             player.library.handle.deliverPlayback(.fakePaused(PlayerFixture.track))
-            try await player.screen.untilSettled("the player to show Play") {
-                player.screen.find(.button("Play")) != nil
-            }
-            return WorkBudgets.overBudget(.pauseInFullPlayer, counter: player.screen.work)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
     }
 
-    func testTappingNextInTheFullPlayerAsksCoreForTheNextTrack() async throws {
+    func testTappingNextInTheFullPlayerShowsTheNextTrack() async throws {
         let player = try await PlayerFixture.open(for: self, fullPlayer: true)
         let next = try await player.screen.element(.button("Next"))
-        let over = try await player.screen.counting("skipping in the full player") {
+        let title = "Second Song"
+        let following = FakePlaybackState.track(title)
+        let over = try await player.screen.performing(
+            .nextInFullPlayer,
+            settling: "the full player to show \(title)",
+            until: { player.screen.find(.any(starting: title)) != nil }
+        ) {
             try next.activate(menus: player.screen.menus)
-            try await player.screen.untilSettled("the call to reach the core") {
-                player.calls.contains("nextTrack")
-            }
-            return WorkBudgets.overBudget(.nextInFullPlayer, counter: player.screen.work)
+            try await player.untilCalled("nextTrack")
+            player.library.handle.deliverPlayback(.fakePaused(following))
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        XCTAssertNil(player.screen.find(.any(starting: PlayerFixture.title)))
     }
 
-    func testTappingPreviousInTheFullPlayerAsksCoreForThePreviousTrack() async throws {
+    func testTappingPreviousInTheFullPlayerShowsThePreviousTrack() async throws {
         let player = try await PlayerFixture.open(for: self, fullPlayer: true)
         let previous = try await player.screen.element(.button("Previous"))
-        let over = try await player.screen.counting("going back in the full player") {
+        let title = "Zeroth Song"
+        let earlier = FakePlaybackState.track(title)
+        let over = try await player.screen.performing(
+            .previousInFullPlayer,
+            settling: "the full player to show \(title)",
+            until: { player.screen.find(.any(starting: title)) != nil }
+        ) {
             try previous.activate(menus: player.screen.menus)
-            try await player.screen.untilSettled("the call to reach the core") {
-                player.calls.contains("previousTrack")
-            }
-            return WorkBudgets.overBudget(.previousInFullPlayer, counter: player.screen.work)
+            try await player.untilCalled("previousTrack")
+            player.library.handle.deliverPlayback(.fakePaused(earlier))
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        XCTAssertNil(player.screen.find(.any(starting: PlayerFixture.title)))
     }
 
-    func testAdjustingThePositionLineSeeksAStepIntoTheTrack() async throws {
+    func testAdjustingThePositionLineSeeksAndTheLineShowsTheNewPosition() async throws {
         let player = try await PlayerFixture.open(for: self, fullPlayer: true)
-        let over = try await player.screen.counting("seeking in the full player") {
+        let before = try await player.screen.element(.any(starting: "Position")).value
+        let over = try await player.screen.performing(
+            .seekInFullPlayer,
+            settling: "the position line to show the new position",
+            until: { player.screen.find(.any(starting: "Position"))?.value == "0:40" }
+        ) {
             try await player.screen.adjust("Position", up: true)
-            try await player.screen.untilSettled("the call to reach the core") {
-                player.calls.contains { $0.hasPrefix("seekByRatio") }
-            }
-            return WorkBudgets.overBudget(.seekInFullPlayer, counter: player.screen.work)
+            try await player.untilCalled("seekByRatio")
+            player.library.handle.deliverTimeline(
+                FakePlaybackState.timeline(of: PlayerFixture.track, positionMs: 40_000)
+            )
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        XCTAssertNotEqual(before, "0:40")
     }
 
     func testAdjustingTheVolumeSetsItAStepLower() async throws {
         let player = try await PlayerFixture.open(for: self, fullPlayer: true)
-        let over = try await player.screen.counting("setting the volume") {
+        let over = try await player.screen.performing(
+            .setVolume,
+            settling: "the volume to reach the core",
+            until: { player.calls.contains { $0.hasPrefix("setVolume(") } }
+        ) {
             try await player.screen.adjust("Volume", up: false)
-            try await player.screen.untilSettled("the volume to reach the core") {
-                player.calls.contains { $0.hasPrefix("setVolume(") }
-            }
-            return WorkBudgets.overBudget(.setVolume, counter: player.screen.work)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         XCTAssertTrue(player.calls.contains("setVolume(0.9)"), "\(player.calls)")
@@ -137,16 +156,14 @@ final class PlayerInteractionTests: XCTestCase {
         let player = try await PlayerFixture.open(for: self, fullPlayer: true)
         let button = try await player.screen.element(.button("Repeat"))
         XCTAssertEqual(button.value, "Off")
-        let over = try await player.screen.counting("turning repeat on") {
+        let over = try await player.screen.performing(
+            .setRepeat,
+            settling: "Repeat to read All",
+            until: { player.screen.find(.button("Repeat"))?.value == "All" }
+        ) {
             try button.activate(menus: player.screen.menus)
-            try await player.screen.untilSettled("the call to reach the core") {
-                player.calls.contains { $0.hasPrefix("setRepeatMode") }
-            }
+            try await player.untilCalled("setRepeatMode")
             player.library.handle.deliverQueueStatus(.fake(repeatMode: .context))
-            try await player.screen.untilSettled("Repeat to read All") {
-                player.screen.find(.button("Repeat"))?.value == "All"
-            }
-            return WorkBudgets.overBudget(.setRepeat, counter: player.screen.work)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         XCTAssertTrue(player.calls.contains("setRepeatMode(context)"), "\(player.calls)")
@@ -154,12 +171,12 @@ final class PlayerInteractionTests: XCTestCase {
 
     func testPullingTheFullPlayerDownClosesIt() async throws {
         let player = try await PlayerFixture.open(for: self, fullPlayer: true)
-        let over = try await player.screen.counting("pulling the full player down") {
+        let over = try await player.screen.performing(
+            .closeFullPlayer,
+            settling: "the full player to close",
+            until: { player.screen.find(HostedScreen.fullPlayerQueue) == nil }
+        ) {
             try await player.screen.pullFullPlayer(400)
-            try await player.screen.untilSettled("the full player to close") {
-                player.screen.find(HostedScreen.fullPlayerQueue) == nil
-            }
-            return WorkBudgets.overBudget(.closeFullPlayer, counter: player.screen.work)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         _ = try await player.screen.element(HostedScreen.miniPlayer)
@@ -168,12 +185,12 @@ final class PlayerInteractionTests: XCTestCase {
     func testTappingMoreOpensTheTrackMenu() async throws {
         let player = try await PlayerFixture.open(for: self, fullPlayer: true)
         let more = try await player.screen.element(.button("More"))
-        let over = try await player.screen.counting("opening the track menu") {
+        let over = try await player.screen.performing(
+            .openTrackMenu,
+            settling: "the menu to show its lines",
+            until: { player.screen.find(.button("Add to queue")) != nil }
+        ) {
             try more.activate(menus: player.screen.menus)
-            try await player.screen.untilSettled("the menu to show its lines") {
-                player.screen.find(.button("Add to queue")) != nil
-            }
-            return WorkBudgets.overBudget(.openTrackMenu, counter: player.screen.work)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         try await player.screen.closeMenu()
@@ -182,12 +199,12 @@ final class PlayerInteractionTests: XCTestCase {
     func testTappingPlayOnOpensTheSheetOfReceivers() async throws {
         let player = try await PlayerFixture.open(for: self, fullPlayer: true, castEnabled: true)
         let playOn = try await player.screen.element(.button("Play on…"))
-        let over = try await player.screen.counting("opening the Play on sheet") {
+        let over = try await player.screen.performing(
+            .openPlayOn,
+            settling: "the sheet to show",
+            until: { player.screen.find(.any(containing: "Kitchen")) != nil }
+        ) {
             try playOn.activate(menus: player.screen.menus)
-            try await player.screen.untilSettled("the sheet to show") {
-                player.screen.find(.any(containing: "Kitchen")) != nil
-            }
-            return WorkBudgets.overBudget(.openPlayOn, counter: player.screen.work)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         XCTAssertTrue(
@@ -217,6 +234,13 @@ struct PlayerFixture {
         var description: String { all.joined(separator: ", ") }
     }
 
+    /// Returns once the screen made a call named `name` on the fake core.
+    func untilCalled(_ name: String) async throws {
+        try await screen.untilSettled("\(name) to reach the core") {
+            calls.contains { $0.hasPrefix(name) }
+        }
+    }
+
     static func open(
         for test: XCTestCase,
         playing: Bool = false,
@@ -236,7 +260,7 @@ struct PlayerFixture {
             for: test
         )
         library.handle.deliverPlayback(playing ? .fakePlaying(track) : .fakePaused(track))
-        library.handle.deliverTimeline(FakePlaybackState.timeline(of: track))
+        library.handle.deliverTimeline(FakePlaybackState.timeline(of: track, positionMs: 30_000))
         library.handle.deliverQueueStatus(
             .fake(upNextCount: UInt32(upNext.count), hasContext: !playingFrom.isEmpty)
         )
@@ -257,7 +281,7 @@ struct PlayerFixture {
 /// The queue sheet over a fake core that holds an up next and a playing from
 /// lane. Each test performs one interaction as the person does, waits until
 /// the app has settled, reads the budget check before it reads the window's
-/// accessibility tree, then checks the call the screen made.
+/// accessibility tree, then checks what the screen shows and the call it made.
 ///
 /// Spec, §7.2: the queue lists Now playing, Up next and Playing from; a row
 /// skips to its track, its menu removes it, and a lifted row moves.
@@ -305,12 +329,21 @@ final class QueueInteractionTests: XCTestCase {
     func testTappingAQueueRowSkipsToItsTrack() async throws {
         let player = try await openQueue()
         let row = queueRow("Third Song")
+        let third = FakePlaybackState.track("Third Song")
         let over = try await player.screen.performing(
             .skipToQueueRow,
-            settling: "the call to reach the core",
-            until: { player.calls.contains { $0.hasPrefix("skipToEntry") } }
+            settling: "the queue to close on Third Song playing",
+            until: {
+                player.screen.find(.any(starting: "Third Song")) != nil
+                    && player.screen.find(.text("Up next")) == nil
+            }
         ) {
             try await player.screen.tap(row)
+            try await player.untilCalled("skipToEntry")
+            player.library.handle.deliverPlayback(.fakePlaying(third))
+            player.library.handle.deliverUpcoming([
+                FakePlaybackState.entry("Fourth Song"), FakePlaybackState.entry("Fifth Song"),
+            ])
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         XCTAssertTrue(
@@ -325,10 +358,14 @@ final class QueueInteractionTests: XCTestCase {
         try await player.screen.openMenu(ofRow: row)
         let over = try await player.screen.performing(
             .removeFromQueue,
-            settling: "the call to reach the core",
-            until: { player.calls.contains { $0.hasPrefix("removeEntry") } }
+            settling: "the queue to show no Fourth Song",
+            until: { player.screen.find(row) == nil }
         ) {
             try await player.screen.tap(.button("Remove from queue"))
+            try await player.untilCalled("removeEntry")
+            player.library.handle.deliverUpcoming([
+                FakePlaybackState.entry("Third Song"), FakePlaybackState.entry("Fifth Song"),
+            ])
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         XCTAssertTrue(

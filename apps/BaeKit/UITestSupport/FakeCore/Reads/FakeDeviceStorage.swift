@@ -26,6 +26,8 @@
             try await values.next()
         }
 
-        public override func cancel() async throws { values.cancel() }
+        public override func cancel() async throws {
+            try await values.cancelWhenHandedOn()
+        }
     }
 #endif

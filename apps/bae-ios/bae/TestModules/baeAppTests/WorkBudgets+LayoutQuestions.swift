@@ -40,11 +40,11 @@ extension WorkBudgets {
         case .unpinAlbumRelease: 82
         case .openFullPlayer: 108
         case .resumeFromMiniPlayer: 0
-        case .nextFromMiniPlayer: 0
+        case .nextFromMiniPlayer: 39
         case .pauseInFullPlayer: 26
-        case .nextInFullPlayer: 0
-        case .previousInFullPlayer: 0
-        case .seekInFullPlayer: 0
+        case .nextInFullPlayer: 69
+        case .previousInFullPlayer: 69
+        case .seekInFullPlayer: 12
         case .setVolume: 23
         case .setRepeat: 26
         case .closeFullPlayer: 147
@@ -52,7 +52,7 @@ extension WorkBudgets {
         case .openPlayOn: 565
         case .openQueue: 938
         case .skipToQueueRow: 983
-        case .removeFromQueue: 31
+        case .removeFromQueue: 66
         case .moveQueueRow: 98
         case .openSettingsFromMore: 948
         case .openAbout: 412

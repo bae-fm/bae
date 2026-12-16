@@ -170,6 +170,7 @@ enum WorkBudgets: WorkBudgetTable {
         openPlayOnTurns,
         openQueueTurns,
         skipToQueueRowTurns,
+        removeFromQueueTurns,
         moveQueueRowTurns,
         openRenameLibraryTurns,
         openS3KeySheetTurns,

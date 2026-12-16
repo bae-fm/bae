@@ -85,8 +85,6 @@
         public var accessKeyOutcome: BridgeAccessKeyOutcome = .saved(
             replaced: nil
         )
-        /// What a retry of everything answers.
-        public var retryOutcome: BridgeSyncRetryOutcome = .synced
 
         public override func useAccessKey(
             accessKeyId: String,
@@ -102,7 +100,7 @@
         }
 
         public override func retryNow() async throws -> BridgeSyncRetryOutcome {
-            try await line.call("retryNow") { retryOutcome }
+            try await line.call("retryNow") { .synced }
         }
 
         public override func reconnectSync() async throws {

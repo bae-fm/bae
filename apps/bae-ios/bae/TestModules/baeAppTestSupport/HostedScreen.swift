@@ -26,18 +26,18 @@ final class HostedScreen {
     /// The fake core whose answers this screen's wait hands on, one at a
     /// time; nil where the screen reads the started bae's library.
     let fake: OwedAnswers?
-    /// The reads of an earlier screen's service that still waited when this
-    /// screen's service was made, which the settle wait leaves out.
-    let staleReads: Int
+    /// The device preferences this screen reads and writes, a store of its own
+    /// that starts empty; nil where the screen reads the app's own.
+    let defaults: UserDefaults?
 
     private init(
         _ root: some View,
         fake: OwedAnswers?,
-        staleReads: Int,
+        defaults: UserDefaults?,
         installed: (AnyView) -> AnyView
     ) {
         self.fake = fake
-        self.staleReads = staleReads
+        self.defaults = defaults
         guard
             let scene = UIApplication.shared.connectedScenes
                 .compactMap({ $0 as? UIWindowScene }).first
@@ -78,11 +78,18 @@ final class HostedScreen {
         showing album: String,
         for test: XCTestCase
     ) async throws -> HostedScreen {
+        let suite = "hosted-\(UUID().uuidString)"
+        guard let defaults = UserDefaults(suiteName: suite) else {
+            preconditionFailure("a preferences store named \(suite) opens")
+        }
+        test.addTeardownBlock { defaults.removePersistentDomain(forName: suite) }
         let screen = shown(
             LibraryOpenScreen(service: library.service, animatesFullPlayer: false),
             fake: library.line,
-            staleReads: library.staleReads,
-            installed: { AnyView(HostedApp.installed($0, over: library.host)) },
+            defaults: defaults,
+            installed: {
+                AnyView(HostedApp.installed($0, over: library.host).defaultAppStorage(defaults))
+            },
             for: test
         )
         try await screen.untilSettled("the grid to settle")
@@ -167,11 +174,11 @@ final class HostedScreen {
     private static func shown(
         _ root: some View,
         fake: OwedAnswers? = nil,
-        staleReads: Int = 0,
+        defaults: UserDefaults? = nil,
         installed: @escaping (AnyView) -> AnyView = { AnyView(HostedApp.installed($0)) },
         for test: XCTestCase
     ) -> HostedScreen {
-        let screen = HostedScreen(root, fake: fake, staleReads: staleReads, installed: installed)
+        let screen = HostedScreen(root, fake: fake, defaults: defaults, installed: installed)
         test.addTeardownBlock { try await screen.close() }
         return screen
     }

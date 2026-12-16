@@ -3,7 +3,7 @@ import BaeKitViews
 extension WorkBudgets {
     static let skipToQueueRowTurns = TurnException(
         interaction: .skipToQueueRow,
-        turns: 6,
+        turns: 7,
         reason:
             "the sheet's dismissal and the answers the fake hands on lay the window out in turns of their own"
     )
@@ -16,7 +16,10 @@ extension WorkBudgets {
                 "the sheet closes as the core skips, and the screen under it lays out its artwork again",
                 [
                     "Artwork": [.body: 6],
+                    "IosFullPlayer": [.body: 2],
+                    "IosFullPlayerScreen": [.body: 2],
                     "IosLibraryScreen": [.body: 3],
+                    "IosTrackMore": [.body: 2],
                 ]
             )
         ]

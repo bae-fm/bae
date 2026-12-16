@@ -52,8 +52,8 @@ final class SettingsInteractionTests: XCTestCase {
         let settings = try await SettingsFixture.open(for: self, page: "Appearance")
         let screen = settings.screen
         let tone = try await screen.element(.button(starting: "Tone, "))
-        let earlier = String(tone.label.dropFirst("Tone, ".count))
-        let chosen = earlier == "Midnight" ? "Plum" : "Midnight"
+        let chosen = "Midnight"
+        XCTAssertFalse(tone.label.hasSuffix(chosen), "the screen's own store starts empty")
         let over = try await screen.performing(
             .chooseTone,
             settling: "\(chosen) to be checked",
@@ -63,12 +63,6 @@ final class SettingsInteractionTests: XCTestCase {
             try await screen.tap(.button(chosen))
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
-        // The tone lasts from one run to the next, so the test puts back the
-        // one it found.
-        try await screen.tap(.button(earlier))
-        try await screen.wait(for: "\(earlier) to be checked") {
-            screen.find(.button(earlier))?.isSelected == true
-        }
     }
 
     func testTappingLibraryShowsItsNameAndSyncAndRatings() async throws {
@@ -137,7 +131,6 @@ final class SettingsInteractionTests: XCTestCase {
         let screen = settings.screen
         let pause = HostedQuery.toggle("Pause between sides and discs")
         let resume = HostedQuery.button(starting: "Resume automatically")
-        _ = try await screen.element(pause)
         let pauseShown = try await screen.element(pause)
         XCTAssertEqual(pauseShown.value, "1")
         let over = try await screen.performing(
@@ -168,13 +161,11 @@ final class SettingsInteractionTests: XCTestCase {
             try await screen.tap(restore)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
-        XCTAssertFalse(RestorePlayback.isOn, "the next launch restores no playback")
-        // The choice lasts from one run to the next, so the test turns it
-        // back on.
-        try await screen.tap(restore)
-        try await screen.wait(for: "Restore on launch to turn back on") {
-            screen.find(restore)?.value == "1"
-        }
+        XCTAssertEqual(
+            screen.defaults?.object(forKey: RestorePlayback.key) as? Bool,
+            false,
+            "the next launch restores no playback"
+        )
     }
 
     func testChoosingPerTrackLoudnessChecksItAndSetsLoudness() async throws {
