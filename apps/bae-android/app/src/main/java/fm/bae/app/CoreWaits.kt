@@ -4,6 +4,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import fm.bae.app.uitest.coreUndeliveredChanges
 import fm.bae.app.uitest.coreWorks
 import fm.bae.screensubscription.UnansweredReads
+import fm.bae.screensubscription.awaitAnswer
+import fm.bae.screensubscription.insideAnswering
 import uniffi.bae_bridge.AppHandle
 import uniffi.bae_bridge.BridgeLibraryClosing
 import uniffi.bae_bridge.BridgeList
@@ -46,9 +48,8 @@ import uniffi.bae_bridge_search.NoHandle as SearchNoHandle
 /**
  * What the app waits for core to answer: the reads it asked for that have not answered, the calls on an open
  * library's handle that have not returned, and the changes of the open library's live queries that core has not
- * delivered to the reads that pull them. [reads] also counts the saves of the app's own files. A debug build keeps one
- * for the run ([fm.bae.app.session.BaeApp.coreWaits]), and an interaction test waits until the app waits for nothing;
- * a release build keeps none.
+ * delivered to the reads that pull them. A debug build uses these counters for the run
+ * ([fm.bae.app.session.BaeApp.coreWaits]). An interaction test also tracks one-shot answers through [reads].
  */
 class CoreWaits(
     val changes: UndeliveredChanges = UndeliveredChanges(),
@@ -106,11 +107,20 @@ private class RunningNames {
     }
 }
 
-/** Runs [run] counted in these waits as the app's [call] while it runs; just runs it when the build keeps none. */
+/** Counts a lifecycle action from its start until it returns. */
 suspend fun <T> CoreWaits?.during(
     call: String,
     run: suspend () -> T,
 ): T = if (this == null) run() else lifecycle.whileRunning(call, run)
+
+/** Counts a host request. An interaction test tracks the answer with the fake. */
+suspend fun <T> CoreWaits?.awaitHostCall(
+    call: String,
+    run: suspend () -> T,
+): T {
+    val answering = this?.reads?.newCall() ?: return during(call, run)
+    return answering.awaitAnswer { answering.insideAnswering(run) }
+}
 
 /**
  * The open library [handle] as its session holds it, with its calls and its undelivered changes counted in these waits

@@ -1,6 +1,7 @@
 package fm.bae.app.fakecore
 
 import fm.bae.app.BaeRobolectricTestRunner
+import fm.bae.app.FakeCoreWaits
 import fm.bae.screensubscription.UnansweredReads
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -10,6 +11,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -73,7 +75,7 @@ class AnswerLineTest {
 
     @Test
     fun aHeldCallIsHandedOnOnlyWhenTheTestSaysSo() {
-        val reads = UnansweredReads()
+        val reads = FakeCoreWaits().core.reads
         val retry = reads.newCall()
         line.hold("retry")
         line.owedByCall("retry", emptyList(), retry) { taken += "retry" }
@@ -159,11 +161,16 @@ class AnswerLineTest {
     @Test
     fun owedAnswersIdentifyTheOneShotCallsThatWaitForThem() {
         line.owedByCall("playRelease", emptyList()) {}
-        val fetch = UnansweredReads().newCall()
+        val fetch = FakeCoreWaits().core.reads.newCall()
         line.owedByCall("fetch", listOf("a"), fetch) {}
 
         assertEquals(setOf(fetch), line.owedAnsweringCalls)
         assertTrue(line.isOwing)
+    }
+
+    @Test
+    fun readsWithoutAOneShotTrackerCreateNoCallIdentity() {
+        assertNull(UnansweredReads().newCall())
     }
 
     @Test

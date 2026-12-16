@@ -7,10 +7,10 @@ import fm.bae.app.BaeLogger
 import fm.bae.app.BugReports
 import fm.bae.app.CoreWaits
 import fm.bae.app.DisplayError
+import fm.bae.app.awaitHostCall
 import fm.bae.app.data.LibraryClosingSteps
 import fm.bae.app.data.LibraryOpenProgress
 import fm.bae.app.data.LibrarySetupProgress
-import fm.bae.app.during
 import fm.bae.app.failure
 import fm.bae.app.session.LibraryOpener
 import fm.bae.app.ui.components.RemovalLoss
@@ -60,9 +60,9 @@ class LibraryRemovalsCore(
             bugs: BugReports,
             waits: CoreWaits?,
         ) = LibraryRemovalsCore(
-            libraryStanding = { waits.during("libraryStanding") { libraries.host.libraryStanding(it) } },
+            libraryStanding = { waits.awaitHostCall("libraryStanding") { libraries.host.libraryStanding(it) } },
             unsentBeforeRemoval = { libraryId, onOpening ->
-                waits.during("unsentBeforeRemoval") {
+                waits.awaitHostCall("unsentBeforeRemoval") {
                     LibraryOpenProgress(libraries.newOpening(), scope, bugs).use { progress ->
                         onOpening(progress.steps)
                         libraries.host.unsentBeforeRemoval(libraryId, progress.opening)
@@ -70,7 +70,7 @@ class LibraryRemovalsCore(
                 }
             },
             removeOpened = { libraryId, steps ->
-                waits.during("removeOpened") {
+                waits.awaitHostCall("removeOpened") {
                     LibraryClosingSteps(libraries.newClosing(), scope, bugs).use { closing ->
                         LibraryOpenProgress(libraries.newOpening(), scope, bugs).use { progress ->
                             steps.show(progress.steps, closing.steps)
@@ -84,7 +84,7 @@ class LibraryRemovalsCore(
                 }
             },
             removeUnopenable = { libraryId, steps ->
-                waits.during("removeUnopenable") {
+                waits.awaitHostCall("removeUnopenable") {
                     LibraryClosingSteps(libraries.newClosing(), scope, bugs).use { closing ->
                         steps.show(null, closing.steps)
                         libraries.host.removeUnopenableLibrary(libraryId, closing.closing)
@@ -92,7 +92,7 @@ class LibraryRemovalsCore(
                 }
             },
             finishRemovals = {
-                waits.during("finishRemovals") {
+                waits.awaitHostCall("finishRemovals") {
                     LibrarySetupProgress(libraries.newSetup(), scope, bugs).use { finishing ->
                         libraries.host.finishRemovals(finishing.setup)
                     }

@@ -6,10 +6,8 @@ import kotlin.coroutines.CoroutineContext
 
 /**
  * The reads the app asked for that have not answered yet: each subscription until its first value, each request a
- * screen's read moves to until the value that answers it, and each one-shot call whose answer a screen shows,
- * such as a save of a file of the app's own or a picture's load ([whileAnswering]).
- * A debug build of the app puts one in the coroutine context of each scope that reads.
- * An interaction test supplies [calls] to track which one-shot answers the app is waiting for.
+ * screen's read moves to until the value that answers it. A debug build puts one in each scope that reads.
+ * An interaction test supplies [calls] to track one-shot answers, such as a preference save or a picture load.
  */
 class UnansweredReads(
     private val calls: OneShotWaits? = null,
@@ -23,7 +21,7 @@ class UnansweredReads(
     val count: Int @Synchronized get() = waiting.size
 
     /** One call, which can answer several callers when they share its work. */
-    fun newCall(): AnsweringCall = AnsweringCall(this)
+    fun newCall(): AnsweringCall? = calls?.let(::AnsweringCall)
 
     @Synchronized
     internal fun asked(wait: ReadAnswerWait) {
@@ -33,14 +31,6 @@ class UnansweredReads(
     @Synchronized
     internal fun answered(wait: ReadAnswerWait) {
         waiting.remove(wait)
-    }
-
-    internal fun started(call: AnsweringCall) {
-        calls?.started(call)
-    }
-
-    internal fun finished(call: AnsweringCall) {
-        calls?.finished(call)
     }
 }
 
@@ -68,8 +58,7 @@ class ReadAnswerWait(
 }
 
 /**
- * Runs [call], which answers once on another thread, such as a write of a file of the app's own, and which these reads
- * count as one until it returns to its caller.
+ * Runs [call] and tracks its one-shot answer until it returns when these reads have a tracker.
  */
 suspend fun <T> UnansweredReads?.whileAnswering(call: suspend () -> T): T {
     val answering = this?.newCall()
@@ -79,11 +68,11 @@ suspend fun <T> UnansweredReads?.whileAnswering(call: suspend () -> T): T {
 /** Counts this caller's wait, even when other callers share the call. */
 suspend fun <T> AnsweringCall?.awaitAnswer(await: suspend () -> T): T {
     if (this == null) return await()
-    reads.started(this)
+    waits.started(this)
     try {
         return await()
     } finally {
-        reads.finished(this)
+        waits.finished(this)
     }
 }
 
@@ -95,7 +84,7 @@ suspend fun <T> AnsweringCall?.insideAnswering(call: suspend () -> T): T =
 
 /** Identifies the work that answers one or more callers' waits. The fake core records it with the answers it owes. */
 class AnsweringCall internal constructor(
-    internal val reads: UnansweredReads,
+    internal val waits: OneShotWaits,
 ) : AbstractCoroutineContextElement(Key) {
     companion object Key : CoroutineContext.Key<AnsweringCall>
 }

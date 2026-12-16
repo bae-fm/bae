@@ -8153,15 +8153,17 @@ to until the value of that item arrives, each call on the open library's handle
 until it returns, and each change of the open library's live queries that core
 has not yet delivered to the read that pulls it. The app's scopes and screens
 count their reads, and the open library counts its calls except for the wait for
-a copy reset, which lasts while the library is open. The app counts calls that
-list, open, close or remove libraries until each returns.
+a copy reset, which lasts while the library is open. The debug app also counts
+retrying library discovery, opening a library, closing it to show the library
+list, and the removal and standing requests from the library lists.
 
 The Android welcome lists installed libraries when it opens and refreshes the
 list after a successful removal.
 
-An interaction test also tracks each save of appearance preferences until the
-file is written, the welcome's listing and saved restore code reads until each
-answers, and each pull's retry until it answers. The test tracks each picture
+An interaction test tracks the welcome's library listing, saved restore code
+reads and host requests from the removal flow until each answers. The test also
+tracks each save of appearance preferences until the file is written and each
+pull's retry until it answers. The test tracks each picture
 load and each load of a level or tile in the picture viewer until the caller
 receives the picture. When callers share a picture fetch, the test counts each
 caller until it receives the picture. The app decodes pictures after core answers.
