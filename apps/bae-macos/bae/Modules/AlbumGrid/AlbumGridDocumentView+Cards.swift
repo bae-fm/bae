@@ -157,13 +157,12 @@ extension AlbumGridDocumentView {
         hover(at: visibleRect.contains(point) ? point : nil)
     }
 
-    /// Shows the ⋯ button on `tile`, with that tile's menu, or takes it
-    /// away.
+    /// Shows the ⋯ button on `tile` or takes it away.
     private func showMoreMenu(on tile: MacAlbumTile?) {
         guard let tile else {
             moreMenu.hide()
             return
         }
-        moreMenu.show(on: tile, menu: tile.actions.menu(), hosted: hosted)
+        moreMenu.show(on: tile, hosted: hosted)
     }
 }

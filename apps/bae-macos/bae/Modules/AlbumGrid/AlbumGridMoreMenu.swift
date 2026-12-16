@@ -17,6 +17,8 @@ final class AlbumGridMoreMenu {
     /// Runs when the button's menu closes, after which the pointer may stand
     /// over another tile or none.
     var onClose: () -> Void = {}
+    private var hosted: HostedEnvironment?
+    private var installed = false
 
     init() {
         // The button stands in its tile by frame; its own size is the one
@@ -25,11 +27,10 @@ final class AlbumGridMoreMenu {
         button.safeAreaRegions = []
     }
 
-    /// Shows the button on `tile`, with the items of `menu`. While its menu
-    /// is open, the button stays where it is.
+    /// Shows the button on `tile`. While its menu is open, the button stays
+    /// where it is.
     func show(
         on tile: MacAlbumTile,
-        menu: AlbumCardMenu,
         hosted: HostedEnvironment?
     ) {
         guard !isOpen else { return }
@@ -37,6 +38,18 @@ final class AlbumGridMoreMenu {
             self.tile?.props.hover = false
         }
         self.tile = tile
+        let sameEnvironment =
+            hosted?.installsTheSame(as: self.hosted) ?? (self.hosted == nil)
+        if !installed || !sameEnvironment {
+            installButton(in: hosted)
+        }
+        tile.optionsButton = button
+        tile.props.hover = true
+    }
+
+    private func installButton(in hosted: HostedEnvironment?) {
+        installed = true
+        self.hosted = hosted
         let isOpen = Binding(
             get: { [weak self] in self?.isOpen ?? false },
             set: { [weak self] in self?.menuOpened($0) }
@@ -46,19 +59,17 @@ final class AlbumGridMoreMenu {
                 look: .overlay,
                 label: Text("Album options"),
                 isOpen: isOpen
-            ) {
-                menu.moreItems
+            ) { [weak self] in
+                self?.tile?.actions.menu().moreItems ?? []
             }
         )
         button.setFrameSize(button.intrinsicContentSize)
-        tile.optionsButton = button
-        tile.props.hover = true
     }
 
     /// Takes the button away, unless its menu is open.
     func hide() {
-        guard !isOpen, let tile else { return }
-        tile.props.hover = false
+        guard !isOpen else { return }
+        tile?.props.hover = false
         self.tile = nil
     }
 
