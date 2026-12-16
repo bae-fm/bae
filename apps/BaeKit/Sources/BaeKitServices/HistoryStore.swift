@@ -57,6 +57,8 @@ public final class HistoryStore {
     private let onError: (any Error) -> Void
     @ObservationIgnored
     private var opening: HistoryList?
+    @ObservationIgnored
+    private var viewport: (height: CGFloat, rowHeight: CGFloat)?
 
     public init(library: Library, onError: @escaping (any Error) -> Void) {
         self.library = library
@@ -73,6 +75,9 @@ public final class HistoryStore {
             onError: onError
         )
         list.replace(active?.list)
+        if let viewport {
+            list.fit(height: viewport.height, rowHeight: viewport.rowHeight)
+        }
         opening = list
         defer {
             if opening === list { opening = nil }
@@ -102,6 +107,15 @@ public final class HistoryStore {
         list(for: epoch)?.fit(height: height, rowHeight: rowHeight)
     }
 
+    /// Fits the read to the scroll view's viewport, even while the next
+    /// filter's list has yet to answer.
+    public func fitViewport(height: CGFloat, rowHeight: CGFloat) {
+        guard height > 0 else { return }
+        viewport = (height, rowHeight)
+        active?.list.fit(height: height, rowHeight: rowHeight)
+        opening?.fit(height: height, rowHeight: rowHeight)
+    }
+
     public func retry(_ epoch: LoadEpoch) async {
         guard !Task.isCancelled, let list = list(for: epoch),
             list.initialLoadError != nil
@@ -115,6 +129,7 @@ public final class HistoryStore {
         opening = nil
         active?.list.cancel()
         active = nil
+        viewport = nil
     }
 
     private func list(for epoch: LoadEpoch) -> HistoryList? {
