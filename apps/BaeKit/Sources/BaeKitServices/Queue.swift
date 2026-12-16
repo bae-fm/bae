@@ -92,6 +92,7 @@ public final class Queue: Sendable, Observable {
         show: @escaping @MainActor @Sendable (DisplayError) -> Void,
         confirmAdded: @escaping @MainActor @Sendable (Int) -> Void
     ) {
+        let upcoming = Self.upcomingQueries(handle, unanswered: unanswered)
         self.init(
             addToQueue: { trackIds in
                 answerCommand(show) {
@@ -149,10 +150,7 @@ public final class Queue: Sendable, Observable {
                     try await handle.playback().setShuffle(on: on)
                 }
             },
-            upcomingQueries: Self.upcomingQueries(
-                handle,
-                unanswered: unanswered
-            )
+            upcomingQueries: upcoming
         )
     }
 

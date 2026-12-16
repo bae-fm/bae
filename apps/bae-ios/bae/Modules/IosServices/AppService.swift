@@ -44,12 +44,11 @@ public final class AppService: BaeKitServices.AppService, @unchecked Sendable {
         appHandle.tellDeviceTimeZone()
         let messages = SessionMessages()
         let components = Self.components(
-            appHandle: appHandle,
+            source: (appHandle, unanswered),
             bugReports: bugReports,
             config: config,
             seed: seed,
-            messages: messages,
-            unanswered: unanswered
+            messages: messages
         )
         self.messages = messages
         #if BAE_OAUTH_PROVIDERS
@@ -82,13 +81,13 @@ public final class AppService: BaeKitServices.AppService, @unchecked Sendable {
     /// The stores and services every screen of the library shares, each made
     /// from the open library's handle.
     private static func components(
-        appHandle: AppHandle,
+        source: (AppHandle, UnansweredCount?),
         bugReports: BugReports,
         config: BridgeConfig,
         seed: LibrarySessionSeed,
-        messages: SessionMessages,
-        unanswered: UnansweredCount?
+        messages: SessionMessages
     ) -> AppServiceComponents {
+        let (appHandle, unanswered) = source
         let playbackStore = PlaybackStore()
         let cast = Cast(handle: appHandle)
         return AppServiceComponents(
