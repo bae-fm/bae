@@ -10,18 +10,30 @@
         let line: OwedAnswers
         var number = -1
         let name: String
-        /// The answers the test owes the reader, first owed first.
-        var pending: [Result<Value, any Error>] = []
         /// The reader that waits for its next answer.
         var puller: CheckedContinuation<Value, any Error>?
-        /// Answers the test handed on before the reader waited for them.
-        var authorized = 0
         /// Whether the last answer handed on has not been taken yet.
         var isOnItsWay = false
-        enum Ending {
-            case open, waitingForTurn, ended
+
+        enum State {
+            case open(Open)
+            case waitingForTurn
+            case ended
         }
-        var ending = Ending.open
+
+        final class Open {
+            /// The answers the test owes the reader, first owed first.
+            var pending: [Result<Value, any Error>] = []
+            /// Answers the test handed on before the reader waited for them.
+            var authorized = 0
+        }
+
+        var state = State.open(Open())
+
+        var open: Open? {
+            if case .open(let open) = state { return open }
+            return nil
+        }
 
         init(line: OwedAnswers, name: String) {
             self.line = line
@@ -30,7 +42,12 @@
 
         var isWaiting: Bool { number >= 0 && puller != nil }
 
-        var isOwed: Bool { ending == .open && isWaiting && !pending.isEmpty }
+        var isOwed: Bool { owed != nil }
+
+        private var owed: Open? {
+            guard isWaiting, let open, !open.pending.isEmpty else { return nil }
+            return open
+        }
 
         func takeWaiting() -> (() -> Void)? {
             guard let puller else { return nil }
@@ -38,10 +55,16 @@
             return { puller.resume(throwing: BridgeError.Cancelled) }
         }
 
-        func takeOwed() -> () -> Void {
+        func takeOwed() -> (() -> Void)? {
+            guard let owed else { return nil }
+            return takeFirst(from: owed)
+        }
+
+        func takeFirst(from open: Open) -> () -> Void {
             let puller = self.puller
             self.puller = nil
-            let result = pending.removeFirst()
+            let result = open.pending.removeFirst()
+            if open.authorized > 0 { open.authorized -= 1 }
             isOnItsWay = true
             return { puller?.resume(with: result) }
         }
@@ -73,7 +96,9 @@
 
         /// The app made the read: the line numbers it, once.
         public func made() {
-            slot.line.locked { slot.ending = .open }
+            slot.line.locked {
+                if slot.open == nil { slot.state = .open(.init()) }
+            }
             slot.line.register(slot, named: slot.name)
         }
 
@@ -100,30 +125,31 @@
 
         private func oweResult(_ result: Result<Value, any Error>) {
             slot.line.locked {
-                guard slot.ending == .open else { return }
-                slot.pending.append(result)
+                guard let open = slot.open else { return }
+                open.pending.append(result)
                 slot.line.recount()
             }
         }
 
         private func deliverResult(_ result: Result<Value, any Error>) {
             let handOn: (() -> Void)? = slot.line.locked {
-                guard slot.ending == .open else { return nil }
-                slot.pending.append(result)
+                guard let open = slot.open else { return nil }
+                open.pending.append(result)
                 guard slot.puller != nil else {
-                    slot.authorized += 1
+                    open.authorized += 1
                     slot.line.recount()
                     return nil
                 }
-                return handOnFirst()
+                return handOnFirst(from: open)
             }
             handOn?()
         }
 
         /// Hands on the first owed answer. Call under the line's lock with a
         /// waiting reader.
-        private func handOnFirst() -> () -> Void {
-            let resume = slot.takeOwed()
+        private func handOnFirst(from open: ReadSlot<Value>.Open) -> () -> Void
+        {
+            let resume = slot.takeFirst(from: open)
             slot.line.handedOn()
             slot.line.recount()
             return resume
@@ -132,7 +158,7 @@
         public func next() async throws -> Value {
             try await withCheckedThrowingContinuation { continuation in
                 let handOn: (() -> Void)? = slot.line.locked {
-                    if slot.ending == .ended {
+                    if case .ended = slot.state {
                         return {
                             continuation.resume(throwing: BridgeError.Cancelled)
                         }
@@ -145,11 +171,8 @@
                         }
                     }
                     slot.puller = continuation
-                    if slot.ending == .open, slot.authorized > 0,
-                        !slot.pending.isEmpty
-                    {
-                        slot.authorized -= 1
-                        return handOnFirst()
+                    if let open = slot.open, open.authorized > 0 {
+                        return handOnFirst(from: open)
                     }
                     slot.line.recount()
                     return nil
@@ -162,37 +185,30 @@
         /// counting when cancellation begins, but a waiting pull receives
         /// its cancellation error when the test hands on the call's answer.
         func cancelWhenHandedOn() async throws {
-            slot.line.locked {
-                if slot.ending == .open { slot.ending = .waitingForTurn }
-                takeLast()
-                slot.pending.removeAll()
-                slot.line.recount()
-            }
-            try await slot.line.call("\(slot.name).cancel") {
-                let puller = self.slot.line.locked {
-                    self.slot.ending = .ended
-                    let puller = self.slot.puller
-                    self.slot.puller = nil
-                    self.slot.line.recount()
-                    return puller
+            try await slot.line.call(
+                "\(slot.name).cancel",
+                "",
+                whenParked: {
+                    if case .open = self.slot.state {
+                        self.slot.state = .waitingForTurn
+                    }
+                    self.takeLast()
+                },
+                answer: {
+                    self.cancel()
                 }
-                puller?.resume(throwing: BridgeError.Cancelled)
-            }
+            )
         }
 
         public func cancel() {
-            let puller: CheckedContinuation<Value, any Error>? = slot.line
-                .locked {
-                    takeLast()
-                    slot.ending = .ended
-                    slot.pending.removeAll()
-                    slot.authorized = 0
-                    let puller = slot.puller
-                    slot.puller = nil
-                    slot.line.recount()
-                    return puller
-                }
-            puller?.resume(throwing: BridgeError.Cancelled)
+            let resume = slot.line.locked {
+                takeLast()
+                slot.state = .ended
+                let resume = slot.takeWaiting()
+                slot.line.recount()
+                return resume
+            }
+            resume?()
         }
 
         /// The reader has taken the answer last handed on. Call under the

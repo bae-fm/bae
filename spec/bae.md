@@ -8480,6 +8480,10 @@ sandbox. The tests show the welcome with no camera, as the simulator has none,
 so that Scan code finds none wherever the app runs: a Mac's camera asks for a
 permission that no test answers.
 
+The fake registers a deferred cancellation in the same operation that stops
+counting the read's last answer. The fake cancels a waiting pull when the test
+hands on the cancellation call's answer.
+
 On a Mac, UIKit shows a menu as an AppKit menu and a confirmation dialog as an
 AppKit alert, outside the UIKit windows. The tests read menu rows through
 UIKit and read and activate confirmation elements through AppKit accessibility.

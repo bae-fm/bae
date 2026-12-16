@@ -33,7 +33,7 @@
         var isWaiting: Bool { get }
         /// Takes the owed answer and returns what hands it to the reader. Called
         /// under the line's lock.
-        func takeOwed() -> () -> Void
+        func takeOwed() -> (() -> Void)?
         /// Takes the reader that waits, if any, and returns what answers it
         /// that the read was cancelled. Called under the line's lock.
         func takeWaiting() -> (() -> Void)?
@@ -118,9 +118,9 @@
         @discardableResult
         public func handOnNext() -> Bool {
             let handed: (() -> Void)? = locking {
-                if let read = reads.first(where: { $0.isOwed }) {
+                for read in reads {
+                    guard let resume = read.takeOwed() else { continue }
                     onTheirWayNow += 1
-                    let resume = read.takeOwed()
                     recount()
                     return resume
                 }
@@ -210,7 +210,17 @@
             _ arguments: String = "",
             answer: @Sendable () throws -> Value
         ) async throws -> Value {
-            try await waitForCall(name, arguments)
+            try await call(name, arguments, whenParked: {}, answer: answer)
+        }
+
+        /// Queues the call and changes the read it acts on under the same lock.
+        func call<Value: Sendable>(
+            _ name: String,
+            _ arguments: String,
+            whenParked: @Sendable () -> Void,
+            answer: @Sendable () throws -> Value
+        ) async throws -> Value {
+            try await waitForCall(name, arguments, whenParked: whenParked)
             defer { locking { onTheirWayNow -= 1 } }
             return try answer()
         }
@@ -227,9 +237,11 @@
             return try answer()
         }
 
-        private func waitForCall(_ name: String, _ arguments: String)
-            async throws
-        {
+        private func waitForCall(
+            _ name: String,
+            _ arguments: String,
+            whenParked: () -> Void = {}
+        ) async throws {
             try await withCheckedThrowingContinuation {
                 (continuation: Resume) in
                 let (queued, notify) = locking {
@@ -246,6 +258,7 @@
                             resume: continuation
                         )
                     )
+                    whenParked()
                     recount()
                     return (true, notify)
                 }
