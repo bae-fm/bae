@@ -3,36 +3,25 @@ import BaeKitViews
 extension WorkBudgets {
     static let openSearchWorkTurns = TurnException(
         interaction: .openSearchWork,
-        turns: 6,
+        turns: 4,
         reason:
-            "the window lays out as the card closes, as the page takes the grid's place and as each of the page's reads and pictures answers"
+            "the window lays out as the card closes, the page replaces the grid and the work's reads answer"
     )
     static let openSearchWorkExceptions = exceptions(
         of: .openSearchWork,
         [
             (
-                "each cover or picture shows its placeholder until its picture decodes",
+                "the library draws as the work page opens and its reads answer",
                 [
-                    "Artwork": [.body: 6]
+                    "LibraryView": [.body: 3],
+                    "MacWorkPage": [.body: 3],
                 ]
             ),
             (
-                "the library draws as the page takes its place and as the page's reads answer",
-                [
-                    "LibraryView": [.body: 3]
-                ]
-            ),
-            (
-                "picking a result empties the search field, closes the card and gives up the keyboard, and the title bar draws for each",
+                "picking a result empties the field, closes the card and gives up the keyboard, and the title bar draws as they change",
                 [
                     "MacSearchField": [.body: 4],
                     "MacTitleBar": [.body: 5],
-                ]
-            ),
-            (
-                "the page draws as it opens, again as each of its reads answers, and again as it takes the window's width for its columns",
-                [
-                    "MacWorkPage": [.body: 3]
                 ]
             ),
         ]

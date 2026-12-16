@@ -1,6 +1,7 @@
 import AppKit
 import BaeKit
 import BaeKitServices
+import BaeKitViews
 import Combine
 import MacComponents
 import MacServices
@@ -22,6 +23,7 @@ final class MainWindowController: HostingWindowController, NSMenuItemValidation
     private unowned let appDelegate: AppDelegate
     /// The open library's services while the window shows it.
     private let library: @MainActor () -> MainAppMenuTarget?
+    private let libraryIsVisible: @MainActor () -> Bool
     /// View ▸ Search's requests, which the title bar's field takes focus on.
     private let searchFocusRequests: PassthroughSubject<Void, Never>
     /// Applies each change of the size limits that the content sends.
@@ -30,31 +32,21 @@ final class MainWindowController: HostingWindowController, NSMenuItemValidation
     init(
         appDelegate: AppDelegate,
         library: @escaping @MainActor () -> MainAppMenuTarget?,
-        motionRecorder: MotionRecorderHandle? = nil,
-        filePanels: any FilePanelPresenter = SystemFilePanels(),
+        libraryIsVisible: @escaping @MainActor () -> Bool,
+        searchFocusRequests: PassthroughSubject<Void, Never>,
+        limits: MainWindowLimits,
+        content: ModalHosted<some View>,
         onClose: @escaping () -> Void
     ) {
         self.appDelegate = appDelegate
         self.library = library
-        let searchFocusRequests = PassthroughSubject<Void, Never>()
+        self.libraryIsVisible = libraryIsVisible
         self.searchFocusRequests = searchFocusRequests
-        let limitChanges = PassthroughSubject<MainWindowLimits, Never>()
-        let limits = MainWindowRoot.windowLimits(of: appDelegate)
         super
             .init(
-                content: MainWindowRoot(
-                    appDelegate: appDelegate,
-                    searchFocusRequests: searchFocusRequests,
-                    showLimits: { limitChanges.send($0) }
-                )
-                .mainWindowShell(
-                    motionRecorder: motionRecorder,
-                    filePanels: filePanels,
-                    modalWindows: appDelegate.modalWindows
-                ),
+                content: content,
                 contentSize: limits.openingSize,
-                // The window takes its size limits from what it shows, never
-                // from its content's sizes (`MainWindowLimits`).
+                // The window takes its limits from what it shows.
                 sizing: [],
                 bridging: [],
                 onClose: onClose
@@ -63,9 +55,6 @@ final class MainWindowController: HostingWindowController, NSMenuItemValidation
             preconditionFailure("the primary window controller has its window")
         }
         window.configureAsMainWindow(limits: limits)
-        limitsSubscription = limitChanges.sink { [unowned self] limits in
-            apply(limits)
-        }
     }
 
     private var target: MainAppMenuTarget? {
@@ -77,14 +66,6 @@ final class MainWindowController: HostingWindowController, NSMenuItemValidation
             preconditionFailure("Library command invoked without its library")
         }
         return target
-    }
-
-    /// Whether the window shows the open library, title bar and all.
-    private var showsLibrary: Bool {
-        guard target != nil, case .home = appDelegate.screen else {
-            return false
-        }
-        return true
     }
 
     // MARK: - Validation
@@ -121,7 +102,7 @@ final class MainWindowController: HostingWindowController, NSMenuItemValidation
         case #selector(renameLibrary(_:)):
             return target.membershipStore.selfIsAdmin
         case #selector(focusSearch(_:)):
-            return showsLibrary
+            return libraryIsVisible()
         case #selector(goToNowPlaying(_:)):
             return nowPlayingNavigation(target).isEnabled
         case #selector(mute(_:)), #selector(cycleRepeatMode(_:)):
@@ -328,6 +309,41 @@ final class MainWindowController: HostingWindowController, NSMenuItemValidation
 }
 
 extension MainWindowController {
+    convenience init(
+        appDelegate: AppDelegate,
+        library: @escaping @MainActor () -> MainAppMenuTarget?,
+        motionRecorder: MotionRecorderHandle? = nil,
+        filePanels: any FilePanelPresenter = SystemFilePanels(),
+        onClose: @escaping () -> Void
+    ) {
+        let searchFocusRequests = PassthroughSubject<Void, Never>()
+        let limitChanges = PassthroughSubject<MainWindowLimits, Never>()
+        self.init(
+            appDelegate: appDelegate,
+            library: library,
+            libraryIsVisible: { [unowned appDelegate] in
+                if case .home = appDelegate.screen { return true }
+                return false
+            },
+            searchFocusRequests: searchFocusRequests,
+            limits: MainWindowRoot.windowLimits(of: appDelegate),
+            content: MainWindowRoot(
+                appDelegate: appDelegate,
+                searchFocusRequests: searchFocusRequests,
+                showLimits: { limitChanges.send($0) }
+            )
+            .mainWindowShell(
+                motionRecorder: motionRecorder,
+                filePanels: filePanels,
+                modalWindows: appDelegate.modalWindows
+            ),
+            onClose: onClose
+        )
+        limitsSubscription = limitChanges.sink { [unowned self] limits in
+            apply(limits)
+        }
+    }
+
     /// Gives the window the size limits of what its content shows.
     private func apply(_ limits: MainWindowLimits) {
         guard let window else {

@@ -127,32 +127,6 @@ extension GridWindow {
         )
     }
 
-    /// Searches `query` in a window of its own, picks the result titled
-    /// `title`, and expects its page to open within the budget of
-    /// `interaction`.
-    static func openPage(
-        searching query: String,
-        result title: String,
-        as interaction: baeWorkBudgets.Interaction
-    ) async throws {
-        try await open(.landscape) { run in
-            let uiStore = run.target.uiStore
-            try await run.search(for: query)
-            let result = try await run.resultPoint(title)
-
-            let over = try await run.overBudget(
-                interaction,
-                settling: "the page of \(title) to open",
-                until: { !uiStore.libraryPages.isEmpty }
-            ) {
-                try run.click(at: result)
-            }
-
-            try run.expectPage(of: title)
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
-        }
-    }
-
     /// The window of the alert that asks a question on this window, its
     /// attached sheet, while one shows.
     var questionPanel: NSWindow? {

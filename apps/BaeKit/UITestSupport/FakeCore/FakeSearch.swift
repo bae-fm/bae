@@ -1,6 +1,6 @@
 #if DEBUG
     import BaeKit
-    import BaeKitStore
+    import Foundation
 
     final class FakeSearch: BridgeSearch, @unchecked Sendable {
         private let line: OwedAnswers
@@ -17,7 +17,8 @@
         }
 
         override func subscribeLibrarySearch() -> LibrarySearchSubscription {
-            FakeLibrarySearchRead(line: line, results: results)
+            line.record("subscribeLibrarySearch")
+            return FakeLibrarySearchRead(line: line, results: results)
         }
     }
 
@@ -27,7 +28,24 @@
         private let line: OwedAnswers
         private let results: [String: BridgeSearchResults]
         private let values: PullQueue<BridgeLibrarySearchSnapshot>
-        private var revision: UInt64 = 0
+        private let lock = NSLock()
+        private var revision: UInt64?
+
+        private static let empty = BridgeSearchResults(
+            albums: [],
+            artists: [],
+            tracks: [],
+            composers: [],
+            works: [],
+            found: false,
+            sectionCounts: .init(
+                albums: 0,
+                artists: 0,
+                tracks: 0,
+                composers: 0,
+                works: 0
+            )
+        )
 
         init(line: OwedAnswers, results: [String: BridgeSearchResults]) {
             self.line = line
@@ -43,27 +61,44 @@
         }
 
         override func setQuery(query: String?) throws -> UInt64 {
-            guard let query, let result = results[query] else {
-                preconditionFailure(
-                    "the test gave no library search answer for \(query ?? "nil")"
+            lock.withLock {
+                line.record("librarySearch.setQuery", query ?? "")
+                let result =
+                    query.map { query in
+                        guard let result = results[query] else {
+                            preconditionFailure(
+                                "The test supplied no library search results for \(query)."
+                            )
+                        }
+                        return result
+                    } ?? Self.empty
+                let nextRevision = (revision ?? 0) + 1
+                revision = nextRevision
+                values.owe(
+                    .init(
+                        query: query,
+                        results: result,
+                        requestRevision: nextRevision
+                    )
                 )
+                return nextRevision
             }
-            line.record("librarySearch.setQuery", query)
-            revision += 1
-            values.owe(
-                BridgeLibrarySearchSnapshot(
-                    query: query,
-                    results: result,
-                    requestRevision: revision
-                )
-            )
-            return revision
         }
 
         override func next() async throws -> BridgeLibrarySearchSnapshot {
-            try await values.next()
+            // A query set before the first pull replaces the empty request.
+            lock.withLock {
+                guard revision == nil else { return }
+                revision = 0
+                values.owe(
+                    .init(query: nil, results: Self.empty, requestRevision: 0)
+                )
+            }
+            return try await values.next()
         }
 
-        override func cancel() async throws { values.cancel() }
+        override func cancel() async throws {
+            try await values.cancelWhenHandedOn()
+        }
     }
 #endif

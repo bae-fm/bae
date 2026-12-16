@@ -16,7 +16,6 @@ bae_swift_test_library(
         "PageAlbum.swift",
         "PinnedHeadingTests.swift",
         "PlaybackWindow.swift",
-        "SearchArtistInteractionTests.swift",
         "SheetCancelInteractionTests.swift",
     ],
     module_name = "baeAppLibraryChangeTests",

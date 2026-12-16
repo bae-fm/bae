@@ -3,38 +3,44 @@ import BaeKitViews
 extension WorkBudgets {
     static let typeSearchTurns = TurnException(
         interaction: .typeSearch,
-        turns: 17,
+        turns: 4,
         reason:
-            "the window lays out as each search answers and as the card measures its results"
+            "the window lays out for the typed text and the result card's size"
     )
     static let typeSearchExceptions = exceptions(
         of: .typeSearch,
         [
             (
-                "each cover or picture shows its placeholder until its picture decodes",
+                "the search field and title bar draw for the text, the result and the open card",
                 [
-                    "Artwork": [.body: 180]
+                    "MacSearchField": [.body: 3],
+                    "MacTitleBar": [.body: 5],
                 ]
             ),
             (
-                "each typed character starts a search, and the views draw again as each search answers",
+                "the window redraws when the results card reports its measured height",
                 [
-                    "ContentSizedScrollView": [.body: 3],
-                    "MacButton": [.body: 4],
-                    "MacCheckbox": [.body: 2],
-                    "MacLibraryRow": [.body: 20],
-                    "MacLibraryRowButton": [.body: 30],
+                    "CastRefusalAlert": [.body: 3],
                     "MacMainWindow": [.body: 3],
                     "MacMainWindowContainer": [.body: 3],
-                    "MacMenuOpener": [.body: 4],
-                    "MacSearchCard": [.body: 3],
-                    "MacSearchField": [.body: 14],
-                    "MacSortCriteria": [.body: 2],
-                    "MacSortPill": [.body: 2],
-                    "MacTitleBar": [.body: 16],
-                    "MacTrackRow": [.body: 100],
                     "PlaybackFailureAlert": [.body: 3],
-                    "SearchTrackRow": [.body: 150],
+                ]
+            ),
+            (
+                "the card draws its rows and headings while it measures and shows the results",
+                [
+                    "Artwork": [.body: 6],
+                    "ContentSizedScrollView": [.body: 3],
+                    "MacEyebrow": [.body: 6],
+                    "MacLibraryRow": [.body: 3],
+                    "MacLibraryRowButton": [.body: 3],
+                    "MacSearchCard": [.body: 3],
+                    "MacSearchSection": [.body: 6],
+                    "MacTrackRow": [.body: 3],
+                    "SearchTrackRow": [.body: 3],
+                    "ShadowedFace": [.body: 4],
+                    "StableOptionalText": [.body: 3],
+                    "Stars": [.body: 3],
                 ]
             ),
         ]

@@ -3,29 +3,23 @@ import BaeKitViews
 extension WorkBudgets {
     static let openSearchAlbumFromImportTurns = TurnException(
         interaction: .openSearchAlbumFromImport,
-        turns: 5,
+        turns: 7,
         reason:
-            "the window lays out as the card closes, as the grid scrolls to the album and as the album's detail opens"
+            "the window lays out as the card closes, the Library replaces Import and the album's detail opens"
     )
     static let openSearchAlbumFromImportExceptions = exceptions(
         of: .openSearchAlbumFromImport,
         [
             (
-                "each cover or picture shows its placeholder until its picture decodes",
+                "the grid draws when Library replaces Import and again as it opens the album's detail",
                 [
-                    "Artwork": [.body: 4]
+                    "MacAlbumGrid": [.body: 5]
                 ]
             ),
             (
-                "the section switch builds the library again, which opens and scrolls to the picked album while the title bar and the bar's controls draw for each change",
+                "picking a result empties the field, closes the card and gives up the keyboard, and the title bar draws as they change",
                 [
-                    "MacAlbumGrid": [.body: 2]
-                ]
-            ),
-            (
-                "picking a result empties the search field, closes the card and gives up the keyboard, and the title bar draws for each",
-                [
-                    "MacSearchField": [.body: 4],
+                    "MacSearchField": [.body: 3],
                     "MacTitleBar": [.body: 5],
                 ]
             ),

@@ -290,10 +290,12 @@ extension View {
 
     extension View {
         // periphery:ignore - called by baeTests and baeShots
-        /// The primary window's values for a shot of its content, which
-        /// has no Settings window to open and no menu to search or select
-        /// all from.
-        public func mainWindowPreviewEnvironment() -> some View {
+        /// The primary window's environment for previews and hosted tests.
+        /// A hosted window can supply its View ▸ Search requests.
+        public func mainWindowPreviewEnvironment(
+            searchFocusRequests: PassthroughSubject<Void, Never> =
+                PassthroughSubject()
+        ) -> some View {
             self.mainWindowEnvironment(
                 bugReports: BugReports(CoreBugReporter()),
                 openSettingsWindow: OpenSettingsWindowAction {
@@ -306,7 +308,7 @@ extension View {
                         "The Storage Manager asked for in a preview"
                     )
                 },
-                searchFocusRequests: PassthroughSubject()
+                searchFocusRequests: searchFocusRequests
             )
         }
     }

@@ -46,17 +46,18 @@ extension WorkBudgets {
         .addAlbumNextFromCardMenu: 32,
         .askToDeleteAlbumFromCardMenu: 2032,
         .deleteAlbum: 2292,
-        .focusSearchFromViewMenu: 156,
-        .focusSearchByClick: 140,
-        // a ceiling: the highest of the runs, whose counts differ
-        .typeSearch: 5187,
-        .typeSearchWithNoMatches: 1150,
-        .openSearchAlbum: 2901,
-        .openSearchAlbumFromImport: 1901,
-        .openSearchTrack: 3008,
-        .openSearchArtist: 1979,
-        .openSearchComposer: 2125,
-        .openSearchWork: 1777,
+        .focusSearchFromViewMenu: 106,
+        .focusSearchByClick: 92,
+        // SwiftUI repeats layout as the results card measures its content.
+        .typeSearch: 1261,
+        .typeSearchWithNoMatches: 894,
+        .openSearchAlbum: 2566,
+        // SwiftUI repeats layout as the grid replaces Import.
+        .openSearchAlbumFromImport: 1604,
+        .openSearchTrack: 2552,
+        .openSearchArtist: 1845,
+        .openSearchComposer: 1719,
+        .openSearchWork: 1040,
         // a ceiling: the highest of the runs, whose counts differ
         .addAlbumToQueue: 3236,
         // a ceiling: the highest of the runs, whose counts differ

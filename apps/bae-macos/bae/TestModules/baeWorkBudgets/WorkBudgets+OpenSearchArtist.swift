@@ -5,33 +5,28 @@ extension WorkBudgets {
         interaction: .openSearchArtist,
         turns: 8,
         reason:
-            "the window lays out as the card closes, as the page takes the grid's place and as each of the page's reads and pictures answers"
+            "the window lays out as the card closes, the page replaces the grid and the person's reads answer"
     )
     static let openSearchArtistExceptions = exceptions(
         of: .openSearchArtist,
         [
             (
-                "each cover or picture shows its placeholder until its picture decodes",
+                "the page draws as its header, links and albums arrive and as it arranges the albums in columns",
                 [
-                    "Artwork": [.body: 6]
-                ]
-            ),
-            (
-                "the page draws as it opens, again as each of its reads answers, and again as it takes the window's width for its columns",
-                [
+                    "Artwork": [.body: 5],
                     "MacArtistAlbumGrid": [.body: 2],
-                    "MacButton": [.body: 4],
-                    "MacIconButton": [.body: 8],
-                    "MacMenuOpener": [.body: 4],
-                    "MacMoreMenu": [.body: 2],
+                    "MacButton": [.body: 2],
+                    "MacIconButton": [.body: 6],
+                    "MacMenuOpener": [.body: 2],
+                    "MacMoreMenu": [.body: 4],
                     "MacPersonPage": [.body: 5],
                     "MacPersonSection": [.body: 2],
                     "MacPersonSectionRows": [.body: 2],
-                    "MacSiteLinks": [.body: 2],
+                    "MacSiteLinks": [.body: 4],
                 ]
             ),
             (
-                "picking a result empties the search field, closes the card and gives up the keyboard, and the title bar draws for each",
+                "picking a result empties the field, closes the card and gives up the keyboard, and the title bar draws as they change",
                 [
                     "MacSearchField": [.body: 4],
                     "MacTitleBar": [.body: 5],

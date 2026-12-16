@@ -127,7 +127,8 @@
         public override func sync() -> BridgeSync { fakeSync }
 
         public override func search() -> BridgeSearch {
-            FakeSearch(line: line, results: searchResults)
+            line.record("search")
+            return FakeSearch(line: line, results: searchResults)
         }
 
         public override func playback() -> BridgePlayback { fakePlayback }

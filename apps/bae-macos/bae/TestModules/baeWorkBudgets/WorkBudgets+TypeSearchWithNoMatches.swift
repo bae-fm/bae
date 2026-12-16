@@ -5,22 +5,27 @@ extension WorkBudgets {
         interaction: .typeSearchWithNoMatches,
         turns: 4,
         reason:
-            "the window lays out as each search answers and as the card measures its results"
+            "the window lays out for the typed text and the No matches card"
     )
     static let typeSearchWithNoMatchesExceptions = exceptions(
         of: .typeSearchWithNoMatches,
         [
             (
-                "each typed character starts a search, and the views draw again as each search answers",
+                "the search field and title bar draw for the text, the result and the open card",
+                [
+                    "MacSearchField": [.body: 3],
+                    "MacTitleBar": [.body: 5],
+                ]
+            ),
+            (
+                "the window draws the No matches card and places it under the field",
                 [
                     "MacMainWindow": [.body: 2],
                     "MacMainWindowContainer": [.body: 2],
                     "MacSearchCard": [.body: 2],
-                    "MacSearchField": [.body: 3],
-                    "MacTitleBar": [.body: 5],
                     "PlaybackFailureAlert": [.body: 2],
                 ]
-            )
+            ),
         ]
     )
 }

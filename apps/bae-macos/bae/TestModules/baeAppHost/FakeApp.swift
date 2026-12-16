@@ -34,11 +34,13 @@ final class FakeApp {
         cover: Data?,
         history: FakeHistory?,
         recordedStorage: BridgeRecordedStorage?,
-        restoreCode: BridgeRestoreCodeShare?
+        restoreCode: BridgeRestoreCodeShare?,
+        searchResults: [String: BridgeSearchResults]?
     ) {
         let handle = FakeAppHandle(
             albumRows: albums.map(\.appearance),
             albumPages: albums,
+            searchResults: searchResults ?? [:],
             people: people,
             coverBytes: cover,
             history: history,
@@ -75,6 +77,7 @@ final class FakeApp {
         history: FakeHistory? = nil,
         recordedStorage: BridgeRecordedStorage? = nil,
         restoreCode: BridgeRestoreCodeShare? = nil,
+        searchResults: [String: BridgeSearchResults]? = nil,
         _ body: (FakeApp) async throws -> Result
     ) async throws -> Result {
         let app = FakeApp(
@@ -83,7 +86,8 @@ final class FakeApp {
             cover: cover,
             history: history,
             recordedStorage: recordedStorage,
-            restoreCode: restoreCode
+            restoreCode: restoreCode,
+            searchResults: searchResults
         )
         defer {
             app.service.deactivateMediaControls()

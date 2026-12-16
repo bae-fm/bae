@@ -1,6 +1,7 @@
 import AppKit
 import BaeKit
 import BaeKitViews
+import Combine
 import MacComponents
 import SwiftUI
 
@@ -19,26 +20,26 @@ extension FakeApp {
     ) -> HostingWindowController {
         let service = service
         let uiStore = service.mainAppMenuTarget.uiStore
+        let searchFocusRequests = PassthroughSubject<Void, Never>()
         let content = MainWindowChrome { MacMainWindowContainer() }
             .layerEnvironment { service.installEnvironment($0) }
             .mainWindowErrorsAndAppearance(uiStore)
-            .mainWindowPreviewEnvironment()
+            .mainWindowPreviewEnvironment(
+                searchFocusRequests: searchFocusRequests
+            )
             .mainWindowShell(
                 motionRecorder: motionRecorder,
                 filePanels: filePanels,
                 modalWindows: modalWindows
             )
-        let controller = HostingWindowController(
+        return MainWindowController(
+            appDelegate: AppHost.delegate,
+            library: { service.mainAppMenuTarget },
+            libraryIsVisible: { true },
+            searchFocusRequests: searchFocusRequests,
+            limits: .library,
             content: content,
-            contentSize: MainWindowLimits.library.openingSize,
-            sizing: [],
-            bridging: [],
             onClose: {}
         )
-        guard let window = controller.window else {
-            preconditionFailure("the primary window controller has its window")
-        }
-        window.configureAsMainWindow(limits: .library)
-        return controller
     }
 }
