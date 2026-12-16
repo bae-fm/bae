@@ -1,6 +1,7 @@
 package fm.bae.app.fakecore
 
 import android.os.Looper
+import fm.bae.app.ui.work.WorkCounter
 import fm.bae.screensubscription.AnsweringCall
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
@@ -191,6 +192,7 @@ internal class AnswerLine {
                 }
             } ?: return false
         // Outside the lock: the app may take the answer at once, and owe its next one here.
+        WorkCounter.running?.handedOnValue()
         next.resume()
         if (next.takenWhenResumed) withdraw(next)
         return true

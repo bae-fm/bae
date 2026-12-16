@@ -197,6 +197,9 @@ enum class Interaction(
     /** Choosing Remove… on the open library's row of the Libraries screen closes it, and the welcome asks. */
     LEAVE_OPEN_LIBRARY,
 
+    /** Choosing Remove… on the welcome asks what removing the library would lose. */
+    ASK_TO_REMOVE_WELCOME_LIBRARY,
+
     /** Confirming the welcome's question removes the library from the device. */
     CONFIRM_LIBRARY_REMOVAL,
 

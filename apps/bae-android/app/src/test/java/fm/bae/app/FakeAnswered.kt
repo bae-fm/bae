@@ -2,7 +2,6 @@ package fm.bae.app
 
 import androidx.compose.ui.test.IdlingResource
 import fm.bae.app.fakecore.AnswerLine
-import fm.bae.app.ui.work.WorkCounter
 import fm.bae.screensubscription.AnsweringCall
 import fm.bae.screensubscription.OneShotWaits
 import fm.bae.screensubscription.UnansweredReads
@@ -46,13 +45,9 @@ internal class FakeAnswered(
     override val isIdleNow: Boolean
         get() {
             if (line.hasAnswerOnItsWay || waits.hasCallerWaitingOutside(line.owedAnsweringCalls)) return false
-            if (line.isOwing) {
-                line.handOn()
-                WorkCounter.running?.handedOnValue()
-                return false
-            }
-            return waits.core.lifecycle.running
-                .isEmpty()
+            return !line.handOn() &&
+                waits.core.lifecycle.running
+                    .isEmpty()
         }
 
     override fun getDiagnosticMessageIfBusy(): String =

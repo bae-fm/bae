@@ -46,6 +46,10 @@ internal sealed interface LifecycleCall {
         val id: String,
     ) : LifecycleCall
 
+    data class RemoveUnopenable(
+        val id: String,
+    ) : LifecycleCall
+
     data class FinishDeletion(
         val id: String,
     ) : LifecycleCall
@@ -89,6 +93,9 @@ internal class FakeLibraryLifecycle(
     @Volatile
     var openFailures: Map<String, BridgeOpenException> = emptyMap()
 
+    var standingResult: Result<BridgeLibraryStanding>? = null
+    var librariesWithUnsentChanges = emptySet<String>()
+    var removalFailure: BridgeException? = null
     var remainingFilesError: BridgeException? = null
     var confirmResetFailure: BridgeException? = null
     var resumeReplacementFailure: BridgeException? = null
@@ -118,6 +125,7 @@ internal class FakeLibraryLifecycle(
 
     override suspend fun libraryStanding(libraryId: String): BridgeLibraryStanding {
         recorded += LifecycleCall.Standing(libraryId)
+        standingResult?.let { return it.getOrThrow() }
         val synced = BridgeFixtures.syncStatus(BridgeSyncStatusWord.SYNCED, "core.sync.synced", BridgeSyncTone.SUCCESS)
         return BridgeLibraryStanding(BridgeStandingState.Sync(synced.shown), Instant.ofEpochMilli(FakeCoreState.NOW_MS))
     }
@@ -127,11 +135,24 @@ internal class FakeLibraryLifecycle(
         opening: BridgeLibraryOpening,
     ): Boolean {
         recorded += LifecycleCall.UnsentBeforeRemoval(libraryId)
-        return false
+        return libraryId in librariesWithUnsentChanges
     }
 
     override suspend fun removeOpenedLibrary(libraryId: String): BridgeLibraryRemoval {
         recorded += LifecycleCall.Remove(libraryId)
+        return remove(libraryId)
+    }
+
+    override suspend fun removeUnopenableLibrary(
+        libraryId: String,
+        closing: BridgeLibraryClosing?,
+    ): BridgeLibraryRemoval {
+        recorded += LifecycleCall.RemoveUnopenable(libraryId)
+        return remove(libraryId)
+    }
+
+    private fun remove(libraryId: String): BridgeLibraryRemoval {
+        removalFailure?.let { throw it }
         unregister(libraryId)
         val error = remainingFilesError ?: return BridgeLibraryRemoval.Removed
         val unfinished = BridgeUnfinishedRemoval(error, filesRemain = true)
