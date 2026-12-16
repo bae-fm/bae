@@ -145,11 +145,7 @@ public struct MacPersonPage: View {
                         )
                         .frame(maxWidth: .infinity, alignment: .leading)
                         MacMoreMenu(
-                            items: PersonMenu(
-                                personId: personId,
-                                reader: reader,
-                                uiStore: uiStore
-                            )
+                            items: PersonMenu(reader: reader, uiStore: uiStore)
                         )
                         .equatable()
                         .offset(y: -6)

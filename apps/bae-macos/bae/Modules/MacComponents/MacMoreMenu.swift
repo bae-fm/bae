@@ -12,14 +12,14 @@ public struct MacMoreMenu<Items: MacMenuPart>: View {
     private var countsBody
 
     /// How the button looks.
-    public enum Look: Equatable {
+    public enum Look {
         case plain
         case boxed
         case overlay
     }
 
     let look: Look
-    let label: Text
+    let label: Text?
     /// True while the menu is open.
     let isOpen: Binding<Bool>?
     let items: Items
@@ -29,13 +29,9 @@ public struct MacMoreMenu<Items: MacMenuPart>: View {
     @State
     private var isHovered = false
 
-    public init(
-        look: Look = .plain,
-        label: Text = Text("More"),
-        items: Items
-    ) {
-        self.look = look
-        self.label = label
+    public init(items: Items) {
+        self.look = .plain
+        self.label = nil
         self.isOpen = nil
         self.items = items
     }
@@ -65,7 +61,7 @@ public struct MacMoreMenu<Items: MacMenuPart>: View {
         }
         .fixedSize()
         .onHover { isHovered = $0 }
-        .accessibilityLabel(label)
+        .accessibilityLabel(label ?? Text("More"))
         .countsLayout(countsBody)
     }
 
@@ -114,7 +110,6 @@ extension MacMoreMenu where Items == MacMoreMenuBuilder {
 
 extension MacMoreMenu: Equatable where Items: Equatable {
     nonisolated public static func == (first: Self, second: Self) -> Bool {
-        first.look == second.look && first.label == second.label
-            && first.items == second.items
+        first.items == second.items
     }
 }

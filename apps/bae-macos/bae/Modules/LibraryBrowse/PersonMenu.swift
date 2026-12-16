@@ -5,13 +5,11 @@ import SwiftUI
 
 /// The person page's menu: edit the person, or merge them with another.
 struct PersonMenu: MacMenuPart, Equatable {
-    let personId: String
     let reader: PersonPageReader
     let uiStore: UiStore
 
     static func == (first: Self, second: Self) -> Bool {
-        first.personId == second.personId && first.reader === second.reader
-            && first.uiStore === second.uiStore
+        first.reader === second.reader && first.uiStore === second.uiStore
     }
 
     @MacMenuBuilder
@@ -22,19 +20,20 @@ struct PersonMenu: MacMenuPart, Equatable {
 
     @MainActor
     private func edit() {
+        guard let head = reader.head else { return }
         uiStore.presentSheet { close in
-            MacPersonEditor(personId: personId, onClose: close)
+            MacPersonEditor(personId: head.personId, onClose: close)
                 .background(Theme.surfaceElevated)
         }
     }
 
     @MainActor
     private func merge() {
-        guard let name = reader.head?.name else { return }
+        guard let head = reader.head else { return }
         uiStore.presentSheet { close in
             MacPersonMerge(
-                personId: personId,
-                personName: name,
+                personId: head.personId,
+                personName: head.name,
                 onClose: close
             )
         }
