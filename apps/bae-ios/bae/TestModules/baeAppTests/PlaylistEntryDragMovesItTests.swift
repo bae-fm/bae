@@ -30,15 +30,17 @@ final class PlaylistEntryDragMovesItTests: XCTestCase {
         let before = try await screen.element(first).frame.minY
         let over = try await screen.counting("moving the entry") {
             try await screen.moveRow(first, to: second)
-            try await screen.untilSettled("the entry to move") {
-                library.calls(startingWith: "movePlaylistEntry").count == 1
+            try await screen.wait(for: "core to receive the move") {
+                !library.calls(startingWith: "movePlaylistEntry").isEmpty
             }
+            try await screen.untilSettled()
             return WorkBudgets.overBudget(.moveEntryByDrag, counter: screen.work)
         }
         let moved = try await screen.element(first).frame.minY
         let other = try await screen.element(second).frame.minY
         XCTAssertEqual(other, before, "the entry below took the lifted entry's place")
         XCTAssertGreaterThan(moved, other)
+        XCTAssertEqual(library.calls(startingWith: "movePlaylistEntry").count, 1)
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
     }
 }
