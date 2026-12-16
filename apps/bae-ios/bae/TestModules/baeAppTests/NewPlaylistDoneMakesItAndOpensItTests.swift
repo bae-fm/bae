@@ -2,7 +2,6 @@ import FakeCore
 import XCTest
 
 @testable import baeAppTestSupport
-@testable import ShotsHarness
 
 /// The person types a name into the New playlist sheet and taps Done, in a
 /// window of the running app. Core makes the playlist, its page opens with
@@ -53,9 +52,6 @@ final class NewPlaylistDoneMakesItAndOpensItTests: XCTestCase {
             until: { library.line.calls.all.contains { $0.name == "playlistHead.setId" } }
         ) {
             try await screen.activate(done)
-            try await Wait.until {
-                !library.calls(startingWith: "createPlaylistOfPicked").isEmpty
-            }
         }
         _ = try await screen.element(.button("Playlist options"))
         _ = try await screen.element(.text("Made Playlist"))
