@@ -161,8 +161,27 @@ extension LibraryView {
         LibraryHeadingContent(
             back: AnyView(MacLibraryBack()),
             controls: uiStore.libraryPages.isEmpty
-                ? AnyView(LibraryHeadingControls()) : nil
+                ? AnyView(headingControls) : nil
         )
+    }
+
+    @ViewBuilder
+    private var headingControls: some View {
+        switch uiStore.libraryBrowserMode {
+        case .albums:
+            MacCheckbox(
+                "Group by artist",
+                isOn: Binding(
+                    get: { session.albumGrouping.byArtist },
+                    set: { session.setGroupAlbumsByArtist($0) }
+                )
+            )
+            MacSortCriteriaContainer(slot: session.albums)
+        case .composers:
+            MacSortCriteriaContainer(slot: session.composers)
+        case .artists:
+            MacSortCriteriaContainer(slot: session.artists)
+        }
     }
 
     /// What the albums view shows of the album list.
