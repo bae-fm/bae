@@ -88,8 +88,9 @@ suspend fun <Value> PulledSubscription<Value>.pullEach(
 
 /**
  * The one way a screen reads a subscription: [pullEach] on the main thread, handing each value to
- * the screen there, until [stop] or until the subscription ends. The [UnansweredReads] of [scope]
- * counts a subscription until its first value, failure, or end.
+ * the screen there, until [stop] or until the subscription ends. A subscription that owes its first value
+ * counts that wait until a value, failure, or end. [ofChanges] counts no wait. With [answering], the caller
+ * marks when a request starts and which value or failure answers it.
  */
 class ScreenSubscription<Value> private constructor(
     private val source: PulledSubscription<Value>,

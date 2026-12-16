@@ -4,23 +4,25 @@ import androidx.compose.ui.test.IdlingResource
 import fm.bae.app.fakecore.AnswerLine
 import fm.bae.app.ui.work.WorkCounter
 import fm.bae.screensubscription.AnsweringCall
+import fm.bae.screensubscription.OneShotWaits
 import fm.bae.screensubscription.UnansweredReads
 
 /** Tracks callers whose one-shot work has yet to answer, including callers sharing the same call. */
-internal class FakeCoreWaits {
+internal class FakeCoreWaits : OneShotWaits {
+    val core = CoreWaits(reads = UnansweredReads(this))
     private val waiting = mutableListOf<AnsweringCall>()
-    val core = CoreWaits(reads = UnansweredReads(::callWaitChanged))
+    override val count: Int @Synchronized get() = waiting.size
+    val unansweredCalls: List<AnsweringCall> @Synchronized get() = waiting.toList()
 
-    private fun callWaitChanged(
-        call: AnsweringCall,
-        started: Boolean,
-    ) {
-        synchronized(waiting) {
-            if (started) waiting.add(call) else waiting.remove(call)
-        }
+    @Synchronized
+    override fun started(call: AnsweringCall) {
+        waiting.add(call)
     }
 
-    val unansweredCalls: List<AnsweringCall> get() = synchronized(waiting) { waiting.toList() }
+    @Synchronized
+    override fun finished(call: AnsweringCall) {
+        waiting.remove(call)
+    }
 }
 
 /**

@@ -10,34 +10,58 @@ import kotlin.coroutines.CoroutineContext
  * such as a save of a file of the app's own or a picture's load
  * ([whileAnswering]). A debug build of the app puts one in the coroutine context of
  * each scope that reads, and an interaction test waits until it counts none; a read in a scope with none is counted
- * nowhere. [onCallWaitChanged] observes each caller starting or ending its wait for a one-shot call.
+ * nowhere.
  */
 class UnansweredReads(
-    private val onCallWaitChanged: ((call: AnsweringCall, started: Boolean) -> Unit)? = null,
+    private val calls: OneShotWaits = CountedOneShotWaits(),
 ) : AbstractCoroutineContextElement(Key) {
     companion object Key : CoroutineContext.Key<UnansweredReads>
 
-    /** The reads and calls that wait for their answer now. */
+    /** The live reads that wait for their answer now. */
     private val waiting = LinkedHashSet<ReadAnswerWait>()
 
-    /** How many reads wait for their answer now. */
-    val count: Int @Synchronized get() = waiting.size
+    /** How many live reads and callers of one-shot work wait for their answers. */
+    val count: Int @Synchronized get() = waiting.size + calls.count
 
     /** One call, which can answer several callers when they share its work. */
     fun newCall(): AnsweringCall = AnsweringCall(this)
 
     @Synchronized
     internal fun asked(wait: ReadAnswerWait) {
-        if (waiting.add(wait)) {
-            wait.answeringCall?.let { onCallWaitChanged?.invoke(it, true) }
-        }
+        waiting.add(wait)
     }
 
     @Synchronized
     internal fun answered(wait: ReadAnswerWait) {
-        if (waiting.remove(wait)) {
-            wait.answeringCall?.let { onCallWaitChanged?.invoke(it, false) }
-        }
+        waiting.remove(wait)
+    }
+
+    @Synchronized
+    internal fun started(call: AnsweringCall) = calls.started(call)
+
+    @Synchronized
+    internal fun finished(call: AnsweringCall) = calls.finished(call)
+}
+
+/** Tracks each caller of one-shot work from the start of its wait until it returns. */
+interface OneShotWaits {
+    val count: Int
+
+    fun started(call: AnsweringCall)
+
+    fun finished(call: AnsweringCall)
+}
+
+private class CountedOneShotWaits : OneShotWaits {
+    override var count = 0
+        private set
+
+    override fun started(call: AnsweringCall) {
+        count++
+    }
+
+    override fun finished(call: AnsweringCall) {
+        count--
     }
 }
 
@@ -45,16 +69,9 @@ class UnansweredReads(
  * One read's wait for its answer, which [reads] counts from [ask] until [answer]: asking again while it waits, or
  * answering when it waits for nothing, changes nothing. Any thread may call either. With no [reads], it counts nothing.
  */
-class ReadAnswerWait private constructor(
+class ReadAnswerWait(
     private val reads: UnansweredReads?,
-    /** The one-shot call that answers this wait, or null for a read's wait. */
-    internal val answeringCall: AnsweringCall?,
 ) {
-    /** A read's wait. */
-    constructor(reads: UnansweredReads?) : this(reads, answeringCall = null)
-
-    internal constructor(call: AnsweringCall) : this(call.reads, call)
-
     fun ask() {
         reads?.asked(this)
     }
@@ -76,12 +93,11 @@ suspend fun <T> UnansweredReads?.whileAnswering(call: suspend () -> T): T {
 /** Counts this caller's wait, even when other callers share the call. */
 suspend fun <T> AnsweringCall?.awaitAnswer(await: suspend () -> T): T {
     if (this == null) return await()
-    val wait = ReadAnswerWait(this)
-    wait.ask()
+    reads.started(this)
     try {
         return await()
     } finally {
-        wait.answer()
+        reads.finished(this)
     }
 }
 
