@@ -79,6 +79,8 @@ internal class PersonPageModel(
     val sectionReads = Delivery<BridgePersonSections>()
     val sectionLists = mutableMapOf<BridgePersonSectionKind, PersonSectionReads>()
     val pictureReads = Delivery<BridgePersonPictures>()
+
+    val pictureOrigins: Iterable<String> get() = pictures.asSequence().mapNotNull(BridgePersonPicture::originUrl).asIterable()
 }
 
 internal data class PersonText(
@@ -478,12 +480,15 @@ internal class PersonPages(
             FakePersonSourcePicturesSubscription(line).also { page.sourcePictureReads.add(it.pulls::deliver) }
         }
 
-    private fun publishSourcePictures(page: PersonPageModel) {
+    private fun publishSourcePictures(
+        page: PersonPageModel,
+        keptUrls: Iterable<String> = page.pictureOrigins,
+    ) {
         val sections =
             if (page.head.linked.none { it.recordId == BAND_RECORD }) {
                 emptyList()
             } else {
-                val picture = BridgeSourcePicture(SOURCE_PICTURE, sourceKept(page.head.personId, SOURCE_PICTURE))
+                val picture = BridgeSourcePicture(SOURCE_PICTURE, SOURCE_PICTURE in keptUrls)
                 listOf(BridgePictureSection(BridgeFetchedSource.COMMONS, BridgePictureSectionState.Pictures(listOf(picture), 1u)))
             }
         page.sourcePictureReads.publish(BridgePersonSourcePictures(sections, null, null))
@@ -503,7 +508,7 @@ internal class PersonPages(
     private fun sourceKept(
         id: String,
         url: String,
-    ) = person(id).pictures.any { it.originUrl == url }
+    ) = url in person(id).pictureOrigins
 
     fun sourcePictureBytes(url: String): ByteArray =
         synchronized(this) {
@@ -759,9 +764,9 @@ internal class PersonPages(
 
         publishPictures(survivor)
         survivor.pictureReads.takeReadersFrom(other.pictureReads)
-        publishSourcePictures(survivor)
+        val keptUrls = survivor.pictureOrigins.toSet()
+        publishSourcePictures(survivor, keptUrls)
         survivor.sourcePictureReads.takeReadersFrom(other.sourcePictureReads)
-        val keptUrls = survivor.pictures.mapNotNullTo(mutableSetOf()) { it.originUrl }
         val watchedUrls =
             sourceKeptReads.keys.mapNotNullTo(mutableSetOf()) { (id, url) ->
                 url.takeIf { id == survivorId || id == otherId }
