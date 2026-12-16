@@ -50,7 +50,15 @@
             personId: String,
             tilesPerRow: UInt64
         ) -> PersonSectionsSubscription {
-            personSections(personId: personId, tilesPerRow: tilesPerRow)
+            line.record(
+                "subscribePersonSections",
+                "\(personId), \(tilesPerRow)"
+            )
+            let person = state.person(personId, read: "personSections")
+            return FakePersonSectionsRead(
+                line: line,
+                value: BridgePersonSections(sections: person.sections)
+            )
         }
 
         public override func subscribePersonShownText(
@@ -89,9 +97,7 @@
         public override func subscribePersonPicture(
             personId: String,
             pictureId: String
-        )
-            -> PersonPictureSubscription
-        {
+        ) -> PersonPictureSubscription {
             pictures.subscribePersonPicture(
                 personId: personId,
                 pictureId: pictureId
@@ -101,18 +107,14 @@
         public override func subscribeSourcePictureKept(
             personId: String,
             url: String
-        )
-            -> SourcePictureKeptSubscription
-        {
+        ) -> SourcePictureKeptSubscription {
             pictures.subscribeSourcePictureKept(personId: personId, url: url)
         }
 
         public override func keepPersonSourcePicture(
             personId: String,
             url: String
-        )
-            async throws -> String
-        {
+        ) async throws -> String {
             try await pictures.keepPersonSourcePicture(
                 personId: personId,
                 url: url
@@ -122,9 +124,7 @@
         public override func removePersonPicture(
             personId: String,
             pictureId: String
-        )
-            async throws
-        {
+        ) async throws {
             try await pictures.removePersonPicture(
                 personId: personId,
                 pictureId: pictureId
@@ -134,9 +134,7 @@
         public override func setMainPersonPicture(
             personId: String,
             pictureId: String
-        )
-            async throws
-        {
+        ) async throws {
             try await pictures.setMainPersonPicture(
                 personId: personId,
                 pictureId: pictureId
@@ -146,10 +144,14 @@
         public override func subscribePersonSourceMenus(
             personId: String,
             language: String?
-        )
-            async throws -> PersonSourceMenusSubscription
-        {
-            try await personSourceMenus(personId: personId, language: language)
+        ) async throws -> PersonSourceMenusSubscription {
+            let menus = sourceMenus(for: personId)
+            return try await line.callOnMainActor(
+                "subscribePersonSourceMenus",
+                "\(personId), \(language ?? "")"
+            ) {
+                FakePersonSourceMenusRead(line: line, value: menus)
+            }
         }
 
         public override func sourcePictureBytes(url: String) async throws
@@ -168,14 +170,26 @@
             firstId: String,
             secondId: String
         ) -> MergePreviewSubscription {
-            mergePreview(firstId: firstId, secondId: secondId)
+            line.record("subscribeMergePreview", "\(firstId), \(secondId)")
+            return FakeMergePreviewRead(
+                line: line,
+                value: mergePreview(firstId: firstId, secondId: secondId)
+            )
         }
 
         public override func subscribeCatalogArtistSearch(
             catalog: BridgeLookupCatalog,
             name: String
         ) async throws -> CatalogArtistSearchSubscription {
-            try await catalogArtistSearch(catalog: catalog, name: name)
+            return try await line.callOnMainActor(
+                "subscribeCatalogArtistSearch",
+                "\(catalog), \(name)"
+            ) {
+                FakeCatalogArtistSearchRead(
+                    line: line,
+                    value: catalogAnswer(catalog, name: name)
+                )
+            }
         }
 
         public override func subscribeWorkHead() -> WorkHeadSubscription {
@@ -215,13 +229,19 @@
             first: UInt64,
             last: UInt64
         ) throws -> PeopleListViewSubscription {
-            peopleListView(list: list, first: first, last: last)
+            let arguments = "\(list), \(first), \(last)"
+            line.record("people.subscribeListView", arguments)
+            return FakePeopleListView(
+                line: line,
+                value: BridgePeopleListView(start: 0, rows: rows(of: list))
+            )
         }
 
         public override func subscribeListCount(list: BridgePeopleList) throws
             -> PeopleListCountSubscription
         {
-            peopleListCount(list: list)
+            line.record("people.subscribeListCount", "\(list)")
+            return FakePeopleListCount(line: line, value: listCount(of: list))
         }
 
         public override func editPerson(
@@ -250,9 +270,7 @@
             personId: String,
             catalog: BridgeLookupCatalog,
             recordId: String
-        )
-            async throws
-        {
+        ) async throws {
             try await line.call(
                 "linkPersonCatalogRecord",
                 "\(personId), \(catalog), \(recordId)"
@@ -268,57 +286,6 @@
     }
 
     extension FakePeople {
-        private func personSections(
-            personId: String,
-            tilesPerRow: UInt64
-        ) -> PersonSectionsSubscription {
-            line.record(
-                "subscribePersonSections",
-                "\(personId), \(tilesPerRow)"
-            )
-            return FakePersonSectionsRead(
-                line: line,
-                value: BridgePersonSections(
-                    sections: state.person(personId, read: "personSections")
-                        .sections
-                )
-            )
-        }
-
-        private func peopleListView(
-            list: BridgePeopleList,
-            first: UInt64,
-            last: UInt64
-        ) -> PeopleListViewSubscription {
-            line.record(
-                "people.subscribeListView",
-                "\(list), \(first), \(last)"
-            )
-            return FakePeopleListView(
-                line: line,
-                value: BridgePeopleListView(start: 0, rows: rows(of: list))
-            )
-        }
-
-        private func peopleListCount(list: BridgePeopleList)
-            -> PeopleListCountSubscription
-        {
-            line.record("people.subscribeListCount", "\(list)")
-            let count = UInt64(rowCount(of: list))
-            return FakePeopleListCount(
-                line: line,
-                value: BridgePeopleListCount(
-                    rows: count,
-                    items: {
-                        if case .personWorks(let rows) = rows(of: list) {
-                            return UInt64(rows.count { !$0.part })
-                        }
-                        return count
-                    }()
-                )
-            )
-        }
-
         private func mergeCandidates(_ personId: String, _ text: String)
             -> [BridgeMergeCandidate]
         {
@@ -362,26 +329,32 @@
             }
         }
 
-        private func rowCount(of list: BridgePeopleList) -> Int {
+        private func listCount(of list: BridgePeopleList)
+            -> BridgePeopleListCount
+        {
+            let rowCount: Int
             switch rows(of: list) {
-            case .albums(let rows): rows.count
-            case .personWorks(let rows): rows.count
-            case .personMembers(let rows): rows.count
-            case .personMerge(let rows): rows.count
+            case .albums(let rows): rowCount = rows.count
+            case .personMembers(let rows): rowCount = rows.count
+            case .personMerge(let rows): rowCount = rows.count
+            case .personWorks(let rows):
+                return BridgePeopleListCount(
+                    rows: UInt64(rows.count),
+                    items: UInt64(rows.count { !$0.part })
+                )
             default:
                 preconditionFailure(
                     "a fake core's people list \(list) has no row count"
                 )
             }
+            let count = UInt64(rowCount)
+            return BridgePeopleListCount(rows: count, items: count)
         }
     }
 
     extension FakePeople {
-        private func personSourceMenus(
-            personId: String,
-            language: String?
-        )
-            async throws -> PersonSourceMenusSubscription
+        private func sourceMenus(for personId: String)
+            -> BridgePersonSourceMenus
         {
             _ = state.person(personId, read: "personSourceMenus")
             guard let editor else {
@@ -389,54 +362,26 @@
                     "the test gave no source menus for \(personId)"
                 )
             }
-            return try await line.callOnMainActor(
-                "subscribePersonSourceMenus",
-                "\(personId), \(language ?? "")"
-            ) {
-                FakePersonSourceMenusRead(line: line, value: editor.sourceMenus)
-            }
+            return editor.sourceMenus
         }
 
         private func mergePreview(
             firstId: String,
             secondId: String
-        ) -> MergePreviewSubscription {
-            line.record("subscribeMergePreview", "\(firstId), \(secondId)")
-            return FakeMergePreviewRead(
-                line: line,
-                value: (editor?.mergePreview)
-                    .flatMap { preview in
-                        preview.first.head.personId == firstId
-                            && preview.second.head.personId == secondId
-                            ? preview : nil
-                    }
-                    ?? state.mergePreviews.first {
-                        $0.first.head.personId == firstId
-                            && $0.second.head.personId == secondId
-                    }
-            )
-        }
-
-        private func catalogArtistSearch(
-            catalog: BridgeLookupCatalog,
-            name: String
-        ) async throws -> CatalogArtistSearchSubscription {
-            let matches = state.catalogMatches[catalog] ?? []
-            return try await line.callOnMainActor(
-                "subscribeCatalogArtistSearch",
-                "\(catalog), \(name)"
-            ) {
-                FakeCatalogArtistSearchRead(
-                    line: line,
-                    value: catalogAnswer(catalog, name: name, matches: matches)
-                )
+        ) -> BridgeMergePreview? {
+            func matches(_ preview: BridgeMergePreview) -> Bool {
+                preview.first.head.personId == firstId
+                    && preview.second.head.personId == secondId
             }
+            if let preview = editor?.mergePreview, matches(preview) {
+                return preview
+            }
+            return state.mergePreviews.first(where: matches)
         }
 
         private func catalogAnswer(
             _ catalog: BridgeLookupCatalog,
-            name: String,
-            matches: [BridgeCatalogArtistMatch]
+            name: String
         ) -> BridgeCatalogSearchState {
             if let editor {
                 if catalog == .discogs { return .needsKey }
@@ -447,6 +392,7 @@
                 }
                 return value
             }
+            let matches = state.catalogMatches[catalog] ?? []
             return .found(
                 matches: matches,
                 selectedRecordId: matches.first?.recordId
