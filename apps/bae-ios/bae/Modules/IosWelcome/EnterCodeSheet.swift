@@ -57,6 +57,7 @@ struct EnterCodeSheet: View {
                             kind: .code
                         )
                         .focused($focused)
+                        .onAppear { focused = true }
                     }
                 }
                 ForEach(notices, id: \.line) { error in
@@ -65,7 +66,6 @@ struct EnterCodeSheet: View {
                 }
             }
         }
-        .onAppear { focused = true }
         .countsLayout(countsBody)
     }
 

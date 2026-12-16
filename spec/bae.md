@@ -5137,8 +5137,8 @@ status as this phone last knew it (as on a Mac, below), when it last synced, and
 its provider, account and folder. The Sync page offers *Open in browser*.
 If the phone holds saved restore codes, it lists them after the libraries. On iOS, VoiceOver names each code's More button by the code's row title in the same way.
 On iOS, **Scan code** or **Enter code** on the Add library sheet closes the
-sheet, and the scanner or the Enter code sheet, whose field takes the focus,
-opens once the sheet has closed.
+sheet before the scanner or Enter code opens. The Enter code field takes
+focus when the sheet opens from Add library or from the first screen.
 A Mac lists its libraries the same
 way under **Your libraries**: a click on one opens it, and its ⋯ button, or a
 right click, holds **Remove…**, or **Delete…** for one never synced. A

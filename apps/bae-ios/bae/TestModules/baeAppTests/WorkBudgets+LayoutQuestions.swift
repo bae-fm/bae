@@ -3,10 +3,10 @@
 extension WorkBudgets {
     static let layoutQuestionTotals: [Interaction: Int] = [
         .openAddLibrary: 233,
-        .openWelcomeCode: 560,
-        .openWelcomeCodeOnEmptyDevice: 230,
-        .typeWelcomeCode: 74,
-        .submitInvalidWelcomeCode: 95,
+        .openWelcomeCode: 640,
+        .openWelcomeCodeOnEmptyDevice: 309,
+        .typeWelcomeCode: 99,
+        .submitInvalidWelcomeCode: 197,
         .openWelcomeScanner: 153,
         .closeWelcomeScanner: 267,
         .openAlbumDetail: 1004,

@@ -1,5 +1,6 @@
 import BaeKit
 import FakeCore
+import UIKit
 import XCTest
 
 @testable import baeAppTestSupport
@@ -35,6 +36,7 @@ final class WelcomeScreenTests: XCTestCase {
             counting: .openWelcomeCode,
             calls: Self.listingCalls
         )
+        try requireCodeFieldFocus(on: screen)
         return (screen, line)
     }
 
@@ -96,6 +98,18 @@ final class WelcomeScreenTests: XCTestCase {
             calls: Self.listingCalls
         )
         XCTAssertNotNil(screen.find(.button("Continue")))
+        try requireCodeFieldFocus(on: screen)
+    }
+
+    @MainActor
+    private func requireCodeFieldFocus(on screen: HostedScreen) throws {
+        _ = try XCTUnwrap(
+            screen.views(of: UIView.self)
+                .first {
+                    ($0 is UITextField || $0 is UITextView) && $0.isFirstResponder
+                },
+            "The code field should take focus when its sheet opens."
+        )
     }
 
     @MainActor

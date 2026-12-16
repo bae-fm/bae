@@ -340,17 +340,16 @@ private struct IosSheetDrawnDetents: ViewModifier {
 
     func body(content: Content) -> some View {
         if let height {
-            if let presenter {
-                content.presentationDetents(detents(height, in: presenter))
-            }
-            else {
-                content.presentationDetents(detents(height, in: attachedWindow))
-                    .background {
+            // The presenter can attach after SwiftUI first builds the sheet.
+            // Keep the content mounted so its fields keep their focus.
+            content.presentationDetents(detents(height, in: presenter ?? attachedWindow))
+                .background {
+                    if presenter == nil {
                         IosSheetWindowReader(window: $attachedWindow)
                             .allowsHitTesting(false)
                             .accessibilityHidden(true)
                     }
-            }
+                }
         }
         else {
             content
