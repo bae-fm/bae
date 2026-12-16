@@ -1,4 +1,11 @@
 extension WorkBudgets {
+    static let openPartFromPersonTurns = TurnException(
+        interaction: .openPartFromPerson,
+        turns: 5,
+        reason:
+            "Navigation lays out the person page before the work page shows its title and parts."
+    )
+
     static let openPartFromPersonExceptions = exceptions(
         of: .openPartFromPerson,
         [

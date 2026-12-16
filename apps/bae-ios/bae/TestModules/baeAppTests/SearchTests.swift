@@ -1,5 +1,4 @@
 import BaeKit
-import BaeKitServices
 import FakeCore
 import UIKit
 import XCTest
@@ -194,7 +193,7 @@ final class SearchTests: XCTestCase {
         let result = try await screen.element(query)
 
         try await screen.checkWork(.openTrackFromSearch) {
-            try result.activate(menus: screen.menus)
+            try await screen.activate(result)
         }
 
         XCTAssertNotNil(screen.find(.button("Album options")))
@@ -317,23 +316,13 @@ final class SearchTests: XCTestCase {
                     Self.composerName: Self.results(composers: shared.composers),
                     Self.trackTitle: Self.results(tracks: [try Self.searchTrack()]),
                 ],
-                people: FakePeopleState(persons: [
-                    Self.personPage(id: Self.artistId, name: Self.artistName),
-                    Self.personPage(id: Self.composerId, name: Self.composerName),
-                ]),
-                workPages: [
-                    WorkPageValue(
-                        work: Self.work,
-                        parts: [],
-                        releases: [],
-                        tracks: [],
-                        sections: BridgeWorkSections(
-                            childWorkCount: 0,
-                            releaseCount: 0,
-                            trackCount: 0
-                        )
-                    )
-                ]
+                people: FakePeopleState(
+                    persons: [
+                        Self.personPage(id: Self.artistId, name: Self.artistName),
+                        Self.personPage(id: Self.composerId, name: Self.composerName),
+                    ],
+                    works: [FakeWorkPage(work: Self.work)]
+                )
             )
         )
         let screen = try await HostedScreen.fakeLibrary(
@@ -399,8 +388,7 @@ final class SearchTests: XCTestCase {
                 linked: [],
                 unlinked: []
             ),
-            shownText: BridgePersonShownText(bio: nil, links: []),
-            sections: []
+            shownText: BridgePersonShownText(bio: nil, links: [])
         )
     }
 

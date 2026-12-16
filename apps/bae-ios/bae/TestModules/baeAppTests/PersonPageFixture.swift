@@ -119,28 +119,28 @@ enum PersonPageFixture {
 
     static let artistPage = FakePerson(
         head: artistHead,
-        shownText: BridgePersonShownText(bio: bio, links: [website, catalogLink]),
         sections: [
             BridgePersonSection(kind: .albums, count: 3, shown: 2, showsSeeAll: true),
             BridgePersonSection(kind: .members, count: 1, shown: 1, showsSeeAll: false),
         ],
+        shownText: BridgePersonShownText(bio: bio, links: [website, catalogLink]),
         albums: [.albums: listedAlbums],
         members: [.members: members]
     )
     static let artistWithAlbums = FakePerson(
         head: artistHead,
-        shownText: emptyText,
         sections: [
             BridgePersonSection(kind: .albums, count: 3, shown: 2, showsSeeAll: true)
         ],
+        shownText: emptyText,
         albums: [.albums: listedAlbums]
     )
     static let composerPage = FakePerson(
         head: composerHead,
-        shownText: emptyText,
         sections: [
             BridgePersonSection(kind: .works, count: 1, shown: 2, showsSeeAll: false)
         ],
+        shownText: emptyText,
         works: [
             BridgePersonWork(id: 1, work: work, part: false, pageWorkId: work.workId),
             BridgePersonWork(id: 2, work: part, part: true, pageWorkId: work.workId),
@@ -148,13 +148,11 @@ enum PersonPageFixture {
     )
     static let memberPage = FakePerson(
         head: memberHead,
-        shownText: emptyText,
-        sections: []
+        shownText: emptyText
     )
     static let composerHeader = FakePerson(
         head: composerHead,
-        shownText: emptyText,
-        sections: []
+        shownText: emptyText
     )
     static let candidate = BridgeMergeCandidate(
         found: BridgeArtistSearchResult(

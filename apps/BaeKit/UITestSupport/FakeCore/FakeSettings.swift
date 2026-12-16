@@ -110,6 +110,13 @@
         ) {
             self.line = line
             self.people = people
+            membership = people.map { view in
+                let members = (view.own.map { [$0] } ?? []) + view.others
+                return BridgeMembership(
+                    members: members.map(\.membership),
+                    selfIsAdmin: view.own?.membership.role == .admin
+                )
+            }
             self.libraryId = libraryId
             self.restoreCode = restoreCode
             self.ratingChanged = ratingChanged

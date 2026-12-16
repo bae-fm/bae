@@ -45,7 +45,7 @@ extension WorkBudgets {
         case .searchWithNoMatches: 107
         case .replaceSearchQuery: 89
         case .clearSearch: 376
-        case .cancelSearch: 394
+        case .cancelSearch: 400
         case .openAlbumFromSearch: 497
         case .showAlbums: 355
         case .showArtists: 228

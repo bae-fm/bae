@@ -434,9 +434,7 @@ final class PersonPageTests: XCTestCase {
     func testMergeOpensTheFinderWithTheNameFieldFocused() async throws {
         let (_, screen) = try await artistPage()
         try await screen.tap(Self.options)
-        try await screen.checkWork(.openPersonMerge) {
-            try await screen.tap(.button("Merge…"))
-        }
+        try await tap(.button("Merge…"), counting: .openPersonMerge, on: screen)
         XCTAssertNotNil(screen.find(.any(starting: "Merge " + Fixture.artist)))
         XCTAssertTrue(screen.views(of: UITextField.self).contains { $0.isFirstResponder })
     }
@@ -517,8 +515,10 @@ final class PersonPageTests: XCTestCase {
                 albumRows: Fixture.listedAlbums,
                 albumPages: [Fixture.pageAlbum, .twelveDiscs],
                 browseRows: Fixture.browse,
-                people: FakePeopleState(persons: [artist, composer, Fixture.memberPage]),
-                workPages: [AlbumPageFixture.workPage],
+                people: FakePeopleState(
+                    persons: [artist, composer, Fixture.memberPage],
+                    works: [AlbumPageFixture.workPage]
+                ),
                 mergeCandidates: ["": [], "Rellun": [Fixture.candidate]],
                 personEditor: Fixture.editor()
             )

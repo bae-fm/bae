@@ -1,4 +1,11 @@
 extension WorkBudgets {
+    static let openListedArtistTurns = TurnException(
+        interaction: .openListedArtist,
+        turns: 12,
+        reason:
+            "Navigation lays out the artist list before the person page lays out its header, bio and album rows as their reads answer."
+    )
+
     static let openListedArtistExceptions = exceptions(
         of: .openListedArtist,
         [

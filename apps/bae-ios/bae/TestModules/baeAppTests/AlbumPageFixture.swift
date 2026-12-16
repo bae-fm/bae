@@ -31,12 +31,9 @@ enum AlbumPageFixture {
         representativeCover: nil
     )
 
-    static let workPage = WorkPageValue(
+    static let workPage = FakeWorkPage(
         work: work,
-        parts: [part],
-        releases: [],
-        tracks: [],
-        sections: BridgeWorkSections(childWorkCount: 1, releaseCount: 0, trackCount: 0)
+        parts: [part]
     )
 
     static let creditPerson = FakePerson(
@@ -48,8 +45,7 @@ enum AlbumPageFixture {
             linked: [],
             unlinked: []
         ),
-        shownText: BridgePersonShownText(bio: nil, links: []),
-        sections: []
+        shownText: BridgePersonShownText(bio: nil, links: [])
     )
 
     static let edition = BridgeFactLine(

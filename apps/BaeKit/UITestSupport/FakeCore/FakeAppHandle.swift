@@ -1,6 +1,5 @@
 #if DEBUG
     import BaeKit
-    import BaeKitServices
     import BaeKitStore
     import Foundation
 
@@ -43,7 +42,6 @@
             )? = nil,
             albumSections: [BridgeLibraryBrowseSection]? = nil,
             people: FakePeopleState? = nil,
-            workPages: [WorkPageValue] = [],
             mergeCandidates: [String: [BridgeMergeCandidate]] = [:],
             personEditor: FakePersonEditor? = nil,
             playAnswer: BridgePlaybackValues? = nil,
@@ -70,7 +68,6 @@
                 FakePeople(
                     line: line,
                     state: $0,
-                    workPages: workPages,
                     mergeAnswers: mergeCandidates,
                     editor: personEditor
                 )

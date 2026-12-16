@@ -161,10 +161,6 @@
                     answer = .composers(
                         rows: requiredPeople(for: list).composers
                     )
-                case .albumTracks:
-                    preconditionFailure(
-                        "album tracks do not use the library's list view"
-                    )
                 }
             }
 
@@ -256,14 +252,6 @@
                 )
                 .page.trackList
             }
-        }
-
-        /// The details of a release: the fake gives none, so the block under the
-        /// tracks stays empty.
-        public override func subscribeReleaseDetails()
-            -> ReleaseDetailsSubscription
-        {
-            FakeReleaseDetailsRead(line: line)
         }
 
         public override func subscribeReleaseStorageBand()
@@ -405,39 +393,6 @@
         }
 
         override func next() async throws -> [BridgeLibraryBrowseSection] {
-            try await values.next()
-        }
-
-        override func cancel() async throws { values.cancel() }
-    }
-
-    private final class FakeReleaseDetailsRead: ReleaseDetailsSubscription,
-        @unchecked Sendable
-    {
-        private let line: OwedAnswers
-        private let values: PullQueue<BridgeReleaseDetailsSnapshot>
-        private let answer: @Sendable (String) -> BridgeReleaseDetails?
-
-        init(
-            line: OwedAnswers,
-            answer: @escaping @Sendable (String) -> BridgeReleaseDetails?
-        ) {
-            self.line = line
-            self.answer = answer
-            values = PullQueue(line: line, name: "ReleaseDetailsSubscription")
-            super.init(noHandle: ReleaseDetailsSubscription.NoHandle())
-        }
-
-        required init(unsafeFromHandle handle: UInt64) {
-            preconditionFailure("a fake details read is made by init(line:)")
-        }
-
-        override func setId(id: String) throws {
-            line.record("releaseDetails.setId", id)
-            values.owe(BridgeReleaseDetailsSnapshot(id: id, value: answer(id)))
-        }
-
-        override func next() async throws -> BridgeReleaseDetailsSnapshot {
             try await values.next()
         }
 

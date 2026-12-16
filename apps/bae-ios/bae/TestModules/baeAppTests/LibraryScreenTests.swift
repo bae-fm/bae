@@ -279,7 +279,12 @@ final class LibraryScreenTests: XCTestCase {
     @MainActor
     func testYourMenuShowsTheLibraryAdminsActions() async throws {
         let album = FakeAlbumPage.twelveDiscs
-        let member = BridgeMemberRef(member: "member-1", name: "Lena Torvell", initials: "LT")
+        let member = BridgeMemberRef(
+            member: "member-1",
+            name: "Lena Torvell",
+            initials: "LT",
+            avatarVersion: nil
+        )
         let library = FakeLibrary(
             handle: FakeAppHandle(
                 albumRows: [album.appearance],
@@ -334,8 +339,7 @@ final class LibraryScreenTests: XCTestCase {
                                 source: .wikipedia
                             ),
                             links: []
-                        ),
-                        sections: []
+                        )
                     )
                 ])
             )
@@ -470,9 +474,9 @@ final class LibraryScreenTests: XCTestCase {
         file: StaticString = #filePath,
         line: UInt = #line
     ) async throws {
-        _ = try await screen.element(.button(item))
+        let element = try await screen.element(.button(item))
         try await screen.checkWork(interaction, file: file, line: line) {
-            try await screen.tap(.button(item))
+            try await screen.activate(element)
         }
     }
 

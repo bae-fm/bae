@@ -418,8 +418,10 @@ final class AlbumPageTests: XCTestCase {
             handle: FakeAppHandle(
                 albumRows: [primary.appearance],
                 albumPages: pages,
-                people: FakePeopleState(persons: [AlbumPageFixture.creditPerson]),
-                workPages: [AlbumPageFixture.workPage],
+                people: FakePeopleState(
+                    persons: [AlbumPageFixture.creditPerson],
+                    works: [AlbumPageFixture.workPage]
+                ),
                 playAnswer: AlbumPageFixture.playing,
                 albumChange: change,
                 gallery: gallery,

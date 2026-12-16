@@ -1,4 +1,11 @@
 extension WorkBudgets {
+    static let openListedComposerTurns = TurnException(
+        interaction: .openListedComposer,
+        turns: 10,
+        reason:
+            "Navigation lays out the composer list before the person page lays out its header, text and sections as their reads answer."
+    )
+
     static let openListedComposerExceptions = exceptions(
         of: .openListedComposer,
         [
