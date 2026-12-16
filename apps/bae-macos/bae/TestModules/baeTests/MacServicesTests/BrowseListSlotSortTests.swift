@@ -107,4 +107,36 @@ struct BrowseListSlotSortTests {
             #expect(makeSlot(defaults).sortCriteria == Self.defaultCriteria)
         }
     }
+
+    @Test("saved criteria that repeat a field sort by the default")
+    func repeatedSavedFieldSortsByDefault() throws {
+        try withDefaults { defaults in
+            let criteria = [
+                BridgeSortCriterion(field: .artist, direction: .ascending),
+                BridgeSortCriterion(field: .artist, direction: .descending),
+            ]
+            defaults.set(try JSONEncoder().encode(criteria), forKey: Self.key)
+
+            #expect(makeSlot(defaults).sortCriteria == Self.defaultCriteria)
+        }
+    }
+
+    @Test("sort edits keep at least one criterion and each field appears once")
+    func editsKeepCriteriaValid() throws {
+        try withDefaults { defaults in
+            let slot = makeSlot(defaults)
+            #expect(!slot.canRemoveSortCriterion)
+            slot.removeSortCriterion(.dateAdded)
+            slot.setSortCriteria([])
+            #expect(slot.sortCriteria == Self.defaultCriteria)
+
+            slot.addSortCriterion(.artist)
+            slot.addSortCriterion(.artist)
+            #expect(slot.canRemoveSortCriterion)
+            #expect(slot.sortCriteria.map(\.field) == [.dateAdded, .artist])
+            slot.removeSortCriterion(.dateAdded)
+            #expect(slot.sortCriteria.map(\.field) == [.artist])
+            #expect(!slot.canRemoveSortCriterion)
+        }
+    }
 }

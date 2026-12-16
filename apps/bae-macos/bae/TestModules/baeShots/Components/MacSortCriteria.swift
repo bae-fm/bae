@@ -10,57 +10,63 @@ extension ShotScene {
     public static let macSortCriteriaScenes: [ShotScene] = [
         component("mac.component.sort-criteria.one", height: 60) {
             MacSortCriteria(
-                criteria: {
-                    [
-                        BridgeSortCriterion(
-                            field: .dateAdded,
-                            direction: .descending
-                        )
-                    ]
-                },
-                updateCriteria: { _ in }
+                criteria: [
+                    BridgeSortCriterion(
+                        field: .dateAdded,
+                        direction: .descending
+                    )
+                ],
+                canRemove: false,
+                onAdd: { _ in },
+                onReplace: { _, _ in },
+                onSetDirection: { _, _ in },
+                onRemove: { _ in }
             )
         },
         component("mac.component.sort-criteria.two", height: 60) {
             MacSortCriteria(
-                criteria: {
-                    [
-                        BridgeSortCriterion(
-                            field: .artist,
-                            direction: .ascending
-                        ),
-                        BridgeSortCriterion(
-                            field: .year,
-                            direction: .descending
-                        ),
-                    ]
-                },
-                updateCriteria: { _ in }
+                criteria: [
+                    BridgeSortCriterion(
+                        field: .artist,
+                        direction: .ascending
+                    ),
+                    BridgeSortCriterion(
+                        field: .year,
+                        direction: .descending
+                    ),
+                ],
+                canRemove: true,
+                onAdd: { _ in },
+                onReplace: { _, _ in },
+                onSetDirection: { _, _ in },
+                onRemove: { _ in }
             )
         },
         component("mac.component.sort-criteria.every-field", height: 60) {
             MacSortCriteria(
-                criteria: {
-                    [
-                        BridgeSortCriterion(
-                            field: .artist,
-                            direction: .ascending
-                        ),
-                        BridgeSortCriterion(
-                            field: .year,
-                            direction: .descending
-                        ),
-                        BridgeSortCriterion(
-                            field: .title,
-                            direction: .ascending
-                        ),
-                        BridgeSortCriterion(
-                            field: .dateAdded,
-                            direction: .descending
-                        ),
-                    ]
-                },
-                updateCriteria: { _ in }
+                criteria: [
+                    BridgeSortCriterion(
+                        field: .artist,
+                        direction: .ascending
+                    ),
+                    BridgeSortCriterion(
+                        field: .year,
+                        direction: .descending
+                    ),
+                    BridgeSortCriterion(
+                        field: .title,
+                        direction: .ascending
+                    ),
+                    BridgeSortCriterion(
+                        field: .dateAdded,
+                        direction: .descending
+                    ),
+                ],
+                canRemove: true,
+                onAdd: { _ in },
+                onReplace: { _, _ in },
+                onSetDirection: { _, _ in },
+                onRemove: { _ in }
             )
         },
     ]

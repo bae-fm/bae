@@ -9,47 +9,42 @@ public struct MacSortCriteria<Criterion: SortCriterionRepresentable>: View {
     @CountsBody(MacSortCriteria.self)
     private var countsBody
 
-    private let criteria: () -> [Criterion]
-    private let updateCriteria: ((inout [Criterion]) -> Void) -> Void
+    private let criteria: [Criterion]
+    private let canRemove: Bool
+    private let onAdd: (Criterion.Field) -> Void
+    private let onReplace: (Criterion.Field, Criterion.Field) -> Void
+    private let onSetDirection: (Criterion.Field, BridgeSortDirection) -> Void
+    private let onRemove: (Criterion.Field) -> Void
 
     public init(
-        criteria: @escaping () -> [Criterion],
-        updateCriteria: @escaping ((inout [Criterion]) -> Void) -> Void
+        criteria: [Criterion],
+        canRemove: Bool,
+        onAdd: @escaping (Criterion.Field) -> Void,
+        onReplace: @escaping (Criterion.Field, Criterion.Field) -> Void,
+        onSetDirection:
+            @escaping (Criterion.Field, BridgeSortDirection) -> Void,
+        onRemove: @escaping (Criterion.Field) -> Void
     ) {
         self.criteria = criteria
-        self.updateCriteria = updateCriteria
+        self.canRemove = canRemove
+        self.onAdd = onAdd
+        self.onReplace = onReplace
+        self.onSetDirection = onSetDirection
+        self.onRemove = onRemove
     }
 
     public var body: some View {
-        let shown = criteria()
-        let usedFields = Set(shown.map(\.field))
+        let usedFields = Set(criteria.map(\.field))
         HStack(spacing: ThemeSpace.related) {
-            ForEach(shown, id: \.field) { criterion in
+            ForEach(criteria, id: \.field) { criterion in
                 let field = criterion.field
                 MacSortPill(
                     criterion: criterion,
                     takenFields: usedFields.subtracting([field]),
-                    canRemove: shown.count > 1,
-                    onSetField: { replacement in
-                        updateCriteria {
-                            $0.replaceField(field, with: replacement)
-                        }
-                    },
-                    onSetDirection: { direction in
-                        updateCriteria { criteria in
-                            if let index = criteria.firstIndex(where: {
-                                $0.field == field
-                            }) {
-                                criteria[index].direction = direction
-                            }
-                        }
-                    },
-                    onRemove: {
-                        updateCriteria { criteria in
-                            guard criteria.count > 1 else { return }
-                            criteria.removeAll { $0.field == field }
-                        }
-                    }
+                    canRemove: canRemove,
+                    onSetField: { onReplace(field, $0) },
+                    onSetDirection: { onSetDirection(field, $0) },
+                    onRemove: { onRemove(field) }
                 )
             }
             let unused = Criterion.Field.allCases.filter {
@@ -62,21 +57,7 @@ public struct MacSortCriteria<Criterion: SortCriterionRepresentable>: View {
                     menu: {
                         for field in unused {
                             MacMenuItem(field.displayName) {
-                                updateCriteria { criteria in
-                                    guard
-                                        !criteria.contains(where: {
-                                            $0.field == field
-                                        })
-                                    else {
-                                        return
-                                    }
-                                    criteria.append(
-                                        Criterion(
-                                            field: field,
-                                            direction: .ascending
-                                        )
-                                    )
-                                }
+                                onAdd(field)
                             }
                         }
                     }

@@ -16,6 +16,8 @@ struct LibraryHeadingControls: View {
     private var uiStore
     @Environment(LibraryBrowseSession.self)
     private var session
+    @Environment(BugReports.self)
+    private var bugReports
 
     var body: some View {
         Group {
@@ -37,7 +39,6 @@ struct LibraryHeadingControls: View {
         }
         .countsLayout(countsBody)
     }
-
     private func sortControls<
         List: WarmList,
         Criterion: SortCriterionRepresentable & Codable
@@ -45,8 +46,23 @@ struct LibraryHeadingControls: View {
         _ slot: BrowseListSlot<List, Criterion>
     ) -> some View {
         MacSortCriteria(
-            criteria: { slot.sortCriteria },
-            updateCriteria: slot.updateSortCriteria
+            criteria: slot.sortCriteria,
+            canRemove: slot.canRemoveSortCriterion,
+            onAdd: slot.addSortCriterion,
+            onReplace: slot.replaceSortCriterion,
+            onSetDirection: { field, direction in
+                do {
+                    try slot.setSortDirection(
+                        direction,
+                        for: field,
+                        reportingTo: bugReports
+                    )
+                }
+                catch {
+                    uiStore.showError(error)
+                }
+            },
+            onRemove: slot.removeSortCriterion
         )
     }
 }

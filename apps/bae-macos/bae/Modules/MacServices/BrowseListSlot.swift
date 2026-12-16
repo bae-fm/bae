@@ -43,6 +43,8 @@ public final class BrowseListSlot<
     /// The sort criteria the person chose, which the next list reads.
     public private(set) var sortCriteria: [Criterion]
 
+    public var canRemoveSortCriterion: Bool { sortCriteria.count > 1 }
+
     public var list: List? { shown?.list }
 
     private var reloadTask: Task<Void, Never>?
@@ -69,17 +71,79 @@ public final class BrowseListSlot<
 
     /// Replace the sort criteria, persist them, and rebuild the list.
     public func setSortCriteria(_ criteria: [Criterion]) {
+        guard Self.isValid(criteria) else {
+            logger.error(
+                "Rejected empty or repeated sort criteria for \(defaultsKey)"
+            )
+            return
+        }
         sortCriteria = criteria
         defaults.setEncoded(criteria, forKey: defaultsKey)
         startLoad()
     }
 
-    /// Apply an edit to the current criteria and reload when the sort changes.
-    public func updateSortCriteria(_ edit: (inout [Criterion]) -> Void) {
-        var edited = sortCriteria
-        edit(&edited)
-        guard edited != sortCriteria else { return }
-        setSortCriteria(edited)
+    public func addSortCriterion(_ field: Criterion.Field) {
+        guard !sortCriteria.contains(where: { $0.field == field }) else {
+            logger.info(
+                "The sort already includes \(String(reflecting: field)). Skipping the add."
+            )
+            return
+        }
+        setSortCriteria(
+            sortCriteria + [Criterion(field: field, direction: .ascending)]
+        )
+    }
+
+    public func replaceSortCriterion(
+        _ field: Criterion.Field,
+        with replacement: Criterion.Field
+    ) {
+        var criteria = sortCriteria
+        criteria.replaceField(field, with: replacement)
+        guard criteria != sortCriteria else {
+            logger.info(
+                "The sort lacks \(String(reflecting: field)) or already includes \(String(reflecting: replacement)). Skipping the replacement."
+            )
+            return
+        }
+        setSortCriteria(criteria)
+    }
+
+    public func setSortDirection(
+        _ direction: BridgeSortDirection,
+        for field: Criterion.Field,
+        reportingTo reporter: any BridgeBugReporter
+    ) throws {
+        guard let index = sortCriteria.firstIndex(where: { $0.field == field })
+        else {
+            throw logger.reportBug(
+                operation: "Change sort direction",
+                detail:
+                    "The current sort has no field \(String(reflecting: field)).",
+                to: reporter
+            )
+        }
+        guard sortCriteria[index].direction != direction else { return }
+        var criteria = sortCriteria
+        criteria[index].direction = direction
+        setSortCriteria(criteria)
+    }
+
+    public func removeSortCriterion(_ field: Criterion.Field) {
+        guard canRemoveSortCriterion else {
+            logger.info(
+                "The sort has \(sortCriteria.count) criterion remaining. Skipping the request to remove \(String(reflecting: field))."
+            )
+            return
+        }
+        let criteria = sortCriteria.filter { $0.field != field }
+        guard criteria.count != sortCriteria.count else {
+            logger.info(
+                "The sort lacks \(String(reflecting: field)). Skipping the removal."
+            )
+            return
+        }
+        setSortCriteria(criteria)
     }
 
     /// Cancel any in-flight rebuild and start a fresh one. The eager-load
@@ -118,7 +182,7 @@ public final class BrowseListSlot<
 
     /// The saved criteria, or `defaultCriteria` when none are saved. A saved
     /// value that doesn't decode whole is logged by `decoded`, and one that
-    /// holds no criterion here; either sorts by the default.
+    /// has no criterion or repeats a field here; either sorts by the default.
     private static func loadCriteria(
         defaults: UserDefaults,
         key: String,
@@ -128,13 +192,16 @@ public final class BrowseListSlot<
         else {
             return defaultCriteria
         }
-        guard !saved.isEmpty else {
+        guard isValid(saved) else {
             logger.error(
-                "Saved sort criteria for \(key) are empty, sorting by the "
-                    + "default"
+                "Saved sort criteria for \(key) are empty or repeat a field. Sorting by the default."
             )
             return defaultCriteria
         }
         return saved
+    }
+
+    private static func isValid(_ criteria: [Criterion]) -> Bool {
+        !criteria.isEmpty && Set(criteria.map(\.field)).count == criteria.count
     }
 }
