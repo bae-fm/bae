@@ -271,6 +271,13 @@ final class SearchTests: XCTestCase {
     }
 
     @MainActor
+    private func searchCalls(_ library: FakeLibrary) -> [RecordedCall] {
+        library.line.calls.all.filter { $0.name == "librarySearch.setQuery" }
+    }
+}
+
+extension SearchTests {
+    @MainActor
     private func libraryScreen() async throws -> (FakeLibrary, HostedScreen) {
         let albumPage = FakeAlbumPage.twelveDiscs
         let album = albumPage.album
@@ -415,10 +422,5 @@ final class SearchTests: XCTestCase {
         screen.window.endEditing(true)
         try await screen.untilSettled()
         return (library, screen)
-    }
-
-    @MainActor
-    private func searchCalls(_ library: FakeLibrary) -> [RecordedCall] {
-        library.line.calls.all.filter { $0.name == "librarySearch.setQuery" }
     }
 }

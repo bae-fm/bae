@@ -164,173 +164,10 @@ final class PersonPageTests: XCTestCase {
         let fullHeight = try XCTUnwrap(screen.find(.text(Fixture.bio.text))).frame.height
         XCTAssertGreaterThan(fullHeight, shortHeight)
     }
+}
 
-    func testCancelClosesTheEditorWithoutWriting() async throws {
-        let (library, screen) = try await editor()
-        try await screen.checkWork(.cancelPersonEdit) {
-            try await screen.tap(.button("Cancel"))
-        }
-        XCTAssertNil(screen.find(.button("Save")))
-        XCTAssertNotNil(screen.find(.text(Fixture.artist)))
-        XCTAssertFalse(library.line.calls.all.contains { $0.name == "editPerson" })
-    }
-
-    func testChoosingALanguageShowsItsBio() async throws {
-        let (library, screen) = try await editor()
-        try await screen.checkWork(.changePersonEditLanguage) {
-            try await screen.tap(.button("Svenska"))
-        }
-        XCTAssertNotNil(screen.find(.any(starting: "En ensemble från norra kusten.")))
-        let request = BridgePersonEditTextRequest(personId: Fixture.artistId, language: "sv")
-        assertCall(
-            "personEditText.setId",
-            "\(request.personId), \(request.language ?? "nil")",
-            in: library
-        )
-    }
-
-    func testOpeningTheNameSourceMenuShowsTheCatalogName() async throws {
-        try await checkSourceMenu(.openPersonNameSources, field: 0, value: Fixture.revisedName)
-    }
-
-    func testPickingANameSourceFillsTheNameField() async throws {
-        try await checkSourcePick(
-            .pickPersonNameSource,
-            field: 0,
-            choice: .button(containing: Fixture.revisedName),
-            result: .text(Fixture.revisedName)
-        )
-    }
-
-    func testOpeningTheBioSourceMenuShowsTheCatalogBio() async throws {
-        try await checkSourceMenu(.openPersonBioSources, field: 1, value: Fixture.sourceBio)
-    }
-
-    func testPickingABioSourceFillsTheBioField() async throws {
-        try await checkSourcePick(
-            .pickPersonBioSource,
-            field: 1,
-            choice: .button(containing: Fixture.sourceBio),
-            result: .text(Fixture.sourceBio)
-        )
-    }
-
-    func testOpeningTheLinksSourceMenuShowsTheCatalogLinks() async throws {
-        try await checkSourceMenu(.openPersonLinkSources, field: 2, value: Fixture.website.url)
-    }
-
-    func testPickingALinksSourceFillsTheLinksField() async throws {
-        try await checkSourcePick(
-            .pickPersonLinkSource,
-            field: 2,
-            choice: .button(starting: "MusicBrainz"),
-            result: .text(Fixture.website.url)
-        )
-    }
-
-    func testTypingAnotherNameEnablesAdd() async throws {
-        let (_, screen) = try await editor()
-        let add = HostedQuery.button("+ Add")
-        XCTAssertEqual(screen.find(add)?.isEnabled, false)
-        try await screen.focusField(.field("Another name"))
-        try await screen.checkWork(.typePersonOtherName) {
-            try await screen.type("B. Arvethe")
-        }
-        XCTAssertEqual(screen.find(add)?.isEnabled, true)
-    }
-
-    func testAddPutsTheNewNameAmongTheOtherNames() async throws {
-        let (_, screen) = try await editor()
-        try await screen.type("B. Arvethe", into: .field("Another name"))
-        try await screen.checkWork(.addPersonOtherName) {
-            try await screen.tap(.button("+ Add"))
-        }
-        XCTAssertTrue(screen.all(.field("Other name")).contains { $0.value == "B. Arvethe" })
-    }
-
-    func testRemoveTakesTheOtherNameOutOfTheDraft() async throws {
-        let (_, screen) = try await editor()
-        try await screen.checkWork(.removePersonOtherName) {
-            try await screen.tap(.button("Remove"))
-        }
-        XCTAssertNil(screen.find(.field("Other name")))
-        XCTAssertEqual(screen.find(.button("Save"))?.isEnabled, true)
-    }
-
-    func testReplacingAnOtherNameUpdatesTheDraft() async throws {
-        let (_, screen) = try await editor()
-        try await screen.focusField(.field("Other name"))
-        try await screen.checkWork(.renamePersonOtherName) {
-            try await screen.replaceText(in: .field("Other name"), with: "Arvethe Three")
-        }
-        XCTAssertEqual(screen.find(.field("Other name"))?.value, "Arvethe Three")
-        XCTAssertEqual(screen.find(.button("Save"))?.isEnabled, true)
-    }
-
-    func testLinkMusicBrainzStartsASearchForThePersonsName() async throws {
-        let (library, screen) = try await editor()
-        try await screen.checkWork(.openPersonCatalogSearch) {
-            try await openLink(on: screen)
-        }
-        XCTAssertEqual(screen.find(.field("Name"))?.value, Fixture.artist)
-        assertCall("subscribeCatalogArtistSearch", "musicBrainz, " + Fixture.artist, in: library)
-    }
-
-    func testEditingTheCatalogQueryShowsItsMatch() async throws {
-        let clock = ManualClock()
-        let (library, screen) = try await editor(debounceClock: clock)
-        try await openLink(on: screen)
-        try await screen.untilSettled()
-        try await screen.focusField(.field("Name"))
-        try await screen.checkWork(.typePersonCatalogSearch) {
-            try await typeCatalogQuery(on: screen, clock: clock)
-        }
-        XCTAssertNotNil(screen.find(.button(starting: Fixture.catalogName)))
-        assertCall("subscribeCatalogArtistSearch", "musicBrainz, Arvethe", in: library)
-    }
-
-    func testLinkDiscogsShowsThatThePhoneNeedsAKey() async throws {
-        let (library, screen) = try await editor()
-        try await screen.checkWork(.openPersonDiscogsSearch) {
-            try await screen.tap(.button("Link Discogs…"))
-        }
-        XCTAssertNotNil(screen.find(.text("Needs a key")))
-        assertCall("subscribeCatalogArtistSearch", "discogs, " + Fixture.artist, in: library)
-    }
-
-    func testPickingACatalogMatchLinksItsRecord() async throws {
-        let clock = ManualClock()
-        let (library, screen) = try await editor(debounceClock: clock)
-        try await openLink(on: screen)
-        try await screen.untilSettled()
-        try await typeCatalogQuery(on: screen, clock: clock)
-        try await screen.untilSettled()
-        try await tap(
-            .button(starting: Fixture.catalogName),
-            counting: .pickPersonCatalogRecord,
-            on: screen
-        )
-        XCTAssertNotNil(screen.find(.any(containing: Fixture.catalogRecord.recordId)))
-        XCTAssertNil(screen.find(.button("Link MusicBrainz…")))
-        XCTAssertNil(screen.find(.button("Unlink")))
-        assertCall(
-            "linkPersonCatalogRecord",
-            Fixture.artistId + ", musicBrainz, " + Fixture.catalogRecord.recordId,
-            in: library
-        )
-    }
-
-    func testSaveShowsTheNewNameOnTheArtistPage() async throws {
-        let (library, screen) = try await editor()
-        try await openNameSources(on: screen)
-        try await screen.tap(.button(containing: Fixture.revisedName))
-        try await screen.checkWork(.savePersonEdit) { try await screen.tap(.button("Save")) }
-        XCTAssertNil(screen.find(.button("Save")))
-        XCTAssertNotNil(screen.find(.text(Fixture.revisedName)))
-        let call = try XCTUnwrap(library.line.calls.all.last { $0.name == "editPerson" })
-        XCTAssertTrue(call.arguments.contains(Fixture.revisedName))
-    }
-
+extension PersonPageTests {
+    @objc
     func testBrowseSourcesShowsKeptPicturesAndCommons() async throws {
         let (library, screen) = try await editor()
         try await screen.checkWork(.openPersonPictures) {
@@ -342,6 +179,7 @@ final class PersonPageTests: XCTestCase {
         assertCall("subscribePersonSourcePictures", Fixture.artistId, in: library)
     }
 
+    @objc
     func testTappingACommonsPictureOpensTheViewer() async throws {
         let (library, screen) = try await editor()
         try await openPictures(on: screen)
@@ -359,6 +197,7 @@ final class PersonPageTests: XCTestCase {
         )
     }
 
+    @objc
     func testDoneReturnsFromPicturesToTheEditor() async throws {
         let (_, screen) = try await editor()
         try await openPictures(on: screen)
@@ -369,6 +208,7 @@ final class PersonPageTests: XCTestCase {
         XCTAssertNotNil(screen.find(.button("Browse sources…")))
     }
 
+    @objc
     func testTappingAKeptPictureOpensItsViewer() async throws {
         let (library, screen) = try await editor()
         try await openPictures(on: screen)
@@ -381,6 +221,7 @@ final class PersonPageTests: XCTestCase {
         assertCall("subscribePersonPicture", Fixture.artistId + ", stage-portrait", in: library)
     }
 
+    @objc
     func testCloseReturnsFromThePictureViewerToPictures() async throws {
         let (_, screen) = try await editor()
         try await openPictures(on: screen)
@@ -392,6 +233,7 @@ final class PersonPageTests: XCTestCase {
         XCTAssertNil(screen.find(.button("Keep")))
     }
 
+    @objc
     func testKeepChangesTheSourcesButtonToKept() async throws {
         let (library, screen) = try await editor()
         try await openPictures(on: screen)
@@ -407,6 +249,7 @@ final class PersonPageTests: XCTestCase {
         )
     }
 
+    @objc
     func testRemoveReturnsToPicturesWithoutTheRemovedTile() async throws {
         let (library, screen) = try await editor()
         try await openPictures(on: screen)
@@ -418,6 +261,7 @@ final class PersonPageTests: XCTestCase {
         assertCall("removePersonPicture", Fixture.artistId + ", stage-portrait", in: library)
     }
 
+    @objc
     func testUseAsMainMarksThePictureAsTheMainOne() async throws {
         let (library, screen) = try await editor()
         try await openPictures(on: screen)
@@ -430,7 +274,20 @@ final class PersonPageTests: XCTestCase {
         try await openSecondKeptPicture(on: screen)
         XCTAssertEqual(screen.find(.button("Use as main"))?.isEnabled, false)
     }
+    private func openPictures(on screen: HostedScreen) async throws {
+        try await screen.tap(.button("Browse sources…"))
+        try await screen.untilSettled()
+    }
 
+    private func openSecondKeptPicture(on screen: HostedScreen) async throws {
+        let kept = try XCTUnwrap(screen.all(.button("Kept in your library")).last)
+        try kept.activate(menus: screen.menus)
+        try await screen.untilSettled()
+    }
+}
+
+extension PersonPageTests {
+    @objc
     func testMergeOpensTheFinderWithTheNameFieldFocused() async throws {
         let (_, screen) = try await artistPage()
         try await screen.tap(Self.options)
@@ -439,6 +296,7 @@ final class PersonPageTests: XCTestCase {
         XCTAssertTrue(screen.views(of: UITextField.self).contains { $0.isFirstResponder })
     }
 
+    @objc
     func testTypingInMergeListsMatchingPeople() async throws {
         let (library, screen) = try await mergeFinder()
         try await screen.checkWork(.findPersonToMerge) { try await screen.type("Rellun") }
@@ -448,6 +306,7 @@ final class PersonPageTests: XCTestCase {
         assertCall("people.subscribeListCount", "\(list)", in: library)
     }
 
+    @objc
     func testPickingAPersonInMergeShowsThePreviewAndNameChoice() async throws {
         let (library, screen) = try await mergeFinder()
         try await screen.type("Rellun")
@@ -460,6 +319,7 @@ final class PersonPageTests: XCTestCase {
         assertCall("subscribeMergePreview", Fixture.artistId + ", " + Fixture.memberId, in: library)
     }
 
+    @objc
     func testCancelLeavesTheMergeFinderWithoutMerging() async throws {
         let (library, screen) = try await mergeFinder()
         try await tap(.button("Cancel"), counting: .cancelPersonMerge, on: screen)
@@ -468,6 +328,7 @@ final class PersonPageTests: XCTestCase {
         XCTAssertFalse(library.line.calls.all.contains { $0.name == "mergePeople" })
     }
 
+    @objc
     func testChoosingTheOtherNameSelectsItInTheMergePreview() async throws {
         let (_, screen) = try await mergePreview()
         try await screen.checkWork(.choosePersonMergeName) {
@@ -476,6 +337,7 @@ final class PersonPageTests: XCTestCase {
         XCTAssertEqual(screen.find(.button(Fixture.member))?.isSelected, true)
     }
 
+    @objc
     func testConfirmingMergeShowsTheMergedPersonUnderTheChosenName() async throws {
         let (library, screen) = try await mergePreview()
         try await screen.tap(.button(Fixture.member))
@@ -491,6 +353,7 @@ final class PersonPageTests: XCTestCase {
         )
     }
 
+    @objc
     func testCancellingTheMergePreviewReturnsToTheFinder() async throws {
         let (library, screen) = try await mergePreview()
         try await screen.checkWork(.backToPersonMergeFinder) {
@@ -500,7 +363,25 @@ final class PersonPageTests: XCTestCase {
         XCTAssertNil(screen.find(.button("Merge")))
         XCTAssertFalse(library.line.calls.all.contains { $0.name == "mergePeople" })
     }
+    private func mergeFinder() async throws -> (FakeLibrary, HostedScreen) {
+        let (library, screen) = try await artistPage()
+        try await screen.tap(Self.options)
+        try await screen.tap(.button("Merge…"))
+        try await screen.untilSettled()
+        return (library, screen)
+    }
 
+    private func mergePreview() async throws -> (FakeLibrary, HostedScreen) {
+        let (library, screen) = try await mergeFinder()
+        try await screen.type("Rellun")
+        try await screen.untilSettled()
+        try await screen.tap(Self.mergeCandidate)
+        try await screen.untilSettled()
+        return (library, screen)
+    }
+}
+
+extension PersonPageTests {
     private func peopleList(
         _ view: String,
         artist: FakePerson = Fixture.artistPage,
@@ -570,22 +451,217 @@ final class PersonPageTests: XCTestCase {
         try await screen.untilSettled()
         return (library, screen)
     }
-
-    private func mergeFinder() async throws -> (FakeLibrary, HostedScreen) {
-        let (library, screen) = try await artistPage()
-        try await screen.tap(Self.options)
-        try await screen.tap(.button("Merge…"))
-        try await screen.untilSettled()
-        return (library, screen)
+    private func tap(
+        _ control: HostedQuery,
+        counting action: Interaction,
+        on screen: HostedScreen,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) async throws {
+        let target = try await screen.element(control, file: file, line: line)
+        try await screen.checkWork(action, file: file, line: line) {
+            try await screen.activate(target)
+        }
     }
 
-    private func mergePreview() async throws -> (FakeLibrary, HostedScreen) {
-        let (library, screen) = try await mergeFinder()
-        try await screen.type("Rellun")
+    private func assertCall(
+        _ name: String,
+        _ arguments: String,
+        in library: FakeLibrary,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        XCTAssertTrue(
+            library.line.calls.all.contains(RecordedCall(name, arguments)),
+            "Expected \(name) with \(arguments). The app called \(library.line.calls.all).",
+            file: file,
+            line: line
+        )
+    }
+}
+
+extension PersonPageTests {
+    @objc
+    func testCancelClosesTheEditorWithoutWriting() async throws {
+        let (library, screen) = try await editor()
+        try await screen.checkWork(.cancelPersonEdit) {
+            try await screen.tap(.button("Cancel"))
+        }
+        XCTAssertNil(screen.find(.button("Save")))
+        XCTAssertNotNil(screen.find(.text(Fixture.artist)))
+        XCTAssertFalse(library.line.calls.all.contains { $0.name == "editPerson" })
+    }
+
+    @objc
+    func testChoosingALanguageShowsItsBio() async throws {
+        let (library, screen) = try await editor()
+        try await screen.checkWork(.changePersonEditLanguage) {
+            try await screen.tap(.button("Svenska"))
+        }
+        XCTAssertNotNil(screen.find(.any(starting: "En ensemble från norra kusten.")))
+        let request = BridgePersonEditTextRequest(personId: Fixture.artistId, language: "sv")
+        assertCall(
+            "personEditText.setId",
+            "\(request.personId), \(request.language ?? "nil")",
+            in: library
+        )
+    }
+
+    @objc
+    func testOpeningTheNameSourceMenuShowsTheCatalogName() async throws {
+        try await checkSourceMenu(.openPersonNameSources, field: 0, value: Fixture.revisedName)
+    }
+
+    @objc
+    func testPickingANameSourceFillsTheNameField() async throws {
+        try await checkSourcePick(
+            .pickPersonNameSource,
+            field: 0,
+            choice: .button(containing: Fixture.revisedName),
+            result: .text(Fixture.revisedName)
+        )
+    }
+
+    @objc
+    func testOpeningTheBioSourceMenuShowsTheCatalogBio() async throws {
+        try await checkSourceMenu(.openPersonBioSources, field: 1, value: Fixture.sourceBio)
+    }
+
+    @objc
+    func testPickingABioSourceFillsTheBioField() async throws {
+        try await checkSourcePick(
+            .pickPersonBioSource,
+            field: 1,
+            choice: .button(containing: Fixture.sourceBio),
+            result: .text(Fixture.sourceBio)
+        )
+    }
+
+    @objc
+    func testOpeningTheLinksSourceMenuShowsTheCatalogLinks() async throws {
+        try await checkSourceMenu(.openPersonLinkSources, field: 2, value: Fixture.website.url)
+    }
+
+    @objc
+    func testPickingALinksSourceFillsTheLinksField() async throws {
+        try await checkSourcePick(
+            .pickPersonLinkSource,
+            field: 2,
+            choice: .button(starting: "MusicBrainz"),
+            result: .text(Fixture.website.url)
+        )
+    }
+
+    @objc
+    func testTypingAnotherNameEnablesAdd() async throws {
+        let (_, screen) = try await editor()
+        let add = HostedQuery.button("+ Add")
+        XCTAssertEqual(screen.find(add)?.isEnabled, false)
+        try await screen.focusField(.field("Another name"))
+        try await screen.checkWork(.typePersonOtherName) {
+            try await screen.type("B. Arvethe")
+        }
+        XCTAssertEqual(screen.find(add)?.isEnabled, true)
+    }
+
+    @objc
+    func testAddPutsTheNewNameAmongTheOtherNames() async throws {
+        let (_, screen) = try await editor()
+        try await screen.type("B. Arvethe", into: .field("Another name"))
+        try await screen.checkWork(.addPersonOtherName) {
+            try await screen.tap(.button("+ Add"))
+        }
+        XCTAssertTrue(screen.all(.field("Other name")).contains { $0.value == "B. Arvethe" })
+    }
+
+    @objc
+    func testRemoveTakesTheOtherNameOutOfTheDraft() async throws {
+        let (_, screen) = try await editor()
+        try await screen.checkWork(.removePersonOtherName) {
+            try await screen.tap(.button("Remove"))
+        }
+        XCTAssertNil(screen.find(.field("Other name")))
+        XCTAssertEqual(screen.find(.button("Save"))?.isEnabled, true)
+    }
+
+    @objc
+    func testReplacingAnOtherNameUpdatesTheDraft() async throws {
+        let (_, screen) = try await editor()
+        try await screen.focusField(.field("Other name"))
+        try await screen.checkWork(.renamePersonOtherName) {
+            try await screen.replaceText(in: .field("Other name"), with: "Arvethe Three")
+        }
+        XCTAssertEqual(screen.find(.field("Other name"))?.value, "Arvethe Three")
+        XCTAssertEqual(screen.find(.button("Save"))?.isEnabled, true)
+    }
+
+    @objc
+    func testLinkMusicBrainzStartsASearchForThePersonsName() async throws {
+        let (library, screen) = try await editor()
+        try await screen.checkWork(.openPersonCatalogSearch) {
+            try await openLink(on: screen)
+        }
+        XCTAssertEqual(screen.find(.field("Name"))?.value, Fixture.artist)
+        assertCall("subscribeCatalogArtistSearch", "musicBrainz, " + Fixture.artist, in: library)
+    }
+
+    @objc
+    func testEditingTheCatalogQueryShowsItsMatch() async throws {
+        let clock = ManualClock()
+        let (library, screen) = try await editor(debounceClock: clock)
+        try await openLink(on: screen)
         try await screen.untilSettled()
-        try await screen.tap(Self.mergeCandidate)
+        try await screen.focusField(.field("Name"))
+        try await screen.checkWork(.typePersonCatalogSearch) {
+            try await typeCatalogQuery(on: screen, clock: clock)
+        }
+        XCTAssertNotNil(screen.find(.button(starting: Fixture.catalogName)))
+        assertCall("subscribeCatalogArtistSearch", "musicBrainz, Arvethe", in: library)
+    }
+
+    @objc
+    func testLinkDiscogsShowsThatThePhoneNeedsAKey() async throws {
+        let (library, screen) = try await editor()
+        try await screen.checkWork(.openPersonDiscogsSearch) {
+            try await screen.tap(.button("Link Discogs…"))
+        }
+        XCTAssertNotNil(screen.find(.text("Needs a key")))
+        assertCall("subscribeCatalogArtistSearch", "discogs, " + Fixture.artist, in: library)
+    }
+
+    @objc
+    func testPickingACatalogMatchLinksItsRecord() async throws {
+        let clock = ManualClock()
+        let (library, screen) = try await editor(debounceClock: clock)
+        try await openLink(on: screen)
         try await screen.untilSettled()
-        return (library, screen)
+        try await typeCatalogQuery(on: screen, clock: clock)
+        try await screen.untilSettled()
+        try await tap(
+            .button(starting: Fixture.catalogName),
+            counting: .pickPersonCatalogRecord,
+            on: screen
+        )
+        XCTAssertNotNil(screen.find(.any(containing: Fixture.catalogRecord.recordId)))
+        XCTAssertNil(screen.find(.button("Link MusicBrainz…")))
+        XCTAssertNil(screen.find(.button("Unlink")))
+        assertCall(
+            "linkPersonCatalogRecord",
+            Fixture.artistId + ", musicBrainz, " + Fixture.catalogRecord.recordId,
+            in: library
+        )
+    }
+
+    @objc
+    func testSaveShowsTheNewNameOnTheArtistPage() async throws {
+        let (library, screen) = try await editor()
+        try await openNameSources(on: screen)
+        try await screen.tap(.button(containing: Fixture.revisedName))
+        try await screen.checkWork(.savePersonEdit) { try await screen.tap(.button("Save")) }
+        XCTAssertNil(screen.find(.button("Save")))
+        XCTAssertNotNil(screen.find(.text(Fixture.revisedName)))
+        let call = try XCTUnwrap(library.line.calls.all.last { $0.name == "editPerson" })
+        XCTAssertTrue(call.arguments.contains(Fixture.revisedName))
     }
 
     private func checkSourceMenu(_ action: Interaction, field: Int, value: String) async throws {
@@ -627,44 +703,5 @@ final class PersonPageTests: XCTestCase {
         let source = try XCTUnwrap(screen.all(.button("Source")).first)
         try source.activate(menus: screen.menus)
         try await screen.untilSettled()
-    }
-
-    private func openPictures(on screen: HostedScreen) async throws {
-        try await screen.tap(.button("Browse sources…"))
-        try await screen.untilSettled()
-    }
-
-    private func openSecondKeptPicture(on screen: HostedScreen) async throws {
-        let kept = try XCTUnwrap(screen.all(.button("Kept in your library")).last)
-        try kept.activate(menus: screen.menus)
-        try await screen.untilSettled()
-    }
-
-    private func tap(
-        _ control: HostedQuery,
-        counting action: Interaction,
-        on screen: HostedScreen,
-        file: StaticString = #filePath,
-        line: UInt = #line
-    ) async throws {
-        let target = try await screen.element(control, file: file, line: line)
-        try await screen.checkWork(action, file: file, line: line) {
-            try await screen.activate(target)
-        }
-    }
-
-    private func assertCall(
-        _ name: String,
-        _ arguments: String,
-        in library: FakeLibrary,
-        file: StaticString = #filePath,
-        line: UInt = #line
-    ) {
-        XCTAssertTrue(
-            library.line.calls.all.contains(RecordedCall(name, arguments)),
-            "Expected \(name) with \(arguments). The app called \(library.line.calls.all).",
-            file: file,
-            line: line
-        )
     }
 }

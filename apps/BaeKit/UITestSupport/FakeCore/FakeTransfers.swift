@@ -180,11 +180,15 @@
         }
 
         public override func retryDownload(releaseId: String) async throws {
-            try await line.call("retryDownload", releaseId) { storageChanged(releaseId) }
+            try await line.call("retryDownload", releaseId) {
+                storageChanged(releaseId)
+            }
         }
 
         public override func cancelDownload(releaseId: String) async throws {
-            try await line.call("cancelDownload", releaseId) { storageChanged(releaseId) }
+            try await line.call("cancelDownload", releaseId) {
+                storageChanged(releaseId)
+            }
         }
 
         public override func queuePinReleases(releaseIds: [String]) async throws
@@ -198,7 +202,8 @@
         }
 
         public override func unpinReleases(releaseIds: [String]) async throws {
-            try await line.call("unpinReleases", String(reflecting: releaseIds)) {
+            try await line.call("unpinReleases", String(reflecting: releaseIds))
+            {
                 for id in releaseIds { storageChanged(id) }
             }
         }

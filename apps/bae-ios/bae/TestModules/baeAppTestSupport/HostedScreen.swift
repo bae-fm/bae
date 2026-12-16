@@ -197,9 +197,9 @@ final class HostedScreen {
         }
         try await appKit?.closeMenus()
     }
+}
 
-    // MARK: - Reading
-
+extension HostedScreen {
     /// Every element VoiceOver reaches now, in its reading order: what
     /// AppKit shows on a Mac first (`MacAppKit`), then the windows over this
     /// one, such as a menu's, then this one's.
@@ -271,9 +271,9 @@ final class HostedScreen {
             throw timedOut
         }
     }
+}
 
-    // MARK: - Activating
-
+extension HostedScreen {
     /// Waits for AppKit to start tracking the menu when the app runs on a Mac.
     func waitForMenuTracking() async throws {
         try await appKit?.waitForMenuTracking()

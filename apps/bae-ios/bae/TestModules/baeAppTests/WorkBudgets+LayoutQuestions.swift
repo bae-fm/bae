@@ -2,227 +2,221 @@
 /// together in each interaction, as many as it asks on the run's fixture.
 extension WorkBudgets {
     static func layoutQuestions(in interaction: Interaction) -> Int {
-        switch interaction {
-        case .openAlbumDetail: 1004
-        case .openHistory: 427
-        case .openEmptyHistory: 251
-        case .showAPersonsPlays: 132
-        case .showAPersonWithNoPlays: 106
-        case .openPlayedAlbum: 740
-        case .openLibraries: 332
-        case .leaveLibraries: 366
-        case .openLibraryDetails: 449
-        case .askToRemoveLibrary: 356
-        case .removeLibrary: 480
-        case .switchLibrary: 430
-        case .removeOpenLibrary: 1804
-        case .openTransferActivity: 410
-        case .closeTransferActivity: 186
-        case .openPinningFromActivity: 769
-        case .pausePinningFromActivity: 100
-        case .resumePinningFromActivity: 107
-        case .openSyncFromActivity: 854
-        case .showActivityProblem: 244
-        case .dismissActivityProblem: 79
-        case .pausePinQueue: 87
-        case .resumePinQueue: 81
-        case .retryPinQueue, .retryPin: 128
-        case .showPinFailure: 31
-        case .cancelPin: 86
-        case .choosePinsAtOnce: 29
-        case .leavePinning: 375
-        case .openStorageReleases: 528
-        case .filterStoragePinned, .filterStorageAll: 46
-        case .filterStorageNotPinned: 49
-        case .leaveStorageReleases: 188
-        case .pinAlbumRelease: 174
-        case .askToUnpinAlbumRelease: 246
-        case .unpinAlbumRelease: 82
-        case .closeAlbumByBackButton: 379
-        case .closeAlbumBySwipe: 379
-        case .openSearch: 315
-        case .searchForAlbum: 141
-        case .searchWithNoMatches: 107
-        case .replaceSearchQuery: 89
-        case .clearSearch: 376
-        case .cancelSearch: 400
-        case .openAlbumFromSearch: 497
-        case .showAlbums: 355
-        case .showArtists: 228
-        case .showComposers: 228
-        case .groupAlbumsByArtist: 130
-        case .ungroupAlbums: 161
-        case .sortAlbumsByTitle: 90
-        case .sortAlbumsByArtist: 90
-        case .sortAlbumsByYear: 90
-        case .sortAlbumsByDateAdded: 90
-        case .reverseAlbumSort: 90
-        case .sortArtistsByName: 59
-        case .sortArtistsByAlbumCount: 59
-        case .reverseArtistSort: 59
-        case .sortComposersByName: 59
-        case .sortComposersByWorkCount: 59
-        case .sortComposersByReleaseCount: 59
-        case .reverseComposerSort: 59
-        case .shuffleLibrary: 153
-        case .openPersonMenu: 32
-        case .searchAcrossSections: 163
-        case .openArtistFromGroup: 440
-        case .openArtistFromSearch: 373
-        case .openTrackFromSearch: 575
-        case .openWorkFromSearch: 248
-        case .openComposerFromSearch: 367
-        case .openAlbumOptions: 116
-        case .playAlbum: 132
-        case .shuffleAlbum: 248
-        case .playAlbumTrack: 132
-        case .playTrackFromAlbumMenu: 132
-        case .playAlbumNext: 124
-        case .addAlbumToQueue: 124
-        case .playAlbumTrackNext: 22
-        case .addAlbumTrackToQueue: 22
-        case .openAlbumTrackMenu: 8
-        case .showAlbumTrackPlaylists: 185
-        case .showAlbumTrackCredits: 187
-        case .closeAlbumTrackCredits: 197
-        case .openAlbumRatingChoices: 0
-        case .rateAlbumOnIphone: 157
-        case .clearAlbumRatingOnIphone: 138
-        case .heartAlbumOnIphone: 220
-        case .unheartAlbumOnIphone: 201
-        case .cancelAlbumPin: 17
-        case .retryAlbumPin: 66
-        case .openAlbumReleaseChoices: 46
-        case .pickAlbumRelease: 92
-        case .askToDeleteAlbumOnIphone: 174
-        case .deleteAlbumOnIphone: 199
-        case .reportAlbumDeleteFailure: 255
-        case .showAlbumDevice: 88
-        case .showAlbumReleaseDetails: 80
-        case .openArtistFromAlbumDetails: 423
-        case .openWorkFromAlbumDetails: 294
-        case .openAlbumGallery: 378
-        case .pickAlbumPicture: 46
-        case .zoomAlbumPicture: 0
-        case .closeAlbumGallery: 49
-        case .openListedArtist: 529
-        case .openListedComposer: 379
-        case .seeAllPersonAlbums: 330
-        case .closePersonSection: 367
-        case .openAlbumFromPerson: 537
-        case .openBandMember: 419
-        case .openWorkFromPerson: 304
-        case .openPartFromPerson: 284
-        case .openPersonEditor: 2691
-        case .cancelPersonEdit: 1346
-        case .changePersonEditLanguage: 1109
-        case .openPersonNameSources: 449
-        case .pickPersonNameSource: 431
-        case .savePersonEdit: 1003
-        case .openPersonPictures: 1280
-        case .viewSourcePersonPicture: 139
-        case .closePersonPictures: 726
-        case .openPersonMerge: 614
-        case .findPersonToMerge: 215
-        case .previewPersonMerge: 466
-        case .askToOpenPersonWebsite: 107
-        case .openPersonWebsite: 20
-        case .cancelPersonWebsite: 20
-        case .openPersonOptions: 149
-        case .expandPersonBio: 73
-        case .openPersonBioSources: 449
-        case .pickPersonBioSource: 448
-        case .openPersonLinkSources: 449
-        case .pickPersonLinkSource: 431
-        case .typePersonOtherName: 214
-        case .addPersonOtherName: 663
-        case .removePersonOtherName: 691
-        case .renamePersonOtherName: 214
-        case .openPersonCatalogSearch: 1337
-        case .typePersonCatalogSearch: 114
-        case .pickPersonCatalogRecord: 1430
-        case .cancelPersonMerge: 438
-        case .choosePersonMergeName: 43
-        case .confirmPersonMerge: 261
-        case .backToPersonMergeFinder: 297
-        case .viewKeptPersonPicture: 121
-        case .closePersonPictureViewer: 24
-        case .openPersonTrustedLink: 79
-        case .openPersonDiscogsSearch: 1311
-        case .keepSourcePersonPicture: 476
-        case .removeKeptPersonPicture: 362
-        case .setMainPersonPicture: 347
-        default: playerQuestions(in: interaction)
+        guard let total = layoutTotals[interaction] else {
+            preconditionFailure("no layout total for \(interaction)")
         }
+        return total
     }
 
-    private static func playerQuestions(in interaction: Interaction) -> Int {
-        switch interaction {
-        case .openFullPlayer: 108
-        case .resumeFromMiniPlayer: 0
-        case .nextFromMiniPlayer: 39
-        case .pauseInFullPlayer: 26
-        case .nextInFullPlayer: 69
-        case .previousInFullPlayer: 69
-        case .seekInFullPlayer: 12
-        case .setVolume: 23
-        case .setRepeat: 26
-        case .closeFullPlayer: 147
-        case .openTrackMenu: 37
-        case .openPlayOn: 565
-        case .openQueue: 938
-        case .skipToQueueRow: 983
-        case .removeFromQueue: 66
-        case .moveQueueRow: 98
-        default: settingsQuestions(in: interaction)
-        }
-    }
-
-    private static func settingsQuestions(in interaction: Interaction) -> Int {
-        switch interaction {
-        case .openSettingsFromMore: 948
-        case .openAbout: 412
-        case .chooseTone: 642
-        case .openLibraryPage: 786
-        case .openRenameLibrary: 544
-        case .chooseTrackRatings: 696
-        case .turnOffPauseBetweenSides: 96
-        case .turnOffRestoreOnLaunch: 96
-        case .chooseLoudness: 55
-        case .turnOnPlayOnOtherDevices: 149
-        case .turnOnPinOverWiFi: 55
-        case .choosePinsAtOnceInSettings: 1077
-        case .chooseKeepUpTo: 569
-        case .clearCache: 0
-        case .openSyncPage: 980
-        case .retrySyncNow: 0
-        case .openS3KeySheetFromSignIn: 598
-        case .openS3KeySheet: 612
-        case .replaceS3Key: 721
-        case .showRestoreCode: 79
-        case .askResetFromCloud: 75
-        case .confirmResetFromCloud: 68
-        case .finishResetFromCloud: 0
-        case .finishRemoval: 0
-        case .leaveRemovalUnfinished: 0
-        case .retryRemoval: 0
-        case .retryFailedStep: 0
-        case .showFailureDetails: 54
-        case .openWorkPart: 155
-        case .openWorkRelease: 449
-        case .openNewPlaylistSheet: 204
-        case .cancelNewPlaylist: 104
-        case .openPlaylist: 520
-        case .renamePlaylist: 725
-        case .deletePlaylist: 263
-        case .removePlaylistEntry: 130
-        case .moveEntryByDrag: 182
-        case .playPlaylist: 0
-        case .shufflePlaylist: 86
-        case .playFromEntry: 0
-        case .addTrackToPlaylist: 122
-        case .makePlaylist: 814
-        default: preconditionFailure("no layout total for \(interaction)")
-        }
-    }
+    private static let layoutTotals: [Interaction: Int] = [
+        .openAlbumDetail: 1004,
+        .openHistory: 427,
+        .openEmptyHistory: 251,
+        .showAPersonsPlays: 132,
+        .showAPersonWithNoPlays: 106,
+        .openPlayedAlbum: 740,
+        .openLibraries: 332,
+        .leaveLibraries: 366,
+        .openLibraryDetails: 449,
+        .askToRemoveLibrary: 356,
+        .removeLibrary: 480,
+        .switchLibrary: 430,
+        .removeOpenLibrary: 1804,
+        .openTransferActivity: 410,
+        .closeTransferActivity: 186,
+        .openPinningFromActivity: 769,
+        .pausePinningFromActivity: 100,
+        .resumePinningFromActivity: 107,
+        .openSyncFromActivity: 854,
+        .showActivityProblem: 244,
+        .dismissActivityProblem: 79,
+        .pausePinQueue: 87,
+        .resumePinQueue: 81,
+        .retryPinQueue: 128,
+        .retryPin: 128,
+        .showPinFailure: 31,
+        .cancelPin: 86,
+        .choosePinsAtOnce: 29,
+        .leavePinning: 375,
+        .openStorageReleases: 528,
+        .filterStoragePinned: 46,
+        .filterStorageAll: 46,
+        .filterStorageNotPinned: 49,
+        .leaveStorageReleases: 188,
+        .pinAlbumRelease: 174,
+        .askToUnpinAlbumRelease: 246,
+        .unpinAlbumRelease: 82,
+        .closeAlbumByBackButton: 379,
+        .closeAlbumBySwipe: 379,
+        .openSearch: 315,
+        .searchForAlbum: 141,
+        .searchWithNoMatches: 107,
+        .replaceSearchQuery: 89,
+        .clearSearch: 376,
+        .cancelSearch: 400,
+        .openAlbumFromSearch: 497,
+        .showAlbums: 355,
+        .showArtists: 228,
+        .showComposers: 228,
+        .groupAlbumsByArtist: 130,
+        .ungroupAlbums: 161,
+        .sortAlbumsByTitle: 90,
+        .sortAlbumsByArtist: 90,
+        .sortAlbumsByYear: 90,
+        .sortAlbumsByDateAdded: 90,
+        .reverseAlbumSort: 90,
+        .sortArtistsByName: 59,
+        .sortArtistsByAlbumCount: 59,
+        .reverseArtistSort: 59,
+        .sortComposersByName: 59,
+        .sortComposersByWorkCount: 59,
+        .sortComposersByReleaseCount: 59,
+        .reverseComposerSort: 59,
+        .shuffleLibrary: 153,
+        .openPersonMenu: 32,
+        .searchAcrossSections: 163,
+        .openArtistFromGroup: 440,
+        .openArtistFromSearch: 373,
+        .openTrackFromSearch: 575,
+        .openWorkFromSearch: 248,
+        .openComposerFromSearch: 367,
+        .openAlbumOptions: 116,
+        .playAlbum: 132,
+        .shuffleAlbum: 248,
+        .playAlbumTrack: 132,
+        .playTrackFromAlbumMenu: 132,
+        .playAlbumNext: 124,
+        .addAlbumToQueue: 124,
+        .playAlbumTrackNext: 22,
+        .addAlbumTrackToQueue: 22,
+        .openAlbumTrackMenu: 8,
+        .showAlbumTrackPlaylists: 185,
+        .showAlbumTrackCredits: 187,
+        .closeAlbumTrackCredits: 197,
+        .openAlbumRatingChoices: 0,
+        .rateAlbumOnIphone: 157,
+        .clearAlbumRatingOnIphone: 138,
+        .heartAlbumOnIphone: 220,
+        .unheartAlbumOnIphone: 201,
+        .cancelAlbumPin: 17,
+        .retryAlbumPin: 66,
+        .openAlbumReleaseChoices: 46,
+        .pickAlbumRelease: 92,
+        .askToDeleteAlbumOnIphone: 174,
+        .deleteAlbumOnIphone: 199,
+        .reportAlbumDeleteFailure: 255,
+        .showAlbumDevice: 88,
+        .showAlbumReleaseDetails: 80,
+        .openArtistFromAlbumDetails: 423,
+        .openWorkFromAlbumDetails: 294,
+        .openAlbumGallery: 378,
+        .pickAlbumPicture: 46,
+        .zoomAlbumPicture: 0,
+        .closeAlbumGallery: 49,
+        .openListedArtist: 529,
+        .openListedComposer: 379,
+        .seeAllPersonAlbums: 330,
+        .closePersonSection: 367,
+        .openAlbumFromPerson: 537,
+        .openBandMember: 419,
+        .openWorkFromPerson: 304,
+        .openPartFromPerson: 284,
+        .openPersonEditor: 2691,
+        .cancelPersonEdit: 1346,
+        .changePersonEditLanguage: 1109,
+        .openPersonNameSources: 449,
+        .pickPersonNameSource: 431,
+        .savePersonEdit: 1003,
+        .openPersonPictures: 1280,
+        .viewSourcePersonPicture: 139,
+        .closePersonPictures: 726,
+        .openPersonMerge: 614,
+        .findPersonToMerge: 215,
+        .previewPersonMerge: 466,
+        .askToOpenPersonWebsite: 107,
+        .openPersonWebsite: 20,
+        .cancelPersonWebsite: 20,
+        .openPersonOptions: 149,
+        .expandPersonBio: 73,
+        .openPersonBioSources: 449,
+        .pickPersonBioSource: 448,
+        .openPersonLinkSources: 449,
+        .pickPersonLinkSource: 431,
+        .typePersonOtherName: 214,
+        .addPersonOtherName: 663,
+        .removePersonOtherName: 691,
+        .renamePersonOtherName: 214,
+        .openPersonCatalogSearch: 1337,
+        .typePersonCatalogSearch: 114,
+        .pickPersonCatalogRecord: 1430,
+        .cancelPersonMerge: 438,
+        .choosePersonMergeName: 43,
+        .confirmPersonMerge: 261,
+        .backToPersonMergeFinder: 297,
+        .viewKeptPersonPicture: 121,
+        .closePersonPictureViewer: 24,
+        .openPersonTrustedLink: 79,
+        .openPersonDiscogsSearch: 1311,
+        .keepSourcePersonPicture: 476,
+        .removeKeptPersonPicture: 362,
+        .setMainPersonPicture: 347,
+        .openFullPlayer: 108,
+        .resumeFromMiniPlayer: 0,
+        .nextFromMiniPlayer: 39,
+        .pauseInFullPlayer: 26,
+        .nextInFullPlayer: 69,
+        .previousInFullPlayer: 69,
+        .seekInFullPlayer: 12,
+        .setVolume: 23,
+        .setRepeat: 26,
+        .closeFullPlayer: 147,
+        .openTrackMenu: 37,
+        .openPlayOn: 565,
+        .openQueue: 938,
+        .skipToQueueRow: 983,
+        .removeFromQueue: 66,
+        .moveQueueRow: 98,
+        .openSettingsFromMore: 948,
+        .openAbout: 412,
+        .chooseTone: 642,
+        .openLibraryPage: 786,
+        .openRenameLibrary: 544,
+        .chooseTrackRatings: 696,
+        .turnOffPauseBetweenSides: 96,
+        .turnOffRestoreOnLaunch: 96,
+        .chooseLoudness: 55,
+        .turnOnPlayOnOtherDevices: 149,
+        .turnOnPinOverWiFi: 55,
+        .choosePinsAtOnceInSettings: 1077,
+        .chooseKeepUpTo: 569,
+        .clearCache: 0,
+        .openSyncPage: 980,
+        .retrySyncNow: 0,
+        .openS3KeySheetFromSignIn: 598,
+        .openS3KeySheet: 612,
+        .replaceS3Key: 721,
+        .showRestoreCode: 79,
+        .askResetFromCloud: 75,
+        .confirmResetFromCloud: 68,
+        .finishResetFromCloud: 0,
+        .finishRemoval: 0,
+        .leaveRemovalUnfinished: 0,
+        .retryRemoval: 0,
+        .retryFailedStep: 0,
+        .showFailureDetails: 54,
+        .openWorkPart: 155,
+        .openWorkRelease: 449,
+        .openNewPlaylistSheet: 204,
+        .cancelNewPlaylist: 104,
+        .openPlaylist: 520,
+        .renamePlaylist: 725,
+        .deletePlaylist: 263,
+        .removePlaylistEntry: 130,
+        .moveEntryByDrag: 182,
+        .playPlaylist: 0,
+        .shufflePlaylist: 86,
+        .playFromEntry: 0,
+        .addTrackToPlaylist: 122,
+        .makePlaylist: 814,
+    ]
 }

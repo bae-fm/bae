@@ -80,6 +80,32 @@ enum AlbumPageFixture {
             name: .named(name: "Studio pressing")
         )
         let second = BridgeReleaseChoice(id: alternateRelease, name: .named(name: "Field pressing"))
+        return FakeAlbumPage(
+            page: AlbumPageValue(
+                head: BridgeAlbumHead(album: album, rating: rating),
+                choices: BridgeAlbumReleaseChoices(
+                    releases: multipleReleases ? [primary, second] : [primary],
+                    shownReleaseIndex: alternate ? 1 : 0,
+                    shownReleaseCanBecomePrimary: alternate,
+                    showsReleaseChoices: multipleReleases
+                ),
+                release: release,
+                trackList: trackList(alternate: alternate, extended: extended)
+            ),
+            storage: storage,
+            details: details,
+            credits: [
+                trackId: BridgeTrackCredits(
+                    trackId: trackId,
+                    title: trackTitle,
+                    positionText: "1",
+                    sections: [.musicians(credits: [credit])]
+                )
+            ]
+        )
+    }
+
+    private static func trackList(alternate: Bool, extended: Bool) -> BridgeAlbumTrackList {
         let firstTracks = [
             track(
                 id: alternate ? "further-marker" : trackId,
@@ -94,38 +120,16 @@ enum AlbumPageFixture {
                 .map {
                     track(id: "marker-\($0)", title: "Marker \($0)", position: "\($0)")
                 } : []
-        return FakeAlbumPage(
-            page: AlbumPageValue(
-                head: BridgeAlbumHead(album: album, rating: rating),
-                choices: BridgeAlbumReleaseChoices(
-                    releases: multipleReleases ? [primary, second] : [primary],
-                    shownReleaseIndex: alternate ? 1 : 0,
-                    shownReleaseCanBecomePrimary: alternate,
-                    showsReleaseChoices: multipleReleases
-                ),
-                release: release,
-                trackList: BridgeAlbumTrackList(
-                    trackGroups: [
-                        BridgeTrackGroup(
-                            heading: nil,
-                            tracks: firstTracks + laterTracks,
-                            totalDuration: nil,
-                            secondColumnStart: nil
-                        )
-                    ],
-                    revealedItemIndex: nil
+        return BridgeAlbumTrackList(
+            trackGroups: [
+                BridgeTrackGroup(
+                    heading: nil,
+                    tracks: firstTracks + laterTracks,
+                    totalDuration: nil,
+                    secondColumnStart: nil
                 )
-            ),
-            storage: storage,
-            details: details,
-            credits: [
-                trackId: BridgeTrackCredits(
-                    trackId: trackId,
-                    title: trackTitle,
-                    positionText: "1",
-                    sections: [.musicians(credits: [credit])]
-                )
-            ]
+            ],
+            revealedItemIndex: nil
         )
     }
 

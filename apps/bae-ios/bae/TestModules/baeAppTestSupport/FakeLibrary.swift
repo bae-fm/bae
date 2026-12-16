@@ -52,7 +52,12 @@ struct FakeLibrary {
         )
         handle.fakeSettings.startWith(config)
         handle.fakePlayback.castReceivers = castReceivers
-        self.init(handle: handle, libraries: libraries, recordedStorage: recordedStorage, config: config)
+        self.init(
+            handle: handle,
+            libraries: libraries,
+            recordedStorage: recordedStorage,
+            config: config
+        )
     }
 
     init(

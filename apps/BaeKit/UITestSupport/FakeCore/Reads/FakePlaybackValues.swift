@@ -31,7 +31,6 @@
 
         func owe(_ value: BridgePlaybackValues) { values.owe(value) }
 
-
         public override func next() async throws -> BridgePlaybackValues {
             try await values.next()
         }

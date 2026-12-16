@@ -1,0 +1,201 @@
+#if DEBUG
+    import BaeKit
+    import BaeKitStore
+    import Foundation
+
+    final class FakePersonPictures: Sendable {
+        private let line: OwedAnswers
+        private let state: FakePeopleState
+        private let editor: FakePersonEditor?
+        private let changedPictures = Recorded<[String: BridgePersonPictures]>(
+            [:])
+        private let picturesReads = CallLog<
+            (personId: String, read: FakePersonPicturesRead)
+        >()
+        private let keptReads = CallLog<KeptRead>()
+
+        private struct KeptRead {
+            let personId: String
+            let url: String
+            let read: FakeSourcePictureKeptRead
+        }
+
+        init(
+            line: OwedAnswers,
+            state: FakePeopleState,
+            editor: FakePersonEditor?
+        ) {
+            self.line = line
+            self.state = state
+            self.editor = editor
+        }
+
+        func subscribePersonPictures(personId: String)
+            -> PersonPicturesSubscription
+        {
+            line.record("subscribePersonPictures", personId)
+            let read = FakePersonPicturesRead(
+                line: line,
+                value: pictures(for: personId)
+            )
+            picturesReads.record((personId, read))
+            return read
+        }
+
+        func subscribePersonPicture(
+            personId: String,
+            pictureId: String
+        )
+            -> PersonPictureSubscription
+        {
+            line.record("subscribePersonPicture", "\(personId), \(pictureId)")
+            let picture = pictures(for: personId).pictures
+                .first { $0.pictureId == pictureId }
+            return FakePersonPictureRead(line: line, value: picture)
+        }
+
+        func subscribeSourcePictureKept(
+            personId: String,
+            url: String
+        )
+            -> SourcePictureKeptSubscription
+        {
+            line.record("subscribeSourcePictureKept", "\(personId), \(url)")
+            let read = FakeSourcePictureKeptRead(
+                line: line,
+                value: pictures(for: personId).pictures
+                    .contains { $0.originUrl == url }
+            )
+            keptReads.record(KeptRead(personId: personId, url: url, read: read))
+            return read
+        }
+
+        private func pictures(for id: String) -> BridgePersonPictures {
+            changedPictures.value[id] ?? initialPictures(for: id)
+        }
+
+        private func initialPictures(for id: String) -> BridgePersonPictures {
+            let person = state.person(id, read: "personPictures")
+            return editor?.pictures ?? person.pictures
+        }
+
+        private func updatePictures(
+            for id: String,
+            change: (inout [BridgePersonPicture]) -> Void
+        ) {
+            let initial = initialPictures(for: id)
+            let (previous, updated) = changedPictures.change { states in
+                let previous = states[id] ?? initial
+                var items = previous.pictures
+                change(&items)
+                let updated = BridgePersonPictures(
+                    pictures: items,
+                    count: UInt32(items.count)
+                )
+                states[id] = updated
+                return (previous, updated)
+            }
+            for entry in picturesReads.all where entry.personId == id {
+                entry.read.owe(updated)
+            }
+            for entry in keptReads.all where entry.personId == id {
+                let before = previous.pictures.contains {
+                    $0.originUrl == entry.url
+                }
+                let after = updated.pictures.contains {
+                    $0.originUrl == entry.url
+                }
+                if before != after { entry.read.owe(after) }
+            }
+        }
+
+        func keepPersonSourcePicture(
+            personId: String,
+            url: String
+        )
+            async throws -> String
+        {
+            try await line.call(
+                "keepPersonSourcePicture",
+                "\(personId), \(url)"
+            ) { [self] in
+                let id = "copied-source-picture"
+                updatePictures(for: personId) { pictures in
+                    pictures.append(
+                        BridgePersonPicture(
+                            pictureId: id,
+                            image: nil,
+                            isMain: pictures.isEmpty,
+                            originUrl: url
+                        )
+                    )
+                }
+                return id
+            }
+        }
+
+        func removePersonPicture(
+            personId: String,
+            pictureId: String
+        )
+            async throws
+        {
+            try await line.call(
+                "removePersonPicture",
+                "\(personId), \(pictureId)"
+            ) { [self] in
+                updatePictures(for: personId) { pictures in
+                    pictures.removeAll { $0.pictureId == pictureId }
+                    if !pictures.contains(where: \.isMain), !pictures.isEmpty {
+                        pictures[0].isMain = true
+                    }
+                }
+            }
+        }
+
+        func setMainPersonPicture(
+            personId: String,
+            pictureId: String
+        )
+            async throws
+        {
+            try await line.call(
+                "setMainPersonPicture",
+                "\(personId), \(pictureId)"
+            ) { [self] in
+                updatePictures(for: personId) { pictures in
+                    for index in pictures.indices {
+                        pictures[index].isMain =
+                            pictures[index].pictureId == pictureId
+                    }
+                }
+            }
+        }
+
+        func sourcePictureBytes(url: String) async throws
+            -> Data
+        {
+            try await line.call("sourcePictureBytes", url) { [editor] in
+                guard let image = editor?.sourceImage else {
+                    preconditionFailure("the test gave no bytes for \(url)")
+                }
+                return image
+            }
+        }
+
+        func subscribePersonSourcePictures(personId: String)
+            async throws -> PersonSourcePicturesSubscription
+        {
+            let person = state.person(personId, read: "personSourcePictures")
+            return try await line.callOnMainActor(
+                "subscribePersonSourcePictures",
+                personId
+            ) {
+                FakePersonSourcePicturesRead(
+                    line: line,
+                    value: editor?.sourcePictures ?? person.sourcePictures
+                )
+            }
+        }
+    }
+#endif

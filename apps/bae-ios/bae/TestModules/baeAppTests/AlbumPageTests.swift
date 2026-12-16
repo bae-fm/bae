@@ -33,53 +33,6 @@ final class AlbumPageTests: XCTestCase {
         try await screen.closeMenu()
     }
 
-    func testPlayShowsTheFirstTrackInTheMiniPlayer() async throws {
-        try await checkPlay(.playAlbum, control: .button("Play"))
-    }
-
-    func testShuffleShowsThePlayingTrackInTheMiniPlayer() async throws {
-        try await checkPlay(.shuffleAlbum, control: .button("Shuffle"), shuffle: true)
-    }
-
-    func testTappingATrackShowsItInTheMiniPlayer() async throws {
-        try await checkPlay(.playAlbumTrack, control: Self.track, fromTrack: true)
-    }
-
-    func testTheTrackPlayActionShowsThePlayingTrack() async throws {
-        try await checkPlay(
-            .playTrackFromAlbumMenu,
-            control: Self.track,
-            fromTrack: true,
-            trackAction: "Play"
-        )
-    }
-
-    func testAlbumPlayNextShowsHowManyTracksItAdded() async throws {
-        try await checkQueue(.playAlbumNext, item: "Play next", call: "addNext")
-    }
-
-    func testAlbumAddToQueueShowsHowManyTracksItAdded() async throws {
-        try await checkQueue(.addAlbumToQueue, item: "Add to queue", call: "addToQueue")
-    }
-
-    func testTrackPlayNextShowsThatItAddedOneTrack() async throws {
-        try await checkQueue(
-            .playAlbumTrackNext,
-            item: "Play next",
-            call: "addNext",
-            trackOnly: true
-        )
-    }
-
-    func testTrackAddToQueueShowsThatItAddedOneTrack() async throws {
-        try await checkQueue(
-            .addAlbumTrackToQueue,
-            item: "Add to queue",
-            call: "addToQueue",
-            trackOnly: true
-        )
-    }
-
     func testHoldingATrackShowsItsMenu() async throws {
         let (_, screen) = try await albumScreen()
         try await screen.checkWork(.openAlbumTrackMenu) {
@@ -327,6 +280,10 @@ final class AlbumPageTests: XCTestCase {
         assertCall("workHead.setId", AlbumPageFixture.work.workId, in: library)
     }
 
+}
+
+extension AlbumPageTests {
+    @objc
     func testTheCoverOpensTheGalleryOnTheSleeve() async throws {
         let (library, screen) = try await galleryAlbum()
         try await screen.checkWork(.openAlbumGallery) {
@@ -341,6 +298,7 @@ final class AlbumPageTests: XCTestCase {
         assertCall("releaseGallery.setRelease", "\(request)", in: library)
     }
 
+    @objc
     func testAGalleryThumbnailShowsTheOtherPicture() async throws {
         let (library, screen) = try await galleryAlbum()
         try await openGallery(on: screen)
@@ -358,6 +316,7 @@ final class AlbumPageTests: XCTestCase {
         )
     }
 
+    @objc
     func testZoomingAGalleryPictureRequestsItsTiles() async throws {
         let (library, screen) = try await galleryAlbum()
         try await openGallery(on: screen)
@@ -381,6 +340,7 @@ final class AlbumPageTests: XCTestCase {
         XCTAssertFalse(tiles.isEmpty, "Zoom did not fetch visible tiles for \(source).")
     }
 
+    @objc
     func testCloseGalleryReturnsToTheAlbum() async throws {
         let (_, screen) = try await galleryAlbum()
         try await openGallery(on: screen)
@@ -405,7 +365,9 @@ final class AlbumPageTests: XCTestCase {
         try await screen.untilSettled()
         _ = try await screen.element(.image("Sleeve scan"))
     }
+}
 
+extension AlbumPageTests {
     private func albumScreen(
         pages: [FakeAlbumPage] = [AlbumPageFixture.page()],
         change: FakeAlbumChange? = nil,
@@ -452,6 +414,94 @@ final class AlbumPageTests: XCTestCase {
             [RecordedCall(name, arguments)],
             file: file,
             line: line
+        )
+    }
+
+    private func openRate(on screen: HostedScreen) async throws {
+        try await screen.tap(Self.options)
+        try await screen.tap(.button("Rate"))
+        try await screen.untilSettled()
+    }
+
+    private func checkHeart(adding: Bool, interaction action: Interaction) async throws {
+        let (library, screen) = try await albumScreen(
+            pages: [AlbumPageFixture.page(rating: .heart(hearted: !adding, hearters: nil))],
+            change: .rating(.heart(hearted: adding, hearters: nil))
+        )
+        try await screen.tap(Self.options)
+        try await screen.checkWork(action) {
+            try await screen.tap(.button(adding ? "Add heart" : "Remove heart"))
+        }
+        XCTAssertEqual(screen.find(.image("Hearted")) != nil, adding)
+        assertCall("setHearted", "\(Self.ratingTarget), \(adding)", in: library)
+        try await screen.tap(Self.options)
+        _ = try await screen.element(.button(adding ? "Remove heart" : "Add heart"))
+        try await screen.closeMenu()
+    }
+
+    private func multipleReleases() async throws -> (FakeLibrary, HostedScreen) {
+        try await albumScreen(
+            pages: [
+                AlbumPageFixture.page(multipleReleases: true),
+                AlbumPageFixture.page(multipleReleases: true, alternate: true),
+            ]
+        )
+    }
+}
+
+extension AlbumPageTests {
+    @objc
+    func testPlayShowsTheFirstTrackInTheMiniPlayer() async throws {
+        try await checkPlay(.playAlbum, control: .button("Play"))
+    }
+
+    @objc
+    func testShuffleShowsThePlayingTrackInTheMiniPlayer() async throws {
+        try await checkPlay(.shuffleAlbum, control: .button("Shuffle"), shuffle: true)
+    }
+
+    @objc
+    func testTappingATrackShowsItInTheMiniPlayer() async throws {
+        try await checkPlay(.playAlbumTrack, control: Self.track, fromTrack: true)
+    }
+
+    @objc
+    func testTheTrackPlayActionShowsThePlayingTrack() async throws {
+        try await checkPlay(
+            .playTrackFromAlbumMenu,
+            control: Self.track,
+            fromTrack: true,
+            trackAction: "Play"
+        )
+    }
+
+    @objc
+    func testAlbumPlayNextShowsHowManyTracksItAdded() async throws {
+        try await checkQueue(.playAlbumNext, item: "Play next", call: "addNext")
+    }
+
+    @objc
+    func testAlbumAddToQueueShowsHowManyTracksItAdded() async throws {
+        try await checkQueue(.addAlbumToQueue, item: "Add to queue", call: "addToQueue")
+    }
+
+    @objc
+    func testTrackPlayNextShowsThatItAddedOneTrack() async throws {
+        try await checkQueue(
+            .playAlbumTrackNext,
+            item: "Play next",
+            call: "addNext",
+            trackOnly: true
+        )
+    }
+
+    @objc
+    func testTrackAddToQueueShowsThatItAddedOneTrack() async throws {
+        try await checkQueue(
+            .addAlbumTrackToQueue,
+            item: "Add to queue",
+            call: "addToQueue",
+            trackOnly: true
         )
     }
 
@@ -509,36 +559,4 @@ final class AlbumPageTests: XCTestCase {
         XCTAssertNotNil(screen.find(.any(starting: "Added \(ids.count)")))
         assertCall(call, "\(ids)", in: library)
     }
-
-    private func openRate(on screen: HostedScreen) async throws {
-        try await screen.tap(Self.options)
-        try await screen.tap(.button("Rate"))
-        try await screen.untilSettled()
-    }
-
-    private func checkHeart(adding: Bool, interaction action: Interaction) async throws {
-        let (library, screen) = try await albumScreen(
-            pages: [AlbumPageFixture.page(rating: .heart(hearted: !adding, hearters: nil))],
-            change: .rating(.heart(hearted: adding, hearters: nil))
-        )
-        try await screen.tap(Self.options)
-        try await screen.checkWork(action) {
-            try await screen.tap(.button(adding ? "Add heart" : "Remove heart"))
-        }
-        XCTAssertEqual(screen.find(.image("Hearted")) != nil, adding)
-        assertCall("setHearted", "\(Self.ratingTarget), \(adding)", in: library)
-        try await screen.tap(Self.options)
-        _ = try await screen.element(.button(adding ? "Remove heart" : "Add heart"))
-        try await screen.closeMenu()
-    }
-
-    private func multipleReleases() async throws -> (FakeLibrary, HostedScreen) {
-        try await albumScreen(
-            pages: [
-                AlbumPageFixture.page(multipleReleases: true),
-                AlbumPageFixture.page(multipleReleases: true, alternate: true),
-            ]
-        )
-    }
-
 }

@@ -45,52 +45,11 @@
         public var ratingSystems: BridgeRatingSystems?
         /// Who is in the library, which a read of them owes as its first value.
         public var membership: BridgeMembership?
-        private let membershipReads = CallLog<SilentMembers>()
-        private let configState = Recorded<BridgeConfig?>(nil)
-        private let nameReads = CallLog<SilentLibraryName>()
-        private let storageReads = CallLog<FakeDeviceStorage>()
-        private let ratingReads = CallLog<FakeRatingSystems>()
-
-        /// The preferences the writes change, which the config reads follow.
-        /// A test that changes them from outside hands the new value on with
-        /// `changeConfig`, after `startWith` gave the ones the service started
-        /// with.
-        public func changeConfig(_ change: (inout BridgeConfig) -> Void) {
-            guard var config = configState.value else {
-                preconditionFailure(
-                    "a test changed the preferences before it gave the ones the service starts with (startWith)"
-                )
-            }
-            change(&config)
-            configState.change { $0 = config }
-            self.config.values.deliver(config)
-        }
-
-        /// Gives the preferences the service starts with.
-        public func startWith(_ config: BridgeConfig) {
-            configState.change { $0 = config }
-        }
-
-        /// The library's name changed to `name`.
-        public func deliverMembership(_ value: BridgeMembership) {
-            membership = value
-            for read in membershipReads.all { read.values.deliver(value) }
-        }
-
-        public func deliverLibraryName(_ name: String) {
-            libraryName = name
-            for read in nameReads.all { read.values.deliver(name) }
-        }
-
-        public func setDeviceStorage(_ storage: BridgeDeviceStorage) {
-            deviceStorage = storage
-            for read in storageReads.all { read.values.deliver(storage) }
-        }
-
-        public func deliverRatingSystems(_ systems: BridgeRatingSystems) {
-            ratingSystems = systems
-            for read in ratingReads.all { read.values.deliver(systems) }
-        }
+        let membershipReads = CallLog<SilentMembers>()
+        let configState = Recorded<BridgeConfig?>(nil)
+        let nameReads = CallLog<SilentLibraryName>()
+        let storageReads = CallLog<FakeDeviceStorage>()
+        let ratingReads = CallLog<FakeRatingSystems>()
 
         private func record(_ name: String) {
             subscribedNames.record(name)

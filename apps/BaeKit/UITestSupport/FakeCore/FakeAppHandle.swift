@@ -20,7 +20,7 @@
         private let tileLevels: BridgePictureTiles?
         private let peopleArea: FakePeople?
         private let coverBytes: Data?
-        private let history: FakeHistory?
+        let history: FakeHistory?
         private let libraryId: String
         private let removed: @Sendable () -> Void
         private let playlistState: FakePlaylistState?
@@ -156,23 +156,6 @@
             )
         }
 
-        /// The history a read of `list` asks, and whose plays it asks. A
-        /// test that gave none gave no list to read, so the read stops it.
-        private func historyRead(of list: BridgeList, _ read: String)
-            -> (FakeHistory, String?)
-        {
-            guard let history else {
-                preconditionFailure(
-                    "a fake core's \(read) read asked \(list), which its test gave no history"
-                )
-            }
-            switch list {
-            case .history(let member):
-                line.record("\(read).history", member ?? "everyone")
-                return (history, member)
-            }
-        }
-
         public override func albums() -> BridgeAlbums {
             guard let albumArea else {
                 preconditionFailure(
@@ -300,44 +283,5 @@
             NoopFastValueStream(line: line)
         }
 
-        public func deliverSyncIndicator(_ indicator: BridgeSyncIndicator) {
-            fakeSync.syncIndicator.values.deliver(indicator)
-        }
-
-        public func deliverUploadingLine(_ line: BridgeUploadQueueActivity?) {
-            fakeSync.uploadingLine.values.deliver(line)
-        }
-
-        public func deliverSyncStatus(_ status: BridgeSyncStatusSnapshot) {
-            fakeSync.syncStatus.values.deliver(status)
-        }
-
-        public func failSyncStatusRead(_ error: BridgeError) {
-            fakeSync.syncStatus.values.fail(error)
-        }
-
-        public func deliverPlayback(_ value: BridgePlaybackValues) {
-            fakePlayback.playbackValues.deliver(value)
-        }
-
-        public func deliverQueueStatus(_ status: BridgeQueueStatus) {
-            fakePlayback.queueStatus.deliver(status)
-        }
-
-        public func deliverUpcoming(_ entries: [BridgeQueueEntry]) {
-            fakePlayback.deliverUpcoming(entries)
-        }
-
-        public func deliverUpNext(_ entries: [BridgeQueueEntry]) {
-            fakePlayback.upNext.deliver(entries)
-        }
-
-        public func deliverTimeline(_ timeline: BridgePlaybackTimeline) {
-            fakePlayback.timeline.deliver(timeline)
-        }
-
-        public func deliverMedia(_ value: BridgeMediaControlPlayback) {
-            fakePlayback.mediaControl.deliver(value)
-        }
     }
 #endif

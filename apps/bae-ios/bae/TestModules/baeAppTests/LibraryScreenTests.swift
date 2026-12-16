@@ -117,127 +117,6 @@ final class LibraryScreenTests: XCTestCase {
     }
 
     @MainActor
-    func testChoosingTitleShowsAlbumsSortedByTitle() async throws {
-        try await checkAlbumSort(.sortAlbumsByTitle, choosing: "Title", field: .title)
-    }
-
-    @MainActor
-    func testChoosingArtistShowsAlbumsSortedByArtist() async throws {
-        try await checkAlbumSort(.sortAlbumsByArtist, choosing: "Artist", field: .artist)
-    }
-
-    @MainActor
-    func testChoosingYearShowsAlbumsSortedByYear() async throws {
-        try await checkAlbumSort(.sortAlbumsByYear, choosing: "Year", field: .year)
-    }
-
-    @MainActor
-    func testChoosingDateAddedShowsAlbumsSortedByDateAdded() async throws {
-        try await checkAlbumSort(
-            .sortAlbumsByDateAdded,
-            choosing: "Date added",
-            field: .dateAdded,
-            from: "Title"
-        )
-    }
-
-    @MainActor
-    func testReversingAlbumSortShowsTheOtherAlbumFirst() async throws {
-        try await checkAlbumSort(
-            .reverseAlbumSort,
-            choosing: "Descending",
-            field: .dateAdded,
-            direction: .ascending
-        )
-    }
-
-    @MainActor
-    func testChoosingNameShowsArtistsSortedByName() async throws {
-        try await checkPersonSort(
-            .sortArtistsByName,
-            view: "Artists",
-            choosing: "Name",
-            from: "Albums",
-            list: .artists(sort: [.init(field: .name, direction: .ascending)]),
-            first: "Wilder Fenn",
-            second: "Yarrow Pell"
-        )
-    }
-
-    @MainActor
-    func testChoosingAlbumsShowsArtistsSortedByAlbumCount() async throws {
-        try await checkPersonSort(
-            .sortArtistsByAlbumCount,
-            view: "Artists",
-            choosing: "Albums",
-            list: .artists(sort: [.init(field: .albumCount, direction: .ascending)]),
-            first: "Yarrow Pell",
-            second: "Wilder Fenn"
-        )
-    }
-
-    @MainActor
-    func testReversingArtistSortShowsTheOtherArtistFirst() async throws {
-        try await checkPersonSort(
-            .reverseArtistSort,
-            view: "Artists",
-            choosing: "Descending",
-            list: .artists(sort: [.init(field: .name, direction: .descending)]),
-            first: "Yarrow Pell",
-            second: "Wilder Fenn"
-        )
-    }
-
-    @MainActor
-    func testChoosingNameShowsComposersSortedByName() async throws {
-        try await checkPersonSort(
-            .sortComposersByName,
-            view: "Composers",
-            choosing: "Name",
-            from: "Works",
-            list: .composers(sort: [.init(field: .name, direction: .ascending)]),
-            first: "Bevan Sellick",
-            second: "Orla Teven"
-        )
-    }
-
-    @MainActor
-    func testChoosingWorksShowsComposersSortedByWorkCount() async throws {
-        try await checkPersonSort(
-            .sortComposersByWorkCount,
-            view: "Composers",
-            choosing: "Works",
-            list: .composers(sort: [.init(field: .workCount, direction: .ascending)]),
-            first: "Orla Teven",
-            second: "Bevan Sellick"
-        )
-    }
-
-    @MainActor
-    func testChoosingReleasesShowsComposersSortedByReleaseCount() async throws {
-        try await checkPersonSort(
-            .sortComposersByReleaseCount,
-            view: "Composers",
-            choosing: "Releases",
-            list: .composers(sort: [.init(field: .linkedReleaseCount, direction: .ascending)]),
-            first: "Orla Teven",
-            second: "Bevan Sellick"
-        )
-    }
-
-    @MainActor
-    func testReversingComposerSortShowsTheOtherComposerFirst() async throws {
-        try await checkPersonSort(
-            .reverseComposerSort,
-            view: "Composers",
-            choosing: "Descending",
-            list: .composers(sort: [.init(field: .name, direction: .descending)]),
-            first: "Orla Teven",
-            second: "Bevan Sellick"
-        )
-    }
-
-    @MainActor
     func testShuffleLibraryShowsThePlayingTrack() async throws {
         let album = FakeAlbumPage.twelveDiscs
         let track = FakeAlbumPage.twelveDiscsFirstTrack
@@ -303,6 +182,23 @@ final class LibraryScreenTests: XCTestCase {
         try await screen.closeMenu()
     }
 
+    @MainActor
+    func testAnArtistHeadingOpensTheArtistsPage() async throws {
+        let (library, screen) = try await browseScreen()
+        try await screen.tap(.button("More"))
+        try await screen.tap(.button("Group by artist"))
+        try await screen.untilSettled()
+        try await choose("Wilder Fenn", counting: .openArtistFromGroup, on: screen)
+        XCTAssertNotNil(screen.find(.text("Wilder Fenn")))
+        XCTAssertNotNil(screen.find(.text("Recorded the twelve-disc album.")))
+        XCTAssertEqual(
+            library.line.calls.all.filter { $0.name == "personHead.setId" },
+            [RecordedCall("personHead.setId", Self.artist.personId)]
+        )
+    }
+}
+
+extension LibraryScreenTests {
     @MainActor
     private func browseScreen(showing view: String = "Albums") async throws -> (
         FakeLibrary, HostedScreen
@@ -445,13 +341,12 @@ final class LibraryScreenTests: XCTestCase {
         choosing item: String,
         from initial: String? = nil,
         list: BridgeAlbumsList,
-        first: String,
-        second: String
+        order: (first: String, second: String)
     ) async throws {
         let (library, screen) = try await browseScreen(showing: view)
         try await openMore(on: screen, choosingFirst: initial)
         try await choose(item, counting: interaction, on: screen)
-        assertOrder(first, before: second, on: screen)
+        assertOrder(order.first, before: order.second, on: screen)
         assertList(list, in: library)
     }
 
@@ -531,18 +426,132 @@ final class LibraryScreenTests: XCTestCase {
         return screen
     }
 
+}
+
+extension LibraryScreenTests {
     @MainActor
-    func testAnArtistHeadingOpensTheArtistsPage() async throws {
-        let (library, screen) = try await browseScreen()
-        try await screen.tap(.button("More"))
-        try await screen.tap(.button("Group by artist"))
-        try await screen.untilSettled()
-        try await choose("Wilder Fenn", counting: .openArtistFromGroup, on: screen)
-        XCTAssertNotNil(screen.find(.text("Wilder Fenn")))
-        XCTAssertNotNil(screen.find(.text("Recorded the twelve-disc album.")))
-        XCTAssertEqual(
-            library.line.calls.all.filter { $0.name == "personHead.setId" },
-            [RecordedCall("personHead.setId", Self.artist.personId)]
+    @objc
+    func testChoosingTitleShowsAlbumsSortedByTitle() async throws {
+        try await checkAlbumSort(.sortAlbumsByTitle, choosing: "Title", field: .title)
+    }
+
+    @MainActor
+    @objc
+    func testChoosingArtistShowsAlbumsSortedByArtist() async throws {
+        try await checkAlbumSort(.sortAlbumsByArtist, choosing: "Artist", field: .artist)
+    }
+
+    @MainActor
+    @objc
+    func testChoosingYearShowsAlbumsSortedByYear() async throws {
+        try await checkAlbumSort(.sortAlbumsByYear, choosing: "Year", field: .year)
+    }
+
+    @MainActor
+    @objc
+    func testChoosingDateAddedShowsAlbumsSortedByDateAdded() async throws {
+        try await checkAlbumSort(
+            .sortAlbumsByDateAdded,
+            choosing: "Date added",
+            field: .dateAdded,
+            from: "Title"
+        )
+    }
+
+    @MainActor
+    @objc
+    func testReversingAlbumSortShowsTheOtherAlbumFirst() async throws {
+        try await checkAlbumSort(
+            .reverseAlbumSort,
+            choosing: "Descending",
+            field: .dateAdded,
+            direction: .ascending
+        )
+    }
+
+    @MainActor
+    @objc
+    func testChoosingNameShowsArtistsSortedByName() async throws {
+        try await checkPersonSort(
+            .sortArtistsByName,
+            view: "Artists",
+            choosing: "Name",
+            from: "Albums",
+            list: .artists(sort: [.init(field: .name, direction: .ascending)]),
+            order: (first: "Wilder Fenn", second: "Yarrow Pell")
+        )
+    }
+
+    @MainActor
+    @objc
+    func testChoosingAlbumsShowsArtistsSortedByAlbumCount() async throws {
+        try await checkPersonSort(
+            .sortArtistsByAlbumCount,
+            view: "Artists",
+            choosing: "Albums",
+            list: .artists(sort: [.init(field: .albumCount, direction: .ascending)]),
+            order: (first: "Yarrow Pell", second: "Wilder Fenn")
+        )
+    }
+
+    @MainActor
+    @objc
+    func testReversingArtistSortShowsTheOtherArtistFirst() async throws {
+        try await checkPersonSort(
+            .reverseArtistSort,
+            view: "Artists",
+            choosing: "Descending",
+            list: .artists(sort: [.init(field: .name, direction: .descending)]),
+            order: (first: "Yarrow Pell", second: "Wilder Fenn")
+        )
+    }
+
+    @MainActor
+    @objc
+    func testChoosingNameShowsComposersSortedByName() async throws {
+        try await checkPersonSort(
+            .sortComposersByName,
+            view: "Composers",
+            choosing: "Name",
+            from: "Works",
+            list: .composers(sort: [.init(field: .name, direction: .ascending)]),
+            order: (first: "Bevan Sellick", second: "Orla Teven")
+        )
+    }
+
+    @MainActor
+    @objc
+    func testChoosingWorksShowsComposersSortedByWorkCount() async throws {
+        try await checkPersonSort(
+            .sortComposersByWorkCount,
+            view: "Composers",
+            choosing: "Works",
+            list: .composers(sort: [.init(field: .workCount, direction: .ascending)]),
+            order: (first: "Orla Teven", second: "Bevan Sellick")
+        )
+    }
+
+    @MainActor
+    @objc
+    func testChoosingReleasesShowsComposersSortedByReleaseCount() async throws {
+        try await checkPersonSort(
+            .sortComposersByReleaseCount,
+            view: "Composers",
+            choosing: "Releases",
+            list: .composers(sort: [.init(field: .linkedReleaseCount, direction: .ascending)]),
+            order: (first: "Orla Teven", second: "Bevan Sellick")
+        )
+    }
+
+    @MainActor
+    @objc
+    func testReversingComposerSortShowsTheOtherComposerFirst() async throws {
+        try await checkPersonSort(
+            .reverseComposerSort,
+            view: "Composers",
+            choosing: "Descending",
+            list: .composers(sort: [.init(field: .name, direction: .descending)]),
+            order: (first: "Orla Teven", second: "Bevan Sellick")
         )
     }
 }

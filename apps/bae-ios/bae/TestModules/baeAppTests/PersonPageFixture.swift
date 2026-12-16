@@ -169,7 +169,9 @@ enum PersonPageFixture {
         ),
         sections: [.members]
     )
+}
 
+extension PersonPageFixture {
     static let pictures = BridgePersonPictures(
         pictures: [
             BridgePersonPicture(
