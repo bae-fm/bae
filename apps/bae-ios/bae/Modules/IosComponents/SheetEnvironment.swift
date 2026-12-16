@@ -3,6 +3,7 @@ import BaeKitServices
 import BaeKitStore
 import IosServices
 import SwiftUI
+import UIKit
 
 /// The objects the app installs over its screens, which every sheet installs
 /// again over its content (`environmentSheet`). On a Mac, SwiftUI runs the
@@ -81,6 +82,8 @@ extension EnvironmentValues {
     /// What a sheet installs over its content.
     @Entry
     public var sheetEnvironment = SheetEnvironment.empty
+    @Entry
+    var iosSheetPresentingWindow: IosSheetWindowSource?
 }
 
 /// A completion registered with a sheet's dismissal callback.
@@ -188,6 +191,8 @@ private struct EnvironmentSheet<Sheet: View>: ViewModifier {
 
     @Environment(\.sheetEnvironment)
     private var environment
+    @State
+    private var window = IosSheetWindowSource()
 
     func body(content: Content) -> some View {
         let binding =
@@ -195,9 +200,12 @@ private struct EnvironmentSheet<Sheet: View>: ViewModifier {
             case .fixed(let binding): binding
             case .reading(let read): read()
             }
-        content.sheet(isPresented: binding, onDismiss: onDismiss) {
-            environment.install(sheet())
-        }
+        return content
+            .background { window.anchor.allowsHitTesting(false).accessibilityHidden(true) }
+            .sheet(isPresented: binding, onDismiss: onDismiss) {
+                environment.install(sheet())
+                    .environment(\.iosSheetPresentingWindow, window)
+            }
     }
 }
 
@@ -208,10 +216,39 @@ private struct EnvironmentItemSheet<Item: Identifiable, Sheet: View>: ViewModifi
 
     @Environment(\.sheetEnvironment)
     private var environment
+    @State
+    private var window = IosSheetWindowSource()
 
     func body(content: Content) -> some View {
-        content.sheet(item: item, onDismiss: onDismiss) { shown in
-            environment.install(sheet(shown))
+        content
+            .background { window.anchor.allowsHitTesting(false).accessibilityHidden(true) }
+            .sheet(item: item, onDismiss: onDismiss) { shown in
+                environment.install(sheet(shown))
+                    .environment(\.iosSheetPresentingWindow, window)
+            }
+    }
+}
+
+/// A sheet reads the UIKit window of the screen that presents it.
+@MainActor
+final class IosSheetWindowSource {
+    private weak var view: UIView?
+
+    var geometry: IosSheetWindow? {
+        view?.window.flatMap(IosSheetWindow.init)
+    }
+
+    fileprivate var anchor: Anchor { Anchor(source: self) }
+
+    fileprivate struct Anchor: UIViewRepresentable {
+        let source: IosSheetWindowSource
+
+        func makeUIView(context _: Context) -> UIView {
+            let view = UIView()
+            source.view = view
+            return view
         }
+
+        func updateUIView(_: UIView, context _: Context) {}
     }
 }

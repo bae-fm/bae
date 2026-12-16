@@ -77,10 +77,14 @@ public struct IosSheet<Content: View>: View {
 
     @Environment(\.dismiss)
     private var dismiss
+    @Environment(\.iosSheetPresentingWindow)
+    private var presentingWindow
 
     /// The home indicator's area under the content.
     @State
     private var indicatorBelow: CGFloat = 0
+    @State
+    private var sheetWindow: IosSheetWindow?
 
     /// The heights of the grabber and bar, and of the content of a sheet as
     /// tall as its content, once laid out.
@@ -111,7 +115,8 @@ public struct IosSheet<Content: View>: View {
         let measuresContent =
             if case .ofContent = height?.size { true }
             else { false }
-        let indicator = height == nil ? nil : IosSheetWindow.key?.indicator
+        let presenter = height == nil ? nil : presentingWindow?.geometry
+        let indicator = height == nil ? nil : (presenter ?? sheetWindow)?.indicator
         return VStack(spacing: 0) {
             VStack(spacing: 0) {
                 Capsule()
@@ -134,8 +139,8 @@ public struct IosSheet<Content: View>: View {
             let bottom = proxy.safeAreaInsets.bottom
             // The keyboard's inset can change without changing the box.
             // Layout can round the indicator's inset by a fraction of a point.
-            guard let indicator, abs(bottom - indicator) < 1 else { return 0 }
-            return bottom
+            guard let indicator else { return 0 }
+            return abs(bottom - indicator) < 1 ? indicator : 0
         } action: { inset in
             indicatorBelow = inset
         }
@@ -148,7 +153,14 @@ public struct IosSheet<Content: View>: View {
         .presentationDragIndicator(.hidden)
         .presentationCornerRadius(ThemeRadius.panel)
         .presentationBackground(Theme.background)
-        .modifier(IosSheetDrawnDetents(height: height, measured: measured))
+        .modifier(
+            IosSheetDrawnDetents(
+                height: height,
+                measured: measured,
+                presenter: presenter,
+                attachedWindow: $sheetWindow
+            )
+        )
         .countsLayout(countsBody)
     }
 
@@ -239,25 +251,60 @@ public struct IosSheet<Content: View>: View {
     }
 }
 
-/// The window a sheet comes up over, whose measures are known before the
-/// sheet appears: its width, and the height of its home indicator's area.
-@MainActor
-private struct IosSheetWindow {
+/// The width and home indicator inset of the window that contains a sheet.
+struct IosSheetWindow: Equatable {
     let width: CGFloat
     let indicator: CGFloat
 
-    /// The app's key window. A sheet comes up over it, so finding none is a
-    /// bug, which is logged: the sheet then asks for its board's points as
-    /// they are.
-    static var key: IosSheetWindow? {
-        guard let window = UIApplication.shared.keyWindowOfScenes else {
-            logger.error("No window is key under a sheet at a drawn height")
+    init?(_ window: UIWindow) {
+        guard window.bounds.width > 0 else {
+            logger.error("The window presenting a sheet has no width")
             return nil
         }
-        return IosSheetWindow(
-            width: window.bounds.width,
-            indicator: window.safeAreaInsets.bottom
-        )
+        width = window.bounds.width
+        indicator = window.safeAreaInsets.bottom
+    }
+}
+
+/// A sheet presented directly by SwiftUI can measure its own window once it
+/// attaches. The app's presenters supply that geometry before it appears.
+private struct IosSheetWindowReader: UIViewRepresentable {
+    @Binding
+    var window: IosSheetWindow?
+
+    func makeUIView(context _: Context) -> Reader {
+        Reader()
+    }
+
+    func updateUIView(_ view: Reader, context _: Context) {
+        view.measure = { window = $0 }
+        view.publishWindow()
+    }
+
+    final class Reader: UIView {
+        var measure: ((IosSheetWindow) -> Void)?
+        private var published: IosSheetWindow?
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            publishWindow()
+        }
+
+        override func safeAreaInsetsDidChange() {
+            super.safeAreaInsetsDidChange()
+            publishWindow()
+        }
+
+        func publishWindow() {
+            // SwiftUI can update the reader before UIKit attaches the sheet.
+            Task { @MainActor [weak self] in
+                guard let self, let window, let measure,
+                    let geometry = IosSheetWindow(window), geometry != published
+                else { return }
+                published = geometry
+                measure(geometry)
+            }
+        }
     }
 }
 
@@ -266,11 +313,13 @@ private struct IosSheetWindow {
 /// detent, by the home indicator's area or, above a keyboard, by a little
 /// less, and from iOS 26 draws it in from each side, scaled down to the width
 /// left. The detent asks for what makes the sheet drawn as tall as its board,
-/// or as its content as `measured`. A drawn height is the same from the
-/// moment the sheet appears.
+/// or as its content as `measured`.
 private struct IosSheetDrawnDetents: ViewModifier {
     let height: IosSheetHeight?
     let measured: CGFloat?
+    let presenter: IosSheetWindow?
+    @Binding
+    var attachedWindow: IosSheetWindow?
 
     /// How far in from each side the system draws a partial-height sheet,
     /// and how much taller than its detent it makes one above a keyboard:
@@ -287,16 +336,32 @@ private struct IosSheetDrawnDetents: ViewModifier {
 
     func body(content: Content) -> some View {
         if let height {
-            content.presentationDetents(
-                height.orLarge ? [detent(height), .large] : [detent(height)]
-            )
+            if let presenter {
+                content.presentationDetents(detents(height, in: presenter))
+            }
+            else {
+                content.presentationDetents(detents(height, in: attachedWindow))
+                    .background {
+                        IosSheetWindowReader(window: $attachedWindow)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+            }
         }
         else {
             content
         }
     }
 
-    private func detent(_ height: IosSheetHeight) -> PresentationDetent {
+    private func detents(_ height: IosSheetHeight, in window: IosSheetWindow?)
+        -> Set<PresentationDetent>
+    {
+        let fitted = detent(height, in: window)
+        return height.orLarge ? [fitted, .large] : [fitted]
+    }
+
+    private func detent(_ height: IosSheetHeight, in window: IosSheetWindow?) -> PresentationDetent
+    {
         let points: CGFloat
         switch height.size {
         case .drawn(let drawn):
@@ -308,9 +373,7 @@ private struct IosSheetDrawnDetents: ViewModifier {
             }
             points = measured
         }
-        guard let window = IosSheetWindow.key else {
-            return .height(points)
-        }
+        guard let window else { return .medium }
         let scale = (window.width - 2 * Self.system.sideInset) / window.width
         let added = height.aboveKeyboard ? Self.system.aboveKeyboard : window.indicator
         return .height(points / scale - added)
