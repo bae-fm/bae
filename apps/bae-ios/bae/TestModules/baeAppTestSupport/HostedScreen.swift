@@ -151,9 +151,10 @@ final class HostedScreen {
         )
     }
 
-    /// The welcome with a local library listed by the fake host and no camera.
-    static func welcome(for test: XCTestCase) async throws -> HostedScreen {
-        let host = FakeBridgeHost(libraries: [.fake(id: "welcome-library", name: "Practice")])
+    /// The welcome with the fake host's libraries and no camera.
+    static func welcome(over host: FakeBridgeHost, for test: XCTestCase) async throws
+        -> HostedScreen
+    {
         let screen = viewOnFakeHost(
             WelcomeScreen(
                 takeRemovalRequest: { nil },

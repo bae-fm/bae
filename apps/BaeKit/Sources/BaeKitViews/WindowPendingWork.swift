@@ -4,14 +4,16 @@
 
     /// Work the window requested that SwiftUI has yet to start or complete.
     public final class WindowPendingWork: @unchecked Sendable {
-        public enum Kind: CaseIterable, Hashable, Sendable {
+        public enum Kind: Hashable, Sendable {
             case scheduledRead
             case sheetDismissal
+            case unfinishedAction
 
             fileprivate var waiting: String {
                 switch self {
                 case .scheduledRead: "scheduled reads wait to start"
                 case .sheetDismissal: "sheet dismissal completions wait to run"
+                case .unfinishedAction: "actions wait to finish"
                 }
             }
         }
@@ -23,13 +25,20 @@
 
         public var waiting: String? {
             lock.withLock {
-                for kind in Kind.allCases {
-                    if let count = counts[kind], count > 0 {
-                        return "\(count) \(kind.waiting)"
-                    }
-                }
-                return nil
+                description(of: .scheduledRead)
+                    ?? description(of: .sheetDismissal)
             }
+        }
+
+        /// An action can keep the window unsettled while waiting for the
+        /// fake to hand on an answer.
+        public var unfinishedActions: String? {
+            lock.withLock { description(of: .unfinishedAction) }
+        }
+
+        private func description(of kind: Kind) -> String? {
+            guard let count = counts[kind], count > 0 else { return nil }
+            return "\(count) \(kind.waiting)"
         }
 
         public func begin(_ kind: Kind) -> Token {

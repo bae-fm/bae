@@ -1,51 +1,150 @@
+import BaeKit
+import FakeCore
 import XCTest
 
 @testable import baeAppTestSupport
 
-/// The welcome's code sheet and scanner, shown over the iPhone's library,
-/// which the welcome lists: Add library opens Scan code and Enter code.
 final class WelcomeScreenTests: XCTestCase {
-    /// Opens Enter code from Add library.
+    private static let listingCalls = [
+        RecordedCall("listLibraries"), RecordedCall("savedRestoreCodes"),
+    ]
+
     @MainActor
-    private func openEnterCode() async throws -> HostedScreen {
-        let screen = try await HostedScreen.welcome(for: self)
-        try await screen.tap(.button("Add library"))
-        try await screen.settledTap(.button("Enter code"))
-        return screen
+    private func welcome(empty: Bool = false) async throws -> (HostedScreen, OwedAnswers) {
+        let host = FakeBridgeHost(
+            libraries: empty ? [] : [.fake(id: "welcome-library", name: "Practice")]
+        )
+        let screen = try await HostedScreen.welcome(over: host, for: self)
+        XCTAssertEqual(
+            host.line.calls.all.sorted { $0.name < $1.name },
+            Self.listingCalls + [
+                RecordedCall("unfinishedJoins"), RecordedCall("unfinishedRestores"),
+            ]
+        )
+        return (screen, host.line)
+    }
+
+    @MainActor
+    private func openEnterCode() async throws -> (HostedScreen, OwedAnswers) {
+        let (screen, line) = try await welcome()
+        try await tap(.button("Add library"), on: screen, line: line, counting: .openAddLibrary)
+        try await tap(
+            .button("Enter code"),
+            on: screen,
+            line: line,
+            counting: .openWelcomeCode,
+            calls: Self.listingCalls
+        )
+        return (screen, line)
     }
 
     @MainActor
     func testContinueIsOffUntilTheCodeFieldHoldsText() async throws {
-        let screen = try await openEnterCode()
+        let (screen, line) = try await openEnterCode()
         let continueShown = try XCTUnwrap(screen.find(.button("Continue")))
         XCTAssertFalse(continueShown.isEnabled)
-        try await screen.type("ABCD")
-        try await screen.wait(for: "Continue to turn on") {
-            screen.find(.button("Continue"))?.isEnabled == true
+        try await check(.typeWelcomeCode, on: screen, line: line) {
+            try await screen.type("ABCD")
         }
+        XCTAssertTrue(try XCTUnwrap(screen.find(.button("Continue"))).isEnabled)
     }
 
     @MainActor
     func testScanCodeOpensTheScannerAndCancelReturns() async throws {
-        let screen = try await HostedScreen.welcome(for: self)
-        try await screen.tap(.button("Add library"))
-        try await screen.settledTap(.button("Scan code"))
+        let (screen, line) = try await welcome()
+        try await tap(.button("Add library"), on: screen, line: line, counting: .openAddLibrary)
+        try await tap(.button("Scan code"), on: screen, line: line, counting: .openWelcomeScanner)
         let instructions = HostedQuery.text(
             "Scan a restore code shown in bae on one of your devices, or an invite."
         )
         XCTAssertNotNil(screen.find(instructions))
-        try await screen.settledTap(.button("Cancel"))
+        try await tap(
+            .button("Cancel"),
+            on: screen,
+            line: line,
+            counting: .closeWelcomeScanner,
+            calls: Self.listingCalls
+        )
         XCTAssertNotNil(screen.find(.button("Add library")))
         XCTAssertNil(screen.find(instructions))
     }
 
     @MainActor
     func testACodeThatDoesNotReadSaysSoOnTheSheet() async throws {
-        let screen = try await openEnterCode()
-        _ = try await screen.element(.button("Continue"))
-        try await screen.type("not a code")
-        try await screen.tap(.button("Continue"))
-        _ = try await screen.element(.text("Something went wrong with your settings."))
+        let (screen, line) = try await openEnterCode()
+        try await check(.typeWelcomeCode, on: screen, line: line) {
+            try await screen.type("not a code")
+        }
+        try await tap(
+            .button("Continue"),
+            on: screen,
+            line: line,
+            counting: .submitInvalidWelcomeCode
+        )
+        XCTAssertNotNil(screen.find(.text("Something went wrong with your settings.")))
         XCTAssertNotNil(screen.find(.button("Continue")))
+    }
+
+    @MainActor
+    func testEnterCodeOpensDirectlyOnAnEmptyDevice() async throws {
+        let (screen, line) = try await welcome(empty: true)
+        try await tap(
+            .button("Enter code"),
+            on: screen,
+            line: line,
+            counting: .openWelcomeCodeOnEmptyDevice,
+            calls: Self.listingCalls
+        )
+        XCTAssertNotNil(screen.find(.button("Continue")))
+    }
+
+    @MainActor
+    private func tap(
+        _ query: HostedQuery,
+        on screen: HostedScreen,
+        line: OwedAnswers,
+        counting interaction: Interaction,
+        calls: [RecordedCall] = [],
+        file: StaticString = #filePath,
+        sourceLine: UInt = #line
+    ) async throws {
+        let button = try XCTUnwrap(screen.find(query), file: file, line: sourceLine)
+        try await check(
+            interaction,
+            on: screen,
+            line: line,
+            calls: calls,
+            file: file,
+            sourceLine: sourceLine
+        ) {
+            try await screen.activate(button)
+        }
+    }
+
+    @MainActor
+    private func check(
+        _ interaction: Interaction,
+        on screen: HostedScreen,
+        line: OwedAnswers,
+        calls: [RecordedCall] = [],
+        file: StaticString = #filePath,
+        sourceLine: UInt = #line,
+        input: () async throws -> Void
+    ) async throws {
+        let before = line.calls.all.count
+        let over = try await screen.performing(
+            interaction,
+            settling: String(describing: interaction),
+            file: file,
+            line: sourceLine,
+            input
+        )
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"), file: file, line: sourceLine)
+        XCTAssertEqual(
+            line.calls.all.dropFirst(before).sorted { $0.name < $1.name },
+            calls,
+            file: file,
+            line: sourceLine
+        )
     }
 }

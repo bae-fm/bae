@@ -8,6 +8,13 @@ private let logger = Logger.bae("HostedWork")
 /// An interaction the person has with the app, which one interaction test
 /// performs.
 enum Interaction {
+    case openAddLibrary
+    case openWelcomeCode
+    case openWelcomeCodeOnEmptyDevice
+    case typeWelcomeCode
+    case submitInvalidWelcomeCode
+    case openWelcomeScanner
+    case closeWelcomeScanner
     /// A tap on an album's tile in the grid opens the album's detail.
     case openAlbumDetail
     /// Choosing History in the person's menu opens History, which lists the
@@ -580,5 +587,64 @@ enum WorkBudgets: WorkBudgetTable {
             removePlaylistEntryExceptions,
             renamePlaylistExceptions,
         ]
-        .flatMap { $0 } + transferExceptions
+        .flatMap { $0 } + transferExceptions + welcomeExceptions
+
+    private static let welcomeExceptions: [Exception] =
+        exceptions(
+            of: .openWelcomeCode,
+            [
+                (
+                    "The code sheet takes focus and the background lists the libraries again.",
+                    [
+                        "CodeEntryScreen": [.body: 2], "EnterCodeSheet": [.body: 2],
+                        "IosList": [.body: 5], "IosScreen": [.body: 2], "IosSection": [.body: 4],
+                        "IosSheet": [.body: 3], "IosTextField": [.body: 8],
+                        "LibraryRemovalAlerts": [.body: 2], "SavedCodesSection": [.body: 2],
+                        "WelcomeHome": [.body: 2],
+                    ]
+                )
+            ]
+        )
+        + exceptions(
+            of: .openWelcomeCodeOnEmptyDevice,
+            [
+                (
+                    "The code sheet takes focus and the background lists the empty library again.",
+                    [
+                        "CodeEntryScreen": [.body: 2], "EnterCodeSheet": [.body: 2],
+                        "IosButton": [.body: 4], "IosList": [.body: 4], "IosScreen": [.body: 3],
+                        "IosSection": [.body: 3], "IosSheet": [.body: 3],
+                        "IosTextField": [.body: 8],
+                        "IosWelcomeActions": [.body: 2], "IosWelcomeHome": [.body: 2],
+                        "LibraryRemovalAlerts": [.body: 2], "WelcomeHome": [.body: 3],
+                    ]
+                )
+            ]
+        )
+        + [.typeWelcomeCode, .submitInvalidWelcomeCode]
+        .flatMap { interaction in
+            exceptions(
+                of: interaction,
+                [
+                    (
+                        "The sheet updates Continue and measures the content again.",
+                        [
+                            "IosSheet": [.body: 2], "IosTextField": [.body: 2],
+                        ]
+                    )
+                ]
+            )
+        }
+        + exceptions(
+            of: .closeWelcomeScanner,
+            [
+                (
+                    "The welcome reads the library list and the saved codes in separate turns.",
+                    [
+                        "IosScreen": [.body: 2], "LibraryRemovalAlerts": [.body: 2],
+                        "SavedCodesSection": [.body: 2], "WelcomeHome": [.body: 2],
+                    ]
+                )
+            ]
+        )
 }

@@ -31,6 +31,10 @@ public struct IosNameSheet<Failure: View>: View {
     private var messages
     @Environment(\.dismiss)
     private var dismiss
+    #if DEBUG
+    @Environment(\.windowPendingWork)
+    private var pendingWork
+    #endif
     @FocusState
     private var isFocused: Bool
 
@@ -84,8 +88,14 @@ public struct IosNameSheet<Failure: View>: View {
         guard !isSaving else { return }
         let name = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         isSaving = true
+        #if DEBUG
+        let completion = pendingWork?.begin(.unfinishedAction)
+        #endif
         // Keep the result of the submitted write even if the sheet closes.
         Task {
+            #if DEBUG
+            defer { withExtendedLifetime(completion) {} }
+            #endif
             defer { isSaving = false }
             do {
                 try await onSave(name)

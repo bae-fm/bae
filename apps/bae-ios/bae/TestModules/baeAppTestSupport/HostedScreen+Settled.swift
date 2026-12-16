@@ -6,6 +6,10 @@ import XCTest
 @testable import ShotsHarness
 
 extension HostedScreen {
+    private struct FakeCoreRequired: Error, CustomStringConvertible {
+        let description = "A hosted settle wait needs a fake core."
+    }
+
     private struct SettleTimedOut: Error, CustomStringConvertible {
         let description: String
     }
@@ -23,9 +27,7 @@ extension HostedScreen {
         line: UInt = #line,
         handingOnAnswers: Bool = true
     ) async throws {
-        guard let fake else {
-            preconditionFailure("A hosted settle wait needs a fake core.")
-        }
+        guard let fake else { throw FakeCoreRequired() }
         let seconds = 5
         let end = ContinuousClock.now.advanced(by: .seconds(seconds))
         var busy = "the test was waiting for its first reading"
@@ -41,6 +43,7 @@ extension HostedScreen {
                 let running =
                     handingOnAnswers
                     ? FakeSettling.unsettled(line: fake, windowWork: windowWork)
+                        ?? pendingWork.unfinishedActions
                     : FakeSettling.pendingWork(line: fake, windowWork: windowWork)
                 if let running {
                     busy = running

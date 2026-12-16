@@ -8448,6 +8448,10 @@ runs it. The Activity sheet and Add library use this handoff.
 The album grid, paginated lists and detail pages count reads when their
 views appear, until their tasks start.
 
+The welcome's startup reads count until they process their results. A name
+sheet's save counts from submission until the sheet handles success or shows
+the error. The settle wait can hand on fake answers while these tasks run.
+
 An iOS hosted test on the real core waits for its result on screen. A hosted test that counts an
 interaction fails when the app loses activation while it counts, since the
 person's input lands in the active app. A hosted test performs an interaction
@@ -8480,7 +8484,10 @@ reads the library inside its sandbox wherever it runs. The app logs the tests'
 run to a file in its own temporary folder, which it can write inside its
 sandbox. The tests show the welcome with no camera, as the simulator has none,
 so that Scan code finds none wherever the app runs: a Mac's camera asks for a
-permission that no test answers.
+permission that no test answers. The welcome tests open Scan code and Enter
+code from Add library and open Enter code directly on a phone with no
+libraries. They count the views' work and check the fake's calls for each
+interaction.
 
 The fake registers a deferred cancellation in the same operation that stops
 counting the read's last answer. The fake cancels a waiting pull when the test

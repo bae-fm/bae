@@ -2,6 +2,13 @@
 /// together in each interaction, as many as it asks on the run's fixture.
 extension WorkBudgets {
     static let layoutQuestionTotals: [Interaction: Int] = [
+        .openAddLibrary: 233,
+        .openWelcomeCode: 560,
+        .openWelcomeCodeOnEmptyDevice: 230,
+        .typeWelcomeCode: 74,
+        .submitInvalidWelcomeCode: 95,
+        .openWelcomeScanner: 153,
+        .closeWelcomeScanner: 267,
         .openAlbumDetail: 1004,
         .openHistory: 472,
         .openEmptyHistory: 271,

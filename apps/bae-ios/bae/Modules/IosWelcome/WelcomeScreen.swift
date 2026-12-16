@@ -79,7 +79,7 @@ public struct WelcomeScreen: View {
             switch mode {
             case .home:
                 home(takeRemovalRequest: takeRemovalRequest)
-                    .readTask { await resumeUnfinished() }
+                    .readTaskUntilComplete { await resumeUnfinished() }
                     .failureAlert($cameraRefused)
             case .code(let scanner):
                 codeScreen(.code, scanner: scanner)

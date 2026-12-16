@@ -39,6 +39,25 @@ extension View {
     ) -> some View {
         readTask(id: ReadsOnce(), action)
     }
+
+    /// Counts a finite task through its last result, including calls that
+    /// have yet to reach the fake and work that consumes their answers.
+    public func readTaskUntilComplete(
+        _ action: @escaping @MainActor @Sendable () async -> Void
+    ) -> some View {
+        #if DEBUG
+            modifier(
+                ScheduledReadTask(
+                    id: ReadsOnce(),
+                    reads: true,
+                    countsCompletion: true,
+                    action: action
+                )
+            )
+        #else
+            task { await action() }
+        #endif
+    }
 }
 
 extension View {
@@ -95,6 +114,7 @@ private struct ReadsOnce: Equatable, Sendable {}
     private struct ScheduledReadTask<ID: Equatable>: ViewModifier {
         let id: ID
         let reads: Bool
+        var countsCompletion = false
         let action: @MainActor @Sendable () async -> Void
 
         @State
@@ -106,14 +126,12 @@ private struct ReadsOnce: Equatable, Sendable {}
             // The scheduling is a reference that holds no state SwiftUI
             // reads, so the body changes it without a new run.
             scheduling.schedule(id, in: work, reads: reads)
-            return
-                content
-                .task(id: id) { [scheduling, id] in
-                    guard !Task.isCancelled else { return }
-                    scheduling.started(id)
-                    await action()
-                }
-                .onDisappear { scheduling.left() }
+            return content.runReadTask(
+                id: id,
+                scheduling: scheduling,
+                completionIn: countsCompletion ? work : nil,
+                action: action
+            )
         }
     }
 
@@ -134,12 +152,25 @@ private struct ReadsOnce: Equatable, Sendable {}
                 .onChange(of: id) { _, new in
                     scheduling.changedWhileAppeared(new, in: work)
                 }
-                .task(id: id) { [scheduling, id] in
-                    guard !Task.isCancelled else { return }
-                    scheduling.started(id)
-                    await action()
-                }
-                .onDisappear { scheduling.left() }
+                .runReadTask(id: id, scheduling: scheduling, action: action)
+        }
+    }
+
+    extension View {
+        fileprivate func runReadTask<ID: Equatable>(
+            id: ID,
+            scheduling: Scheduling<ID>,
+            completionIn work: WindowPendingWork? = nil,
+            action: @escaping @MainActor @Sendable () async -> Void
+        ) -> some View {
+            task(id: id) {
+                guard !Task.isCancelled else { return }
+                let completion = work?.begin(.unfinishedAction)
+                defer { withExtendedLifetime(completion) {} }
+                scheduling.started(id)
+                await action()
+            }
+            .onDisappear { scheduling.left() }
         }
     }
 
@@ -196,10 +227,14 @@ private struct ReadsOnce: Equatable, Sendable {}
             let token: WindowPendingWork.Token
         }
 
+        private struct Appearance {
+            var ran: Ran?
+            var waiting: Waiting?
+            var isVisible = false
+        }
+
         private let lock = NSLock()
-        private var ran: Ran?
-        private var waiting: Waiting?
-        private var isAppeared = false
+        private var appearance = Appearance()
 
         /// A body with `id`: a read is scheduled when the task or action
         /// last ran for another id, unless `counts` is false, which records
@@ -211,47 +246,50 @@ private struct ReadsOnce: Equatable, Sendable {}
             reads: Bool = true
         ) {
             lock.withLock {
-                if !counts, ran == nil { ran = Ran(id: id) }
+                if !counts, appearance.ran == nil {
+                    appearance.ran = Ran(id: id)
+                }
                 update(id, in: reads ? work : nil)
             }
         }
 
         func appeared(_ id: ID, in work: WindowPendingWork?) {
             lock.withLock {
-                isAppeared = true
+                appearance.isVisible = true
                 update(id, in: work)
             }
         }
 
         func changedWhileAppeared(_ id: ID, in work: WindowPendingWork?) {
             lock.withLock {
-                if isAppeared { update(id, in: work) }
+                if appearance.isVisible { update(id, in: work) }
             }
         }
 
         func left() {
             lock.withLock {
-                isAppeared = false
-                ran = nil
-                waiting = nil
+                appearance = Appearance()
             }
         }
 
         private func update(_ id: ID, in work: WindowPendingWork?) {
-            guard let work, ran?.id != id else {
-                waiting = nil
+            guard let work, appearance.ran?.id != id else {
+                appearance.waiting = nil
                 return
             }
-            if waiting?.id != id {
-                waiting = Waiting(id: id, token: work.begin(.scheduledRead))
+            if appearance.waiting?.id != id {
+                appearance.waiting = Waiting(
+                    id: id,
+                    token: work.begin(.scheduledRead)
+                )
             }
         }
 
         /// The task or action started for `id`.
         func started(_ id: ID) {
             lock.withLock {
-                ran = Ran(id: id)
-                if waiting?.id == id { waiting = nil }
+                appearance.ran = Ran(id: id)
+                if appearance.waiting?.id == id { appearance.waiting = nil }
             }
         }
     }

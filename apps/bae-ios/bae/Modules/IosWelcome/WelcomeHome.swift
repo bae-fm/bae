@@ -104,7 +104,7 @@ struct WelcomeHome: View {
                 "It did not finish, and this iPhone cannot read what it saved. Discarding removes it from this iPhone. The library in the cloud is not touched."
             )
         }
-        .readTask {
+        .readTaskUntilComplete {
             await listings.load(from: setup)
             askRequested()
         }
