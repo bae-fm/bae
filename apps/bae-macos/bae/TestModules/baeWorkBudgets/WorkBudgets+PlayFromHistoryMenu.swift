@@ -11,22 +11,13 @@ extension WorkBudgets {
         of: .playFromHistoryMenu,
         [
             (
-                "the pane's plays run their body again as the menu opens and closes over them",
-                [
-                    "HistoryPlays": [.body: 4]
-                ]
-            ),
-            (
                 "the window's controls run their bodies again as a menu, sheet, popover, panel or picture viewer opens or closes over the window, though most show what they showed before",
                 [
                     "MacButton": [.body: 8],
-                    "MacCheckbox": [.body: 4],
                     "MacMenuOpener": [.body: 8],
-                    "MacSortCriteria": [.body: 4],
-                    "MacSortPill": [.body: 4],
                     "ModalHosted": [.body: 8],
                 ]
-            ),
+            )
         ]
     )
 }
