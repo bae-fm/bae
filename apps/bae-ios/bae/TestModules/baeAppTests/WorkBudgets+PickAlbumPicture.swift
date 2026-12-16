@@ -1,10 +1,4 @@
 extension WorkBudgets {
-    static let pickAlbumPictureTurns = TurnException(
-        interaction: .pickAlbumPicture,
-        turns: 4,
-        reason: "The gallery moves to the selected page before the focused gallery read returns."
-    )
-
     static let pickAlbumPictureExceptions = exceptions(
         of: .pickAlbumPicture,
         [

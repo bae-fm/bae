@@ -2,20 +2,16 @@
     import BaeKitViews
 
     /// An app's budgets of SwiftUI work: the work each view type may do in one
-    /// interaction, as `defaultBudget` says, and the turns in which the window
-    /// may lay out, at most `layoutTurns`. The size, placement and alignment
+    /// interaction, as `defaultBudget` says. The size, placement and alignment
     /// questions of all views together are limited for each interaction, to
     /// its entry in `layoutQuestionTotals`.
     ///
-    /// A view type or an interaction with a different limit has an entry in
-    /// `exceptions` or `turnExceptions`, with the number it needs and why.
+    /// A view type with a different limit has an entry in `exceptions`, with
+    /// the number it needs and why.
     public protocol WorkBudgetTable {
         /// The app's interactions, each of which one interaction test
         /// performs.
         associatedtype BudgetedInteraction: Hashable & Sendable
-        static var turnExceptions:
-            [WorkBudgetTurnException<BudgetedInteraction>]
-        { get }
         static var exceptions: [WorkBudgetException<BudgetedInteraction>] {
             get
         }
@@ -29,6 +25,13 @@
         /// The total size, placement and alignment questions SwiftUI may ask
         /// the views in each interaction.
         static var layoutQuestionTotals: [BudgetedInteraction: Int] { get }
+    }
+
+    /// An app that also limits the run-loop turns that contain layout work.
+    public protocol WorkBudgetTableWithTurns: WorkBudgetTable {
+        static var turnExceptions:
+            [WorkBudgetTurnException<BudgetedInteraction>]
+        { get }
     }
 
     /// `view` may do `number` of `work` in `interaction`, for `reason`.
@@ -59,13 +62,6 @@
 
     extension WorkBudgetTable {
         public typealias Exception = WorkBudgetException<BudgetedInteraction>
-        public typealias TurnException = WorkBudgetTurnException<
-            BudgetedInteraction
-        >
-
-        /// The turns of the main run loop in which the window may lay out in
-        /// one interaction.
-        public static var layoutTurns: Int { 2 }
 
         /// One body run for each instance that ran its body. SwiftUI's size,
         /// placement and alignment questions have no limit for each view
@@ -136,29 +132,24 @@
             return over
         }
 
-        /// Each view type whose work in `interaction` `counter` counted over
-        /// its budget, with its counts and its budget, the window, when it
-        /// laid out in more turns than its budget, and the size and alignment
-        /// questions, when there were more than the interaction's budget.
+        /// The total size, placement and alignment questions SwiftUI asked.
         @MainActor
-        public static func overBudget(
+        public static func layoutQuestions(countedBy counter: ViewWorkCounter)
+            -> Int
+        {
+            counter.allWork.values.reduce(0) {
+                $0 + $1.sizes + $1.placements + $1.count(of: .alignment)
+            }
+        }
+
+        /// The interaction's work that exceeded the question or body budgets.
+        @MainActor
+        public static func overBudgetWork(
             _ interaction: BudgetedInteraction,
             counter: ViewWorkCounter
         ) -> [String] {
-            let turns = counter.layoutTurns
-            let turnBudget =
-                turnExceptions.first { $0.interaction == interaction }?.turns
-                ?? layoutTurns
             var over: [String] = []
-            if turns > turnBudget {
-                over.append(
-                    "the window laid out in \(turns) turns, over its budget of \(turnBudget)"
-                )
-            }
-            let questions = counter.allWork.values.reduce(0) {
-                $0 + $1.sizes + $1.count(of: .placement)
-                    + $1.count(of: .alignment)
-            }
+            let questions = layoutQuestions(countedBy: counter)
             guard let budget = layoutQuestionTotals[interaction] else {
                 preconditionFailure(
                     "The test supplies no layout budget for \(interaction)."
@@ -177,6 +168,32 @@
                 .number ?? byDefault
             }
             return over
+        }
+    }
+
+    extension WorkBudgetTableWithTurns {
+        public typealias TurnException = WorkBudgetTurnException<
+            BudgetedInteraction
+        >
+
+        /// The turns of the main run loop in which the window may lay out in
+        /// one interaction.
+        public static var layoutTurns: Int { 2 }
+
+        @MainActor
+        public static func overBudget(
+            _ interaction: BudgetedInteraction,
+            counter: ViewWorkCounter
+        ) -> [String] {
+            let turns = counter.layoutTurns
+            let turnBudget =
+                turnExceptions.first { $0.interaction == interaction }?.turns
+                ?? layoutTurns
+            let over = overBudgetWork(interaction, counter: counter)
+            guard turns > turnBudget else { return over }
+            return [
+                "the window laid out in \(turns) turns, over its budget of \(turnBudget)"
+            ] + over
         }
     }
 #endif

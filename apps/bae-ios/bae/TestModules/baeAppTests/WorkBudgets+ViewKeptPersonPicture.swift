@@ -1,10 +1,4 @@
 extension WorkBudgets {
-    static let viewKeptPersonPictureTurns = TurnException(
-        interaction: .viewKeptPersonPicture,
-        turns: 3,
-        reason: "The full-screen cover opens before the kept-picture read answers."
-    )
-
     static let viewKeptPersonPictureExceptions = exceptions(
         of: .viewKeptPersonPicture,
         [

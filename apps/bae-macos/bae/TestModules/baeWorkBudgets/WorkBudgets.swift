@@ -472,7 +472,7 @@ enum Interaction {
 /// alignment questions: SwiftUI asks a view as many as the stacks around it are
 /// deep, whatever the view holds, so each interaction limits them in one total
 /// (`layoutQuestions`).
-enum WorkBudgets: WorkBudgetTable {
+enum WorkBudgets: WorkBudgetTableWithTurns {
     typealias BudgetedInteraction = Interaction
 
     static let turnExceptions: [TurnException] =

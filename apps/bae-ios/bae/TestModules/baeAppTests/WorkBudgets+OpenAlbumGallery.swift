@@ -1,11 +1,4 @@
 extension WorkBudgets {
-    static let openAlbumGalleryTurns = TurnException(
-        interaction: .openAlbumGallery,
-        turns: 7,
-        reason:
-            "The cover presents the gallery, its read returns the pictures, and their decoded images replace the placeholders."
-    )
-
     static let openAlbumGalleryExceptions = exceptions(
         of: .openAlbumGallery,
         [

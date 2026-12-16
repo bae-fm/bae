@@ -1,13 +1,6 @@
 import BaeKitViews
 /// The exceptions to the default budgets of this interaction: `Interaction.replaceS3Key`.
 extension WorkBudgets {
-    static let replaceS3KeyTurns = TurnException(
-        interaction: .replaceS3Key,
-        turns: 9,
-        reason:
-            "the sheet's presentation and the answers the fake hands on while it opens lay the window out in turns of their own"
-    )
-
     /// Each view type over its default in this interaction.
     static let replaceS3KeyExceptions: [Exception] = exceptions(
         of: .replaceS3Key,

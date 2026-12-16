@@ -1,11 +1,4 @@
 extension WorkBudgets {
-    static let openAlbumFromPersonTurns = TurnException(
-        interaction: .openAlbumFromPerson,
-        turns: 7,
-        reason:
-            "The push opens the album page and the album and storage reads fill its header and tracks."
-    )
-
     static let openAlbumFromPersonExceptions = exceptions(
         of: .openAlbumFromPerson,
         [

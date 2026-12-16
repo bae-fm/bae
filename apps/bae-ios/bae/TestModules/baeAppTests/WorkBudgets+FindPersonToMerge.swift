@@ -1,11 +1,4 @@
 extension WorkBudgets {
-    static let findPersonToMergeTurns = TurnException(
-        interaction: .findPersonToMerge,
-        turns: 3,
-        reason:
-            "The new query changes the finder’s count and rows and the sheet measures their height."
-    )
-
     static let findPersonToMergeExceptions = exceptions(
         of: .findPersonToMerge,
         [

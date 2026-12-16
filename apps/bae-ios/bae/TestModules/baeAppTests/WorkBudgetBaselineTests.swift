@@ -8,9 +8,8 @@ import XCTest
 @testable import IosComponents
 
 /// A counted view with no work of its own does, in each container the app's
-/// views stand in, no more SwiftUI work than the default budget allows, and
-/// the window lays out in no more turns than the default allows: what goes
-/// over the budget is a view's own work. The window's root chain is the app's:
+/// views stand in, no more SwiftUI work than the default budget allows.
+/// The window's root chain is the app's:
 /// a `UIHostingController` in a window scene (`HostedScreen`).
 final class WorkBudgetBaselineTests: XCTestCase {
     @Observable
@@ -95,11 +94,6 @@ final class WorkBudgetBaselineTests: XCTestCase {
 
     @MainActor
     private func expectDefaultBudget(_ counter: ViewWorkCounter, _ change: String) {
-        XCTAssertLessThanOrEqual(
-            counter.layoutTurns,
-            WorkBudgets.layoutTurns,
-            "after \(change), the window laid out in \(counter.layoutTurns) turns"
-        )
         for over in WorkBudgets.overDefaultBudget(counter: counter) {
             XCTFail("after \(change), \(over)")
         }

@@ -1,11 +1,4 @@
 extension WorkBudgets {
-    static let deleteAlbumOnIphoneTurns = TurnException(
-        interaction: .deleteAlbumOnIphone,
-        turns: 3,
-        reason:
-            "The question closes, the page returns to Albums, and the grid’s count changes to zero."
-    )
-
     static let deleteAlbumOnIphoneExceptions = exceptions(
         of: .deleteAlbumOnIphone,
         [

@@ -2,13 +2,6 @@ import BaeKitViews
 
 /// The exceptions to the default budgets for `.makePlaylist`.
 extension WorkBudgets {
-    static let makePlaylistTurns = TurnException(
-        interaction: .makePlaylist,
-        turns: 7,
-        reason:
-            "Done sends the create call, then the sheet closes and the app opens the playlist. The page's head, entries and covers answer as it opens."
-    )
-
     static let makePlaylistExceptions: [Exception] = exceptions(
         of: .makePlaylist,
         [

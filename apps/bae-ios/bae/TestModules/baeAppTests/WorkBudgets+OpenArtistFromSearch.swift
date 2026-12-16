@@ -1,11 +1,4 @@
 extension WorkBudgets {
-    static let openArtistFromSearchTurns = TurnException(
-        interaction: .openArtistFromSearch,
-        turns: 8,
-        reason:
-            "The push lays out the page and its head, text and sections reads arrive on separate turns"
-    )
-
     static let openArtistFromSearchExceptions = exceptions(
         of: .openArtistFromSearch,
         [

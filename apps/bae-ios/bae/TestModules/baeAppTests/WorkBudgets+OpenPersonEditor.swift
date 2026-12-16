@@ -1,11 +1,4 @@
 extension WorkBudgets {
-    static let openPersonEditorTurns = TurnException(
-        interaction: .openPersonEditor,
-        turns: 7,
-        reason:
-            "The editor presents its sheet and fills the fields and picture rows as their reads answer."
-    )
-
     static let openPersonEditorExceptions = exceptions(
         of: .openPersonEditor,
         [

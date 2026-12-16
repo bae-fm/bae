@@ -1,11 +1,4 @@
 extension WorkBudgets {
-    static let closeAlbumBySwipeTurns = TurnException(
-        interaction: .closeAlbumBySwipe,
-        turns: 3,
-        reason:
-            "The pop returns the library to the window, and the grid measures its tiles before fitting its visible rows"
-    )
-
     static let closeAlbumBySwipeExceptions = exceptions(
         of: .closeAlbumBySwipe,
         [

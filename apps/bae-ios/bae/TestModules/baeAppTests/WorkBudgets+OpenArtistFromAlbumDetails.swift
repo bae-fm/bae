@@ -1,11 +1,4 @@
 extension WorkBudgets {
-    static let openArtistFromAlbumDetailsTurns = TurnException(
-        interaction: .openArtistFromAlbumDetails,
-        turns: 8,
-        reason:
-            "The push starts the person page and its head, text and sections reads fill it in separate turns."
-    )
-
     static let openArtistFromAlbumDetailsExceptions = exceptions(
         of: .openArtistFromAlbumDetails,
         [

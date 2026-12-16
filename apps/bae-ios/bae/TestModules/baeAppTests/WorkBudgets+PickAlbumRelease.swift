@@ -1,11 +1,4 @@
 extension WorkBudgets {
-    static let pickAlbumReleaseTurns = TurnException(
-        interaction: .pickAlbumRelease,
-        turns: 5,
-        reason:
-            "The release choice moves the page’s reads, which replace the header, tracks and storage information."
-    )
-
     static let pickAlbumReleaseExceptions = exceptions(
         of: .pickAlbumRelease,
         [

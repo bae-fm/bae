@@ -1,11 +1,4 @@
 extension WorkBudgets {
-    static let heartAlbumOnIphoneTurns = TurnException(
-        interaction: .heartAlbumOnIphone,
-        turns: 4,
-        reason:
-            "The menu closes, the pending heart updates the header, and the read supplies the stored heart."
-    )
-
     static let heartAlbumOnIphoneExceptions = exceptions(
         of: .heartAlbumOnIphone,
         [

@@ -1,13 +1,6 @@
 import BaeKitViews
 /// The exceptions to the default budgets of this interaction: `Interaction.openSettingsFromMore`.
 extension WorkBudgets {
-    static let openSettingsFromMoreTurns = TurnException(
-        interaction: .openSettingsFromMore,
-        turns: 11,
-        reason:
-            "the push, the answers of the page's reads and the fake's turns lay the window out in turns of their own"
-    )
-
     /// Each view type over its default in this interaction.
     static let openSettingsFromMoreExceptions: [Exception] = exceptions(
         of: .openSettingsFromMore,

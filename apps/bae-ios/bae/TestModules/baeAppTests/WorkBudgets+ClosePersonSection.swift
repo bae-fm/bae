@@ -1,11 +1,4 @@
 extension WorkBudgets {
-    static let closePersonSectionTurns = TurnException(
-        interaction: .closePersonSection,
-        turns: 5,
-        reason:
-            "The pop restores the person page, which reopens the reads whose rows disappeared under the section screen."
-    )
-
     static let closePersonSectionExceptions = exceptions(
         of: .closePersonSection,
         [

@@ -1,11 +1,4 @@
 extension WorkBudgets {
-    static let openPersonDiscogsSearchTurns = TurnException(
-        interaction: .openPersonDiscogsSearch,
-        turns: 4,
-        reason:
-            "The link sheet opens and measures its content again when the catalog reports that it needs a key."
-    )
-
     static let openPersonDiscogsSearchExceptions = exceptions(
         of: .openPersonDiscogsSearch,
         [

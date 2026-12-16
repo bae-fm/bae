@@ -1,14 +1,6 @@
 import BaeKitViews
 
-/// The window lays out in more turns than the default as the open library's removal closes it and the welcome asks to remove it.
 extension WorkBudgets {
-    static let removeOpenLibraryTurns = TurnException(
-        interaction: .removeOpenLibrary,
-        turns: 10,
-        reason:
-            "the menu's closing, the library's close and the welcome's listing and question lay the window out in turns of their own"
-    )
-
     /// Each view type over its default as the open library's removal runs, by why.
     static let removeOpenLibraryExceptions: [Exception] = exceptions(
         of: .removeOpenLibrary,

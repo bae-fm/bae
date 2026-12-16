@@ -1,11 +1,4 @@
 extension WorkBudgets {
-    static let backToPersonMergeFinderTurns = TurnException(
-        interaction: .backToPersonMergeFinder,
-        turns: 4,
-        reason:
-            "The preview returns to the finder, which focuses its field and reopens the list read."
-    )
-
     static let backToPersonMergeFinderExceptions = exceptions(
         of: .backToPersonMergeFinder,
         [

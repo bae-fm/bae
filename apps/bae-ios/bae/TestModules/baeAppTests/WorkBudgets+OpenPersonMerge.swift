@@ -1,11 +1,4 @@
 extension WorkBudgets {
-    static let openPersonMergeTurns = TurnException(
-        interaction: .openPersonMerge,
-        turns: 5,
-        reason:
-            "The finder presents its sheet, focuses the field, and measures the list when its count answers."
-    )
-
     static let openPersonMergeExceptions = exceptions(
         of: .openPersonMerge,
         [

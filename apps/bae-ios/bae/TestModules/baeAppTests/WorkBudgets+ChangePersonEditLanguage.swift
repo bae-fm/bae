@@ -1,11 +1,4 @@
 extension WorkBudgets {
-    static let changePersonEditLanguageTurns = TurnException(
-        interaction: .changePersonEditLanguage,
-        turns: 3,
-        reason:
-            "The language control moves the text read, which updates the fields when it answers."
-    )
-
     static let changePersonEditLanguageExceptions = exceptions(
         of: .changePersonEditLanguage,
         [

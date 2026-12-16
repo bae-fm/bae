@@ -1,11 +1,4 @@
 extension WorkBudgets {
-    static let openArtistFromGroupTurns = TurnException(
-        interaction: .openArtistFromGroup,
-        turns: 7,
-        reason:
-            "The push lays out the page, then the header, bio and sections arrive in separate reads"
-    )
-
     static let openArtistFromGroupExceptions = exceptions(
         of: .openArtistFromGroup,
         [

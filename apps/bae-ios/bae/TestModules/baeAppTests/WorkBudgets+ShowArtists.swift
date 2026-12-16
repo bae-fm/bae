@@ -1,11 +1,4 @@
 extension WorkBudgets {
-    static let showArtistsTurns = TurnException(
-        interaction: .showArtists,
-        turns: 3,
-        reason:
-            "The menu changes the list request and the window lays out again when the replacement count and rows answer"
-    )
-
     static let showArtistsExceptions = exceptions(
         of: .showArtists,
         [

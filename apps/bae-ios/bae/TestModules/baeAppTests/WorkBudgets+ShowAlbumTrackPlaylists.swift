@@ -1,11 +1,4 @@
 extension WorkBudgets {
-    static let showAlbumTrackPlaylistsTurns = TurnException(
-        interaction: .showAlbumTrackPlaylists,
-        turns: 3,
-        reason:
-            "The track menu closes, the playlist sheet appears, and the target read replaces the spinner."
-    )
-
     static let showAlbumTrackPlaylistsExceptions = exceptions(
         of: .showAlbumTrackPlaylists,
         [

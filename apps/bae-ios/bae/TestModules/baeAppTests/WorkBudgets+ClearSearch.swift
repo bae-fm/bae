@@ -1,11 +1,4 @@
 extension WorkBudgets {
-    static let clearSearchTurns = TurnException(
-        interaction: .clearSearch,
-        turns: 3,
-        reason:
-            "The search results leave, then the restored grid lays out when its count and window answer"
-    )
-
     static let clearSearchExceptions = exceptions(
         of: .clearSearch,
         [

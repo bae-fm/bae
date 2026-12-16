@@ -1,11 +1,4 @@
 extension WorkBudgets {
-    static let openWorkFromSearchTurns = TurnException(
-        interaction: .openWorkFromSearch,
-        turns: 5,
-        reason:
-            "The push lays out the destination before the work reads complete and the page lays out its header"
-    )
-
     static let openWorkFromSearchExceptions = exceptions(
         of: .openWorkFromSearch,
         [

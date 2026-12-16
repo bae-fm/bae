@@ -1,11 +1,4 @@
 extension WorkBudgets {
-    static let typePersonCatalogSearchTurns = TurnException(
-        interaction: .typePersonCatalogSearch,
-        turns: 3,
-        reason:
-            "The name field edits its text, then the catalog answer replaces the rows and the sheet measures the new content."
-    )
-
     static let typePersonCatalogSearchExceptions = exceptions(
         of: .typePersonCatalogSearch,
         [

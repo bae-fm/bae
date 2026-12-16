@@ -15,7 +15,7 @@ extension WorkBudgets {
         .removeLibrary: 480,
         .switchLibrary: 430,
         .removeOpenLibrary: 1804,
-        .openTransferActivity: 410,
+        .openTransferActivity: 310,
         .closeTransferActivity: 186,
         .openPinningFromActivity: 769,
         .pausePinningFromActivity: 100,

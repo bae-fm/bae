@@ -1,11 +1,4 @@
 extension WorkBudgets {
-    static let previewPersonMergeTurns = TurnException(
-        interaction: .previewPersonMerge,
-        turns: 4,
-        reason:
-            "The preview replaces the finder and its keyboard, then measures the merge details once they arrive."
-    )
-
     static let previewPersonMergeExceptions = exceptions(
         of: .previewPersonMerge,
         [

@@ -1,11 +1,4 @@
 extension WorkBudgets {
-    static let openPersonPicturesTurns = TurnException(
-        interaction: .openPersonPictures,
-        turns: 6,
-        reason:
-            "The pictures sheet opens, then shows kept pictures, source sections and fetched images as each answer arrives."
-    )
-
     static let openPersonPicturesExceptions = exceptions(
         of: .openPersonPictures,
         [

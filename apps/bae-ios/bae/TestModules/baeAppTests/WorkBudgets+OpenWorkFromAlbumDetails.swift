@@ -1,11 +1,4 @@
 extension WorkBudgets {
-    static let openWorkFromAlbumDetailsTurns = TurnException(
-        interaction: .openWorkFromAlbumDetails,
-        turns: 5,
-        reason:
-            "The push and the work head and sections reads lay out the destination in separate turns."
-    )
-
     static let openWorkFromAlbumDetailsExceptions = exceptions(
         of: .openWorkFromAlbumDetails,
         [

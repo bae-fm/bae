@@ -1,11 +1,4 @@
 extension WorkBudgets {
-    static let confirmPersonMergeTurns = TurnException(
-        interaction: .confirmPersonMerge,
-        turns: 4,
-        reason:
-            "The merge sheet closes and the head answer changes the person and their name on the page."
-    )
-
     static let confirmPersonMergeExceptions = exceptions(
         of: .confirmPersonMerge,
         [

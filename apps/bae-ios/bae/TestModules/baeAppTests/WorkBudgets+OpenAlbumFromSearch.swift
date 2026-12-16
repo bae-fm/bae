@@ -1,11 +1,4 @@
 extension WorkBudgets {
-    static let openAlbumFromSearchTurns = TurnException(
-        interaction: .openAlbumFromSearch,
-        turns: 6,
-        reason:
-            "The push lays out the album screen, then the album, release, tracks and storage answers update its content"
-    )
-
     static let openAlbumFromSearchExceptions = exceptions(
         of: .openAlbumFromSearch,
         [

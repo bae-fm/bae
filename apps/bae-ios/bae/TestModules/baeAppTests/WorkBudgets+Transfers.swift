@@ -1,51 +1,6 @@
 import BaeKitViews
 
 extension WorkBudgets {
-    static let transferTurns: [TurnException] = [
-        TurnException(
-            interaction: .openPinningFromActivity,
-            turns: 8,
-            reason:
-                "the sheet dismisses, the screen pushes, and the queue counts, list count and window answer"
-        ),
-        TurnException(
-            interaction: .openSyncFromActivity,
-            turns: 6,
-            reason: "the sheet dismisses, the settings stack pushes and the restore code answers"
-        ),
-        TurnException(
-            interaction: .leavePinning,
-            turns: 3,
-            reason: "the pop reveals the library and lays out its grid again"
-        ),
-        TurnException(
-            interaction: .openStorageReleases,
-            turns: 8,
-            reason: "the screen pushes, then the list count, window and row measurement arrive"
-        ),
-        TurnException(
-            interaction: .leaveStorageReleases,
-            turns: 3,
-            reason: "the pop reveals Storage and its measurement answers"
-        ),
-        TurnException(
-            interaction: .pinAlbumRelease,
-            turns: 3,
-            reason: "the native menu dismisses and returns focus to the album"
-        ),
-        TurnException(
-            interaction: .askToUnpinAlbumRelease,
-            turns: 4,
-            reason: "the native menu dismisses and the confirmation presents"
-        ),
-        TurnException(
-            interaction: .unpinAlbumRelease,
-            turns: 3,
-            reason:
-                "the confirmation dismisses and the album lays out while Unpin's availability changes"
-        ),
-    ]
-
     static let transferExceptions: [Exception] =
         activityExceptions + pinningExceptions + storageReleaseExceptions + albumPinExceptions
 

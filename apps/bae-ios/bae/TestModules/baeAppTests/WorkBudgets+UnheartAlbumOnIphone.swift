@@ -1,11 +1,4 @@
 extension WorkBudgets {
-    static let unheartAlbumOnIphoneTurns = TurnException(
-        interaction: .unheartAlbumOnIphone,
-        turns: 4,
-        reason:
-            "The menu closes, the pending heart clears the header, and the read supplies the stored rating."
-    )
-
     static let unheartAlbumOnIphoneExceptions = exceptions(
         of: .unheartAlbumOnIphone,
         [

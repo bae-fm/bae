@@ -2,13 +2,6 @@ import BaeKitViews
 
 /// The exceptions to the default budgets for `.openPlaylist`.
 extension WorkBudgets {
-    static let openPlaylistTurns = TurnException(
-        interaction: .openPlaylist,
-        turns: 6,
-        reason:
-            "the tap's change, the answers of the reads it starts and the covers' decodes lay the window out in turns of their own, and the fake hands the answers on one at a time"
-    )
-
     static let openPlaylistExceptions: [Exception] = exceptions(
         of: .openPlaylist,
         [

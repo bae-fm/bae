@@ -8316,9 +8316,11 @@ A test also reads, for each view type, how many of its instances ran their
 body and how many views of its bodies SwiftUI laid out, and the turns of the
 main run loop in which the window laid out. An interaction test fails when a
 view type or the window does more than its budget in the interaction. By
-default, a budget allows one body run for each instance that ran its body, and
-the window may lay out in at most two turns. On the Mac app and the iOS app, a
-budget limits size, placement and alignment questions only in one total for
+default, a budget allows one body run for each instance that ran its body.
+The Mac budget also allows the window to lay out in at most two turns by
+default. The iOS test records layout turns in its trace. UIKit can schedule
+the same work across different turns. On both apps, a budget limits size,
+placement and alignment questions in one total for
 each interaction, over all view types: SwiftUI asks a view as many of them as
 the stacks around it are deep, and places the window's root views as often as
 sheets, menus and the display cycle lay them out, whatever the view holds. A
@@ -8444,10 +8446,10 @@ screen test on the fake core builds the app's `AppService` with the library
 state the test supplies and shows the screen in a window of its own. The fake
 core records each call the screen makes. The test hands the fake's answers on
 one at a time as it waits for the app to settle (§11.7). A hosted test must
-count the same body runs, layout questions and layout turns when it repeats an
-interaction on the same fixture. The test uses those counts as its budget.
-The fake stops the test and names the call when the test supplies no answer
-for it. The harness tests
+count the same body runs and layout questions when it repeats an interaction
+on the same fixture. The test uses those counts as its budget and records
+layout turns in its trace. The fake stops the test and names the call when the
+test supplies no answer for it. The harness tests
 its settle wait on the fake core, and the device reset confirmation shot uses a
 fake host. The `baeAppTests` and `baeAppSmokeTests` bundles each carry a fixture
 library. Hosted tests that use the real core start with their bundle's fixture

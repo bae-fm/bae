@@ -4,13 +4,6 @@ import BaeKitViews
 /// counts after the fake has handed on the library's first answers, so the
 /// counts are the interaction's own.
 extension WorkBudgets {
-    static let openAlbumDetailTurns = TurnException(
-        interaction: .openAlbumDetail,
-        turns: 9,
-        reason:
-            "the tap's push, the answers of the page's reads, of its storage read and of the track menu's playlist read, and the covers' decodes lay the window out in turns of their own, and the fake hands the answers on one at a time"
-    )
-
     /// Each view type over its default as the detail opens, by why.
     static let openAlbumDetailExceptions: [Exception] = exceptions(
         of: .openAlbumDetail,

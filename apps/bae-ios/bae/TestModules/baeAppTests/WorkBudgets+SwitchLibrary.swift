@@ -1,14 +1,6 @@
 import BaeKitViews
 
-/// The window lays out in more turns than the default as another library opens in place of the open one.
 extension WorkBudgets {
-    static let switchLibraryTurns = TurnException(
-        interaction: .switchLibrary,
-        turns: 7,
-        reason:
-            "the app's session shows the opening's steps, the closing's steps and then the new library's screen, each laid out in turns of its own, and the fake hands the answers on"
-    )
-
     /// Each view type over its default as another library opens, by why.
     static let switchLibraryExceptions: [Exception] = exceptions(
         of: .switchLibrary,

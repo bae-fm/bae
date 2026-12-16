@@ -1,11 +1,4 @@
 extension WorkBudgets {
-    static let reportAlbumDeleteFailureTurns = TurnException(
-        interaction: .reportAlbumDeleteFailure,
-        turns: 3,
-        reason:
-            "The confirmation closes over the album page, and the failed write adds a notice above the album header."
-    )
-
     static let reportAlbumDeleteFailureExceptions = exceptions(
         of: .reportAlbumDeleteFailure,
         [

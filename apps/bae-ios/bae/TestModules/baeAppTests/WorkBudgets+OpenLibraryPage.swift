@@ -1,13 +1,6 @@
 import BaeKitViews
 /// The exceptions to the default budgets of this interaction: `Interaction.openLibraryPage`.
 extension WorkBudgets {
-    static let openLibraryPageTurns = TurnException(
-        interaction: .openLibraryPage,
-        turns: 9,
-        reason:
-            "the push, the answers of the page's reads and the fake's turns lay the window out in turns of their own"
-    )
-
     /// Each view type over its default in this interaction.
     static let openLibraryPageExceptions: [Exception] = exceptions(
         of: .openLibraryPage,

@@ -2,13 +2,6 @@ import BaeKitViews
 
 /// The exceptions to the default budgets for `.deletePlaylist`.
 extension WorkBudgets {
-    static let deletePlaylistTurns = TurnException(
-        interaction: .deletePlaylist,
-        turns: 5,
-        reason:
-            "Delete sends the delete, the page's reads answer that the playlist is gone, and the page goes back to Playlists, each laying the window out in a turn of its own"
-    )
-
     static let deletePlaylistExceptions: [Exception] = exceptions(
         of: .deletePlaylist,
         [

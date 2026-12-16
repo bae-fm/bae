@@ -1,10 +1,4 @@
 extension WorkBudgets {
-    static let savePersonEditTurns = TurnException(
-        interaction: .savePersonEdit,
-        turns: 4,
-        reason: "The editor dismisses and the head read updates the page with the saved name."
-    )
-
     static let savePersonEditExceptions = exceptions(
         of: .savePersonEdit,
         [

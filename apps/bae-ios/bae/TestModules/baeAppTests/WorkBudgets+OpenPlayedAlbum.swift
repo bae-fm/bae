@@ -1,14 +1,6 @@
 import BaeKitViews
 
-/// The window lays out in more turns than the default as a play's album opens.
 extension WorkBudgets {
-    static let openPlayedAlbumTurns = TurnException(
-        interaction: .openPlayedAlbum,
-        turns: 8,
-        reason:
-            "the tap's push, the answers of the page's reads and of its storage read, and the covers' decodes lay the window out in turns of their own, and the fake hands the answers on one at a time"
-    )
-
     /// Each view type over its default as a play's album opens, by why.
     static let openPlayedAlbumExceptions: [Exception] = exceptions(
         of: .openPlayedAlbum,

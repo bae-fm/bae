@@ -2,13 +2,6 @@ import BaeKitViews
 
 /// The exceptions to the default budgets for `.removePlaylistEntry`.
 extension WorkBudgets {
-    static let removePlaylistEntryTurns = TurnException(
-        interaction: .removePlaylistEntry,
-        turns: 3,
-        reason:
-            "the removal's answer changes the entries read, whose new list lays the window out again, as the menu closes"
-    )
-
     static let removePlaylistEntryExceptions: [Exception] = exceptions(
         of: .removePlaylistEntry,
         [

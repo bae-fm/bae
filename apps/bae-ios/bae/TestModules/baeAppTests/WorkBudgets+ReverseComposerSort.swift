@@ -1,11 +1,4 @@
 extension WorkBudgets {
-    static let reverseComposerSortTurns = TurnException(
-        interaction: .reverseComposerSort,
-        turns: 3,
-        reason:
-            "The menu changes the list request and the window lays out again when the replacement count and rows answer"
-    )
-
     static let reverseComposerSortExceptions = exceptions(
         of: .reverseComposerSort,
         [

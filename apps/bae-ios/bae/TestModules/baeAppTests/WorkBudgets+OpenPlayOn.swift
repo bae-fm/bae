@@ -1,13 +1,6 @@
 import BaeKitViews
 /// The exceptions to the default budgets of this interaction: `Interaction.openPlayOn`.
 extension WorkBudgets {
-    static let openPlayOnTurns = TurnException(
-        interaction: .openPlayOn,
-        turns: 4,
-        reason:
-            "the sheet's presentation and the answers the fake hands on while it opens lay the window out in turns of their own"
-    )
-
     /// Each view type over its default in this interaction.
     static let openPlayOnExceptions: [Exception] = exceptions(
         of: .openPlayOn,

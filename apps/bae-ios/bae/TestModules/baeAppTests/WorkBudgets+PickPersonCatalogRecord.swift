@@ -1,11 +1,4 @@
 extension WorkBudgets {
-    static let pickPersonCatalogRecordTurns = TurnException(
-        interaction: .pickPersonCatalogRecord,
-        turns: 5,
-        reason:
-            "The link sheet dismisses and the editor draws the linked record when the person head changes."
-    )
-
     static let pickPersonCatalogRecordExceptions = exceptions(
         of: .pickPersonCatalogRecord,
         [

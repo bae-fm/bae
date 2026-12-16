@@ -1,10 +1,4 @@
 extension WorkBudgets {
-    static let openTrackFromSearchTurns = TurnException(
-        interaction: .openTrackFromSearch,
-        turns: 6,
-        reason: "The push lays out the album, scrolls to the track and updates the storage controls"
-    )
-
     static let openTrackFromSearchExceptions = exceptions(
         of: .openTrackFromSearch,
         [

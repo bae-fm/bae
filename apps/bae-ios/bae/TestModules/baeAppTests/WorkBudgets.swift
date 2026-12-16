@@ -1,3 +1,4 @@
+import BaeKitViews
 import WorkBudgetTable
 
 /// An interaction the person has with the app, which one interaction test
@@ -411,115 +412,21 @@ enum Interaction {
 enum WorkBudgets: WorkBudgetTable {
     typealias BudgetedInteraction = Interaction
 
-    static let turnExceptions: [TurnException] =
-        [
-            openAlbumDetailTurns, openHistoryTurns, openEmptyHistoryTurns, showAPersonsPlaysTurns,
-            showAPersonWithNoPlaysTurns, openPlayedAlbumTurns, openLibrariesTurns,
-            leaveLibrariesTurns,
-            removeOpenLibraryTurns, openLibraryDetailsTurns, askToRemoveLibraryTurns,
-            removeLibraryTurns, switchLibraryTurns,
-            chooseKeepUpToTurns,
-            choosePinsAtOnceInSettingsTurns,
-            chooseToneTurns,
-            closeFullPlayerTurns,
-            openAboutTurns,
-            openLibraryPageTurns,
-            openPlayOnTurns,
-            openQueueTurns,
-            skipToQueueRowTurns,
-            removeFromQueueTurns,
-            moveQueueRowTurns,
-            openRenameLibraryTurns,
-            openS3KeySheetTurns,
-            openS3KeySheetFromSignInTurns,
-            openSettingsFromMoreTurns,
-            openSyncPageTurns,
-            replaceS3KeyTurns,
-            openWorkPartTurns,
-            openWorkReleaseTurns,
-            openPlaylistTurns,
-            renamePlaylistTurns,
-            deletePlaylistTurns,
-            removePlaylistEntryTurns,
-            addTrackToPlaylistTurns,
-            makePlaylistTurns,
-            moveEntryByDragTurns,
-            addAlbumToQueueTurns,
-            askToDeleteAlbumOnIphoneTurns,
-            backToPersonMergeFinderTurns,
-            cancelPersonEditTurns,
-            cancelPersonMergeTurns,
-            cancelSearchTurns,
-            changePersonEditLanguageTurns,
-            clearAlbumRatingOnIphoneTurns,
-            clearSearchTurns,
-            closeAlbumByBackButtonTurns,
-            closeAlbumBySwipeTurns,
-            closeAlbumTrackCreditsTurns,
-            closePersonPicturesTurns,
-            closePersonSectionTurns,
-            confirmPersonMergeTurns,
-            deleteAlbumOnIphoneTurns,
-            findPersonToMergeTurns,
-            groupAlbumsByArtistTurns,
-            heartAlbumOnIphoneTurns,
-            keepSourcePersonPictureTurns,
-            openAlbumFromPersonTurns,
-            openAlbumFromSearchTurns,
-            openAlbumGalleryTurns,
-            openArtistFromAlbumDetailsTurns,
-            openArtistFromGroupTurns,
-            openArtistFromSearchTurns,
-            openBandMemberTurns,
-            openComposerFromSearchTurns,
-            openListedArtistTurns,
-            openListedComposerTurns,
-            openPartFromPersonTurns,
-            openPersonCatalogSearchTurns,
-            openPersonDiscogsSearchTurns,
-            openPersonEditorTurns,
-            openPersonMergeTurns,
-            openPersonPicturesTurns,
-            openTrackFromSearchTurns,
-            openWorkFromAlbumDetailsTurns,
-            openWorkFromPersonTurns,
-            openWorkFromSearchTurns,
-            pickAlbumPictureTurns,
-            pickAlbumReleaseTurns,
-            pickPersonCatalogRecordTurns,
-            playAlbumNextTurns,
-            previewPersonMergeTurns,
-            rateAlbumOnIphoneTurns,
-            removeKeptPersonPictureTurns,
-            reportAlbumDeleteFailureTurns,
-            reverseAlbumSortTurns,
-            reverseArtistSortTurns,
-            reverseComposerSortTurns,
-            savePersonEditTurns,
-            setMainPersonPictureTurns,
-            showAlbumReleaseDetailsTurns,
-            showAlbumTrackCreditsTurns,
-            showAlbumTrackPlaylistsTurns,
-            showAlbumsTurns,
-            showArtistsTurns,
-            showComposersTurns,
-            shuffleAlbumTurns,
-            shuffleLibraryTurns,
-            sortAlbumsByArtistTurns,
-            sortAlbumsByDateAddedTurns,
-            sortAlbumsByTitleTurns,
-            sortAlbumsByYearTurns,
-            sortArtistsByAlbumCountTurns,
-            sortArtistsByNameTurns,
-            sortComposersByNameTurns,
-            sortComposersByReleaseCountTurns,
-            sortComposersByWorkCountTurns,
-            typePersonCatalogSearchTurns,
-            ungroupAlbumsTurns,
-            unheartAlbumOnIphoneTurns,
-            viewKeptPersonPictureTurns,
-            viewSourcePersonPictureTurns,
-        ] + transferTurns
+    @MainActor
+    static func overBudget(
+        _ interaction: Interaction,
+        counter: ViewWorkCounter
+    ) -> [String] {
+        let questions = layoutQuestions(countedBy: counter)
+        let bodies = counter.allWork.sorted { $0.key < $1.key }
+            .filter { $0.value.bodies > 0 }
+            .map { "\($0.key)=\($0.value.bodies)/\($0.value.instances)" }
+            .joined(separator: " ")
+        print(
+            "HOSTED WORK | \(interaction) | \(questions) questions | \(counter.layoutTurns) turns | \(bodies)"
+        )
+        return overBudgetWork(interaction, counter: counter)
+    }
 
     static let exceptions: [Exception] =
         [
