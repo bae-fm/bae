@@ -8,6 +8,7 @@ import Sparkle
 import SwiftUI
 import Testing
 
+@testable import MacComponents
 @testable import MacServices
 @testable import SettingsWindow
 @testable import ShotsHarness
@@ -23,6 +24,8 @@ struct SettingsInteractionWindow {
     let host: NSView
     let app: FakeApp
     let counter: ViewWorkCounter
+    /// The library's own window, when the test opens it beside Settings.
+    let main: NSWindow?
 
     static var defaultConfig: BridgeConfig {
         var config = BridgeConfig.fake()
@@ -47,7 +50,7 @@ struct SettingsInteractionWindow {
         seed: LibrarySessionSeed = .fake,
         appearance: AppearanceMode? = nil,
         copySubsonicAddress: @escaping @MainActor (String) -> Void = { _ in },
-        onRenameLibrary: @escaping @MainActor () -> Void = {},
+        withMainWindow: Bool = false,
         prepare: (FakeApp) -> Void = { _ in },
         body: (SettingsInteractionWindow) async throws -> Void
     ) async throws {
@@ -61,43 +64,79 @@ struct SettingsInteractionWindow {
                     prepare(app)
                 }
             ) { app in
-                let navigation = SettingsNavigation()
-                navigation.selectedTab = pane
-                let name = "SettingsInteractionWindow.\(UUID().uuidString)"
-                let defaults = try #require(UserDefaults(suiteName: name))
-                defer { defaults.removePersistentDomain(forName: name) }
-                if let appearance {
-                    defaults.set(appearance.rawValue, forKey: "appearance.mode")
-                }
+                @MainActor
+                func show(
+                    delegate: AppDelegate?,
+                    main: NSWindow?,
+                    counter shared: ViewWorkCounter?
+                ) async throws {
+                    let navigation = SettingsNavigation()
+                    navigation.selectedTab = pane
+                    let name =
+                        "SettingsInteractionWindow.\(UUID().uuidString)"
+                    let defaults = try #require(UserDefaults(suiteName: name))
+                    defer { defaults.removePersistentDomain(forName: name) }
+                    if let appearance {
+                        defaults.set(
+                            appearance.rawValue,
+                            forKey: "appearance.mode"
+                        )
+                    }
 
-                let updater = SPUStandardUpdaterController(
-                    startingUpdater: false,
-                    updaterDelegate: nil,
-                    userDriverDelegate: nil
-                )
-                let updates = CheckForUpdatesViewModel(updater: updater.updater)
-                let (controller, counter) = makeController(
-                    app: app,
-                    navigation: navigation,
-                    defaults: defaults,
-                    updates: updates,
-                    actions: (copySubsonicAddress, onRenameLibrary)
-                )
-                let window = try #require(controller.window)
-                defer {
-                    window.close()
-                    window.contentViewController = nil
+                    let updater = SPUStandardUpdaterController(
+                        startingUpdater: false,
+                        updaterDelegate: nil,
+                        userDriverDelegate: nil
+                    )
+                    let updates = CheckForUpdatesViewModel(
+                        updater: updater.updater
+                    )
+                    let (controller, counter) = makeController(
+                        app: app,
+                        delegate: delegate,
+                        counter: shared ?? ViewWorkCounter(),
+                        navigation: navigation,
+                        defaults: defaults,
+                        updates: updates,
+                        copySubsonicAddress: copySubsonicAddress
+                    )
+                    let window = try #require(controller.window)
+                    defer {
+                        window.close()
+                        window.contentViewController = nil
+                    }
+                    let host = try #require(window.contentView)
+                    try await showOnDisplay(window)
+                    let settings = Self(
+                        window: window,
+                        host: host,
+                        app: app,
+                        counter: counter,
+                        main: main
+                    )
+                    try await settings.settled()
+                    if delegate != nil {
+                        // The app's service keeps the chosen pane.
+                        try #require(pane == .library)
+                        try settings.click(
+                            settings.control("Library", role: kAXButtonRole)
+                        )
+                        try await settings.settled()
+                    }
+                    try await body(settings)
                 }
-                let host = try #require(window.contentView)
-                try await showOnDisplay(window)
-                let settings = Self(
-                    window: window,
-                    host: host,
-                    app: app,
-                    counter: counter
-                )
-                try await settings.settled()
-                try await body(settings)
+                if withMainWindow {
+                    try await MainWindowOverDelegate.with(app) { main in
+                        try await show(
+                            delegate: main.delegate,
+                            main: main.window,
+                            counter: main.counter
+                        )
+                    }
+                }
+                else {
+                    try await show(delegate: nil, main: nil, counter: nil)
+                }
             }
         }
     }
@@ -120,27 +159,40 @@ struct SettingsInteractionWindow {
 
     private static func makeController(
         app: FakeApp,
+        delegate: AppDelegate?,
+        counter: ViewWorkCounter,
         navigation: SettingsNavigation,
         defaults: UserDefaults,
         updates: CheckForUpdatesViewModel,
-        actions: (
-            copySubsonicAddress: @MainActor (String) -> Void,
-            onRenameLibrary: @MainActor () -> Void
-        )
+        copySubsonicAddress: @escaping @MainActor (String) -> Void
     ) -> (HostingWindowController, ViewWorkCounter) {
-        let counter = ViewWorkCounter()
-        let content = app.service
-            .installEnvironment(
-                MacSettingsWindow(
-                    checkForUpdatesViewModel: updates,
-                    onResetDevice: {},
-                    onRestoreFromCode: {},
-                    onRenameLibrary: actions.onRenameLibrary,
-                    onRemoveLibrary: {},
-                    copySubsonicAddress: actions.copySubsonicAddress
+        let settings: AnyView
+        if let delegate {
+            settings = AnyView(
+                SettingsWindowRoot(
+                    appDelegate: delegate,
+                    checkForUpdatesViewModel: updates
                 )
                 .environment(navigation)
             )
+        }
+        else {
+            settings = AnyView(
+                app.service.installEnvironment(
+                    MacSettingsWindow(
+                        checkForUpdatesViewModel: updates,
+                        onResetDevice: {},
+                        onRestoreFromCode: {},
+                        onRenameLibrary: {},
+                        onRemoveLibrary: {},
+                        copySubsonicAddress: copySubsonicAddress
+                    )
+                    .environment(navigation)
+                )
+            )
+        }
+        let content =
+            settings
             .appAppearance()
             .defaultAppStorage(defaults)
             .environment(\.viewWorkCounter, counter)
@@ -172,6 +224,11 @@ struct SettingsInteractionWindow {
             // A sheet can attach before AppKit transfers keyboard focus.
             // Settings redraws its controls when that transfer completes.
             window.attachedSheet?.isKeyWindow ?? true
+        }
+        if let main {
+            try await Wait.untilSettled(window: main, fake: app.line) {
+                main.attachedSheet?.isKeyWindow ?? true
+            }
         }
     }
 
@@ -406,5 +463,59 @@ extension SettingsInteractionWindow {
         let frame = window.convertFromScreen(element.accessibilityFrame())
         try #require(!frame.isEmpty)
         return NSPoint(x: frame.midX, y: frame.midY)
+    }
+}
+
+/// The library's own window over the app's delegate, which Settings' actions
+/// call. Its views count their work on the counter the Settings window shares.
+@MainActor
+private struct MainWindowOverDelegate {
+    let delegate: AppDelegate
+    let window: NSWindow
+    let counter: ViewWorkCounter
+
+    static func with<Result>(
+        _ app: FakeApp,
+        _ body: (MainWindowOverDelegate) async throws -> Result
+    ) async throws -> Result {
+        let delegate = app.appDelegate()
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let recorder = try MotionRecorder(folder: folder)
+        defer {
+            do {
+                try FileManager.default.removeItem(at: folder)
+            }
+            catch {
+                Issue.record(error, "the recorder's folder was not removed")
+            }
+        }
+        let controller = MainWindowController(
+            appDelegate: delegate,
+            library: { [unowned delegate] in
+                delegate.appService?.mainAppMenuTarget
+            },
+            motionRecorder: recorder,
+            filePanels: SystemPanel.Asked(),
+            allowsAnimations: false,
+            onClose: {}
+        )
+        let window = try #require(controller.window)
+        defer {
+            delegate.prepareForLibraryShutdown()
+            if let sheet = window.attachedSheet { window.endSheet(sheet) }
+            window.close()
+            window.contentViewController = nil
+        }
+        try await AppHostedWindow.putOnDisplay(window)
+        window.animationBehavior = .none
+        controller.showWindow(nil)
+        return try await body(
+            MainWindowOverDelegate(
+                delegate: delegate,
+                window: window,
+                counter: recorder.viewWork
+            )
+        )
     }
 }

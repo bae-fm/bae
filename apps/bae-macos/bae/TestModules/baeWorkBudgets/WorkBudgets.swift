@@ -833,6 +833,8 @@ extension WorkBudgets {
 extension WorkBudgets {
     private static let settingsTurnExceptions: [TurnException] = [
         chooseAlbumRatingSystemTurns,
+        openRenameLibraryTurns,
+        renameLibraryTurns,
         chooseTrackRatingSystemTurns,
         addSettingsSaveFormatTurns,
         changeAlbumDetailTurns,
@@ -865,6 +867,7 @@ extension WorkBudgets {
     private static let settingsExceptions: [[Exception]] = [
         chooseAlbumRatingSystemExceptions,
         chooseTrackRatingSystemExceptions,
+        openRenameLibraryExceptions,
         renameLibraryExceptions,
         addSettingsSaveFormatExceptions,
         askToDeleteSettingsSaveFormatExceptions,

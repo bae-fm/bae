@@ -6,6 +6,7 @@ bae_swift_test_library(
         "AppHost.swift",
         "AppOpensItsLibrary.swift",
         "FakeApp.swift",
+        "FakeApp+AppDelegate.swift",
         "FakeApp+MainWindow.swift",
         "FakeWelcomeApp.swift",
     ],

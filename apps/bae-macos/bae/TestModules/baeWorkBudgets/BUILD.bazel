@@ -106,6 +106,7 @@ bae_swift_test_library(
         "WorkBudgets+OpenPlayOn.swift",
         "WorkBudgets+OpenQueuePane.swift",
         "WorkBudgets+OpenReleaseFromWorkPage.swift",
+        "WorkBudgets+OpenRenameLibrary.swift",
         "WorkBudgets+OpenSaveAsSettings.swift",
         "WorkBudgets+OpenSearchAlbum.swift",
         "WorkBudgets+OpenSearchAlbumFromImport.swift",

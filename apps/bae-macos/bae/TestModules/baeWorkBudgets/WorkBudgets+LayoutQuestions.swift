@@ -230,8 +230,10 @@ extension WorkBudgets {
         // a ceiling: the highest of the runs, whose counts differ
         .unheartTrack: 2470,
         .browseImages: 1282,
-        .openRenameLibrary: 0,
-        .renameLibrary: 0,
+        // a ceiling: the highest of the runs, whose counts differ
+        .openRenameLibrary: 3239,
+        // a ceiling: the highest of the runs, whose counts differ
+        .renameLibrary: 2563,
         .openCloudHomeSetup: 394,
         .chooseAlbumRatingSystem: 105,
         .chooseTrackRatingSystem: 105,

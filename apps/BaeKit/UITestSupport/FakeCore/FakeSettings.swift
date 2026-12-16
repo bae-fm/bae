@@ -199,6 +199,17 @@
             }
         }
 
+        public override func libraryName() async throws -> String {
+            try await line.call("libraryName") {
+                guard let libraryName else {
+                    preconditionFailure(
+                        "the fake core has no library name for this library"
+                    )
+                }
+                return libraryName
+            }
+        }
+
         public override func renameLibrary(name: String) async throws {
             try await line.call("renameLibrary", name) {}
             deliverLibraryName(name)

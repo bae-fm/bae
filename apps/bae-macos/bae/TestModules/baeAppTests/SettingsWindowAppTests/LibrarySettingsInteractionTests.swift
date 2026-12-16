@@ -15,8 +15,9 @@ import Testing
 @testable import baeWorkBudgets
 
 /// The interactions of Settings' Library pane for a library with no storage,
-/// on a fake core: the pane says "Not synced", and a click on *Rename…* asks
-/// the library's window to rename, a click on *Set up a cloud home…* opens the
+/// on a fake core: the pane says "Not synced", and a click on *Rename…* opens
+/// the Rename library sheet in the library's window, a click on *Rename* in
+/// the sheet renames the library, a click on *Set up a cloud home…* opens the
 /// setup sheet, and a choice in the Albums or Tracks pop-up of Ratings asks
 /// core to change that system. Each interaction counts the work of every view
 /// from the click until the app has settled (§11.6).
@@ -29,87 +30,91 @@ import Testing
 @MainActor
 @Suite("Library settings interactions")
 struct LibrarySettingsInteractionTests {
-    @Test("Clicking Rename… asks to rename the library")
-    func renameAsksToRenameTheLibrary() async throws {
-        let asked = Asked()
+    @Test("Clicking Rename… opens the Rename library sheet on the name")
+    func renameOpensTheSheetOnTheName() async throws {
         try await SettingsInteractionWindow.open(
             .library,
-            onRenameLibrary: { asked.times += 1 },
-            prepare: { $0.handle.fakeSettings.libraryName = "Home" },
-            body: { settings in
-                try settings.expectText("Home")
-                let rename = try settings.control(
-                    "Rename…",
-                    role: kAXButtonRole
-                )
-                try await settings.interact(.openRenameLibrary) {
-                    try settings.click(rename)
-                } check: {
-                    #expect(asked.times == 1)
-                }
-            }
-        )
-    }
-
-    @Test("Clicking Rename in the Rename library sheet commits the typed name")
-    func renameCommitsTheTypedName() async throws {
-        let committed = Committed()
-        try await GridHost.alone {
-            try await FakeApp.with(albums: []) { app in
-                let counter = ViewWorkCounter()
-                let sheet = RenameSheetHost(
-                    name: "Home",
-                    onCommit: { committed.names.append($0) }
-                )
-                let content = app.service.installEnvironment(sheet)
-                    .environment(\.viewWorkCounter, counter)
-                    .modalWindows(app.modalWindows)
-                let controller = HostingWindowController(
-                    content: content,
-                    contentSize: NSSize(width: 460, height: 360),
-                    sizing: [.minSize, .maxSize],
-                    bridging: [],
-                    configureWindow: { $0.title = "Rename library" },
-                    onClose: {}
-                )
-                let window = try #require(controller.window)
-                defer {
-                    window.close()
-                    window.contentViewController = nil
-                }
-                let host = try #require(window.contentView)
-                try await SettingsInteractionWindow.showOnDisplay(window)
-                let settings = SettingsInteractionWindow(
-                    window: window,
-                    host: host,
-                    app: app,
-                    counter: counter
-                )
-                try await settings.settled()
-                try settings.expectText("Rename library")
+            withMainWindow: true,
+            prepare: { $0.handle.fakeSettings.libraryName = "Home" }
+        ) { settings in
+            try settings.expectText("Home")
+            let rename = try settings.control("Rename…", role: kAXButtonRole)
+            let main = try #require(settings.main)
+            try await settings.interact(
+                .openRenameLibrary,
+                calls: [RecordedCall("libraryName")]
+            ) {
+                try settings.click(rename)
+                try await Wait.untilSettled(
+                    "the Rename library sheet to open",
+                    window: main,
+                    fake: settings.app.line
+                ) { main.attachedSheet != nil }
+            } check: {
+                let sheet = try #require(main.attachedSheet)
+                try settings.expectText("Rename library", in: sheet)
                 try settings.expectText(
-                    "Everyone in the library sees this name."
+                    "Everyone in the library sees this name.",
+                    in: sheet
                 )
                 let field = try settings.control(
                     "New name",
-                    role: kAXTextFieldRole
+                    role: kAXTextFieldRole,
+                    in: sheet
                 )
                 guard case .text(let shown) = field.value else {
                     Issue.record("The New name field has no value")
                     return
                 }
                 #expect(shown == "Home")
-                try settings.type("Renamed", into: field)
-                try await settings.settled()
-                let rename = try settings.control(
-                    "Rename",
-                    role: kAXButtonRole
-                )
-                try await settings.interact(.renameLibrary) {
-                    try settings.click(rename)
-                } check: {
-                    #expect(committed.names == ["Renamed"])
-                }
+            }
+        }
+    }
+
+    @Test("Clicking Rename in the Rename library sheet renames the library")
+    func renameRenamesTheLibrary() async throws {
+        try await SettingsInteractionWindow.open(
+            .library,
+            withMainWindow: true,
+            prepare: { $0.handle.fakeSettings.libraryName = "Home" }
+        ) { settings in
+            let main = try #require(settings.main)
+            let rename = try settings.control("Rename…", role: kAXButtonRole)
+            try settings.click(rename)
+            try await Wait.untilSettled(
+                "the Rename library sheet to open",
+                window: main,
+                fake: settings.app.line
+            ) { main.attachedSheet != nil }
+            try await settings.settled()
+            let sheet = try #require(main.attachedSheet)
+            let field = try settings.control(
+                "New name",
+                role: kAXTextFieldRole,
+                in: sheet
+            )
+            try settings.type("Renamed", into: field, in: sheet)
+            try await settings.settled()
+            let commit = try settings.control(
+                "Rename",
+                role: kAXButtonRole,
+                in: sheet
+            )
+            try await settings.interact(
+                .renameLibrary,
+                calls: [
+                    RecordedCall("renameLibrary", "Renamed"),
+                    RecordedCall("listLibraries"),
+                ]
+            ) {
+                try settings.click(commit, in: sheet)
+                try await Wait.untilSettled(
+                    "the Rename library sheet to close",
+                    window: main,
+                    fake: settings.app.line
+                ) { main.attachedSheet == nil }
+            } check: {
+                try settings.expectText("Renamed")
             }
         }
     }
@@ -185,34 +190,5 @@ struct LibrarySettingsInteractionTests {
                 )
             }
         )
-    }
-}
-
-@MainActor
-private final class Asked {
-    var times = 0
-}
-
-@MainActor
-private final class Committed {
-    var names: [String] = []
-}
-
-/// The Rename library sheet over a name the test gives, as the library's
-/// window shows it.
-private struct RenameSheetHost: View {
-    @State
-    private var state: RenameLibrarySheetState
-    let onCommit: (String) -> Void
-
-    init(name: String, onCommit: @escaping (String) -> Void) {
-        _state = State(
-            initialValue: RenameLibrarySheetState(id: "library", newName: name)
-        )
-        self.onCommit = onCommit
-    }
-
-    var body: some View {
-        RenameLibrarySheet(state: $state, onCancel: {}, onCommit: onCommit)
     }
 }
