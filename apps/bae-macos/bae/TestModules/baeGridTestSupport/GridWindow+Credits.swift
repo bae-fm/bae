@@ -1,6 +1,7 @@
 import AppKit
 import Testing
 
+@testable import ShotsHarness
 @testable import baeAppTestSupport
 
 extension GridWindow {
@@ -18,7 +19,7 @@ extension GridWindow {
     /// elements lists no text, and the tree of one opened after that lists
     /// all of it. VoiceOver asks before a popover opens.
     func reopenCredits(at point: CGPoint) async throws {
-        _ = try layerNodes(in: try #require(creditsPopover))
+        _ = try AccessibilityTree.layerNodes(in: try #require(creditsPopover))
         try key(.escape)
         try await settled("the Credits popover to close") {
             creditsPopover == nil

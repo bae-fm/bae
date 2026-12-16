@@ -100,7 +100,7 @@ extension GridWindow {
 
     /// Gives the text field of `sheet` named `name` the keys.
     func focusField(of sheet: NSWindow, named name: String) async throws {
-        let nodes = try layerNodes(in: sheet)
+        let nodes = try AccessibilityTree.layerNodes(in: sheet)
         let field = try #require(
             nodes.first {
                 $0.role == Role.textField.rawValue && names($0).contains(name)
@@ -133,7 +133,7 @@ extension GridWindow {
     {
         enabledControl(
             of: .button,
-            among: try layerNodes(in: sheet),
+            among: try AccessibilityTree.layerNodes(in: sheet),
             named: { $0 == name }
         )
     }
