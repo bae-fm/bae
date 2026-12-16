@@ -3,6 +3,7 @@ import BaeKit
 import BaeKitServices
 import BaeKitStore
 import BaeKitViews
+import IosComponents
 import IosServices
 import UIKit
 
@@ -31,6 +32,9 @@ enum Settled {
     /// What the windows still have to lay out, animate or start reading.
     /// A test on the fake core reads this and the fake's own answers.
     static func windowWork(_ windows: [UIWindow]) -> String? {
+        if SheetDismissal.pendingCount > 0 {
+            return "a sheet dismissal has a completion to run"
+        }
         if let view = windows.lazy.compactMap(awaitingLayout).first {
             return "\(type(of: view)) waits to lay out"
         }
@@ -44,15 +48,29 @@ enum Settled {
         let time = CACurrentMediaTime()
         if let running = windows.lazy
             .compactMap({
-                LayerAnimations.running(in: $0.layer, at: time) { layer in
-                    layer.delegate is UIActivityIndicatorView
-                }
+                LayerAnimations.running(
+                    in: $0.layer,
+                    at: time,
+                    ignoringAnimation: repeatsWhileSpinning
+                )
             })
             .first
         {
             return "a Core Animation animation of \(running) runs"
         }
         return nil
+    }
+
+    /// UIKit's spinner repeats its image animations with a repeat count of Int32.max.
+    private static func repeatsWhileSpinning(
+        _ layer: CALayer,
+        _ animation: CAAnimation
+    ) -> Bool {
+        guard animation.repeatCount == Float(Int32.max),
+            layer.delegate is UIImageView
+        else { return false }
+        return sequence(first: layer, next: { $0.superlayer })
+            .contains { $0.delegate is UIActivityIndicatorView }
     }
 
     /// The first view of `window` whose layer waits to lay out.

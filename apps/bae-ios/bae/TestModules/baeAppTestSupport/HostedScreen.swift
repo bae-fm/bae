@@ -101,6 +101,20 @@ final class HostedScreen {
         return screen
     }
 
+    /// A screen over the open library's services and session alerts.
+    static func fakeView(
+        _ root: some View,
+        in library: FakeLibrary,
+        for test: XCTestCase
+    ) -> HostedScreen {
+        shown(
+            library.service.installEnvironment(root.overlay { SessionAlertContainer() }),
+            fake: library.line,
+            installed: { AnyView(HostedApp.installed($0, over: library.host)) },
+            for: test
+        )
+    }
+
     /// `root` alone, with what the app's root view installs over every
     /// screen, over a fake host that owes nothing; closed when `test` ends.
     static func viewOnFakeHost(
@@ -154,12 +168,13 @@ final class HostedScreen {
     /// Takes the window down, with what it presents and any AppKit menu that
     /// shows (`MacAppKit`).
     private func close() async throws {
+        defer {
+            window.rootViewController?.dismiss(animated: false)
+            window.isHidden = true
+            window.rootViewController = nil
+            fake?.close()
+        }
         try await appKit?.closeMenus()
-        window.rootViewController?.dismiss(animated: false)
-        window.isHidden = true
-        window.rootViewController = nil
-        // The app's reads end with its windows, as a closed library's do.
-        fake?.cancelEveryRead()
     }
 
     // MARK: - Reading

@@ -231,7 +231,9 @@
         override func next() async throws -> BridgeDeviceStorage {
             try await values.next()
         }
-        override func cancel() async throws { values.cancel() }
+        override func cancel() async throws {
+            try await values.cancelWhenHandedOn()
+        }
     }
 
     private final class FakeRatingSystems: RatingSystemsSubscription,
@@ -260,6 +262,8 @@
         override func next() async throws -> BridgeRatingSystems {
             try await values.next()
         }
-        override func cancel() async throws { values.cancel() }
+        override func cancel() async throws {
+            try await values.cancelWhenHandedOn()
+        }
     }
 #endif

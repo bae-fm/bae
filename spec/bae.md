@@ -8416,6 +8416,9 @@ made the reads, then calls' by name and arguments, one at a time. So an
 interaction counts the same work on every run, and the app keeps no holder of
 answers.
 
+A sheet dismissal counts from the request to close the sheet until its
+completion starts the next screen or shows the alert.
+
 A view that schedules a read for the album grid or album page counts it until
 its task starts. Lazy grid rows and detail reads in navigation destinations
 start counting when their views appear.

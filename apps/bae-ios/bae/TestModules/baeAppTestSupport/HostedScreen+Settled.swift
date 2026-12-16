@@ -25,8 +25,7 @@ extension HostedScreen {
     func untilSettled(
         _ what: @autoclosure () -> String = "the app to settle",
         file: StaticString = #filePath,
-        line: UInt = #line,
-        until reached: () -> Bool = { true }
+        line: UInt = #line
     ) async throws {
         let seconds = 5
         let end = ContinuousClock.now.advanced(by: .seconds(seconds))
@@ -39,11 +38,8 @@ extension HostedScreen {
                 if let running = unsettledReading {
                     busy = running
                 }
-                else if reached() {
-                    return
-                }
                 else {
-                    busy = "the interaction's result had not arrived"
+                    return
                 }
             }
         }

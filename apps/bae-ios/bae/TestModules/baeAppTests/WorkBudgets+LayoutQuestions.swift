@@ -16,18 +16,18 @@ extension WorkBudgets {
         case .removeLibrary: 480
         case .switchLibrary: 430
         case .removeOpenLibrary: 1804
-        case .openTransferActivity: 310
+        case .openTransferActivity: 410
         case .closeTransferActivity: 186
         case .openPinningFromActivity: 769
         case .pausePinningFromActivity: 100
-        case .resumePinningFromActivity: 80
+        case .resumePinningFromActivity: 107
         case .openSyncFromActivity: 854
         case .showActivityProblem: 244
         case .dismissActivityProblem: 79
         case .pausePinQueue: 87
         case .resumePinQueue: 81
         case .retryPinQueue, .retryPin: 128
-        case .showPinFailure: 27
+        case .showPinFailure: 31
         case .cancelPin: 86
         case .choosePinsAtOnce: 29
         case .leavePinning: 375

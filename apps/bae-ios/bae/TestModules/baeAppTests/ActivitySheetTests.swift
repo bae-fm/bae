@@ -66,12 +66,7 @@ final class ActivitySheetTests: XCTestCase {
         TransferTestLibrary.showActivity(in: library)
         let screen = try await openActivity(library)
         let pinning = try await screen.element(.button("Pinning 1 of 3 releases"))
-        try await screen.checkWork(
-            .openPinningFromActivity,
-            until: {
-                library.line.calls.all.contains { $0.name == "transfers.subscribeListView" }
-            }
-        ) {
+        try await screen.checkWork(.openPinningFromActivity) {
             try pinning.activate(menus: screen.menus)
         }
 
@@ -80,11 +75,7 @@ final class ActivitySheetTests: XCTestCase {
         XCTAssertNotNil(screen.find(.text("Lines Across the Kiln")))
         XCTAssertNotNil(screen.find(.text("Release no longer in library")))
         XCTAssertNotNil(screen.find(.text("2 files · 28 MB")))
-        XCTAssertEqual(
-            library.line.calls.all.filter { $0.name == "transfers.subscribeListCount" }
-                .map(\.arguments),
-            ["downloads"]
-        )
+        library.expectCall("transfers.subscribeListCount", "downloads")
     }
 
     func testPauseInActivityPausesPinningAndKeepsTheSheetOpen() async throws {
@@ -102,7 +93,7 @@ final class ActivitySheetTests: XCTestCase {
 
         XCTAssertNotNil(screen.find(.button("Pinning Paused")))
         XCTAssertNotNil(screen.find(.button("Resume")))
-        expectPauseCall("true", in: library)
+        library.expectCall("setDownloadsPaused", "true")
     }
 
     func testResumeInActivityResumesPinningAndKeepsTheSheetOpen() async throws {
@@ -118,7 +109,7 @@ final class ActivitySheetTests: XCTestCase {
 
         XCTAssertNotNil(screen.find(.button("Pinning 1 of 3 releases")))
         XCTAssertNotNil(screen.find(.button("Pause")))
-        expectPauseCall("false", in: library)
+        library.expectCall("setDownloadsPaused", "false")
     }
 
     func testOpenSyncSettingsFromAFailureShowsTheSyncPage() async throws {
@@ -141,19 +132,14 @@ final class ActivitySheetTests: XCTestCase {
         showSyncFailure(in: library)
         let screen = try await openActivity(library)
         let settings = try await screen.element(.button("Open sync settings"))
-        try await screen.checkWork(
-            .openSyncFromActivity,
-            until: {
-                library.line.calls.all.contains { $0.name == "generateRestoreCode" }
-            }
-        ) {
+        try await screen.checkWork(.openSyncFromActivity) {
             try settings.activate(menus: screen.menus)
         }
 
         XCTAssertNil(screen.find(.button("Done")))
         XCTAssertNotNil(screen.find(.text("Sync failed")))
         XCTAssertNotNil(screen.find(.button(starting: "Library")))
-        XCTAssertEqual(library.line.calls.all.filter { $0.name == "generateRestoreCode" }.count, 1)
+        library.expectCall("generateRestoreCode")
     }
 
     func testTappingTheSyncProblemShowsItsAlert() async throws {
@@ -161,12 +147,7 @@ final class ActivitySheetTests: XCTestCase {
         showSyncFailure(in: library)
         let screen = try await openActivity(library)
         let problem = try await screen.element(.any(starting: "Could not reach the cloud"))
-        try await screen.checkWork(
-            .showActivityProblem,
-            until: {
-                screen.work.work(of: "IosErrorDetails") != nil
-            }
-        ) {
+        try await screen.checkWork(.showActivityProblem) {
             try problem.activate(menus: screen.menus)
         }
 
@@ -183,12 +164,7 @@ final class ActivitySheetTests: XCTestCase {
         showSyncFailure(in: library)
         let screen = try await openActivity(library)
         let dismiss = try await screen.element(.button("Dismiss"))
-        try await screen.checkWork(
-            .dismissActivityProblem,
-            until: {
-                screen.work.work(of: "IosContentUnavailable") != nil
-            }
-        ) {
+        try await screen.checkWork(.dismissActivityProblem) {
             try dismiss.activate(menus: screen.menus)
         }
 
@@ -230,19 +206,5 @@ final class ActivitySheetTests: XCTestCase {
             lastSynced: nil
         )
         library.handle.fakeSync.syncStatus.values.owe(status)
-    }
-
-    private func expectPauseCall(
-        _ arguments: String,
-        in library: FakeLibrary,
-        file: StaticString = #filePath,
-        line: UInt = #line
-    ) {
-        XCTAssertEqual(
-            library.line.calls.all.filter { $0.name == "setDownloadsPaused" }.map(\.arguments),
-            [arguments],
-            file: file,
-            line: line
-        )
     }
 }

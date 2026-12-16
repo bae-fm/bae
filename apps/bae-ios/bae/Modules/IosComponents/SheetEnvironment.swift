@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import IosServices
 import SwiftUI
 
@@ -80,6 +81,51 @@ extension EnvironmentValues {
     /// What a sheet installs over its content.
     @Entry
     public var sheetEnvironment = SheetEnvironment.empty
+}
+
+/// A completion registered with a sheet's dismissal callback.
+@MainActor
+public final class SheetDismissal {
+    private var completion: Completion?
+
+    public init() {}
+
+    public func afterDismissal(_ action: @escaping () -> Void) {
+        guard completion == nil else { return }
+        completion = Completion(action: action)
+    }
+
+    public func didDismiss() {
+        let finished = completion
+        completion = nil
+        finished?.action()
+    }
+
+    #if DEBUG
+    /// Dismissals that still have a completion to run.
+    public static var pendingCount: Int { Completion.pending.value }
+    #endif
+
+    private final class Completion {
+        let action: () -> Void
+
+        #if DEBUG
+        static let pending = Recorded(0)
+        #endif
+
+        init(action: @escaping () -> Void) {
+            self.action = action
+            #if DEBUG
+            Self.pending.change { $0 += 1 }
+            #endif
+        }
+
+        deinit {
+            #if DEBUG
+            Self.pending.change { $0 -= 1 }
+            #endif
+        }
+    }
 }
 
 extension View {

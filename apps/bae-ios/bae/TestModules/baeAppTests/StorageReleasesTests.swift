@@ -1,5 +1,9 @@
 import BaeKit
 import FakeCore
+import IosServices
+import IosSettings
+import IosStorage
+import SwiftUI
 import XCTest
 
 @testable import baeAppTestSupport
@@ -10,64 +14,74 @@ final class StorageReleasesTests: XCTestCase {
     func testReleasesOpensTheReadOnlyList() async throws {
         let (library, screen) = try await openStorage()
         let releases = try await screen.element(.button("Releases"))
+        let callsBeforeTap = library.line.calls.all.count
         try await screen.checkWork(.openStorageReleases) {
             try releases.activate(menus: screen.menus)
         }
 
         assertRows(on: screen, summary: "2 releases · 150 MB", pinned: true, unpinned: true)
-        expectFilter(.all, in: library)
+        expectFilter(.all, since: callsBeforeTap, in: library)
     }
 
     func testPinnedShowsThePinnedRowsAndTheirTotal() async throws {
         let (library, screen) = try await openReleases()
         let pinned = try await screen.element(.button("Pinned"))
+        let callsBeforeTap = library.line.calls.all.count
         try await screen.checkWork(.filterStoragePinned) {
             try pinned.activate(menus: screen.menus)
         }
 
         assertRows(on: screen, summary: "1 release · 100 MB", pinned: true, unpinned: false)
-        expectFilter(.pinned, in: library)
+        expectFilter(.pinned, since: callsBeforeTap, in: library)
     }
 
     func testNotPinnedShowsTheOtherRowsAndTheirTotal() async throws {
         let (library, screen) = try await openReleases()
         let unpinned = try await screen.element(.button("Not pinned"))
+        let callsBeforeTap = library.line.calls.all.count
         try await screen.checkWork(.filterStorageNotPinned) {
             try unpinned.activate(menus: screen.menus)
         }
 
         assertRows(on: screen, summary: "1 release · 50 MB", pinned: false, unpinned: true)
-        expectFilter(.notPinned, in: library)
+        expectFilter(.notPinned, since: callsBeforeTap, in: library)
     }
 
     func testAllRestoresBothRowsAndTheirTotal() async throws {
         let (library, screen) = try await openReleases()
         try await screen.tap(.button("Pinned"))
         try await screen.untilSettled()
+        XCTAssertTrue(try XCTUnwrap(screen.find(.button("Pinned"))).isSelected)
+        assertRows(on: screen, summary: "1 release · 100 MB", pinned: true, unpinned: false)
         let all = try await screen.element(.button("All"))
+        let callsBeforeTap = library.line.calls.all.count
         try await screen.checkWork(.filterStorageAll) {
             try all.activate(menus: screen.menus)
         }
 
         assertRows(on: screen, summary: "2 releases · 150 MB", pinned: true, unpinned: true)
-        expectFilter(.all, in: library)
+        expectFilter(.all, since: callsBeforeTap, in: library)
     }
 
     func testBackReturnsToStorage() async throws {
-        let (_, screen) = try await openReleases()
+        let (library, screen) = try await openStorage()
+        try await screen.tap(.button("Releases"))
+        try await screen.untilSettled()
         let back = try await screen.element(.button("Storage"))
+        let callsBeforeBack = library.line.calls.all.count
         try await screen.checkWork(.leaveStorageReleases) {
             try back.activate(menus: screen.menus)
         }
 
         XCTAssertNotNil(screen.find(.button("Releases")))
         XCTAssertNil(screen.find(.button("Not pinned")))
+        library.expectCall("subscribeDeviceStorage", since: callsBeforeBack)
     }
 
     private static let pinnedTitle = "A Lantern Behind the Kiln"
     private static let unpinnedTitle = "The Unmarked Clay Shelf"
 
-    private func openStorage() async throws -> (FakeLibrary, HostedScreen) {
+    private func releasesLibrary() -> FakeLibrary {
         let pinned = BridgePhoneReleaseRow(
             releaseId: "pinned",
             title: Self.pinnedTitle,
@@ -84,11 +98,15 @@ final class StorageReleasesTests: XCTestCase {
             place: .inCloud,
             cover: nil
         )
-        let library = FakeLibrary(
+        return FakeLibrary(
             transfers: .init(releases: [
                 .all: [pinned, unpinned], .pinned: [pinned], .notPinned: [unpinned],
             ])
         )
+    }
+
+    private func openStorage() async throws -> (FakeLibrary, HostedScreen) {
+        let library = releasesLibrary()
         let limits: [BridgeCacheLimit] = [
             .init(choice: .gb1, bytes: 1_000_000_000),
             .init(choice: .gb5, bytes: 5_000_000_000),
@@ -107,17 +125,24 @@ final class StorageReleasesTests: XCTestCase {
                 beforeReset: nil
             )
         )
-        let screen = try await TransferTestLibrary.show(library, for: self)
-        try await screen.tap(.button("More"))
-        try await screen.tap(.button("Settings"))
-        try await screen.tap(.button(starting: "Storage"))
+        let screen = HostedScreen.fakeView(
+            NavigationStack {
+                SettingsPageScreen(page: .storage, back: Text("Settings"))
+            },
+            in: library,
+            for: self
+        )
         try await screen.untilSettled()
         return (library, screen)
     }
 
     private func openReleases() async throws -> (FakeLibrary, HostedScreen) {
-        let (library, screen) = try await openStorage()
-        try await screen.tap(.button("Releases"))
+        let library = releasesLibrary()
+        let screen = HostedScreen.fakeView(
+            StorageReleasesScreen(back: Text("Storage")),
+            in: library,
+            for: self
+        )
         try await screen.untilSettled()
         return (library, screen)
     }
@@ -149,14 +174,26 @@ final class StorageReleasesTests: XCTestCase {
 
     private func expectFilter(
         _ filter: BridgePhoneReleaseFilter,
+        since start: Int,
         in library: FakeLibrary,
         file: StaticString = #filePath,
         line: UInt = #line
     ) {
-        let counts = library.line.calls.all.filter { $0.name == "transfers.subscribeListCount" }
-        XCTAssertEqual(
-            counts.last?.arguments,
-            String(describing: BridgeTransfersList.phoneReleases(filter: filter)),
+        let list = String(describing: BridgeTransfersList.phoneReleases(filter: filter))
+        library.expectCall(
+            "transfers.subscribeListCount",
+            list,
+            since: start,
+            file: file,
+            line: line
+        )
+        let windows = library.line.calls.all.dropFirst(start)
+            .filter {
+                $0.name == "transfers.subscribeListView"
+            }
+        XCTAssertEqual(windows.count, 1, file: file, line: line)
+        XCTAssertTrue(
+            windows.first?.arguments.hasPrefix("\(list), ") == true,
             file: file,
             line: line
         )
@@ -173,7 +210,10 @@ final class AlbumPinActionsTests: XCTestCase {
         }
 
         XCTAssertNil(screen.find(.button("Pin")))
-        expectCall("queuePinReleases", in: library)
+        library.expectCall(
+            "queuePinReleases",
+            String(reflecting: [FakeAlbumPage.twelveDiscs.release.id])
+        )
     }
 
     func testUnpinInTheAlbumMenuAsksBeforeUnpinning() async throws {
@@ -196,7 +236,10 @@ final class AlbumPinActionsTests: XCTestCase {
         }
 
         XCTAssertNil(screen.find(.any(starting: "Unpin this release?")))
-        expectCall("unpinReleases", in: library)
+        library.expectCall(
+            "unpinReleases",
+            String(reflecting: [FakeAlbumPage.twelveDiscs.release.id])
+        )
     }
 
     private func showAlbumMenu(pinned: Bool) async throws -> (FakeLibrary, HostedScreen) {
@@ -224,19 +267,5 @@ final class AlbumPinActionsTests: XCTestCase {
         try await screen.untilSettled()
         try await screen.tap(.button("Album options"))
         return (library, screen)
-    }
-
-    private func expectCall(
-        _ name: String,
-        in library: FakeLibrary,
-        file: StaticString = #filePath,
-        line: UInt = #line
-    ) {
-        XCTAssertEqual(
-            library.line.calls.all.filter { $0.name == name }.map(\.arguments),
-            [String(reflecting: [FakeAlbumPage.twelveDiscs.release.id])],
-            file: file,
-            line: line
-        )
     }
 }

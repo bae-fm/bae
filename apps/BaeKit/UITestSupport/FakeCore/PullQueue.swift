@@ -18,6 +18,10 @@
         var authorized = 0
         /// Whether the last answer handed on has not been taken yet.
         var isOnItsWay = false
+        enum Ending {
+            case open, waitingForTurn, ended
+        }
+        var ending = Ending.open
 
         init(line: OwedAnswers, name: String) {
             self.line = line
@@ -26,7 +30,7 @@
 
         var isWaiting: Bool { number >= 0 && puller != nil }
 
-        var isOwed: Bool { isWaiting && !pending.isEmpty }
+        var isOwed: Bool { ending == .open && isWaiting && !pending.isEmpty }
 
         func takeWaiting() -> (() -> Void)? {
             guard let puller else { return nil }
@@ -93,6 +97,7 @@
 
         private func oweResult(_ result: Result<Value, any Error>) {
             slot.line.locked {
+                guard slot.ending == .open else { return }
                 slot.pending.append(result)
                 slot.line.recount()
             }
@@ -100,6 +105,7 @@
 
         private func deliverResult(_ result: Result<Value, any Error>) {
             let handOn: (() -> Void)? = slot.line.locked {
+                guard slot.ending == .open else { return nil }
                 slot.pending.append(result)
                 guard slot.puller != nil else {
                     slot.authorized += 1
@@ -123,6 +129,11 @@
         public func next() async throws -> Value {
             try await withCheckedThrowingContinuation { continuation in
                 let handOn: (() -> Void)? = slot.line.locked {
+                    if slot.ending == .ended {
+                        return {
+                            continuation.resume(throwing: BridgeError.Cancelled)
+                        }
+                    }
                     // The reader pulls again: it has taken the last answer.
                     takeLast()
                     if slot.line.isClosed {
@@ -131,7 +142,9 @@
                         }
                     }
                     slot.puller = continuation
-                    if slot.authorized > 0, !slot.pending.isEmpty {
+                    if slot.ending == .open, slot.authorized > 0,
+                        !slot.pending.isEmpty
+                    {
                         slot.authorized -= 1
                         return handOnFirst()
                     }
@@ -139,6 +152,28 @@
                     return nil
                 }
                 handOn?()
+            }
+        }
+
+        /// Ends the read through the answer line. The last value stops
+        /// counting when cancellation begins, but a waiting pull receives
+        /// its cancellation error when the test hands on the call's answer.
+        func cancelWhenHandedOn() async throws {
+            slot.line.locked {
+                if slot.ending == .open { slot.ending = .waitingForTurn }
+                takeLast()
+                slot.pending.removeAll()
+                slot.line.recount()
+            }
+            try await slot.line.call("\(slot.name).cancel") {
+                let puller = self.slot.line.locked {
+                    self.slot.ending = .ended
+                    let puller = self.slot.puller
+                    self.slot.puller = nil
+                    self.slot.line.recount()
+                    return puller
+                }
+                puller?.resume(throwing: BridgeError.Cancelled)
             }
         }
 

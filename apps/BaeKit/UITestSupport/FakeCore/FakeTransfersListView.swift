@@ -7,72 +7,29 @@
     final class FakeTransfersListView: TransfersListViewSubscription,
         @unchecked Sendable
     {
-        enum Rows {
-            case downloads([BridgeDownloadOp])
-            case releases([BridgePhoneReleaseRow])
-
-            var countValue: BridgeTransfersListCount {
-                switch self {
-                case .downloads(let rows):
-                    let count = UInt64(rows.count)
-                    return BridgeTransfersListCount(
-                        rows: count,
-                        items: count,
-                        extra: .none
-                    )
-                case .releases(let rows):
-                    let count = UInt64(rows.count)
-                    let bytes = rows.reduce(UInt64(0)) { $0 + $1.totalSize }
-                    return BridgeTransfersListCount(
-                        rows: count,
-                        items: count,
-                        extra: .storage(totalSize: bytes, searching: false)
-                    )
-                }
-            }
-
-            func window(in range: Range<UInt64>) -> BridgeTransfersListView {
-                switch self {
-                case .downloads(let rows):
-                    let range = slice(range, count: rows.count)
-                    return BridgeTransfersListView(
-                        start: UInt64(range.lowerBound),
-                        rows: .downloads(rows: Array(rows[range]))
-                    )
-                case .releases(let rows):
-                    let range = slice(range, count: rows.count)
-                    return BridgeTransfersListView(
-                        start: UInt64(range.lowerBound),
-                        rows: .phoneReleases(rows: Array(rows[range]))
-                    )
-                }
-            }
-
-            private func slice(_ range: Range<UInt64>, count: Int) -> Range<Int>
-            {
-                Int(
-                    min(range.lowerBound, UInt64(count))
-                )..<Int(min(range.upperBound, UInt64(count)))
-            }
-        }
-
         private let line: OwedAnswers
         private let values: PullQueue<BridgeTransfersListView>
         private let lock = NSLock()
-        private var rows: Rows
+        private var rows: BridgeTransfersListRows
         private var range: Range<UInt64>?
         private var lastWindow: BridgeTransfersListView?
 
-        init(line: OwedAnswers, rows: Rows, first: UInt64, last: UInt64) {
+        init(
+            line: OwedAnswers,
+            rows: BridgeTransfersListRows,
+            first: UInt64,
+            last: UInt64
+        ) {
             self.line = line
             self.rows = rows
             values = PullQueue(
                 line: line,
                 name: "TransfersListViewSubscription"
             )
-            range = Self.windowRange(first: first, last: last)
+            let initial = Self.windowRange(first: first, last: last)
+            range = initial
             super.init(noHandle: TransfersListViewSubscription.NoHandle())
-            publishWindow()
+            publishWindow(in: initial)
         }
 
         required init(unsafeFromHandle handle: UInt64) {
@@ -87,23 +44,23 @@
             line.record("transfers.setVisible", "\(first), \(last)")
             lock.withLock {
                 guard range != nil else { return }
-                range = Self.windowRange(first: first, last: last)
-                publishWindow()
+                let visible = Self.windowRange(first: first, last: last)
+                range = visible
+                publishWindow(in: visible)
             }
         }
 
-        func oweRows(_ rows: Rows) {
+        func oweRows(_ rows: BridgeTransfersListRows) {
             lock.withLock {
+                guard let range else { return }
                 self.rows = rows
-                publishWindow()
+                publishWindow(in: range)
             }
         }
 
         override func cancel() async throws {
-            lock.withLock {
-                range = nil
-                values.cancel()
-            }
+            lock.withLock { range = nil }
+            try await values.cancelWhenHandedOn()
         }
 
         private static func windowRange(first: UInt64, last: UInt64) -> Range<
@@ -117,8 +74,7 @@
         }
 
         /// Call under `lock` after the subscription has been handed to the app.
-        private func publishWindow() {
-            guard let range else { return }
+        private func publishWindow(in range: Range<UInt64>) {
             let window = rows.window(in: range)
             guard
                 window.start != lastWindow?.start
@@ -153,6 +109,64 @@
         override func next() async throws -> BridgeTransfersListCount {
             try await values.next()
         }
-        override func cancel() async throws { values.cancel() }
+        override func cancel() async throws {
+            try await values.cancelWhenHandedOn()
+        }
+    }
+
+    extension BridgeTransfersListRows {
+        var countValue: BridgeTransfersListCount {
+            let rows: UInt64
+            let extra: BridgeTransfersListCountExtra
+            switch self {
+            case .downloads(let entries):
+                rows = UInt64(entries.count)
+                extra = .none
+            case .phoneReleases(let releases):
+                rows = UInt64(releases.count)
+                extra = .storage(
+                    totalSize: releases.reduce(0) { $0 + $1.totalSize },
+                    searching: false
+                )
+            case .storage:
+                preconditionFailure(
+                    "the fake core has no desktop Storage Manager list"
+                )
+            }
+            return BridgeTransfersListCount(
+                rows: rows,
+                items: rows,
+                extra: extra
+            )
+        }
+
+        fileprivate func window(in range: Range<UInt64>)
+            -> BridgeTransfersListView
+        {
+            switch self {
+            case .downloads(let rows):
+                let slice = slice(range, count: rows.count)
+                return BridgeTransfersListView(
+                    start: UInt64(slice.lowerBound),
+                    rows: .downloads(rows: Array(rows[slice]))
+                )
+            case .phoneReleases(let rows):
+                let slice = slice(range, count: rows.count)
+                return BridgeTransfersListView(
+                    start: UInt64(slice.lowerBound),
+                    rows: .phoneReleases(rows: Array(rows[slice]))
+                )
+            case .storage:
+                preconditionFailure(
+                    "the fake core has no desktop Storage Manager list"
+                )
+            }
+        }
+
+        private func slice(_ range: Range<UInt64>, count: Int) -> Range<Int> {
+            let limit = range.upperBound - range.lowerBound
+            let start = range.lowerBound < UInt64(count) ? range.lowerBound : 0
+            return Int(start)..<Int(min(start + limit, UInt64(count)))
+        }
     }
 #endif

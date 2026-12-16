@@ -13,10 +13,6 @@ struct IosActivityButtonContainer: View {
 
     @Environment(SyncActivityStore.self)
     private var store
-    @Environment(SessionMessages.self)
-    private var messages
-    @Environment(\.openLibraryRoute)
-    private var open
     @Environment(\.launchProblems)
     private var launchProblems
     /// The problems the person dismissed, which stay out of the sheet and
@@ -26,7 +22,7 @@ struct IosActivityButtonContainer: View {
     @State
     private var isSheetShown = false
     @State
-    private var afterDismissal: ActivityDestination?
+    private var sheetDismissal = SheetDismissal()
 
     /// The Activity sheet's height, as the board draws it.
     private static var sheetHeight: CGFloat { 480 }
@@ -38,7 +34,7 @@ struct IosActivityButtonContainer: View {
                 isSheetShown = true
             }
         }
-        .environmentSheet(isPresented: $isSheetShown, onDismiss: sheetDismissed) {
+        .environmentSheet(isPresented: $isSheetShown, onDismiss: sheetDismissal.didDismiss) {
             IosSheet(
                 Text(verbatim: localizedCoreString("core.activity.title")),
                 end: .done,
@@ -53,23 +49,9 @@ struct IosActivityButtonContainer: View {
         .countsLayout(countsBody)
     }
 
-    private func closeSheet(then destination: ActivityDestination) {
-        afterDismissal = destination
+    private func closeSheet(then action: @escaping () -> Void) {
+        sheetDismissal.afterDismissal(action)
         isSheetShown = false
-    }
-
-    private func sheetDismissed() {
-        let destination = afterDismissal
-        afterDismissal = nil
-        switch destination {
-        case .problem(let problem): messages.show(problem)
-        case .pinning: open(.pinning)
-        case .sync:
-            open(.settings)
-            open(.settingsPage(.library))
-            open(.sync)
-        case nil: break
-        }
     }
 
     private var problems: ActivityProblems {
@@ -94,12 +76,6 @@ struct IosActivityButtonContainer: View {
     }
 }
 
-private enum ActivityDestination {
-    case problem(AppProblem)
-    case pinning
-    case sync
-}
-
 /// The Activity sheet's problems and transfers. A tap on a problem closes
 /// the sheet and opens an alert with its causes. Sync's own failure offers
 /// Open sync settings, which closes the sheet and opens Settings at Library and then Sync, and a
@@ -110,7 +86,7 @@ private struct ActivitySheetContent: View {
 
     @Binding
     var dismissed: Set<ActivityProblemID>
-    let close: (ActivityDestination) -> Void
+    let close: (@escaping () -> Void) -> Void
 
     @Environment(SyncActivityStore.self)
     private var store
@@ -120,6 +96,8 @@ private struct ActivitySheetContent: View {
     private var messages
     @Environment(Downloads.self)
     private var downloads
+    @Environment(\.openLibraryRoute)
+    private var open
 
     var body: some View {
         let problems = ActivityProblems(
@@ -139,7 +117,7 @@ private struct ActivitySheetContent: View {
                         primary: id == .syncFailure ? openSyncSettings : nil,
                         onDismiss: { dismissed.insert(id) },
                         onOpen: {
-                            close(.problem(problem))
+                            close { [messages] in messages.show(problem) }
                         }
                     )
                 }
@@ -156,7 +134,11 @@ private struct ActivitySheetContent: View {
         IosNoticeButton(
             label: Text(verbatim: localizedCoreString("core.activity.open_settings"))
         ) {
-            close(.sync)
+            close { [open] in
+                open(.settings)
+                open(.settingsPage(.library))
+                open(.sync)
+            }
         }
     }
 
@@ -213,7 +195,7 @@ private struct ActivitySheetContent: View {
                     }
                 ),
                 onOpen: {
-                    close(.pinning)
+                    close { [open] in open(.pinning) }
                 }
             )
         }

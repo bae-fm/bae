@@ -79,7 +79,7 @@
         /// The queue's new rows, from the test, and the new list count if its size changed.
         public func oweDownloadRows(_ rows: [BridgeDownloadOp]) {
             downloads.change { state in
-                let list = FakeTransfersListView.Rows.downloads(rows)
+                let list = BridgeTransfersListRows.downloads(rows: rows)
                 if rows.count != state.rows.count {
                     for read in state.listCountReaders {
                         read.owe(list.countValue)
@@ -104,7 +104,7 @@
                 return downloads.change { state in
                     let read = FakeTransfersListView(
                         line: line,
-                        rows: .downloads(state.rows),
+                        rows: .downloads(rows: state.rows),
                         first: first,
                         last: last
                     )
@@ -132,7 +132,9 @@
             switch list {
             case .downloads:
                 return downloads.change { state in
-                    let rows = FakeTransfersListView.Rows.downloads(state.rows)
+                    let rows = BridgeTransfersListRows.downloads(
+                        rows: state.rows
+                    )
                     let read = FakeTransfersListCount(
                         line: line,
                         count: rows.countValue
@@ -153,14 +155,14 @@
         }
 
         private func releaseRows(_ filter: BridgePhoneReleaseFilter)
-            -> FakeTransfersListView.Rows
+            -> BridgeTransfersListRows
         {
             guard let rows = releases[filter] else {
                 preconditionFailure(
                     "the fake core has no phone release rows for \(filter)"
                 )
             }
-            return .releases(rows)
+            return .phoneReleases(rows: rows)
         }
 
         public override func setDownloadsPaused(paused: Bool) async throws {

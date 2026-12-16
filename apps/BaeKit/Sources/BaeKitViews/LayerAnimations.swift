@@ -28,15 +28,22 @@
         /// Core Animation animation with an end at `time`, in the time of
         /// `CACurrentMediaTime`. A layer that `repeats` says repeats until
         /// its view goes, and the layers under it, are left out.
+        /// `repeatingAnimation` excludes an animation without skipping its layer.
         public static func running(
             in layer: CALayer,
             at time: CFTimeInterval,
-            ignoring repeats: (CALayer) -> Bool = { _ in false }
+            ignoring repeats: (CALayer) -> Bool = { _ in false },
+            ignoringAnimation repeatingAnimation: (CALayer, CAAnimation) ->
+                Bool = {
+                    _,
+                    _ in false
+                }
         ) -> Running? {
             guard !repeats(layer) else { return nil }
             let now = layer.convertTime(time, from: nil)
             for key in layer.animationKeys() ?? [] {
                 if let animation = layer.animation(forKey: key),
+                    !repeatingAnimation(layer, animation),
                     runs(animation, at: now)
                 {
                     return Running(layer: layer, key: key, animation: animation)
@@ -46,7 +53,8 @@
                 if let found = running(
                     in: sublayer,
                     at: time,
-                    ignoring: repeats
+                    ignoring: repeats,
+                    ignoringAnimation: repeatingAnimation
                 ) {
                     return found
                 }

@@ -1,5 +1,7 @@
 import BaeKit
 import FakeCore
+import IosStorage
+import SwiftUI
 import XCTest
 
 @testable import baeAppTestSupport
@@ -18,7 +20,7 @@ final class PinningTests: XCTestCase {
 
         XCTAssertNotNil(screen.find(.button("Resume")))
         XCTAssertNotNil(screen.find(.any(containing: "queued to pin · Paused")))
-        expectCall("setDownloadsPaused", "true", in: library)
+        library.expectCall("setDownloadsPaused", "true")
     }
 
     func testResumeStartsTheQueue() async throws {
@@ -32,7 +34,7 @@ final class PinningTests: XCTestCase {
 
         XCTAssertNotNil(screen.find(.button("Pause")))
         XCTAssertNil(screen.find(.any(containing: "queued to pin · Paused")))
-        expectCall("setDownloadsPaused", "false", in: library)
+        library.expectCall("setDownloadsPaused", "false")
     }
 
     func testRetryInTheNavBarRetriesTheQueue() async throws {
@@ -47,7 +49,7 @@ final class PinningTests: XCTestCase {
 
         XCTAssertNotNil(screen.find(.text("Queued to pin")))
         XCTAssertNil(screen.find(.button("Details")))
-        expectCall("retryDownloads", "", in: library)
+        library.expectCall("retryDownloads", "")
         XCTAssertFalse(library.line.calls.all.contains { $0.name == "retryDownload" })
     }
 
@@ -65,7 +67,7 @@ final class PinningTests: XCTestCase {
 
         XCTAssertNotNil(screen.find(.text("Queued to pin")))
         XCTAssertNil(screen.find(.button("Details")))
-        expectCall("retryDownload", "queued-release", in: library)
+        library.expectCall("retryDownload", "queued-release")
         XCTAssertFalse(library.line.calls.all.contains { $0.name == "retryDownloads" })
     }
 
@@ -94,7 +96,7 @@ final class PinningTests: XCTestCase {
         }
 
         XCTAssertNotNil(screen.find(.text("Nothing to pin")))
-        expectCall("cancelDownload", "queued-release", in: library)
+        library.expectCall("cancelDownload", "queued-release")
     }
 
     func testChoosingPinsAtOnceShowsTheSavedCount() async throws {
@@ -111,38 +113,54 @@ final class PinningTests: XCTestCase {
         }
 
         XCTAssertTrue(try XCTUnwrap(screen.find(.button("5"))).isSelected)
-        expectCall("setMaxConcurrentDownloads", "5", in: library)
+        library.expectCall("setMaxConcurrentDownloads", "5")
     }
 
     func testBackReturnsToTheLibrary() async throws {
-        let (_, screen) = try await openPinning()
+        let library = pinningLibrary()
+        TransferTestLibrary.showActivity(in: library)
+        let screen = try await TransferTestLibrary.show(library, for: self)
+        try await screen.tap(.button("Activity"))
+        try await screen.untilSettled()
+        try await screen.tap(.button(starting: "Pinning "))
+        try await screen.untilSettled()
         let back = try await screen.element(.button("Albums"))
+        let callsBeforeBack = library.line.calls.all.count
         try await screen.checkWork(.leavePinning) {
             try back.activate(menus: screen.menus)
         }
 
         XCTAssertNotNil(screen.find(.button(starting: "Twelve Discs")))
         XCTAssertNil(screen.find(.text("Pins at once")))
+        XCTAssertTrue(
+            library.line.calls.all.dropFirst(callsBeforeBack)
+                .contains {
+                    $0.name == "TransfersListViewSubscription.cancel"
+                }
+        )
     }
 
     private func openPinning(failed: Bool = false, wait: BridgeQueueWait? = nil)
         async throws -> (FakeLibrary, HostedScreen)
     {
-        let library = FakeLibrary(
+        let library = pinningLibrary(failed: failed, wait: wait)
+        let screen = HostedScreen.fakeView(
+            DownloadsScreen(back: Text("Albums")),
+            in: library,
+            for: self
+        )
+        try await screen.untilSettled()
+        _ = try XCTUnwrap(screen.find(.text("The Window Above the Workshop")))
+        return (library, screen)
+    }
+
+    private func pinningLibrary(failed: Bool = false, wait: BridgeQueueWait? = nil) -> FakeLibrary {
+        FakeLibrary(
             transfers: .init(
                 downloads: [row(failed: failed)],
                 downloadCounts: counts(failed: failed, wait: wait)
             )
         )
-        TransferTestLibrary.showActivity(paused: wait == .paused, in: library)
-        let screen = try await TransferTestLibrary.show(library, for: self)
-        try await screen.tap(.button("Activity"))
-        try await screen.tap(.button(starting: "Pinning "))
-        try await screen.untilSettled("the pin queue to open") {
-            library.line.calls.all.contains { $0.name == "transfers.subscribeListView" }
-        }
-        _ = try XCTUnwrap(screen.find(.text("The Window Above the Workshop")))
-        return (library, screen)
     }
 
     private func oweQueuedPin(in library: FakeLibrary) {
@@ -174,21 +192,6 @@ final class PinningTests: XCTestCase {
             hasEntries: !empty,
             hasFailures: failed,
             wait: wait
-        )
-    }
-
-    private func expectCall(
-        _ name: String,
-        _ arguments: String,
-        in library: FakeLibrary,
-        file: StaticString = #filePath,
-        line: UInt = #line
-    ) {
-        XCTAssertEqual(
-            library.line.calls.all.filter { $0.name == name }.map(\.arguments),
-            [arguments],
-            file: file,
-            line: line
         )
     }
 }

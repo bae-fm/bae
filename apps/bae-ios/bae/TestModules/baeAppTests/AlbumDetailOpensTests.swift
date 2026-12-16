@@ -23,18 +23,13 @@ final class AlbumDetailOpensTests: XCTestCase {
             for: self
         )
         let tile = try await screen.element(.button("Twelve Discs, Wilder Fenn"))
-        let over = try await screen.counting("opening the album's detail") {
+        try await screen.checkWork(.openAlbumDetail) {
             try tile.activate(menus: screen.menus)
-            try await screen.untilSettled("the album detail to settle")
-            // The counts are read before the test reads the window's
-            // accessibility tree, whose reads make views of their own.
-            return WorkBudgets.overBudget(.openAlbumDetail, counter: screen.work)
         }
         XCTAssertNotNil(
             screen.find(.button(containing: "Track 1-01")),
             "The album detail should show its first track."
         )
-        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         XCTAssertEqual(
             library.line.calls.all.map(\.name).filter { $0 == "albumHead.setId" },
             ["albumHead.setId"]

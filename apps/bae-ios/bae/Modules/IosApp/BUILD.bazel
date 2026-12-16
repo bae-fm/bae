@@ -16,6 +16,7 @@ bae_ios_swift_library(
         "//apps/BaeKit/Sources/BaeKitServices",
         "//apps/BaeKit/Sources/BaeKitStore",
         "//apps/BaeKit/Sources/BaeKitViews",
+        "//apps/bae-ios/bae/Modules/IosComponents",
         "//apps/bae-ios/bae/Modules/IosServices",
         "//apps/bae-ios/bae/Modules/IosSession",
         "//apps/bae-ios/bae/Modules/IosWelcome",
