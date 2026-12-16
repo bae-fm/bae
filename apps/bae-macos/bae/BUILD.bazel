@@ -366,8 +366,8 @@ APP_TESTS_GROUPS = [
 ]
 
 # The tests that open or use a window, each in a window of its own on a
-# virtual display. The display worker of a Mac runs one test target at a time,
-# so the groups' targets (baeAppTests_1 to _4) spread the run over the Macs.
+# virtual display. The groups' targets (baeAppTests_1 to _4) run at the same
+# time on the display workers' slots.
 bae_mac_test(
     name = "baeAppTests",
     groups = APP_TESTS_GROUPS,
