@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # post-checkout: fires after `git checkout` and `git worktree add`.
 # On new-worktree creation, run per-worktree setup: the project instruction
-# symlinks, the git merge drivers, xcconfigs and Android
+# symlinks, the git merge drivers, the iOS signing config and Android
 # local.properties. It builds nothing: the first build in the worktree fills
 # its build folders. Skip on normal branch checkouts.
 
@@ -30,11 +30,6 @@ ln -sf "$project_instructions" CLAUDE.md
 
 main_checkout="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"
 
-# Per-developer local xcconfigs (gitignored): the signing team and the feature
-# set. xcodegen reads them while generating the project, and run.sh signs with
-# the team, so a worktree without them generates an unsigned project that fails
-# the CloudKit entitlement check. Symlink the main checkout's copies; the paths
-# are gitignored, so the links stay out of `git status`.
 # link_local SOURCE TARGET: link TARGET to the main checkout's SOURCE. A link
 # that points nowhere is replaced; a real file or a working link stays.
 link_local() {
@@ -51,9 +46,8 @@ link_local() {
     fi
 }
 
-for cfg in Signing.local.xcconfig Features.xcconfig; do
-    link_local "$main_checkout/apps/bae-macos/bae/$cfg" "apps/bae-macos/bae/$cfg"
-done
+# The iOS hosted tests on the Mac read the local developer team setting.
+link_local "$main_checkout/apps/bae-macos/bae/Signing.local.xcconfig" apps/bae-macos/bae/Signing.local.xcconfig
 
 # Gradle finds the Android SDK through apps/bae-android/local.properties (gitignored,
 # only `sdk.dir`), so a worktree without it fails every Gradle build until

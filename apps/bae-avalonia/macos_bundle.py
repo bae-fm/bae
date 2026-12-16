@@ -24,8 +24,8 @@ def signing(profile_path, bundle_id):
     if not profile_path.is_file():
         raise ValueError(
             f"Provisioning profile missing: {profile_path}\n"
-            "Build the matching edition with apps/bae-macos/run.sh first, or set "
-            "BAE_AVALONIA_PROVISIONING_PROFILE."
+            "Install bae with builds bazel run //apps/bae-macos:person-app if you use "
+            "the default profile. Set BAE_AVALONIA_PROVISIONING_PROFILE to use a different profile."
         )
     profile = plistlib.loads(run("security", "cms", "-D", "-i", str(profile_path)))
     if profile["ExpirationDate"].replace(tzinfo=timezone.utc) <= datetime.now(timezone.utc):

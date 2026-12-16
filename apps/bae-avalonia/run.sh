@@ -16,9 +16,10 @@ Builds and launches the Avalonia skeleton on macOS, including .NET and FFmpeg.
   --edition    Build bae (default) or baeium
 
 Requires dotnet, cargo, the pinned uniffi-bindgen-cs, and macOS signing tools.
-Signing uses the development profile embedded by apps/bae-macos/run.sh's Debug build.
-BAE_AVALONIA_PROVISIONING_PROFILE can instead name an explicit profile; its
-signing certificate and private key must be available in the login keychain.
+For bae, signing uses the profile in ~/Applications/bae-test/bae.app, which
+builds bazel run //apps/bae-macos:person-app installs.
+Set BAE_AVALONIA_PROVISIONING_PROFILE to use a different profile or to sign
+baeium. The login keychain needs the profile's signing certificate and private key.
 FFMPEG_DIR selects the FFmpeg distribution (default: bae-ffmpeg/dist).
 Quit this runner's app before rebuilding it.
 EOF
@@ -54,9 +55,17 @@ if [[ "$(uname -s)" != Darwin ]]; then
     exit 1
 fi
 
+PROFILE="${BAE_AVALONIA_PROVISIONING_PROFILE:-}"
+if [[ -z "$PROFILE" ]]; then
+    if [[ "$EDITION" == baeium ]]; then
+        echo 'Set BAE_AVALONIA_PROVISIONING_PROFILE to the baeium development profile.' >&2
+        exit 1
+    fi
+    PROFILE="$HOME/Applications/bae-test/bae.app/Contents/embedded.provisionprofile"
+fi
+
 cd "$(dirname "$0")/../.."
 REPO="$PWD"
-source scripts/xcode-trees.sh
 for tool in cargo rustc dotnet python3 codesign security install_name_tool otool; do
     if ! command -v "$tool" >/dev/null 2>&1; then
         echo "Required command missing: $tool" >&2
@@ -83,7 +92,6 @@ export FFMPEG_DIR="${FFMPEG_DIR:-$REPO/bae-ffmpeg/dist}"
 
 RUN_DIR="$REPO/apps/bae-avalonia/bin/run/$RID/$EDITION/$CONFIG"
 APP="$RUN_DIR/$EDITION Avalonia.app"
-PROFILE="${BAE_AVALONIA_PROVISIONING_PROFILE:-$XCODE_MACOS_RUN_TREE/Build/Products/Debug/$EDITION.app/Contents/embedded.provisionprofile}"
 BUNDLE_ARGS=(--profile "$PROFILE" --bundle-id "$BUNDLE_ID" --app "$APP")
 python3 apps/bae-avalonia/macos_bundle.py "${BUNDLE_ARGS[@]}" --check-signing
 mkdir -p "$RUN_DIR"

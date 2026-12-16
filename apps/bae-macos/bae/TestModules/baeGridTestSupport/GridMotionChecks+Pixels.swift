@@ -48,8 +48,7 @@ extension GridMotionChecks {
     }
 
     /// The colour of the cover the fixture library gives the album titled
-    /// `title` ("Album 07": `apps/bae-macos/test.sh` draws it), nil for another
-    /// title.
+    /// `title` (for example, "Album 07"), or nil for a title outside the fixture.
     static func fixtureColour(ofTitle title: String) -> [UInt8]? {
         guard title.hasPrefix("Album "),
             let index = Int(title.dropFirst("Album ".count))

@@ -1,19 +1,18 @@
 #!/usr/bin/env python3
 """Writes the library that a bundle of the started bae's tests opens.
 
-The `baeApp` schemes start the host app on a fresh home, <root>/home, and the
-library written here (apps/bae-macos/bae/project.yml), which the bundle's tests read
-and none writes, but the playing bundle's Previous test, which moves playback
-and so leaves its other tests to read the playing track from the bar: 40 albums
-of 8 tracks, the oldest of 60, each with a cover of one flat colour; in the
-baeAppTests and library-change bundles two of them perform a work each. The bundle
-that plays an album adds one, a CUE image of 40 tracks paused five seconds into
-the 38th, which has two seconds of pregap and follows a track of three. The
-short library's bundle keeps the first six albums alone, two rows of cards at
-each window size of the grid tests. The library-change bundle credits one album
-to three artists and four albums to a fourth, and adds an album of twelve
-discs, 147 tracks in all, older than the 40, and the albums and playlists of
-the album page's tests. The window tests' bundle gives one album a second
+The test targets start the host app with a fresh home at <root>/home and
+the library this script writes. The library has 40 albums of 8 tracks, the
+oldest of 60, each with a cover of one flat colour. In the baeAppTests and
+library-change bundles two of them perform a work each. The playing bundle
+adds a CUE image of 40 tracks, paused five seconds into the 38th track. That
+track has two seconds of pregap and follows a track of three. The Previous
+test moves playback, so the other tests in that bundle read the playing track
+from the bar. The short library's bundle keeps the first six albums, two rows
+of cards at each window size of the grid tests. The library-change bundle
+credits one album to three artists and four albums to a fourth. The bundle adds
+an album of twelve discs and 147 tracks, older than the 40, and the albums and
+playlists of the album page's tests. The window tests' bundle gives one album a second
 release and a work. Every bundle but the playing and smoke ones
 adds a watched folder of 200 import candidates, each stored state in turn.
 The storage bundle's library has storage. The smoke bundle's library is the
@@ -25,9 +24,8 @@ baeAppTests looks catalogs up, so for it the script also writes the address its
 tests answer the lookups on (TestCatalogs) to the run's bae folder, and the app
 sends every outbound request there.
 
+Bazel runs this script before each hosted test bundle (apps/bae-macos/bae/BUILD.bazel).
 The script removes <root> first, so each run starts from the same library.
-apps/bae-macos/test.sh runs it before a run of such a bundle, and Bazel's test of
-the bundle runs it before xcodebuild (apps/bae-macos/bae/BUILD.bazel).
 
 Usage: app-tests-library.py <root> <bundle>
 """

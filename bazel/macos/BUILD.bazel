@@ -14,8 +14,7 @@ exports_files([
     "ui_test_runner.template.sh",
 ])
 
-# Info-signed.plist with the log levels of project.yml's configurations: the
-# Release one's under `-c opt`, the Debug one's otherwise.
+# Info-signed.plist uses Info and Default under `-c opt` and Debug otherwise.
 SIGNED_INFO_PLIST = ("sed" +
                      " -e 's/$$(BAE_LOG_ENABLE_LEVEL)/%s/'" +
                      " -e 's/$$(BAE_LOG_PERSIST_LEVEL)/%s/'" +

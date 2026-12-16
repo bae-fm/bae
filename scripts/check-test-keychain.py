@@ -14,7 +14,7 @@ keychain and the home, `coven::Coven::new` and `dirs::home_dir`
   code under a `cfg` that holds only in a test build, one that needs `test`
   or a `test-*` feature (`test-utils`, `test-keyring`); and every module file
   such code declares, as `rust_modules` reaches them from Cargo's targets.
-- Swift: the sources of each XcodeGen project's test bundles.
+- Swift: the Mac and iPhone test modules and BaeKit's shared test support.
 - Kotlin: Gradle's instrumented test source sets (`src/androidTest*`), which
   run on a phone. The unit tests (`src/test*`) run on the build host's JVM and
   load only the bridge built for it as the phones' build
@@ -37,7 +37,6 @@ neither, every workspace target from cargo and the apps.
 from __future__ import annotations
 
 import argparse
-import re
 import sys
 from pathlib import Path
 
@@ -53,7 +52,11 @@ RUST_NAMES = {("BridgeHost", "new")}
 SWIFT_HANDLE_LABELS = {"unsafeFromHandle", "noHandle"}
 KOTLIN_HANDLE_ARGUMENTS = {"NoHandle"}
 KOTLIN_TEST_SOURCE_SETS = ("androidTest",)
-XCODEGEN_TEST_TYPES = {"bundle.unit-test", "bundle.ui-testing"}
+SWIFT_TEST_ROOTS = (
+    "apps/bae-macos/bae/TestModules/",
+    "apps/bae-ios/bae/TestModules/",
+    "apps/BaeKit/UITestSupport/",
+)
 
 
 # Rust
@@ -96,45 +99,6 @@ def check_rust(root: Path, targets: list[tuple[Path, bool]]) -> list[str]:
 # The apps
 
 
-def xcodegen_test_sources(root: Path, project: str) -> list[str]:
-    """The source folders of the test bundles an XcodeGen project lists."""
-    sources: list[str] = []
-    target_type = None
-    target_sources: list[str] = []
-    in_targets = in_sources = False
-
-    def finish() -> None:
-        if target_type in XCODEGEN_TEST_TYPES:
-            sources.extend(target_sources)
-
-    for line in (root / project).read_text().splitlines():
-        if not line.strip() or line.lstrip().startswith("#"):
-            continue
-        if not line.startswith(" "):
-            if in_targets:
-                finish()
-            in_targets = line.rstrip() == "targets:"
-            target_type, target_sources, in_sources = None, [], False
-            continue
-        if not in_targets:
-            continue
-        if re.match(r"^  \S", line):
-            finish()
-            target_type, target_sources, in_sources = None, [], False
-        elif match := re.match(r"^    type:\s*(\S+)", line):
-            target_type = match.group(1)
-        elif re.match(r"^    sources:\s*$", line):
-            in_sources = True
-        elif re.match(r"^    \S", line):
-            in_sources = False
-        elif in_sources and (match := re.match(r"^      - (?:path:\s*)?(\S+)\s*$", line)):
-            target_sources.append(match.group(1))
-    if in_targets:
-        finish()
-    directory = str(Path(project).parent)
-    return [f"{directory}/{source}/" for source in sources]
-
-
 def constructor_calls(tokens: list[Token], allowed_first: set[str]) -> list[Token]:
     """Each `BridgeHost(...)` call whose first argument is not one of
     `allowed_first`."""
@@ -152,12 +116,6 @@ def constructor_calls(tokens: list[Token], allowed_first: set[str]) -> list[Toke
 
 def check_apps(root: Path, files: list[str]) -> list[str]:
     violations: list[str] = []
-    swift_roots = [
-        source
-        for project in files
-        if re.fullmatch(r"[^/]+/[^/]+/project\.yml", project)
-        for source in xcodegen_test_sources(root, project)
-    ]
     test_projects = [
         str(Path(project).parent) + "/"
         for project in files
@@ -169,7 +127,7 @@ def check_apps(root: Path, files: list[str]) -> list[str]:
         if not path.is_file():
             continue
         parts = Path(relative).parts
-        if relative.endswith(".swift") and any(relative.startswith(source) for source in swift_roots):
+        if relative.endswith(".swift") and relative.startswith(SWIFT_TEST_ROOTS):
             calls = constructor_calls(tokenize(path.read_text(), "swift"), SWIFT_HANDLE_LABELS)
         elif relative.endswith(".kt") and any(
             part == "src" and index + 1 < len(parts) and parts[index + 1].startswith(KOTLIN_TEST_SOURCE_SETS)

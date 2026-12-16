@@ -1,9 +1,6 @@
-/// Whether this build is the notarized release that the release workflow
-/// builds, or a dev build, which every other build is, Debug or Release. A dev
-/// build accepts `--dev-reset` and never updates itself; the release does the
-/// reverse. The build script gives a dev build the bridge's `dev-reset`
-/// feature, and the Swift condition `BAE_DEV_RESET` follows it
-/// (bae-bridge/build-macos.sh).
+/// Whether the app was built from a release target or a dev target. A release
+/// build updates itself and rejects `--dev-reset`. The bridge's `dev-reset`
+/// feature enables the Swift condition `BAE_DEV_RESET` in a dev build.
 public enum BuildKind: Equatable, Sendable {
     case dev
     case release

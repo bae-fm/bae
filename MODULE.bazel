@@ -682,15 +682,14 @@ crate.annotation(
     for triple in BINDGEN_TRIPLES
 ]
 
-# Sparkle, swift-collections and Sentry, at the versions that the app's
-# Package.resolved pins.
+# Sparkle, swift-collections and Sentry, at the versions pinned in bazel/swift-deps.
 swift_deps = use_extension(
     "@rules_swift_package_manager//:extensions.bzl",
     "swift_deps",
 )
 swift_deps.from_package(
     declare_swift_package = False,
-    resolved = "//apps/bae-macos/bae:Package.resolved",
+    resolved = "//bazel/swift-deps:Package.resolved",
     swift = "//bazel/swift-deps:Package.swift",
 )
 use_repo(

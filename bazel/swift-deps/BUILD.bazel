@@ -1,6 +1,9 @@
 load("//bazel:check_srcs.bzl", "check_srcs")
 
-exports_files(["Package.swift"])
+exports_files([
+    "Package.resolved",
+    "Package.swift",
+])
 
 # The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
 check_srcs()

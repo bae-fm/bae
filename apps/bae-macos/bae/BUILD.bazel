@@ -33,7 +33,6 @@ load("//scripts:checks.bzl", "files_under")
 # gazelle:resolve swift Sparkle @swiftpkg_sparkle//:Sparkle
 
 exports_files([
-    "Package.resolved",
     # bae-theme's tests include the accent color to check it against the theme.
     "bae/Assets.xcassets/AccentColor.colorset/Contents.json",
 ])
@@ -46,7 +45,7 @@ apple_resource_group(
     ] + glob(["bae/Assets.xcassets/**"]),
 )
 
-# The Debug app of the unsigned tree: bundle id fm.bae.desktop.xcode, an agent
+# The test host has bundle id fm.bae.desktop.xcode. It is an agent
 # app, signed ad hoc, with no entitlements. Its Frameworks folder carries the
 # dylibs the bridge links.
 macos_application(
@@ -61,7 +60,7 @@ macos_application(
     deps = ["//apps/bae-macos/bae/Modules/bae:bae"],
 )
 
-# The person's app, as apps/bae-macos/run.sh builds it: bundle id fm.bae.desktop, a
+# The person's app has bundle id fm.bae.desktop. It is a
 # Dock app with the full Info.plist, signed with the person's developer team
 # and the full edition's entitlements (iCloud's container and the keychain).
 # Only the person's Mac has the team's signing identity, so the app asks for
@@ -194,8 +193,7 @@ swift_index_stores(
     deps = [":bae"],
 )
 
-# The index store of the test modules that the Xcode scheme `bae` built, which
-# count as readers of the app's code (project.yml).
+# The index store of the test modules that count as readers of the app's code.
 swift_index_stores(
     name = "test_index_stores",
     testonly = True,
@@ -272,8 +270,7 @@ bae_mac_test(
 
 # The host of the tests that open or use a window: a bae started as a UI
 # test's launch starts it, with real services, the library that the bundle's
-# pre-action writes under /tmp/bae-app-tests, and no window of its own
-# (project.yml's baeApp schemes).
+# pre-action writes under /tmp/bae-app-tests, and no window of its own.
 APP_TESTS_ENV = {
     "BAE_UI_TESTING": "1",
     "BAE_UI_TESTING_CREATE_LIBRARY": "1",
@@ -723,8 +720,7 @@ mac_sh_test(
     tags = ["check", "compiles"],
 )
 
-# The tests that count as readers of the app's code, as the Xcode scheme `bae`
-# built them (project.yml).
+# The tests that count as readers of the app's code.
 PERIPHERY_TEST_FOLDERS = [
     "apps/bae-macos/bae/TestModules/Fixtures",
     "apps/bae-macos/bae/TestModules/baeTestSupport",

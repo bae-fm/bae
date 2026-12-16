@@ -15,7 +15,7 @@ import Testing
 ///
 /// Spec, §2.3, the artist field of an editor: each credit row ends in ✕,
 /// which removes the credit. It runs in this bundle for its library, which
-/// holds the album the three artists share (apps/bae-macos/test.sh).
+/// contains the album the three artists share.
 @MainActor
 @Suite("Changing an album's artists", .serialized)
 struct ArtistCreditRemovalTests {

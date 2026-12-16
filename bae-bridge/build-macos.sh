@@ -16,22 +16,12 @@ MACOS_TARGET="aarch64-apple-darwin"
 
 if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
     echo "Usage: $0 [--release]"
-    echo "  Builds bae-bridge for macOS (arm64). Debug by default."
+    echo "  Builds the macOS arm64 slice of the BaeKit bridge XCFramework. Debug is the default."
     echo ""
     echo "  BAE_BRIDGE_FEATURES selects the cargo feature set (default:"
-    echo "  'oauth-providers,cloudkit,cast'). The Swift compilation"
-    echo "  conditions are derived from the same set so the generated bindings"
-    echo "  and the app's #if guards never disagree. For a baeium (S3-only)"
-    echo "  build: BAE_BRIDGE_FEATURES=cast $0"
-    echo ""
-    echo "  A debug build adds 'test-keyring', the in-memory keychain UI tests"
-    echo "  start the app with, and 'memory-storage', the in-memory storage a"
-    echo "  hosted test's library keeps its storage in, and 'test-hooks', the"
-    echo "  calls that tests make and no release exports."
-    echo "  Every build adds 'dev-reset', the --dev-reset"
-    echo "  launch argument, except the release the release workflow builds with"
-    echo "  BAE_RELEASE_BUILD=1: that build is a release build, and every other"
-    echo "  build is a dev build."
+    echo "  'oauth-providers,cloudkit,cast'). For baeium, set BAE_BRIDGE_FEATURES=cast."
+    echo "  The bridge includes dev-reset. Debug also includes test-keyring,"
+    echo "  memory-storage and test-hooks."
     exit 0
 fi
 
@@ -51,24 +41,12 @@ fi
 # FFMPEG_DIR defaults to .cargo/config.toml's bae-ffmpeg/dist.
 ./scripts/check-ffmpeg-dist.sh scripts/setup-ffmpeg.sh "${FFMPEG_DIR:-bae-ffmpeg/dist}"
 
-# The bridge's cargo features, from which the Swift #if conditions are derived.
+# The Mac slice of the Swift package's bridge is for development.
 BAE_BRIDGE_FEATURES="${BAE_BRIDGE_FEATURES:-oauth-providers,cloudkit,cast}"
-# A build is a dev build unless the release workflow sets BAE_RELEASE_BUILD=1,
-# whatever its profile. A dev build has 'dev-reset', so a developer resets its
-# library with --dev-reset, and the app compiled for it never updates itself.
-# The release has neither.
 case ",$BAE_BRIDGE_FEATURES," in
-    *,dev-reset,*) HAS_DEV_RESET=1 ;;
-    *) HAS_DEV_RESET=0 ;;
+    *,dev-reset,*) ;;
+    *) BAE_BRIDGE_FEATURES="$BAE_BRIDGE_FEATURES,dev-reset" ;;
 esac
-if [[ "${BAE_RELEASE_BUILD:-}" == "1" ]]; then
-    if [[ "$HAS_DEV_RESET" == 1 ]]; then
-        echo "BAE_RELEASE_BUILD=1 builds a release build, which has no dev-reset feature" >&2
-        exit 1
-    fi
-elif [[ "$HAS_DEV_RESET" == 0 ]]; then
-    BAE_BRIDGE_FEATURES="$BAE_BRIDGE_FEATURES,dev-reset"
-fi
 # UI tests launch the debug app with an in-memory keychain, so they never touch
 # the login keychain, and give a test's library storage kept in memory.
 if [[ "$CARGO_PROFILE" == "debug" ]]; then
@@ -81,41 +59,8 @@ if [[ "$CARGO_PROFILE" == "debug" ]]; then
 fi
 export BAE_BRIDGE_FEATURES
 
-# Each Rust feature's Swift compilation condition.
-SWIFT_CONDITIONS=""
-case ",$BAE_BRIDGE_FEATURES," in
-    *,oauth-providers,*) SWIFT_CONDITIONS="$SWIFT_CONDITIONS BAE_OAUTH_PROVIDERS" ;;
-esac
-case ",$BAE_BRIDGE_FEATURES," in
-    *,cloudkit,*) SWIFT_CONDITIONS="$SWIFT_CONDITIONS BAE_CLOUDKIT" ;;
-esac
-case ",$BAE_BRIDGE_FEATURES," in
-    *,test-keyring,*) SWIFT_CONDITIONS="$SWIFT_CONDITIONS BAE_TEST_KEYRING" ;;
-esac
-case ",$BAE_BRIDGE_FEATURES," in
-    *,dev-reset,*) SWIFT_CONDITIONS="$SWIFT_CONDITIONS BAE_DEV_RESET" ;;
-esac
-SWIFT_CONDITIONS="$(echo "$SWIFT_CONDITIONS" | xargs)"
-
-# Without cloudkit the app signs with the baeium entitlements, which drop the
-# iCloud keys that need a paid account to sign.
-ENTITLEMENTS_OVERRIDE=""
-case ",$BAE_BRIDGE_FEATURES," in
-    *,cloudkit,*) ;;
-    *) ENTITLEMENTS_OVERRIDE="CODE_SIGN_ENTITLEMENTS = bae/bae-baeium.entitlements" ;;
-esac
-
-# The staticlib links into the app, so build it for the app's deployment
-# target. The scheme pre-action receives it from Xcode; a build from a terminal
-# (CI) reads it from project.yml. cc-built dependencies
-# (aws-lc-sys, libsqlite3-sys, ffmpeg-sys-next, objc2, ...) watch this variable,
-# so without it the two kinds of build rebuilt them and everything above them
-# each time they alternated.
-if [ -z "${MACOSX_DEPLOYMENT_TARGET:-}" ]; then
-    MACOSX_DEPLOYMENT_TARGET="$(sed -n 's/^ *macOS: "\(.*\)"$/\1/p' apps/bae-macos/bae/project.yml)"
-    [ -n "$MACOSX_DEPLOYMENT_TARGET" ] || { echo "no macOS deploymentTarget in apps/bae-macos/bae/project.yml" >&2; exit 1; }
-fi
-export MACOSX_DEPLOYMENT_TARGET
+# Match the minimum macOS version of the Bazel-built Mac app.
+export MACOSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-15.0}"
 
 # Use sccache if available, unless the caller already selected a wrapper.
 if [ -z "${RUSTC_WRAPPER+x}" ] && command -v sccache &> /dev/null; then
@@ -135,24 +80,6 @@ else
         -p bae-bridge --lib --features "$BAE_BRIDGE_FEATURES" --crate-type staticlib
 fi
 ./scripts/cargo.sh build $CARGO_FLAGS --target-dir "$MACOS_TARGET_DIR" -p bae-uniffi-bindgen
-
-# The Swift compilation conditions for the feature set, which Signing.xcconfig
-# includes.
-FEATURES_XCCONFIG="apps/bae-macos/bae/Features.xcconfig"
-echo "Writing Swift compilation conditions: ${SWIFT_CONDITIONS:-(none)}"
-FEATURES_XCCONFIG_TMP="${FEATURES_XCCONFIG}.tmp.$$"
-{
-    echo "// Generated by bae-bridge/build-macos.sh from BAE_BRIDGE_FEATURES."
-    echo "// Do not edit: it is overwritten on every bridge build and tracks the"
-    echo "// cargo feature set the bridge was compiled with."
-    echo "SWIFT_ACTIVE_COMPILATION_CONDITIONS = \$(inherited) $SWIFT_CONDITIONS"
-    [ -n "$ENTITLEMENTS_OVERRIDE" ] && echo "$ENTITLEMENTS_OVERRIDE"
-} > "$FEATURES_XCCONFIG_TMP"
-if cmp -s "$FEATURES_XCCONFIG_TMP" "$FEATURES_XCCONFIG"; then
-    rm "$FEATURES_XCCONFIG_TMP"
-else
-    mv "$FEATURES_XCCONFIG_TMP" "$FEATURES_XCCONFIG"
-fi
 
 SWIFT_BINDINGS_DIR="bae-bridge/swift-bindings-macos"
 # The staticlib links into the app, and the generator reads its uniffi metadata.
@@ -271,7 +198,7 @@ if [[ "$NEEDS_GENERATION" -eq 1 ]]; then
     rm -f "$COMPLETION_STAMP"
 
     GENERATION_TMP="$(mktemp -d "$MACOS_TARGET_DIR/bridge-generation.XXXXXX")"
-    trap 'rm -rf "$GENERATION_TMP" "$FEATURES_XCCONFIG_TMP"' EXIT
+    trap 'rm -rf "$GENERATION_TMP"' EXIT
     GENERATED_BINDINGS="$GENERATION_TMP/swift-bindings"
     mkdir -p "$GENERATED_BINDINGS"
     CANCELLABLE_CONFIG="$GENERATION_TMP/swift-cancellable.toml"
@@ -326,10 +253,6 @@ if [[ "$NEEDS_GENERATION" -eq 1 ]]; then
     rm -rf "$GENERATION_TMP"
     trap - EXIT
 fi
-
-# The fields screen reads answer, from the library the bindings come from, which
-# scripts/check-screen-fields.sh reads.
-"$MACOS_TARGET_DIR/$CARGO_PROFILE/screen-fields" "$STATIC_LIB" >"$SWIFT_BINDINGS_DIR/screen-fields.json"
 
 echo "Generating localization String Catalog (Apple)..."
 ./scripts/cargo.sh run -q $CARGO_FLAGS --target-dir "$MACOS_TARGET_DIR" -p bae-loc --bin loc-gen -- \

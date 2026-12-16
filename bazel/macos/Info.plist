@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- The Info.plist that Xcode generates for the Debug app of the unsigned
-     tree (project.yml's Debug settings): an agent app, with no Dock icon. -->
+<!-- The test host runs as an agent app with no Dock icon. -->
 <plist version="1.0">
 <dict>
 	<key>CFBundleDevelopmentRegion</key>

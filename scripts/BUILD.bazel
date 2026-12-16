@@ -461,7 +461,7 @@ crate_check(
     main = "check-test-keychain.py",
 )
 
-# The apps' test code, which an XcodeGen project or a C# project names.
+# The apps' test code, identified by source folder or C# test project.
 package_tests(
     name = "test_keychain",
     args = [
@@ -469,10 +469,7 @@ package_tests(
         "--apps",
     ],
     checker = ":test_keychain_checker",
-    extra_kinds = [
-        "csproj",
-        "yml",
-    ],
+    extra_kinds = ["csproj"],
     kinds = [
         "cs",
         "kt",

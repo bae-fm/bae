@@ -100,7 +100,7 @@ extension SnapshotTestSupport {
     /// How long a closed window that nothing holds may take to go: it goes
     /// within a few idles of the run loop. The wait ends there, not at the
     /// hang guard, so a window that something holds reports it, with
-    /// leaks' trace, inside the minute a test has (`apps/bae-macos/test.sh`).
+    /// leaks' trace, inside the minute XCTest gives the test.
     private static let releaseLimit: Duration = .seconds(10)
 
     /// What AppKit still has of a window that outlived its test: whether it

@@ -5,8 +5,7 @@
 # their keys are the same in every folder and on every machine.
 build --incompatible_strict_action_env
 build --macos_cpus=arm64
-# The app's deployment target (apps/bae-macos/bae/project.yml); cc-built
-# dependencies (aws-lc-sys, libsqlite3-sys, ring) compile for it.
+# The Mac app and its C dependencies compile for the same macOS minimum.
 build --macos_minimum_os=15.0
 build --host_macos_minimum_os=15.0
 build --compilation_mode=dbg

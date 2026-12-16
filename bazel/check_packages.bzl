@@ -69,7 +69,7 @@ PACKAGES = {
     "apps/bae-ios/bae/TestModules/baeShotsHost/ShotScenes/Components": ["any", "bazel", "swift"],
     "apps/bae-ios/bae/TestModules/baeUITests": ["any", "bazel", "swift"],
     "apps/bae-macos": ["any", "bazel", "md", "py", "sh", "swift_format"],
-    "apps/bae-macos/bae": ["any", "bazel", "json", "xcstrings", "yml"],
+    "apps/bae-macos/bae": ["any", "bazel", "json", "xcstrings"],
     "apps/bae-macos/bae/Modules/AlbumGrid": ["any", "bazel", "swift"],
     "apps/bae-macos/bae/Modules/AlbumPage": ["any", "bazel", "swift"],
     "apps/bae-macos/bae/Modules/ImportWindow": ["any", "bazel", "swift"],

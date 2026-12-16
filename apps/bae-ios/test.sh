@@ -36,8 +36,8 @@
 # `simulator ios` line). A run with no flag
 # builds and then runs the same way.
 #
-# Every test but baeShots' one has a minute to finish
-# (`-test-timeouts-enabled`), as in apps/bae-macos/test.sh.
+# The test runner sets a minute per test (`-test-timeouts-enabled`) for bundles
+# other than baeShots.
 #
 # `--bundle baeShots` (after the action flag) names the shots' UI test
 # instead, which the `baeShots` scheme builds with the shots host app: the

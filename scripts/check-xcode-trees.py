@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Fails when a tracked file passes -derivedDataPath anywhere but
-scripts/xcode-trees.sh, the one definition of the apps' Xcode build trees.
+scripts/xcode-trees.sh, which defines the iOS app's Xcode build tree.
 Reads the files named as arguments, or every file of the tree (`listed_files`)
 with none.
 
@@ -39,8 +39,7 @@ def main() -> int:
             if FLAG in line:
                 found.append(f"{name}:{number}: {line.strip()}")
     if found:
-        print(f"{FLAG} belongs in scripts/xcode-trees.sh only; source it and pass", file=sys.stderr)
-        print("its XCODE_*_ARGS instead:", file=sys.stderr)
+        print(f"Source scripts/xcode-trees.sh and pass XCODE_IOS_ARGS to set {FLAG}.", file=sys.stderr)
         print("\n".join(found), file=sys.stderr)
         return 1
     return 0

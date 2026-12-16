@@ -8,7 +8,7 @@ import XCTest
 /// library, which writes the fixture's albums and import candidates and takes
 /// seconds. The run's first test would spend that time otherwise, past the
 /// limit that every window test has. The test bundle names this class as its
-/// principal class (`INFOPLIST_KEY_NSPrincipalClass` in project.yml), so
+/// principal class (`principal_class` in the Bazel test target), so
 /// XCTest creates it as the bundle loads. It also registers the app with the
 /// test support (`AppHost.register`) and drops what the person does at the
 /// Mac, as `AppHostRegistered` does for the other app-hosted bundles.

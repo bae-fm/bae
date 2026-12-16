@@ -1,7 +1,6 @@
 import Foundation
 
-/// The import candidates the run's library holds, as `apps/bae-macos/test.sh`
-/// writes them into the library the host opens: `total` folders named
+/// The import candidates in the library the test host opens: `total` folders named
 /// `Release 000` on, each state of Found's in turn.
 enum ImportFixture {
     /// A state of Found's that the stored rows hold, in the order the

@@ -19,7 +19,7 @@ import Testing
 @MainActor
 @Suite("Scrolling past an album that several artists share", .serialized)
 struct GroupedGridScrollTests {
-    /// The album the three artists share (apps/bae-macos/test.sh).
+    /// The fixture album the three artists share.
     private static let shared = "Album 20"
 
     @Test("With no album open", arguments: GridWindowSize.allCases)
