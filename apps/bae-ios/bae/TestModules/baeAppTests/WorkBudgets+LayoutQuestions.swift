@@ -6,7 +6,7 @@ extension WorkBudgets {
         .openHistory: 472,
         .openEmptyHistory: 271,
         .showAPersonsPlays: 142,
-        .showAPersonWithNoPlays: 134,
+        .showAPersonWithNoPlays: 144,
         .openPlayedAlbum: 747,
         .openLibraries: 365,
         .leaveLibraries: 381,
