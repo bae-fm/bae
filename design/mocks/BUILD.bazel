@@ -5,3 +5,11 @@ load("//bazel:check_srcs.bzl", "check_srcs")
 
 # The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
 check_srcs()
+
+# The boards and the canvas, which a shots take draws and compares with
+# (//:shots_inputs).
+filegroup(
+    name = "files",
+    srcs = glob(["**"], exclude = ["BUILD.bazel"]),
+    visibility = ["//:__pkg__"],
+)

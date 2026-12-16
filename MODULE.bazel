@@ -363,6 +363,31 @@ git_override(
     remote = "https://github.com/bae-fm/coven",
 )
 
+# The commit of agent-instructions that bae's shots drawing and comparing
+# programs and its shots harness come from. Move it when agent-instructions
+# lands drawing, comparing or harness changes bae needs.
+AGENT_INSTRUCTIONS_COMMIT = "c28ee701ebe20eda90daae0f9edf65e352aaa2d6"
+
+AGENT_INSTRUCTIONS_REMOTE = "https://github.com/hideselfview/agent-instructions.git"
+
+# The programs that draw the boards and compare the shots of a shots take,
+# and the rules that run them (@agent_instructions//scripts/shots:rules.bzl).
+# To build against a change of them before it lands, pass
+# `--override_module=agent_instructions=<agent-instructions worktree>` to
+# `builds bazel`.
+bazel_dep(name = "agent_instructions")
+git_override(
+    module_name = "agent_instructions",
+    commit = AGENT_INSTRUCTIONS_COMMIT,
+    remote = AGENT_INSTRUCTIONS_REMOTE,
+)
+
+# The targets and files of the shots take that `builds shots take` names with
+# --repo_env=BUILDS_SHOTS_TAKE (@agent_instructions//scripts/shots:take.bzl).
+shots_take = use_repo_rule("@agent_instructions//scripts/shots:take.bzl", "shots_take")
+
+shots_take(name = "shots_take")
+
 # The Android NDK's C toolchain, for the bridge's cc-built dependencies and its
 # link (bazel/deps/ndk.bzl).
 bazel_dep(name = "rules_android_ndk", version = "0.1.5")
@@ -676,8 +701,7 @@ use_repo(
 )
 
 # The shots harness, the code of agent-instructions that bae's tests and shots
-# hosts compile, at one commit for every Mac. Move the pin when
-# agent-instructions lands harness changes bae needs.
+# hosts compile, at AGENT_INSTRUCTIONS_COMMIT for every Mac.
 #
 # To build against a harness change before it lands, copy
 # bazel/shots-harness.BUILD to BUILD.bazel and make an empty REPO.bazel in
@@ -689,8 +713,8 @@ git_repository = use_repo_rule("@bazel_tools//tools/build_defs/repo:git.bzl", "g
 git_repository(
     name = "shots_harness",
     build_file = "//bazel:shots-harness.BUILD",
-    commit = "7cf804999fac7ee8b3e7beb58314f6aaf98f0942",
-    remote = "https://github.com/hideselfview/agent-instructions.git",
+    commit = AGENT_INSTRUCTIONS_COMMIT,
+    remote = AGENT_INSTRUCTIONS_REMOTE,
     strip_prefix = "scripts/shots/harness",
 )
 

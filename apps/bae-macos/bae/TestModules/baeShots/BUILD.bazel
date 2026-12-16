@@ -80,3 +80,10 @@ bae_swift_test_library(
         "//apps/bae-macos/bae/TestModules/baeShots/ShotStaging",
     ],
 )
+
+# The declared shots, which a shots take's comparison reads (//:shots_inputs).
+filegroup(
+    name = "shots_declared",
+    srcs = glob(["**"]),
+    visibility = ["//:__pkg__"],
+)

@@ -245,3 +245,19 @@ format_multirun(
         "-p",
     ],
 )
+
+# What a shots take draws its boards from and compares its shots with: the
+# design files, .shots and the declared shots of each app. The BUILD file that
+# `builds shots take` writes for each take (@shots_take) names it.
+filegroup(
+    name = "shots_inputs",
+    srcs = glob(["design/**"]) + [
+        ".shots",
+        "//apps/bae-android/app:shots_declared",
+        "//apps/bae-ios/bae/TestModules/baeShotsHost/ShotScenes:shots_declared",
+        "//apps/bae-macos/bae/TestModules/baeShots:shots_declared",
+        "//design/mocks:files",
+        "//design/system/components:files",
+    ],
+    visibility = ["@shots_take//:__pkg__"],
+)

@@ -338,3 +338,10 @@ android_unit_tests(
 
 # The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
 check_srcs()
+
+# The declared shots, which a shots take's comparison reads (//:shots_inputs).
+filegroup(
+    name = "shots_declared",
+    srcs = glob(["src/test/java/fm/bae/app/shots/**"]),
+    visibility = ["//:__pkg__"],
+)
