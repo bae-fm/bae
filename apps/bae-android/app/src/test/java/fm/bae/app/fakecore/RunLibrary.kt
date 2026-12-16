@@ -68,8 +68,9 @@ internal object RunLibrary {
         )
 
     /** The album's tracks in the order it plays them. */
-    val tracks: List<BridgeListedTrack> =
+    val tracks: List<BridgeListedTrack> by lazy {
         DISCS.flatMapIndexed { disc, count -> (1..count).map { number -> track(disc + 1, number) } }
+    }
 
     /** The playlist of [LONG_PLAYLIST]: the first three tracks of the album. */
     fun longPlaylist(): PlaylistRecord =

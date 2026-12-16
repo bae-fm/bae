@@ -182,8 +182,7 @@ internal class FakePlaylistLibrary(
                     .firstOrNull { positionId(playing, playing.tracks[it]) == startPositionId }
                     .let { checkNotNull(it) { "no entry $startPositionId in playlist $playlistId" } }
             }
-        player.play(BridgePlaybackSourceKind.TRACKS, playing.tracks, start, shuffle)
-        return BridgePlayOutcome.Playing
+        return player.play(BridgePlaybackSourceKind.TRACKS, playing.tracks, start, shuffle)
     }
 
     override suspend fun removePlaylistEntry(
