@@ -731,6 +731,7 @@ object AppSessionHolder {
                         bugs = appContext.bugs,
                         errors = errors,
                         newCancellation = appContext.libraries::newCancellation,
+                        imageDispatchers = appContext.libraryImageDispatchers(),
                     ),
                 appContext = appContext,
             )

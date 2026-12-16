@@ -53,10 +53,24 @@ class PersonPicturesInteractionTest : PersonInteraction() {
 
     /** How far from the screen's left edge the main picture's chip is, which tells which tile is the main one. */
     private fun mainChipLeft(): Float =
-        compose
-            .onNodeWithText("Main")
-            .fetchSemanticsNode()
-            .boundsInRoot.left
+        measurePictureLayout {
+            compose
+                .onNodeWithText("Main")
+                .fetchSemanticsNode()
+                .boundsInRoot.left
+        }
+
+    private fun <T> measurePictureLayout(measure: () -> T): T {
+        val clock = compose.mainClock
+        val autoAdvance = clock.autoAdvance
+        clock.autoAdvance = false
+        return try {
+            clock.advanceTimeByFrame()
+            measure()
+        } finally {
+            clock.autoAdvance = autoAdvance
+        }
+    }
 
     @Test
     fun browseSourcesOpensThePictures() {
@@ -101,12 +115,14 @@ class PersonPicturesInteractionTest : PersonInteraction() {
                 val type = BridgeLibraryImageType.PERSON_PICTURE
                 val picture = BridgeImageRef("person-picture-1", "person-picture-1", type)
                 val pixels =
-                    compose
-                        .onAllNodes(pictureTile)[0]
-                        .fetchSemanticsNode()
-                        .boundsInRoot.width
-                        .roundToInt()
-                        .toUInt()
+                    measurePictureLayout {
+                        compose
+                            .onAllNodes(pictureTile)[0]
+                            .fetchSemanticsNode()
+                            .boundsInRoot.width
+                            .roundToInt()
+                            .toUInt()
+                    }
                 assertEquals(
                     listOf(FakeAppHandle.LibraryImageCall(picture, pixels)),
                     handle.libraryImageCalls.filter { it.image.imageType == type },

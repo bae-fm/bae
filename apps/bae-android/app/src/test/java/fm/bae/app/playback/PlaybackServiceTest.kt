@@ -17,6 +17,7 @@ import fm.bae.app.fakecore.FakeAppHandle
 import fm.bae.app.fakecore.FakeBridgeCancellation
 import fm.bae.app.fakecore.FakeDiagnostics
 import fm.bae.app.plainCreditText
+import fm.bae.app.session.LibraryImageDispatchers
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.session.PlaybackService
 import fm.bae.app.testStartSubscriptions
@@ -181,6 +182,7 @@ class PlaybackServiceTest {
                     bugs = BugReports(),
                     errors = NoErrorDisplays,
                     newCancellation = ::FakeBridgeCancellation,
+                    imageDispatchers = LibraryImageDispatchers(Dispatchers.Main.immediate, Dispatchers.Main.immediate),
                 ),
             appContext = context,
         )

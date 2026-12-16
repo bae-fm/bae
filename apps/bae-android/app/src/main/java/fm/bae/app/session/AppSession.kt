@@ -32,6 +32,7 @@ import fm.bae.fastvalues.feed
 import fm.bae.screensubscription.ScreenSubscription
 import fm.bae.screensubscription.UnansweredReads
 import fm.bae.screensubscription.pulled
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -83,10 +84,12 @@ class OpenLibrary(
     // Every image the app shows resolves through this store, and its cache entries
     // are keyed on this library's image ids — so it lives and dies with the
     // session, not the process.
-    val imageStore = ImageStore(appHandle, runtime.scope.coroutineContext[UnansweredReads])
+    val imageStore =
+        ImageStore(appHandle, runtime.scope.coroutineContext[UnansweredReads], runtime.imageDispatchers.images)
 
     // The tiles the gallery zooms pictures from, read from this library.
-    val pictureTiles = PictureTileStore(appHandle, reads = runtime.scope.coroutineContext[UnansweredReads])
+    val pictureTiles =
+        PictureTileStore(appHandle, runtime.imageDispatchers.tiles, runtime.scope.coroutineContext[UnansweredReads])
 
     // Holds the multicast lock discovery needs, so it is built with the session
     // rather than per picker.
@@ -460,4 +463,11 @@ data class OpenLibraryRuntime(
     /** How the session words a failure it shows. */
     val errors: ErrorDisplays,
     val newCancellation: () -> BridgeCancellation,
+    val imageDispatchers: LibraryImageDispatchers,
+)
+
+/** Where the open library fetches and decodes its images and zoom tiles. */
+data class LibraryImageDispatchers(
+    val images: CoroutineDispatcher,
+    val tiles: CoroutineDispatcher,
 )

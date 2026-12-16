@@ -12,6 +12,7 @@ import fm.bae.app.fakecore.WorksLibrary
 import fm.bae.app.playback.AudioFocus
 import fm.bae.app.session.AppSessionHolder
 import fm.bae.app.session.BaeApp
+import fm.bae.app.session.LibraryImageDispatchers
 import fm.bae.app.session.LibraryOpener
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
@@ -42,6 +43,8 @@ open class FakeCoreTestApp : BaeApp() {
     override val nowMs: () -> Long get() = { FakeCoreState.NOW_MS }
 
     override val pickedImageDispatcher get() = Dispatchers.Main.immediate
+
+    override fun libraryImageDispatchers() = LibraryImageDispatchers(Dispatchers.Main.immediate, Dispatchers.Main.immediate)
 
     override fun configureDiagnostics(): BridgeDiagnostics = FakeBridgeDiagnostics()
 

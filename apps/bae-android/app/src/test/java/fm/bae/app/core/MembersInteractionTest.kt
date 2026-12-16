@@ -5,9 +5,9 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.SettingsFakeApp
-import fm.bae.app.data.TestImages
 import fm.bae.app.fakecore.SettingsCall
 import fm.bae.app.fakecore.SettingsLibrary
+import fm.bae.app.fakecore.personPictureJpeg
 import fm.bae.app.ui.work.Interaction
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -40,7 +40,7 @@ class MembersInteractionTest : SettingsInteraction() {
     fun thePictureRowSetsThePickedPicture() {
         compose.openPeople()
 
-        val picked = TestImages.jpeg(64)
+        val picked = personPictureJpeg
         val counter = compose.counting { compose.pickPhoto(picked) { compose.clickText("Picture") } }
 
         compose.onNodeWithText("Remove picture").assertIsDisplayed()
@@ -51,7 +51,7 @@ class MembersInteractionTest : SettingsInteraction() {
     @Test
     fun removePictureClearsThePicture() {
         compose.openPeople()
-        compose.pickPhoto(TestImages.jpeg(64)) { compose.clickText("Picture") }
+        compose.pickPhoto(personPictureJpeg) { compose.clickText("Picture") }
         compose.waitForIdle()
 
         val counter =

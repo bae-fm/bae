@@ -9,6 +9,7 @@ import fm.bae.app.CoreWaits
 import fm.bae.app.FailedStep
 import fm.bae.app.OAuthProviders
 import fm.bae.app.StartupError
+import fm.bae.app.data.boundedDecodeDispatcher
 import fm.bae.app.oauth.loadOAuthProviders
 import fm.bae.app.playback.AudioFocus
 import fm.bae.app.uitest.UiTestLaunch
@@ -93,6 +94,9 @@ open class BaeApp : Application() {
 
     /** The dispatcher that reads the image selected in the system photo picker. */
     open val pickedImageDispatcher: CoroutineDispatcher get() = Dispatchers.IO
+
+    /** The dispatchers that fetch and decode one library's images and zoom tiles. */
+    open fun libraryImageDispatchers() = LibraryImageDispatchers(Dispatchers.Default, boundedDecodeDispatcher())
 
     /** The telemetry sink the app starts with, which core makes. */
     protected open fun configureDiagnostics(): BridgeDiagnostics = BaeDiagnostics.configure()

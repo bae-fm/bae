@@ -14,6 +14,7 @@ import fm.bae.app.fakecore.FakeDiagnostics
 import fm.bae.app.playback.AudioFocus
 import fm.bae.app.playback.BaeCorePlayer
 import fm.bae.app.playback.PlaybackSystem
+import fm.bae.app.session.LibraryImageDispatchers
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.session.OpenLibraryRuntime
 import fm.bae.app.session.PlaybackService
@@ -87,6 +88,7 @@ internal fun testSession(
                 bugs = bugs,
                 errors = errors,
                 newCancellation = ::FakeBridgeCancellation,
+                imageDispatchers = LibraryImageDispatchers(Dispatchers.Main.immediate, Dispatchers.Main.immediate),
             ),
         appContext = context,
     )

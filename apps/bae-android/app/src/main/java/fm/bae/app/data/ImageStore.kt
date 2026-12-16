@@ -123,10 +123,10 @@ private const val DECODE_WIDTH = 3
 
 /**
  * A dispatcher that runs at most [DECODE_WIDTH] coroutines at a time, apart from
- * the threads that draw. Each [PictureTileStore] makes its own for its tiles.
+ * the threads that draw. Each open library uses a dispatcher of its own for its picture tiles.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-internal fun boundedDecodeDispatcher(): CoroutineDispatcher = Dispatchers.Default.limitedParallelism(DECODE_WIDTH)
+fun boundedDecodeDispatcher(): CoroutineDispatcher = Dispatchers.Default.limitedParallelism(DECODE_WIDTH)
 
 /**
  * The app's image pipeline: bytes → decode at the slot's pixel size through a bounded
@@ -169,13 +169,14 @@ class ImageStore(
     /** Counts each load a caller waits on until its picture is handed to the caller. */
     reads: UnansweredReads? = null,
 ) {
-    constructor(handle: OpenLibraryHandle, reads: UnansweredReads?) : this(
+    constructor(handle: OpenLibraryHandle, reads: UnansweredReads?, dispatcher: CoroutineDispatcher) : this(
         fetchLibraryImageBytes = { image, pixels -> handle.fetchLibraryImageBytes(image, pixels) },
         fetchReleaseImageBytes = { releaseId, source, pixels ->
             handle.fetchReleaseImageBytes(releaseId, source, pixels)
         },
         fetchAvatarBytes = { handle.settingsArea.avatar(it) },
         fetchSourcePictureBytes = { handle.peopleArea.sourcePictureBytes(it) },
+        dispatcher = dispatcher,
         reads = reads,
     )
 
