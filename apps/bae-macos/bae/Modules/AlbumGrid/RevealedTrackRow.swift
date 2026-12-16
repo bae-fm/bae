@@ -50,13 +50,7 @@ final class RevealedTrack {
         guard destination != place else { return }
         waitForPlace()
         destination = place
-        #if DEBUG
-            let scheduled = ScreenReads.scheduled()
-        #endif
         scroll = Task {
-            #if DEBUG
-                scheduled.answered()
-            #endif
             guard !Task.isCancelled else { return }
             await work()
         }

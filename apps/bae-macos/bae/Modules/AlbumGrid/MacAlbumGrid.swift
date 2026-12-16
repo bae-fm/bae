@@ -80,6 +80,12 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
     /// The recorder of the window's motion, when a test made one.
     @Environment(\.motionRecorder)
     private var motionRecorder
+    #if DEBUG
+        /// Counts a reveal's scroll until its task starts, so that a test's
+        /// window has not settled before then.
+        @Environment(\.windowPendingWork)
+        private var pendingWork
+    #endif
     /// The reveal the grid took from `UiStore.albumReveals` and has not
     /// shown yet. It follows where core places the album's card, and ends
     /// once the grid has shown the card or flashed the row, or sooner when
@@ -241,7 +247,15 @@ extension MacAlbumGrid {
             endReveal(of: reveal.albumId)
             return
         }
-        revealedTrack.show(at: place) { await show(reveal, at: place) }
+        #if DEBUG
+            var scheduled = pendingWork?.begin(.scheduledRead)
+        #endif
+        revealedTrack.show(at: place) {
+            #if DEBUG
+                _ = scheduled.take()
+            #endif
+            await show(reveal, at: place)
+        }
     }
 
     /// The open album's card at the position core places it, once core has
