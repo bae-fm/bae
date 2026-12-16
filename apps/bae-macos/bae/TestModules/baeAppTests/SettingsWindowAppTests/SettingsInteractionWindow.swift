@@ -56,7 +56,7 @@ struct SettingsInteractionWindow {
                 config: config,
                 seed: seed,
                 prepare: { app in
-                    app.handle.fakePlayback.castReceivers = []
+                    app.handle.fakePlayback.seedCastReceivers([])
                     prepare(app)
                 }
             ) { app in

@@ -140,12 +140,12 @@ struct CastSettingsInteractionTests {
             .playback,
             config: config,
             prepare: { app in
-                app.handle.fakePlayback.castReceivers = [
+                app.handle.fakePlayback.seedCastReceivers([
                     BridgeListedCastReceiver(
                         receiver: Self.receiver,
                         isCasting: playing
                     )
-                ]
+                ])
             },
             body: body
         )

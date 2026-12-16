@@ -9,22 +9,31 @@
         private let receivers = Recorded<[BridgeListedCastReceiver]?>(nil)
         private let receiverReads = CallLog<FakeCastReceivers>()
 
-        var onCastEnabled: (@Sendable (Bool) -> Void)?
-        var onCastTranscodeFormat:
-            (@Sendable (BridgeCastTranscodeFormat) -> Void)?
+        private let onCastEnabled: @Sendable (Bool) -> Void
+        private let onCastTranscodeFormat:
+            @Sendable (BridgeCastTranscodeFormat)
+                -> Void
 
-        var castReceivers: [BridgeListedCastReceiver]? {
-            get { receivers.value }
-            set { receivers.change { $0 = newValue } }
-        }
-
-        init(line: OwedAnswers, playbackValues: FakePlaybackValues) {
+        init(
+            line: OwedAnswers,
+            playbackValues: FakePlaybackValues,
+            onCastEnabled: @escaping @Sendable (Bool) -> Void,
+            onCastTranscodeFormat:
+                @escaping @Sendable (BridgeCastTranscodeFormat)
+                -> Void
+        ) {
             self.line = line
             self.playbackValues = playbackValues
+            self.onCastEnabled = onCastEnabled
+            self.onCastTranscodeFormat = onCastTranscodeFormat
+        }
+
+        func seedReceivers(_ listed: [BridgeListedCastReceiver]?) {
+            receivers.change { $0 = listed }
         }
 
         func owePlaybackIfCasting() {
-            if let active = castReceivers?.first(where: \.isCasting) {
+            if let active = receivers.value?.first(where: \.isCasting) {
                 oweCastPlayback(.on(device: active.receiver))
             }
         }
@@ -44,7 +53,7 @@
 
         func setCastEnabled(enabled: Bool) async throws {
             try await line.call("setCastEnabled", "\(enabled)") {}
-            onCastEnabled?(enabled)
+            onCastEnabled(enabled)
             if !enabled { stopCurrentCast() }
         }
 
@@ -54,24 +63,25 @@
             async throws
         {
             try await line.call("setCastTranscodeFormat", "\(format)") {}
-            onCastTranscodeFormat?(format)
+            onCastTranscodeFormat(format)
         }
 
         func subscribeCastPickerListsNothing()
             -> CastPickerListsNothingSubscription
         {
-            castReceivers == nil
-                ? NoCastPickerListsNothing()
-                : FakeCastListsNothing(
-                    line: line,
-                    listsNothing: castReceivers?.isEmpty == true
-                )
+            guard let listed = receivers.value else {
+                return NoCastPickerListsNothing()
+            }
+            return FakeCastListsNothing(
+                line: line,
+                listsNothing: listed.isEmpty
+            )
         }
 
         func subscribeCastReceivers()
             -> CastReceiversSubscription
         {
-            guard let listed = castReceivers else { return NoCastReceivers() }
+            guard let listed = receivers.value else { return NoCastReceivers() }
             let read = FakeCastReceivers(line: line, receivers: listed)
             receiverReads.record(read)
             return read

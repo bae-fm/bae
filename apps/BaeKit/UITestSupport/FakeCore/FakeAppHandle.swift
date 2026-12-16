@@ -101,7 +101,7 @@
             }
             albumArea = area
             self.history = history
-            fakeSettings = FakeSettings(
+            let fakeSettings = FakeSettings(
                 line: line,
                 people: members,
                 libraryId: libraryId,
@@ -115,6 +115,7 @@
                 }
                 area.changedRating(target: target)
             }
+            self.fakeSettings = fakeSettings
             playlistState = playlists
             fakeSync = FakeSync(line: line)
             fakeTransfers = FakeTransfers(line: line, fixture: transfers) {
@@ -123,15 +124,12 @@
                     area?.changedStorage(releaseId: releaseId)
                 }
             }
-            fakePlayback = FakePlayback(line: line, playAnswer: playAnswer)
+            fakePlayback = Self.makePlayback(
+                line: line,
+                playAnswer: playAnswer,
+                settings: fakeSettings
+            )
             super.init(noHandle: AppHandle.NoHandle())
-            let settings = fakeSettings
-            fakePlayback.onCastEnabled = { enabled in
-                settings.changeConfig { $0.castEnabled = enabled }
-            }
-            fakePlayback.onCastTranscodeFormat = { format in
-                settings.changeConfig { $0.castTranscodeFormat = format }
-            }
         }
 
         public required init(unsafeFromHandle handle: UInt64) {
@@ -299,5 +297,24 @@
             NoopFastValueStream(line: line)
         }
 
+    }
+
+    extension FakeAppHandle {
+        fileprivate static func makePlayback(
+            line: OwedAnswers,
+            playAnswer: BridgePlaybackValues?,
+            settings: FakeSettings
+        ) -> FakePlayback {
+            FakePlayback(
+                line: line,
+                playAnswer: playAnswer,
+                onCastEnabled: { enabled in
+                    settings.changeConfig { $0.castEnabled = enabled }
+                },
+                onCastTranscodeFormat: { format in
+                    settings.changeConfig { $0.castTranscodeFormat = format }
+                }
+            )
+        }
     }
 #endif

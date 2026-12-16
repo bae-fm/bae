@@ -19,8 +19,14 @@
         private let casting: FakeCastPlayback
         private let playAnswer: BridgePlaybackValues?
 
-        public init(line: OwedAnswers, playAnswer: BridgePlaybackValues? = nil)
-        {
+        init(
+            line: OwedAnswers,
+            playAnswer: BridgePlaybackValues?,
+            onCastEnabled: @escaping @Sendable (Bool) -> Void,
+            onCastTranscodeFormat:
+                @escaping @Sendable (BridgeCastTranscodeFormat)
+                -> Void
+        ) {
             self.line = line
             self.playAnswer = playAnswer
             queueStatus = FakeQueueStatus(line: line)
@@ -31,7 +37,9 @@
             timeline = FakePlaybackTimeline(line: line)
             casting = FakeCastPlayback(
                 line: line,
-                playbackValues: playbackValues
+                playbackValues: playbackValues,
+                onCastEnabled: onCastEnabled,
+                onCastTranscodeFormat: onCastTranscodeFormat
             )
             super.init(noHandle: BridgePlayback.NoHandle())
         }
@@ -287,23 +295,9 @@
     }
 
     extension FakePlayback {
-        public var castReceivers: [BridgeListedCastReceiver]? {
-            get { casting.castReceivers }
-            set { casting.castReceivers = newValue }
-        }
-
-        /// Called with the answer of a write that turns Play on other devices
-        /// on or off, which changes the preferences.
-        public var onCastEnabled: (@Sendable (Bool) -> Void)? {
-            get { casting.onCastEnabled }
-            set { casting.onCastEnabled = newValue }
-        }
-
-        var onCastTranscodeFormat:
-            (@Sendable (BridgeCastTranscodeFormat) -> Void)?
+        public func seedCastReceivers(_ receivers: [BridgeListedCastReceiver]?)
         {
-            get { casting.onCastTranscodeFormat }
-            set { casting.onCastTranscodeFormat = newValue }
+            casting.seedReceivers(receivers)
         }
 
         /// The queue now plays from `rows`: each read of the upcoming tracks

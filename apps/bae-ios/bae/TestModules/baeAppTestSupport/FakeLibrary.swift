@@ -51,7 +51,7 @@ struct FakeLibrary {
             playlists: playlists
         )
         handle.fakeSettings.startWith(config)
-        handle.fakePlayback.castReceivers = castReceivers
+        handle.fakePlayback.seedCastReceivers(castReceivers)
         self.init(
             handle: handle,
             libraries: libraries,
