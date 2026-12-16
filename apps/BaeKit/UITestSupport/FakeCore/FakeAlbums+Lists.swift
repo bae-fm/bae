@@ -47,6 +47,40 @@
             }
         }
 
+        func place(for request: PlaceRequest) -> BridgeAlbumPlace? {
+            guard
+                case .albums(let rows) = rows(
+                    for: .albumGrid(
+                        sort: request.sort,
+                        groupByArtist: request.groupByArtist
+                    )
+                )
+            else {
+                preconditionFailure("The fake grid supplied no album rows.")
+            }
+            let sections = request.groupByArtist ? sections ?? [] : []
+            func section(at position: Int) -> String? {
+                let position = UInt64(position)
+                return sections.first {
+                    position >= $0.firstPosition
+                        && position - $0.firstPosition < $0.albumCount
+                }?
+                .id
+            }
+            let places = rows.indices.filter {
+                rows[$0].album.id == request.albumId
+            }
+            let position =
+                places.first { section(at: $0) == request.sectionId }
+                ?? places.first
+            return position.map {
+                BridgeAlbumPlace(
+                    position: UInt64($0),
+                    sectionId: section(at: $0)
+                )
+            }
+        }
+
         func rows(for list: BridgeAlbumsList) -> BridgeAlbumsListRows {
             let answer: BridgeAlbumsListRows
             if let browseRows {

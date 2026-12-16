@@ -44,13 +44,14 @@ struct LibraryViewInteractionTests {
 
     @Test("Albums in the view's menu shows the album grid")
     func albumsShowsTheAlbumGrid() async throws {
-        try await GridWindow.open(.landscape) { run in
+        try await GridWindow.openFake(.landscape) { run in
             let uiStore = run.target.uiStore
             uiStore.setLibraryBrowserMode(.artists)
             try await run.settled("the artists to show") {
                 try run.element(named: "Artist", as: .button) != nil
             }
             let heading = try run.middle(of: "Artists", as: .popUpButton)
+            let counts = run.calls("subscribeListCount")
 
             let over = try await run.overBudget(
                 .showAlbums,
@@ -63,6 +64,7 @@ struct LibraryViewInteractionTests {
                 try await run.choose("Albums", fromMenuAt: heading)
             }
 
+            #expect(run.calls("subscribeListCount") == counts)
             #expect(run.recording.card("Album 39") != nil)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
@@ -70,7 +72,7 @@ struct LibraryViewInteractionTests {
 
     @Test("The sort's direction button puts the oldest album first")
     func directionReversesTheAlbums() async throws {
-        try await GridWindow.open(.landscape) { run in
+        try await GridWindow.openFake(.landscape) { run in
             run.restoreSort(of: run.session.albums)
             let direction = try run.middle(of: "Descending")
 
@@ -84,6 +86,12 @@ struct LibraryViewInteractionTests {
                 try run.click(at: direction)
             }
 
+            run.expectBrowse(
+                .albumGrid(
+                    sort: [.init(field: .dateAdded, direction: .ascending)],
+                    groupByArtist: false
+                )
+            )
             #expect(try run.element(named: "Ascending", as: .button) != nil)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
@@ -91,7 +99,7 @@ struct LibraryViewInteractionTests {
 
     @Test("Add sort criterion adds a pill for the field chosen")
     func addingACriterionAddsItsPill() async throws {
-        try await GridWindow.open(.landscape) { run in
+        try await GridWindow.openFake(.landscape) { run in
             let albums = run.session.albums
             run.restoreSort(of: albums)
             let add = try run.middle(
@@ -109,6 +117,14 @@ struct LibraryViewInteractionTests {
                 try await run.choose("Title", fromMenuAt: add)
             }
 
+            run.expectBrowse(
+                .albumGrid(
+                    sort: GridLibraryFixture.newestFirst + [
+                        .init(field: .title, direction: .ascending)
+                    ],
+                    groupByArtist: false
+                )
+            )
             #expect(try run.element(named: "Title", as: .popUpButton) != nil)
             // No two albums were added at one time, so the order stays.
             #expect(
@@ -120,7 +136,7 @@ struct LibraryViewInteractionTests {
 
     @Test("The composers' direction button reverses the composers")
     func directionReversesTheComposers() async throws {
-        try await GridWindow.open(.landscape) { run in
+        try await GridWindow.openFake(.landscape) { run in
             let uiStore = run.target.uiStore
             run.restoreSort(of: run.session.composers)
             uiStore.setLibraryBrowserMode(.composers)
@@ -141,6 +157,9 @@ struct LibraryViewInteractionTests {
                 try run.click(at: direction)
             }
 
+            run.expectBrowse(
+                .composers(sort: [.init(field: .name, direction: .descending)])
+            )
             #expect(try run.stands("Composer 02", above: "Composer 01"))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
@@ -148,7 +167,7 @@ struct LibraryViewInteractionTests {
 
     @Test("A scroll of the album grid collapses the heading")
     func scrollCollapsesTheHeading() async throws {
-        try await GridWindow.open(.landscape) { run in
+        try await GridWindow.openFake(.landscape) { run in
             let before = try #require(run.recording.passes().last)
             let heading = try #require(before.heading)
 
@@ -178,7 +197,7 @@ struct LibraryViewInteractionTests {
         mode: LibraryBrowserMode,
         listing name: String
     ) async throws {
-        try await GridWindow.open(.landscape) { run in
+        try await GridWindow.openFake(.landscape) { run in
             let uiStore = run.target.uiStore
             uiStore.setLibraryBrowserMode(shown)
             try await run.settled("\(shown.displayName) to show") {
@@ -200,6 +219,20 @@ struct LibraryViewInteractionTests {
                 try await run.choose(line, fromMenuAt: heading)
             }
 
+            switch mode {
+            case .artists:
+                run.expectBrowse(
+                    .artists(sort: [.init(field: .name, direction: .ascending)])
+                )
+            case .composers:
+                run.expectBrowse(
+                    .composers(sort: [
+                        .init(field: .name, direction: .ascending)
+                    ])
+                )
+            case .albums:
+                preconditionFailure("This test switches to a list.")
+            }
             #expect(try run.element(named: name, as: .button) != nil)
             #expect(try run.element(named: line, as: .popUpButton) != nil)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")

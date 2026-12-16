@@ -17,7 +17,7 @@ import Testing
 struct AlbumDetailInteractionTests {
     @Test("The close button closes the detail")
     func closeButtonClosesTheDetail() async throws {
-        try await GridWindow.open(.landscape) { run in
+        try await GridWindow.openFake(.landscape) { run in
             let title = try #require(run.recording.cardRows().first?.first)
                 .title
             _ = try await run.click(card: title, then: .open)
@@ -39,7 +39,7 @@ struct AlbumDetailInteractionTests {
 
     @Test("A click on the open album's card closes its detail")
     func openCardClosesItsDetail() async throws {
-        try await GridWindow.open(.landscape) { run in
+        try await GridWindow.openFake(.landscape) { run in
             let title = try #require(run.recording.cardRows().first?.first)
                 .title
             _ = try await run.click(card: title, then: .open)
@@ -59,7 +59,7 @@ struct AlbumDetailInteractionTests {
 
     @Test("Another album of the row opens in the detail where it is")
     func anotherAlbumOfTheRowOpensInPlace() async throws {
-        try await GridWindow.open(.landscape) { run in
+        try await GridWindow.openFake(.landscape) { run in
             let recording = run.recording
             let row = try #require(recording.cardRows().first)
             try #require(row.count >= 2, "\(row.count) cards in a row")
@@ -86,6 +86,7 @@ struct AlbumDetailInteractionTests {
                 abs(try run.slot(of: first, in: switched).minY - firstCard.minY)
                     <= 1
             )
+            #expect(run.calls("albumHead.setId").last == id)
             #expect(try run.lists("\(other) Track 1"))
             #expect(try !run.lists("\(first) Track 1"))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
@@ -94,7 +95,7 @@ struct AlbumDetailInteractionTests {
 
     @Test("An album of the next row moves the detail under its row")
     func anAlbumOfTheNextRowMovesTheDetail() async throws {
-        try await GridWindow.open(.landscape) { run in
+        try await GridWindow.openFake(.landscape) { run in
             let recording = run.recording
             let rows = recording.cardRows()
             try #require(rows.count >= 2, "\(rows.count) rows of cards")
@@ -131,6 +132,7 @@ struct AlbumDetailInteractionTests {
             let nextDetail = try #require(moved.detail)
             #expect(abs(nextRowCard.minY - sameRowCard.minY - rowPitch) <= 1)
             #expect(nextDetail.minY > nextRowCard.maxY)
+            #expect(run.calls("albumHead.setId").last == id)
             #expect(try run.lists("\(nextRow) Track 1"))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }

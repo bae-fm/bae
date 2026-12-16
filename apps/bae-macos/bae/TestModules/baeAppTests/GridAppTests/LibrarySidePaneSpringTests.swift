@@ -22,7 +22,7 @@ import Testing
 struct LibrarySidePaneSpringTests {
     @Test("A toggle begins the pane's and the grid's springs together")
     func oneBeginTime() async throws {
-        try await GridWindow.open(.landscape) { run in
+        try await GridWindow.openFake(.landscape) { run in
             let recording = run.recording
             let mark = recording.mark()
             let change = try await run.change(
@@ -49,7 +49,7 @@ struct LibrarySidePaneSpringTests {
 
     @Test("A card drawn off its place fails the picture check")
     func aCardOffItsPlaceFails() async throws {
-        try await GridWindow.open(.landscape) { run in
+        try await GridWindow.openFake(.landscape) { run in
             let change = try await run.toggleSidePane(
                 opening: true,
                 pictures: true
@@ -104,11 +104,11 @@ struct LibrarySidePaneSpringTests {
 
     @Test("A toggle slides the artists page's fill on the pane's spring")
     func fillsSlide() async throws {
-        try await GridWindow.open(.landscape) { run in
+        try await GridWindow.openFake(.landscape) { run in
             let ui = run.target.uiStore
             ui.setLibraryBrowserMode(.artists)
             run.afterwards { ui.setLibraryBrowserMode(.albums) }
-            try await Wait.until("the artists page to place its fill") {
+            try await run.settled("the artists page to place its fill") {
                 run.recorder.fillReports > 0
             }
             let mark = run.recording.mark()
@@ -182,7 +182,7 @@ struct LibrarySidePaneSpringTests {
         arguments: GridWindowSize.allCases
     )
     func turnsFromWhereItStands(size: GridWindowSize) async throws {
-        try await GridWindow.open(size) { run in
+        try await GridWindow.openFake(size) { run in
             let recording = run.recording
             let mark = recording.mark()
             try run.press("Queue")

@@ -9,7 +9,7 @@ import Testing
 @testable import baeGridTestSupport
 @testable import baeWorkBudgets
 
-/// The person sorts the albums and artists views of this bundle's library,
+/// The person sorts the albums and artists views of a fake library,
 /// where several artists have albums, in a window of the running app.
 ///
 /// Spec, §2.1: the grid sorts by title, artist, year or date added, either
@@ -17,14 +17,14 @@ import Testing
 @MainActor
 @Suite("Sorting the albums and artists")
 struct LibrarySortInteractionTests {
-    /// The albums credited to Singer (apps/bae-macos/app-tests-library.py).
+    /// The fixture albums credited to Singer.
     private static let singers: Set = [
         "Album 01", "Album 02", "Album 03", "Album 04",
     ]
 
     @Test("Artist in a criterion's menu sorts the albums by artist")
     func fieldMenuSortsByArtist() async throws {
-        try await GridWindow.open(.landscape) { run in
+        try await GridWindow.openFake(.landscape) { run in
             let albums = run.session.albums
             run.restoreSort(of: albums)
             let field = try run.middle(of: "Date added", as: .popUpButton)
@@ -39,6 +39,12 @@ struct LibrarySortInteractionTests {
                 try await run.choose("Artist", fromMenuAt: field)
             }
 
+            run.expectBrowse(
+                .albumGrid(
+                    sort: [.init(field: .artist, direction: .descending)],
+                    groupByArtist: false
+                )
+            )
             #expect(albums.sortCriteria.map(\.field) == [.artist])
             #expect(try run.element(named: "Artist", as: .popUpButton) != nil)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
@@ -47,7 +53,7 @@ struct LibrarySortInteractionTests {
 
     @Test("Remove sort criterion leaves the albums sorted by the others")
     func removeDropsTheCriterion() async throws {
-        try await GridWindow.open(.landscape) { run in
+        try await GridWindow.openFake(.landscape) { run in
             let albums = run.session.albums
             run.restoreSort(of: albums)
             albums.setSortCriteria([
@@ -67,6 +73,12 @@ struct LibrarySortInteractionTests {
                 try run.click(at: remove)
             }
 
+            run.expectBrowse(
+                .albumGrid(
+                    sort: GridLibraryFixture.newestFirst,
+                    groupByArtist: false
+                )
+            )
             #expect(albums.sortCriteria.map(\.field) == [.dateAdded])
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
@@ -74,7 +86,7 @@ struct LibrarySortInteractionTests {
 
     @Test("The artists' direction button reverses the artists")
     func directionReversesTheArtists() async throws {
-        try await GridWindow.open(.landscape) { run in
+        try await GridWindow.openFake(.landscape) { run in
             try await showArtists(run)
             #expect(try run.stands("Artist", above: "Singer"))
             let direction = try run.middle(of: "Ascending")
@@ -90,6 +102,7 @@ struct LibrarySortInteractionTests {
                 try run.click(at: direction)
             }
 
+            run.expectBrowse(.artists(sort: run.session.artists.sortCriteria))
             #expect(try run.stands("Singer", above: "Artist"))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
@@ -97,7 +110,7 @@ struct LibrarySortInteractionTests {
 
     @Test("Albums in the artists' criterion menu sorts them by album count")
     func fieldMenuSortsArtistsByCount() async throws {
-        try await GridWindow.open(.landscape) { run in
+        try await GridWindow.openFake(.landscape) { run in
             try await showArtists(run)
             let field = try run.middle(of: "Name", as: .popUpButton)
 
@@ -114,6 +127,7 @@ struct LibrarySortInteractionTests {
             // Fewest albums first: the guests of one album each, then Singer,
             // then Artist.
             #expect(try run.stands("Guest One", above: "Singer"))
+            run.expectBrowse(.artists(sort: run.session.artists.sortCriteria))
             #expect(try run.stands("Singer", above: "Artist"))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
@@ -130,8 +144,7 @@ struct LibrarySortInteractionTests {
     }
 
     /// Whether the grid's first cards are the newest albums, newest first.
-    /// The library adds its albums in the order of their numbers, but for
-    /// Album 40, the oldest; another test of the bundle deletes the newest.
+    /// The fixture puts the four highest album numbers first.
     private static func newestFirst(_ run: GridWindow) -> Bool {
         let top = topCards(run)
         return top.count == 4 && top == top.sorted(by: >)

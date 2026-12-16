@@ -2,6 +2,7 @@ import AppKit
 import BaeKit
 import BaeKitServices
 import BaeKitStore
+import FakeCore
 import SwiftUI
 import Testing
 
@@ -18,9 +19,8 @@ struct HostedAlbumGrid {
     let window: NSWindow
     let host: NSView
     let uiStore: UiStore
-    /// The open library's service when the grid reads the app's list, nil
-    /// when it reads fixtures.
-    var core: BaeKitServices.AppService?
+    /// The answers owed by the bridge reads the window opens.
+    var line: OwedAnswers?
 
     /// Six hundred albums, `grid-0` to `grid-599`.
     static let albums: [BridgeAlbum] = (0..<600)
@@ -159,12 +159,31 @@ struct HostedAlbumGrid {
     /// Return once the app has settled after the test's last change
     /// (`Wait.untilSettled`): every page the grid asked for has come back,
     /// and its views, its scroll position and its motions stand still.
-    func settle() async throws {
-        try await Wait.untilSettled(window: window, core: core)
+    func settle(
+        _ what: String = "the grid to settle",
+        _ condition: @MainActor () throws -> Bool = { true }
+    ) async throws {
+        if let line {
+            try await Wait.untilSettled(
+                what,
+                window: window,
+                fake: line,
+                condition
+            )
+        }
+        else {
+            try await Wait.untilSettled(
+                what,
+                window: window,
+                core: nil,
+                condition
+            )
+        }
     }
 
     /// Return once the grid is scrolled away from its top.
     func untilScrolled() async throws {
+        if line != nil { try await settle() }
         let clip = try #require(scrollView).contentView
         let moves = Wait.Notice(NSView.boundsDidChangeNotification, of: clip)
         try await Wait.until(notices: [moves]) { clip.bounds.origin.y > 0 }

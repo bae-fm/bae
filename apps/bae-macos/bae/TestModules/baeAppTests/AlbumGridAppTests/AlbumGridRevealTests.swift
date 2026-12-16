@@ -2,6 +2,7 @@ import AppKit
 import BaeKit
 import BaeKitServices
 import Combine
+import FakeCore
 import Observation
 import SwiftUI
 import Synchronization
@@ -278,6 +279,7 @@ struct AlbumGridRevealTests {
             // Opening the album again later reveals and flashes nothing.
             hosted.uiStore.selectAlbum(albums.far)
             stage.rowsShown = true
+            try await hosted.settle()
             try await Wait.until {
                 stage.rowFrames["\(albums.far)-t29"] != nil
             }
@@ -292,6 +294,7 @@ struct AlbumGridRevealTests {
         let stage = Stage()
         try await withGrid(stage) { hosted, albums in
             hosted.uiStore.navigateToAlbum(albums.far)
+            try await hosted.settle()
             try await Wait.until {
                 stage.rowFrames["\(albums.far)-t0"] != nil
             }
@@ -311,8 +314,8 @@ extension AlbumGridRevealTests {
             hosted.uiStore.navigateToAlbum(albums.far, trackId: track)
             try await revealed(track, in: hosted, stage)
             hosted.uiStore.navigateToAlbum(albums.far, trackId: track)
-            try await Wait.until { stage.flashed?.flashes == 2 }
             try await hosted.settle()
+            try await Wait.until { stage.flashed?.flashes == 2 }
 
             #expect(stage.revealing == nil)
             #expect(stage.flashCount == 2)
@@ -323,11 +326,12 @@ extension AlbumGridRevealTests {
     @Test("a reveal of an album the grid has no card of ends where it is")
     func albumWithNoCardEndsReveal() async throws {
         let stage = Stage()
-        try await withGrid(stage) { hosted, _ in
+        let albumId = "no-such-album"
+        try await withGrid(stage, missingAlbums: [albumId]) { hosted, _ in
             let top = try #require(hosted.scrollView).contentView.bounds
                 .origin
 
-            hosted.uiStore.navigateToAlbum("no-such-album")
+            hosted.uiStore.navigateToAlbum(albumId)
             try await hosted.settle()
 
             #expect(
@@ -340,43 +344,33 @@ extension AlbumGridRevealTests {
 }
 
 extension AlbumGridRevealTests {
-    /// The library's grid over the app's own list and stores, with the
-    /// albums' ids in grid order, for the length of `body`. `open` is the
-    /// position of the album whose detail is open from the start. The
-    /// session's grid state and the selected album are put back after.
+    /// Shows the grid over the fake with the album at `open` preselected.
     private func withGrid<Value>(
         _ stage: Stage,
         open: Int? = nil,
+        missingAlbums: Set<String> = [],
         _ body: (HostedAlbumGrid, Albums) async throws -> Value
     ) async throws -> Value {
-        return try await GridHost.alone {
-            let app = try await GridHost.service()
-            let target = app.mainAppMenuTarget
-            target.libraryBrowseSession.startGridFromNothing()
-            let source = try await HostedAlbumGrid.appSource(of: target)
-            let ids = Albums(
-                ids: try await HostedAlbumGrid.albumIds(
-                    of: target,
-                    source: source
-                )
+        try await GridHost.alone {
+            let pages = GridLibraryFixture.albums
+            let ids = Albums(ids: pages.map { $0.album.id })
+            let handle = FakeAppHandle(
+                albumRows: pages.map(\.appearance),
+                albumPages: pages,
+                missingAlbums: missingAlbums
             )
-            target.uiStore.selectAlbum(open.map { ids.ids[$0] })
-            let hosted = try await HostedAlbumGrid.hostInApp(
-                app: app,
-                source: source
-            ) {
-                source,
-                state in
-                Harness(stage: stage, source: source, state: state)
-            }
-            do {
-                let result = try await body(hosted, ids)
-                await hosted.closeInApp(target: target)
-                return result
-            }
-            catch {
-                await hosted.closeInApp(target: target)
-                throw error
+            return try await FakeApp.with(handle: handle) { app in
+                let hosted = try await HostedAlbumGrid.hostInApp(
+                    app,
+                    openAlbumId: open.map { ids.ids[$0] }
+                ) { source, state in
+                    Harness(stage: stage, source: source, state: state)
+                }
+                defer {
+                    hosted.window.close()
+                    hosted.window.contentView = nil
+                }
+                return try await body(hosted, ids)
             }
         }
     }
@@ -404,6 +398,7 @@ extension AlbumGridRevealTests {
         in hosted: HostedAlbumGrid,
         _ stage: Stage
     ) async throws {
+        try await hosted.settle()
         try await Wait.until(
             """
             the reveal of \(trackId) to end flashed; revealing \

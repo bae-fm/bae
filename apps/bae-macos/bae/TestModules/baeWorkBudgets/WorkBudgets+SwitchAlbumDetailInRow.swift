@@ -3,23 +3,23 @@ import BaeKitViews
 extension WorkBudgets {
     static let switchAlbumDetailInRowTurns = TurnException(
         interaction: .switchAlbumDetailInRow,
-        turns: 4,
+        turns: 5,
         reason:
-            "the window lays out after the selection, again when the other album's page is ready, and as the detail takes its height"
+            "The window lays out as the selection changes and as the new detail appears and takes its measured height."
     )
     static let switchAlbumDetailInRowExceptions = exceptions(
         of: .switchAlbumDetailInRow,
         [
             (
-                "each cover or picture shows its placeholder until its picture decodes",
+                "The artwork draws its placeholder and draws again after decoding the cover.",
                 [
                     "Artwork": [.body: 3]
                 ]
             ),
             (
-                "the grid draws as the other album opens, and again when its page is ready",
+                "The grid redraws as the selection changes, as the detail settles into its row and as the other album arrives.",
                 [
-                    "MacAlbumGrid": [.body: 2]
+                    "MacAlbumGrid": [.body: 3]
                 ]
             ),
         ]

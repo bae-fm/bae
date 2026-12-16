@@ -8341,6 +8341,14 @@ The click, core's answer with the card's position, the album read and the
 detail's measured height each require a layout. AppKit can lay out the window
 in up to two more turns without running any view's body.
 
+The Mac album grid and heading tests give the fake ordered album and artist
+rows, groups, covers and album details. The tests check what the grid draws
+as the person opens a detail, picks cards, switches views, changes the sort,
+or groups the albums. They check the calls that read and update the
+selection, open details and artist pages, play and queue albums, and delete
+an album. A test can also take an album away in the fake to check how the
+grid closes its open detail when a later read leaves it out.
+
 The Mac library search tests open a window over the fake core. They count
 work as typing shows results or *No matches* and as choosing a result shows
 an album, reveals a track or opens an artist, composer or work page. Each test

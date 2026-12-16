@@ -23,7 +23,7 @@ import Testing
 struct AlbumCardInteractionTests {
     @Test("Cmd-click picks a card, and tints only that card")
     func commandClickPicksACard() async throws {
-        try await GridWindow.open(.landscape) { run in
+        try await GridWindow.openFake(.landscape) { run in
             let top = try Self.topRow(run)
             let id = try run.albumId(of: top[0])
             let selection = run.session.albumSelection
@@ -40,6 +40,10 @@ struct AlbumCardInteractionTests {
                 try await run.click(card: top[0], modifiers: .command)
             }
 
+            #expect(
+                run.calls("albumSelection.setAlbums").last
+                    == "\(selection.selectedIds.sorted())"
+            )
             TileWork(run.recorder).expect(since: before, tints: 1)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
@@ -47,7 +51,7 @@ struct AlbumCardInteractionTests {
 
     @Test("Cmd-click unpicks a picked card, and takes only its tint away")
     func commandClickUnpicksACard() async throws {
-        try await GridWindow.open(.landscape) { run in
+        try await GridWindow.openFake(.landscape) { run in
             let top = try Self.topRow(run)
             let first = try run.albumId(of: top[0])
             let second = try run.albumId(of: top[1])
@@ -70,6 +74,10 @@ struct AlbumCardInteractionTests {
                 try await run.click(card: top[1], modifiers: .command)
             }
 
+            #expect(
+                run.calls("albumSelection.setAlbums").last
+                    == "\(selection.selectedIds.sorted())"
+            )
             TileWork(run.recorder).expect(since: before, tints: 1)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
@@ -77,7 +85,14 @@ struct AlbumCardInteractionTests {
 
     @Test("Shift-click picks the cards between, and tints only those")
     func shiftClickPicksTheCardsBetween() async throws {
-        try await GridWindow.open(.landscape) { run in
+        let range = GridLibraryFixture.albums.prefix(3).map { $0.album.id }
+        try await GridWindow.openFake(
+            .landscape,
+            handle: GridLibraryFixture.handle(
+                albums: GridLibraryFixture.albums,
+                albumRange: range
+            )
+        ) { run in
             let top = try Self.topRow(run)
             let first = try run.albumId(of: top[0])
             let second = try run.albumId(of: top[1])
@@ -101,6 +116,15 @@ struct AlbumCardInteractionTests {
                 try await run.click(card: top[2], modifiers: .shift)
             }
 
+            #expect(
+                run.calls("albumIdsBetween") == [
+                    "\(GridLibraryFixture.newestFirst), false, \(first), nil, \(third), nil"
+                ]
+            )
+            #expect(
+                run.calls("albumSelection.setAlbums").last
+                    == "\(range.sorted())"
+            )
             TileWork(run.recorder).expect(since: before, tints: 2)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
@@ -108,7 +132,7 @@ struct AlbumCardInteractionTests {
 
     @Test("Delete album on a card's menu asks first")
     func deleteAlbumOnACardsMenuAsksFirst() async throws {
-        try await GridWindow.open(.landscape) { run in
+        try await GridWindow.openFake(.landscape) { run in
             let title = try Self.topRow(run)[0]
 
             let over = try await run.overBudget(
@@ -127,6 +151,7 @@ struct AlbumCardInteractionTests {
                 run.questionPanel == nil
             }
             #expect(run.recording.card(title) != nil)
+            #expect(run.calls("deleteAlbum").isEmpty)
         }
     }
 

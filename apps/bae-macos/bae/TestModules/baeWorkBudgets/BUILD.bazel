@@ -4,7 +4,6 @@ bae_swift_test_library(
     name = "baeWorkBudgets",
     srcs = [
         "WorkBudgets.swift",
-        "WorkBudgets+AddAlbumNextFromCardMenu.swift",
         "WorkBudgets+AddAlbumSortCriterion.swift",
         "WorkBudgets+AddAlbumToQueue.swift",
         "WorkBudgets+AddOtherName.swift",

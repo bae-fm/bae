@@ -81,10 +81,8 @@ struct AlbumGridResizeTests {
             let document = try #require(
                 hosted.scrollView?.documentView as? AlbumGridDocumentView
             )
-            try await Wait.untilSettled(
-                "the grid to place the slot in \(columns) columns",
-                window: hosted.window,
-                core: hosted.core
+            try await hosted.settle(
+                "the grid to place the slot in \(columns) columns"
             ) {
                 document.viewport?.metrics?.columnCount == columns
                     && document.builtIds.contains(slot)

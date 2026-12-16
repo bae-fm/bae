@@ -121,7 +121,7 @@ struct PinnedHeadingTests {
         _ size: GridWindowSize,
         _ body: @MainActor (GridWindow) async throws -> Void
     ) async throws {
-        try await GridWindow.open(size) { run in
+        try await GridWindow.openFake(size) { run in
             let before = try #require(run.recording.passes().last)
             _ = try await run.change(
                 until: { [content = before.content] pass in

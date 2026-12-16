@@ -31,7 +31,7 @@ struct LibraryPixelMotionTests {
         arguments: GridWindowSize.allCases
     )
     func detail(size: GridWindowSize) async throws {
-        try await GridWindow.open(size) { run in
+        try await GridWindow.openFake(size) { run in
             let recording = run.recording
             try await run.scroll(to: .middle)
             try await Self.waitForCovers(run)
@@ -79,7 +79,7 @@ struct LibraryPixelMotionTests {
     /// Spec: "A detail's panel and its shadow appear in the same frame."
     @Test("Scrolling back to an open detail never shows its shadow alone")
     func shadowComesWithThePanel() async throws {
-        try await GridWindow.open(.landscape) { run in
+        try await GridWindow.openFake(.landscape) { run in
             let recording = run.recording
             try await run.scroll(to: .middle)
             let title = try #require(recording.cardRows().first?.first).title
@@ -136,7 +136,7 @@ struct LibraryPixelMotionTests {
         ]
     )
     func sidePane(size: GridWindowSize, place: GridWindow.Place) async throws {
-        try await GridWindow.open(size) { run in
+        try await GridWindow.openFake(size) { run in
             try await run.scroll(to: place)
             try await Self.waitForCovers(run)
             var found: [String] = []
@@ -167,7 +167,7 @@ struct LibraryPixelMotionTests {
         // points from where that pass puts them, as the end of the grid's
         // scroll does.
         try await run.recording.picturesCatchUp()
-        try await Wait.until("every card in view to show its cover") {
+        try await run.settled("the cards in view to show their covers") {
             guard let pass = run.recording.passes().last,
                 let pixels = run.recording.frames().last?.pixels()
             else { return false }

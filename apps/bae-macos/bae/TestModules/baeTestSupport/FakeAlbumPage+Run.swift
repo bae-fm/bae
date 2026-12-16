@@ -40,7 +40,8 @@ extension FakeAlbumPage {
     static func album(
         number: Int,
         tracks count: Int,
-        hasCover: Bool = true
+        hasCover: Bool = true,
+        artist: String = "Artist Name"
     ) -> FakeAlbumPage {
         let title = name(number)
         let tracks = (1...count)
@@ -61,7 +62,8 @@ extension FakeAlbumPage {
                     secondColumnStart: PreviewData.secondColumnStart(tracks)
                 )
             ],
-            hasCover: hasCover
+            hasCover: hasCover,
+            artist: artist
         )
     }
 
@@ -91,7 +93,8 @@ extension FakeAlbumPage {
     private static func page(
         number: Int,
         groups: [BridgeTrackGroup],
-        hasCover: Bool = true
+        hasCover: Bool = true,
+        artist: String = "Artist Name"
     ) -> FakeAlbumPage {
         let cover =
             hasCover
@@ -104,6 +107,7 @@ extension FakeAlbumPage {
         let album = makeBridgeAlbum(
             id: "album-\(number)",
             title: name(number),
+            artistNames: artist,
             primaryReleaseId: "release-\(number)",
             cover: cover
         )

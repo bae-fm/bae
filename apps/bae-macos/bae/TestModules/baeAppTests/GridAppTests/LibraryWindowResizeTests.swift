@@ -39,7 +39,7 @@ struct LibraryWindowResizeTests {
         "Resizing across a column change and in height reaches no SwiftUI view"
     )
     func resizeReachesNoSwiftUI() async throws {
-        try await GridWindow.open(.landscape) { run in
+        try await GridWindow.openFake(.landscape) { run in
             let before = try #require(run.recording.passes().last)
             let columns = GridMotionChecks.topRow(before).count
             let recorder = run.recorder
@@ -105,7 +105,7 @@ struct LibraryWindowResizeTests {
         "Resizing under an open search dropdown gives the window no new roots"
     )
     func resizeUnderSearchGivesNoNewRoots() async throws {
-        try await GridWindow.open(.landscape) { run in
+        try await GridWindow.openFake(.landscape) { run in
             let view = try #require(run.window.contentView)
             try await SnapshotTestSupport.settle(view)
             // The window reads where the search field is only while the

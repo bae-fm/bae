@@ -3,9 +3,9 @@ import BaeKitViews
 extension WorkBudgets {
     static let reverseAlbumSortTurns = TurnException(
         interaction: .reverseAlbumSort,
-        turns: 5,
+        turns: 6,
         reason:
-            "the window lays out as the choice changes, and again as the new list's count, groups and first page answer"
+            "The window lays out as the direction changes and as the replacement grid takes its count, rows and cover images."
     )
     static let reverseAlbumSortExceptions = exceptions(
         of: .reverseAlbumSort,

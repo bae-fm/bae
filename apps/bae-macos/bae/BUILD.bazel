@@ -337,9 +337,7 @@ APP_TESTS = ["//apps/bae-macos/bae/TestModules/baeAppTests"] + [
     "baeAppTests",
     "baeAppPlayingTests",
     "baeAppClosingTests",
-    "baeAppShortLibraryTests",
     "baeAppLibraryChangeTests",
-    "baeAppAlbumLeavesTests",
     "baeAppStorageTests",
     "baeAppSmokeTests",
 ]]
@@ -446,26 +444,8 @@ bae_mac_test(
     ],
 )
 
-# The tests of an album list shorter than two screens, whose library holds six
-# albums.
-bae_mac_test(
-    name = "baeAppShortLibraryTests",
-    command_line_args = NEWEST_FIRST,
-    data = TEST_RESOURCES,
-    env = APP_TESTS_ENV,
-    opens_windows = True,
-    pre_action = ":baeAppShortLibraryTests_library",
-    principal_class = "AppHostRegistered",
-    test_host = ":bae",
-    timeout = "moderate",
-    deps = [
-        "//apps/bae-macos/bae/TestModules/baeAppShortLibraryTests",
-        APP_HOST,
-    ],
-)
-
 # The tests that need a library no other test can share: they change it, or
-# read an album that several artists share or the album of twelve discs.
+# read albums and releases prepared for a particular test.
 bae_mac_test(
     name = "baeAppLibraryChangeTests",
     command_line_args = NEWEST_FIRST,
@@ -478,24 +458,6 @@ bae_mac_test(
     timeout = "moderate",
     deps = [
         "//apps/bae-macos/bae/TestModules/baeAppLibraryChangeTests",
-        APP_HOST,
-    ],
-)
-
-# The test that deletes albums no view asked it to delete, whose library no
-# other test reads.
-bae_mac_test(
-    name = "baeAppAlbumLeavesTests",
-    command_line_args = NEWEST_FIRST,
-    data = TEST_RESOURCES,
-    env = APP_TESTS_ENV,
-    opens_windows = True,
-    pre_action = ":baeAppAlbumLeavesTests_library",
-    principal_class = "AppHostRegistered",
-    test_host = ":bae",
-    timeout = "moderate",
-    deps = [
-        "//apps/bae-macos/bae/TestModules/baeAppAlbumLeavesTests",
         APP_HOST,
     ],
 )

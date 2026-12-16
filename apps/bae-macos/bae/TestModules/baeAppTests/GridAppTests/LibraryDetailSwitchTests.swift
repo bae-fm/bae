@@ -32,7 +32,7 @@ struct LibraryDetailSwitchTests {
     func anotherAlbumOfTheSameRowTakesTheSlot(size: GridWindowSize)
         async throws
     {
-        try await GridWindow.open(size) { run in
+        try await GridWindow.openFake(size) { run in
             let first = try #require(run.recording.cardRows().first)
             _ = try await run.click(
                 card: first[0].title,
@@ -68,7 +68,7 @@ struct LibraryDetailSwitchTests {
     func anotherRowClosesTheOldDetailWhileTheNewOneOpens(size: GridWindowSize)
         async throws
     {
-        try await GridWindow.open(size) { run in
+        try await GridWindow.openFake(size) { run in
             let rows = run.recording.cardRows()
             // The detail of the second row's album is open; the first row's
             // album, above it, is clicked.
@@ -98,7 +98,7 @@ struct LibraryDetailSwitchTests {
     func oldDetailAboveTheViewClosesThereAndOnlyTheOpeningShows(
         size: GridWindowSize
     ) async throws {
-        try await GridWindow.open(size) { run in
+        try await GridWindow.openFake(size) { run in
             let recording = run.recording
             let first = try #require(recording.cardRows().first?.first)
             _ = try await run.click(

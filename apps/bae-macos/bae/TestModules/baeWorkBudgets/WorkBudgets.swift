@@ -645,12 +645,10 @@ enum WorkBudgets: WorkBudgetTableWithTurns {
     ]
 
     private static let libraryExceptions: [[Exception]] = [
-        addAlbumNextFromCardMenuExceptions,
         playAlbumFromCardMenuExceptions,
         addAlbumSortCriterionExceptions,
         askToDeleteAlbumFromCardMenuExceptions,
         changeAlbumSortFieldExceptions,
-        changeArtistSortFieldExceptions,
         closeAlbumDetailByButtonExceptions,
         closeAlbumDetailByCardExceptions,
         deleteAlbumExceptions,

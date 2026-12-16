@@ -5,29 +5,19 @@ extension WorkBudgets {
         interaction: .deleteAlbum,
         turns: 5,
         reason:
-            "the window lays out as the question closes, as the delete's write returns and as the grid's reads answer"
+            "The window lays out as the confirmation sheet closes and as the album list and its count change."
     )
     static let deleteAlbumExceptions = exceptions(
         of: .deleteAlbum,
         [
             (
-                "the grid draws as the question closes, and again as the album leaves its list",
+                "The library redraws as the album leaves the list and as the replacement list answers.",
                 [
                     "MacAlbumGrid": [.body: 2]
                 ]
             ),
             (
-                "the controls draw again as the main window takes the keyboard back from the question, and again as the question's sheet leaves that window",
-                [
-                    "MacButton": [.body: 8],
-                    "MacCheckbox": [.body: 4],
-                    "MacMenuOpener": [.body: 8],
-                    "MacSortCriteria": [.body: 4],
-                    "MacSortPill": [.body: 4],
-                ]
-            ),
-            (
-                "the question's sheet leaves the main window, which lays the window out again",
+                "The modal content redraws when the confirmation sheet changes.",
                 [
                     "ModalHosted": [.body: 6]
                 ]

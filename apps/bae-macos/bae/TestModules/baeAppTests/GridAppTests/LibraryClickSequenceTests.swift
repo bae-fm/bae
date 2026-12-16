@@ -2,6 +2,7 @@ import Foundation
 import QuartzCore
 import Testing
 
+@testable import ShotsHarness
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
 
@@ -82,7 +83,7 @@ struct LibraryClickSequenceTests {
     func clickOnTheCardBesideWhileTheFirstSpringRuns(size: GridWindowSize)
         async throws
     {
-        try await GridWindow.open(size) { run in
+        try await GridWindow.openFake(size) { run in
             let recording = run.recording
             let cards = try #require(recording.cardRows().first)
             let before = try #require(recording.passes().last)
@@ -90,13 +91,12 @@ struct LibraryClickSequenceTests {
                 recording.key(of: cards[1].title, in: before)
             )
             let time = CACurrentMediaTime()
-            try await run.click(card: cards[0].title)
-            // The person's second click comes 0.15 s after the first.
-            try await Task.sleep(for: .seconds(0.15))
-            try await run.click(card: cards[1].title)
-            let id = try run.albumId(of: cards[1].title)
-            try await run.settled("the detail to open under the second card") {
-                run.showsDetail(of: id)
+            try await playClicks(in: run, endingOn: cards[1].title) {
+                try await run.click(card: cards[0].title)
+                try await Wait.until("the first detail's spring to start") {
+                    recording.passes().last?.motion == true
+                }
+                try await run.click(card: cards[1].title)
             }
             try await recording.samplesCatchUp()
             let samples = recording.samples().filter { $0.time >= time }
@@ -127,21 +127,19 @@ struct LibraryClickSequenceTests {
         comparingWithSlowClicks: Bool = true,
         in size: GridWindowSize
     ) async throws {
-        try await GridWindow.open(size) { run in
+        try await GridWindow.openFake(size) { run in
             let recording = run.recording
             let first = try #require(recording.cardRows().first?.first)
             let before = try #require(recording.passes().last)
             let key = try #require(recording.key(of: first.title, in: before))
             let time = CACurrentMediaTime()
-            try await run.click(card: first.title)
-            for gap in gaps {
-                // The gap between two clicks is the hand's, not a wait.
-                try await Task.sleep(for: .seconds(gap))
+            try await playClicks(in: run, endingOn: first.title) {
                 try await run.click(card: first.title)
-            }
-            let id = try run.albumId(of: first.title)
-            try await run.settled("the detail to open after the clicks") {
-                run.showsDetail(of: id)
+                for gap in gaps {
+                    // Replay the input at the corresponding interval.
+                    try await Task.sleep(for: .seconds(gap))
+                    try await run.click(card: first.title)
+                }
             }
             try await recording.samplesCatchUp()
             let samples = recording.samples().filter { $0.time >= time }
@@ -179,6 +177,39 @@ struct LibraryClickSequenceTests {
                 found.isEmpty,
                 "\(found.count) problems: \(found.prefix(8).joined(separator: " / "))"
             )
+        }
+    }
+
+    /// Hands on the fake's answers while the input sequence is still running.
+    private func playClicks(
+        in run: GridWindow,
+        endingOn title: String,
+        input: @escaping @MainActor () async throws -> Void
+    ) async throws {
+        let id = try run.albumId(of: title)
+        var sent: Result<Void, any Error>?
+        let sending = Task { @MainActor in
+            do {
+                try await input()
+                sent = .success(())
+            }
+            catch {
+                sent = .failure(error)
+            }
+        }
+        do {
+            try await run.settled(
+                "the detail of \(title) to open after the clicks"
+            ) {
+                guard let sent else { return false }
+                try sent.get()
+                return run.showsDetail(of: id)
+            }
+        }
+        catch {
+            sending.cancel()
+            await sending.value
+            throw error
         }
     }
 

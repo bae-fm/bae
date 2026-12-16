@@ -27,33 +27,12 @@ final class FakeApp {
     /// The stack that the windows' alerts and layers sit on.
     let modalWindows: ModalWindows
 
-    /// The app's service over a fake core whose grid lists `albums`, each with
-    /// the page its card opens, and whose covers are the picture `cover`.
     private init(
-        albums: [FakeAlbumPage],
-        people: FakePeopleState?,
-        cover: Data?,
-        history: FakeHistory?,
+        handle: FakeAppHandle,
         config: BridgeConfig?,
         seed: LibrarySessionSeed,
-        restoreCode: BridgeRestoreCodeShare?,
-        searchResults: [String: BridgeSearchResults],
-        searchClock: any Clock<Duration>,
-        playlists: FakePlaylistState?
+        searchClock: any Clock<Duration>
     ) {
-        let handle = FakeAppHandle(
-            albumRows: albums.map(\.appearance),
-            albumPages: albums,
-            searchResults: searchResults,
-            people: people,
-            coverBytes: cover,
-            history: history,
-            restoreCode: restoreCode,
-            playlists: playlists,
-            settings: config.map {
-                FakeSettingsSeed(config: $0, saving: seed.saving)
-            }
-        )
         self.handle = handle
         host = FakeBridgeHost(line: handle.line)
         let bugReports = BugReports.recording()
@@ -94,17 +73,44 @@ final class FakeApp {
         prepare: (FakeApp) -> Void = { _ in },
         _ body: (FakeApp) async throws -> Result
     ) async throws -> Result {
-        let app = FakeApp(
-            albums: albums,
-            people: people,
-            cover: cover,
-            history: history,
-            config: config,
-            seed: seed ?? .withStorage(recordedStorage),
-            restoreCode: restoreCode,
+        let seed = seed ?? .withStorage(recordedStorage)
+        let handle = FakeAppHandle(
+            albumRows: albums.map(\.appearance),
+            albumPages: albums,
             searchResults: searchResults,
+            people: people,
+            coverBytes: cover,
+            history: history,
+            restoreCode: restoreCode,
+            playlists: playlists,
+            settings: config.map {
+                FakeSettingsSeed(config: $0, saving: seed.saving)
+            }
+        )
+        return try await with(
+            handle: handle,
+            config: config,
+            seed: seed,
             searchClock: searchClock,
-            playlists: playlists
+            prepare: prepare,
+            body
+        )
+    }
+
+    /// Runs a test with an app service over the handle its fixture configured.
+    static func with<Result>(
+        handle: FakeAppHandle,
+        config: BridgeConfig? = nil,
+        seed: LibrarySessionSeed = .withStorage(nil),
+        searchClock: any Clock<Duration> = ContinuousClock(),
+        prepare: (FakeApp) -> Void = { _ in },
+        _ body: (FakeApp) async throws -> Result
+    ) async throws -> Result {
+        let app = FakeApp(
+            handle: handle,
+            config: config,
+            seed: seed,
+            searchClock: searchClock
         )
         prepare(app)
         app.service.wireUp()

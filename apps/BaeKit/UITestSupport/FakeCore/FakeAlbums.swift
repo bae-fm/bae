@@ -3,68 +3,47 @@
     import BaeKitStore
     import Foundation
 
-    /// The albums area, which owes the library list's window the album rows its
-    /// test gives, as core sends them, and then nothing. The test hands the rows
-    /// on like any other answer.
-    public final class FakeAlbums: BridgeAlbums, @unchecked Sendable {
-        private let line: OwedAnswers
-        let rows: [BridgeAlbumAppearance]
+    /// The fake's album and release details and the live changes they receive.
+    public class FakeAlbumPages: BridgeAlbums, @unchecked Sendable {
+        let line: OwedAnswers
         private let pages: [FakeAlbumPage]
-        let people: FakePeopleState?
-        let browseRows: (@Sendable (BridgeAlbumsList) -> BridgeAlbumsListRows)?
-        private let sections: [BridgeLibraryBrowseSection]?
-        private let change: FakeAlbumChange?
+        private let missingAlbums: Set<String>
         private let gallery:
             (@Sendable (BridgeReleaseGalleryRequest) -> BridgeReleaseGallery)?
         private let ratings = Recorded<[String: BridgeAlbumRating]>([:])
         private let storage = Recorded<[String: BridgeReleaseStorageBand]>([:])
-        let deleted = Recorded<Set<String>>([])
         private let headReads = CallLog<FakeAlbumHeadRead>()
         private let storageReads = CallLog<FakeReleaseStorageBandRead>()
-        private let listReads = CallLog<
-            (list: BridgeAlbumsList, read: FakeAlbumsListView)
-        >()
-        private let countReads = CallLog<
-            (list: BridgeAlbumsList, read: FakeAlbumsListCount)
-        >()
 
-        public init(
+        init(
             line: OwedAnswers,
-            rows: [BridgeAlbumAppearance],
-            pages: [FakeAlbumPage] = [],
-            people: FakePeopleState? = nil,
-            browseRows: (
-                @Sendable (BridgeAlbumsList) -> BridgeAlbumsListRows
-            )? = nil,
-            sections: [BridgeLibraryBrowseSection]? = nil,
-            change: FakeAlbumChange? = nil,
+            pages: [FakeAlbumPage],
+            missingAlbums: Set<String>,
             gallery: (
                 @Sendable (BridgeReleaseGalleryRequest) -> BridgeReleaseGallery
-            )? = nil
+            )?
         ) {
             self.line = line
-            self.rows = rows
             self.pages = pages
-            self.people = people
-            self.browseRows = browseRows
-            self.sections = sections
-            self.change = change
+            self.missingAlbums = missingAlbums
             self.gallery = gallery
             super.init(noHandle: BridgeAlbums.NoHandle())
         }
 
         public required init(unsafeFromHandle handle: UInt64) {
-            preconditionFailure("a fake area is made by init(line:rows:)")
+            preconditionFailure("a fake area is made by init(line:pages:)")
         }
 
-        /// The page its test gave for `albumId`. A missing page is a mistake
-        /// of the test's setup, so it stops the test and names the read.
+        /// The page its test gave for `albumId`, including an explicit
+        /// answer that the album is absent.
         private static func page(
             of pages: [FakeAlbumPage],
+            missingAlbums: Set<String>,
             albumId: String,
             releaseId: String? = nil,
             read: String
-        ) -> FakeAlbumPage {
+        ) -> FakeAlbumPage? {
+            if missingAlbums.contains(albumId) { return nil }
             guard
                 let page = pages.first(where: {
                     $0.album.id == albumId
@@ -79,60 +58,18 @@
             return page
         }
 
-        public override func subscribeListView(
-            list: BridgeAlbumsList,
-            first: UInt64,
-            last: UInt64
-        ) -> AlbumsListViewSubscription {
-            line.record("subscribeListView", "\(list), \(first), \(last)")
-            let read = FakeAlbumsListView(line: line, rows: rows(for: list))
-            if case .delete = change { listReads.record((list, read)) }
-            return read
-        }
-
-        public override func subscribeListCount(list: BridgeAlbumsList)
-            -> AlbumsListCountSubscription
-        {
-            line.record("subscribeListCount", "\(list)")
-            let read = FakeAlbumsListCount(line: line, count: count(for: list))
-            if case .delete = change { countReads.record((list, read)) }
-            return read
-        }
-
-        public override func subscribeAlbumSections(
-            sortCriteria: [BridgeSortCriterion]
-        )
-            -> AlbumSectionsSubscription
-        {
-            guard let sections else {
-                preconditionFailure("the test gave no grouped album sections")
-            }
-            line.record("subscribeAlbumSections", "\(sortCriteria)")
-            return FakeAlbumSectionsRead(line: line, sections: sections)
-        }
-
-        /// Where the album's card is in the list, answered once.
-        public override func subscribeAlbumPlace(
-            sortCriteria: [BridgeSortCriterion],
-            albumId: String,
-            groupByArtist: Bool,
-            sectionId: String?
-        ) -> AlbumPlaceSubscription {
-            let deleted = deleted.value
-            let position = rows.filter { !deleted.contains($0.album.id) }
-                .firstIndex { $0.album.id == albumId }
-            return FakeAlbumPlaceRead(
-                line: line,
-                place: position.map {
-                    BridgeAlbumPlace(position: UInt64($0), sectionId: nil)
-                }
-            )
-        }
-
         public override func subscribeAlbumHead() -> AlbumHeadSubscription {
-            let read = FakeAlbumHeadRead(line: line) { [pages, ratings] id in
-                let head = Self.page(of: pages, albumId: id, read: "albumHead")
+            let read = FakeAlbumHeadRead(line: line) {
+                [pages, missingAlbums, ratings] id in
+                guard
+                    let head = Self.page(
+                        of: pages,
+                        missingAlbums: missingAlbums,
+                        albumId: id,
+                        read: "albumHead"
+                    )?
                     .page.head
+                else { return nil }
                 guard let rating = ratings.value[id] else { return head }
                 return BridgeAlbumHead(album: head.album, rating: rating)
             }
@@ -143,28 +80,29 @@
         public override func subscribeAlbumReleaseChoices()
             -> AlbumReleaseChoicesSubscription
         {
-            let pages = pages
-            return FakeAlbumReleaseChoicesRead(line: line) { request in
+            FakeAlbumReleaseChoicesRead(line: line) {
+                [pages, missingAlbums] request in
                 Self.page(
                     of: pages,
+                    missingAlbums: missingAlbums,
                     albumId: request.albumId,
                     releaseId: request.chosenReleaseId,
                     read: "albumReleaseChoices"
-                )
+                )?
                 .page.choices
             }
         }
 
         public override func subscribeAlbumRelease() -> AlbumReleaseSubscription
         {
-            let pages = pages
-            return FakeAlbumReleaseRead(line: line) { request in
+            FakeAlbumReleaseRead(line: line) { [pages, missingAlbums] request in
                 Self.page(
                     of: pages,
+                    missingAlbums: missingAlbums,
                     albumId: request.albumId,
                     releaseId: request.chosenReleaseId,
                     read: "albumRelease"
-                )
+                )?
                 .page.release
             }
         }
@@ -172,14 +110,15 @@
         public override func subscribeAlbumTrackList()
             -> AlbumTrackListSubscription
         {
-            let pages = pages
-            return FakeAlbumTrackListRead(line: line) { request in
+            FakeAlbumTrackListRead(line: line) {
+                [pages, missingAlbums] request in
                 Self.page(
                     of: pages,
+                    missingAlbums: missingAlbums,
                     albumId: request.albumId,
                     releaseId: request.chosenReleaseId,
                     read: "albumTrackList"
-                )
+                )?
                 .page.trackList
             }
         }
@@ -227,10 +166,11 @@
             return FakeReleaseGalleryRead(line: line, answer: gallery)
         }
 
-        func changedRating(target: BridgeRatingTarget) {
-            guard case .album(let id) = target,
-                case .rating(let rating) = change
-            else {
+        func changedRating(
+            target: BridgeRatingTarget,
+            rating: BridgeAlbumRating
+        ) {
+            guard case .album(let id) = target else {
                 preconditionFailure(
                     "the test gave no rating answer for \(target)"
                 )
@@ -239,31 +179,265 @@
             for read in headReads.all { read.changed(id: id) }
         }
 
+        func changedStorage(releaseId: String, band: BridgeReleaseStorageBand) {
+            storage.change { $0[releaseId] = band }
+            for read in storageReads.all { read.changed(id: releaseId) }
+        }
+    }
+
+    /// The albums area, which owes the library list's window the album rows its
+    /// test gives, as core sends them, and then nothing. The test hands the rows
+    /// on like any other answer.
+    public final class FakeAlbums: FakeAlbumPages, @unchecked Sendable {
+        let rows: [BridgeAlbumAppearance]
+        let people: FakePeopleState?
+        let browseRows: (@Sendable (BridgeAlbumsList) -> BridgeAlbumsListRows)?
+        let sections: [BridgeLibraryBrowseSection]?
+        private let browseFailure:
+            (@Sendable (BridgeAlbumsList) -> BridgeError?)?
+        private let change: FakeAlbumChange?
+        private let albumRange: [String]?
+        private let orderedReleaseIds: [String]?
+        let deleted = Recorded<Set<String>>([])
+        private let listReads = CallLog<
+            (list: BridgeAlbumsList, read: FakeAlbumsListView)
+        >()
+        private let countReads = CallLog<
+            (list: BridgeAlbumsList, read: FakeAlbumsListCount)
+        >()
+        private let placeReads = CallLog<
+            (request: PlaceRequest, read: FakeAlbumPlaceRead)
+        >()
+
+        struct PlaceRequest {
+            let sort: [BridgeSortCriterion]
+            let albumId: String
+            let groupByArtist: Bool
+            let sectionId: String?
+        }
+
+        public init(
+            line: OwedAnswers,
+            rows: [BridgeAlbumAppearance],
+            pages: [FakeAlbumPage] = [],
+            missingAlbums: Set<String> = [],
+            people: FakePeopleState? = nil,
+            browseRows: (
+                @Sendable (BridgeAlbumsList) -> BridgeAlbumsListRows
+            )? = nil,
+            sections: [BridgeLibraryBrowseSection]? = nil,
+            browseFailure: (@Sendable (BridgeAlbumsList) -> BridgeError?)? =
+                nil,
+            change: FakeAlbumChange? = nil,
+            albumRange: [String]? = nil,
+            orderedReleaseIds: [String]? = nil,
+            gallery: (
+                @Sendable (BridgeReleaseGalleryRequest) -> BridgeReleaseGallery
+            )? = nil
+        ) {
+            self.rows = rows
+            self.people = people
+            self.browseRows = browseRows
+            self.sections = sections
+            self.browseFailure = browseFailure
+            self.change = change
+            self.albumRange = albumRange
+            self.orderedReleaseIds = orderedReleaseIds
+            super
+                .init(
+                    line: line,
+                    pages: pages,
+                    missingAlbums: missingAlbums,
+                    gallery: gallery
+                )
+        }
+
+        public required init(unsafeFromHandle handle: UInt64) {
+            preconditionFailure("a fake area is made by init(line:rows:)")
+        }
+
+        public override func subscribeListView(
+            list: BridgeAlbumsList,
+            first: UInt64,
+            last: UInt64
+        ) -> AlbumsListViewSubscription {
+            line.record("subscribeListView", "\(list), \(first), \(last)")
+            let read = FakeAlbumsListView(line: line)
+            if let failure = browseFailure?(list) {
+                read.fail(failure)
+            }
+            else {
+                read.owe(rows(for: list))
+            }
+            if case .delete = change { listReads.record((list, read)) }
+            return read
+        }
+
+        public override func subscribeListCount(list: BridgeAlbumsList)
+            -> AlbumsListCountSubscription
+        {
+            line.record("subscribeListCount", "\(list)")
+            let read = FakeAlbumsListCount(line: line, count: count(for: list))
+            if case .delete = change { countReads.record((list, read)) }
+            return read
+        }
+
+        public override func subscribeAlbumSections(
+            sortCriteria: [BridgeSortCriterion]
+        )
+            -> AlbumSectionsSubscription
+        {
+            guard let sections else {
+                preconditionFailure("the test gave no grouped album sections")
+            }
+            line.record("subscribeAlbumSections", "\(sortCriteria)")
+            return FakeAlbumSectionsRead(line: line, sections: sections)
+        }
+
+        /// Where the album's card is in the list as the test changes it.
+        public override func subscribeAlbumPlace(
+            sortCriteria: [BridgeSortCriterion],
+            albumId: String,
+            groupByArtist: Bool,
+            sectionId: String?
+        ) -> AlbumPlaceSubscription {
+            line.record(
+                "subscribeAlbumPlace",
+                "\(sortCriteria), \(albumId), \(groupByArtist), \(String(describing: sectionId))"
+            )
+            let request = PlaceRequest(
+                sort: sortCriteria,
+                albumId: albumId,
+                groupByArtist: groupByArtist,
+                sectionId: sectionId
+            )
+            let read = FakeAlbumPlaceRead(
+                line: line,
+                place: place(for: request)
+            )
+            if case .delete = change { placeReads.record((request, read)) }
+            return read
+        }
+
+        public override func subscribeAlbumSelection()
+            -> AlbumSelectionSubscription
+        {
+            line.record("subscribeAlbumSelection")
+            return FakeAlbumSelectionRead(line: line)
+        }
+
+        public override func albumIdsBetween(
+            sortCriteria: [BridgeSortCriterion],
+            groupByArtist: Bool,
+            fromAlbumId: String,
+            fromSectionId: String?,
+            toAlbumId: String,
+            toSectionId: String?
+        ) async throws -> [String] {
+            try await line.call(
+                "albumIdsBetween",
+                "\(sortCriteria), \(groupByArtist), \(fromAlbumId), \(String(describing: fromSectionId)), \(toAlbumId), \(String(describing: toSectionId))"
+            ) {
+                guard let albumRange else {
+                    preconditionFailure("The test supplied no album range.")
+                }
+                return albumRange
+            }
+        }
+
+        public override func releaseIdsInBrowseOrder(
+            sortCriteria: [BridgeSortCriterion],
+            albumIds: [String],
+            groupByArtist: Bool
+        ) async throws -> [String] {
+            try await line.call(
+                "releaseIdsInBrowseOrder",
+                "\(sortCriteria), \(albumIds), \(groupByArtist)"
+            ) {
+                guard let orderedReleaseIds else {
+                    preconditionFailure(
+                        "The test supplied no release IDs for \(albumIds)."
+                    )
+                }
+                return orderedReleaseIds
+            }
+        }
+
+        func changedRating(target: BridgeRatingTarget) {
+            guard case .rating(let rating) = change else {
+                preconditionFailure(
+                    "the test gave no rating answer for \(target)"
+                )
+            }
+            changedRating(target: target, rating: rating)
+        }
+
         func changedStorage(releaseId: String) {
             guard case .storage(let band) = change else {
                 preconditionFailure(
                     "the test gave no storage answer for \(releaseId)"
                 )
             }
-            storage.change { $0[releaseId] = band }
-            for read in storageReads.all { read.changed(id: releaseId) }
+            changedStorage(releaseId: releaseId, band: band)
+        }
+
+        /// Supplies a later list answer after a change outside the current window.
+        @MainActor
+        public func removeFromList(_ albumId: String) {
+            precondition(
+                changeIsDeletion,
+                "The test supplied no deletion fixture."
+            )
+            deleted.change { $0.insert(albumId) }
+            for (list, read) in listReads.all { read.owe(rows(for: list)) }
+            for (list, read) in countReads.all {
+                read.owe(count(for: list))
+            }
+            for (request, read) in placeReads.all {
+                read.changed(to: place(for: request))
+            }
+        }
+
+        private var changeIsDeletion: Bool {
+            if case .delete = change { return true }
+            return false
         }
 
         public override func deleteAlbum(albumId: String) async throws {
-            try await line.call("deleteAlbum", albumId) {
+            try await line.callOnMainActor("deleteAlbum", albumId) {
                 if case .refuseDelete(let error) = change { throw error }
-                guard case .delete = change else {
-                    preconditionFailure(
-                        "the test gave no delete answer for \(albumId)"
-                    )
-                }
-                deleted.change { $0.insert(albumId) }
-                for (list, read) in listReads.all { read.owe(rows(for: list)) }
-                for (list, read) in countReads.all {
-                    read.owe(count(for: list))
-                }
+                removeFromList(albumId)
             }
         }
+    }
+
+    private final class FakeAlbumSelectionRead: AlbumSelectionSubscription,
+        @unchecked Sendable
+    {
+        private let line: OwedAnswers
+        private let values: PullQueue<BridgeAlbumSelectionSnapshot>
+
+        init(line: OwedAnswers) {
+            self.line = line
+            values = PullQueue(line: line, name: "AlbumSelectionSubscription")
+            super.init(noHandle: AlbumSelectionSubscription.NoHandle())
+            values.owe(.init(requested: [], gone: []))
+        }
+
+        required init(unsafeFromHandle handle: UInt64) {
+            preconditionFailure("a fake selection read is made by init(line:)")
+        }
+
+        override func setAlbums(albumIds: [String]) throws {
+            line.record("albumSelection.setAlbums", "\(albumIds)")
+            values.owe(.init(requested: albumIds, gone: []))
+        }
+
+        override func next() async throws -> BridgeAlbumSelectionSnapshot {
+            try await values.next()
+        }
+
+        override func cancel() async throws { values.cancel() }
     }
 
     final class FakeAlbumsListView: AlbumsListViewSubscription,
@@ -272,14 +446,17 @@
         private let line: OwedAnswers
         private let deliveries: PullQueue<BridgeAlbumsListView>
 
-        init(line: OwedAnswers, rows: BridgeAlbumsListRows) {
+        init(line: OwedAnswers) {
             self.line = line
             deliveries = PullQueue(
                 line: line,
                 name: "AlbumsListViewSubscription"
             )
             super.init(noHandle: AlbumsListViewSubscription.NoHandle())
-            owe(rows)
+        }
+
+        func fail(_ error: BridgeError) {
+            deliveries.owe(failure: error)
         }
 
         func owe(_ rows: BridgeAlbumsListRows) {

@@ -3,35 +3,19 @@ import BaeKitViews
 extension WorkBudgets {
     static let playAlbumFromCardMenuTurns = TurnException(
         interaction: .playAlbumFromCardMenu,
-        turns: 6,
+        turns: 3,
         reason:
-            "the window lays out as the menu closes, as playback starts, as the track's cover decodes and as the progress line takes the track's length"
+            "The window lays out as playback shows the track and as the now playing bar receives its cover."
     )
     static let playAlbumFromCardMenuExceptions = exceptions(
         of: .playAlbumFromCardMenu,
         [
             (
-                "each cover shows its placeholder until its picture decodes, in the now playing bar and the queue",
+                "The artwork draws its placeholder and draws again after decoding the cover.",
                 [
-                    "Artwork": [.body: 4]
+                    "Artwork": [.body: 2]
                 ]
-            ),
-            (
-                "the now playing bar draws as playback loads the track, again as it starts to play and as its line answers",
-                [
-                    "MacIconButton": [.body: 5],
-                    "MacNowPlayingBar": [.body: 3],
-                    "MacNowPlayingBarContainer": [.body: 3],
-                    "MacTransport": [.body: 2],
-                    "PlaybackProgressView": [.body: 2],
-                ]
-            ),
-            (
-                "the badge draws as the album's tracks join the queue and again as it goes",
-                [
-                    "QueueAddBadge": [.body: 3]
-                ]
-            ),
+            )
         ]
     )
 }

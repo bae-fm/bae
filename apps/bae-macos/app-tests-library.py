@@ -113,10 +113,6 @@ candidates = [
 if bundle == "baeAppSmokeTests":
     # Six albums, enough for the grid to show, one to rate and one to play.
     albums = albums[:6]
-if bundle == "baeAppShortLibraryTests":
-    # Two rows of cards: five and one in the landscape window, three and three
-    # in the portrait one.
-    albums = albums[:6]
 if bundle == "baeAppLibraryChangeTests":
     # One album in three artists' groups, one after another, and a group after
     # them, so that a scroll goes past its three cards both ways.

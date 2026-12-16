@@ -9,7 +9,7 @@ import Testing
 @testable import baeWorkBudgets
 
 /// The person groups the album grid by artist, scrolls it and opens an artist
-/// from a heading, in a window of the running app over this bundle's library,
+/// from a heading, in a window of the running app over a fake library,
 /// where several artists have albums.
 ///
 /// Spec, §2.1: grouped by artist, the grid lists an album under each artist
@@ -21,7 +21,7 @@ import Testing
 struct GroupedGridInteractionTests {
     @Test("Group by artist gives each artist a heading over their albums")
     func groupByArtistGivesEachArtistAHeading() async throws {
-        try await GridWindow.open(.landscape) { run in
+        try await GridWindow.openFake(.landscape) { run in
             let box = try run.middle(of: "Group by artist", as: .checkBox)
 
             let over = try await run.overBudget(
@@ -32,6 +32,16 @@ struct GroupedGridInteractionTests {
                 try run.click(at: box)
             }
 
+            run.expectBrowse(
+                .albumGrid(
+                    sort: GridLibraryFixture.newestFirst,
+                    groupByArtist: true
+                )
+            )
+            #expect(
+                run.calls("subscribeAlbumSections").last
+                    == "\(GridLibraryFixture.newestFirst)"
+            )
             #expect(try run.element(named: "Artist", as: .button) != nil)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
@@ -39,7 +49,7 @@ struct GroupedGridInteractionTests {
 
     @Test("Group by artist again shows the flat grid")
     func groupByArtistAgainShowsTheFlatGrid() async throws {
-        try await GridWindow.open(.landscape) { run in
+        try await GridWindow.openFake(.landscape) { run in
             try await run.groupByArtist()
             let box = try run.middle(of: "Group by artist", as: .checkBox)
 
@@ -54,6 +64,12 @@ struct GroupedGridInteractionTests {
                 try run.click(at: box)
             }
 
+            run.expectBrowse(
+                .albumGrid(
+                    sort: GridLibraryFixture.newestFirst,
+                    groupByArtist: false
+                )
+            )
             #expect(try run.element(named: "Artist", as: .button) == nil)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
@@ -61,7 +77,7 @@ struct GroupedGridInteractionTests {
 
     @Test("A scroll of the grouped grid pins the artist's heading")
     func scrollPinsTheArtistsHeading() async throws {
-        try await GridWindow.open(.landscape) { run in
+        try await GridWindow.openFake(.landscape) { run in
             try await run.groupByArtist()
 
             let over = try await run.overBudget(
@@ -81,7 +97,7 @@ struct GroupedGridInteractionTests {
 
     @Test("A click on an artist's heading opens the artist")
     func headingOpensTheArtist() async throws {
-        try await GridWindow.open(.landscape) { run in
+        try await GridWindow.openFake(.landscape) { run in
             let uiStore = run.target.uiStore
             try await run.groupByArtist()
             // The first artist has more albums than their page shows.
@@ -95,6 +111,7 @@ struct GroupedGridInteractionTests {
                 try run.click(at: heading)
             }
 
+            #expect(run.calls("personHead.setId") == ["person-artist"])
             try run.expectPage(of: "Artist")
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
@@ -102,7 +119,7 @@ struct GroupedGridInteractionTests {
 
     @Test("A click on the pinned strip opens its artist")
     func pinnedStripOpensTheArtist() async throws {
-        try await GridWindow.open(.landscape) { run in
+        try await GridWindow.openFake(.landscape) { run in
             let uiStore = run.target.uiStore
             try await run.groupByArtist()
             // The first artist's heading scrolls off and their strip pins.
@@ -121,6 +138,7 @@ struct GroupedGridInteractionTests {
                 try run.click(at: point)
             }
 
+            #expect(run.calls("personHead.setId") == ["person-artist"])
             try run.expectPage(of: "Artist")
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }

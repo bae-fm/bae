@@ -43,7 +43,7 @@ struct LibraryHeadingTests {
     /// SwiftUI view: the body of the heading's view name never runs.
     @Test("A scroll through the collapse runs no body of the heading")
     func scrollRunsNoHeadingBody() async throws {
-        try await GridWindow.open(.landscape) { run in
+        try await GridWindow.openFake(.landscape) { run in
             let recorder = run.recorder
             let before = try #require(run.recording.passes().last?.heading)
             let bodies = try recorder.viewWork.bodies(of: "LibraryModeHeading")
@@ -65,7 +65,7 @@ struct LibraryHeadingTests {
 
     private func scroll(by delta: Double, in size: GridWindowSize) async throws
     {
-        try await GridWindow.open(size) { run in
+        try await GridWindow.openFake(size) { run in
             let recording = run.recording
             let time = CACurrentMediaTime()
             let mark = recording.mark()

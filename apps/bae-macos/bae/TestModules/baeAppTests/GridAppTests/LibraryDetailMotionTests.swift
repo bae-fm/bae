@@ -84,7 +84,7 @@ struct LibraryDetailMotionTests {
     func cardsComingIntoViewMoveFromTheOldRows(size: GridWindowSize)
         async throws
     {
-        try await GridWindow.open(size) { run in
+        try await GridWindow.openFake(size) { run in
             let recording = run.recording
             try await run.scroll(to: .top)
             let cards = try #require(
@@ -121,7 +121,7 @@ struct LibraryDetailMotionTests {
         row: Row,
         in size: GridWindowSize
     ) async throws {
-        try await GridWindow.open(size) { run in
+        try await GridWindow.openFake(size) { run in
             let recording = run.recording
             try await run.scroll(to: place)
             // A row with a card beside the opened one: the last row of the

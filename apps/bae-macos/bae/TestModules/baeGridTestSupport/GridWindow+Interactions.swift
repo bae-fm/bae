@@ -37,6 +37,10 @@ extension GridWindow {
         return WorkBudgets.overBudget(interaction, counter: counter)
     }
 
+    func expectBrowse(_ list: BridgeAlbumsList) {
+        #expect(calls("subscribeListCount").last == "\(list)")
+    }
+
     /// The middle of the control of `role` named `name`, in points from the
     /// window's top left.
     func middle(of name: String, as role: Role = .button) throws -> CGPoint {

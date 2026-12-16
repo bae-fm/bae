@@ -86,7 +86,7 @@ struct AlbumGridColumnChangeTests {
         at place: GridWindow.Place,
         in size: GridWindowSize
     ) async throws {
-        try await GridWindow.open(size) { run in
+        try await GridWindow.openFake(size) { run in
             try await run.scroll(to: place)
             let before = try #require(run.recording.passes().last)
             let columns = GridMotionChecks.topRow(before).count
@@ -264,7 +264,7 @@ struct AlbumGridColumnChangeTests {
         at place: GridWindow.Place,
         in size: GridWindowSize
     ) async throws {
-        try await GridWindow.open(size) { run in
+        try await GridWindow.openFake(size) { run in
             try await run.scroll(to: place)
             let before = try #require(run.recording.passes().last)
             let columns = GridMotionChecks.topRow(before).count

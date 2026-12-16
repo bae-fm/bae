@@ -59,7 +59,7 @@ extension GridWindow {
         let roots = recorder.count(of: .windowRoots)
         let time = CACurrentMediaTime()
         try change()
-        try await Wait.until("the grid to show the change") {
+        try await settled("the grid to show the change") {
             guard let pass = recording.passes().last else { return false }
             return pass.time > time && !pass.motion && done(pass)
         }
@@ -110,6 +110,7 @@ extension GridWindow {
 
     /// Clicks a card and waits until the app has settled with the requested detail.
     func clickAndSettle(card title: String, then end: DetailEnd) async throws {
+        let headCalls = fake.map { _ in calls("albumHead.setId").count }
         try await click(card: title)
         let id = try albumId(of: title)
         try await settled(
@@ -118,6 +119,9 @@ extension GridWindow {
                 : "the detail to close") + "; \(detailState())"
         ) {
             showsDetail(of: end == .open ? id : nil)
+        }
+        if let headCalls, end == .open {
+            #expect(calls("albumHead.setId").dropFirst(headCalls).contains(id))
         }
     }
 

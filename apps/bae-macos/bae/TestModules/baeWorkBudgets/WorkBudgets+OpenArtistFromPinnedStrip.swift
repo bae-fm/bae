@@ -3,27 +3,23 @@ import BaeKitViews
 extension WorkBudgets {
     static let openArtistFromPinnedStripTurns = TurnException(
         interaction: .openArtistFromPinnedStrip,
-        turns: 12,
+        turns: 20,
         reason:
-            "the window lays out as the page takes the grid's place, and again as each of the page's reads and pictures answers"
+            "The window lays out as the grid gives way to the page and as the page receives its content and covers."
     )
     static let openArtistFromPinnedStripExceptions = exceptions(
         of: .openArtistFromPinnedStrip,
         [
             (
-                "each cover or picture shows its placeholder until its picture decodes",
+                "The artwork draws its placeholder and draws again after decoding the cover.",
                 [
                     "Artwork": [.body: 30]
                 ]
             ),
             (
-                "the page draws as it opens, again as each of its reads answers, and again as it takes the window's width for its columns",
+                "The artist page redraws as its head, sections, and text arrive.",
                 [
-                    "MacButton": [.body: 4],
-                    "MacIconButton": [.body: 2],
-                    "MacMenuOpener": [.body: 4],
-                    "MacMoreMenu": [.body: 2],
-                    "MacPersonPage": [.body: 5],
+                    "MacPersonPage": [.body: 5]
                 ]
             ),
         ]

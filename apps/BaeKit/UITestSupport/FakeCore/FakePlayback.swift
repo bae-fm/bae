@@ -85,6 +85,12 @@
             }
         }
 
+        public override func playReleases(releaseIds: [String]) async throws
+            -> BridgePlayOutcome
+        {
+            try await line.call("playReleases", "\(releaseIds)") { play() }
+        }
+
         public override func addToQueue(trackIds: [String]) async throws
             -> UInt32
         {

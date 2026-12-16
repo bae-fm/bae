@@ -1,4 +1,5 @@
 import AppKit
+import FakeCore
 import Testing
 
 @testable import AlbumGrid
@@ -61,18 +62,53 @@ final class GridWindow {
         _ body: (GridWindow) async throws -> Result
     ) async throws -> Result {
         try await GridHost.alone {
-            let grid = try await GridWindow(size, on: fake)
-            do {
-                try await grid.waitUntilDrawn()
-                let result = try await body(grid)
-                await grid.close()
-                return result
-            }
-            catch {
-                await grid.close()
-                throw error
+            try await withWindow(size, on: fake, body)
+        }
+    }
+
+    /// Runs a grid test with a fresh fake library and window.
+    static func openFake<Result>(
+        _ size: GridWindowSize,
+        handle: @autoclosure () -> FakeAppHandle = GridLibraryFixture.handle(
+            albums: GridLibraryFixture.albums
+        ),
+        _ body: (GridWindow) async throws -> Result
+    ) async throws -> Result {
+        try await GridHost.alone {
+            try await FakeApp.with(handle: handle()) { app in
+                try await withWindow(size, on: app, body)
             }
         }
+    }
+
+    /// Runs the window's test with the grid recorder reserved by the caller.
+    private static func withWindow<Result>(
+        _ size: GridWindowSize,
+        on fake: FakeApp?,
+        _ body: (GridWindow) async throws -> Result
+    ) async throws -> Result {
+        let grid = try await GridWindow(size, on: fake)
+        do {
+            try await grid.waitUntilDrawn()
+            let result = try await body(grid)
+            await grid.close()
+            return result
+        }
+        catch {
+            await grid.close()
+            throw error
+        }
+    }
+
+    var handle: FakeAppHandle {
+        guard let fake else {
+            preconditionFailure("The window needs a fake core.")
+        }
+        return fake.handle
+    }
+
+    func calls(_ name: String) -> [String] {
+        handle.line.calls.all.filter { $0.name == name }.map(\.arguments)
     }
 
     /// Shows a window of `size` on the virtual display, which the recorder

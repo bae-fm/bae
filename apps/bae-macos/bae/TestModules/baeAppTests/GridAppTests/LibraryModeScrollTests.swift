@@ -1,6 +1,6 @@
 import AppKit
 import BaeKit
-import BaeKitServices
+import FakeCore
 import SwiftUI
 import Testing
 
@@ -10,7 +10,10 @@ import Testing
 @testable import MacComponents
 @testable import MacServices
 @testable import ShotsHarness
+@testable import bae
+@testable import baeAppHost
 @testable import baeAppTestSupport
+@testable import baeTestSupport
 
 /// The person switches the Library between its views, in a window of the
 /// running app over a library of eighty artists and eighty composers. The
@@ -104,59 +107,69 @@ struct LibraryModeScrollTests {
         )
     }
 
-    /// Hosts the Library over `library` as the main window hosts it, with
-    /// `recorder` counting the window's work, and runs `body` with its stores
-    /// and its tree.
+    /// Hosts the Library over the app's service, with a test-owned fake
+    /// and a recorder when the test counts heading input.
     private func open(
-        _ library: Library,
+        _ library: FakeAppHandle,
         recorder: MotionRecorder? = nil,
-        _ body: (UiStore, LibraryBrowseSession, NSView) async throws -> Void
+        _ body: (FakeApp, NSWindow, NSView) async throws -> Void
     ) async throws {
-        let uiStore = UiStore()
-        let session = LibraryBrowseSession(library: library, uiStore: uiStore)
-        session.start()
-        let projections = LibraryProjectionStore(library: library)
-        // The heading hosts what it shows apart from the Library's tree, so
-        // the test's stores reach it as the window's host installs stores.
-        let view = LibraryView()
-            .hostedAsMainContent()
-            .layerEnvironment { content in
-                content
-                    .environment(library)
-                    .environment(uiStore)
-                    .environment(session)
-                    .environment(projections)
-                    .motionRecorder(recorder)
+        try await GridHost.alone {
+            try await FakeApp.with(handle: library) { app in
+                app.service.mainAppMenuTarget.uiStore.navigateToLibraryRoot()
+                let view = LibraryView()
+                    .hostedAsMainContent()
+                    .layerEnvironment { content in
+                        app.service.installEnvironment(content)
+                            .motionRecorder(recorder)
+                    }
+                try await SnapshotTestSupport.withHostedWindow(
+                    view,
+                    size: Self.size
+                ) {
+                    window,
+                    host in
+                    try await AppHostedWindow.putOnDisplay(window)
+                    try await Wait.untilSettled(window: window, fake: app.line)
+                    try await body(app, window, host)
+                }
             }
-        try await AppHostedWindow.with(view, in: .stores, size: Self.size) {
-            _,
-            host in
-            try await body(uiStore, session, host)
         }
     }
 
+    /// Changes the Library's mode and hands on the reads for the new page.
+    private func show(
+        _ mode: LibraryBrowserMode,
+        in window: NSWindow,
+        app: FakeApp
+    ) async throws {
+        app.service.mainAppMenuTarget.uiStore.setLibraryBrowserMode(mode)
+        try await Wait.untilSettled(window: window, fake: app.line)
+    }
+
     /// Shows the artists list at its top and scrolls it down until the
-    /// heading has collapsed; returns the list and where its clip view
-    /// stands.
+    /// heading has collapsed; returns where its clip view stands.
     private func scrollArtists(
-        _ uiStore: UiStore,
-        in host: NSView
-    ) async throws -> (list: NSScrollView, left: Double) {
-        uiStore.setLibraryBrowserMode(.artists)
+        in window: NSWindow,
+        app: FakeApp,
+        host: NSView
+    ) async throws -> Double {
+        try await show(.artists, in: window, app: app)
         let first = try await shownList(in: host)
         try await expectHeading(0, in: host, "at the artists' top")
         first.contentView.scroll(to: NSPoint(x: 0, y: 500))
         first.reflectScrolledClipView(first.contentView)
         try await expectHeading(1, in: host, "scrolled")
-        return (first, first.contentView.bounds.origin.y)
+        return first.contentView.bounds.origin.y
     }
 
     @Test(
         "The artists list returns at its offset and the composers list opens at its top"
     )
     func listsKeepTheirScroll() async throws {
-        try await open(Self.library()) { uiStore, session, host in
-            let (_, left) = try await scrollArtists(uiStore, in: host)
+        try await open(Self.library()) { app, window, host in
+            let session = app.service.mainAppMenuTarget.libraryBrowseSession
+            let left = try await scrollArtists(in: window, app: app, host: host)
             // Where the clip view stands, which the list returns to; the
             // offset the session keeps adds the list's top inset.
             let kept = session.artistsScroll.offset
@@ -164,25 +177,25 @@ struct LibraryModeScrollTests {
             #expect(kept >= left, "the artists list kept \(kept)")
 
             // Albums and back.
-            uiStore.setLibraryBrowserMode(.albums)
+            try await show(.albums, in: window, app: app)
             try await Wait.untilLaidOut(host) {
                 host.firstDescendant(ofType: AlbumGridNSScrollView.self) != nil
             }
-            uiStore.setLibraryBrowserMode(.artists)
+            try await show(.artists, in: window, app: app)
             let again = try await shownList(in: host)
             try await expectOffset(left, of: again, "after Albums")
             try await expectHeading(1, in: host, "after Albums")
 
             // Composers, opened for the first time: at their top, with the
             // heading expanded.
-            uiStore.setLibraryBrowserMode(.composers)
+            try await show(.composers, in: window, app: app)
             let composers = try await shownList(in: host)
             try await expectHeading(0, in: host, "over the composers")
             #expect(composers.contentView.bounds.origin.y < 1)
             #expect(session.composersScroll.offset == 0)
 
             // Artists again: the heading collapses as the kept offset does.
-            uiStore.setLibraryBrowserMode(.artists)
+            try await show(.artists, in: window, app: app)
             try await expectHeading(1, in: host, "over the artists again")
             let last = try await shownList(in: host)
             try await expectOffset(left, of: last, "after Composers")
@@ -197,11 +210,11 @@ struct LibraryModeScrollTests {
     )
     func headingExpandsOverAViewWithNoList(read: ListRead) async throws {
         try await open(Self.library(composers: read)) {
-            uiStore,
-            _,
+            app,
+            window,
             host in
-            _ = try await scrollArtists(uiStore, in: host)
-            uiStore.setLibraryBrowserMode(.composers)
+            _ = try await scrollArtists(in: window, app: app, host: host)
+            try await show(.composers, in: window, app: app)
             try await expectHeading(0, in: host, "over the composers")
         }
     }
@@ -214,11 +227,11 @@ struct LibraryModeScrollTests {
     )
     func headingExpandsOverAlbumsWithNoGrid(read: ListRead) async throws {
         try await open(Self.library(albums: read)) {
-            uiStore,
-            _,
+            app,
+            window,
             host in
-            _ = try await scrollArtists(uiStore, in: host)
-            uiStore.setLibraryBrowserMode(.albums)
+            _ = try await scrollArtists(in: window, app: app, host: host)
+            try await show(.albums, in: window, app: app)
             try await expectHeading(0, in: host, "over the albums")
         }
     }
@@ -233,10 +246,10 @@ struct LibraryModeScrollTests {
                 .appendingPathComponent(UUID().uuidString)
         )
         try await open(Self.library(), recorder: recorder) {
-            uiStore,
-            _,
+            app,
+            window,
             host in
-            uiStore.setLibraryBrowserMode(.artists)
+            try await show(.artists, in: window, app: app)
             let list = try await shownList(in: host)
             try await expectHeading(0, in: host, "at the artists' top")
             let inputs = recorder.count(of: .pageHeadingInput)

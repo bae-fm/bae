@@ -24,7 +24,7 @@ struct LibraryPanelMotionTests {
     func panelStaysAtTheTopOfItsRowAsItOpensAndCloses(size: GridWindowSize)
         async throws
     {
-        try await GridWindow.open(size) { run in
+        try await GridWindow.openFake(size) { run in
             // The oldest album, at the end of the list, has the tracks.
             try await run.scroll(to: .end)
             let title = "Album 00"

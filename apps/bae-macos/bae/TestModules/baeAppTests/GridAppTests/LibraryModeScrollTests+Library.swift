@@ -1,10 +1,6 @@
 import BaeKit
-import BaeKitServices
-import BaeKitStore
-import SwiftUI
+import FakeCore
 
-@testable import LibraryScreen
-@testable import baeAppTestSupport
 @testable import baeGridTestSupport
 
 /// The library the Library's view-switch tests host: eighty artists, eighty
@@ -57,82 +53,33 @@ extension LibraryModeScrollTests {
         detail: "The library file is busy."
     )
 
-    private nonisolated static func albumQueries(
-        _ read: ListRead,
-        albums: [BridgeAlbumAppearance]
-    ) -> BridgeListQueries<BridgeAlbumAppearance> {
-        switch read {
-        case .listed, .empty:
-            return .fixed(
-                read == .listed ? albums : [],
-                answers: UnansweredCount(),
-                sections: [],
-                extra: .albums(
-                    .albumGrid(
-                        canShuffle: true,
-                        grouped: false,
-                        everyCardShowsArtistLine: true
-                    )
-                )
-            )
-        case .unreadable:
-            return .failing(busy, answers: UnansweredCount())
-        }
-    }
-
-    private nonisolated static func composerQueries(
-        _ read: ListRead,
-        composers: [BridgeComposerSummary]
-    ) -> BridgeListQueries<BridgeComposerSummary> {
-        switch read {
-        case .listed:
-            .fixed(composers, answers: UnansweredCount())
-        case .empty:
-            .fixed([], answers: UnansweredCount())
-        case .unreadable:
-            .failing(busy, answers: UnansweredCount())
-        }
-    }
-
     static func library(
         composers composersRead: ListRead = .listed,
         albums albumsRead: ListRead = .listed
-    ) -> Library {
-        let artists = Self.artists()
-        let composers = Self.composers()
-        let albums = HostedAlbumGrid.albums.map {
-            BridgeAlbumAppearance(
-                album: $0,
-                primaryReleaseUnplayable: false,
-                displayArtistLine: $0.artistLine
-            )
-        }
-        return Library(
-            albumList: { _, _ in
-                albumQueries(albumsRead, albums: albums)
-            },
-            albumPlaceReads: { _, _, _, _ in .fixed(nil) },
-            composerList: { _ in
-                composerQueries(composersRead, composers: composers)
-            },
-            artistList: { _ in
-                .fixed(artists, answers: UnansweredCount())
-            },
-            playlistReads: PlaylistReads(
-                playlists: LibraryView.noPlaylists,
-                playlistAddTargets: LibraryView.noPlaylistAddTargets,
-                playlistCount: { _ in .fixed(0) },
-                canCreatePlaylist: LibraryView.canCreatePlaylist
-            ),
-            personReads: PersonReads(
-                head: { .fixed(answers: UnansweredCount()) { _ in nil } },
-                sections: { _, _ in
-                    .fixed(BridgePersonSections(sections: []))
-                },
-                shownText: { _, _ in
-                    .fixed(BridgePersonShownText(bio: nil, links: nil))
+    ) -> FakeAppHandle {
+        let people = FakePeopleState(
+            artists: artists(),
+            composers: composersRead == .listed ? composers() : []
+        )
+        let rows =
+            albumsRead == .listed
+            ? HostedAlbumGrid.albums.map {
+                BridgeAlbumAppearance(
+                    album: $0,
+                    primaryReleaseUnplayable: false,
+                    displayArtistLine: $0.artistLine
+                )
+            } : []
+        return FakeAppHandle(
+            albumRows: rows,
+            browseFailure: { list in
+                switch list {
+                case .albumGrid: albumsRead == .unreadable ? busy : nil
+                case .composers: composersRead == .unreadable ? busy : nil
+                case .artists: nil
                 }
-            )
+            },
+            people: people
         )
     }
 }

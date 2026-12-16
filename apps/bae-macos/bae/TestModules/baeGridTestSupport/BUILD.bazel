@@ -3,6 +3,7 @@ load("//bazel/macos:swift.bzl", "bae_swift_test_library")
 bae_swift_test_library(
     name = "baeGridTestSupport",
     srcs = [
+        "GridLibraryFixture.swift",
         "GridMotionChecks.swift",
         "GridMotionChecks+Pane.swift",
         "GridMotionChecks+Pixels.swift",
@@ -27,6 +28,7 @@ bae_swift_test_library(
     module_name = "baeGridTestSupport",
     visibility = ["//visibility:public"],
     deps = [
+        "//apps/BaeKit:FakeCore",
         "//apps/BaeKit/Sources/BaeKit",
         "//apps/BaeKit/Sources/BaeKitServices",
         "//apps/BaeKit/Sources/BaeKitStore",

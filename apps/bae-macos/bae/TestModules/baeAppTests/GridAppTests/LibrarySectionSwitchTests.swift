@@ -26,7 +26,7 @@ struct LibrarySectionSwitchTests {
     func libraryComesBackWithItsDetailOpenAndNothingMoving(
         size: GridWindowSize
     ) async throws {
-        try await GridWindow.open(size) { run in
+        try await GridWindow.openFake(size) { run in
             let first = try #require(run.recording.cardRows().first?.first)
             _ = try await run.click(
                 card: first.title,

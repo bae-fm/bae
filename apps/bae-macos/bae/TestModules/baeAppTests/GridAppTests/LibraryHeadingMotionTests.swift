@@ -31,7 +31,12 @@ struct LibraryHeadingMotionTests {
     func closingOnAShortListOpensTheHeadingWithTheCards(size: GridWindowSize)
         async throws
     {
-        try await GridWindow.open(size) { run in
+        try await GridWindow.openFake(
+            size,
+            handle: GridLibraryFixture.handle(
+                albums: GridLibraryFixture.shortAlbums
+            )
+        ) { run in
             let closing = try await run.closeScrolledDetail()
             let before = try #require(closing.change.before)
             let end = try #require(closing.change.passes.last)

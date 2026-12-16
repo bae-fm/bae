@@ -11,26 +11,12 @@ extension WorkBudgets {
         of: .showArtists,
         [
             (
-                "the library draws as the person's choice changes, and again as the new list's count, groups and first page answer",
+                "The Library redraws as the artist list arrives, and its pictures redraw after their image reads.",
                 [
-                    "BrowseList": [.body: 2],
-                    "LibraryView": [.body: 3],
+                    "Artwork": [.body: 10],
+                    "LibraryView": [.body: 2],
                 ]
-            ),
-            (
-                "a button draws again as the click presses it, as its menu opens and closes, and as the choice changes what it shows",
-                [
-                    "MacButton": [.body: 16],
-                    "MacMenuOpener": [.body: 16],
-                ]
-            ),
-            (
-                "the heading's controls draw as the choice reaches them, and again as the list's reads answer",
-                [
-                    "MacSortCriteria": [.body: 7],
-                    "MacSortPill": [.body: 7],
-                ]
-            ),
+            )
         ]
     )
 }

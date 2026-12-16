@@ -220,11 +220,11 @@
         func callOnMainActor<Value: Sendable>(
             _ name: String,
             _ arguments: String,
-            answer: @MainActor () -> Value
+            answer: @MainActor () throws -> Value
         ) async throws -> Value {
             try await waitForCall(name, arguments)
             defer { locking { onTheirWayNow -= 1 } }
-            return answer()
+            return try answer()
         }
 
         private func waitForCall(_ name: String, _ arguments: String)

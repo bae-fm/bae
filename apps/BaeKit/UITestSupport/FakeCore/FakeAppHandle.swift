@@ -25,12 +25,11 @@
         public let fakeSync: FakeSync
         public let fakeTransfers: FakeTransfers
         public let fakePlayback: FakePlayback
-        private let albumArea: FakeAlbums?
+        public let albumArea: FakeAlbums?
         private let searchResults: [String: BridgeSearchResults]
-        private let pictureBytes: Data?
-        private let tileLevels: BridgePictureTiles?
         private let peopleArea: FakePeople?
-        private let coverBytes: Data?
+        private let pictures: FakeImages
+        private let albumTrackIds: [String]?
         let history: FakeHistory?
         private let libraryId: String
         private let removed: @Sendable () -> Void
@@ -47,16 +46,23 @@
             line: OwedAnswers = OwedAnswers(),
             albumRows: [BridgeAlbumAppearance]? = nil,
             albumPages: [FakeAlbumPage] = [],
+            missingAlbums: Set<String> = [],
             searchResults: [String: BridgeSearchResults] = [:],
             browseRows: (
                 @Sendable (BridgeAlbumsList) -> BridgeAlbumsListRows
             )? = nil,
             albumSections: [BridgeLibraryBrowseSection]? = nil,
+            browseFailure: (@Sendable (BridgeAlbumsList) -> BridgeError?)? =
+                nil,
             people: FakePeopleState? = nil,
             mergeCandidates: [String: [BridgeMergeCandidate]] = [:],
             personEditor: FakePersonEditor? = nil,
             playAnswer: BridgePlaybackValues? = nil,
             coverBytes: Data? = nil,
+            coversById: [String: Data] = [:],
+            albumTrackIds: [String]? = nil,
+            albumRange: [String]? = nil,
+            orderedReleaseIds: [String]? = nil,
             albumChange: FakeAlbumChange? = nil,
             gallery: (
                 @Sendable (BridgeReleaseGalleryRequest) -> BridgeReleaseGallery
@@ -84,18 +90,27 @@
                     editor: personEditor
                 )
             }
-            self.coverBytes = coverBytes
-            self.pictureBytes = pictureBytes
-            self.tileLevels = tileLevels
+            self.albumTrackIds = albumTrackIds
+            pictures = FakeImages(
+                line: line,
+                picture: pictureBytes,
+                tiles: tileLevels,
+                cover: coverBytes,
+                coversById: coversById
+            )
             let area = albumRows.map {
                 FakeAlbums(
                     line: line,
                     rows: $0,
                     pages: albumPages,
+                    missingAlbums: missingAlbums,
                     people: people,
                     browseRows: browseRows,
                     sections: albumSections,
+                    browseFailure: browseFailure,
                     change: albumChange,
+                    albumRange: albumRange,
+                    orderedReleaseIds: orderedReleaseIds,
                     gallery: gallery
                 )
             }
@@ -106,24 +121,18 @@
                 people: members,
                 libraryId: libraryId,
                 restoreCode: restoreCode,
-                seed: settings
-            ) { target in
-                guard let area else {
-                    preconditionFailure(
-                        "the test gave no albums for a rating write"
-                    )
-                }
-                area.changedRating(target: target)
-            }
+                seed: settings,
+                ratingChanged: Self.ratingChange(in: area)
+            )
             self.fakeSettings = fakeSettings
             playlistState = playlists
             fakeSync = FakeSync(line: line)
-            fakeTransfers = FakeTransfers(line: line, fixture: transfers) {
-                releaseId in
-                if case .storage = albumChange {
-                    area?.changedStorage(releaseId: releaseId)
-                }
-            }
+            fakeTransfers = Self.transfers(
+                line,
+                transfers,
+                albumChange,
+                albums: area
+            )
             fakePlayback = Self.makePlayback(
                 line: line,
                 playAnswer: playAnswer,
@@ -208,6 +217,24 @@
             }
         }
 
+        public override func trackIdsOfChoices(
+            choices: [BridgeTrackChoice],
+            sortCriteria: [BridgeSortCriterion],
+            groupByArtist: Bool
+        ) async throws -> [String] {
+            try await line.call(
+                "trackIdsOfChoices",
+                "\(choices), \(sortCriteria), \(groupByArtist)"
+            ) {
+                guard let albumTrackIds else {
+                    preconditionFailure(
+                        "The test supplied no track IDs for \(choices)."
+                    )
+                }
+                return albumTrackIds
+            }
+        }
+
         public override func people() -> BridgePeople {
             guard let peopleArea else {
                 preconditionFailure(
@@ -225,9 +252,84 @@
             fakeTransfers
         }
 
+        public override func fetchLibraryImageBytes(
+            image: BridgeImageRef,
+            pixels: UInt32?
+        ) async throws -> Data? {
+            try await pictures.libraryImage(image: image, pixels: pixels)
+        }
+
+        public override func fetchReleaseImageBytes(
+            releaseId: String,
+            source: BridgeGallerySource,
+            pixels: UInt32
+        ) async throws -> Data {
+            try await pictures.releaseImage(
+                releaseId: releaseId,
+                source: source,
+                pixels: pixels
+            )
+        }
+
+        public override func pictureTiles(source: BridgeCoverImageSource)
+            async throws -> BridgePictureTiles
+        {
+            try await pictures.levels(source: source)
+        }
+
+        public override func pictureTile(
+            source: BridgeCoverImageSource,
+            level: UInt32,
+            x: UInt32,
+            y: UInt32
+        ) async throws -> Data {
+            try await pictures.tile(source: source, level: level, x: x, y: y)
+        }
+
+        public override func feedActivityBars() -> FastValueStream {
+            NoopFastValueStream(line: line)
+        }
+
+    }
+
+    extension FakeAppHandle {
+        private static func ratingChange(in albums: FakeAlbums?)
+            -> @Sendable (BridgeRatingTarget) -> Void
+        {
+            { target in
+                guard let albums else {
+                    preconditionFailure(
+                        "the test gave no albums for a rating write"
+                    )
+                }
+                albums.changedRating(target: target)
+            }
+        }
+
+        private static func transfers(
+            _ line: OwedAnswers,
+            _ fixture: FakeTransfers.Fixture,
+            _ change: FakeAlbumChange?,
+            albums: FakeAlbums?
+        ) -> FakeTransfers {
+            FakeTransfers(line: line, fixture: fixture) { releaseId in
+                if case .storage = change {
+                    albums?.changedStorage(releaseId: releaseId)
+                }
+            }
+        }
+    }
+
+    private struct FakeImages {
+        let line: OwedAnswers
+        let picture: Data?
+        let tiles: BridgePictureTiles?
+        let cover: Data?
+        let coversById: [String: Data]
+
         /// A cover or portrait the app draws: the fake answers with the one
         /// picture its test gave, or with none.
-        public override func fetchLibraryImageBytes(
+        func libraryImage(
             image: BridgeImageRef,
             pixels: UInt32?
         ) async throws -> Data? {
@@ -235,11 +337,11 @@
                 OwedAnswers.imageFetch,
                 "\(image.id), \(image.version), \(image.imageType), \(String(describing: pixels))"
             ) {
-                pictureBytes ?? coverBytes
+                coversById[image.id] ?? picture ?? cover
             }
         }
 
-        public override func fetchReleaseImageBytes(
+        func releaseImage(
             releaseId: String,
             source: BridgeGallerySource,
             pixels: UInt32
@@ -250,29 +352,29 @@
                 "fetchReleaseImageBytes",
                 "\(releaseId), \(source), \(pixels)"
             ) {
-                guard let pictureBytes else {
+                guard let picture else {
                     preconditionFailure(
                         "the test gave no image bytes for \(source)"
                     )
                 }
-                return pictureBytes
+                return picture
             }
         }
 
-        public override func pictureTiles(source: BridgeCoverImageSource)
+        func levels(source: BridgeCoverImageSource)
             async throws -> BridgePictureTiles
         {
             try await line.call("pictureTiles", "\(source)") {
-                guard let tileLevels else {
+                guard let tiles else {
                     preconditionFailure(
                         "the test gave no tile levels for \(source)"
                     )
                 }
-                return tileLevels
+                return tiles
             }
         }
 
-        public override func pictureTile(
+        func tile(
             source: BridgeCoverImageSource,
             level: UInt32,
             x: UInt32,
@@ -284,19 +386,14 @@
                 "pictureTile",
                 "\(source), \(level), \(x), \(y)"
             ) {
-                guard let pictureBytes else {
+                guard let picture else {
                     preconditionFailure(
                         "the test gave no tile bytes for \(source)"
                     )
                 }
-                return pictureBytes
+                return picture
             }
         }
-
-        public override func feedActivityBars() -> FastValueStream {
-            NoopFastValueStream(line: line)
-        }
-
     }
 
     extension FakeAppHandle {

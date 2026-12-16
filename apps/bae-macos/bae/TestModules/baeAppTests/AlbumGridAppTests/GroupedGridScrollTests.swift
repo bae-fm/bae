@@ -36,7 +36,7 @@ struct GroupedGridScrollTests {
         in size: GridWindowSize,
         openingShared: Bool
     ) async throws {
-        try await GridWindow.open(size) { run in
+        try await GridWindow.openFake(size) { run in
             let before = try #require(run.recording.passes().last)
             _ = try await run.change(
                 // Headings make the grouped content taller.

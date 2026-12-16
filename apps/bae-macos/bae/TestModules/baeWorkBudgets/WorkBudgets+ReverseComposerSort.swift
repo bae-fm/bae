@@ -3,8 +3,8 @@ import BaeKitViews
 extension WorkBudgets {
     static let reverseComposerSortTurns = TurnException(
         interaction: .reverseComposerSort,
-        turns: 3,
+        turns: 4,
         reason:
-            "the window lays out as the choice changes, and again as the new list's count, groups and first page answer"
+            "The window lays out as the sort direction changes and as the replacement list takes its count and rows."
     )
 }

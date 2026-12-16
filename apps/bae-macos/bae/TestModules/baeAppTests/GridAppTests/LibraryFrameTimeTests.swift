@@ -33,7 +33,7 @@ struct LibraryFrameTimeTests {
     )
     func everyMotionDrawsOnEveryDisplayFrame(size: GridWindowSize) async throws
     {
-        try await GridWindow.open(size) { run in
+        try await GridWindow.openFake(size) { run in
             let found =
                 try await Self.detailLayouts(run)
                 + Self.listMissedFrames(run)
