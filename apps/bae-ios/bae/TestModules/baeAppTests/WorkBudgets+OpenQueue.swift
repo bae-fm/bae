@@ -8,18 +8,21 @@ extension WorkBudgets {
             (
                 "the sheet's presentation makes its views as it opens, and the answers the fake hands on while it opens run them and the screen under it again",
                 [
-                    "AlbumGrid": [.body: 2],
-                    "Artwork": [.body: 8],
-                    "IosButton": [.body: 4],
-                    "IosButtonLabel": [.body: 4],
-                    "IosLibraryScreen": [.body: 3],
-                    "IosQueueSection": [.body: 4],
-                    "IosQueueSheet": [.body: 4],
-                    "IosSheet": [.body: 6],
-                    "IosTrackRow": [.body: 7],
-                    "TrackRow": [.body: 7],
+                    "IosButton": [.body: 3],
+                    "IosLibraryScreen": [.body: 2],
+                    "IosQueueSection": [.body: 3],
+                    "IosQueueSheet": [.body: 3],
+                    "IosSheet": [.body: 4],
+                    "IosTrackRow": [.body: 6],
+                    "TrackRow": [.body: 6],
                 ]
-            )
+            ),
+            (
+                "the queue read fills the rows and their playback indicators",
+                [
+                    "TrackRowIndicators": [.body: 6]
+                ]
+            ),
         ]
     )
 }

@@ -142,8 +142,6 @@ bae_ios_swift_test_library(
         "WorkBudgets+SearchWithNoMatches.swift",
         "WorkBudgets+SeeAllPersonAlbums.swift",
         "WorkBudgets+SetVolume.swift",
-        "WorkBudgets+ShowAPersonWithNoPlays.swift",
-        "WorkBudgets+ShowAPersonsPlays.swift",
         "WorkBudgets+ShowAlbumTrackCredits.swift",
         "WorkBudgets+ShowAlbumTrackPlaylists.swift",
         "WorkBudgets+ShowAlbums.swift",

@@ -8,8 +8,7 @@ extension WorkBudgets {
             (
                 "the row's menu and the removal run the rows of the lane again",
                 [
-                    "IosTrackMenuLayer": [.body: 3],
-                    "IosTrackRow": [.body: 13],
+                    "IosTrackRow": [.body: 8]
                 ]
             )
         ]

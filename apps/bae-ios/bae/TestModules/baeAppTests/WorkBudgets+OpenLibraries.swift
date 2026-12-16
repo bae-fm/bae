@@ -10,10 +10,15 @@ extension WorkBudgets {
                 [
                     "IosLibraryScreen": [.body: 2],
                     "IosNavBar": [.body: 2],
-                    "IosScreen": [.body: 2],
                     "IosSwipeBack": [.body: 2],
                 ]
-            )
+            ),
+            (
+                "the library reads supply the rows",
+                [
+                    "LibrariesContents": [.body: 2]
+                ]
+            ),
         ]
     )
 }

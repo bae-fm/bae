@@ -8,14 +8,7 @@ extension WorkBudgets {
             (
                 "the screen and bar update when the count supplies the filter menu",
                 [
-                    "IosNavBar": [.body: 3],
-                    "IosScreen": [.body: 3],
-                ]
-            ),
-            (
-                "each cover updates when its image decodes",
-                [
-                    "Artwork": [.body: 6]
+                    "IosNavBar": [.body: 2]
                 ]
             ),
             (
@@ -23,6 +16,13 @@ extension WorkBudgets {
                 [
                     "IosLibraryScreen": [.body: 2],
                     "IosSwipeBack": [.body: 2],
+                ]
+            ),
+            (
+                "the first history answer fills the menu and the list",
+                [
+                    "HistoryContents": [.body: 2],
+                    "HistoryFilter": [.body: 2],
                 ]
             ),
         ]

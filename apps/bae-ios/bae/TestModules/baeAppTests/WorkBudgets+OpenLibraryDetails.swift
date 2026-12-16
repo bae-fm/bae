@@ -6,12 +6,9 @@ extension WorkBudgets {
         of: .openLibraryDetails,
         [
             (
-                "the sheet settles its presentation, and the standing read replaces the spinner with status rows",
+                "the standing read supplies the status rows",
                 [
-                    "IosList": [.body: 2],
-                    "IosSection": [.body: 2],
-                    "IosSheet": [.body: 3],
-                    "LibraryDetailsSheet": [.body: 5],
+                    "LibraryStandingRows": [.body: 2]
                 ]
             )
         ]

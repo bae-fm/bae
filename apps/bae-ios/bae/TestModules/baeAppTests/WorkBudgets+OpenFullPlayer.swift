@@ -8,11 +8,18 @@ extension WorkBudgets {
             (
                 "the player makes its views as it opens or closes, and the playback reads that answer meanwhile run them again",
                 [
-                    "Artwork": [.body: 3],
-                    "CastRefusalAlertContainer": [.body: 3],
-                    "IosFullPlayerScreen": [.body: 3],
+                    "CastRefusalAlertContainer": [.body: 2],
+                    "IosFullPlayerScreen": [.body: 2],
                 ]
-            )
+            ),
+            (
+                "the playlist permission read answers as the track menu host opens",
+                [
+                    "IosTrackMenuLayer": [.body: 2],
+                    "LiveReadContainer": [.body: 2],
+                    "TrackMenuHost": [.body: 2],
+                ]
+            ),
         ]
     )
 }

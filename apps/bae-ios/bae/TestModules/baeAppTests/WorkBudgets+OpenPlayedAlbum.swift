@@ -8,11 +8,11 @@ extension WorkBudgets {
             (
                 "the page's screen runs its body as it is made, when its environment gives it the dismiss action and when its reads answer; its bar and swipe back run again with it",
                 [
-                    "AlbumScreen": [.body: 5],
-                    "IosDetailScreen": [.body: 5],
-                    "IosNavBar": [.body: 8],
-                    "IosScreen": [.body: 7],
-                    "IosSwipeBack": [.body: 6],
+                    "AlbumScreen": [.body: 4],
+                    "IosDetailScreen": [.body: 4],
+                    "IosNavBar": [.body: 5],
+                    "IosScreen": [.body: 4],
+                    "IosSwipeBack": [.body: 3],
                 ]
             ),
             (
@@ -20,7 +20,6 @@ extension WorkBudgets {
                 [
                     "AlbumOptionsMenu": [.body: 2],
                     "AlbumPage": [.body: 2],
-                    "DetailReadContainer": [.body: 2],
                     "IosAlbumHeader": [.body: 2],
                     "IosButton": [.body: 2],
                     "IosMoreMenu": [.body: 2],
@@ -28,18 +27,9 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "the album push updates the views in History below it, and the playlist and album reads answer while the new page opens",
-                [
-                    "IosListHeading": [.body: 9],
-                    "IosPullDownButton": [.body: 2],
-                    "LiveReadContainer": [.body: 3],
-                ]
-            ),
-            (
                 "each cover shows its placeholder until its picture decodes, and the playing bar runs again for its cover and the playing track's values",
                 [
-                    "Artwork": [.body: 4],
-                    "IosNowPlayingBarContainer": [.body: 4],
+                    "IosNowPlayingBarContainer": [.body: 2]
                 ]
             ),
         ]

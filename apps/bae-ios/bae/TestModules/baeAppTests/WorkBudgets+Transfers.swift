@@ -9,10 +9,9 @@ extension WorkBudgets {
             of: .openTransferActivity,
             [
                 (
-                    "presenting the sheet changes the library's environment and measures the sheet's header",
+                    "presenting the sheet changes the library screen's environment",
                     [
-                        "IosLibraryScreen": [.body: 2],
-                        "IosSheet": [.body: 2],
+                        "IosLibraryScreen": [.body: 2]
                     ]
                 )
             ]

@@ -6,12 +6,6 @@ extension WorkBudgets {
         of: .deletePlaylist,
         [
             (
-                "each cover shows its placeholder until its picture decodes",
-                [
-                    "Artwork": [.body: 4]
-                ]
-            ),
-            (
                 "the page's screen, its bar, its menu and its swipe back run as the page is made and again as the page's reads answer and as the push settles",
                 [
                     "IosMoreMenu": [.body: 2],
@@ -23,6 +17,12 @@ extension WorkBudgets {
                 "the container runs as it is made and again as each read it opens answers",
                 [
                     "LiveReadContainer": [.body: 8]
+                ]
+            ),
+            (
+                "the head and entries reads update when the playlist is deleted",
+                [
+                    "DetailReadContainer": [.body: 2]
                 ]
             ),
         ]
