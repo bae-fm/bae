@@ -8373,8 +8373,9 @@ the iOS paragraph below says: the app has settled once the fake owes nothing
 and every answer it handed on has been taken, and the app's reads that wait
 for a first value and its images that wait for a picture all wait in the fake. A Mac screen test on the fake core
 builds the app's `AppService` over the fake in a window of its own, and the
-test's wait for the app to settle hands on the fake's answers. The started
-bae, and the library it opened, stay as they are. The Mac Sync page tests give
+test's wait for the app to settle hands on the fake's answers. A fake screen
+test leaves the host's library as it found it. The host for the Mac work-page
+interaction tests starts without opening a library. The Mac Sync page tests give
 the fake a library with storage, a sync status and a restore code. The tests
 check that the Library pane requests the code, that the Sync page shows the
 status and that Show reveals the code the app has already received. They count

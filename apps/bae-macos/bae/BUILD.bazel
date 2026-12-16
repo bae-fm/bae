@@ -404,6 +404,22 @@ bae_mac_test(
     for folder in APP_TESTS_FOLDERS
 ]]
 
+# The work-page tests start bae as a test host and give each window a fake
+# library. The host opens no library of its own.
+bae_mac_test(
+    name = "baeWorkPageAppTests",
+    command_line_args = NEWEST_FIRST,
+    data = TEST_RESOURCES,
+    opens_windows = True,
+    principal_class = "AppHostRegistered",
+    test_host = ":bae",
+    timeout = "moderate",
+    deps = [
+        "//apps/bae-macos/bae/TestModules/baeWorkPageAppTests",
+        APP_HOST,
+    ],
+)
+
 # The tests whose bae opens on the album its library is playing, which the
 # grid tests' library must not.
 bae_mac_test(

@@ -140,6 +140,7 @@ PACKAGES = {
     "apps/bae-macos/bae/TestModules/baeTests/StorageManagerTests": ["any", "bazel", "swift"],
     "apps/bae-macos/bae/TestModules/baeUITests": ["any", "bazel", "swift"],
     "apps/bae-macos/bae/TestModules/baeWorkBudgets": ["any", "bazel", "swift"],
+    "apps/bae-macos/bae/TestModules/baeWorkPageAppTests": ["any", "bazel", "swift"],
     "bae-bridge": ["any", "bazel", "cargo", "py", "rs", "sh", "toml"],
     "bae-bridge/albums": ["any", "bazel", "cargo", "rs", "toml"],
     "bae-bridge/editing": ["any", "bazel", "cargo", "rs", "toml"],
