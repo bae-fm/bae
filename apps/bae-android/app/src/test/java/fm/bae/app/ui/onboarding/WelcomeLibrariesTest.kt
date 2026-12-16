@@ -20,7 +20,6 @@ import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BugReports
 import fm.bae.app.DisplayError
 import fm.bae.app.FakeAnswered
-import fm.bae.app.HANG_GUARD_MS
 import fm.bae.app.LocalBugReports
 import fm.bae.app.fakecore.AnswerLine
 import fm.bae.app.fakecore.NoJoinsHost
@@ -53,6 +52,7 @@ import uniffi.bae_bridge_shared.BridgeLibraryStanding
 import uniffi.bae_bridge_shared.BridgeStandingState
 import uniffi.bae_bridge_shared.BridgeStorageLocation
 import java.time.Instant
+import kotlin.coroutines.suspendCoroutine
 
 private fun library(
     id: String,
@@ -117,38 +117,60 @@ private class FakeLibraries(
         val host = answers?.owing(BridgeHostInterface::class.java, listingHost) ?: listingHost
         return WelcomeLibraries(
             scope,
-            WelcomeLibrariesCore(listLibraries = host::listLibraries, removals = core()),
+            WelcomeLibrariesCore(listLibraries = host::listLibraries, removals = core(answers)),
             errorDisplay = { DisplayError("Storage refused") },
             onFilesRemain = {},
             removalAsks = removalAsks,
         )
     }
 
-    fun core() =
+    private fun core(answers: AnswerLine?) =
         LibraryRemovalsCore(
             libraryStanding = { libraryId ->
-                calls += "standing $libraryId"
-                standingFailure?.let { throw it }
-                standing
+                answers.reply("libraryStanding", listOf(libraryId)) {
+                    calls += "standing $libraryId"
+                    standingFailure?.let { throw it }
+                    standing
+                }
             },
             unsentBeforeRemoval = { libraryId, _ ->
-                calls += "unsent $libraryId"
-                unsent
+                answers.reply("unsentBeforeRemoval", listOf(libraryId)) {
+                    calls += "unsent $libraryId"
+                    unsent
+                }
             },
             removeOpened = { libraryId, _ ->
-                calls += "remove $libraryId"
-                failure?.let { throw it }
-                libraries = libraries.filter { it.id != libraryId }
-                BridgeLibraryRemoval.Removed
+                answers.reply("removeOpened", listOf(libraryId)) {
+                    calls += "remove $libraryId"
+                    remove(libraryId)
+                }
             },
             removeUnopenable = { libraryId, _ ->
-                calls += "remove unopenable $libraryId"
-                failure?.let { throw it }
-                libraries = libraries.filter { it.id != libraryId }
-                BridgeLibraryRemoval.Removed
+                answers.reply("removeUnopenable", listOf(libraryId)) {
+                    calls += "remove unopenable $libraryId"
+                    remove(libraryId)
+                }
             },
-            finishRemovals = { calls += "finish removals" },
+            finishRemovals = { answers.reply("finishRemovals", emptyList()) { calls += "finish removals" } },
         )
+
+    private fun remove(libraryId: String): BridgeLibraryRemoval {
+        failure?.let { throw it }
+        libraries = libraries.filter { it.id != libraryId }
+        return BridgeLibraryRemoval.Removed
+    }
+
+    private suspend fun <T> AnswerLine?.reply(
+        name: String,
+        arguments: List<Any?>,
+        answer: () -> T,
+    ): T {
+        if (this == null) return answer()
+        val result = runCatching(answer)
+        return suspendCoroutine { caller ->
+            owedByCall(name, arguments) { caller.resumeWith(result) }
+        }
+    }
 }
 
 /** The welcome lists this device's libraries: Remove asks first. */
@@ -279,11 +301,14 @@ class WelcomeLibrariesTest {
     fun removeWarnsOfUnsentChangesThenAsksBeforeLeavingIt() {
         val fake = FakeLibraries(listOf(synced))
         fake.unsent = true
+        answers.hold("unsentBeforeRemoval")
+        answers.hold("removeOpened")
         showLibraries(fake)
 
         chooseFromMenu("Remove…")
 
-        compose.waitUntil(HANG_GUARD_MS) { fake.calls.contains("unsent synced") }
+        compose.onNodeWithText("Remove Home Library from this device?").assertDoesNotExist()
+        assertTrue(answers.handOnHeld("unsentBeforeRemoval"))
         compose.onNodeWithText("Remove Home Library from this device?").assertIsDisplayed()
         compose.onNodeWithText("Unsent changes will be lost").assertIsDisplayed()
         compose.onNodeWithText("The library will remain in the cloud and on your other devices.").assertIsDisplayed()
@@ -291,7 +316,8 @@ class WelcomeLibrariesTest {
 
         compose.onNode(hasText("Remove") and hasAnyAncestor(isDialog())).performClick()
 
-        compose.waitUntil(HANG_GUARD_MS) { fake.calls.last() == "list" && fake.calls.contains("remove synced") }
+        compose.onNodeWithText("Home Library").assertIsDisplayed()
+        assertTrue(answers.handOnHeld("removeOpened"))
         compose.onNodeWithText("Home Library").assertDoesNotExist()
         assertEquals(listOf("list", "unsent synced", "remove synced", "list"), fake.calls)
     }
@@ -303,7 +329,6 @@ class WelcomeLibrariesTest {
 
         chooseFromMenu("Remove…")
 
-        compose.waitUntil(HANG_GUARD_MS) { fake.calls.contains("unsent synced") }
         compose.onNodeWithText("Remove Home Library from this device?").assertIsDisplayed()
         compose.onNodeWithText("The library will remain in the cloud and on your other devices.").assertIsDisplayed()
         compose.onNodeWithText("Unsent changes will be lost").assertDoesNotExist()
@@ -370,7 +395,6 @@ class WelcomeLibrariesTest {
         showLibraries(fake)
 
         chooseFromMenu("Remove…")
-        compose.waitUntil(HANG_GUARD_MS) { fake.calls.contains("unsent synced") }
         compose.onNode(hasText("Cancel") and hasAnyAncestor(isDialog())).performClick()
 
         compose.onNodeWithText("Home Library").assertIsDisplayed()
@@ -384,17 +408,15 @@ class WelcomeLibrariesTest {
         showLibraries(fake)
 
         chooseFromMenu("Remove…")
-        compose.waitUntil(HANG_GUARD_MS) { fake.calls.contains("unsent synced") }
         compose.onNode(hasText("Remove") and hasAnyAncestor(isDialog())).performClick()
 
-        compose.waitUntil(HANG_GUARD_MS) { compose.onAllNodesWithTextCount("Retry") == 1 }
         compose.onNodeWithText("Could not remove Home Library").assertIsDisplayed()
         compose.onNodeWithText("Storage refused").assertIsDisplayed()
 
         fake.failure = null
         compose.onNodeWithText("Retry").performClick()
 
-        compose.waitUntil(HANG_GUARD_MS) { fake.libraries.isEmpty() }
+        compose.onNodeWithText("Home Library").assertDoesNotExist()
         assertEquals(listOf("list", "unsent synced", "remove synced", "remove synced", "list"), fake.calls)
     }
 
@@ -405,9 +427,8 @@ class WelcomeLibrariesTest {
         showLibraries(fake)
 
         chooseFromMenu("Remove…")
-        compose.waitUntil(HANG_GUARD_MS) { fake.calls.contains("unsent synced") }
         compose.onNode(hasText("Remove") and hasAnyAncestor(isDialog())).performClick()
-        compose.waitUntil(HANG_GUARD_MS) { compose.onAllNodesWithTextCount("Retry") == 1 }
+        compose.onNodeWithText("Retry").assertIsDisplayed()
 
         compose.onNodeWithText("Cancel").performClick()
 
@@ -465,12 +486,15 @@ class WelcomeLibrariesTest {
     fun theSheetNamesTheLibraryItsStatusAndWhenItLastSynced() {
         val fake = FakeLibraries(listOf(synced))
         fake.standing = BridgeLibraryStanding(BridgeStandingState.UnsentChanges, Instant.now().minusSeconds(7_200))
+        answers.hold("libraryStanding")
         showLibraries(fake)
 
         compose.onNodeWithContentDescription("More").performClick()
         compose.onNodeWithText("Details…").performClick()
 
-        compose.waitUntil(HANG_GUARD_MS) { compose.onAllNodes(hasText("Unsent changes")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Unsent changes").assertDoesNotExist()
+        assertTrue(answers.handOnHeld("libraryStanding"))
+        compose.onNodeWithText("Unsent changes").assertIsDisplayed()
         compose.onNodeWithText("Status").assertIsDisplayed()
         compose.onNodeWithText("Last synced").assertIsDisplayed()
         // The storage rows sit below the sheet's fold on the test screen.
@@ -557,9 +581,6 @@ class WelcomeLibrariesTest {
         assertEquals(listOf("list", "open synced"), fake.calls)
     }
 }
-
-private fun androidx.compose.ui.test.junit4.ComposeContentTestRule.onAllNodesWithTextCount(text: String): Int =
-    onAllNodes(hasText(text)).fetchSemanticsNodes().size
 
 private fun listing(libraries: List<BridgeLibrary>) =
     BridgeLibraryListing(libraries = libraries, hasLibraries = libraries.isNotEmpty(), activeNeighbors = null)
