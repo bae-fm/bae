@@ -8446,7 +8446,7 @@ The hosted wait checks those counts against that fake's pending answers.
 
 A sheet that must close before opening another screen or showing an alert
 keeps its chosen action pending in that window until the dismissal callback
-runs it. The Activity sheet and Add library use this handoff.
+runs it. The Activity, Add library and New playlist sheets use this handoff.
 
 The album grid, paginated lists and detail pages count reads when their
 views appear, until their tasks start.

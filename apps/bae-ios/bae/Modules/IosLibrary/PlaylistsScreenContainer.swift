@@ -24,7 +24,6 @@ public struct PlaylistsScreenContainer: View {
     private var open
     @State
     private var isCreating = false
-    @State
     private var creationDismissal = SheetDismissal()
 
     public init(

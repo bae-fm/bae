@@ -18,16 +18,23 @@ public struct SheetDismissal: DynamicProperty {
     public init() {}
 
     public func close(dismissing dismiss: () -> Void, then action: @escaping () -> Void) {
+        guard afterDismissal(action) else { return }
+        dismiss()
+    }
+
+    /// Registers an action when the sheet itself makes the dismissal request.
+    @discardableResult
+    public func afterDismissal(_ action: @escaping () -> Void) -> Bool {
         guard pending.completion == nil else {
             logger.info("The sheet is already closing for another action.")
-            return
+            return false
         }
         #if DEBUG
         pending.completion = Completion(action: action, work: work?.begin(.sheetDismissal))
         #else
         pending.completion = Completion(action: action)
         #endif
-        dismiss()
+        return true
     }
 
     public func didDismiss() {
