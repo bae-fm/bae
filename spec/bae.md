@@ -8477,9 +8477,10 @@ once. An optimized build counts nothing.
 
 The iOS app's hosted tests run either inside the iPhone app on a Mac ("My Mac
 (Designed for iPad)"), with no simulator, where a hosted test takes tens to
-hundreds of milliseconds and the run boots no device, or in the simulator. A
-screen test on the fake core builds the app's `AppService` with the library
-state the test supplies and shows the screen in a window of its own. The fake
+hundreds of milliseconds and the run boots no device, or in the simulator.
+Selected cases in `baeAppTests` run in one app launch. The app starts with an
+empty window scene. Each fake library case starts its own window with fresh
+navigation, library state, device preferences and work counters. The fake
 core records each call the screen makes. The test hands the fake's answers on
 one at a time as it waits for the app to settle (§11.7). A hosted test must
 count the same body runs and layout questions when it repeats an interaction
@@ -8487,9 +8488,9 @@ on the same fixture. The test uses those counts as its budget and records
 layout turns in its trace. The fake stops the test and names the call when the
 test supplies no answer for it. The harness tests
 its settle wait on the fake core, and the device reset confirmation shot uses a
-fake host. The `baeAppTests` and `baeAppSmokeTests` bundles each carry a fixture
-library. Hosted tests that use the real core start with their bundle's fixture
-library. The run in the simulator turns on the
+fake host. The `baeAppLibraryTests` bundle carries the fixture for the
+playback, scroll and Settings cases that use the real core. The app opens
+that fixture at the start of their launch. The simulator run turns on the
 simulator's accessibility default that SwiftUI reads before it builds the
 elements the tests read. The run on a Mac
 moves the iPhone app's window onto a virtual display that the test script adds,
@@ -8517,14 +8518,14 @@ A tap waits for the screen's pushes, pops and presentations to end, since
 UIKit presents nothing over a presentation that has not ended. The run turns
 UIKit's animations off, so each of them ends at once.
 
-Four smoke tests run the real core in the same app, in their own bundle,
-`baeAppSmokeTests`, on the same fixture library, which the bundle carries too,
-and count no work. Each waits for its result on the screen: the grid shows the
-fixture's albums; a rating chosen on an album's page shows on the page once
-core's live read answers; Play on the page of the fixture's playing album, the
-only album with audio, puts its first track in the now playing bar; and a
-library that the host creates opens and shows that it has no albums. The last test opens the library the host created in
-place of the fixture's and opens the fixture's again when it ends.
+Four smoke tests run the real core in a separate app launch. Their
+`baeAppSmokeTests` bundle carries the same fixture and the tests count no
+work. The startup UI tests launch the app separately. Each hosted smoke
+test waits for its result on the screen. The grid shows the fixture's albums.
+A rating chosen on an album's page shows there once core's live read answers.
+Play on the fixture's playing album puts its first track in the now playing
+bar. The last test opens a new library and checks that it has no albums, then
+reopens the fixture library.
 
 ### 11.9 The Swift modules of the Mac and iPhone apps
 

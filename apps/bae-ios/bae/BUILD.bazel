@@ -161,9 +161,8 @@ ios_ui_test(
     target_compatible_with = ON_SIMULATOR,
 )
 
-# The library that the hosted tests' and the smoke tests' bundles carry in
-# Library/, which the app opens (the baeAppTests and baeAppSmokeTests
-# schemes' BAE_UI_TESTING_LIBRARY_FIXTURE).
+# The fixture that the library and smoke bundles carry in Library/ and the
+# app opens through BAE_UI_TESTING_LIBRARY_FIXTURE.
 genrule(
     name = "hosted_tests_library",
     outs = [
@@ -192,48 +191,76 @@ objc_library(
     target_compatible_with = IOS_ONLY,
 )
 
-# The bundle's Info.plist waits for the app to open its library before the
-# first test (project.yml's INFOPLIST_KEY_NSPrincipalClass).
+# The observer configures the test display and waits for fixture-backed
+# launches to open their library before the first case.
 genrule(
     name = "app_tests_info_plist",
-    outs = ["baeAppTests-Info.plist"],
+    outs = ["HostedTestRun-Info.plist"],
     cmd = """cat > $@ <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
 	<key>NSPrincipalClass</key>
-	<string>AppOpensItsLibrary</string>
+	<string>HostedTestRun</string>
 </dict>
 </plist>
 PLIST
 """,
 )
 
-# The hosted tests, in the iPhone app on this Mac, which opens the library their
-# bundle carries, with the baeAppTests scheme's test environment: a UI test's
-# launch, logging to a file in the app's temporary folder. The app moves its
-# window onto the virtual display that the runner adds and names in
-# BAE_HOSTED_TESTS_DISPLAY. The bundle signs with the team's identity on this
-# Mac's worker, and the run takes this Mac's display worker, which shows
-# windows: the team's profile lets the app run on this Mac. A hosted test shows a screen and reads it
-# after each input, with no launch: the 40 ran 0.02 to 1.4 s each. The test is
-# `manual`, so that only a command that names it runs it.
+# The hosted tests run the signed iPhone app on a Mac. The runner adds a
+# virtual display and names it in BAE_HOSTED_TESTS_DISPLAY.
+HOSTED_TEST_PROPERTIES = {
+    "display": "1",
+    "pool": "display",
+    "signing": "1",
+}
+
+HOSTED_TEST_ENV = {
+    "BAE_UI_TESTING": "1",
+    "BAE_UI_TESTING_LOG": "hosted-tests.log",
+}
+
+FIXTURE_TEST_ENV = HOSTED_TEST_ENV | {"BAE_UI_TESTING_CREATE_LIBRARY": "1"}
+
+SERIAL_HOSTED_TEST_ARGS = [
+    "--xcodebuild_args=-parallel-testing-enabled",
+    "--xcodebuild_args=NO",
+]
+
+# Each selected case opens its own window and fake library in one app process.
 ios_unit_test(
     name = "baeAppTests",
-    env = {
-        "BAE_UI_TESTING": "1",
-        "BAE_UI_TESTING_CREATE_LIBRARY": "1",
-        "BAE_UI_TESTING_LIBRARY_FIXTURE": "PlugIns/baeAppTests.xctest/Library/library.json",
-        "BAE_UI_TESTING_LOG": "hosted-tests.log",
+    args = SERIAL_HOSTED_TEST_ARGS,
+    env = HOSTED_TEST_ENV | {"BAE_HOSTED_FAKE_INTERACTIONS": "1"},
+    bundle_exec_group_compatible_with = SIGNING_BUNDLES_ON,
+    bundle_exec_properties = SIGNING,
+    exec_properties = HOSTED_TEST_PROPERTIES,
+    infoplists = [":app_tests_info_plist"],
+    ios_device_build = True,
+    minimum_os_version = MINIMUM_OS,
+    provisioning_profile = "//bazel/ios:team_provisioning_profile",
+    runner = "//bazel/ios:hosted_tests_runner",
+    tags = [
+        "display",
+        "manual",
+    ],
+    test_host = ":bae_on_mac",
+    timeout = "moderate",
+    deps = ["//apps/bae-ios/bae/TestModules/baeAppTests"],
+)
+
+# Playback, scrolling and Settings cases that use the app's real library.
+ios_unit_test(
+    name = "baeAppLibraryTests",
+    args = SERIAL_HOSTED_TEST_ARGS,
+    env = FIXTURE_TEST_ENV | {
+        "BAE_UI_TESTING_LIBRARY_FIXTURE": "PlugIns/baeAppLibraryTests.xctest/Library/library.json",
     },
     bundle_exec_group_compatible_with = SIGNING_BUNDLES_ON,
     bundle_exec_properties = SIGNING,
-    exec_properties = {
-        "display": "1",
-        "pool": "display",
-        "signing": "1",
-    },
+    exec_properties = HOSTED_TEST_PROPERTIES,
     infoplists = [":app_tests_info_plist"],
     ios_device_build = True,
     minimum_os_version = MINIMUM_OS,
@@ -247,29 +274,20 @@ ios_unit_test(
     timeout = "moderate",
     deps = [
         ":hosted_tests_resources_lib",
-        "//apps/bae-ios/bae/TestModules/baeAppTests",
+        "//apps/bae-ios/bae/TestModules/baeAppLibraryTests",
     ],
 )
 
-# The smoke tests, in the same app on this Mac and the same launch as the
-# hosted tests above, on the library their own bundle carries: each of the four
-# runs the real core and waits for its result on the screen. The test is
-# `manual`, so that only a command that names it runs it.
+# The smoke tests run in their own launch with their fixture.
 ios_unit_test(
     name = "baeAppSmokeTests",
-    env = {
-        "BAE_UI_TESTING": "1",
-        "BAE_UI_TESTING_CREATE_LIBRARY": "1",
+    args = SERIAL_HOSTED_TEST_ARGS,
+    env = FIXTURE_TEST_ENV | {
         "BAE_UI_TESTING_LIBRARY_FIXTURE": "PlugIns/baeAppSmokeTests.xctest/Library/library.json",
-        "BAE_UI_TESTING_LOG": "hosted-tests.log",
     },
     bundle_exec_group_compatible_with = SIGNING_BUNDLES_ON,
     bundle_exec_properties = SIGNING,
-    exec_properties = {
-        "display": "1",
-        "pool": "display",
-        "signing": "1",
-    },
+    exec_properties = HOSTED_TEST_PROPERTIES,
     infoplists = [":app_tests_info_plist"],
     ios_device_build = True,
     minimum_os_version = MINIMUM_OS,

@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
-"""Writes the library that the app hosting the iOS hosted tests (baeAppTests)
-opens, into the folder named first, as the test bundle's build does: the `bae`
-scheme's test environment names the folder's library.json, which names each
-audio file beside it by a relative path, so the bundle carries the library
-into the app's sandbox wherever the app runs.
+"""Writes the iPhone library and smoke test fixture into the named folder.
+The test environment names library.json inside the bundle. The JSON names its
+audio files by relative path, so the app can open them within its sandbox.
 The tests read it, and each test that changes it changes only what no other
 test reads:
 

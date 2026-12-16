@@ -23,6 +23,7 @@ final class NewPlaylistCancelClosesItsSheetTests: XCTestCase {
         }
         try await screen.gone(.field("Name"))
         _ = try await screen.element(.button(starting: "Night Drive"))
+        XCTAssertNil(screen.find(.button(starting: "Made Playlist")))
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         XCTAssertEqual(library.calls(startingWith: "createPlaylist"), [])
     }

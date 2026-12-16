@@ -23,21 +23,21 @@ struct BaeApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView(holder: delegate.holder)
-                .appAppearance()
+            switch delegate.launch {
+            case .session(let holder):
+                ContentView(holder: holder)
+                    .appAppearance()
+            #if DEBUG
+            case .hostedFakeInteractions:
+                Color.clear
+            #endif
+            }
         }
     }
 
-    /// What the app shows, from the launch through each library it opens.
-    static func makeHolder() -> AppSessionHolder {
-        // Telemetry first, from compiled-in values only, so the sink exists for
-        // every later launch step. The host and the keychain hold it from here.
-        let bugReports = BugReports(CoreBugReporter())
-        let diagnostics = BaeDiagnostics.configure(
-            source: "ios",
-            edition: appEdition,
-            bugReporter: bugReports
-        )
+    /// Starts the app's session or gives hosted interactions a window scene.
+    static func makeLaunch() -> AppDelegate.Launch {
+        let environment = ProcessInfo.processInfo.environment
         // A UI test that cannot end the app reads this line, or its absence,
         // in the app's log: the system's end reached the main thread or not.
         NotificationCenter.default.addObserver(
@@ -48,15 +48,30 @@ struct BaeApp: App {
             logger.info("application will terminate")
             BaeLogger.flushLaunchLog()
         }
-        let environment = ProcessInfo.processInfo.environment
-        return AppSessionHolder(
-            launch: launch(
+        let pid = ProcessInfo.processInfo.processIdentifier
+        #if DEBUG
+        if AppRuntime.hostsFakeInteractions(environment: environment) {
+            logger.info("application launched, pid \(pid), hosting fake interactions")
+            return .hostedFakeInteractions
+        }
+        #endif
+        // The host and keychain use this diagnostic sink from startup on.
+        let bugReports = BugReports(CoreBugReporter())
+        let diagnostics = BaeDiagnostics.configure(
+            source: "ios",
+            edition: appEdition,
+            bugReporter: bugReports
+        )
+        return .session(
+            AppSessionHolder(
+                launch: launch(
+                    diagnostics: diagnostics,
+                    environment: environment
+                ),
+                environment: environment,
                 diagnostics: diagnostics,
-                environment: environment
-            ),
-            environment: environment,
-            diagnostics: diagnostics,
-            bugReports: bugReports
+                bugReports: bugReports
+            )
         )
     }
 

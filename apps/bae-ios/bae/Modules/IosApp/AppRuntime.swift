@@ -21,6 +21,11 @@ public enum AppRuntime {
         environment["BAE_UI_TESTING"] == "1"
     }
 
+    /// The test bundle supplies the screens and library for this launch.
+    public static func hostsFakeInteractions(environment: [String: String]) -> Bool {
+        environment["BAE_HOSTED_FAKE_INTERACTIONS"] == "1"
+    }
+
     /// The launch creates a library when the device has none.
     static func createsLibraryForUITesting(
         environment: [String: String]

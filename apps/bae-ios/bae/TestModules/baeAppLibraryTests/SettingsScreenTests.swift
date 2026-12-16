@@ -1,124 +1,13 @@
 import BaeKit
-import BaeKitServices
-import FakeCore
-import SwiftUI
-import Synchronization
+import IosServices
 import XCTest
 
 @testable import baeAppTestSupport
-@testable import IosComponents
-@testable import IosServices
-@testable import IosSession
-@testable import IosSettings
-@testable import ShotsHarness
 
 /// Settings and its pages, opened on the fixture's library. The library has
 /// no cloud home, which every phone library has, so no test opens the
 /// Library page, which reports such a library as a bug.
 final class SettingsScreenTests: XCTestCase {
-    @MainActor
-    func testPageScrollAnchorWithoutScrollViewLeavesTitleInactive() async throws {
-        let scroll = IosPageScroll()
-        let messages = SessionMessages()
-        let reporter = PageScrollBugReporter()
-        let screen = try await HostedScreen.view(
-            Text("Page header")
-                .background { IosPageScrollAnchor(scroll: scroll) }
-                .environment(messages)
-                .environment(BugReports(reporter)),
-            for: self
-        )
-        try await screen.wait(for: "the layout failure") {
-            messages.shown != nil
-        }
-        guard case .failure(let error, _) = messages.shown else {
-            return XCTFail("The layout fault did not show as a failure")
-        }
-        XCTAssertEqual(error.line, "Something went wrong.")
-        XCTAssertTrue(error.isBug)
-        XCTAssertEqual(
-            error.detail,
-            "attach the page's scroll view: the scroll anchor has no scroll view ancestor"
-        )
-        _ = try await screen.element(.text("Page header"))
-        XCTAssertTrue(reporter.didReport)
-        XCTAssertNil(scroll.scrollView)
-        XCTAssertEqual(scroll.strength, 0)
-    }
-
-    @MainActor
-    func testMoreMenuFitsTheRowsMinimumHeight() async throws {
-        var rowHeight: CGFloat?
-        let screen = try await HostedScreen.view(
-            IosList {
-                IosRow(Text("Storage")) {
-                    IosMoreMenu {
-                        Button("Details") {}
-                    }
-                }
-                .onGeometryChange(for: CGFloat.self) {
-                    $0.size.height
-                } action: {
-                    rowHeight = $0
-                }
-            },
-            for: self
-        )
-        let menu = try await screen.element(.button("More"))
-        XCTAssertEqual(try XCTUnwrap(rowHeight), ThemeSize.hitTarget, accuracy: 1)
-        XCTAssertEqual(menu.frame.height, ThemeSize.hitTarget, accuracy: 1)
-    }
-
-    @MainActor
-    func testARenameThatFailsWhileClosingShowsAnAlert() async throws {
-        try await assertRenameFailureShowsAlert { screen in
-            try await screen.tap(.button("Cancel"))
-        }
-    }
-
-    @MainActor
-    func testARenameThatFailsAfterSystemDismissalShowsAnAlert() async throws {
-        try await assertRenameFailureShowsAlert { screen in
-            // UIKit closes a sheet on a swipe without running its Cancel button.
-            let sheet = try XCTUnwrap(screen.window.presentedControllers.last)
-            await withCheckedContinuation { dismissal in
-                sheet.dismiss(animated: true) { dismissal.resume() }
-            }
-        }
-    }
-
-    @MainActor
-    private func assertRenameFailureShowsAlert(
-        dismiss: (HostedScreen) async throws -> Void
-    ) async throws {
-        let host = FakeBridgeHost()
-        let answers = host.line
-        answers.hold(call: "rename")
-        let messages = SessionMessages()
-        let screen = try await HostedScreen.viewOnFakeHost(
-            DelayedRenameSheet(answers: answers, messages: messages),
-            over: host,
-            for: self
-        )
-        try await screen.tap(.button("Save"))
-        try await Wait.until { answers.calls.all.contains { $0.name == "rename" } }
-        screen.work.startInteraction()
-
-        try await dismiss(screen)
-        XCTAssertTrue(answers.handOnHeld(call: "rename"))
-        try await screen.untilSettled("the rename alert to settle")
-        XCTAssertEqual(answers.calls.all, [RecordedCall("rename", "Name")])
-        XCTAssertNil(screen.find(.button("Save")), "The name sheet should close.")
-        XCTAssertNotNil(
-            screen.find(.text(DelayedRenameSheet.failureLine)),
-            "The alert should show the rename failure."
-        )
-        XCTAssertNotNil(screen.find(.button("OK")), "The alert should offer OK.")
-        for (view, work) in screen.work.allWork.sorted(by: { $0.key < $1.key }) {
-            XCTAssertLessThanOrEqual(work.bodies, work.instances, "\(view) ran a body again")
-        }
-    }
-
     @MainActor
     func testThePersonsMenuOpensSettings() async throws {
         let screen = try await HostedScreen.library(for: self)
@@ -249,53 +138,5 @@ final class SettingsScreenTests: XCTestCase {
         for page in ["Appearance", "Library", "Playback", "Transfers", "Storage", "About"] {
             _ = try await screen.element(.button(starting: page))
         }
-    }
-}
-
-private final class PageScrollBugReporter: BridgeBugReporter {
-    private let reported = Mutex(false)
-
-    var didReport: Bool {
-        reported.withLock { $0 }
-    }
-
-    func report(operation _: String, detail _: String) {
-        reported.withLock { $0 = true }
-    }
-}
-
-private struct DelayedRenameSheet: View {
-    nonisolated static let failureLine = "The profile write failed."
-
-    private struct Failure: LocalizedError {
-        let errorDescription: String?
-    }
-
-    let answers: OwedAnswers
-    let messages: SessionMessages
-
-    @State
-    private var isShown = true
-
-    var body: some View {
-        Text("Library")
-            .overlay { SessionAlertContainer().environment(messages) }
-            .sheet(isPresented: $isShown) {
-                IosNameSheet(
-                    Text("Your name"),
-                    action: Text("Save"),
-                    current: " Name ",
-                    placeholder: Text("Name"),
-                    onSave: { name in
-                        try await answers.call("rename", name) {
-                            throw Failure(errorDescription: Self.failureLine)
-                        }
-                    },
-                    onFailure: { _ in }
-                ) {
-                    EmptyView()
-                }
-                .environment(messages)
-            }
     }
 }

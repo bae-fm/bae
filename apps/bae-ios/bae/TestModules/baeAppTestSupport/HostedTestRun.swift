@@ -8,14 +8,10 @@ import XCTest
 /// Readies the started bae for the run as the test bundle loads: it turns
 /// UIKit's animations off, on a Mac it moves the app's window onto the run's
 /// virtual display (`MacTestDisplay`), so the run never shows on the person's
-/// displays, and it waits, before the run's first test begins, for bae to open its
-/// library, which writes the fixture's albums, playlists and playing album
-/// and takes seconds that the first test would spend otherwise, against the
-/// minute every test has. The test bundle names this class as its principal class
-/// (`INFOPLIST_KEY_NSPrincipalClass` in project.yml), so XCTest creates it as
-/// the bundle loads.
-@objc(AppOpensItsLibrary)
-final class AppOpensItsLibrary: NSObject, XCTestObservation {
+/// displays. Fixture-backed runs wait for the app to open the library before
+/// the first case. Fake interaction runs start on an empty app window.
+@objc(HostedTestRun)
+final class HostedTestRun: NSObject, XCTestObservation {
     /// How long the app has to open its library.
     private static let seconds = 60.0
 
@@ -44,6 +40,11 @@ final class AppOpensItsLibrary: NSObject, XCTestObservation {
                     try MacTestDisplay.showTheAppsWindow(within: Self.seconds)
                 }
             }
+            guard
+                !AppRuntime.hostsFakeInteractions(
+                    environment: ProcessInfo.processInfo.environment
+                )
+            else { return }
             let deadline = Wake()
             DispatchQueue.main.asyncAfter(deadline: .now() + Self.seconds) {
                 deadline.woken = true

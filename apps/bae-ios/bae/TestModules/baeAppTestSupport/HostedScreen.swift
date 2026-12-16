@@ -84,15 +84,11 @@ final class HostedScreen {
         debounceClock: (any Clock<Duration>)? = nil,
         for test: XCTestCase
     ) async throws -> HostedScreen {
-        let defaults = preferencesStore(for: test)
-        let screen = try await shown(
+        let screen = try await shownOnFakeLibrary(
             LibraryOpenScreen(service: library.service, animatesFullPlayer: false),
-            fake: library.line,
-            defaults: defaults,
-            installed: { root in
-                var installed = AnyView(
-                    HostedApp.installed(root, over: library.host).defaultAppStorage(defaults)
-                )
+            in: library,
+            customize: { root in
+                var installed = root
                 if let debounceClock {
                     installed = AnyView(installed.environment(\.debounceClock, debounceClock))
                 }

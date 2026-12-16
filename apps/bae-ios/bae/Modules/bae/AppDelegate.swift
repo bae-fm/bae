@@ -1,3 +1,4 @@
+import IosApp
 import UIKit
 
 /// The app's delegate, which SwiftUI makes as the app launches: it makes what
@@ -5,15 +6,23 @@ import UIKit
 @MainActor
 final class AppDelegate: NSObject, UIApplicationDelegate {
     /// What the app shows, from the launch through each library it opens.
-    let holder = BaeApp.makeHolder()
+    enum Launch {
+        case session(AppSessionHolder)
+        #if DEBUG
+        case hostedFakeInteractions
+        #endif
+    }
+
+    let launch = BaeApp.makeLaunch()
 
     #if DEBUG
-    // periphery:ignore - called by baeAppTests, which periphery doesn't scan
-    /// `holder`, for the app's hosted tests (baeAppTests): the application's
-    /// delegate is SwiftUI's, which passes this message on to this one.
+    // periphery:ignore - the hosted test support calls this method
+    /// The session for fixture-backed tests. SwiftUI forwards the message
+    /// from the application's delegate to this one.
     @objc
-    func sessionHolder() -> AnyObject {
-        holder
+    func sessionHolder() -> AnyObject? {
+        if case .session(let holder) = launch { return holder }
+        return nil
     }
     #endif
 }
