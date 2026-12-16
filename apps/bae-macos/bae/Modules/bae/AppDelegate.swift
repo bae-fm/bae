@@ -574,7 +574,7 @@ extension AppDelegate {
             config: config,
             seed: seed,
             host: requiredApplicationServices.host,
-            unanswered: nil
+            unanswered: requiredApplicationServices.wiring.unanswered
         )
         service.wireUp()
         return service

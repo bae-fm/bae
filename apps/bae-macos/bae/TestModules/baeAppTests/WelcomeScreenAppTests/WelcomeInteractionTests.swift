@@ -482,6 +482,7 @@ private final class WelcomeHost: FakeBridgeHost, @unchecked Sendable {
                 creationSetup.change { $0 = steps.setup }
                 return steps
             },
+            unanswered: base.unanswered,
             openHandle: { [self] id, restore, opening in
                 line.record("openForRemoval", "\(id), \(restore)")
                 return try base.openHandle(id, restore, opening)
