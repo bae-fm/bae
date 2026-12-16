@@ -109,7 +109,7 @@ internal object WorksLibrary {
                         player,
                     ),
             )
-        handle.people().personPages = PersonPages(line, mapOf(composer.personId to composerPage))
+        handle.people().providePersonPages { PersonPages(line, mapOf(composer.personId to composerPage)) }
         handle.syncStatus.deliver(BridgeFixtures.syncStatus(BridgeSyncStatusWord.SYNCED, "core.sync.synced", BridgeSyncTone.SUCCESS))
         return FakeCoreState.withStartValues(handle)
     }

@@ -16,11 +16,7 @@ internal class Delivery<T : Any> {
 
     /** Move readers onto this delivery, giving them its current value when it differs from their last one. */
     fun takeReadersFrom(other: Delivery<T>) {
-        owed.replayTo { current ->
-            var changed = true
-            other.owed.replayTo { previous -> changed = previous != current }
-            if (changed) other.readers.forEach { it(current) }
-        }
+        owed.replayTo(other::publish)
         readers += other.readers
         other.readers.clear()
     }

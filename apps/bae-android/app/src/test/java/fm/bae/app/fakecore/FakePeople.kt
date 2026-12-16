@@ -57,12 +57,20 @@ internal class FakePeople(
     /** The works whose page the app asked the head of, in order. */
     val workHeadsRead = mutableListOf<String>()
 
-    var personPages: PersonPages? = null
+    private var suppliedPages: Lazy<PersonPages>? = null
+    val personPages: PersonPages? get() = suppliedPages?.value
+
+    fun providePersonPages(create: () -> PersonPages) {
+        check(suppliedPages == null) { "the fake already has person pages" }
+        suppliedPages = lazy(create)
+    }
 
     private fun pages(method: String): PersonPages = personPages ?: unfaked(method)
 
-    override fun subscribePersonHead(): PersonHeadSubscription =
-        FakePersonHeadSubscription(pages("subscribePersonHead").openHead()) { personHeadsRead += it }
+    override fun subscribePersonHead(): PersonHeadSubscription {
+        val requests = personHeadsRead
+        return FakePersonHeadSubscription(pages("subscribePersonHead").openHead()) { requests += it }
+    }
 
     override fun subscribeListView(
         list: BridgePeopleList,

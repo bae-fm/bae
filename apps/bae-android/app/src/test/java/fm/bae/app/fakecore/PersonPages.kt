@@ -63,6 +63,8 @@ import uniffi.bae_bridge_shared.BridgeLibraryImageType
 import uniffi.bae_bridge_shared.BridgeLinkSite
 import uniffi.bae_bridge_shared.BridgeLookupCatalog
 import uniffi.bae_bridge_shared.BridgeOtherName
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.atomic.AtomicReference
 
 /** The head, editor text, and section windows that the bridge reads for one person. */
 internal class PersonPageModel(
@@ -191,6 +193,7 @@ internal class PersonPages(
 ) {
     private val people = people.toMutableMap()
     private val mergedInto = mutableMapOf<String, String>()
+    private val publishedHeads = AtomicReference(headSnapshot())
 
     data class ListWindow(
         val list: BridgePeopleList,
@@ -199,9 +202,9 @@ internal class PersonPages(
     )
 
     private val openedWindows = mutableListOf<ListWindow>()
-    private val reportedWindows = mutableListOf<ListWindow>()
+    private val reportedWindows = ConcurrentLinkedQueue<ListWindow>()
     val listViews: List<ListWindow> get() = synchronized(this) { openedWindows.toList() }
-    val visibleWindows: List<ListWindow> get() = synchronized(this) { reportedWindows.toList() }
+    val visibleWindows: List<ListWindow> get() = reportedWindows.toList()
     val sectionReads: List<BridgePeopleList.PersonSection> get() = listViews.mapNotNull { it.list as? BridgePeopleList.PersonSection }
     val mergeQueries: List<BridgePeopleList.PersonMerge> get() = listViews.mapNotNull { it.list as? BridgePeopleList.PersonMerge }
 
@@ -223,8 +226,19 @@ internal class PersonPages(
 
     fun openHead() =
         synchronized(this) {
-            FakeDetailRead<String, BridgePersonHead>(line) { id -> synchronized(this) { people[shownId(id)]?.head } }.also { heads += it }
+            val published = publishedHeads
+            FakeDetailRead<String, BridgePersonHead>(line) { id -> published.get()[id] }.also { heads += it }
         }
+
+    private fun headSnapshot(): Map<String, BridgePersonHead> {
+        val current = people.mapValues { it.value.head }
+        return current + mergedInto.mapValues { current.getValue(it.value) }
+    }
+
+    private fun publishHeads() {
+        publishedHeads.set(headSnapshot())
+        reload(heads)
+    }
 
     fun openEditText() =
         synchronized(this) {
@@ -341,7 +355,7 @@ internal class PersonPages(
         edit.name?.let { page.nameSource = it.source }
         page.head = page.head.copy(name = name, alsoKnownAs = otherNames)
         page.texts += texts
-        reload(heads)
+        publishHeads()
         publishText(page)
     }
 
@@ -360,7 +374,7 @@ internal class PersonPages(
                     links.map(::webLink).ifEmpty { null },
                 ),
             )
-        reload(heads)
+        publishHeads()
         publishText(page)
     }
 
@@ -399,7 +413,7 @@ internal class PersonPages(
                     BridgePersonSource.WIKIPEDIA,
                 )
         }
-        reload(heads)
+        publishHeads()
         publishText(page)
         publishSourcePictures(page)
     }
@@ -568,7 +582,7 @@ internal class PersonPages(
     ) {
         val main = page.pictures.firstOrNull { it.isMain }?.image
         page.head = page.head.copy(picture = main?.let { BridgeImageRef(id, it.version, BridgeLibraryImageType.ARTIST) })
-        reload(heads)
+        publishHeads()
         publishPictures(page)
         publishSourcePictures(page)
     }
@@ -594,12 +608,13 @@ internal class PersonPages(
                     unfaked("subscribeListView of $request")
                 }
             }
+            val windows = reportedWindows
             object : PeopleListViewSubscription(NoHandle) {
                 override fun setVisible(
                     first: ULong,
                     last: ULong,
                 ) {
-                    synchronized(this@PersonPages) { reportedWindows += ListWindow(request, first, last) }
+                    windows += ListWindow(request, first, last)
                 }
 
                 override suspend fun next() = pulls.next()
@@ -736,7 +751,7 @@ internal class PersonPages(
         people.remove(otherId)
         mergedInto.replaceAll { _, shown -> if (shown == otherId) survivorId else shown }
         mergedInto[otherId] = survivorId
-        reload(heads)
+        publishHeads()
 
         other.shownTextReads.keys.forEach { survivor.shownTextReads.getOrPut(it) { Delivery() } }
         publishText(survivor)
@@ -746,15 +761,16 @@ internal class PersonPages(
         survivor.pictureReads.takeReadersFrom(other.pictureReads)
         publishSourcePictures(survivor)
         survivor.sourcePictureReads.takeReadersFrom(other.sourcePictureReads)
-        sourceKeptReads.keys.filter { it.first == otherId }.forEach { key ->
-            val read = sourceKeptReads.getValue(key)
-            val into = sourceKeptReads.getOrPut(survivorId to key.second) { Delivery() }
-            into.publish(sourceKept(survivorId, key.second))
-            into.takeReadersFrom(read)
-            sourceKeptReads.remove(key)
-        }
-        sourceKeptReads.forEach { (key, read) ->
-            if (key.first == survivorId) read.publish(sourceKept(survivorId, key.second))
+        val keptUrls = survivor.pictures.mapNotNullTo(mutableSetOf()) { it.originUrl }
+        val watchedUrls =
+            sourceKeptReads.keys.mapNotNullTo(mutableSetOf()) { (id, url) ->
+                url.takeIf { id == survivorId || id == otherId }
+            }
+        watchedUrls.forEach { url ->
+            val from = sourceKeptReads.remove(otherId to url)
+            val into = sourceKeptReads.getOrPut(survivorId to url) { Delivery() }
+            into.publish(url in keptUrls)
+            from?.let(into::takeReadersFrom)
         }
 
         survivor.sectionReads.publish(BridgePersonSections(survivor.sections.map { it.section }))

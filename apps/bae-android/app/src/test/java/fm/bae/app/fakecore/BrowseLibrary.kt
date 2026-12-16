@@ -98,7 +98,7 @@ internal object BrowseLibrary {
                             BridgeFixtures.workRelease(releaseId(it.album), albumId(it.album), it.album),
                         )
                 },
-        ).also { it.people().personPages = PeopleLibrary.pages(line, bandMembers) }
+        ).also { it.people().providePersonPages { PeopleLibrary.pages(line, bandMembers) } }
     }
 
     /** The id of the work titled [title]. */
