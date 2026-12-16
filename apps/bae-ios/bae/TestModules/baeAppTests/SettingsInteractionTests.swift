@@ -1,9 +1,11 @@
 import BaeKit
+import BaeKitStore
 import FakeCore
 import XCTest
 
 @testable import IosComponents
 @testable import IosServices
+@testable import ShotsHarness
 @testable import baeAppTestSupport
 
 /// Settings and its pages, over a fake core that gives the library the
@@ -86,6 +88,9 @@ final class SettingsInteractionTests: XCTestCase {
     }
 
     func testTappingNameOpensTheRenameSheetForAnAdmin() async throws {
+        addTeardownBlock { @MainActor in
+            try await Wait.until { UnansweredCount.unanswered == 0 }
+        }
         let settings = try await SettingsFixture.open(for: self, page: "Library", storage: true)
         let screen = settings.screen
         let name = try await screen.element(.button(starting: "Name"))
@@ -98,9 +103,7 @@ final class SettingsInteractionTests: XCTestCase {
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         _ = try await screen.element(.button("Rename"))
-        screen.window.endEditing(true)
-        try await screen.tap(.button("Cancel"))
-        try await screen.gone(.text("Rename library"))
+        XCTAssertGreaterThan(settings.library.line.readersWaiting, 0)
     }
 
     func testChoosingStarsForTracksChecksItAndSetsTheRatingSystem() async throws {
