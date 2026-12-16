@@ -129,8 +129,6 @@ public struct TrackRow: View {
 
     @Environment(Playback.self)
     private var playback
-    @Environment(PlaybackStore.self)
-    private var playbackStore
     @Environment(Queue.self)
     private var queue
     @Environment(\.openLibraryRoute)
@@ -139,34 +137,31 @@ public struct TrackRow: View {
     public var body: some View {
         // swiftlint:disable:next redundant_discardable_let
         let _ = countsBody
-        let isCurrent =
-            switch current {
-            case .byPlayback: playbackStore.nowPlaying.trackId == track.trackId
-            case .never: false
-            case .always: true
-            }
-        IosTrackRow(
-            lead: lead,
-            cover: cover,
-            title: title,
-            line: line,
-            duration: duration,
-            who: who,
-            current: isCurrent,
-            playing: isCurrent && playbackStore.nowPlaying.isPlaying,
-            dragging: dragging,
-            moves: moves,
-            menu: IosTrackMenuActions(
-                track,
-                onAlbumPage: onAlbumPage,
-                remove: remove,
-                playback: playback,
-                queue: queue,
-                opener: opener,
-                open: { open($0) }
-            ),
-            tap: run
+        let menu = IosTrackMenuActions(
+            track,
+            onAlbumPage: onAlbumPage,
+            remove: remove,
+            playback: playback,
+            queue: queue,
+            opener: opener,
+            open: { open($0) }
         )
+        TrackRowIndicators(trackId: track.trackId, current: current) { current, playing in
+            IosTrackRow(
+                lead: lead,
+                cover: cover,
+                title: title,
+                line: line,
+                duration: duration,
+                who: who,
+                current: current,
+                playing: playing,
+                dragging: dragging,
+                moves: moves,
+                menu: menu,
+                tap: run
+            )
+        }
     }
 
     private func run() {
@@ -181,6 +176,31 @@ public struct TrackRow: View {
                 )
             )
         }
+    }
+}
+
+/// Reads the playback marks for the visual row without rebuilding its menu actions.
+private struct TrackRowIndicators: View {
+    @CountsBody(TrackRowIndicators.self)
+    private var countsBody
+
+    let trackId: String
+    let current: TrackRowCurrent
+    let row: (Bool, Bool) -> IosTrackRow
+
+    @Environment(PlaybackStore.self)
+    private var playback
+
+    var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
+        let indicators =
+            switch current {
+            case .byPlayback: playback.trackIndicators(for: trackId)
+            case .never: (current: false, playing: false)
+            case .always: (current: true, playing: playback.nowPlaying.isPlaying)
+            }
+        row(indicators.current, indicators.playing)
     }
 }
 

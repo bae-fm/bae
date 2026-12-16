@@ -122,6 +122,15 @@ public class PlaybackStore {
         return prompt
     }
 
+    /// The marks for a track in a library list.
+    public func trackIndicators(for trackId: String) -> (
+        current: Bool, playing: Bool
+    ) {
+        let state = nowPlaying
+        let current = state.trackId == trackId
+        return (current, current && state.isPlaying)
+    }
+
     public func dismissSidePausePrompt(_ prompt: BridgeSidePausePrompt) {
         dismissedSidePausePromptId = prompt.id
     }
