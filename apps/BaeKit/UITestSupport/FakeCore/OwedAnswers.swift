@@ -63,11 +63,12 @@
         private var onTheirWayNow = 0
         private var owedNow = 0
         private var waitingNow = 0
+        private var callsOwedNow = 0
         /// What the line owes and has on its way, for a wait that reads them
         /// under observation. Written after each change, outside the lock, so
         /// that no observer runs under it.
         private let counts = Recorded(
-            Counts(version: 0, owed: 0, onTheirWay: 0, waiting: 0)
+            Counts(version: 0, owed: 0, onTheirWay: 0, waiting: 0, callsOwed: 0)
         )
         private var version = 0
 
@@ -76,6 +77,7 @@
             var owed: Int
             var onTheirWay: Int
             var waiting: Int
+            var callsOwed: Int
         }
 
         public init() {}
@@ -85,6 +87,10 @@
 
         /// How many readers wait for a value, owed or not.
         public var readersWaiting: Int { counts.value.waiting }
+
+        /// How many calls wait in the line for their answer, held calls apart:
+        /// the app's images that wait for a picture wait for such a call.
+        public var callsOwed: Int { counts.value.callsOwed }
 
         /// How many answers the line handed on and the app has not taken.
         public var onTheirWay: Int { counts.value.onTheirWay }
@@ -230,6 +236,7 @@
             let readsOwed = reads.filter { $0.isOwed }.count
             let callsOwed = parked.filter { !held.contains($0.name) }.count
             owedNow = readsOwed + callsOwed
+            callsOwedNow = callsOwed
             waitingNow = reads.filter { $0.isWaiting }.count
         }
 
@@ -244,7 +251,8 @@
                     version: version,
                     owed: owedNow,
                     onTheirWay: onTheirWayNow,
-                    waiting: waitingNow
+                    waiting: waitingNow,
+                    callsOwed: callsOwedNow
                 )
             }
             // A later change may publish first; the newest version wins.

@@ -35,7 +35,9 @@
             line.record("setLocalTimeZone", "\(zone)")
         }
 
-        public override func subscribePlaybackValues() -> PlaybackValuesSubscription {
+        public override func subscribePlaybackValues()
+            -> PlaybackValuesSubscription
+        {
             playbackValues.subscriptionMade()
             return playbackValues
         }
@@ -45,13 +47,16 @@
             UInt32(trackIds.filter { $0 != "missing" }.count)
         }
 
-        public override func addToQueue(trackIds: [String]) async throws -> UInt32 {
+        public override func addToQueue(trackIds: [String]) async throws
+            -> UInt32
+        {
             try await line.call("addToQueue", "\(trackIds)") {
                 tracksAdded(trackIds)
             }
         }
 
-        public override func addNext(trackIds: [String]) async throws -> UInt32 {
+        public override func addNext(trackIds: [String]) async throws -> UInt32
+        {
             try await line.call("addNext", "\(trackIds)") {
                 tracksAdded(trackIds)
             }
@@ -63,6 +68,11 @@
             try await line.call("insertInQueue", "\(trackIds), \(index)") {
                 tracksAdded(trackIds)
             }
+        }
+
+        /// The window stops any preview when it appears.
+        public override func previewStop() {
+            line.record("previewStop")
         }
 
         public override func subscribePlaybackTimeline()
@@ -82,7 +92,9 @@
             NoCastPickerListsNothing()
         }
 
-        public override func subscribeCastReceivers() -> CastReceiversSubscription {
+        public override func subscribeCastReceivers()
+            -> CastReceiversSubscription
+        {
             NoCastReceivers()
         }
 
@@ -101,7 +113,8 @@
             return preview
         }
 
-        public override func subscribeMediaControl() -> MediaControlSubscription {
+        public override func subscribeMediaControl() -> MediaControlSubscription
+        {
             mediaControl.subscriptionMade()
             return mediaControl
         }

@@ -30,11 +30,7 @@ extension GridWindow {
         try await focus(questionPanel)
         try await settled("the app to be active") { NSApp.isActive }
         let counter = recorder.viewWork
-        try await CountedInteraction.run(
-            "\(interaction)",
-            counter: counter,
-            core: try await GridHost.core()
-        ) {
+        try await counting("\(interaction)", counter: counter) {
             try await perform()
             try await settled(what, shows)
         }

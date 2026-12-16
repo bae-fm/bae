@@ -1,6 +1,7 @@
 import AppKit
 import Testing
 
+@testable import BaeKitViews
 @testable import ShotsHarness
 @testable import bae
 @testable import baeAppHost
@@ -24,6 +25,18 @@ extension GridWindow {
         line: UInt = #line,
         _ condition: @MainActor () throws -> Bool = { true }
     ) async throws {
+        if let fake {
+            try await Wait.untilSettled(
+                what(),
+                window: window,
+                fake: fake.line,
+                within: seconds,
+                file: file,
+                line: line,
+                condition
+            )
+            return
+        }
         try await Wait.untilSettled(
             what(),
             window: window,
@@ -32,6 +45,29 @@ extension GridWindow {
             file: file,
             line: line,
             condition
+        )
+    }
+
+    /// Starts `counter`'s count, runs `body`, which performs the interaction
+    /// and waits for the app to settle, and returns what it returns, over the
+    /// window's own library (`CountedInteraction.run`).
+    func counting<Result>(
+        _ interaction: String,
+        counter: ViewWorkCounter,
+        _ body: @MainActor () async throws -> Result
+    ) async throws -> Result {
+        if fake != nil {
+            return try await CountedInteraction.run(
+                interaction,
+                counter: counter,
+                body
+            )
+        }
+        return try await CountedInteraction.run(
+            interaction,
+            counter: counter,
+            core: try await GridHost.core(),
+            body
         )
     }
 

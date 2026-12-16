@@ -2,6 +2,7 @@ import AppKit
 import Testing
 
 @testable import AlbumGrid
+@testable import BaeKitViews
 @testable import LibraryKit
 @testable import MacComponents
 @testable import ShotsHarness
@@ -29,8 +30,8 @@ enum GridWindowSize: CaseIterable, CustomTestStringConvertible {
     }
 }
 
-/// A window of the app's own library, which a grid test drives with events
-/// sent to it, and reads from the recorder of the grid's passes
+/// A window of the app's own library, or of a library on a fake core, which a
+/// grid test drives with events sent to it, and reads from the recorder of the grid's passes
 /// (`MotionRecording`): it opens a window on the virtual display, waits for
 /// the grid's first rows, and clicks a card where the app's last pass drew
 /// it.
@@ -42,19 +43,25 @@ final class GridWindow {
     /// The window's file panels, which each test of a panel reads and which
     /// cancel at once, so that the person's screen shows none.
     let panels: SystemPanel.Asked
-    private let controller: MainWindowController
+    private let controller: HostingWindowController
     private let folder: URL
     let target: MainAppMenuTarget
+    /// The fake core the window's library is on, or nil for the started bae's
+    /// own library.
+    let fake: FakeApp?
     private var cleanups: [@MainActor () -> Void] = []
 
     /// Opens a window of `size` with the library in it, runs `body` and
-    /// closes the window, with the view state the test touched put back.
+    /// closes the window, with the view state the test touched put back. The
+    /// library is the started bae's own, or the one `fake` shows, whose
+    /// answers the test's waits hand on.
     static func open<Result>(
         _ size: GridWindowSize,
+        on fake: FakeApp? = nil,
         _ body: (GridWindow) async throws -> Result
     ) async throws -> Result {
         try await GridHost.alone {
-            let grid = try await GridWindow(size)
+            let grid = try await GridWindow(size, on: fake)
             do {
                 try await grid.waitUntilDrawn()
                 let result = try await body(grid)
@@ -70,8 +77,14 @@ final class GridWindow {
 
     /// Shows a window of `size` on the virtual display, which the recorder
     /// records.
-    private init(_ size: GridWindowSize) async throws {
-        let target = try await GridHost.library()
+    private init(_ size: GridWindowSize, on fake: FakeApp?) async throws {
+        let target: MainAppMenuTarget
+        if let fake {
+            target = fake.service.mainAppMenuTarget
+        }
+        else {
+            target = try await GridHost.library()
+        }
         let display = try await GridHost.display()
         let area = try display.visibleFrame()
         let folder = FileManager.default.temporaryDirectory
@@ -83,17 +96,26 @@ final class GridWindow {
         // does.
         target.uiStore.navigateToImport()
         let panels = SystemPanel.Asked()
-        let delegate = AppHost.delegate
-        let controller = MainWindowController(
-            appDelegate: delegate,
-            library: { [unowned delegate] in
-                delegate.appService?.mainAppMenuTarget
-            },
-            // The views report to the recorder from their first frame.
-            motionRecorder: recorder,
-            filePanels: panels,
-            onClose: {}
-        )
+        let controller: HostingWindowController
+        if let fake {
+            controller = fake.mainWindow(
+                motionRecorder: recorder,
+                filePanels: panels
+            )
+        }
+        else {
+            let delegate = AppHost.delegate
+            controller = MainWindowController(
+                appDelegate: delegate,
+                library: { [unowned delegate] in
+                    delegate.appService?.mainAppMenuTarget
+                },
+                // The views report to the recorder from their first frame.
+                motionRecorder: recorder,
+                filePanels: panels,
+                onClose: {}
+            )
+        }
         guard let window = controller.window else {
             preconditionFailure("the primary window controller has its window")
         }
@@ -112,6 +134,7 @@ final class GridWindow {
         controller.showWindow(nil)
         recorder.record(window)
         self.target = target
+        self.fake = fake
         self.folder = folder
         self.recorder = recorder
         self.panels = panels

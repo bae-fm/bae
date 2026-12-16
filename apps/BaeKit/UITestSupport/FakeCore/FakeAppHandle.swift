@@ -15,18 +15,22 @@
         public let fakePlayback: FakePlayback
         private let albumRows: [BridgeAlbumAppearance]?
         private let albumPages: [FakeAlbumPage]
+        private let coverBytes: Data?
 
         /// A core whose library list answers `albumRows`, as core sends them,
         /// when the test gives them, and whose album pages answer
-        /// `albumPages`.
+        /// `albumPages`. A cover or portrait read answers with the one picture
+        /// `coverBytes`, or with none.
         public init(
             line: OwedAnswers = OwedAnswers(),
             albumRows: [BridgeAlbumAppearance]? = nil,
-            albumPages: [FakeAlbumPage] = []
+            albumPages: [FakeAlbumPage] = [],
+            coverBytes: Data? = nil
         ) {
             self.line = line
             self.albumRows = albumRows
             self.albumPages = albumPages
+            self.coverBytes = coverBytes
             fakeSettings = FakeSettings(line: line)
             fakeSync = FakeSync(line: line)
             fakePlayback = FakePlayback(line: line)
@@ -54,7 +58,7 @@
 
         #if os(macOS)
             public override func `import`() -> BridgeImport {
-                UntouchedImport()
+                FakeImport(line: line)
             }
 
             /// A fake core has no extraction to hand an analyzer to.
@@ -74,6 +78,17 @@
 
         public override func transfers() -> BridgeTransfers {
             FakeTransfers(line: line)
+        }
+
+        /// A cover or portrait the app draws: the fake answers with the one
+        /// picture its test gave, or with none.
+        public override func fetchLibraryImageBytes(
+            image: BridgeImageRef,
+            pixels: UInt32?
+        ) async throws -> Data? {
+            try await line.call("fetchLibraryImageBytes", "\(image.id)") {
+                coverBytes
+            }
         }
 
         public override func feedActivityBars() -> FastValueStream {

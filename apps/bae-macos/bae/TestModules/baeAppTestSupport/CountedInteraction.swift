@@ -41,6 +41,31 @@ enum CountedInteraction {
     }
 }
 
+extension CountedInteraction {
+    /// Starts `counter`'s count, runs `body`, which performs the interaction
+    /// and waits for the app to settle over a fake core
+    /// (`Wait.untilSettled(window:fake:)`), and returns what it returns, as
+    /// `run(_:counter:core:_:)` does over the started bae's library. Throws
+    /// when the app lost activation while `body` ran.
+    @MainActor
+    static func run<Result>(
+        _ interaction: String,
+        counter: ViewWorkCounter,
+        _ body: @MainActor () async throws -> Result
+    ) async throws -> Result {
+        if !NSApp.isActive {
+            NSApp.activate(ignoringOtherApps: true)
+            try await Wait.until("the app to be active") { NSApp.isActive }
+        }
+        return try await FakeCountedInteraction.run(
+            interaction,
+            watching: { ActivationLoss() },
+            start: { counter.startInteraction() },
+            body
+        )
+    }
+}
+
 extension BaeKitServices.AppService {
     /// The holder of this service's answers. A service a test counts with
     /// always carries one, so its absence stops the test.

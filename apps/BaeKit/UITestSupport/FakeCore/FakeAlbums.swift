@@ -56,6 +56,22 @@
             FakeAlbumsListCount(line: line, rows: rows.count)
         }
 
+        /// Where the album's card is in the list, answered once.
+        public override func subscribeAlbumPlace(
+            sortCriteria: [BridgeSortCriterion],
+            albumId: String,
+            groupByArtist: Bool,
+            sectionId: String?
+        ) -> AlbumPlaceSubscription {
+            let position = rows.firstIndex { $0.album.id == albumId }
+            return FakeAlbumPlaceRead(
+                line: line,
+                place: position.map {
+                    BridgeAlbumPlace(position: UInt64($0), sectionId: nil)
+                }
+            )
+        }
+
         public override func subscribeAlbumHead() -> AlbumHeadSubscription {
             let pages = pages
             return FakeAlbumHeadRead(line: line) { id in

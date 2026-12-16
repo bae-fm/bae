@@ -17,7 +17,8 @@
             preconditionFailure("a fake area is made by init(line:)")
         }
 
-        public override func feedDownloadTransfers() -> TransfersFastValueStream {
+        public override func feedDownloadTransfers() -> TransfersFastValueStream
+        {
             NoopTransfersFastValueStream(line: line)
         }
 
@@ -26,6 +27,32 @@
         {
             SilentDownloadCounts(line: line)
         }
+
+        public override func feedUploadFileShares() -> TransfersFastValueStream
+        {
+            NoopTransfersFastValueStream(line: line)
+        }
+
+        public override func feedPinFileShares() -> TransfersFastValueStream {
+            NoopTransfersFastValueStream(line: line)
+        }
+
+        public override func feedMoveToThisDeviceTransfers()
+            -> BridgeMoveToThisDeviceFeeds
+        {
+            .streams(
+                releases: NoopTransfersFastValueStream(line: line),
+                files: NoopTransfersFastValueStream(line: line)
+            )
+        }
+
+        #if os(macOS)
+            public override func feedExportPercents()
+                -> TransfersFastValueStream
+            {
+                NoopTransfersFastValueStream(line: line)
+            }
+        #endif
 
         public override func feedOutboxTransfers() -> BridgeOutboxFeeds {
             .streams(

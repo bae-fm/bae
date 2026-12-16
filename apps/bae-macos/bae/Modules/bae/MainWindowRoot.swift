@@ -70,8 +70,7 @@ struct MainWindowRoot: View {
         .onChange(of: Self.windowLimits(of: appDelegate)) { _, limits in
             showLimits(limits)
         }
-        .errorAlert(appDelegate.uiStore, in: .main)
-        .appAppearance()
+        .mainWindowErrorsAndAppearance(appDelegate.uiStore)
         .layerEnvironment { [appDelegate, searchFocusRequests] content in
             content.mainWindowEnvironment(
                 bugReports: appDelegate.bugReports,

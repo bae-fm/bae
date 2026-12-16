@@ -47,14 +47,11 @@ final class MainWindowController: HostingWindowController, NSMenuItemValidation
                     searchFocusRequests: searchFocusRequests,
                     showLimits: { limitChanges.send($0) }
                 )
-                .stoppingAlignmentQuestions()
-                // The recorder and the file panels' presenter reach the root's
-                // own views and every layer they present.
-                .layerEnvironment { [motionRecorder, filePanels] content in
-                    content.motionRecorder(motionRecorder)
-                        .environment(\.filePanels, filePanels)
-                }
-                .modalWindows(appDelegate.modalWindows),
+                .mainWindowShell(
+                    motionRecorder: motionRecorder,
+                    filePanels: filePanels,
+                    modalWindows: appDelegate.modalWindows
+                ),
                 contentSize: limits.openingSize,
                 // The window takes its size limits from what it shows, never
                 // from its content's sizes (`MainWindowLimits`).
@@ -65,16 +62,10 @@ final class MainWindowController: HostingWindowController, NSMenuItemValidation
         guard let window else {
             preconditionFailure("the primary window controller has its window")
         }
-        // The content reaches under the title bar, which shows only the
-        // window buttons.
-        window.showOnlyWindowButtons()
-        apply(limits)
+        window.configureAsMainWindow(limits: limits)
         limitsSubscription = limitChanges.sink { [unowned self] limits in
             apply(limits)
         }
-        // The window has no title; AppKit's default is "Untitled".
-        window.title = ""
-        window.identifier = ErrorAlertWindow.main.identifier
     }
 
     private var target: MainAppMenuTarget? {

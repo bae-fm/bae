@@ -8282,8 +8282,8 @@ makes.
 
 Every app's interaction test hands the app core's answers one at a time: a test
 on the real core has the app hold them, as the paragraphs above say, and an
-Android test on the fake core has the fake hold them, as the paragraph on the
-fake core says. On the real core, each screen read goes on pulling its
+Android, an iPhone or a Mac test on the fake core has the fake hold them, as
+the paragraph on the fake core says (§11.7). On the real core, each screen read goes on pulling its
 values from core while a test counts, and each value waits in the holder until
 the test's wait for the app to settle finds nothing to lay out or animate and
 core with nothing to work on or hand its reads. The wait then hands on the
@@ -8323,7 +8323,7 @@ test of each app checks that a counted view with no work of its own, in each
 container the app's views stand in, stays within these defaults. The tests'
 budget table names each exception to a default: the view type or the window,
 the interaction, the number and what the app does
-that needs it. On the iOS app, opening
+that needs it. On the iOS app and the Mac app, opening
 the twelve-disc album's detail from the grid, over the fake core, checks that the detail lists the
 album's tracks and that every view stays within its budget. When a click on an album
 card opens its detail on the Mac grid, the window may lay out in up to six turns.
@@ -8337,7 +8337,14 @@ A debug build of the Mac app tells a hosted test when the app has settled after
 an interaction: no view of the test's window waits to lay out, no motion with
 an end runs, no read is unanswered, and core has answered every call and
 delivered every change of the library's live queries to the reads that pull
-them, playback's changes on their way included (§11.5). Core counts a result
+them, playback's changes on their way included (§11.5). A hosted test on the
+fake core (§11.8) takes the signal from the fake in place of core's counts, as
+the iOS paragraph below says: the app has settled once the fake owes nothing
+and every answer it handed on has been taken, and the app's reads that wait
+for a first value and its images that wait for a picture all wait in the fake. A Mac screen test on the fake core
+builds the app's `AppService` over the fake in a window of its own, and the
+test's wait for the app to settle hands on the fake's answers. The started
+bae, and the library it opened, stay as they are. Core counts a result
 until its read pulls again or ends, and a read pulls again only after it handed
 the value on to the screen, so the signal sees each turn between core's answer
 and the screen. A result that core passes on before a screen has it, such as a
@@ -8508,7 +8515,8 @@ bundles and the shots import ShotsHarness, the shots harness; Fixtures and
 baeTestSupport, the fixtures and the tests' waits and readers; and, in the
 bundles of the started bae, baeAppTestSupport, the windows the tests open,
 which imports no app folder but the ones its windows draw with;
-baeAppHost, which gives baeAppTestSupport the started bae and is the one
+baeAppHost, which gives baeAppTestSupport the started bae, and the app's
+service over the fake core in a library of the test's own (`FakeApp`), and is the one
 module of a bundle that imports the app's own folder for it;
 baeGridTestSupport, the library window's helpers and the checks of its motion;
 and baeWorkBudgets, the views' work budgets. The shots' scenes of components, in

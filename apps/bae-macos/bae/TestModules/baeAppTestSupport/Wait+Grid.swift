@@ -2,6 +2,7 @@ import AppKit
 import BaeKit
 import BaeKitServices
 import BaeKitStore
+import FakeCore
 import Foundation
 
 @testable import ShotsHarness
@@ -125,6 +126,58 @@ extension Wait {
         catch is TimedOut {
             throw Unsettled(what: what(), seconds: seconds, busy: busy)
         }
+    }
+}
+
+extension Wait {
+    /// The wait of a test over a fake core: returns once the app has settled
+    /// and `condition` holds, as `untilSettled(_:window:core:within:file:line:_:)`
+    /// does, and hands on the answers the fake owes one turn at a time
+    /// (`FakeSettling`), each once the window has nothing to lay out or animate.
+    /// Throws `SettleTimedOut` naming `what` and what still ran when `seconds`
+    /// have passed first.
+    @MainActor
+    static func untilSettled(
+        _ what: @autoclosure () -> String = "the app to settle",
+        window: NSWindow,
+        fake line: OwedAnswers,
+        within seconds: Double = 5,
+        file: StaticString = #filePath,
+        line sourceLine: UInt = #line,
+        _ condition: @MainActor () throws -> Bool = { true }
+    ) async throws {
+        try await FakeSettling.wait(
+            what(),
+            within: seconds,
+            nextReading: { end in
+                do {
+                    if let view = window.contentView {
+                        try await frames(
+                            1,
+                            of: view,
+                            by: end,
+                            file: file,
+                            line: sourceLine
+                        )
+                    }
+                    try await nextIdle(
+                        before: end,
+                        file: file,
+                        line: sourceLine
+                    )
+                }
+                catch is TimedOut {
+                    // The wait reports the deadline with what still ran.
+                }
+            },
+            unsettled: {
+                FakeSettling.unsettled(
+                    line: line,
+                    windowWork: Settled.windowWork(window)
+                )
+            },
+            until: condition
+        )
     }
 }
 

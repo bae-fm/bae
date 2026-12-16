@@ -6,7 +6,7 @@ extension WorkBudgets {
         interaction: .openAlbumDetail,
         turns: 6,
         reason:
-            "the library lays out after selection and again when the page is ready. The grid then measures and places the detail, and the decoded cover updates its layout. On the first opening after launch, AppKit can lay the window out after the click in a turn of its own.; a ceiling: the highest of the runs, whose counts differ"
+            "the library lays out after selection and again when the page is ready. The grid then measures and places the detail, and the decoded cover updates its layout"
     )
 
     /// Each view type over its default as the detail opens, by why.
@@ -14,13 +14,13 @@ extension WorkBudgets {
         of: .openAlbumDetail,
         [
             (
-                "the cover shows its placeholder until its picture decodes",
+                "the cover shows its placeholder until the fake hands on its picture, and again until the picture decodes",
                 [
-                    "Artwork": [.body: 2]
+                    "Artwork": [.body: 3]
                 ]
             ),
             (
-                "these views run their bodies again at each step as the page's answers arrive one at a time; a ceiling: the highest of the runs, whose counts differ",
+                "the grid runs its body again when the album's page reaches the detail's slot",
                 [
                     "MacAlbumGrid": [.body: 2]
                 ]

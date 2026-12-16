@@ -199,11 +199,7 @@ extension GridWindow {
         window.layoutIfNeeded()
         try await settled()
         let counter = recorder.viewWork
-        try await CountedInteraction.run(
-            "\(interaction)",
-            counter: counter,
-            core: try await GridHost.core()
-        ) {
+        try await counting("\(interaction)", counter: counter) {
             try await perform()
             try await settled()
         }

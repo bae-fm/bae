@@ -36,6 +36,7 @@ bae_swift_library(
         "MainWindowController.swift",
         "MainWindowLimits.swift",
         "MainWindowRoot.swift",
+        "MainWindowShell.swift",
         "NSScreen+DisplayNumber.swift",
         "OpenLibraryMenu.swift",
         "OpenStorageManagerAction.swift",

@@ -21,7 +21,9 @@
 
         /// The reads of the waiting join request opened so far, each with the
         /// invites it leaves out, in order.
-        public var waitingRequestReads: [(closed: [String], read: FakeOpenInvite)] {
+        public var waitingRequestReads:
+            [(closed: [String], read: FakeOpenInvite)]
+        {
             waitingReads.all
         }
 
@@ -53,7 +55,24 @@
             SilentSaving(line: line)
         }
 
-        public override func subscribeRecordedStorage() -> RecordedStorageSubscription {
+        public override func subscribeSubsonic() -> SubsonicSubscription {
+            SilentSubsonic(line: line)
+        }
+
+        /// The app tells core the language it is shown in as it starts.
+        public override func setSortLanguage(tag: String) async throws {
+            try await line.call("setSortLanguage", tag) {}
+        }
+
+        /// The app asks core to check a Discogs key it saved while offline, as
+        /// it starts.
+        public override func revalidateDiscogsToken() async throws {
+            try await line.call("revalidateDiscogsToken") {}
+        }
+
+        public override func subscribeRecordedStorage()
+            -> RecordedStorageSubscription
+        {
             SilentRecordedStorage(line: line)
         }
 
@@ -78,7 +97,9 @@
             return invites
         }
 
-        public override func subscribeAdminChanges(place: BridgeAdminChangePlace)
+        public override func subscribeAdminChanges(
+            place: BridgeAdminChangePlace
+        )
             throws -> AdminChangesSubscription
         {
             record("adminChanges \(place)")
@@ -93,7 +114,8 @@
             return read
         }
 
-        public override func subscribeWaitingJoinRequest(closed: [String]) throws
+        public override func subscribeWaitingJoinRequest(closed: [String])
+            throws
             -> OpenInviteSubscription
         {
             let read = FakeOpenInvite(line: line)

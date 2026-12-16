@@ -9,8 +9,9 @@
     /// screen to settle before it hands on the next, so an interaction counts
     /// the same work on every run. The app has settled when the window has
     /// nothing to lay out, compose or animate, no answer the fake handed on
-    /// waits to be taken, the app's reads that wait for a first value all wait
-    /// in the fake, and the fake owes nothing.
+    /// waits to be taken, the app's reads that wait for a first value and its
+    /// images that wait for a picture all wait in the fake, and the fake owes
+    /// nothing.
     public enum FakeSettling {
         /// What keeps the app from settling, in words a test's failure shows; nil
         /// once it has settled. `windowWork` is what the platform's window still
@@ -29,9 +30,10 @@
                     "\(onTheirWay) answers the fake handed on wait for the app to take them"
             }
             let unanswered = UnansweredCount.unanswered
-            if unanswered > line.readersWaiting {
+            let inTheFake = line.readersWaiting + line.callsOwed
+            if unanswered > inTheFake {
                 return
-                    "\(unanswered - line.readersWaiting) reads wait for an answer that is not in the fake"
+                    "\(unanswered - inTheFake) reads or images wait for an answer that is not in the fake"
             }
             if line.handOnNext() {
                 return "the fake handed on an answer"
