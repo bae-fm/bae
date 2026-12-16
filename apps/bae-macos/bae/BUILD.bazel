@@ -559,8 +559,8 @@ test_suite(
 
 # The shot scenes, which the shots harness draws in windows of the shot
 # display and writes as shots into the test's outputs, in the app like baeTests
-# so they reach its views. `builds shots take` runs it, passing the
-# BUILDS_SHOTS_* variables with --test_env.
+# so they reach its views. `builds shots take` gives Bazel the scene selection,
+# board sizes and capture settings that the runner passes to the test host.
 bae_mac_test(
     name = "baeShots",
     # The multicolour accent (-2), in which the controls AppKit colours take

@@ -15,7 +15,8 @@ bazel_dep(name = "rules_apple", version = "5.5.0")
 # this Mac. Its test macros give a test bundle's actions, such as its signing,
 # the test's exec properties, and no platforms for the bundle's exec groups.
 # Its macOS runner writes a filter that this Xcode applies to no Swift Testing
-# suite. No attribute of its test rules builds a test for a device, which the
+# suite. The runner also omits inherited test variables from the xctestrun.
+# No attribute of its test rules builds a test for a device, which the
 # hosted tests need with no flag on the command line.
 single_version_override(
     module_name = "rules_apple",
@@ -28,6 +29,7 @@ single_version_override(
         "//bazel/patches:rules_apple-macos-swift-testing-filter.patch",
         "//bazel/patches:rules_apple-macos-test-modules.patch",
         "//bazel/patches:rules_apple-ios-device-test.patch",
+        "//bazel/patches:rules_apple-macos-test-env-inherit.patch",
     ],
 )
 

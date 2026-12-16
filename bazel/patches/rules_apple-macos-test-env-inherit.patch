@@ -1,0 +1,25 @@
+--- a/apple/testing/default_runner/macos_test_runner.template.sh
++++ b/apple/testing/default_runner/macos_test_runner.template.sh
+@@ -359,6 +359,21 @@
+   -i "" \
+   "$XCTESTRUN"
+-
++
++# Bazel puts env_inherit in the runner's environment. Xcode launches the test
++# with the xctestrun's environment, so add the inherited strings to that plist.
++# An empty value is still part of the test's request.
++# The copy retains Bazel's read-only mode, and plutil needs a writable file.
++chmod u+w "$XCTESTRUN"
++inherited_env=%(test_env_inherit)s
++for name in ${inherited_env[@]+"${inherited_env[@]}"}; do
++  if [[ -n "${!name+x}" ]]; then
++    keypath="BazelMacOSTests.TestingEnvironmentVariables.$name"
++    if ! /usr/bin/plutil -type "$keypath" "$XCTESTRUN" >/dev/null 2>&1; then
++      /usr/bin/plutil -insert "$keypath" -string "${!name}" "$XCTESTRUN"
++    fi
++  fi
++done
++
+ # If XML_OUTPUT_FILE is not an absolute path, make it absolute with regards of
+ # where this script is being run.
+ if [[ "$XML_OUTPUT_FILE" != /* ]]; then
