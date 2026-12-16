@@ -179,40 +179,6 @@ where Row.ID: Sendable {
         self.onError = onError
     }
 
-    // MARK: - Loading
-
-    /// Read the list's count and its view at the rows on screen, or at its
-    /// top, and wait for the view's first rows; the view draws the count when
-    /// it answers. The owner calls this when it opens the list, and again to
-    /// retry a failed first read.
-    public func loadInitial() async {
-        guard !Task.isCancelled else { return }
-        cancelled = false
-        firstReadAnswered = false
-        await reopen(at: 0)
-    }
-
-    /// Read the list again with its view opened at `position` until the
-    /// screen reports the rows it shows there, and wait for the view's first
-    /// rows, not the count. The list drops the view, count and headings it
-    /// read before and opens new reads, so every value it receives comes from
-    /// after the write that made the reopen necessary. It keeps drawing the
-    /// rows it had until the new view answers.
-    public func reopen(at position: Int) async {
-        initialLoadError = nil
-        // The count read before is not this read's: the list holds none until
-        // the new one answers.
-        count = nil
-        contentRevision += 1
-        openCount()
-        openSections()
-        opening = position
-        openView(at: position...(position + screen - 1))
-        await firstAnswerWaiting.wait(
-            unless: firstAnswered || initialLoadError != nil
-        )
-    }
-
     /// Hold `position` as a row on screen for as long as the calling task
     /// runs: the list's view keeps the rows on screen loaded, with a screen
     /// of rows on each side. A row on screen holds its position from a
@@ -421,6 +387,42 @@ where Row.ID: Sendable {
             self[keyPath: holds].removeValue(forKey: position)
             report()
         }
+    }
+}
+
+extension PaginatedList {
+    // MARK: - Loading
+
+    /// Read the list's count and its view at the rows on screen, or at its
+    /// top, and wait for the view's first rows; the view draws the count when
+    /// it answers. The owner calls this when it opens the list, and again to
+    /// retry a failed first read.
+    public func loadInitial() async {
+        guard !Task.isCancelled else { return }
+        cancelled = false
+        firstReadAnswered = false
+        await reopen(at: 0)
+    }
+
+    /// Read the list again with its view opened at `position` until the
+    /// screen reports the rows it shows there, and wait for the view's first
+    /// rows, not the count. The list drops the view, count and headings it
+    /// read before and opens new reads, so every value it receives comes from
+    /// after the write that made the reopen necessary. It keeps drawing the
+    /// rows it had until the new view answers.
+    public func reopen(at position: Int) async {
+        initialLoadError = nil
+        // The count read before is not this read's: the list holds none until
+        // the new one answers.
+        count = nil
+        contentRevision += 1
+        openCount()
+        openSections()
+        opening = position
+        openView(at: position...(position + screen - 1))
+        await firstAnswerWaiting.wait(
+            unless: firstAnswered || initialLoadError != nil
+        )
     }
 }
 
