@@ -167,14 +167,10 @@
                         of: playlist,
                         in: playlists
                     )
-                    guard
-                        let entry = playlists[at].entries
-                            .firstIndex(where: {
-                                $0.positionId == position
-                            })
-                    else {
-                        throw FakePlaylistState.missing("entry \(position)")
-                    }
+                    let entry = try FakePlaylistState.index(
+                        of: position,
+                        in: playlists[at].entries
+                    )
                     playlists[at].entries.remove(at: entry)
                 }
             }
@@ -195,33 +191,21 @@
                         of: playlist,
                         in: playlists
                     )
-                    func index(
-                        of id: String,
-                        in entries: [FakePlaylistState.Entry]
-                    )
-                        throws -> Int
-                    {
-                        guard
-                            let found = entries.firstIndex(where: {
-                                $0.positionId == id
-                            })
-                        else { throw FakePlaylistState.missing("entry \(id)") }
-                        return found
-                    }
-                    let from = try index(
-                        of: position,
-                        in: playlists[at].entries
-                    )
-                    let entry = playlists[at].entries.remove(at: from)
                     var entries = playlists[at].entries
+                    let from = try FakePlaylistState.index(
+                        of: position,
+                        in: entries
+                    )
+                    let entry = entries.remove(at: from)
                     let to: Int
                     switch place {
                     case .up: to = max(from - 1, 0)
                     case .down: to = min(from + 1, entries.count)
                     case .beside(.after(let id)):
-                        to = try index(of: id, in: entries) + 1
+                        to =
+                            try FakePlaylistState.index(of: id, in: entries) + 1
                     case .beside(.before(let id)):
-                        to = try index(of: id, in: entries)
+                        to = try FakePlaylistState.index(of: id, in: entries)
                     }
                     entries.insert(entry, at: to)
                     playlists[at].entries = entries

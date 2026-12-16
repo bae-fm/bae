@@ -9,6 +9,7 @@ bae_ios_swift_test_library(
         "AlbumPageFixture.swift",
         "AlbumPageTests.swift",
         "FakeLibrary+Playlists.swift",
+        "FakePlaylistWritesTests.swift",
         "HistoryFixture.swift",
         "HistoryScreenTests.swift",
         "HostedScreen+Performing.swift",

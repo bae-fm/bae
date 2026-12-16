@@ -127,6 +127,12 @@
             return at
         }
 
+        static func index(of id: String, in entries: [Entry]) throws -> Int {
+            guard let at = entries.firstIndex(where: { $0.positionId == id })
+            else { throw missing("entry \(id)") }
+            return at
+        }
+
         // MARK: What the reads answer
 
         func card(_ playlist: Playlist) -> BridgePlaylistCard {
