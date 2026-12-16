@@ -321,7 +321,7 @@ private struct PresetRow: View {
             SavePresetSummaryRow(preset: preset)
                 .contentShape(Rectangle())
                 .onTapGesture(perform: edit)
-            MacIconButton.more {
+            MacMoreMenu {
                 MacMenuItem("Edit…", action: edit)
                 MacMenuItem("Delete…", disabled: !canDelete) {
                     confirmingDelete = true

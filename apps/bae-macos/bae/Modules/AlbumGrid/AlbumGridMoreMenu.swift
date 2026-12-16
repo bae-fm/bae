@@ -17,6 +17,7 @@ final class AlbumGridMoreMenu {
     /// Runs when the button's menu closes, after which the pointer may stand
     /// over another tile or none.
     var onClose: () -> Void = {}
+    var onMissingTile: (() -> Void)?
     private var hosted: HostedEnvironment?
     private var installed = false
 
@@ -55,11 +56,17 @@ final class AlbumGridMoreMenu {
             set: { [weak self] in self?.menuOpened($0) }
         )
         button.rootView = hosted.installed(
-            on: MacMoreMenu.overCover(
+            on: MacMoreMenu(
+                look: .overlay,
                 label: Text("Album options"),
                 isOpen: isOpen
             ) { [weak self] in
-                self?.tile?.actions.menu().moreItems ?? []
+                guard let self else { return [] }
+                guard let tile, button.superview === tile else {
+                    onMissingTile?()
+                    return []
+                }
+                return tile.actions.menu().moreItems
             }
         )
         button.setFrameSize(button.intrinsicContentSize)

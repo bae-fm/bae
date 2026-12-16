@@ -174,6 +174,14 @@ final class AlbumGridDocumentView: NSView {
         self.sidePane = sidePane
         super.init(frame: .zero)
         moreMenu.onClose = { [weak self] in self?.hoverWherePointerIs() }
+        moreMenu.onMissingTile = { [weak self] in
+            guard let self else { return }
+            let error = reportBug(
+                operation: "open an album tile menu",
+                detail: "The options button has no album tile."
+            )
+            input?.showError(error)
+        }
     }
 
     @available(*, unavailable)

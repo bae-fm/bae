@@ -549,7 +549,7 @@ extension PeopleAndDevicesPage {
             ForEach(member.activeDevices, id: \.id) { device in
                 MacRow {
                     if device.canRemove {
-                        MacIconButton.more {
+                        MacMoreMenu {
                             MacMenuItem("Remove…") {
                                 removal = .device(device)
                             }

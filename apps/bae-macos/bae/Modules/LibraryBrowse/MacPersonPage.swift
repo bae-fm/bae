@@ -116,7 +116,7 @@ public struct MacPersonPage: View {
                         bio
                         ForEach(reader.sections ?? [], id: \.kind) { section in
                             MacPersonSection(
-                                personId: head.personId,
+                                personId: personId,
                                 personName: head.name,
                                 section: section,
                                 columns: columns,
@@ -126,7 +126,6 @@ public struct MacPersonPage: View {
                                 reader.expand(list)
                                 session.openSeeAll(seeAll)
                             }
-                            .id(head.personId)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -152,9 +151,10 @@ public struct MacPersonPage: View {
                                 }
                         )
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        MacIconButton.more {
-                            PersonMenu(reader: reader, uiStore: uiStore)
-                        }
+                        MacMoreMenu(
+                            items: PersonMenu(reader: reader, uiStore: uiStore)
+                        )
+                        .equatable()
                         .offset(y: -6)
                         .accessibilitySortPriority(1)
                     }

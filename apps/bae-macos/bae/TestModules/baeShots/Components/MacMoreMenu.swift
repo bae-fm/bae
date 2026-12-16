@@ -13,7 +13,7 @@ extension ShotScene {
         // the item the pointer is on highlighted.
         component("mac.component.more-menu.open", height: 150) {
             ZStack(alignment: .topTrailing) {
-                MacIconButton.more {
+                MacMoreMenu {
                     MacMenuItem("Details…") {}
                 }
                 MacMenuInPlace(
@@ -31,27 +31,27 @@ extension ShotScene {
         },
         // `MacMoreMenu` off, boxed and over a cover, at the end of a row.
         component("mac.component.more-menu.off", width: 580, height: 60) {
-            MacIconButton.more {
+            MacMoreMenu {
                 MacMenuItem("Details…") {}
             }
             .disabled(true)
             .frame(maxWidth: .infinity, alignment: .trailing)
         },
         component("mac.component.more-menu.boxed", width: 580, height: 60) {
-            MacMoreMenu.boxed {
+            MacMoreMenu(look: .boxed) {
                 MacMenuItem("Details…") {}
             }
             .frame(maxWidth: .infinity, alignment: .trailing)
         },
         component("mac.component.more-menu.overlay", width: 580, height: 60) {
-            MacMoreMenu.overCover {
+            MacMoreMenu(look: .overlay) {
                 MacMenuItem("Details…") {}
             }
             .frame(maxWidth: .infinity, alignment: .trailing)
         },
         // `MacMoreMenu`, closed.
         component("mac.component.more-menu.closed", height: 60) {
-            MacIconButton.more {
+            MacMoreMenu {
                 MacMenuItem("Details…") {}
             }
             .frame(maxWidth: .infinity, alignment: .trailing)

@@ -31,7 +31,7 @@ public struct MacIconButton: View {
     enum Press {
         case action(role: ButtonRole?, () -> Void)
         /// Opens bae's menu of the entries under the button.
-        case menu(() -> [MacMenuEntry], isOpen: Binding<Bool>?)
+        case menu(() -> [MacMenuEntry])
     }
 
     let symbol: String
@@ -105,7 +105,6 @@ public struct MacIconButton: View {
         label: LocalizedStringKey,
         help: LocalizedStringKey? = nil,
         iconSize: ThemeIcon = .large,
-        isOpen: Binding<Bool>? = nil,
         @MacMenuBuilder items: @escaping () -> [MacMenuEntry]
     ) -> Self {
         Self(
@@ -118,15 +117,8 @@ public struct MacIconButton: View {
                 faint: false,
                 hitSize: ThemeSize.hitTarget
             ),
-            press: .menu(items, isOpen: isOpen)
+            press: .menu(items)
         )
-    }
-
-    public static func more(
-        @MacMenuBuilder items: @escaping () -> [MacMenuEntry]
-    ) -> some View {
-        menu(symbol: "ellipsis", label: "More", iconSize: .medium, items: items)
-            .fixedSize()
     }
 
     public static func remove(
@@ -155,8 +147,8 @@ public struct MacIconButton: View {
             switch press {
             case .action(let role, let action):
                 actionButton(role: role, action: action)
-            case .menu(let items, let isOpen):
-                MacButton(kind: .plain, isOpen: isOpen, menu: items) {
+            case .menu(let items):
+                MacButton(kind: .plain, menu: items) {
                     glyph.foregroundStyle(Theme.textSecondary)
                 }
                 .help(help ?? label)
