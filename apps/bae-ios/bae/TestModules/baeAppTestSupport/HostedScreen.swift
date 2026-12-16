@@ -78,11 +78,7 @@ final class HostedScreen {
         showing album: String,
         for test: XCTestCase
     ) async throws -> HostedScreen {
-        let suite = "hosted-\(UUID().uuidString)"
-        guard let defaults = UserDefaults(suiteName: suite) else {
-            preconditionFailure("a preferences store named \(suite) opens")
-        }
-        test.addTeardownBlock { defaults.removePersistentDomain(forName: suite) }
+        let defaults = preferencesStore(for: test)
         let screen = shown(
             LibraryOpenScreen(service: library.service, animatesFullPlayer: false),
             fake: library.line,

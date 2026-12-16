@@ -13,6 +13,7 @@ bae_ios_swift_test_library(
         "HostedScreen.swift",
         "HostedScreen+Input.swift",
         "HostedScreen+Playback.swift",
+        "HostedScreen+Preferences.swift",
         "HostedScreen+Settled.swift",
         "MacAlertElement.swift",
         "MacAppKit.swift",
