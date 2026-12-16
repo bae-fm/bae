@@ -17,11 +17,16 @@
         private let upcomingViews = CallLog<FakeUpcomingView>()
         private let upcomingCounts = CallLog<FakeUpcomingCount>()
         private let casting: FakeCastPlayback
-        private let playAnswer: BridgePlaybackValues?
+        public enum PlayAnswer: Sendable {
+            case update(BridgePlaybackValues)
+            case unchanged
+        }
+
+        private let playAnswer: PlayAnswer?
 
         init(
             line: OwedAnswers,
-            playAnswer: BridgePlaybackValues?,
+            playAnswer: PlayAnswer?,
             onCastEnabled: @escaping @Sendable (Bool) -> Void,
             onCastTranscodeFormat:
                 @escaping @Sendable (BridgeCastTranscodeFormat)
@@ -65,7 +70,7 @@
             -> BridgePlayOutcome
         {
             try await line.call("playLibraryShuffled") {
-                play()
+                try play(call: "playLibraryShuffled")
             }
         }
 
@@ -80,15 +85,14 @@
                 "playRelease",
                 "\(releaseId), \(String(describing: startTrackId)), \(shuffle)"
             ) {
-                guard playAnswer != nil else { return .playing }
-                return play()
+                try play(call: "playRelease")
             }
         }
 
         public override func playReleases(releaseIds: [String]) async throws
             -> BridgePlayOutcome
         {
-            try await line.call("playReleases", "\(releaseIds)") { play() }
+            try await line.call("playReleases", "\(releaseIds)") { try play(call: "playReleases") }
         }
 
         public override func addToQueue(trackIds: [String]) async throws
@@ -325,11 +329,13 @@
             }
         }
 
-        private func play() -> BridgePlayOutcome {
+        private func play(call: String) throws -> BridgePlayOutcome {
             guard let playAnswer else {
-                preconditionFailure("the test gave no playback values for Play")
+                throw line.fail("The test gave no answer for \(call)")
             }
-            playbackValues.owe(playAnswer)
+            if case .update(let values) = playAnswer {
+                playbackValues.owe(values)
+            }
             return .playing
         }
 

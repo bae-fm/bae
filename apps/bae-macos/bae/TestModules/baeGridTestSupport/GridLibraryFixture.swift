@@ -112,7 +112,7 @@ enum GridLibraryFixture {
             ),
             albumSections: sections,
             people: people,
-            playAnswer: playAnswer,
+            playAnswer: playAnswer.map(FakePlayback.PlayAnswer.update),
             coversById: try covers.get(),
             albumTrackIds: albumTrackIds,
             albumRange: albumRange,

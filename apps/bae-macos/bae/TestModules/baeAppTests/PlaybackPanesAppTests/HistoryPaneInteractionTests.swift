@@ -140,7 +140,7 @@ struct HistoryPaneInteractionTests {
             display: .library(track: track)
         )
         let start = String(describing: Optional(track.trackId))
-        try await Self.open { app, run in
+        try await Self.open(playAnswer: .unchanged) { app, run in
             try await run.historyMenuCall(
                 "Play",
                 of: track.display.title,
@@ -222,12 +222,14 @@ struct HistoryPaneInteractionTests {
     /// Opens a window over the fake core and calls `body` with it, once the
     /// person's menu is there to open.
     private static func open(
+        playAnswer: FakePlayback.PlayAnswer? = nil,
         _ body: (FakeApp, GridWindow) async throws -> Void
     ) async throws {
         try await FakeApp.with(
             albums: albums,
             cover: FakeAlbumPage.runCover,
-            history: historyFixture
+            history: historyFixture,
+            playAnswer: playAnswer
         ) { app in
             app.handle.deliverSyncStatus(.fakeSynced())
             try await GridWindow.open(.landscape, on: app) { run in

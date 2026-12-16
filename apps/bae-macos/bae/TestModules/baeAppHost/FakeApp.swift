@@ -70,6 +70,7 @@ final class FakeApp {
         config: BridgeConfig? = nil,
         seed: LibrarySessionSeed? = nil,
         playlists: FakePlaylistState? = nil,
+        playAnswer: FakePlayback.PlayAnswer? = nil,
         prepare: (FakeApp) -> Void = { _ in },
         _ body: (FakeApp) async throws -> Result
     ) async throws -> Result {
@@ -79,6 +80,7 @@ final class FakeApp {
             albumPages: albums,
             searchResults: searchResults,
             people: people,
+            playAnswer: playAnswer,
             coverBytes: cover,
             history: history,
             restoreCode: restoreCode,

@@ -384,7 +384,7 @@ extension AlbumPageTests {
                     persons: [AlbumPageFixture.creditPerson],
                     works: [AlbumPageFixture.workPage]
                 ),
-                playAnswer: AlbumPageFixture.playing,
+                playAnswer: .update(AlbumPageFixture.playing),
                 coverBytes: pictureBytes,
                 albumChange: change,
                 gallery: gallery,

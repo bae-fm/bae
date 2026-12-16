@@ -59,7 +59,7 @@
             people: FakePeopleState? = nil,
             mergeCandidates: [String: [BridgeMergeCandidate]] = [:],
             personEditor: FakePersonEditor? = nil,
-            playAnswer: BridgePlaybackValues? = nil,
+            playAnswer: FakePlayback.PlayAnswer? = nil,
             coverBytes: Data? = nil,
             coversById: [String: Data] = [:],
             albumTrackIds: [String]? = nil,
@@ -408,7 +408,7 @@
     extension FakeAppHandle {
         fileprivate static func makePlayback(
             line: OwedAnswers,
-            playAnswer: BridgePlaybackValues?,
+            playAnswer: FakePlayback.PlayAnswer?,
             settings: FakeSettings
         ) -> FakePlayback {
             FakePlayback(

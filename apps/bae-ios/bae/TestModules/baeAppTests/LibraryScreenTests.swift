@@ -132,20 +132,22 @@ final class LibraryScreenTests: XCTestCase {
             handle: FakeAppHandle(
                 albumRows: [album.appearance],
                 albumPages: [album],
-                playAnswer: BridgePlaybackValues(
-                    state: .playing(
-                        track: BridgeNowPlayingTrack(
-                            track: BridgePlayingTrack(
-                                trackId: track.trackId,
-                                durationMs: track.durationMs
-                            ),
-                            display: .library(track: track)
-                        )
-                    ),
-                    volume: 1,
-                    isMuted: false,
-                    remote: .local,
-                    failure: nil
+                playAnswer: .update(
+                    BridgePlaybackValues(
+                        state: .playing(
+                            track: BridgeNowPlayingTrack(
+                                track: BridgePlayingTrack(
+                                    trackId: track.trackId,
+                                    durationMs: track.durationMs
+                                ),
+                                display: .library(track: track)
+                            )
+                        ),
+                        volume: 1,
+                        isMuted: false,
+                        remote: .local,
+                        failure: nil
+                    )
                 )
             )
         )
