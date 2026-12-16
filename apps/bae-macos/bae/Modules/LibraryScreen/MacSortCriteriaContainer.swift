@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import MacServices
 import SortPills
 import SwiftUI
@@ -8,6 +9,9 @@ struct MacSortCriteriaContainer<
     List: WarmList,
     Criterion: SortCriterionRepresentable & Codable
 >: View {
+    @CountsBody(MacSortCriteriaContainer.self)
+    private var countsBody
+
     @Environment(UiStore.self)
     private var uiStore
     @Environment(BugReports.self)
@@ -39,6 +43,7 @@ struct MacSortCriteriaContainer<
             },
             onRemove: slot.removeSortCriterion
         )
+        .countsLayout(countsBody)
     }
 
     private func edit(_ action: () throws -> Void) {
