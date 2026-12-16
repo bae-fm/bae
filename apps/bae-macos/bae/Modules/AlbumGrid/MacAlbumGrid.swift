@@ -195,22 +195,6 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
             selection.clear()
             reveal = request
         }
-        .onChange(of: reveal) { _, reveal in
-            // The reveal that ends has no row to wait for.
-            if reveal == nil {
-                viewport.holdRowBelowContent(nil)
-                viewport.endRevealScroll()
-            }
-        }
-        // Only a target with a card reads: its task awaits the page before it
-        // ends the reveal. The task of any other target ends the reveal that
-        // makes its id, SwiftUI drops its restarts that frame, and a count
-        // from that body would never clear.
-        .readTask(id: revealTarget, reads: revealTarget?.place.isCard ?? false)
-        {
-            guard let target = revealTarget else { return }
-            await show(target.reveal, at: target.place)
-        }
         .countsLayout(countsBody)
     }
 }
@@ -288,6 +272,7 @@ extension MacAlbumGrid {
         let grid: MacAlbumGrid
 
         func body(content: Content) -> some View {
+            let target = grid.revealTarget
             content
                 .modifier(
                     AlbumGridListSwitch(
@@ -306,6 +291,17 @@ extension MacAlbumGrid {
                 .modifier(AlbumGridPageChoice(read: grid.readPage))
                 .onChange(of: grid.uiStore.selectedAlbumId, initial: true) {
                     grid.detailSelectionChanged(from: $0, to: $1)
+                }
+                .onChange(of: grid.reveal) { _, reveal in
+                    if reveal == nil {
+                        grid.viewport.holdRowBelowContent(nil)
+                        grid.viewport.endRevealScroll()
+                    }
+                }
+                // Only a target with a card waits to read a page.
+                .readTask(id: target, reads: target?.place.isCard ?? false) {
+                    guard let target else { return }
+                    await grid.show(target.reveal, at: target.place)
                 }
         }
     }

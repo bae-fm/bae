@@ -192,12 +192,16 @@ struct WorkPageInteractionTests {
     private func open(
         _ body: (GridWindow, FakeApp) async throws -> Void
     ) async throws {
+        // The shared host also opens a library for tests that use real core.
+        // Let startup finish before the fake window begins counting work.
+        _ = try await GridHost.core()
         try await FakeApp.with(
             albums: Fixture.albums,
             people: Fixture.people,
             cover: FakeAlbumPage.runCover
         ) { app in
-            try await GridWindow.open(.landscape, on: app) { run in
+            try await GridWindow.open(.landscape, on: app, minimumCardRows: 1) {
+                run in
                 try await body(run, app)
             }
         }

@@ -59,10 +59,16 @@ final class GridWindow {
     static func open<Result>(
         _ size: GridWindowSize,
         on fake: FakeApp? = nil,
+        minimumCardRows: Int = 2,
         _ body: (GridWindow) async throws -> Result
     ) async throws -> Result {
         try await GridHost.alone {
-            try await withWindow(size, on: fake, body)
+            try await withWindow(
+                size,
+                on: fake,
+                minimumCardRows: minimumCardRows,
+                body
+            )
         }
     }
 
@@ -96,11 +102,12 @@ final class GridWindow {
     private static func withWindow<Result>(
         _ size: GridWindowSize,
         on fake: FakeApp?,
+        minimumCardRows: Int = 2,
         _ body: (GridWindow) async throws -> Result
     ) async throws -> Result {
         let grid = try await GridWindow(size, on: fake)
         do {
-            try await grid.waitUntilDrawn()
+            try await grid.waitUntilDrawn(minimumCardRows: minimumCardRows)
             let result = try await body(grid)
             await grid.close()
             return result
@@ -192,7 +199,7 @@ final class GridWindow {
 
     /// Returns once the window's recording runs and the grid shows its first
     /// rows.
-    private func waitUntilDrawn() async throws {
+    private func waitUntilDrawn(minimumCardRows: Int) async throws {
         let recorder = recorder
         try await Wait.until("the window's recording to start", within: 20) {
             recorder.isRecording || recorder.failure != nil
@@ -205,8 +212,12 @@ final class GridWindow {
         let uiStore = target.uiStore
         session.startGridFromNothing()
         uiStore.navigateToLibraryRoot()
-        try await settled("the grid to draw two rows of cards", within: 20) {
-            uiStore.activeSection == .library && recording.cardRows().count >= 2
+        try await settled(
+            "the grid to draw \(minimumCardRows) card rows",
+            within: 20
+        ) {
+            uiStore.activeSection == .library
+                && recording.cardRows().count >= minimumCardRows
         }
     }
 

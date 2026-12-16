@@ -176,6 +176,13 @@ import BaeKit
         }
     }
 
+    /// AppKit objects that follow their presenting view's lifetime.
+    @MainActor
+    private final class MacPopoverPresentation {
+        let anchor = MacMenuAnchor()
+        var session: MacPopoverSession?
+    }
+
     /// What presents a bae popover from a view while `isPresented`: the
     /// stand-in for SwiftUI's `popover`, which macOS draws in a system
     /// colour. The panel installs the hosting window's dependencies and appearance.
@@ -199,28 +206,26 @@ import BaeKit
             private var viewWorkCounter
         #endif
         @State
-        private var anchor = MacMenuAnchor()
-        @State
-        private var session: MacPopoverSession?
+        private var presentation = MacPopoverPresentation()
 
         func body(content: Content) -> some View {
             content
-                .background(MacMenuAnchorView(anchor: anchor))
+                .background(MacMenuAnchorView(anchor: presentation.anchor))
                 .background(refreshed())
                 .onChange(of: isPresented, initial: true) { _, presented in
                     if presented {
                         present()
                     }
                     else {
-                        session?.close()
+                        presentation.session?.close()
                     }
                 }
-                .onDisappear { session?.close() }
+                .onDisappear { presentation.session?.close() }
         }
 
         /// Hands an open popover the content for the state this view has now.
         private func refreshed() -> some View {
-            session?.update(shown())
+            presentation.session?.update(shown())
             return Color.clear
         }
 
@@ -241,20 +246,21 @@ import BaeKit
         }
 
         private func present() {
-            guard session == nil else { return }
-            guard let window = anchor.window else {
+            guard presentation.session == nil else { return }
+            guard let window = presentation.anchor.window else {
                 isPresented = false
                 return
             }
-            session = MacPopoverSession(
+            let presented = $isPresented
+            presentation.session = MacPopoverSession(
                 content: shown(),
                 over: window,
-                anchor: anchor,
+                anchor: presentation.anchor,
                 edge: arrowEdge,
                 takesKeyboard: takesKeyboard
-            ) {
-                session = nil
-                isPresented = false
+            ) { [weak presentation] in
+                presentation?.session = nil
+                presented.wrappedValue = false
             }
         }
     }

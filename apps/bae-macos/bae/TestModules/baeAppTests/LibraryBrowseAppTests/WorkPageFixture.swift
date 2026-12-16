@@ -3,7 +3,7 @@ import FakeCore
 
 @testable import baeTestSupport
 
-/// What core answers for the work page tests, beside the run library: the
+/// What core answers for the work page tests: the
 /// composer "Composer 01", whose page lists the work "Work 01" and its part
 /// "Movement One"; the work's page, which lists the part, the release "Album
 /// 05" and the recordings "Album 05 Track 1" and "Album 05 Track 2"; and the
@@ -18,67 +18,66 @@ enum WorkPageFixture {
     static let partId = "work-01-part"
     static let composerId = "person-composer-01"
 
-    /// The run library's albums, with the credits of the first recording.
-    static let albums: [FakeAlbumPage] = FakeAlbumPage.runLibrary()
-        .map {
-            $0.album.title == album ? withCredits($0) : $0
-        }
+    /// The grid shows a second album so the tests can check which album opens.
+    static let albums = [
+        FakeAlbumPage.album(number: 6, tracks: 1, hasCover: false),
+        albumPage,
+    ]
+
+    private static let albumPage = withCredits(.album(number: 5, tracks: 8))
 
     static let people: FakePeopleState = {
-        var state = FakePeopleState.runLibrary(albums: albums)
         let workSummary = summary(id: workId, title: work)
         let partSummary = summary(id: partId, title: part)
-        state.works = [
-            FakeWorkPage(
-                work: workSummary,
-                parts: [partSummary],
-                releases: [release],
-                tracks: recordings
+        let person = FakePerson(
+            head: BridgePersonHead(
+                personId: composerId,
+                name: composer,
+                picture: nil,
+                alsoKnownAs: nil,
+                linked: [],
+                unlinked: [.musicBrainz, .discogs]
             ),
-            FakeWorkPage(work: partSummary),
-        ]
-        guard
-            let index = state.persons.firstIndex(where: {
-                $0.personId == composerId
-            })
-        else {
-            preconditionFailure("the run library has no \(composer)")
-        }
-        state.persons[index].sections = [
-            BridgePersonSection(
-                kind: .works,
-                count: 2,
-                shown: 2,
-                showsSeeAll: false
-            )
-        ]
-        state.persons[index].works = [
-            BridgePersonWork(
-                id: 1,
-                work: workSummary,
-                part: false,
-                pageWorkId: workId
-            ),
-            BridgePersonWork(
-                id: 2,
-                work: partSummary,
-                part: true,
-                pageWorkId: workId
-            ),
-        ]
-        return state
+            sections: [
+                BridgePersonSection(
+                    kind: .works,
+                    count: 2,
+                    shown: 2,
+                    showsSeeAll: false
+                )
+            ],
+            works: [
+                BridgePersonWork(
+                    id: 1,
+                    work: workSummary,
+                    part: false,
+                    pageWorkId: workId
+                ),
+                BridgePersonWork(
+                    id: 2,
+                    work: partSummary,
+                    part: true,
+                    pageWorkId: workId
+                ),
+            ]
+        )
+        return FakePeopleState(
+            persons: [person],
+            works: [
+                FakeWorkPage(
+                    work: workSummary,
+                    parts: [partSummary],
+                    releases: [release],
+                    tracks: recordings
+                ),
+                FakeWorkPage(work: partSummary),
+            ]
+        )
     }()
 
     private static func summary(id: String, title: String) -> BridgeWorkSummary
     {
         FakeWorkPage.summary(id: id, title: title, composer: composer)
-    }
-
-    private static var albumPage: FakeAlbumPage {
-        guard let page = albums.first(where: { $0.album.title == album }) else {
-            preconditionFailure("the run library has no \(album)")
-        }
-        return page
     }
 
     private static var release: BridgeWorkReleaseSummary {

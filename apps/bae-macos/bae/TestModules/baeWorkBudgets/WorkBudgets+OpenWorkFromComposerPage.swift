@@ -3,9 +3,9 @@ import BaeKitViews
 extension WorkBudgets {
     static let openWorkFromComposerPageTurns = TurnException(
         interaction: .openWorkFromComposerPage,
-        turns: 7,
+        turns: 6,
         reason:
-            "the window lays out as the work's page takes the composer's place and as each of the page's reads and pictures answers; a ceiling: the highest of the runs, whose counts differ"
+            "the window lays out as it replaces the composer's page with the work's page, shows the Back title and the work's rows, and fills both recording covers together"
     )
 
     static let openWorkFromComposerPageExceptions = exceptions(

@@ -11,6 +11,8 @@ public struct MacBackButton: View {
     let backTitle: String?
     let onBack: () -> Void
 
+    public static var side: CGFloat { BoxedIconButtonStyle.Size.back.side }
+
     public init(
         backTitle: String?,
         onBack: @escaping () -> Void

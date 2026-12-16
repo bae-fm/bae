@@ -17,7 +17,7 @@ extension ShotScene {
             collapse: 1,
             store: UiStore(),
             content: LibraryHeadingContent(
-                back: AnyView(EmptyView()),
+                back: nil,
                 // The preview's slot, as wide as its words: the heading
                 // holds the sort controls as children it does not own.
                 controls: AnyView(PreviewSlot("Group and sort").fixedSize())
@@ -66,7 +66,7 @@ extension ShotScene {
     @MainActor
     private static var modeAlone: LibraryHeadingContent {
         LibraryHeadingContent(
-            back: AnyView(EmptyView()),
+            back: nil,
             controls: AnyView(EmptyView())
         )
     }

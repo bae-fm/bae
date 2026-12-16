@@ -26,11 +26,21 @@ import BaeKit
     /// grown or shrunk so the panel follows.
     private final class MacPopoverHostingView: NSHostingView<AnyView> {
         var contentSizeChanged: (() -> Void)?
+        private var sizeChanged = false
 
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
         override func invalidateIntrinsicContentSize() {
             super.invalidateIntrinsicContentSize()
+            // Resize the panel in the layout pass that handles the change.
+            sizeChanged = true
+            needsLayout = true
+        }
+
+        override func layout() {
+            super.layout()
+            guard sizeChanged else { return }
+            sizeChanged = false
             contentSizeChanged?()
         }
     }
@@ -58,7 +68,6 @@ import BaeKit
         private var eventMonitor: Any?
         private var observers: [NSObjectProtocol] = []
         private var isOpen = true
-        private var placementPending = false
         private let onClose: @MainActor () -> Void
 
         /// Opens a popover on `edge` of `anchor`: below it for `.bottom`,
@@ -94,10 +103,8 @@ import BaeKit
             panel.animationBehavior = .none
             panel.appearance = parent.effectiveAppearance
             panel.contentView = host
-            host.contentSizeChanged = { [weak self] in
-                self?.schedulePlacement()
-            }
             place()
+            host.contentSizeChanged = { [weak self] in self?.place() }
             panel.show(over: parent, takesKeyboard: takesKeyboard)
             listen()
         }
@@ -120,24 +127,12 @@ import BaeKit
 
         // MARK: Placing
 
-        /// AppKit may invalidate the host more than once while laying out
-        /// one change. Measure the content once after those invalidations.
-        private func schedulePlacement() {
-            guard isOpen, !placementPending else { return }
-            placementPending = true
-            DispatchQueue.main.async { [weak self] in
-                guard let self else { return }
-                placementPending = false
-                place()
-            }
-        }
-
         /// Sizes and places the panel from the content's size and the
         /// anchor's place.
         private func place() {
             guard isOpen, let anchorFrame = anchor.screenFrame else { return }
             let room = MacPopoverMetrics.shadowRoom
-            let fitting = host.fittingSize
+            let fitting = host.intrinsicContentSize
             let size = NSSize(
                 width: fitting.width - 2 * room,
                 height: fitting.height - 2 * room

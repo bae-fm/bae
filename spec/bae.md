@@ -8404,7 +8404,8 @@ detail read moves to until the value of that item arrives, each image
 until it is decoded or fails, and each answer a fixture owes. A read that
 answers only when its value changes owes no value, so BaeKit counts none: a
 stream of fast values, and a setup's states, which answer once the setup reports
-a step. Each SwiftUI
+a step. When Mac views share a picture load, the app delivers its result to
+those views together. Each SwiftUI
 animation of the Mac app, the iOS app and BaeKit starts through one helper, or one modifier,
 which a debug build counts until SwiftUI removes the animation, and a commit
 hook refuses an animation that starts any other way, except one that repeats

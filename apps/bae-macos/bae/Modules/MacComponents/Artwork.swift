@@ -250,39 +250,45 @@ public struct Artwork: View {
 
     private func load() async {
         let requested = content
-        lastLoad = .starting(requested)
+        if lastLoad.content != requested {
+            lastLoad = .starting(requested)
+        }
+        else if case .pending(.failed) = lastLoad.state {
+            lastLoad = .starting(requested)
+        }
         guard let requested else {
             return
         }
         imageTurn.set(turn)
-        do {
-            if let image = try await imageStore.image(
-                requested,
-                pointSize: pointSize,
-                displayScale: displayScale,
-                turn: imageTurn
-            ) {
+        await imageStore.presentImage(
+            requested,
+            pointSize: pointSize,
+            displayScale: displayScale,
+            turn: imageTurn
+        ) { result in
+            switch result {
+            case .success(let image?):
                 lastLoad = SlotLoad(
                     content: requested,
                     state: .loaded(image.image)
                 )
-            }
-            else {
+            case .success(nil):
                 lastLoad = SlotLoad(content: requested, state: .pending(.empty))
+            case .failure(is CancellationError):
+                break
+            case .failure(let error):
+                logger.warning(
+                    """
+                    Failed to load \
+                    \(requested.description): \
+                    \(String(reflecting: error))
+                    """
+                )
+                lastLoad = SlotLoad(
+                    content: requested,
+                    state: .pending(.failed)
+                )
             }
-        }
-        catch is CancellationError {
-            return
-        }
-        catch {
-            logger.warning(
-                """
-                Failed to load \
-                \(requested.description): \
-                \(String(reflecting: error))
-                """
-            )
-            lastLoad = SlotLoad(content: requested, state: .pending(.failed))
         }
     }
 }

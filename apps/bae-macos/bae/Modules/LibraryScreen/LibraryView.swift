@@ -150,16 +150,19 @@ extension LibraryView {
         HeadingInsetLayout(inset: { width in
             AlbumGridMetrics(width: width, fullWidth: fullWidth).leadingInset
         }) {
-            LibraryPageHeading(content: headingContent, scrolls: pageScrolls)
+            LibraryPageHeading(content: headingContent(), scrolls: pageScrolls)
         }
         .frame(maxWidth: .infinity)
     }
 
     /// What the library's heading shows; its view name switches modes. Over a
     /// page opened in place it is Back alone.
-    private var headingContent: LibraryHeadingContent {
-        LibraryHeadingContent(
-            back: AnyView(MacLibraryBack()),
+    private func headingContent(inGrid: Bool = false) -> LibraryHeadingContent {
+        let hasBack =
+            !inGrid
+            && session.backStep(in: uiStore.libraryBrowserMode) != nil
+        return LibraryHeadingContent(
+            back: hasBack ? AnyView(MacLibraryBack()) : nil,
             controls: uiStore.libraryPages.isEmpty
                 ? AnyView(headingControls) : nil
         )
@@ -247,7 +250,7 @@ extension LibraryView {
                         albumIdPendingDelete = albumId
                     },
                     state: session.albumGrid,
-                    heading: headingContent,
+                    heading: headingContent(inGrid: true),
                     expansionContent: { albumId, reader in
                         AlbumDetailView(
                             albumId: albumId,

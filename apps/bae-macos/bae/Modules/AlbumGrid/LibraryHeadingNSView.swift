@@ -11,16 +11,15 @@ import SwiftUI
 /// so what Back and the controls show that changes, they read from observable
 /// stores.
 public struct LibraryHeadingContent {
-    /// The Back the heading shows first. The Library passes `MacLibraryBack`,
-    /// which shows nothing while there is nowhere to go back to.
-    let back: AnyView
+    /// The Back button, when there is a page to go back to.
+    let back: AnyView?
     /// The view's controls, at the heading's end, which the heading shows
     /// after the view's name; nil over a page opened in place, where the
     /// heading shows Back alone.
     let controls: AnyView?
 
     public init(
-        back: AnyView,
+        back: AnyView?,
         controls: AnyView?
     ) {
         self.back = back
@@ -55,9 +54,7 @@ public final class LibraryHeadingNSView: NSView {
 
     /// Back, the name and the controls, in the order they read.
     private let row = HeadingRow()
-    /// Back reports a new size once the title of the place it goes back to
-    /// arrives.
-    private let back = ResizeReportingHostingView()
+    private let back = NSHostingView(rootView: AnyView(EmptyView()))
     private let words = LibraryModeTitleWords()
     private let titleButton = NSHostingView(rootView: AnyView(EmptyView()))
     private let trailing = ResizeReportingHostingView()
@@ -66,7 +63,13 @@ public final class LibraryHeadingNSView: NSView {
     private let trailingLine = TrailingLine.Mark()
     /// What the heading gave its hosting views their roots for, nil before
     /// the first.
-    private var drawn: (shape: Shape, hosted: HostedEnvironment)?
+    private var drawn: Drawing?
+
+    private struct Drawing {
+        let shape: Shape
+        let hosted: HostedEnvironment
+        let hasBack: Bool
+    }
 
     /// Which parts the heading shows: none for a grid with no heading, Back
     /// alone over a page opened in place, or Back, the name and the controls.
@@ -92,6 +95,8 @@ public final class LibraryHeadingNSView: NSView {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
+        back.sizingOptions = []
+        back.safeAreaRegions = []
         titleButton.sizingOptions = []
         titleButton.safeAreaRegions = []
         addSubview(row)
@@ -99,7 +104,6 @@ public final class LibraryHeadingNSView: NSView {
         row.addSubview(titleButton)
         row.addSubview(trailing)
         let resized: () -> Void = { [weak self] in self?.contentResized() }
-        back.onResize = resized
         trailing.onResize = resized
         words.onResize = resized
     }
@@ -115,22 +119,26 @@ public final class LibraryHeadingNSView: NSView {
         hosted: HostedEnvironment
     ) {
         let shape = Shape(content)
-        if let drawn, drawn.shape == shape,
-            drawn.hosted.installsTheSame(as: hosted)
-        {
-            return
-        }
-        drawn = (shape, hosted)
+        let hasBack = content?.back != nil
+        let sameHeading =
+            drawn?.shape == shape
+            && drawn?.hosted.installsTheSame(as: hosted) == true
+        guard !sameHeading || drawn?.hasBack != hasBack else { return }
+        drawn = Drawing(shape: shape, hosted: hosted, hasBack: hasBack)
         defer { contentResized() }
+        back.rootView =
+            content?.back.map { hosted.install(on: $0) }
+            ?? AnyView(EmptyView())
+        back.isHidden = !hasBack
+        guard !sameHeading else { return }
         guard let content else {
             row.isHidden = true
-            for host in [back, titleButton, trailing] {
+            for host in [titleButton, trailing] {
                 host.rootView = AnyView(EmptyView())
             }
             return
         }
         row.isHidden = false
-        back.rootView = hosted.install(on: content.back)
         guard let controls = content.controls else {
             titleButton.isHidden = true
             trailing.isHidden = true
@@ -239,8 +247,10 @@ public final class LibraryHeadingNSView: NSView {
         let scale = window?.backingScaleFactor
         var above: CGFloat = 0
         var below: CGFloat = 0
-        let backSize = back.intrinsicContentSize
-        let shownBack = backSize.width > 0 ? backSize : nil
+        let backSide = MacBackButton.side
+        let shownBack =
+            drawn?.hasBack == true
+            ? CGSize(width: backSide, height: backSide) : nil
         var mode: RowLine.Mode?
         if shows(.full) {
             let titleSize = words.size(collapse: collapse, scale: scale)

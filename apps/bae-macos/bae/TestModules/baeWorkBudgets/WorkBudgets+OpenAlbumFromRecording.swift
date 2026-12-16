@@ -18,9 +18,9 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "the grid draws as the album's page opens in it and as its reads answer",
+                "the grid draws as it replaces the work's page and as it adds the album detail",
                 [
-                    "MacAlbumGrid": [.body: 5]
+                    "MacAlbumGrid": [.body: 2]
                 ]
             ),
         ]
