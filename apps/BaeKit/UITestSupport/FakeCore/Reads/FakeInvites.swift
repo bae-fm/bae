@@ -8,7 +8,11 @@
         public let values: PullQueue<[BridgeInviteEntry]>
 
         public init(line: OwedAnswers) {
-            values = PullQueue(line: line, name: "InvitesSubscription", registered: false)
+            values = PullQueue(
+                line: line,
+                name: "InvitesSubscription",
+                registered: false
+            )
             super.init(noHandle: InvitesSubscription.NoHandle())
         }
 

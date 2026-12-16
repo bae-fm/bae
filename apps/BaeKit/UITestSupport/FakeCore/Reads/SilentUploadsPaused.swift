@@ -19,7 +19,9 @@
             preconditionFailure("a fake core read is made by init(line:)")
         }
 
-        public override func next() async throws -> Bool { try await values.next() }
+        public override func next() async throws -> Bool {
+            try await values.next()
+        }
 
         public override func cancel() async throws { values.cancel() }
     }

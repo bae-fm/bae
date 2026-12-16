@@ -124,13 +124,13 @@ extension PreviewData {
     static func longWeekendTrackEdits() -> [BridgeRawTrackEdit] {
         boardTrackEdits(
             northboundTracks.enumerated()
-                    .map {
-                        BoardTrackRow(
-                            id: "long-weekend-\($0.offset)",
-                            title: $0.element.title,
-                            fileId: $0.element.file
-                        )
-                    }
+                .map {
+                    BoardTrackRow(
+                        id: "long-weekend-\($0.offset)",
+                        title: $0.element.title,
+                        fileId: $0.element.file
+                    )
+                }
         )
     }
 
@@ -274,13 +274,13 @@ extension PreviewData {
     static func lowTideHoursTrackEdits() -> [BridgeRawTrackEdit] {
         boardTrackEdits(
             lowTideHoursTracks.enumerated()
-                    .map {
-                        BoardTrackRow(
-                            id: "low-tide-\($0.offset)",
-                            title: $0.element.title,
-                            fileId: $0.element.file
-                        )
-                    }
+                .map {
+                    BoardTrackRow(
+                        id: "low-tide-\($0.offset)",
+                        title: $0.element.title,
+                        fileId: $0.element.file
+                    )
+                }
         )
     }
 
@@ -525,18 +525,18 @@ extension PreviewData {
     /// Field Recordings' draft tracks.
     static func fieldRecordingsTrackEdits() -> [BridgeRawTrackEdit] {
         fieldRecordingsEntries.enumerated()
-                    .map { index, entry in
-                        BridgeRawTrackEdit(
-                            id: "fr-\(index)",
-                            title: entry.title,
-                            personAssignments: .albumPeople,
-                            file: .sheetSlice(
-                                fileId: fieldRecordingsContainer.fileId,
-                                sheetId: "Field Recordings CD1.cue",
-                                index: UInt32(index)
-                            )
-                        )
-                    }
+            .map { index, entry in
+                BridgeRawTrackEdit(
+                    id: "fr-\(index)",
+                    title: entry.title,
+                    personAssignments: .albumPeople,
+                    file: .sheetSlice(
+                        fileId: fieldRecordingsContainer.fileId,
+                        sheetId: "Field Recordings CD1.cue",
+                        index: UInt32(index)
+                    )
+                )
+            }
     }
 
     /// The catalog supplies the cover because the scanned folder has no image files.
@@ -672,13 +672,13 @@ extension PreviewData {
         )
         let notFoundTrackEdits = boardTrackEdits(
             notFoundTracks.enumerated()
-                    .map {
-                        BoardTrackRow(
-                            id: "\(found.folder.path)-\($0.offset)",
-                            title: $0.element.title,
-                            fileId: $0.element.file
-                        )
-                    }
+                .map {
+                    BoardTrackRow(
+                        id: "\(found.folder.path)-\($0.offset)",
+                        title: $0.element.title,
+                        fileId: $0.element.file
+                    )
+                }
         )
         let files = boardFolderFiles(tracks: notFoundTracks, images: [image])
         return paneFixture(

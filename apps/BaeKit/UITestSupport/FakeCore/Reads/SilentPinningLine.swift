@@ -4,7 +4,9 @@
     import Foundation
 
     /// The Pinning line, which never changes: a pull waits until it is cancelled.
-    public final class SilentPinningLine: PinningLineSubscription, @unchecked Sendable {
+    public final class SilentPinningLine: PinningLineSubscription,
+        @unchecked Sendable
+    {
         public let values: PullQueue<BridgeDownloadQueueActivity?>
 
         public init(line: OwedAnswers) {
@@ -16,7 +18,8 @@
             preconditionFailure("a fake core read is made by init(line:)")
         }
 
-        public override func next() async throws -> BridgeDownloadQueueActivity? {
+        public override func next() async throws -> BridgeDownloadQueueActivity?
+        {
             try await values.next()
         }
 

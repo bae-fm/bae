@@ -4,11 +4,17 @@
     import Foundation
 
     /// The Uploading line, a value a test hands the app at a time.
-    public final class FakeUploadingLine: UploadingLineSubscription, @unchecked Sendable {
+    public final class FakeUploadingLine: UploadingLineSubscription,
+        @unchecked Sendable
+    {
         public let values: PullQueue<BridgeUploadQueueActivity?>
 
         public init(line: OwedAnswers) {
-            values = PullQueue(line: line, name: "UploadingLineSubscription", registered: false)
+            values = PullQueue(
+                line: line,
+                name: "UploadingLineSubscription",
+                registered: false
+            )
             super.init(noHandle: UploadingLineSubscription.NoHandle())
         }
 

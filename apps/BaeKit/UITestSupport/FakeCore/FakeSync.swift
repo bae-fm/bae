@@ -28,7 +28,9 @@
             return syncStatus
         }
 
-        public override func subscribeSyncIndicator() -> SyncIndicatorSubscription {
+        public override func subscribeSyncIndicator()
+            -> SyncIndicatorSubscription
+        {
             syncIndicator.subscriptionMade()
             return syncIndicator
         }
@@ -37,7 +39,9 @@
             SilentSyncing(line: line)
         }
 
-        public override func subscribeUploadingLine() -> UploadingLineSubscription {
+        public override func subscribeUploadingLine()
+            -> UploadingLineSubscription
+        {
             uploadingLine.subscriptionMade()
             return uploadingLine
         }
@@ -52,7 +56,9 @@
             SilentMovingToThisDeviceLine(line: line)
         }
 
-        public override func subscribeUploadsPaused() -> UploadsPausedSubscription {
+        public override func subscribeUploadsPaused()
+            -> UploadsPausedSubscription
+        {
             SilentUploadsPaused(line: line)
         }
     }

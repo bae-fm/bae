@@ -4,11 +4,16 @@
     import Foundation
 
     /// Whether the person can make a playlist, which never change: a pull waits until the caller cancels it.
-    public final class SilentCanCreatePlaylist: CanCreatePlaylistSubscription, @unchecked Sendable {
+    public final class SilentCanCreatePlaylist: CanCreatePlaylistSubscription,
+        @unchecked Sendable
+    {
         private let values: PullQueue<BridgeCanCreatePlaylist>
 
         public init(line: OwedAnswers) {
-            values = PullQueue(line: line, name: "CanCreatePlaylistSubscription")
+            values = PullQueue(
+                line: line,
+                name: "CanCreatePlaylistSubscription"
+            )
             super.init(noHandle: CanCreatePlaylistSubscription.NoHandle())
         }
 

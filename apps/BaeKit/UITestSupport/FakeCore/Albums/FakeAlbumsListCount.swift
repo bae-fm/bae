@@ -5,7 +5,9 @@
 
     /// The count of an album list: how many rows it has, owed once, then
     /// nothing.
-    final class FakeAlbumsListCount: AlbumsListCountSubscription, @unchecked Sendable {
+    final class FakeAlbumsListCount: AlbumsListCountSubscription,
+        @unchecked Sendable
+    {
         private let values: PullQueue<BridgeAlbumsListCount>
 
         init(line: OwedAnswers, rows: Int) {

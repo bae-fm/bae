@@ -310,13 +310,13 @@ extension PreviewData {
     static func northboundTrackEdits() -> [BridgeRawTrackEdit] {
         boardTrackEdits(
             northboundTracks.enumerated()
-                    .map {
-                        BoardTrackRow(
-                            id: "northbound-\($0.offset)",
-                            title: $0.element.title,
-                            fileId: $0.element.file
-                        )
-                    }
+                .map {
+                    BoardTrackRow(
+                        id: "northbound-\($0.offset)",
+                        title: $0.element.title,
+                        fileId: $0.element.file
+                    )
+                }
         )
     }
 

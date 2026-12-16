@@ -4,7 +4,9 @@
     import Foundation
 
     /// One open invite or none, as a test hands it to the app.
-    public final class FakeOpenInvite: OpenInviteSubscription, @unchecked Sendable {
+    public final class FakeOpenInvite: OpenInviteSubscription,
+        @unchecked Sendable
+    {
         public let values: PullQueue<BridgeInvite?>
 
         public init(line: OwedAnswers) {

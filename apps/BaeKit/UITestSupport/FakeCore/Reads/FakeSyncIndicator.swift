@@ -4,11 +4,17 @@
     import Foundation
 
     /// What the activity indicator shows, a value a test hands the app at a time.
-    public final class FakeSyncIndicator: SyncIndicatorSubscription, @unchecked Sendable {
+    public final class FakeSyncIndicator: SyncIndicatorSubscription,
+        @unchecked Sendable
+    {
         public let values: PullQueue<BridgeSyncIndicator>
 
         public init(line: OwedAnswers) {
-            values = PullQueue(line: line, name: "SyncIndicatorSubscription", registered: false)
+            values = PullQueue(
+                line: line,
+                name: "SyncIndicatorSubscription",
+                registered: false
+            )
             super.init(noHandle: SyncIndicatorSubscription.NoHandle())
         }
 

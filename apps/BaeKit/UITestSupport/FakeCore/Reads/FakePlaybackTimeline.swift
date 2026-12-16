@@ -10,7 +10,11 @@
         private let timelines: PullQueue<BridgePlaybackTimeline>
 
         public init(line: OwedAnswers) {
-            timelines = PullQueue(line: line, name: "PlaybackTimelineSubscription", registered: false)
+            timelines = PullQueue(
+                line: line,
+                name: "PlaybackTimelineSubscription",
+                registered: false
+            )
             super.init(noHandle: PlaybackTimelineSubscription.NoHandle())
         }
 

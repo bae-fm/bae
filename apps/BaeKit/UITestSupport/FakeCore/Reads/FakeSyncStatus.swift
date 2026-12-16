@@ -5,11 +5,17 @@
 
     /// The sync status a test hands the app one value, or one failed read, at a
     /// time.
-    public final class FakeSyncStatus: SyncStatusSubscription, @unchecked Sendable {
+    public final class FakeSyncStatus: SyncStatusSubscription,
+        @unchecked Sendable
+    {
         public let values: PullQueue<BridgeSyncStatusSnapshot>
 
         public init(line: OwedAnswers) {
-            values = PullQueue(line: line, name: "SyncStatusSubscription", registered: false)
+            values = PullQueue(
+                line: line,
+                name: "SyncStatusSubscription",
+                registered: false
+            )
             super.init(noHandle: SyncStatusSubscription.NoHandle())
         }
 

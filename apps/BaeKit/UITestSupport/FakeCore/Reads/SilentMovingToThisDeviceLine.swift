@@ -4,13 +4,17 @@
     import Foundation
 
     /// The Moving to this device line, which never changes: a pull waits until it is cancelled.
-    public final class SilentMovingToThisDeviceLine: MovingToThisDeviceLineSubscription,
+    public final class SilentMovingToThisDeviceLine:
+        MovingToThisDeviceLineSubscription,
         @unchecked Sendable
     {
         public let values: PullQueue<BridgeDownloadQueueActivity?>
 
         public init(line: OwedAnswers) {
-            values = PullQueue(line: line, name: "MovingToThisDeviceLineSubscription")
+            values = PullQueue(
+                line: line,
+                name: "MovingToThisDeviceLineSubscription"
+            )
             super.init(noHandle: MovingToThisDeviceLineSubscription.NoHandle())
         }
 
@@ -18,7 +22,8 @@
             preconditionFailure("a fake core read is made by init(line:)")
         }
 
-        public override func next() async throws -> BridgeDownloadQueueActivity? {
+        public override func next() async throws -> BridgeDownloadQueueActivity?
+        {
             try await values.next()
         }
 

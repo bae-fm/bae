@@ -4,11 +4,16 @@
     import Foundation
 
     /// The playlists that a track can be added to, which never change: a pull waits until the caller cancels it.
-    public final class SilentPlaylistAddTargets: PlaylistAddTargetsSubscription, @unchecked Sendable {
+    public final class SilentPlaylistAddTargets: PlaylistAddTargetsSubscription,
+        @unchecked Sendable
+    {
         private let values: PullQueue<[BridgePlaylistCard]>
 
         public init(line: OwedAnswers) {
-            values = PullQueue(line: line, name: "PlaylistAddTargetsSubscription")
+            values = PullQueue(
+                line: line,
+                name: "PlaylistAddTargetsSubscription"
+            )
             super.init(noHandle: PlaylistAddTargetsSubscription.NoHandle())
         }
 

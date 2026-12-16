@@ -210,10 +210,11 @@ extension ShotScene {
                         libraryId: BoardWelcome.resetLibraryId,
                         failure: nil,
                         prepare: {
-                            try FakeBridgeHost().prepareDeviceReset(
-                                libraryId: BoardWelcome.resetLibraryId,
-                                deviceName: "iPhone"
-                            )
+                            try FakeBridgeHost()
+                                .prepareDeviceReset(
+                                    libraryId: BoardWelcome.resetLibraryId,
+                                    deviceName: "iPhone"
+                                )
                         },
                         onReset: { _ in }
                     ),

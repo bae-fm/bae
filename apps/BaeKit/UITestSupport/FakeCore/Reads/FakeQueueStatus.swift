@@ -4,11 +4,17 @@
     import Foundation
 
     /// Queue statuses a test hands the app one at a time.
-    public final class FakeQueueStatus: QueueStatusSubscription, @unchecked Sendable {
+    public final class FakeQueueStatus: QueueStatusSubscription,
+        @unchecked Sendable
+    {
         private let values: PullQueue<BridgeQueueStatus>
 
         public init(line: OwedAnswers) {
-            values = PullQueue(line: line, name: "QueueStatusSubscription", registered: false)
+            values = PullQueue(
+                line: line,
+                name: "QueueStatusSubscription",
+                registered: false
+            )
             super.init(noHandle: QueueStatusSubscription.NoHandle())
         }
 
@@ -19,7 +25,9 @@
             preconditionFailure("a fake core read is made by init(line:)")
         }
 
-        public func deliver(_ value: BridgeQueueStatus) { values.deliver(value) }
+        public func deliver(_ value: BridgeQueueStatus) {
+            values.deliver(value)
+        }
 
         public override func next() async throws -> BridgeQueueStatus {
             try await values.next()

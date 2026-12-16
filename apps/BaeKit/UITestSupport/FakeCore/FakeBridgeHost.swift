@@ -40,7 +40,8 @@
             set { libraryState.change { $0 = newValue } }
         }
 
-        open override func listLibraries() async throws -> BridgeLibraryListing {
+        open override func listLibraries() async throws -> BridgeLibraryListing
+        {
             try await line.call("listLibraries") {
                 BridgeLibraryListing(
                     libraries: libraries,
@@ -170,7 +171,8 @@
 
     /// The states of a setup, which never change: a pull waits until the
     /// caller cancels it.
-    final class SilentSetupStates: SetupStatesSubscription, @unchecked Sendable {
+    final class SilentSetupStates: SetupStatesSubscription, @unchecked Sendable
+    {
         private let values: PullQueue<BridgeBootstrapState>
 
         init(line: OwedAnswers) {

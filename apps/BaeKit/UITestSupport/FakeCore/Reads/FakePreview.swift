@@ -8,7 +8,11 @@
         private let values: PullQueue<BridgePreviewState>
 
         public init(line: OwedAnswers) {
-            values = PullQueue(line: line, name: "PreviewSubscription", registered: false)
+            values = PullQueue(
+                line: line,
+                name: "PreviewSubscription",
+                registered: false
+            )
             super.init(noHandle: PreviewSubscription.NoHandle())
         }
 
@@ -19,7 +23,9 @@
             preconditionFailure("a fake core read is made by init(line:)")
         }
 
-        public func deliver(_ value: BridgePreviewState) { values.deliver(value) }
+        public func deliver(_ value: BridgePreviewState) {
+            values.deliver(value)
+        }
 
         public override func next() async throws -> BridgePreviewState {
             try await values.next()

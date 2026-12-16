@@ -17,7 +17,8 @@
             preconditionFailure("a fake core read is made by init(line:)")
         }
 
-        public override func next() async throws -> [BridgeTrackBufferedChange] {
+        public override func next() async throws -> [BridgeTrackBufferedChange]
+        {
             try await keys.next()
         }
 

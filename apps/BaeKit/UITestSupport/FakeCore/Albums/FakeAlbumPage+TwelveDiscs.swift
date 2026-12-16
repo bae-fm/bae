@@ -3,7 +3,9 @@
 
     extension FakeAlbumPage {
         /// The tracks on each of the twelve discs of `twelveDiscs`.
-        public static let twelveDiscTrackCounts = [16, 14, 13, 14, 10, 9, 13, 13, 11, 10, 11, 13]
+        public static let twelveDiscTrackCounts = [
+            16, 14, 13, 14, 10, 9, 13, 13, 11, 10, 11, 13,
+        ]
 
         /// The id of `twelveDiscs`.
         public static let twelveDiscsId = "twelve-discs"
@@ -35,30 +37,37 @@
                 totalDuration: .hoursAndMinutes(hours: 8, minutes: 12),
                 cover: nil
             )
-            let groups = twelveDiscTrackCounts.enumerated().map { index, count in
-                let disc = index + 1
-                return BridgeTrackGroup(
-                    heading: .disc(disc: UInt32(disc)),
-                    tracks: (1...count).map { number in
-                        BridgeTrack(
-                            id: "\(twelveDiscsId)-\(disc)-\(number)",
-                            title: "Track \(disc)-\(String(format: "%02d", number))",
-                            durationClock: BridgeDurationClock(
-                                negative: false,
-                                hours: nil,
-                                minutes: 3,
-                                seconds: 20
-                            ),
-                            displayArtist: nil,
-                            positionText: "\(number)",
-                            rating: .stars(mine: nil)
-                        )
-                    },
-                    totalDuration: nil,
-                    secondColumnStart: nil
-                )
-            }
-            return FakeAlbumPage(album: album, release: release, trackGroups: groups)
+            let groups = twelveDiscTrackCounts.enumerated()
+                .map { index, count in
+                    let disc = index + 1
+                    return BridgeTrackGroup(
+                        heading: .disc(disc: UInt32(disc)),
+                        tracks: (1...count)
+                            .map { number in
+                                BridgeTrack(
+                                    id: "\(twelveDiscsId)-\(disc)-\(number)",
+                                    title:
+                                        "Track \(disc)-\(String(format: "%02d", number))",
+                                    durationClock: BridgeDurationClock(
+                                        negative: false,
+                                        hours: nil,
+                                        minutes: 3,
+                                        seconds: 20
+                                    ),
+                                    displayArtist: nil,
+                                    positionText: "\(number)",
+                                    rating: .stars(mine: nil)
+                                )
+                            },
+                        totalDuration: nil,
+                        secondColumnStart: nil
+                    )
+                }
+            return FakeAlbumPage(
+                album: album,
+                release: release,
+                trackGroups: groups
+            )
         }()
     }
 #endif

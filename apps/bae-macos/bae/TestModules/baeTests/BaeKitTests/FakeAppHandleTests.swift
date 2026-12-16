@@ -24,10 +24,16 @@ struct FakeAppHandleTests {
         #expect(handle.line.owed == 0)
     }
 
-    @Test("reads come in the order the app made them, not the order the fake built them")
+    @Test(
+        "reads come in the order the app made them, not the order the fake built them"
+    )
     func readsComeInTheOrderTheAppMadeThem() async throws {
         let handle = FakeAppHandle()
-        let indicator = BridgeSyncIndicator(moving: true, held: false, failure: nil)
+        let indicator = BridgeSyncIndicator(
+            moving: true,
+            held: false,
+            failure: nil
+        )
         handle.fakeSync.syncStatus.values.owe(snapshot())
         handle.fakeSync.syncIndicator.values.owe(indicator)
 
@@ -35,8 +41,14 @@ struct FakeAppHandleTests {
         let first = handle.fakeSync.subscribeSyncIndicator()
         let second = handle.fakeSync.subscribeSyncStatus()
         let arrived = CallLog<String>()
-        Task { _ = try await first.next(); arrived.record("indicator") }
-        Task { _ = try await second.next(); arrived.record("status") }
+        Task {
+            _ = try await first.next()
+            arrived.record("indicator")
+        }
+        Task {
+            _ = try await second.next()
+            arrived.record("status")
+        }
         try await Wait.until { handle.line.owed == 2 }
 
         for count in 1...2 {

@@ -11,7 +11,10 @@
         private let values: PullQueue<BridgeAlbumHeadSnapshot>
         private let answer: @Sendable (String) -> BridgeAlbumHead?
 
-        init(line: OwedAnswers, answer: @escaping @Sendable (String) -> BridgeAlbumHead?) {
+        init(
+            line: OwedAnswers,
+            answer: @escaping @Sendable (String) -> BridgeAlbumHead?
+        ) {
             self.line = line
             self.answer = answer
             values = PullQueue(line: line, name: "AlbumHeadSubscription")

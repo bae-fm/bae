@@ -6,12 +6,20 @@
     /// One of the album page's reads, `albumTrackList`: it shows nothing until `setId`, which
     /// owes the value the test gave for that id, and then each value its
     /// test owes it.
-    final class FakeAlbumTrackListRead: AlbumTrackListSubscription, @unchecked Sendable {
+    final class FakeAlbumTrackListRead: AlbumTrackListSubscription,
+        @unchecked Sendable
+    {
         private let line: OwedAnswers
         private let values: PullQueue<BridgeAlbumTrackListSnapshot>
-        private let answer: @Sendable (BridgeAlbumDetailRequest) -> BridgeAlbumTrackList?
+        private let answer:
+            @Sendable (BridgeAlbumDetailRequest) -> BridgeAlbumTrackList?
 
-        init(line: OwedAnswers, answer: @escaping @Sendable (BridgeAlbumDetailRequest) -> BridgeAlbumTrackList?) {
+        init(
+            line: OwedAnswers,
+            answer:
+                @escaping @Sendable (BridgeAlbumDetailRequest) ->
+                BridgeAlbumTrackList?
+        ) {
             self.line = line
             self.answer = answer
             values = PullQueue(line: line, name: "AlbumTrackListSubscription")

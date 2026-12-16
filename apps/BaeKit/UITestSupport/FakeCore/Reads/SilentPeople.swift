@@ -4,7 +4,9 @@
     import Foundation
 
     /// The people, who never change: a pull waits until the caller cancels it.
-    public final class SilentPeople: MembersViewSubscription, @unchecked Sendable {
+    public final class SilentPeople: MembersViewSubscription,
+        @unchecked Sendable
+    {
         private let values: PullQueue<BridgeMembersView>
 
         public init(line: OwedAnswers) {

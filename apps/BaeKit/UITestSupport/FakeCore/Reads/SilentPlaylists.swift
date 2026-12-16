@@ -4,7 +4,9 @@
     import Foundation
 
     /// The playlists of the device, which never change: a pull waits until the caller cancels it.
-    public final class SilentPlaylists: PlaylistsSubscription, @unchecked Sendable {
+    public final class SilentPlaylists: PlaylistsSubscription,
+        @unchecked Sendable
+    {
         private let values: PullQueue<[BridgePlaylistListRow]>
 
         public init(line: OwedAnswers) {

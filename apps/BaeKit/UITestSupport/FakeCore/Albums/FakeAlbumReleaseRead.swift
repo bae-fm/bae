@@ -6,12 +6,19 @@
     /// One of the album page's reads, `albumRelease`: it shows nothing until `setId`, which
     /// owes the value the test gave for that id, and then each value its
     /// test owes it.
-    final class FakeAlbumReleaseRead: AlbumReleaseSubscription, @unchecked Sendable {
+    final class FakeAlbumReleaseRead: AlbumReleaseSubscription,
+        @unchecked Sendable
+    {
         private let line: OwedAnswers
         private let values: PullQueue<BridgeAlbumReleaseSnapshot>
-        private let answer: @Sendable (BridgeAlbumDetailRequest) -> BridgeRelease?
+        private let answer:
+            @Sendable (BridgeAlbumDetailRequest) -> BridgeRelease?
 
-        init(line: OwedAnswers, answer: @escaping @Sendable (BridgeAlbumDetailRequest) -> BridgeRelease?) {
+        init(
+            line: OwedAnswers,
+            answer:
+                @escaping @Sendable (BridgeAlbumDetailRequest) -> BridgeRelease?
+        ) {
             self.line = line
             self.answer = answer
             values = PullQueue(line: line, name: "AlbumReleaseSubscription")

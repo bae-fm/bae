@@ -5,7 +5,8 @@
 
     /// Whether the cast picker lists nothing, which nothing answers: its one pull
     /// answers that it was cancelled, which ends the screen's pulls.
-    public final class NoCastPickerListsNothing: CastPickerListsNothingSubscription,
+    public final class NoCastPickerListsNothing:
+        CastPickerListsNothingSubscription,
         @unchecked Sendable
     {
         public init() {

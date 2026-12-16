@@ -4,7 +4,9 @@
     import Foundation
 
     /// The number of playlists, which never change: a pull waits until the caller cancels it.
-    public final class SilentPlaylistCount: PlaylistCountSubscription, @unchecked Sendable {
+    public final class SilentPlaylistCount: PlaylistCountSubscription,
+        @unchecked Sendable
+    {
         private let values: PullQueue<UInt64>
 
         public init(line: OwedAnswers) {
