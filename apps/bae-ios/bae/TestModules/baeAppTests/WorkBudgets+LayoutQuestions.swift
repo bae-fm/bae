@@ -210,6 +210,6 @@ extension WorkBudgets {
         .shufflePlaylist: 86,
         .playFromEntry: 0,
         .addTrackToPlaylist: 122,
-        .makePlaylist: 814,
+        .makePlaylist: 603,
     ]
 }

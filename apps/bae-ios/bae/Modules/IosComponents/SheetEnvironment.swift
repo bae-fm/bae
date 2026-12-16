@@ -169,9 +169,10 @@ extension View {
     /// sheet's content (`SheetEnvironment`).
     public func environmentSheet<Item: Identifiable>(
         item: Binding<Item?>,
+        onDismiss: (() -> Void)? = nil,
         @ViewBuilder content: @escaping (Item) -> some View
     ) -> some View {
-        modifier(EnvironmentItemSheet(item: item, sheet: content))
+        modifier(EnvironmentItemSheet(item: item, onDismiss: onDismiss, sheet: content))
     }
 }
 
@@ -202,13 +203,14 @@ private struct EnvironmentSheet<Sheet: View>: ViewModifier {
 
 private struct EnvironmentItemSheet<Item: Identifiable, Sheet: View>: ViewModifier {
     let item: Binding<Item?>
+    let onDismiss: (() -> Void)?
     let sheet: (Item) -> Sheet
 
     @Environment(\.sheetEnvironment)
     private var environment
 
     func body(content: Content) -> some View {
-        content.sheet(item: item) { shown in
+        content.sheet(item: item, onDismiss: onDismiss) { shown in
             environment.install(sheet(shown))
         }
     }

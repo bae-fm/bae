@@ -20,16 +20,18 @@ final class NewPlaylistDoneMakesItAndOpensItTests: XCTestCase {
         try await screen.untilSettled("Done to turn on") {
             screen.find(.button("Done"))?.isEnabled == true
         }
+        screen.window.endEditing(true)
+        try await screen.untilSettled("the playlist form to finish editing")
         let done = try await screen.element(.button("Done"))
-        let over = try await screen.counting("making the playlist") {
+        let over = try await screen.performing(
+            .makePlaylist,
+            settling: "the playlist's page to open",
+            until: { library.line.calls.all.contains { $0.name == "playlistHead.setId" } }
+        ) {
             try await screen.activate(done)
             try await Wait.until {
                 !library.calls(startingWith: "createPlaylistOfPicked").isEmpty
             }
-            try await screen.untilSettled("the playlist's page to open") {
-                library.line.calls.all.contains { $0.name == "playlistHead.setId" }
-            }
-            return WorkBudgets.overBudget(.makePlaylist, counter: screen.work)
         }
         _ = try await screen.element(.button("Playlist options"))
         _ = try await screen.element(.text("Made Playlist"))

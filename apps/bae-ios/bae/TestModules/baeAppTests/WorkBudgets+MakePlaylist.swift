@@ -4,9 +4,9 @@ import BaeKitViews
 extension WorkBudgets {
     static let makePlaylistTurns = TurnException(
         interaction: .makePlaylist,
-        turns: 13,
+        turns: 7,
         reason:
-            "Done sends the create call and closes the sheet while the new page opens, and the page's head read, entries read and covers answer, each laying the window out in a turn of its own"
+            "Done sends the create call, then the sheet closes and the app opens the playlist. The page's head, entries and covers answer as it opens."
     )
 
     static let makePlaylistExceptions: [Exception] = exceptions(

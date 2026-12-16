@@ -23,7 +23,13 @@ public struct PlaylistsScreenContainer: View {
     @Environment(\.openLibraryRoute)
     private var open
     @State
-    private var creating = false
+    private var creation: Creation?
+    @State
+    private var creationDismissal = SheetDismissal()
+
+    private struct Creation: Identifiable {
+        let id = UUID()
+    }
 
     public init(
         back: Text
@@ -46,12 +52,13 @@ public struct PlaylistsScreenContainer: View {
                 }
             }
         }
-        .environmentSheet(isPresented: $creating) {
+        .environmentSheet(item: $creation, onDismiss: creationDismissal.didDismiss) { shown in
             let writes = library.playlistWrites
             PlaylistSheet(title: Text("New playlist")) { name, sharing in
                 let id = try await writes.createOfPicked(.release, name, sharing, [])
                 try Task.checkCancellation()
-                open(.playlist(id: id))
+                guard creation?.id == shown.id else { return }
+                creationDismissal.afterDismissal { open(.playlist(id: id)) }
             }
         }
         .countsLayout(countsBody)
@@ -108,7 +115,7 @@ public struct PlaylistsScreenContainer: View {
     }
 
     private var newPlaylist: some View {
-        IosButton(Text("New playlist"), kind: .tinted) { creating = true }
+        IosButton(Text("New playlist"), kind: .tinted) { creation = Creation() }
     }
 }
 
