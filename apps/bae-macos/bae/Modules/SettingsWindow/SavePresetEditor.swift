@@ -170,6 +170,26 @@ struct SavePresetEditor: View {
         }
     }
 
+    private func changeFormat(_ format: BridgeSaveFormat) {
+        var changed = preset
+        changed.codec = preset.codec.switched(to: format)
+        // A name that is still a format's prefill follows the format.
+        do {
+            changed.name = try bridgeSaveNameAfterFormatChange(
+                name: preset.name,
+                from: preset.codec.format,
+                to: format,
+                taken: otherNames,
+                zeroDigit: Outputs.zeroDigit
+            )
+        }
+        catch {
+            uiStore.showError(error)
+            return
+        }
+        update(changed)
+    }
+
     private func commitName() {
         guard nameValid, nameDraft != preset.name else { return }
         var changed = preset

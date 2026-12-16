@@ -853,23 +853,7 @@ extension ShotScene {
         }
         switch modal {
         case .editor(let shot):
-            let headReader = openHead()
-            uiStore.presentSheet { _ in
-                // The bio's menu opens under the bio's field, its right
-                // edge on the field's, where the board puts it.
-                OverWindow.menu(
-                    bioMenu(shot),
-                    topTrailing: CGPoint(x: 24, y: 390),
-                    over: MacPersonEditor(
-                        personId: name,
-                        headReader: headReader,
-                        language: shot == .svenska ? "sv" : nil,
-                        onClose: {}
-                    )
-                    .background(Theme.surfaceElevated)
-                )
-                .background { DisableSheetAnimation() }
-            }
+            presentEditor(shot, for: name, headReader: openHead(), in: uiStore)
         case .link:
             let headReader = openHead()
             // The editor's Link sheet, hung from the editor's sheet as the
@@ -920,6 +904,29 @@ extension ShotScene {
                 )
                 .background { DisableSheetAnimation() }
             }
+        }
+    }
+
+    private static func presentEditor(
+        _ shot: EditorShot,
+        for name: String,
+        headReader: PersonHeadReader,
+        in uiStore: UiStore
+    ) {
+        uiStore.presentSheet { _ in
+            // The bio menu's right edge aligns with the bio field's.
+            OverWindow.menu(
+                bioMenu(shot),
+                topTrailing: CGPoint(x: 24, y: 390),
+                over: MacPersonEditor(
+                    personId: name,
+                    headReader: headReader,
+                    language: shot == .svenska ? "sv" : nil,
+                    onClose: {}
+                )
+                .background(Theme.surfaceElevated)
+            )
+            .background { DisableSheetAnimation() }
         }
     }
 
