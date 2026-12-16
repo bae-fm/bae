@@ -43,7 +43,6 @@ bae_swift_test_library(
         "WorkBudgets+OpenSeeAll.swift",
         "WorkBudgets+PickArtistInList.swift",
         "WorkBudgets+PickComposerInList.swift",
-        "WorkBudgets+PickMergePerson.swift",
         "WorkBudgets+PreviewMerge.swift",
         "WorkBudgets+SavePerson.swift",
         "WorkBudgets+LayoutQuestions.swift",

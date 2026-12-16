@@ -33,8 +33,10 @@ struct PersonMergeInteractionTests {
 
             let over = try await run.overBudget(
                 .openMergeSheet,
-                settling: "the merge sheet to open",
-                until: { run.window.attachedSheet != nil }
+                settling: "the merge sheet to open and the menu to close",
+                until: {
+                    run.window.attachedSheet != nil && OpenMenu.lines() == nil
+                }
             ) {
                 try await run.choose("Merge…", fromMenuAt: more)
             }

@@ -3,9 +3,9 @@ import BaeKitViews
 extension WorkBudgets {
     static let openMergeSheetTurns = TurnException(
         interaction: .openMergeSheet,
-        turns: 5,
+        turns: 4,
         reason:
-            "the window lays out again at each step as the sheet opens over the window and the finder's list and count answer; one pass more in some runs, as the menu closes"
+            "the window lays out again at each step as the sheet opens over the window and the finder's list and count answer"
     )
 
     static let openMergeSheetExceptions = exceptions(
@@ -14,8 +14,7 @@ extension WorkBudgets {
             (
                 "the window's controls run their bodies again as a menu, sheet, popover, panel or picture viewer opens or closes over the window, though most show what they showed before",
                 [
-                    "MacButton": [.body: 21],
-                    "PrimaryButtonStyle.Face": [.body: 2],
+                    "MacButton": [.body: 20],
                     "MacMenuOpener": [.body: 16],
                     "MacSortCriteria": [.body: 8],
                     "MacSortPill": [.body: 8],

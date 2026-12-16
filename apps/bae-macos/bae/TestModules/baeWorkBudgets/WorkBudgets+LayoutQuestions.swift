@@ -148,9 +148,9 @@ extension WorkBudgets {
         .savePerson: 1400,
         .browsePersonSources: 1590,
         .openLinkCatalogSheet: 1632,
-        .openMergeSheet: 2810,
+        .openMergeSheet: 2744,
         .findMergePerson: 117,
-        .pickMergePerson: 118,
+        .pickMergePerson: 59,
         .previewMerge: 284,
         .mergePerson: 1491,
     ]
