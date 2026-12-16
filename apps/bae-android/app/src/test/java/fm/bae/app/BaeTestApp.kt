@@ -37,7 +37,7 @@ open class BaeTestApp : BaeApp() {
     override val uiTestLaunch: UiTestLaunch? by lazy {
         when (startingLibraries) {
             StartingLibraries.BuiltAtLaunch -> {
-                val fixtureFile = File(cacheDir, "library.json").apply { writeText(runFixture().toString()) }
+                val fixtureFile = File(cacheDir, "library.json").apply { writeText(creationFixture().toString()) }
                 UiTestLaunch(fixtureFile.absolutePath) { host -> createRunLibrary(host) }
             }
 
@@ -131,8 +131,7 @@ fun twelveDiscTrack(
 ): String = "$TWELVE_DISC_ALBUM Track $disc-%02d".format(number)
 
 /**
- * The library every interaction test opens: an album of twelve discs, 147 tracks in all, each title 19 characters
- * long, and two playlists of its tracks.
+ * The library the test process copies for the read, write and playback smoke tests.
  */
 internal fun runFixture(): JSONObject {
     val discs = listOf(16, 14, 13, 14, 10, 9, 13, 13, 11, 10, 11, 13)
@@ -142,14 +141,24 @@ internal fun runFixture(): JSONObject {
         }
     val long = playlist(LONG_PLAYLIST, (1..3).map { twelveDiscTrack(1, it) })
     val short = playlist(SHORT_PLAYLIST, listOf(twelveDiscTrack(1, 1)))
+    return fixture(tracks, listOf(long, short))
+}
+
+/** The creation smoke test needs one album with one track. */
+private fun creationFixture(): JSONObject = fixture(listOf(JSONArray(listOf(twelveDiscTrack(1, 1)))), emptyList())
+
+private fun fixture(
+    discs: List<JSONArray>,
+    playlists: List<JSONObject>,
+): JSONObject {
     val album =
         JSONObject()
             .put("title", TWELVE_DISC_ALBUM)
             .put("artists", JSONArray(listOf("Artist")))
-            .put("discs", JSONArray(tracks))
+            .put("discs", JSONArray(discs))
     return JSONObject()
         .put("albums", JSONArray(listOf(album)))
-        .put("playlists", JSONArray(listOf(long, short)))
+        .put("playlists", JSONArray(playlists))
         .put("works", JSONArray())
 }
 
