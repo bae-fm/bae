@@ -38,11 +38,15 @@ public struct IosHistory: View {
             back: back,
             trailing: { HistoryFilter(store: store, reading: reading) }
         ) {
-            ScrollView {
-                HistoryContents(store: store)
+            // The viewport takes the screen's proposed height while the
+            // scroll view switches between plays and the empty state.
+            GeometryReader { _ in
+                ScrollView {
+                    HistoryContents(store: store)
+                }
             }
-            // The track's height is a lower bound even when a heading into
-            // a new day or large text makes a row taller.
+            // The track's height is a lower bound even when a day heading
+            // or large text makes a row taller.
             .onGeometryChange(for: CGFloat.self) {
                 $0.size.height
             } action: { height in
