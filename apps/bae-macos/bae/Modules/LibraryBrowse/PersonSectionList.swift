@@ -43,12 +43,12 @@ enum PersonSectionList {
         }
     }
 
-    /// Read the list's count and its first rows.
-    func loadInitial() async {
+    /// Open the count and window reads for this section.
+    func startInitialLoad() {
         switch self {
-        case .albums(let list): await list.loadInitial()
-        case .works(let list): await list.loadInitial()
-        case .members(let list): await list.loadInitial()
+        case .albums(let list): list.startInitialLoad()
+        case .works(let list): list.startInitialLoad()
+        case .members(let list): list.startInitialLoad()
         }
     }
 
@@ -69,12 +69,11 @@ enum PersonSectionList {
         }
     }
 
-    /// How many rows the list has, which is none until its count answers.
-    var positionCount: Int {
+    var initialLoadError: DisplayError? {
         switch self {
-        case .albums(let list): list.positionCount
-        case .works(let list): list.positionCount
-        case .members(let list): list.positionCount
+        case .albums(let list): list.initialLoadError
+        case .works(let list): list.initialLoadError
+        case .members(let list): list.initialLoadError
         }
     }
 }

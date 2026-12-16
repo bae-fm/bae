@@ -10,7 +10,7 @@ struct MacArtistAlbumGrid: View {
     @CountsBody(MacArtistAlbumGrid.self)
     private var countsBody
 
-    let positions: Int
+    let positions: () -> Int
     /// The tile at a position, or `nil` while core's window lacks it.
     let entry: (Int) -> BridgeAlbumAppearance?
     /// How many tiles a row holds.
@@ -45,7 +45,7 @@ struct MacArtistAlbumGrid: View {
     }
 
     init(
-        positions: Int,
+        positions: @escaping () -> Int,
         columns: Int,
         epoch: LoadEpoch,
         entry: @escaping (Int) -> BridgeAlbumAppearance?,
@@ -64,7 +64,7 @@ struct MacArtistAlbumGrid: View {
             alignment: .leading,
             spacing: ThemeSpace.group
         ) {
-            ForEach(0..<positions, id: \.self) { index in
+            ForEach(0..<positions(), id: \.self) { index in
                 // One view for the position, whichever it shows: a modifier
                 // on a `Group` goes to each branch, and SwiftUI leaves the
                 // read of a branch it never shows unstarted.

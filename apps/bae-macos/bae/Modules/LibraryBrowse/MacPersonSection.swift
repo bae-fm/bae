@@ -14,8 +14,7 @@ struct MacPersonSection: View {
     let personId: String
     let personName: String
     let section: BridgePersonSection
-    /// How many tiles a row holds.
-    let columns: Int
+    private let layout: MacPersonSectionRows.Layout?
 
     @Environment(LibraryBrowseSession.self)
     private var session
@@ -33,7 +32,10 @@ struct MacPersonSection: View {
         self.personId = personId
         self.personName = personName
         self.section = section
-        self.columns = columns
+        self.layout = MacPersonSectionRows.Layout(
+            kind: section.kind,
+            columns: columns > 0 ? columns : nil
+        )
         _list = State(
             initialValue: PersonSectionList(
                 reads: reads,
@@ -58,16 +60,20 @@ struct MacPersonSection: View {
 
     private var rows: some View {
         VStack(spacing: 0) {
-            if section.kind.isWorks || section.kind.isMembers || columns > 0 {
+            personSectionReadNotice(for: list)
+            if let layout {
                 MacPersonSectionRows(
                     list: list,
                     previewPositions: Int(section.shown),
-                    columns: columns
+                    layout: layout
                 )
             }
         }
         .padding(.bottom, ThemeSpace.section)
-        .readTaskOnAppearance(id: section.kind) { await list.loadInitial() }
+        .readTaskOnAppearance(id: section.kind) {
+            guard !Task.isCancelled else { return }
+            list.startInitialLoad()
+        }
         .onDisappear { list.cancel() }
     }
 

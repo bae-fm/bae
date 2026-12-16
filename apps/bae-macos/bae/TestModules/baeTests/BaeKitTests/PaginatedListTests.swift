@@ -464,6 +464,32 @@ struct PaginatedListTests {
 }
 
 extension PaginatedListTests {
+    @MainActor
+    @Test("a list opens at positions the view already holds")
+    func loadInitialReadsHeldPositions() async throws {
+        let probe = ProbeList(ids(0...99))
+        let list = PaginatedList(
+            queries: probe.queries,
+            onError: { Issue.record("List failed: \($0)") }
+        )
+        list.fit(height: 40, rowHeight: 10)
+        list.cancel()
+        let started = CallLog<Int>()
+        let hold = Task {
+            await list.holdPage(containing: 30) { started.record(30) }
+        }
+        defer {
+            hold.cancel()
+            list.cancel()
+        }
+        try await Wait.until { started.all == [30] }
+
+        await list.loadInitial()
+
+        #expect(probe.views.first?.reported.first == 30...34)
+        #expect(idsAt(list, 30...34) == ids(30...34).map(Optional.init))
+    }
+
     /// A screen that starts to draw a list holds its rows one by one: the
     /// list reports a screen of rows from the first row held, not the one
     /// row, so the window it asks for holds the rows the screen draws.

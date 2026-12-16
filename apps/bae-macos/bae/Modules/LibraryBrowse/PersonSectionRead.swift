@@ -4,8 +4,8 @@ import BaeKitViews
 import SwiftUI
 
 extension View {
-    /// Open the full section and give it to the view once the first rows
-    /// and the count that sizes the list arrive.
+    /// Open the full section. Give the view the list as soon as its count
+    /// sizes the row positions or an initial read fails.
     func readsPersonSection(
         _ list: Binding<PersonSectionList?>,
         personId: String,
@@ -43,15 +43,15 @@ private struct PersonSectionRead: ViewModifier {
     func body(content: Content) -> some View {
         content
             .readTask(id: ReadKey(personId: personId, kind: kind)) {
+                guard !Task.isCancelled else { return }
                 list?.cancel()
-                list = nil
                 let opened = PersonSectionList(
                     reads: reads,
                     personId: personId,
                     kind: kind,
                     onError: onError
                 )
-                await opened.loadInitial()
+                opened.startInitialLoad()
                 await opened.waitForCount()
                 if Task.isCancelled {
                     opened.cancel()
@@ -63,5 +63,17 @@ private struct PersonSectionRead: ViewModifier {
                 list?.cancel()
                 list = nil
             }
+    }
+}
+
+/// Show an initial read failure beside the section's rows.
+@MainActor
+@ViewBuilder
+func personSectionReadNotice(for list: PersonSectionList) -> some View {
+    if let error = list.initialLoadError {
+        MacNotice(
+            error: error,
+            action: error.retryAction { list.startInitialLoad() }
+        )
     }
 }

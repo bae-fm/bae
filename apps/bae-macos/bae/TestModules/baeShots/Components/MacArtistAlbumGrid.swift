@@ -22,7 +22,7 @@ extension ShotScene {
                 artistAlbum("Northbound", 1974),
             ]
             MacArtistAlbumGrid(
-                positions: albums.count,
+                positions: { albums.count },
                 columns: MacArtistAlbumGrid.columns(in: wideColumn),
                 epoch: LoadEpoch(instance: ObjectIdentifier(UiStore.self)),
                 entry: { albums[$0] },

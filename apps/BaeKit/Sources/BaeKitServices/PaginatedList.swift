@@ -289,6 +289,7 @@ where Row.ID: Sendable {
     /// window.
     private func openView(at rows: ClosedRange<Int>) {
         view?.deliveries.stop()
+        view = nil
         firstAnswered = false
         reported = rows
         guard
@@ -399,9 +400,17 @@ extension PaginatedList {
     /// retry a failed first read.
     public func loadInitial() async {
         guard !Task.isCancelled else { return }
+        startInitialLoad()
+        await waitForFirstRows()
+    }
+
+    /// Start the count and row reads, including on Retry. The owner stops
+    /// both with `cancel()` when the list leaves the screen.
+    public func startInitialLoad() {
         cancelled = false
         firstReadAnswered = false
-        await reopen(at: 0)
+        opening = 0
+        openReads(at: visible)
     }
 
     /// Read the list again with its view opened at `position` until the
@@ -411,6 +420,12 @@ extension PaginatedList {
     /// after the write that made the reopen necessary. It keeps drawing the
     /// rows it had until the new view answers.
     public func reopen(at position: Int) async {
+        opening = position
+        openReads(at: position...(position + screen - 1))
+        await waitForFirstRows()
+    }
+
+    private func openReads(at rows: ClosedRange<Int>) {
         initialLoadError = nil
         // The count read before is not this read's: the list holds none until
         // the new one answers.
@@ -418,8 +433,10 @@ extension PaginatedList {
         contentRevision += 1
         openCount()
         openSections()
-        opening = position
-        openView(at: position...(position + screen - 1))
+        openView(at: rows)
+    }
+
+    private func waitForFirstRows() async {
         await firstAnswerWaiting.wait(
             unless: firstAnswered || initialLoadError != nil
         )
@@ -467,13 +484,14 @@ extension PaginatedList {
     // MARK: - Failures
 
     fileprivate func failed(_ error: any Error) {
+        guard let failure = DisplayError(error) else { return }
+        logger.error("Live list read failed: \(String(reflecting: error))")
         if !firstReadAnswered {
-            initialLoadError = DisplayError(error)
+            initialLoadError = failure
             rowWaiting.releaseAll()
             settled()
             return
         }
-        logger.error("Live list read failed: \(String(reflecting: error))")
         onError(error)
     }
 }
