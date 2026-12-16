@@ -33,16 +33,6 @@ struct MacPersonEditor: View {
     @State
     private var draft = PersonEditDraft()
     @State
-    private var sourcesReader =
-        AsyncSubscriptionReader<BridgePersonSourceMenus>()
-    @State
-    private var openField: PersonField?
-    /// The catalog the open Link sheet searches.
-    @State
-    private var linking: BridgeLookupCatalog?
-    @Environment(PersonSources.self)
-    private var sources
-    @State
     private var saving: Task<Void, Never>?
 
     private static var size: CGSize { CGSize(width: 900, height: 720) }
@@ -73,32 +63,16 @@ struct MacPersonEditor: View {
                             .keyboardShortcut(.cancelAction)
                         MacButton("Save", kind: .primary, action: save)
                             .keyboardShortcut(.defaultAction)
-                            .disabled(
-                                reader.head == nil || reader.language == nil
-                                    || saving != nil
-                            )
+                            .transformEnvironment(\.isEnabled) { enabled in
+                                enabled =
+                                    enabled && reader.head != nil
+                                    && reader.language != nil && saving == nil
+                            }
                     }
                 }
             }
         }
         .frame(width: Self.size.width, height: Self.size.height)
-        // A system sheet hung from the editor's own sheet, which macOS dims
-        // behind it; the editor and what the person typed stay as they are.
-        .sheet(
-            isPresented: Binding(
-                get: { linking != nil && reader.head != nil },
-                set: { if !$0 { linking = nil } }
-            )
-        ) {
-            if let catalog = linking, let name = reader.head?.name {
-                MacLinkCatalogSheet(
-                    personId: personId,
-                    personName: name,
-                    catalog: catalog,
-                    onClose: { linking = nil }
-                )
-            }
-        }
         .readTask(id: personId) {
             reader.open(
                 personId: personId,
@@ -111,21 +85,6 @@ struct MacPersonEditor: View {
         .onDisappear {
             saving?.cancel()
             reader.close()
-            sourcesReader.close()
-        }
-        .readTask(
-            id: MenuAsk(isOpen: openField != nil, language: reader.language)
-        ) {
-            if openField == nil {
-                sourcesReader.close()
-            }
-            else if let language = reader.language {
-                let (sources, personId) = (sources, personId)
-                sourcesReader.open(
-                    { try await sources.menus(personId, language) },
-                    onError: { [uiStore] in uiStore.showError($0) }
-                )
-            }
         }
         .countsLayout(countsBody)
     }
@@ -145,9 +104,10 @@ struct MacPersonEditor: View {
         MacOtherNames(names: head.alsoKnownAs ?? [], draft: $draft)
         MacEditSection("Linked to")
         MacLinkedRecords(
+            personId: personId,
+            personName: head.name,
             records: head.linked,
-            unlinked: head.unlinked,
-            onLink: { linking = $0 }
+            unlinked: head.unlinked
         )
     }
 
@@ -167,21 +127,18 @@ struct MacPersonEditor: View {
     /// A field with its source menu.
     private func field(
         _ field: PersonField,
+        language: String,
         value: String,
         checked: BridgePersonSource?,
         menu: @escaping (BridgePersonSourceMenus) -> SourceMenuModel
     ) -> some View {
         MacSourceField(
-            label: field.label,
+            field: field,
+            personId: personId,
+            language: language,
             value: value,
-            menu: { sourcesReader.value.map(menu) },
-            offline: field.offline,
             checked: checked,
-            none: field.none,
-            isOpen: Binding(
-                get: { openField == field },
-                set: { openField = $0 ? field : nil }
-            )
+            menu: menu
         )
     }
 
@@ -235,6 +192,7 @@ extension MacPersonEditor {
         let language = text.language
         field(
             .name,
+            language: language,
             value: draft.name?.name ?? head.name,
             checked: draft.name?.source ?? text.nameSource
         ) { menus in
@@ -245,6 +203,7 @@ extension MacPersonEditor {
         MacEditSection(title: nil) { languageControl(text) }
         field(
             .bio,
+            language: language,
             value: draft.bios[language]?.text ?? text.bio?.text ?? "",
             checked: draft.bios[language]?.picked ?? text.bio?.source
         ) { menus in
@@ -254,6 +213,7 @@ extension MacPersonEditor {
         }
         field(
             .links,
+            language: language,
             value: draft.links[language]?.urls.commaLine
                 ?? text.links.map(\.site.name).commaLine,
             checked: draft.links[language]?.source ?? text.linksSource
@@ -266,15 +226,6 @@ extension MacPersonEditor {
             }
         }
     }
-}
-
-/// What asks the sources for the editor's menus: a menu is open, for the
-/// library language the fields show.
-private struct MenuAsk: Hashable {
-    // periphery:ignore - a `.readTask(id:)` identity: compared, never read.
-    let isOpen: Bool
-    // periphery:ignore - a `.readTask(id:)` identity: compared, never read.
-    let language: String?
 }
 
 /// The kept pictures of one person, read live.

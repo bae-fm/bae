@@ -13,17 +13,32 @@ struct MacLinkedRecords: View {
     @CountsBody(MacLinkedRecords.self)
     private var countsBody
 
+    let personId: String
+    let personName: String
     let records: [BridgeLinkedRecord]
     /// The catalogs the person links no record in, which offer Link.
     let unlinked: [BridgeLookupCatalog]
-    let onLink: (BridgeLookupCatalog) -> Void
 
     @Environment(UiStore.self)
     private var uiStore
     @Environment(BugReports.self)
     private var bugReports
+    @State
+    private var linking: BridgeLookupCatalog?
 
     private let logger = Logger.bae("MacLinkedRecords")
+
+    init(
+        personId: String,
+        personName: String,
+        records: [BridgeLinkedRecord],
+        unlinked: [BridgeLookupCatalog]
+    ) {
+        self.personId = personId
+        self.personName = personName
+        self.records = records
+        self.unlinked = unlinked
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: ThemeSpace.related) {
@@ -46,7 +61,7 @@ struct MacLinkedRecords: View {
                 }
                 ForEach(unlinked, id: \.self) { catalog in
                     Button {
-                        onLink(catalog)
+                        linking = catalog
                     } label: {
                         Text(
                             "Link \(bridgeLookupCatalogName(catalog: catalog))…"
@@ -63,6 +78,21 @@ struct MacLinkedRecords: View {
             )
             .themeText(.detail)
             .foregroundStyle(Theme.textTertiary)
+        }
+        .sheet(
+            isPresented: Binding(
+                get: { linking != nil },
+                set: { if !$0 { linking = nil } }
+            )
+        ) {
+            if let catalog = linking {
+                MacLinkCatalogSheet(
+                    personId: personId,
+                    personName: personName,
+                    catalog: catalog,
+                    onClose: { linking = nil }
+                )
+            }
         }
         .countsLayout(countsBody)
     }
