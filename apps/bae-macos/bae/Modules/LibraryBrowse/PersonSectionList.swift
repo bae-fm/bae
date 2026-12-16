@@ -52,12 +52,12 @@ enum PersonSectionList {
         }
     }
 
-    /// Whether core has supplied the number of positions in the whole list.
-    var hasCount: Bool {
+    /// Whether the count and window can move to the full section.
+    var hasLiveCount: Bool {
         switch self {
-        case .albums(let list): list.count != nil
-        case .works(let list): list.count != nil
-        case .members(let list): list.count != nil
+        case .albums(let list): list.hasLiveCount
+        case .works(let list): list.hasLiveCount
+        case .members(let list): list.hasLiveCount
         }
     }
 

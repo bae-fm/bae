@@ -223,7 +223,10 @@ struct PaginatedListTests {
         #expect(list.count?.rows == 30)
         #expect(probe.views.first?.reported.first == 0...0)
         #expect(list.idAt(0) == "a0000")
+        #expect(list.hasLiveCount)
         list.cancel()
+        #expect(list.count?.rows == 30)
+        #expect(!list.hasLiveCount)
     }
 
     @MainActor

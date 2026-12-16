@@ -91,7 +91,9 @@ struct PersonPageResizeTests {
                     personId: "person-0",
                     personName: "Person Name",
                     section: .works
-                )
+                ),
+                list: nil,
+                columns: nil
             )
             .environment(Library(personReads: Self.reads()))
             .motionRecorder(recorder)

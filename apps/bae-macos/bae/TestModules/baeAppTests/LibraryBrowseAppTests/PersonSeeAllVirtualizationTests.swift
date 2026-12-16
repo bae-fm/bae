@@ -55,7 +55,9 @@ struct PersonSeeAllVirtualizationTests {
                     personId: "composer-0",
                     personName: "Composer Name",
                     section: .works
-                )
+                ),
+                list: nil,
+                columns: nil
             )
             .environment(BugReports.recording())
             .environment(Library(personReads: reads))

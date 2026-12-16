@@ -42,6 +42,13 @@ where Row.ID: Sendable {
     /// reads the count again, runs none of its body.
     public private(set) var isEmpty = false
 
+    /// Whether this list can pass its running count and window to another
+    /// view. A cancelled list can still display the last count it received.
+    public var hasLiveCount: Bool {
+        countDeliveries != nil && view != nil && count != nil
+            && initialLoadError == nil
+    }
+
     /// The artist headings of the album grid grouped by artist, from their own
     /// read.
     public private(set) var sections: [BridgeLibraryBrowseSection] = []

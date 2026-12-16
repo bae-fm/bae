@@ -98,7 +98,7 @@ struct MacPersonSection: View {
     private var seeAllAction: (() -> Void)? {
         guard section.showsSeeAll else { return nil }
         return {
-            transferred = list.hasCount && list.initialLoadError == nil
+            transferred = list.hasLiveCount
             showAll(
                 PersonSeeAll(
                     personId: personId,

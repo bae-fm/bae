@@ -28,8 +28,8 @@ struct MacPersonSeeAll: View {
 
     init(
         seeAll: PersonSeeAll,
-        list: PersonSectionList? = nil,
-        columns: Int? = nil
+        list: PersonSectionList?,
+        columns: Int?
     ) {
         self.seeAll = seeAll
         _list = State(initialValue: list)
