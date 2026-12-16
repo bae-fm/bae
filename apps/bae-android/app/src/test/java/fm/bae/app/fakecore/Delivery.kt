@@ -7,16 +7,12 @@ package fm.bae.app.fakecore
  */
 internal class Delivery<T : Any> {
     private val readers = mutableListOf<(T) -> Unit>()
-    private var last: T? = null
+    private val owed = OweOnChange<T> { value -> readers.forEach { it(value) } }
 
     fun add(reader: (T) -> Unit) {
         readers += reader
-        last?.let(reader)
+        owed.replayTo(reader)
     }
 
-    fun publish(value: T) {
-        if (value == last) return
-        last = value
-        readers.forEach { it(value) }
-    }
+    fun publish(value: T) = owed.owe(value)
 }

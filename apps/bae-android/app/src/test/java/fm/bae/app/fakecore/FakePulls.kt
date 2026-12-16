@@ -97,24 +97,29 @@ internal class PullChannel<V>(
 internal class OweOnChange<V>(
     private val deliver: (V) -> Unit,
 ) {
-    private var last: V? = null
-    private var owedOnce = false
+    private class Answer<V>(
+        val value: V,
+    )
+
+    private var last: Answer<V>? = null
 
     constructor(alreadyOwed: V, deliver: (V) -> Unit) : this(deliver) {
-        last = alreadyOwed
-        owedOnce = true
+        last = Answer(alreadyOwed)
+    }
+
+    fun replayTo(reader: (V) -> Unit) {
+        last?.let { reader(it.value) }
     }
 
     /** Hand [value] on, unless it is the one last handed on. */
     fun owe(value: V) {
-        if (owedOnce && value == last) return
+        if (last?.let { value == it.value } == true) return
         oweAlways(value)
     }
 
     /** Hand [value] on whether or not it is the one last handed on, as when a read is pointed at a new id. */
     fun oweAlways(value: V) {
-        last = value
-        owedOnce = true
+        last = Answer(value)
         deliver(value)
     }
 }

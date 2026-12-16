@@ -241,10 +241,9 @@ object BridgeFixtures {
         id: String = "playlist-1",
         name: String = "Late night",
         sharing: BridgeSharing = BridgeSharing.PRIVATE,
-        trackCount: ULong = 12uL,
     ): BridgePlaylistListRow =
         BridgePlaylistListRow(
-            playlist = playlistCard(id, name, sharing, trackCount = trackCount),
+            playlist = playlistCard(id, name, sharing),
             yours = true,
         )
 

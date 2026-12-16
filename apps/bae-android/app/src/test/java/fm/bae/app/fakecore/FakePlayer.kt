@@ -268,14 +268,12 @@ internal class FakeUpcomingViewSubscription(
     private val pulls = PullChannel<BridgeUpcomingView>(line)
     private val window = FakePlayer.UpcomingWindow(shown)
     private var tail: List<BridgeQueueEntry> = emptyList()
-    private var delivered: BridgeUpcomingView? = null
+    private val owed = OweOnChange(pulls::deliver)
 
     /** Deliver the window over [tail] when it differs from the one last delivered. */
     fun deliver(tail: List<BridgeQueueEntry>) {
         this.tail = tail
-        val view = window.of(tail)
-        if (view != delivered) pulls.deliver(view)
-        delivered = view
+        owed.owe(window.of(tail))
     }
 
     override fun setVisible(
