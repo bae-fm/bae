@@ -15,6 +15,6 @@ final class FixedCatalogApply: CatalogApplySource {
     var bridgeApply: BridgeCatalogApply? { nil }
 
     func stepValues() -> PulledValues<BridgeCatalogApplyStep?> {
-        PulledValues(FixedSubscription(value: step), holding: nil)
+        PulledValues(FixedSubscription(value: step), unanswered: nil)
     }
 }

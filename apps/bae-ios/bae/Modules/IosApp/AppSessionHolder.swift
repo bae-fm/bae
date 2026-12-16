@@ -85,7 +85,8 @@ public final class AppSessionHolder {
                     bugReports: bugReports,
                     config: config,
                     seed: seed,
-                    host: host
+                    host: host,
+                    unanswered: wiring.unanswered
                 )
             }
         )

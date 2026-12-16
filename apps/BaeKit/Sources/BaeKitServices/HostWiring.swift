@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 
 /// What the apps make over the process's host that a bridge call can't
 /// stand in for: the steps of an open, a close and a setup, which are made
@@ -8,6 +9,8 @@ public struct HostWiring: Sendable {
     public let openProgress: @Sendable () -> LibraryOpenProgress
     public let closingSteps: @Sendable () -> LibraryClosingSteps
     public let setupSteps: @Sendable () -> LibrarySetupSteps
+    /// The counter a fake host shares with the libraries it opens.
+    public let unanswered: UnansweredCount?
     /// Opens the library `libraryId`, writing the open's steps into the
     /// opening's stream.
     public let openHandle:
@@ -20,6 +23,7 @@ public struct HostWiring: Sendable {
         openProgress: @escaping @Sendable () -> LibraryOpenProgress,
         closingSteps: @escaping @Sendable () -> LibraryClosingSteps,
         setupSteps: @escaping @Sendable () -> LibrarySetupSteps,
+        unanswered: UnansweredCount? = nil,
         openHandle:
             @escaping @Sendable (String, Bool, BridgeLibraryOpening) throws
             -> AppHandle
@@ -27,6 +31,7 @@ public struct HostWiring: Sendable {
         self.openProgress = openProgress
         self.closingSteps = closingSteps
         self.setupSteps = setupSteps
+        self.unanswered = unanswered
         self.openHandle = openHandle
     }
 

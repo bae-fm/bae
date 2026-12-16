@@ -27,19 +27,19 @@ public final class AlbumDetailsReads: Sendable, Observable {
     /// The reads of `handle`.
     public convenience init(
         handle: any AppHandleProtocol,
-        holding: HeldAnswers?
+        unanswered: UnansweredCount?
     ) {
         self.init(
             releaseDetails: {
                 DetailQuery(
                     handle.albums().subscribeReleaseDetails(),
-                    holding: holding
+                    unanswered: unanswered
                 )
             },
             trackCredits: {
                 DetailQuery(
                     handle.albums().subscribeTrackCredits(),
-                    holding: holding
+                    unanswered: unanswered
                 )
             }
         )
@@ -48,10 +48,13 @@ public final class AlbumDetailsReads: Sendable, Observable {
 
 extension KeyedDetailQuery
 where Id == String, Value == BridgeReleaseDetails {
-    init(_ subscription: ReleaseDetailsSubscription, holding: HeldAnswers?) {
+    init(
+        _ subscription: ReleaseDetailsSubscription,
+        unanswered: UnansweredCount?
+    ) {
         self.init(
             setId: { try subscription.setId(id: $0) },
-            values: PulledValues(subscription, holding: holding) {
+            values: PulledValues(subscription, unanswered: unanswered) {
                 DetailDelivery(id: $0.id, value: $0.value)
             }
         )
@@ -59,10 +62,11 @@ where Id == String, Value == BridgeReleaseDetails {
 }
 
 extension KeyedDetailQuery where Id == String, Value == BridgeTrackCredits {
-    init(_ subscription: TrackCreditsSubscription, holding: HeldAnswers?) {
+    init(_ subscription: TrackCreditsSubscription, unanswered: UnansweredCount?)
+    {
         self.init(
             setId: { try subscription.setId(id: $0) },
-            values: PulledValues(subscription, holding: holding) {
+            values: PulledValues(subscription, unanswered: unanswered) {
                 DetailDelivery(id: $0.id, value: $0.value)
             }
         )

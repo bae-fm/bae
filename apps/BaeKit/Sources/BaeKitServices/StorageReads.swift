@@ -53,31 +53,31 @@ import BaeKitStore
         /// The reads, through `handle`.
         public convenience init(
             handle: any AppHandleProtocol,
-            holding: HeldAnswers?
+            unanswered: UnansweredCount?
         ) {
             self.init(
                 storageInspector: {
                     DetailQuery(
                         handle.transfers().subscribeStorageInspector(),
-                        holding: holding
+                        unanswered: unanswered
                     )
                 },
                 storageFile: {
                     DetailQuery(
                         handle.transfers().subscribeStorageFile(),
-                        holding: holding
+                        unanswered: unanswered
                     )
                 },
                 releaseStorageBand: {
                     DetailQuery(
                         handle.albums().subscribeReleaseStorageBand(),
-                        holding: holding
+                        unanswered: unanswered
                     )
                 },
                 releaseFiles: {
                     ReleaseFilesQuery(
                         handle.albums().subscribeReleaseFiles(),
-                        holding: holding
+                        unanswered: unanswered
                     )
                 }
             )
@@ -107,12 +107,12 @@ import BaeKitStore
         /// The read, through `handle`.
         public convenience init(
             handle: any AppHandleProtocol,
-            holding: HeldAnswers?
+            unanswered: UnansweredCount?
         ) {
             self.init(releaseStorageBand: {
                 DetailQuery(
                     handle.albums().subscribeReleaseStorageBand(),
-                    holding: holding
+                    unanswered: unanswered
                 )
             })
         }

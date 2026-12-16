@@ -178,7 +178,8 @@ public final class ImageStore: Sendable, Observable {
         /// wait on.
         public static let didStoreImage = DecodedImageCache.didStore
 
-        private let asked = UnansweredCount()
+        private let asked: UnansweredCount
+        private let unanswered: UnansweredCount?
 
         /// How many images `image(_:pointSize:displayScale:)` was asked for
         /// and has not yet handed back, decoded or failed, for a screenshot
@@ -221,7 +222,8 @@ public final class ImageStore: Sendable, Observable {
             ) async throws -> Data = { _, _, _, _ in
                 throw ImageStoreUnavailable()
             },
-        decodeQueue: ImageDecodeQueue = ImageDecodeQueue()
+        decodeQueue: ImageDecodeQueue = ImageDecodeQueue(),
+        unanswered: UnansweredCount? = nil
     ) {
         self.fetchLibraryImageBytes = fetchLibraryImageBytes
         self.fetchReleaseImageBytes = fetchReleaseImageBytes
@@ -232,9 +234,16 @@ public final class ImageStore: Sendable, Observable {
         self.fetchPictureTile = fetchPictureTile
         cache = DecodedImageCache(totalCostLimit: Self.decodedByteBudget)
         self.decodeQueue = decodeQueue
+        #if DEBUG
+            self.unanswered = unanswered
+            asked = UnansweredCount(includesInProcessTotal: unanswered == nil)
+        #endif
     }
 
-    public convenience init(handle: any AppHandleProtocol) {
+    public convenience init(
+        handle: any AppHandleProtocol,
+        unanswered: UnansweredCount? = nil
+    ) {
         self.init(
             fetchLibraryImageBytes: {
                 try await handle.fetchLibraryImageBytes(
@@ -266,7 +275,8 @@ public final class ImageStore: Sendable, Observable {
                         y: $3
                     )
                 )
-            }
+            },
+            unanswered: unanswered
         )
     }
 
@@ -314,7 +324,11 @@ public final class ImageStore: Sendable, Observable {
     ) async throws -> DecodedImage? {
         #if DEBUG
             asked.change(by: 1)
-            defer { asked.change(by: -1) }
+            unanswered?.change(by: 1)
+            defer {
+                asked.change(by: -1)
+                unanswered?.change(by: -1)
+            }
         #endif
         let key = cacheKey(
             content,

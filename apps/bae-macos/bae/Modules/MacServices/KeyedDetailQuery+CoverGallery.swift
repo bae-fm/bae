@@ -7,7 +7,8 @@ extension KeyedDetailQuery
 where Id == GalleryRequest<Data>, Value == BridgeCoverGallery {
     /// Reads the covers an import candidate's picker offers through one live
     /// query whose candidate and focus change in place.
-    init(_ subscription: CoverGallerySubscription, holding: HeldAnswers?) {
+    init(_ subscription: CoverGallerySubscription, unanswered: UnansweredCount?)
+    {
         self.init(
             setId: {
                 try subscription.setCandidate(
@@ -15,7 +16,8 @@ where Id == GalleryRequest<Data>, Value == BridgeCoverGallery {
                     focus: $0.focus
                 )
             },
-            values: PulledValues(subscription, holding: holding) { snapshot in
+            values: PulledValues(subscription, unanswered: unanswered) {
+                snapshot in
                 KeyedDetailDelivery(
                     id: GalleryRequest(
                         snapshot.request.candidateKey,

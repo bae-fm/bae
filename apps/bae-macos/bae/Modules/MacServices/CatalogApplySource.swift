@@ -19,25 +19,25 @@ public protocol CatalogApplySource: AnyObject, Sendable {
 /// made the apply.
 public final class BridgedCatalogApply: CatalogApplySource {
     private let apply: BridgeCatalogApply
-    private let holding: HeldAnswers?
+    private let unanswered: UnansweredCount?
     private let subscribe:
         @Sendable (BridgeCatalogApply) -> CatalogApplyStepSubscription
 
     public init(
         _ apply: BridgeCatalogApply,
-        holding: HeldAnswers?,
+        unanswered: UnansweredCount?,
         subscribe:
             @escaping @Sendable (BridgeCatalogApply) ->
             CatalogApplyStepSubscription
     ) {
         self.apply = apply
-        self.holding = holding
+        self.unanswered = unanswered
         self.subscribe = subscribe
     }
 
     public var bridgeApply: BridgeCatalogApply? { apply }
 
     public func stepValues() -> PulledValues<BridgeCatalogApplyStep?> {
-        PulledValues(subscribe(apply), holding: holding)
+        PulledValues(subscribe(apply), unanswered: unanswered)
     }
 }

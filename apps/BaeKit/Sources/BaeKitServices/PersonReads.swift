@@ -7,10 +7,10 @@ extension PersonSectionsSubscription: PulledSubscription {}
 extension PersonShownTextSubscription: PulledSubscription {}
 
 extension KeyedDetailQuery where Id == String, Value == BridgePersonHead {
-    init(_ subscription: PersonHeadSubscription, holding: HeldAnswers?) {
+    init(_ subscription: PersonHeadSubscription, unanswered: UnansweredCount?) {
         self.init(
             setId: { try subscription.setId(id: $0) },
-            values: PulledValues(subscription, holding: holding) {
+            values: PulledValues(subscription, unanswered: unanswered) {
                 DetailDelivery(id: $0.id, value: $0.value)
             }
         )
@@ -94,12 +94,12 @@ public struct PersonReads: Sendable {
     }
 
     /// The reads of a person's page through `handle`.
-    public init(handle: any AppHandleProtocol, holding: HeldAnswers?) {
+    public init(handle: any AppHandleProtocol, unanswered: UnansweredCount?) {
         self.init(
             head: {
                 DetailQuery(
                     handle.people().subscribePersonHead(),
-                    holding: holding
+                    unanswered: unanswered
                 )
             },
             sections: {
@@ -109,7 +109,7 @@ public struct PersonReads: Sendable {
                             personId: $0,
                             tilesPerRow: $1
                         ),
-                    holding: holding
+                    unanswered: unanswered
                 )
             },
             shownText: {
@@ -119,17 +119,17 @@ public struct PersonReads: Sendable {
                             personId: $0,
                             deviceLanguage: $1
                         ),
-                    holding: holding
+                    unanswered: unanswered
                 )
             },
-            albums: Self.albums(handle: handle, holding: holding),
-            members: Self.members(handle: handle, holding: holding),
-            works: Self.works(handle: handle, holding: holding)
+            albums: Self.albums(handle: handle, unanswered: unanswered),
+            members: Self.members(handle: handle, unanswered: unanswered),
+            works: Self.works(handle: handle, unanswered: unanswered)
         )
     }
     private static func albums(
         handle: any AppHandleProtocol,
-        holding: HeldAnswers?
+        unanswered: UnansweredCount?
     )
         -> @Sendable (String, BridgePersonSectionKind)
         -> BridgeListQueries<BridgeAlbumAppearance>
@@ -137,7 +137,7 @@ public struct PersonReads: Sendable {
         { personId, kind in
             BridgeListQueries(
                 people: handle.people(),
-                holding: holding,
+                unanswered: unanswered,
                 list: .personSection(personId: personId, section: kind)
             ) { rows in
                 guard case .albums(let albums) = rows else {
@@ -152,7 +152,7 @@ public struct PersonReads: Sendable {
 
     private static func members(
         handle: any AppHandleProtocol,
-        holding: HeldAnswers?
+        unanswered: UnansweredCount?
     )
         -> @Sendable (String, BridgePersonSectionKind)
         -> BridgeListQueries<BridgePersonMember>
@@ -160,7 +160,7 @@ public struct PersonReads: Sendable {
         { personId, kind in
             BridgeListQueries(
                 people: handle.people(),
-                holding: holding,
+                unanswered: unanswered,
                 list: .personSection(personId: personId, section: kind)
             ) { rows in
                 guard case .personMembers(let members) = rows else {
@@ -175,12 +175,12 @@ public struct PersonReads: Sendable {
 
     private static func works(
         handle: any AppHandleProtocol,
-        holding: HeldAnswers?
+        unanswered: UnansweredCount?
     ) -> @Sendable (String) -> BridgeListQueries<BridgePersonWork> {
         { personId in
             BridgeListQueries(
                 people: handle.people(),
-                holding: holding,
+                unanswered: unanswered,
                 list: .personSection(personId: personId, section: .works)
             ) { rows in
                 guard case .personWorks(let works) = rows else {

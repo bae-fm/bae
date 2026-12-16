@@ -39,7 +39,7 @@ public final class BootstrapFollowing {
         states = ScreenSubscription(
             changesOf: setup.subscribeStates(),
             // The setup runs before a library opens, so no test counts it.
-            holding: nil,
+            unanswered: nil,
             onValue: { [weak self] state in self?.state = state },
             onError: { error in
                 // The states end only when the setup does; any other failure

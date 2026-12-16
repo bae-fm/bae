@@ -22,7 +22,7 @@ where Id == GalleryRequest<String>, Value == BridgeReleaseGallery {
     /// a phone.
     public init(
         _ subscription: ReleaseGallerySubscription,
-        holding: HeldAnswers?
+        unanswered: UnansweredCount?
     ) {
         self.init(
             setId: {
@@ -31,7 +31,8 @@ where Id == GalleryRequest<String>, Value == BridgeReleaseGallery {
                     focus: $0.focus
                 )
             },
-            values: PulledValues(subscription, holding: holding) { snapshot in
+            values: PulledValues(subscription, unanswered: unanswered) {
+                snapshot in
                 KeyedDetailDelivery(
                     id: GalleryRequest(
                         snapshot.request.releaseId,

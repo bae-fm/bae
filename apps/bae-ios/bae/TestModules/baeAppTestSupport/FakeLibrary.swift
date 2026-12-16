@@ -81,7 +81,8 @@ struct FakeLibrary {
                 saving: LibrarySessionSeed.fake.saving,
                 recordedStorage: recordedStorage ?? LibrarySessionSeed.fake.recordedStorage
             ),
-            host: host
+            host: host,
+            unanswered: line.unanswered
         )
         let host = host
         service.wireUp(

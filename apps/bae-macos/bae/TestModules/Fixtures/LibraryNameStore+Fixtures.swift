@@ -12,7 +12,7 @@ extension LibraryNameStore {
     static func stub(name: String) -> LibraryNameStore {
         LibraryNameStore(
             subscribe: {
-                PulledValues(FixedSubscription(value: name), holding: nil)
+                PulledValues(FixedSubscription(value: name), unanswered: nil)
             },
             current: { name },
             showError: { _ in }

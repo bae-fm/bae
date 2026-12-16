@@ -205,6 +205,7 @@
                 openProgress: { [self] in openProgress() },
                 closingSteps: { [self] in closingSteps() },
                 setupSteps: { [self] in setupSteps() },
+                unanswered: line.unanswered,
                 openHandle: { [self] libraryId, _, _ in
                     let pages = albums(libraryId)
                     return FakeAppHandle(

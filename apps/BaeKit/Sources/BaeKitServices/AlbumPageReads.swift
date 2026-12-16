@@ -3,10 +3,10 @@ import BaeKitStore
 import Foundation
 
 extension KeyedDetailQuery where Id == String, Value == BridgeAlbumHead {
-    init(_ subscription: AlbumHeadSubscription, holding: HeldAnswers?) {
+    init(_ subscription: AlbumHeadSubscription, unanswered: UnansweredCount?) {
         self.init(
             setId: { try subscription.setId(id: $0) },
-            values: PulledValues(subscription, holding: holding) {
+            values: PulledValues(subscription, unanswered: unanswered) {
                 DetailDelivery(id: $0.id, value: $0.value)
             }
         )
@@ -15,11 +15,13 @@ extension KeyedDetailQuery where Id == String, Value == BridgeAlbumHead {
 
 extension KeyedDetailQuery
 where Id == BridgeAlbumDetailRequest, Value == BridgeAlbumReleaseChoices {
-    init(_ subscription: AlbumReleaseChoicesSubscription, holding: HeldAnswers?)
-    {
+    init(
+        _ subscription: AlbumReleaseChoicesSubscription,
+        unanswered: UnansweredCount?
+    ) {
         self.init(
             setId: { try subscription.setId(id: $0) },
-            values: PulledValues(subscription, holding: holding) {
+            values: PulledValues(subscription, unanswered: unanswered) {
                 KeyedDetailDelivery(id: $0.id, value: $0.value)
             }
         )
@@ -28,10 +30,11 @@ where Id == BridgeAlbumDetailRequest, Value == BridgeAlbumReleaseChoices {
 
 extension KeyedDetailQuery
 where Id == BridgeAlbumDetailRequest, Value == BridgeRelease {
-    init(_ subscription: AlbumReleaseSubscription, holding: HeldAnswers?) {
+    init(_ subscription: AlbumReleaseSubscription, unanswered: UnansweredCount?)
+    {
         self.init(
             setId: { try subscription.setId(id: $0) },
-            values: PulledValues(subscription, holding: holding) {
+            values: PulledValues(subscription, unanswered: unanswered) {
                 KeyedDetailDelivery(id: $0.id, value: $0.value)
             }
         )
@@ -40,10 +43,13 @@ where Id == BridgeAlbumDetailRequest, Value == BridgeRelease {
 
 extension KeyedDetailQuery
 where Id == BridgeAlbumDetailRequest, Value == BridgeAlbumTrackList {
-    init(_ subscription: AlbumTrackListSubscription, holding: HeldAnswers?) {
+    init(
+        _ subscription: AlbumTrackListSubscription,
+        unanswered: UnansweredCount?
+    ) {
         self.init(
             setId: { try subscription.setId(id: $0) },
-            values: PulledValues(subscription, holding: holding) {
+            values: PulledValues(subscription, unanswered: unanswered) {
                 KeyedDetailDelivery(id: $0.id, value: $0.value)
             }
         )
@@ -100,30 +106,30 @@ public struct AlbumPageReads: Sendable {
     }
 
     /// The reads of the album page through `handle`.
-    public init(handle: any AppHandleProtocol, holding: HeldAnswers?) {
+    public init(handle: any AppHandleProtocol, unanswered: UnansweredCount?) {
         self.init(
             albumHead: {
                 DetailQuery(
                     handle.albums().subscribeAlbumHead(),
-                    holding: holding
+                    unanswered: unanswered
                 )
             },
             albumReleaseChoices: {
                 KeyedDetailQuery(
                     handle.albums().subscribeAlbumReleaseChoices(),
-                    holding: holding
+                    unanswered: unanswered
                 )
             },
             albumRelease: {
                 KeyedDetailQuery(
                     handle.albums().subscribeAlbumRelease(),
-                    holding: holding
+                    unanswered: unanswered
                 )
             },
             albumTrackList: {
                 KeyedDetailQuery(
                     handle.albums().subscribeAlbumTrackList(),
-                    holding: holding
+                    unanswered: unanswered
                 )
             }
         )

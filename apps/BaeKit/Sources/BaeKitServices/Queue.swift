@@ -88,7 +88,7 @@ public final class Queue: Sendable, Observable {
     /// queue button's badge shows.
     public convenience init(
         handle: any AppHandleProtocol,
-        holding: HeldAnswers?,
+        unanswered: UnansweredCount?,
         show: @escaping @MainActor @Sendable (DisplayError) -> Void,
         confirmAdded: @escaping @MainActor @Sendable (Int) -> Void
     ) {
@@ -149,7 +149,10 @@ public final class Queue: Sendable, Observable {
                     try await handle.playback().setShuffle(on: on)
                 }
             },
-            upcomingQueries: Self.upcomingQueries(handle, holding: holding)
+            upcomingQueries: Self.upcomingQueries(
+                handle,
+                unanswered: unanswered
+            )
         )
     }
 
@@ -174,12 +177,12 @@ public final class Queue: Sendable, Observable {
     /// The upcoming tracks' list under each order, read through `handle`.
     private static func upcomingQueries(
         _ handle: any AppHandleProtocol,
-        holding: HeldAnswers?
+        unanswered: UnansweredCount?
     ) -> @Sendable (Bool) -> BridgeListQueries<BridgeQueueEntry> {
         { shuffled in
             BridgeListQueries(
                 playback: handle.playback(),
-                holding: holding,
+                unanswered: unanswered,
                 shuffled: shuffled
             )
         }

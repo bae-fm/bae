@@ -1,6 +1,4 @@
 #if DEBUG
-    import BaeKitStore
-
     /// What the fake core adds to a settle wait: the answers it owes and the
     /// answers it handed on that the app has not taken.
     ///
@@ -35,7 +33,7 @@
                 return
                     "\(onTheirWay) answers the fake handed on wait for the app to take them"
             }
-            let unanswered = UnansweredCount.unanswered
+            let unanswered = line.unanswered.value
             let inTheFake = line.readersWaiting + line.imagesOwed
             if unanswered > inTheFake {
                 return

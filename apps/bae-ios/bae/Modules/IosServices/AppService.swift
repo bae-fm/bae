@@ -23,8 +23,6 @@ public final class AppService: BaeKitServices.AppService, @unchecked Sendable {
     let personWrites: PersonWrites
     /// What the sources of a person's linked records give the editor.
     let personSources: PersonSources
-    /// The iOS app passes no holder of core's answers.
-    private static let holding: HeldAnswers? = nil
     /// What the library's screens do to the session itself.
     private var actions: SessionActions?
     /// Sign in again to the library's Dropbox or OneDrive, with the setup
@@ -40,17 +38,18 @@ public final class AppService: BaeKitServices.AppService, @unchecked Sendable {
         bugReports: BugReports,
         config: BridgeConfig,
         seed: LibrarySessionSeed,
-        host: BridgeHost
+        host: BridgeHost,
+        unanswered: UnansweredCount? = nil
     ) {
         appHandle.tellDeviceTimeZone()
-        let holding = Self.holding
         let messages = SessionMessages()
         let components = Self.components(
             appHandle: appHandle,
             bugReports: bugReports,
             config: config,
             seed: seed,
-            messages: messages
+            messages: messages,
+            unanswered: unanswered
         )
         self.messages = messages
         #if BAE_OAUTH_PROVIDERS
@@ -58,24 +57,24 @@ public final class AppService: BaeKitServices.AppService, @unchecked Sendable {
         #else
         signInAgain = nil
         #endif
-        settingsCalls = SettingsCalls(handle: appHandle, holding: holding)
+        settingsCalls = SettingsCalls(handle: appHandle, unanswered: unanswered)
         deviceStorage = DeviceStorageStore(
             handle: appHandle,
-            holding: holding,
+            unanswered: unanswered,
             showError: { messages.show($0) }
         )
-        albumDetailsReads = AlbumDetailsReads(handle: appHandle, holding: holding)
-        storageReads = StorageReads(handle: appHandle, holding: holding)
-        personEditorReads = PersonEditorReads(handle: appHandle, holding: holding)
+        albumDetailsReads = AlbumDetailsReads(handle: appHandle, unanswered: unanswered)
+        storageReads = StorageReads(handle: appHandle, unanswered: unanswered)
+        personEditorReads = PersonEditorReads(handle: appHandle, unanswered: unanswered)
         personWrites = PersonWrites(handle: appHandle)
-        personSources = PersonSources(handle: appHandle, holding: holding)
+        personSources = PersonSources(handle: appHandle, unanswered: unanswered)
         super
             .init(
                 appHandle: appHandle,
                 mediaControlService: mediaControlService,
                 diagnostics: diagnostics,
                 bugReports: bugReports,
-                holding: holding,
+                unanswered: unanswered,
                 components: components
             )
     }
@@ -87,9 +86,9 @@ public final class AppService: BaeKitServices.AppService, @unchecked Sendable {
         bugReports: BugReports,
         config: BridgeConfig,
         seed: LibrarySessionSeed,
-        messages: SessionMessages
+        messages: SessionMessages,
+        unanswered: UnansweredCount?
     ) -> AppServiceComponents {
-        let holding = Self.holding
         let playbackStore = PlaybackStore()
         let cast = Cast(handle: appHandle)
         return AppServiceComponents(
@@ -102,25 +101,25 @@ public final class AppService: BaeKitServices.AppService, @unchecked Sendable {
             syncStatusStore: SyncStatusStore(),
             membershipStore: MembershipStore(
                 handle: appHandle,
-                holding: holding,
+                unanswered: unanswered,
                 bugReporter: bugReports
             ),
             syncActivityStore: SyncActivityStore(),
             downloadStore: DownloadStore(),
             castStore: CastStore(),
             outboxStore: OutboxStore(uploadsPaused: seed.uploadsPaused),
-            library: Library(handle: appHandle, holding: holding),
+            library: Library(handle: appHandle, unanswered: unanswered),
             playback: Playback(
                 handle: appHandle,
                 show: { messages.show($0) }
             ),
             queue: Queue(
                 handle: appHandle,
-                holding: holding,
+                unanswered: unanswered,
                 show: { messages.show($0) },
                 confirmAdded: { messages.showAdded($0) }
             ),
-            imageStore: ImageStore(handle: appHandle),
+            imageStore: ImageStore(handle: appHandle, unanswered: unanswered),
             sync: Sync(handle: appHandle, bugReporter: bugReports),
             downloads: Downloads(handle: appHandle),
             cast: cast,

@@ -9,7 +9,7 @@ final class SyncSubscriptions {
     private let appHandle: AppHandle
     private let syncStatusStore: SyncStatusStore
     private let syncActivityStore: SyncActivityStore
-    private let holding: HeldAnswers?
+    private let unanswered: UnansweredCount?
     private var syncStatus: ScreenSubscription<SyncStatusSubscription>?
     private var syncIndicator: ScreenSubscription<SyncIndicatorSubscription>?
     private var syncing: ScreenSubscription<SyncingSubscription>?
@@ -22,18 +22,18 @@ final class SyncSubscriptions {
         appHandle: AppHandle,
         syncStatusStore: SyncStatusStore,
         syncActivityStore: SyncActivityStore,
-        holding: HeldAnswers?
+        unanswered: UnansweredCount?
     ) {
         self.appHandle = appHandle
         self.syncStatusStore = syncStatusStore
         self.syncActivityStore = syncActivityStore
-        self.holding = holding
+        self.unanswered = unanswered
     }
 
     func start() {
         syncStatus = ScreenSubscription(
             appHandle.sync().subscribeSyncStatus(),
-            holding: holding,
+            unanswered: unanswered,
             onValue: { [syncStatusStore] value in
                 syncStatusStore.apply(value)
             },
@@ -41,7 +41,7 @@ final class SyncSubscriptions {
         )
         syncIndicator = ScreenSubscription(
             appHandle.sync().subscribeSyncIndicator(),
-            holding: holding,
+            unanswered: unanswered,
             onValue: { [syncActivityStore] value in
                 syncActivityStore.apply(indicator: value)
             },
@@ -51,7 +51,7 @@ final class SyncSubscriptions {
         )
         syncing = ScreenSubscription(
             appHandle.sync().subscribeSyncing(),
-            holding: holding,
+            unanswered: unanswered,
             onValue: { [syncActivityStore] value in
                 syncActivityStore.apply(syncing: value.syncing)
             },
@@ -61,7 +61,7 @@ final class SyncSubscriptions {
         )
         uploadingLine = ScreenSubscription(
             appHandle.sync().subscribeUploadingLine(),
-            holding: holding,
+            unanswered: unanswered,
             onValue: { [syncActivityStore] value in
                 syncActivityStore.apply(uploads: value)
             },
@@ -71,7 +71,7 @@ final class SyncSubscriptions {
         )
         pinningLine = ScreenSubscription(
             appHandle.sync().subscribePinningLine(),
-            holding: holding,
+            unanswered: unanswered,
             onValue: { [syncActivityStore] value in
                 syncActivityStore.apply(pins: value)
             },
@@ -81,7 +81,7 @@ final class SyncSubscriptions {
         )
         movingToThisDeviceLine = ScreenSubscription(
             appHandle.sync().subscribeMovingToThisDeviceLine(),
-            holding: holding,
+            unanswered: unanswered,
             onValue: { [syncActivityStore] value in
                 syncActivityStore.apply(movingToThisDevice: value)
             },

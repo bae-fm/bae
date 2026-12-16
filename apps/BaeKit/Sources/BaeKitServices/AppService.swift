@@ -155,7 +155,7 @@ open class AppService: @unchecked Sendable, Observable {
         mediaControlService: MediaControlService,
         diagnostics: BridgeDiagnostics,
         bugReports: BugReports,
-        holding: HeldAnswers?,
+        unanswered: UnansweredCount?,
         components: AppServiceComponents,
         searchClock: any Clock<Duration> = ContinuousClock()
     ) {
@@ -181,7 +181,7 @@ open class AppService: @unchecked Sendable, Observable {
             playbackStore: components.playbackStore,
             castStore: components.castStore,
             bugReporter: bugReports,
-            holding: holding
+            unanswered: unanswered
         )
         libraryProjectionStore = LibraryProjectionStore(
             library: components.library,

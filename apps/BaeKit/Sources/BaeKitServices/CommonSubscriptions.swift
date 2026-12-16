@@ -22,7 +22,7 @@ final class CommonSubscriptions {
     private let playbackStore: PlaybackStore
     private let castStore: CastStore
     private let bugReporter: any BridgeBugReporter
-    private let holding: HeldAnswers?
+    private let unanswered: UnansweredCount?
     private let sync: SyncSubscriptions
     private var playbackValues: ScreenSubscription<PlaybackValuesSubscription>?
     private var playbackTimeline:
@@ -53,14 +53,14 @@ final class CommonSubscriptions {
         playbackStore: PlaybackStore,
         castStore: CastStore,
         bugReporter: any BridgeBugReporter,
-        holding: HeldAnswers?
+        unanswered: UnansweredCount?
     ) {
-        self.holding = holding
+        self.unanswered = unanswered
         sync = SyncSubscriptions(
             appHandle: appHandle,
             syncStatusStore: syncStatusStore,
             syncActivityStore: syncActivityStore,
-            holding: holding
+            unanswered: unanswered
         )
         self.appHandle = appHandle
         self.configStore = configStore
@@ -79,7 +79,7 @@ final class CommonSubscriptions {
         precondition(playbackValues == nil, "the subscriptions start once")
         playbackValues = ScreenSubscription(
             appHandle.playback().subscribePlaybackValues(),
-            holding: holding,
+            unanswered: unanswered,
             onValue: applying.values,
             onError: { [playbackStore] error in
                 playbackStore.failValuesRead(error)
@@ -88,13 +88,13 @@ final class CommonSubscriptions {
         )
         playbackTimeline = ScreenSubscription(
             appHandle.playback().subscribePlaybackTimeline(),
-            holding: holding,
+            unanswered: unanswered,
             onValue: applying.timeline,
             onError: onError
         )
         castReceivers = ScreenSubscription(
             appHandle.playback().subscribeCastReceivers(),
-            holding: holding,
+            unanswered: unanswered,
             onValue: { [castStore] receivers in
                 castStore.receivers = receivers
             },
@@ -102,7 +102,7 @@ final class CommonSubscriptions {
         )
         castPickerListsNothing = ScreenSubscription(
             appHandle.playback().subscribeCastPickerListsNothing(),
-            holding: holding,
+            unanswered: unanswered,
             onValue: { [castStore] listsNothing in
                 castStore.listsNothing = listsNothing
             },
@@ -110,7 +110,7 @@ final class CommonSubscriptions {
         )
         config = ScreenSubscription(
             appHandle.settings().subscribeConfig(),
-            holding: holding,
+            unanswered: unanswered,
             onValue: { [configStore] config in
                 configStore.applyConfigSnapshot(config)
             },
@@ -120,7 +120,7 @@ final class CommonSubscriptions {
         startSettings(onError: onError)
         uploadsPaused = ScreenSubscription(
             appHandle.sync().subscribeUploadsPaused(),
-            holding: holding,
+            unanswered: unanswered,
             onValue: { [outboxStore] paused in
                 outboxStore.applyUploadsPaused(paused)
             },
@@ -128,7 +128,7 @@ final class CommonSubscriptions {
         )
         downloadCounts = ScreenSubscription(
             appHandle.transfers().subscribeDownloadCounts(),
-            holding: holding,
+            unanswered: unanswered,
             onValue: { [downloadStore] counts in
                 downloadStore.applyDownloadsPaused(counts.wait == .paused)
             },
@@ -146,7 +146,7 @@ final class CommonSubscriptions {
     ) {
         queueStatus = ScreenSubscription(
             appHandle.playback().subscribeQueueStatus(),
-            holding: holding,
+            unanswered: unanswered,
             onValue: applying.queueStatus,
             onError: { [playbackStore] error in
                 playbackStore.failQueueStatusRead(error)
@@ -155,13 +155,13 @@ final class CommonSubscriptions {
         )
         mediaControl = ScreenSubscription(
             appHandle.playback().subscribeMediaControl(),
-            holding: holding,
+            unanswered: unanswered,
             onValue: applying.mediaControl,
             onError: onError
         )
         upNext = ScreenSubscription(
             appHandle.playback().subscribeUpNext(),
-            holding: holding,
+            unanswered: unanswered,
             onValue: applying.upNext,
             onError: onError
         )
@@ -170,7 +170,7 @@ final class CommonSubscriptions {
             // the preview player holds.
             preview = ScreenSubscription(
                 appHandle.playback().subscribePreview(),
-                holding: holding,
+                unanswered: unanswered,
                 onValue: applying.preview,
                 onError: onError
             )
@@ -184,7 +184,7 @@ final class CommonSubscriptions {
     ) {
         saving = ScreenSubscription(
             appHandle.settings().subscribeSaving(),
-            holding: holding,
+            unanswered: unanswered,
             onValue: { [configStore] saving in
                 configStore.applySavingSnapshot(saving)
             },
@@ -192,7 +192,7 @@ final class CommonSubscriptions {
         )
         recordedStorage = ScreenSubscription(
             appHandle.settings().subscribeRecordedStorage(),
-            holding: holding,
+            unanswered: unanswered,
             onValue: { [configStore] recorded in
                 configStore.applyRecordedStorageSnapshot(recorded)
             },

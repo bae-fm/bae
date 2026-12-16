@@ -199,7 +199,7 @@ public final class LatestStream<Value: Sendable & Equatable>: Sendable {
                 changesOf: stream,
                 // A fast value moves a compositor layer and counts no view
                 // work, so a test has nothing of it to hold.
-                holding: nil,
+                unanswered: nil,
                 onValue: { [self] changes in
                     take(
                         Stream.keyed(changes)

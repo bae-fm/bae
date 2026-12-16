@@ -119,7 +119,9 @@ public final class KeyedDetailReader<Value: Sendable, Id: Hashable & Sendable> {
             if let opened {
                 #if DEBUG
                     moved?.answered()
-                    moved = ScreenReads.FirstValue()
+                    moved = ScreenReads.FirstValue(
+                        count: opened.query.values.unanswered ?? .screenReads
+                    )
                 #endif
                 try opened.query.setId(id)
             }

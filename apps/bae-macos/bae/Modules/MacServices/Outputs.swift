@@ -170,7 +170,7 @@ public final class Outputs: Sendable, Observable {
 
     public convenience init(
         handle: any AppHandleProtocol,
-        holding: HeldAnswers?,
+        unanswered: UnansweredCount?,
         host: BridgeHost
     ) {
         let settings = { @Sendable in handle.settings() }
@@ -205,12 +205,12 @@ public final class Outputs: Sendable, Observable {
             subscribeSavePreset: {
                 PulledValues(
                     settings().subscribeSavePreset(id: $0),
-                    holding: holding
+                    unanswered: unanswered
                 )
             },
             subscribeSaveChoice: Outputs.saveChoice(
                 handle: handle,
-                holding: holding
+                unanswered: unanswered
             ),
             addSavePreset: { try await settings().addSavePreset(preset: $0) },
             replaceSavePreset: {
@@ -237,13 +237,13 @@ public final class Outputs: Sendable, Observable {
     /// that moves its selection.
     private static func saveChoice(
         handle: any AppHandleProtocol,
-        holding: HeldAnswers?
+        unanswered: UnansweredCount?
     ) -> @Sendable (_ selected: String) throws -> SaveChoiceRead {
         { selected in
             let read = handle.settings()
                 .subscribeSaveChoice(selected: selected)
             return SaveChoiceRead(
-                values: PulledValues(read, holding: holding),
+                values: PulledValues(read, unanswered: unanswered),
                 select: { try read.select(presetId: $0) }
             )
         }

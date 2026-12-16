@@ -8441,6 +8441,9 @@ fake owes and reads the app again. The wait hands on reads first,
 in the order the app made them, then calls by name and arguments, one at a
 time. The wait separates the work from each fake answer.
 
+Each fake counts the unanswered screen reads and images of its own library.
+The hosted wait checks those counts against that fake's pending answers.
+
 A sheet that must close before opening another screen or showing an alert
 keeps its chosen action pending in that window until the dismissal callback
 runs it. The Activity sheet and Add library use this handoff.

@@ -96,7 +96,7 @@ extension ImportOperations {
     // swiftlint:disable:next function_body_length
     static func live(
         handle: any AppHandleProtocol,
-        holding: HeldAnswers?
+        unanswered: UnansweredCount?
     )
         -> ImportOperations
     {
@@ -140,7 +140,7 @@ extension ImportOperations {
                 let calls = handle.import()
                 return BridgedCatalogApply(
                     calls.catalogApply(),
-                    holding: holding
+                    unanswered: unanswered
                 ) {
                     calls.subscribeCatalogApplyStep(apply: $0)
                 }
@@ -215,13 +215,13 @@ extension ImportOperations {
             folderImages: {
                 FolderImagesQuery(
                     handle.import().subscribeFolderImages(),
-                    holding: holding
+                    unanswered: unanswered
                 )
             },
             coverGallery: {
                 KeyedDetailQuery(
                     handle.import().subscribeCoverGallery(),
-                    holding: holding
+                    unanswered: unanswered
                 )
             },
             editCandidateLookupChoices: {
@@ -338,9 +338,8 @@ extension ImportOperations {
 /// candidate search, signal dismissal, file-tag shot, and commit.
 public final class Importer: Sendable, Observable {
     private let operations: ImportOperations
-    /// The holder of core's answers that the reads this importer opens hand
-    /// their subscriptions (`HeldAnswers`); nil in an app that no test drives.
-    public let holding: HeldAnswers?
+    /// The fake library's counter for the reads this importer opens.
+    public let unanswered: UnansweredCount?
 
     public init(
         candidateSourceFolders:
@@ -496,7 +495,7 @@ public final class Importer: Sendable, Observable {
             @escaping @MainActor @Sendable (BridgeImportDestination)
             async throws -> Void = { _ in }
     ) {
-        holding = nil
+        unanswered = nil
         operations = ImportOperations(
             candidateSourceFolders: candidateSourceFolders,
             combineFolder: combineFolder,
@@ -548,9 +547,9 @@ public final class Importer: Sendable, Observable {
         )
     }
 
-    private init(operations: ImportOperations, holding: HeldAnswers?) {
+    private init(operations: ImportOperations, unanswered: UnansweredCount?) {
         self.operations = operations
-        self.holding = holding
+        self.unanswered = unanswered
     }
 }
 
@@ -873,11 +872,11 @@ extension Importer {
 
     public convenience init(
         handle: any AppHandleProtocol,
-        holding: HeldAnswers?
+        unanswered: UnansweredCount?
     ) {
         self.init(
-            operations: .live(handle: handle, holding: holding),
-            holding: holding
+            operations: .live(handle: handle, unanswered: unanswered),
+            unanswered: unanswered
         )
     }
 

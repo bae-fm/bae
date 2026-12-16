@@ -73,7 +73,7 @@ final class AppService: BaeKitServices.AppService, @unchecked Sendable {
         config: BridgeConfig,
         seed: LibrarySessionSeed,
         host: BridgeHost,
-        holding: HeldAnswers?,
+        unanswered: UnansweredCount?,
         searchClock: any Clock<Duration> = ContinuousClock()
     ) {
         appHandle.tellDeviceTimeZone()
@@ -86,7 +86,7 @@ final class AppService: BaeKitServices.AppService, @unchecked Sendable {
         let syncStatusStore = SyncStatusStore()
         let membershipStore = MembershipStore(
             handle: appHandle,
-            holding: holding,
+            unanswered: unanswered,
             bugReporter: bugReports
         )
         let syncActivityStore = SyncActivityStore()
@@ -95,7 +95,7 @@ final class AppService: BaeKitServices.AppService, @unchecked Sendable {
         let outboxStore = OutboxStore(uploadsPaused: seed.uploadsPaused)
         let library = Library(
             handle: appHandle,
-            holding: holding
+            unanswered: unanswered
         )
         let playback = Playback(
             handle: appHandle,
@@ -103,11 +103,11 @@ final class AppService: BaeKitServices.AppService, @unchecked Sendable {
         )
         let queue = Queue(
             handle: appHandle,
-            holding: holding,
+            unanswered: unanswered,
             show: { uiStore.showError($0) },
             confirmAdded: { playbackStore.publishQueueItemsAdded($0) }
         )
-        let imageStore = ImageStore(handle: appHandle)
+        let imageStore = ImageStore(handle: appHandle, unanswered: unanswered)
         let sync = Sync(
             handle: appHandle,
             bugReporter: bugReports
@@ -121,7 +121,7 @@ final class AppService: BaeKitServices.AppService, @unchecked Sendable {
         let importStore = ImportStore()
         let desktop = DesktopServices(
             appHandle: appHandle,
-            holding: holding,
+            unanswered: unanswered,
             host: host,
             bugReports: bugReports
         )
@@ -130,17 +130,17 @@ final class AppService: BaeKitServices.AppService, @unchecked Sendable {
         self.importStore = importStore
         libraryNameStore = LibraryNameStore(
             handle: appHandle,
-            holding: holding,
+            unanswered: unanswered,
             showError: { uiStore.showError($0) }
         )
         ratingSystemsStore = RatingSystemsStore(
             handle: appHandle,
-            holding: holding,
+            unanswered: unanswered,
             showError: { uiStore.showError($0) }
         )
         deviceStorageStore = DeviceStorageStore(
             handle: appHandle,
-            holding: holding,
+            unanswered: unanswered,
             showError: { uiStore.showError($0) }
         )
         self.desktop = desktop
@@ -163,7 +163,7 @@ final class AppService: BaeKitServices.AppService, @unchecked Sendable {
         )
         desktopSubscriptions = DesktopSubscriptions(
             appHandle: appHandle,
-            holding: holding,
+            unanswered: unanswered,
             importStore: importStore,
             outputStore: outputStore,
             outboxStore: outboxStore,
@@ -206,7 +206,7 @@ final class AppService: BaeKitServices.AppService, @unchecked Sendable {
                 mediaControlService: mediaControlService,
                 diagnostics: diagnostics,
                 bugReports: bugReports,
-                holding: holding,
+                unanswered: unanswered,
                 components: components,
                 searchClock: searchClock
             )

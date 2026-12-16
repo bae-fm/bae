@@ -169,7 +169,7 @@ extension BridgeListQueries {
     /// variant of `BridgeListRows` they come in.
     public init(
         handle: any AppHandleProtocol,
-        holding: HeldAnswers?,
+        unanswered: UnansweredCount?,
         list: BridgeList,
         sections: (
             @Sendable () -> PulledValues<[BridgeLibraryBrowseSection]>
@@ -178,7 +178,7 @@ extension BridgeListQueries {
         rows: @escaping @Sendable (BridgeListRows) -> [Row]
     ) {
         self.init(
-            holding: holding,
+            unanswered: unanswered,
             subscribeView: {
                 try handle.subscribeListView(list: list, first: $0, last: $1)
             },
@@ -188,7 +188,7 @@ extension BridgeListQueries {
             count: {
                 PulledValues(
                     try handle.subscribeListCount(list: list),
-                    holding: holding
+                    unanswered: unanswered
                 ) {
                     LibraryListCount.library($0)
                 }
@@ -198,7 +198,7 @@ extension BridgeListQueries {
     }
 
     private init<View: PulledSubscription>(
-        holding: HeldAnswers?,
+        unanswered: UnansweredCount?,
         subscribeView: @escaping @Sendable (UInt64, UInt64) throws -> View,
         setVisible: @escaping @Sendable (View, UInt64, UInt64) -> Void,
         start: @escaping @Sendable (View.Value) -> UInt64,
@@ -215,7 +215,7 @@ extension BridgeListQueries {
                     setVisible: {
                         setVisible(subscription, $0, $1)
                     },
-                    values: PulledValues(subscription, holding: holding) {
+                    values: PulledValues(subscription, unanswered: unanswered) {
                         value in
                         ListViewDelivery(
                             start: Int(start(value)),
@@ -235,11 +235,11 @@ extension BridgeListQueries {
         /// The reads of the import list `list` under `request`.
         public init(
             importList list: ImportList,
-            holding: HeldAnswers?,
+            unanswered: UnansweredCount?,
             request: BridgeImportListRequest
         ) {
             self.init(
-                holding: holding,
+                unanswered: unanswered,
                 subscribeView: {
                     try list.subscribeListView(
                         request: request,
@@ -253,7 +253,7 @@ extension BridgeListQueries {
                 count: {
                     PulledValues(
                         try list.subscribeListCount(request: request),
-                        holding: holding
+                        unanswered: unanswered
                     ) {
                         LibraryListCount.importing($0)
                     }
@@ -269,12 +269,12 @@ extension BridgeListQueries {
     /// The reads of a people list as its view and count deliver them.
     public init(
         people: BridgePeople,
-        holding: HeldAnswers?,
+        unanswered: UnansweredCount?,
         list: BridgePeopleList,
         rows: @escaping @Sendable (BridgePeopleListRows) -> [Row]
     ) {
         self.init(
-            holding: holding,
+            unanswered: unanswered,
             subscribeView: {
                 try people.subscribeListView(list: list, first: $0, last: $1)
             },
@@ -284,7 +284,7 @@ extension BridgeListQueries {
             count: {
                 PulledValues(
                     try people.subscribeListCount(list: list),
-                    holding: holding
+                    unanswered: unanswered
                 ) {
                     LibraryListCount(
                         rows: $0.rows,
@@ -301,7 +301,7 @@ extension BridgeListQueries {
     /// The window and count of an album or browse list.
     public init(
         albums: BridgeAlbums,
-        holding: HeldAnswers?,
+        unanswered: UnansweredCount?,
         list: BridgeAlbumsList,
         sections: (
             @Sendable () -> PulledValues<[BridgeLibraryBrowseSection]>
@@ -309,7 +309,7 @@ extension BridgeListQueries {
         rows: @escaping @Sendable (BridgeAlbumsListRows) -> [Row]
     ) {
         self.init(
-            holding: holding,
+            unanswered: unanswered,
             subscribeView: {
                 albums.subscribeListView(list: list, first: $0, last: $1)
             },
@@ -319,7 +319,7 @@ extension BridgeListQueries {
             count: {
                 PulledValues(
                     albums.subscribeListCount(list: list),
-                    holding: holding
+                    unanswered: unanswered
                 ) {
                     LibraryListCount.albums($0)
                 }
@@ -333,12 +333,12 @@ extension BridgeListQueries {
     /// The window and count of a transfers list.
     public init(
         transfers: BridgeTransfers,
-        holding: HeldAnswers?,
+        unanswered: UnansweredCount?,
         list: BridgeTransfersList,
         rows: @escaping @Sendable (BridgeTransfersListRows) -> [Row]
     ) {
         self.init(
-            holding: holding,
+            unanswered: unanswered,
             subscribeView: {
                 transfers.subscribeListView(list: list, first: $0, last: $1)
             },
@@ -348,7 +348,7 @@ extension BridgeListQueries {
             count: {
                 PulledValues(
                     transfers.subscribeListCount(list: list),
-                    holding: holding
+                    unanswered: unanswered
                 ) {
                     LibraryListCount.transfers($0)
                 }
@@ -362,11 +362,11 @@ extension BridgeListQueries where Row == BridgeQueueEntry {
     /// order, or shuffled when `shuffled` is true.
     public init(
         playback: any BridgePlaybackProtocol,
-        holding: HeldAnswers?,
+        unanswered: UnansweredCount?,
         shuffled: Bool
     ) {
         self.init(
-            holding: holding,
+            unanswered: unanswered,
             subscribeView: {
                 playback.subscribeUpcomingView(
                     shuffled: shuffled,
@@ -380,7 +380,7 @@ extension BridgeListQueries where Row == BridgeQueueEntry {
             count: {
                 PulledValues(
                     playback.subscribeUpcomingCount(shuffled: shuffled),
-                    holding: holding
+                    unanswered: unanswered
                 ) {
                     LibraryListCount.upcoming($0)
                 }

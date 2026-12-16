@@ -68,7 +68,7 @@ struct QueueAdditionTests {
         defer { subscription.cancel() }
         let queue = Queue(
             handle: handle,
-            holding: nil,
+            unanswered: nil,
             show: { _ in },
             confirmAdded: { store.publishQueueItemsAdded($0) }
         )
@@ -173,7 +173,7 @@ struct InvitesSubscriptionTests {
         let handle = FakeAppHandle()
         let store = MembershipStore(
             handle: handle,
-            holding: nil,
+            unanswered: nil,
             bugReporter: RecordingBugReporter()
         )
         store.start()
@@ -194,7 +194,7 @@ struct InvitesSubscriptionTests {
         let handle = FakeAppHandle()
         let store = MembershipStore(
             handle: handle,
-            holding: nil,
+            unanswered: nil,
             bugReporter: RecordingBugReporter()
         )
         store.start()
@@ -224,7 +224,7 @@ struct InvitesSubscriptionTests {
         let handle = FakeAppHandle()
         let store = MembershipStore(
             handle: handle,
-            holding: nil,
+            unanswered: nil,
             bugReporter: RecordingBugReporter()
         )
 
@@ -275,7 +275,7 @@ struct InvitesSubscriptionTests {
         let handle = FakeAppHandle()
         let store = MembershipStore(
             handle: handle,
-            holding: nil,
+            unanswered: nil,
             bugReporter: RecordingBugReporter()
         )
         store.start()
@@ -307,7 +307,7 @@ struct InvitesSubscriptionTests {
         let handle = FakeAppHandle()
         let store = MembershipStore(
             handle: handle,
-            holding: nil,
+            unanswered: nil,
             bugReporter: RecordingBugReporter()
         )
         store.start()
@@ -342,7 +342,7 @@ struct InvitesSubscriptionTests {
         let handle = FakeAppHandle()
         let store = MembershipStore(
             handle: handle,
-            holding: nil,
+            unanswered: nil,
             bugReporter: RecordingBugReporter()
         )
         store.start()
@@ -385,7 +385,7 @@ struct LibraryNameStoreTests {
         let handle = FakeAppHandle()
         let store = LibraryNameStore(
             handle: handle,
-            holding: nil,
+            unanswered: nil,
             showError: { _ in }
         )
         #expect(
@@ -590,7 +590,7 @@ private func makeAppService(
         config: testBridgeConfig(),
         seed: emptySeed,
         host: FakeBridgeHost(),
-        holding: nil
+        unanswered: nil
     )
 }
 

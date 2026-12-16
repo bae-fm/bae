@@ -88,28 +88,31 @@ import Foundation
         }
 
         /// The handle of the import list `list`.
-        public init(list: ImportList, holding: HeldAnswers?) {
+        public init(list: ImportList, unanswered: UnansweredCount?) {
             self.init(
                 queries: { request in
                     BridgeListQueries(
                         importList: list,
-                        holding: holding,
+                        unanswered: unanswered,
                         request: request
                     )
                 },
                 summary: {
-                    PulledValues(list.subscribeSummary(), holding: holding)
+                    PulledValues(
+                        list.subscribeSummary(),
+                        unanswered: unanswered
+                    )
                 },
                 filterEntries: {
                     PulledValues(
                         list.subscribeFilterEntries(),
-                        holding: holding
+                        unanswered: unanswered
                     )
                 },
                 selection: {
                     ImportSelectionQuery(
                         list.subscribeSelection(),
-                        holding: holding
+                        unanswered: unanswered
                     )
                 },
                 viewChange: {

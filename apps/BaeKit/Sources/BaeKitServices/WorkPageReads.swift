@@ -9,10 +9,10 @@ extension WorkTracksSubscription: PulledSubscription {}
 extension WorkSectionsSubscription: PulledSubscription {}
 
 extension KeyedDetailQuery where Id == String, Value == BridgeWorkSummary {
-    init(_ subscription: WorkHeadSubscription, holding: HeldAnswers?) {
+    init(_ subscription: WorkHeadSubscription, unanswered: UnansweredCount?) {
         self.init(
             setId: { try subscription.setId(id: $0) },
-            values: PulledValues(subscription, holding: holding) {
+            values: PulledValues(subscription, unanswered: unanswered) {
                 DetailDelivery(id: $0.id, value: $0.value)
             }
         )
@@ -20,10 +20,10 @@ extension KeyedDetailQuery where Id == String, Value == BridgeWorkSummary {
 }
 
 extension KeyedDetailQuery where Id == String, Value == [BridgeWorkSummary] {
-    init(_ subscription: WorkPartsSubscription, holding: HeldAnswers?) {
+    init(_ subscription: WorkPartsSubscription, unanswered: UnansweredCount?) {
         self.init(
             setId: { try subscription.setId(id: $0) },
-            values: PulledValues(subscription, holding: holding) {
+            values: PulledValues(subscription, unanswered: unanswered) {
                 DetailDelivery(id: $0.id, value: $0.value)
             }
         )
@@ -32,10 +32,11 @@ extension KeyedDetailQuery where Id == String, Value == [BridgeWorkSummary] {
 
 extension KeyedDetailQuery
 where Id == String, Value == [BridgeWorkReleaseSummary] {
-    init(_ subscription: WorkReleasesSubscription, holding: HeldAnswers?) {
+    init(_ subscription: WorkReleasesSubscription, unanswered: UnansweredCount?)
+    {
         self.init(
             setId: { try subscription.setId(id: $0) },
-            values: PulledValues(subscription, holding: holding) {
+            values: PulledValues(subscription, unanswered: unanswered) {
                 DetailDelivery(id: $0.id, value: $0.value)
             }
         )
@@ -43,10 +44,10 @@ where Id == String, Value == [BridgeWorkReleaseSummary] {
 }
 
 extension KeyedDetailQuery where Id == String, Value == [BridgeListedTrack] {
-    init(_ subscription: WorkTracksSubscription, holding: HeldAnswers?) {
+    init(_ subscription: WorkTracksSubscription, unanswered: UnansweredCount?) {
         self.init(
             setId: { try subscription.setId(id: $0) },
-            values: PulledValues(subscription, holding: holding) {
+            values: PulledValues(subscription, unanswered: unanswered) {
                 DetailDelivery(id: $0.id, value: $0.value)
             }
         )
@@ -54,10 +55,11 @@ extension KeyedDetailQuery where Id == String, Value == [BridgeListedTrack] {
 }
 
 extension KeyedDetailQuery where Id == String, Value == BridgeWorkSections {
-    init(_ subscription: WorkSectionsSubscription, holding: HeldAnswers?) {
+    init(_ subscription: WorkSectionsSubscription, unanswered: UnansweredCount?)
+    {
         self.init(
             setId: { try subscription.setId(id: $0) },
-            values: PulledValues(subscription, holding: holding) {
+            values: PulledValues(subscription, unanswered: unanswered) {
                 DetailDelivery(id: $0.id, value: $0.value)
             }
         )
@@ -106,36 +108,36 @@ public struct WorkPageReads: Sendable {
     }
 
     /// The reads of a work's page through `handle`.
-    public init(handle: any AppHandleProtocol, holding: HeldAnswers?) {
+    public init(handle: any AppHandleProtocol, unanswered: UnansweredCount?) {
         self.init(
             head: {
                 DetailQuery(
                     handle.people().subscribeWorkHead(),
-                    holding: holding
+                    unanswered: unanswered
                 )
             },
             parts: {
                 DetailQuery(
                     handle.people().subscribeWorkParts(),
-                    holding: holding
+                    unanswered: unanswered
                 )
             },
             releases: {
                 DetailQuery(
                     handle.people().subscribeWorkReleases(),
-                    holding: holding
+                    unanswered: unanswered
                 )
             },
             tracks: {
                 DetailQuery(
                     handle.people().subscribeWorkTracks(),
-                    holding: holding
+                    unanswered: unanswered
                 )
             },
             sections: {
                 DetailQuery(
                     handle.people().subscribeWorkSections(),
-                    holding: holding
+                    unanswered: unanswered
                 )
             }
         )

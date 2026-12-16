@@ -51,26 +51,26 @@ public final class SettingsCalls: Sendable, Observable {
         self.phoneReleaseList = phoneReleaseList
     }
 
-    convenience init(handle: AppHandle, holding: HeldAnswers?) {
+    convenience init(handle: AppHandle, unanswered: UnansweredCount?) {
         self.init(
             libraryName: {
-                PulledValues(handle.settings().subscribeLibraryName(), holding: holding)
+                PulledValues(handle.settings().subscribeLibraryName(), unanswered: unanswered)
             },
             ratingSystems: {
-                PulledValues(handle.settings().subscribeRatingSystems(), holding: holding)
+                PulledValues(handle.settings().subscribeRatingSystems(), unanswered: unanswered)
             },
             setRatingSystem: { try await handle.settings().setRatingSystem(items: $0, system: $1) },
             unmeteredOnly: {
-                PulledValues(handle.sync().subscribeUnmeteredOnly(), holding: holding)
+                PulledValues(handle.sync().subscribeUnmeteredOnly(), unanswered: unanswered)
             },
             setUnmeteredOnly: { try await handle.sync().setUnmeteredOnly(unmeteredOnly: $0) },
             downloadCounts: {
-                PulledValues(handle.transfers().subscribeDownloadCounts(), holding: holding)
+                PulledValues(handle.transfers().subscribeDownloadCounts(), unanswered: unanswered)
             },
             downloadList: {
                 BridgeListQueries(
                     transfers: handle.transfers(),
-                    holding: holding,
+                    unanswered: unanswered,
                     list: .downloads,
                     rows: { rows in
                         guard case .downloads(let ops) = rows else {
@@ -84,7 +84,7 @@ public final class SettingsCalls: Sendable, Observable {
             phoneReleaseList: { filter in
                 BridgeListQueries(
                     transfers: handle.transfers(),
-                    holding: holding,
+                    unanswered: unanswered,
                     list: .phoneReleases(filter: filter),
                     rows: { rows in
                         guard case .phoneReleases(let releases) = rows else {

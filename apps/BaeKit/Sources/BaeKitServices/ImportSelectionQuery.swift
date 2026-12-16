@@ -23,11 +23,13 @@ import Foundation
             self.values = values
         }
 
-        init(_ subscription: ImportSelectionSubscription, holding: HeldAnswers?)
-        {
+        init(
+            _ subscription: ImportSelectionSubscription,
+            unanswered: UnansweredCount?
+        ) {
             self.init(
                 setSelected: { try subscription.setSelected(selected: $0) },
-                values: PulledValues(subscription, holding: holding)
+                values: PulledValues(subscription, unanswered: unanswered)
             )
         }
     }

@@ -49,7 +49,7 @@ final class FakeApp {
             config: config ?? .fake(),
             seed: seed,
             host: host,
-            holding: nil,
+            unanswered: handle.line.unanswered,
             searchClock: searchClock
         )
     }

@@ -121,7 +121,7 @@ struct ReleaseEditorSearchTests {
         let readFailure = Recorded<(any Error)?>(nil)
         let resultsRead = try ScreenSubscription(
             results(),
-            holding: nil,
+            unanswered: nil,
             onValue: { cards in
                 if cards.groups.contains(where: {
                     $0.titles.contains(Self.found)

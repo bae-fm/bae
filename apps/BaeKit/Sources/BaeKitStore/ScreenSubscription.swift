@@ -21,26 +21,22 @@ public protocol PulledSubscription: Sendable {
 /// succeeds. Once stopped, nothing more is handed on, even a value whose pull
 /// was already under way.
 ///
-/// `holding` is the test's holder of answers, nil in an app that no test
-/// drives (`HeldAnswers`).
+/// A fake supplies its own `unanswered` counter for the first value.
 public final class ScreenSubscription<Source: PulledSubscription>: Sendable {
     private let source: Source
     private let pulls: Task<Void, Never>
-    #if DEBUG
-        private let ending = Ending()
-    #endif
 
     /// Read `source`, which owes its first value: core answers its first
     /// pull at once.
     public convenience init(
         _ source: Source,
-        holding: HeldAnswers?,
+        unanswered: UnansweredCount?,
         onValue: @escaping @MainActor @Sendable (Source.Value) -> Void,
         onError: @escaping @MainActor @Sendable (any Error) -> Void
     ) {
         self.init(
             source,
-            holding: holding,
+            unanswered: unanswered,
             owesFirstValue: true,
             onValue: onValue,
             onError: onError
@@ -53,13 +49,13 @@ public final class ScreenSubscription<Source: PulledSubscription>: Sendable {
     /// setup reports a step.
     public convenience init(
         changesOf source: Source,
-        holding: HeldAnswers?,
+        unanswered: UnansweredCount?,
         onValue: @escaping @MainActor @Sendable (Source.Value) -> Void,
         onError: @escaping @MainActor @Sendable (any Error) -> Void
     ) {
         self.init(
             source,
-            holding: holding,
+            unanswered: unanswered,
             owesFirstValue: false,
             onValue: onValue,
             onError: onError
@@ -68,16 +64,17 @@ public final class ScreenSubscription<Source: PulledSubscription>: Sendable {
 
     private init(
         _ source: Source,
-        holding: HeldAnswers?,
+        unanswered: UnansweredCount?,
         owesFirstValue: Bool,
         onValue: @escaping @MainActor @Sendable (Source.Value) -> Void,
         onError: @escaping @MainActor @Sendable (any Error) -> Void
     ) {
         self.source = source
         #if DEBUG
-            let firstValue = owesFirstValue ? ScreenReads.FirstValue() : nil
-            let opening = holding?.opening() ?? 0
-            let ending = self.ending
+            let firstValue =
+                owesFirstValue
+                ? ScreenReads.FirstValue(count: unanswered ?? .screenReads)
+                : nil
         #endif
         pulls = Task { @MainActor in
             #if DEBUG
@@ -87,23 +84,10 @@ public final class ScreenSubscription<Source: PulledSubscription>: Sendable {
                 do {
                     let value = try await source.next()
                     #if DEBUG
-                        // A test that counts an interaction takes each value
-                        // in its own turn (`HeldAnswers`).
-                        let take: @MainActor @Sendable () -> Void = {
-                            firstValue?.answered()
-                            if ending.isEnded { return }
-                            onValue(value)
-                        }
-                        if let holding {
-                            holding.offer(opening: opening, take)
-                        }
-                        else {
-                            take()
-                        }
-                    #else
-                        if Task.isCancelled { return }
-                        onValue(value)
+                        firstValue?.answered()
                     #endif
+                    if Task.isCancelled { return }
+                    onValue(value)
                 }
                 catch BridgeError.Cancelled {
                     return
@@ -125,7 +109,7 @@ public final class ScreenSubscription<Source: PulledSubscription>: Sendable {
         }
     }
 
-    /// Read `source`, which owes its first value, with the holder that
+    /// Read `source`, which owes its first value, with the counter that
     /// `source` carries.
     public convenience init<Value: Sendable>(
         _ source: PulledValues<Value>,
@@ -134,16 +118,13 @@ public final class ScreenSubscription<Source: PulledSubscription>: Sendable {
     ) where Source == PulledValues<Value> {
         self.init(
             source,
-            holding: source.holding,
+            unanswered: source.unanswered,
             onValue: onValue,
             onError: onError
         )
     }
 
     deinit {
-        #if DEBUG
-            ending.end()
-        #endif
         pulls.cancel()
         let source = source
         Task { await Self.end(source) }
@@ -151,9 +132,6 @@ public final class ScreenSubscription<Source: PulledSubscription>: Sendable {
 
     /// Stop pulling and end the subscription.
     public func stop() {
-        #if DEBUG
-            ending.end()
-        #endif
         pulls.cancel()
         let source = source
         Task { await Self.end(source) }
@@ -172,14 +150,9 @@ public final class ScreenSubscription<Source: PulledSubscription>: Sendable {
 }
 
 #if DEBUG
-    /// Whether a subscription has ended, for a value that waited for its turn
-    /// (`HeldAnswers`) and finds the subscription gone.
-    private final class Ending: Sendable {
-        private let ended = OSAllocatedUnfairLock(initialState: false)
-
-        var isEnded: Bool { ended.withLock { $0 } }
-
-        func end() { ended.withLock { $0 = true } }
+    extension UnansweredCount {
+        /// The counter used by screen reads outside a fake library.
+        public static let screenReads = UnansweredCount()
     }
 
     /// The screen reads of the process that have not yet answered: each
@@ -188,13 +161,15 @@ public final class ScreenSubscription<Source: PulledSubscription>: Sendable {
     /// that moves to another item counts until that item's value arrives,
     /// in `UnansweredCount.unanswered`.
     public enum ScreenReads {
-        private static let waiting = UnansweredCount()
         /// One read's wait for its first answer, counted from its making
         /// until `answered`, which counts once, or until it goes.
         public final class FirstValue: Sendable {
             private let waits = OSAllocatedUnfairLock(initialState: true)
-            public init() {
-                ScreenReads.waiting.change(by: 1)
+            private let count: UnansweredCount
+
+            public init(count: UnansweredCount) {
+                self.count = count
+                count.change(by: 1)
             }
 
             deinit {
@@ -207,7 +182,7 @@ public final class ScreenSubscription<Source: PulledSubscription>: Sendable {
                     return waits
                 }
                 guard waited else { return }
-                ScreenReads.waiting.change(by: -1)
+                count.change(by: -1)
             }
         }
     }
@@ -215,20 +190,19 @@ public final class ScreenSubscription<Source: PulledSubscription>: Sendable {
 
 /// A subscription's values as a screen takes them: each value a bridge
 /// object answers with, turned into the shape the screen reads. Ending it
-/// ends the bridge object. It carries the test's holder of answers
-/// (`HeldAnswers`), which the reader that opens it passes on to its
-/// `ScreenSubscription`; it is nil in an app that no test drives.
+/// ends the bridge object. The reader passes the fake's counter, when it
+/// has one, on to its `ScreenSubscription`.
 public struct PulledValues<Value: Sendable>: PulledSubscription {
     private let pull: @Sendable () async throws -> Value
     private let end: @Sendable () async throws -> Void
-    public let holding: HeldAnswers?
+    public let unanswered: UnansweredCount?
 
     private init(
-        holding: HeldAnswers?,
+        unanswered: UnansweredCount?,
         pull: @escaping @Sendable () async throws -> Value,
         end: @escaping @Sendable () async throws -> Void
     ) {
-        self.holding = holding
+        self.unanswered = unanswered
         self.pull = pull
         self.end = end
     }
@@ -236,11 +210,11 @@ public struct PulledValues<Value: Sendable>: PulledSubscription {
     /// Each value of `source`, a bridge object, turned by `transform`.
     public init<Source: PulledSubscription>(
         _ source: Source,
-        holding: HeldAnswers?,
+        unanswered: UnansweredCount?,
         _ transform: @escaping @Sendable (Source.Value) -> Value
     ) {
         self.init(
-            holding: holding,
+            unanswered: unanswered,
             pull: { transform(try await source.next()) },
             end: { try await source.cancel() }
         )
@@ -249,19 +223,19 @@ public struct PulledValues<Value: Sendable>: PulledSubscription {
     /// Each value of `source`, a bridge object, as it answers.
     public init<Source: PulledSubscription>(
         _ source: Source,
-        holding: HeldAnswers?
+        unanswered: UnansweredCount?
     )
     where Source.Value == Value {
-        self.init(source, holding: holding) { $0 }
+        self.init(source, unanswered: unanswered) { $0 }
     }
 
-    /// Each value of `source`, turned by `transform`, with the holder of
+    /// Each value of `source`, turned by `transform`, with the counter of
     /// `source`.
     public init<Other>(
         _ source: PulledValues<Other>,
         _ transform: @escaping @Sendable (Other) -> Value
     ) {
-        self.init(source, holding: source.holding, transform)
+        self.init(source, unanswered: source.unanswered, transform)
     }
 
     public func next() async throws -> Value {
@@ -279,7 +253,7 @@ public struct PulledValues<Value: Sendable>: PulledSubscription {
             read: @escaping @Sendable () async throws -> Value,
             cancel: @escaping @Sendable () async throws -> Void = {}
         ) {
-            self.init(holding: nil, pull: read, end: cancel)
+            self.init(unanswered: nil, pull: read, end: cancel)
         }
     #endif
 }
