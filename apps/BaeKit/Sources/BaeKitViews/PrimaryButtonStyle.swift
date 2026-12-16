@@ -27,48 +27,35 @@ public struct PrimaryButtonStyle: ButtonStyle {
     public init() {}
 
     public func makeBody(configuration: Configuration) -> some View {
+        let metrics = MacButtonMetrics(controlSize: controlSize)
         Face(
-            configuration: configuration,
-            fill: accent.buttonColor,
-            height: metrics.height,
-            padding: metrics.padding,
-            shape: metrics.shape,
-            enabled: isEnabled,
-            size: controlSize
+            label: configuration.label,
+            metrics: metrics
         )
-    }
-
-    private var metrics: MacButtonMetrics {
-        MacButtonMetrics(controlSize: controlSize)
+        .background(accent.buttonColor, in: metrics.shape)
+        .macButtonStateLayers(
+            metrics.shape,
+            isPressed: configuration.isPressed,
+            enabled: isEnabled
+        )
+        .contentShape(metrics.shape)
+        .compositingGroup()
+        .opacity(isEnabled ? 1 : ThemeOpacity.off)
     }
 
     private struct Face: View {
         @CountsBody(Face.self)
         private var countsBody
 
-        let configuration: ButtonStyleConfiguration
-        let fill: Color
-        let height: CGFloat
-        let padding: CGFloat
-        let shape: AnyShape
-        let enabled: Bool
-        let size: ControlSize
+        let label: ButtonStyleConfiguration.Label
+        let metrics: MacButtonMetrics
 
         var body: some View {
-            configuration.label
-                .buttonWords(size)
+            label
+                .buttonWords(metrics.controlSize)
                 .foregroundStyle(Theme.onFill)
-                .padding(.horizontal, padding)
-                .frame(height: height)
-                .background(fill, in: shape)
-                .macButtonStateLayers(
-                    shape,
-                    isPressed: configuration.isPressed,
-                    enabled: enabled
-                )
-                .contentShape(shape)
-                .compositingGroup()
-                .opacity(enabled ? 1 : ThemeOpacity.off)
+                .padding(.horizontal, metrics.padding)
+                .frame(height: metrics.height)
                 .countsLayout(countsBody)
         }
     }

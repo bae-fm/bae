@@ -18,7 +18,6 @@ extension WorkBudgets {
                     "MacMenuOpener": [.body: 6],
                     "MacPopUpButton": [.body: 12],
                     "MacSourceField": [.body: 12],
-                    "PrimaryButtonStyle.Face": [.body: 2],
                 ]
             ),
             (

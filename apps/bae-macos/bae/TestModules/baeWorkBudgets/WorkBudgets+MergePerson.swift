@@ -17,7 +17,6 @@ extension WorkBudgets {
                     "MacButton": [.body: 13],
                     "MacMenuOpener": [.body: 12],
                     "ModalHosted": [.body: 6],
-                    "PrimaryButtonStyle.Face": [.body: 3],
                 ]
             )
         ]

@@ -10,7 +10,6 @@ extension WorkBudgets {
                 [
                     "MacPopUpButton": [.body: 6],
                     "MacSourceField": [.body: 6],
-                    "PrimaryButtonStyle.Face": [.body: 3],
                 ]
             )
         ]
