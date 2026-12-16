@@ -27,6 +27,7 @@ class RestoreCodeAddedTest : WelcomeInteraction() {
                 listOf(
                     WelcomeCall.Restore(RESTORE_CODE, RESTORE_CREDENTIALS, deviceName(compose.activity)),
                     OpenPrepared(CODE_LIBRARY_ID, true),
+                    WelcomeCall.ListLibraries,
                 ),
                 device.calls.drop(before),
             )
