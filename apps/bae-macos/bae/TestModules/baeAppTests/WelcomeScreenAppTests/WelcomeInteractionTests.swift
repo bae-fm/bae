@@ -445,7 +445,9 @@ extension WelcomeInteractionTests {
             wiring: host.welcomeWiring(),
             openLocalHandle: openLocal
         ) { app in
-            defer { HostedMenus.close() }
+            defer {
+                #expect(throws: Never.self) { try HostedMenus.close() }
+            }
             let welcome = WelcomeWindow(app: app, host: host)
             try await welcome.settle {
                 if libraries.isEmpty {
