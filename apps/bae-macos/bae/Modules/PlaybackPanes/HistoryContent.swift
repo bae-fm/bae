@@ -24,10 +24,9 @@ struct HistoryContent: View {
     private var store
 
     @State
-    private var retryRead = CancellableTaskSlot()
+    private var nextRead = CancellableTaskSlot()
 
     var body: some View {
-        let person = uiStore.historyPerson
         Group {
             if let shown = store.shown {
                 content(shown)
@@ -37,11 +36,11 @@ struct HistoryContent: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .readTask(id: person) {
-            await store.show(person: person)
+        .readTask {
+            await store.show(person: uiStore.historyPerson)
         }
         .onDisappear {
-            retryRead.cancel()
+            nextRead.cancel()
             store.cancel()
         }
         .countsLayout(countsBody)
@@ -56,14 +55,14 @@ struct HistoryContent: View {
                 error: error,
                 look: .centered,
                 action: error.retryAction {
-                    retryRead.replace { await store.retry(shown.epoch) }
+                    nextRead.replace { await store.retry(shown.epoch) }
                 }
             )
         }
         else if let count = store.count {
             let menu = HistoryWords.Menu(extra: count.extra)
             if count.rows == 0 {
-                HistoryEmpty(menu: menu) { uiStore.showHistory(of: $0) }
+                HistoryEmpty(menu: menu, choose: choose)
             }
             else {
                 HistoryPlays(
@@ -71,15 +70,19 @@ struct HistoryContent: View {
                     epoch: shown.epoch,
                     positionCount: store.positionCount,
                     tracks: .history(member: shown.person),
-                    menu: menu.inlineMenu(action: false) {
-                        uiStore.showHistory(of: $0)
-                    }
+                    menu: menu.inlineMenu(action: false, choose: choose)
                 )
             }
         }
         else {
             Color.clear
         }
+    }
+
+    private func choose(_ person: String?) {
+        guard uiStore.historyPerson != person else { return }
+        uiStore.showHistory(of: person)
+        nextRead.replace { await store.show(person: person) }
     }
 }
 

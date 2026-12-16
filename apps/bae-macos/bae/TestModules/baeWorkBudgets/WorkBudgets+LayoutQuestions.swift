@@ -266,7 +266,7 @@ extension WorkBudgets {
         // a ceiling: the highest of the runs, whose counts differ
         .saveTrackAs: 2400,
         .showTrackCredits: 2808,
-        .openHistory: 414,
+        .openHistory: 484,
         .showHistoryOfPerson: 204,
         .openAlbumFromHistoryByDoubleClick: 568,
         .openAlbumFromHistoryMenu: 568,

@@ -12,11 +12,17 @@ extension WorkBudgets {
         of: .openHistory,
         [
             (
+                "History first loads, then shows the plays",
+                [
+                    "HistoryContent": [.body: 2]
+                ]
+            ),
+            (
                 "the cover shows its placeholder until its picture decodes",
                 [
                     "Artwork": [.body: 6]
                 ]
-            )
+            ),
         ]
     )
 }
