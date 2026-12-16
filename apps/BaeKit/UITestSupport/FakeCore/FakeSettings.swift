@@ -55,20 +55,22 @@
             SilentSaving(line: line)
         }
 
-        public override func subscribeSubsonic() -> SubsonicSubscription {
-            SilentSubsonic(line: line)
-        }
-
         /// The app tells core the language it is shown in as it starts.
         public override func setSortLanguage(tag: String) async throws {
             try await line.call("setSortLanguage", tag) {}
         }
 
-        /// The app asks core to check a Discogs key it saved while offline, as
-        /// it starts.
-        public override func revalidateDiscogsToken() async throws {
-            try await line.call("revalidateDiscogsToken") {}
-        }
+        #if os(macOS)
+            public override func subscribeSubsonic() -> SubsonicSubscription {
+                SilentSubsonic(line: line)
+            }
+
+            /// The app asks core to check a Discogs key it saved while offline, as
+            /// it starts.
+            public override func revalidateDiscogsToken() async throws {
+                try await line.call("revalidateDiscogsToken") {}
+            }
+        #endif
 
         public override func subscribeRecordedStorage()
             -> RecordedStorageSubscription
