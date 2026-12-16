@@ -104,7 +104,8 @@ private struct PlaylistScreen: View {
                 PlaylistSheet(
                     title: Text("Edit playlist"),
                     name: summary.card.name,
-                    sharing: summary.card.sharing
+                    sharing: summary.card.sharing,
+                    mode: .edit
                 ) { name, sharing in
                     try await writes.edit(playlistId, name, sharing)
                 }

@@ -16,6 +16,7 @@ struct PlaylistSheet: View {
     private var countsBody
 
     private let title: Text
+    private let mode: Mode
     private let save: (_ name: String, _ sharing: BridgeSharing) async throws -> Void
 
     @Environment(\.dismiss)
@@ -28,6 +29,13 @@ struct PlaylistSheet: View {
     private var saving = false
     @State
     private var failure: DisplayError?
+    @FocusState
+    private var nameFocused: Bool
+
+    enum Mode {
+        case create
+        case edit
+    }
 
     /// The choices of who sees a playlist, in the order the control shows
     /// them.
@@ -39,9 +47,11 @@ struct PlaylistSheet: View {
         title: Text,
         name: String = "",
         sharing: BridgeSharing = .private,
+        mode: Mode = .create,
         save: @escaping (_ name: String, _ sharing: BridgeSharing) async throws -> Void
     ) {
         self.title = title
+        self.mode = mode
         self.save = save
         _name = State(initialValue: name)
         _sharing = State(initialValue: sharing)
@@ -60,11 +70,7 @@ struct PlaylistSheet: View {
                 VStack(spacing: 0) {
                     IosSection {
                         IosList {
-                            IosTextField(
-                                text: $name,
-                                placeholder: Text(verbatim: ""),
-                                title: Text("Name")
-                            )
+                            nameField
                         }
                     }
                     IosSection(Text("Who sees it"), note: Text(verbatim: sharing.note)) {
@@ -85,7 +91,21 @@ struct PlaylistSheet: View {
         .countsLayout(countsBody)
     }
 
+    @ViewBuilder
+    private var nameField: some View {
+        let field = IosTextField(text: $name, placeholder: Text(verbatim: ""), title: Text("Name"))
+        if mode == .edit {
+            field.focused($nameFocused)
+        }
+        else {
+            field
+        }
+    }
+
     private func done() {
+        guard !saving else { return }
+        let restoreFocus = mode == .edit && nameFocused
+        if restoreFocus { nameFocused = false }
         saving = true
         failure = nil
         Task {
@@ -97,6 +117,7 @@ struct PlaylistSheet: View {
                 logger.error("save playlist failed: \(String(reflecting: error))")
                 failure = DisplayError(error)
                 saving = false
+                if restoreFocus { nameFocused = true }
             }
         }
     }

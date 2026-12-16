@@ -4888,6 +4888,8 @@ bae opens the New playlist and Edit playlist dialogs with the keyboard closed.
 The person taps *Name* to open the keyboard. On iOS they are sheets with
 *Cancel* and *Done*, as iOS sheets name their action, and *Done* stays off
 while the write runs too; a failure keeps the sheet open with its error.
+On iOS, *Done* in Edit playlist closes the keyboard when saving begins.
+If saving fails, the sheet returns focus to *Name* if it had focus before.
 
 On macOS a track's menu offers *Add to playlist* when the person can make
 playlists: a submenu of their own playlists by name, which adds the track to the
