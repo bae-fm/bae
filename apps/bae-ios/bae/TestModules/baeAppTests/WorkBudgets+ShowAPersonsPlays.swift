@@ -16,7 +16,6 @@ extension WorkBudgets {
             (
                 "the screen runs again as its new list answers, and the pull-down that names whose plays it shows runs again with its name",
                 [
-                    "IosHistory": [.body: 2],
                     "IosNavBar": [.body: 2],
                     "IosPullDownButton": [.body: 2],
                     "IosScreen": [.body: 2],

@@ -139,10 +139,9 @@ public struct TrackRow: View {
     public var body: some View {
         // swiftlint:disable:next redundant_discardable_let
         let _ = countsBody
-        let nowPlaying = playbackStore.nowPlaying
         let isCurrent =
             switch current {
-            case .byPlayback: nowPlaying.trackId == track.trackId
+            case .byPlayback: playbackStore.nowPlaying.trackId == track.trackId
             case .never: false
             case .always: true
             }
@@ -154,7 +153,7 @@ public struct TrackRow: View {
             duration: duration,
             who: who,
             current: isCurrent,
-            playing: isCurrent && nowPlaying.isPlaying,
+            playing: isCurrent && playbackStore.nowPlaying.isPlaying,
             dragging: dragging,
             moves: moves,
             menu: IosTrackMenuActions(

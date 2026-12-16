@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitConcurrency
 import BaeKitServices
 import BaeKitViews
 import IosComponents
@@ -24,72 +25,111 @@ public struct IosHistory: View {
     private var messages
 
     @State
-    private var store: HistoryStore?
-    /// The member id of the person whose plays History shows; `nil` for
-    /// everyone's.
-    @State
-    private var person: String?
+    private var reading = HistoryReading()
 
-    public init(
-        back: Text
-    ) {
+    public init(back: Text) {
         self.back = back
     }
 
     public var body: some View {
-        let person = person
-        IosScreen(Text("History"), back: back) {
-            if let menu {
-                IosPullDownButton(Text(verbatim: menu.shownName)) {
-                    Picker(selection: $person) {
-                        Text(verbatim: HistoryWords.everyone).tag(String?.none)
-                        ForEach(menu.people, id: \.member) { someone in
-                            Text(verbatim: someone.name).tag(Optional(someone.member))
-                        }
-                    } label: {
-                        EmptyView()
+        let store = reading.store(library: library, messages: messages)
+        IosScreen(
+            Text("History"),
+            back: back,
+            liveTrailing: {
+                filter(store)
+            },
+            liveContent: {
+                GeometryReader { screen in
+                    ScrollView {
+                        plays(store)
                     }
-                    .pickerStyle(.inline)
+                    .environment(\.iosScreenRemainingHeight, screen.size.height)
                 }
             }
-        } content: {
-            GeometryReader { screen in
-                ScrollView {
-                    if let store, let shown = store.shown {
-                        LibraryListState(
-                            initialLoadError: { store.initialLoadError },
-                            count: { store.count },
-                            retry: { await store.retry(shown.epoch) },
-                            failed: Text("Could not read your library"),
-                            empty: Text(verbatim: menu?.emptyTitle ?? HistoryWords.noPlays)
-                        ) {
-                            TrackMenuHost { opener in
-                                HistoryPlays(store: store, epoch: shown.epoch, opener: opener)
-                            }
-                        }
-                    }
-                }
-                .environment(\.iosScreenRemainingHeight, screen.size.height)
+        )
+        .readTaskOnAppearance(id: ObjectIdentifier(store)) {
+            if store.shown == nil {
+                await reading.showSelection(in: store)
             }
         }
-        .readTask(id: person) {
-            let opened =
-                store
-                ?? HistoryStore(
-                    library: library,
-                    onError: { [messages] in messages.show($0) }
-                )
-            store = opened
-            await opened.show(person: person)
-        }
-        .onDisappear { store?.cancel() }
+        .onDisappear { reading.stop() }
         .countsLayout(countsBody)
     }
 
-    /// The choice of whose plays, once the list's count carries it.
-    private var menu: HistoryWords.Menu? {
-        guard let count = store?.count else { return nil }
-        return HistoryWords.Menu(extra: count.extra)
+    @ViewBuilder
+    private func filter(_ store: HistoryStore) -> some View {
+        if let count = store.count {
+            let menu = HistoryWords.Menu(extra: count.extra)
+            IosPullDownButton(Text(verbatim: menu.shownName)) {
+                Picker(
+                    selection: Binding(
+                        get: { store.shown?.person },
+                        set: { reading.choose($0, in: store) }
+                    )
+                ) {
+                    Text(verbatim: HistoryWords.everyone).tag(String?.none)
+                    ForEach(menu.people, id: \.member) { someone in
+                        Text(verbatim: someone.name).tag(Optional(someone.member))
+                    }
+                } label: {
+                    EmptyView()
+                }
+                .pickerStyle(.inline)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func plays(_ store: HistoryStore) -> some View {
+        if let shown = store.shown {
+            LibraryListState(
+                initialLoadError: { store.initialLoadError },
+                count: { store.count },
+                retry: { await store.retry(shown.epoch) },
+                failed: Text("Could not read your library"),
+                empty: Text(
+                    verbatim: store.count.map {
+                        HistoryWords.Menu(extra: $0.extra).emptyTitle
+                    } ?? HistoryWords.noPlays
+                )
+            ) {
+                TrackMenuHost { opener in
+                    HistoryPlays(store: store, epoch: shown.epoch, opener: opener)
+                }
+            }
+        }
+    }
+}
+
+/// Keeps the current filter when an album pushes over History and
+/// makes the store when the screen first has its library.
+@MainActor
+private final class HistoryReading {
+    private var opened: HistoryStore?
+    private var person: String?
+    private let selection = CancellableTaskSlot()
+
+    func store(library: Library, messages: SessionMessages) -> HistoryStore {
+        if let opened { return opened }
+        let store = HistoryStore(library: library, onError: { messages.show($0) })
+        opened = store
+        return store
+    }
+
+    func showSelection(in store: HistoryStore) async {
+        await store.show(person: person)
+    }
+
+    func choose(_ person: String?, in store: HistoryStore) {
+        guard self.person != person else { return }
+        self.person = person
+        selection.replace { await store.show(person: person) }
+    }
+
+    func stop() {
+        selection.cancel()
+        opened?.cancel()
     }
 }
 
@@ -103,26 +143,23 @@ private struct HistoryPlays: View {
     let epoch: LoadEpoch
     let opener: TrackMenuOpener
 
-    @Environment(\.currentMoment)
-    private var currentMoment
-    @State
-    private var rowHeight: CGFloat?
+    @Environment(\.clockNow)
+    private var clockNow
 
     var body: some View {
-        // Read once, so every day's heading words Today and Yesterday
-        // against the same moment.
-        let now = currentMoment
+        let now = CurrentMoment.resolve(clockNow)
         LazyVStack(spacing: 0) {
             ForEach(0..<Int(store.count?.rows ?? 0), id: \.self) { position in
                 let rowID = RowLoadID(epoch: epoch, index: position)
                 row(store.row(at: position), now: now)
-                    .measuresRow(into: $rowHeight)
                     .task(id: rowID) {
                         await store.hold(rowID)
                     }
             }
         }
-        .fitsWindow(rowHeight: rowHeight) { height, rowHeight in
+        // The track's height is a lower bound even when a day heading or large
+        // text makes a row taller. The window must cover at least the visible rows.
+        .fitsWindow(rowHeight: IosTrackRow.height) { height, rowHeight in
             store.fit(height: height, rowHeight: rowHeight, for: epoch)
         }
         .countsLayout(countsBody)

@@ -42,16 +42,13 @@ extension WorkBudgets {
                 [
                     "AlbumPageContainer": [.body: 2],
                     "Avatar": [.body: 8],
-                    "HistoryPlays": [.body: 3],
                     "IosListHeading": [.body: 9],
-                    "IosHistory": [.body: 2],
                     "IosPullDownButton": [.body: 2],
                     "IosTrackMenuItems": [.body: 6],
                     "IosTrackMenuLayer": [.body: 3],
                     "IosTrackRow": [.body: 44],
                     "LiveReadContainer": [.body: 3],
                     "TrackMenuHost": [.body: 3],
-                    "TrackRow": [.body: 44],
                 ]
             ),
             (

@@ -14,18 +14,16 @@ extension WorkBudgets {
         of: .openHistory,
         [
             (
-                "the screen runs its body as it is made, when its store makes its list, and when the list's count carries the menu of whose plays; the screen and its bar run again with it",
+                "the screen and bar update when the count supplies the filter menu",
                 [
-                    "IosHistory": [.body: 3],
                     "IosNavBar": [.body: 3],
                     "IosScreen": [.body: 3],
                 ]
             ),
             (
-                "the plays run as the list answers its count and its rows",
+                "each cover updates when its image decodes",
                 [
-                    "HistoryPlays": [.body: 3],
-                    "Artwork": [.body: 6],
+                    "Artwork": [.body: 6]
                 ]
             ),
             (
