@@ -49,6 +49,57 @@ struct ShotRendererTests {
         )
     }
 
+    @Test
+    func aWindowMovedDuringStagingRendersWhole() async throws {
+        let other = try #require(
+            NSScreen.screens.first { $0.shotDisplayNumber != display.id }
+        )
+        let destination = other.visibleFrame.origin
+        let id = "a window moved during staging"
+        var moved = false
+        let scene = ShotScene(
+            id: id,
+            size: CGSize(width: 400, height: 300),
+            frame: .window(title: "Window placement", titleBar: .hidden)
+        ) {
+            ShotStage(
+                Button("Window control") {}
+                    .padding(40)
+                    .frame(
+                        maxWidth: .infinity,
+                        maxHeight: .infinity,
+                        alignment: .topLeading
+                    )
+                    .background(Color.white),
+                isDrawn: { host in
+                    guard let window = host.window else { return false }
+                    if !moved {
+                        window.setFrameOrigin(destination)
+                        #expect(window.screen == other)
+                        moved = true
+                    }
+                    return true
+                }
+            )
+        }
+
+        let capture = try await ShotRenderer.renderInBaeLook(scene, on: display)
+        #expect(moved)
+        let image = try #require(NSBitmapImageRep(data: capture.png))
+        #expect(image.pixelsWide == 800)
+        #expect(image.pixelsHigh == 600)
+        let center = try #require(
+            image.colorAt(x: 400, y: 300)?.usingColorSpace(.sRGB)
+        )
+        #expect(center.alphaComponent == 1)
+        #expect(center.redComponent > 0.95)
+        #expect(center.greenComponent > 0.95)
+        #expect(center.blueComponent > 0.95)
+        #expect(
+            capture.elements.elements.contains { $0.label == "Window control" }
+        )
+    }
+
     /// A scene that fails to place its window takes down the window and the
     /// alert its view raised: the next scene lists only its own alert.
     @Test
