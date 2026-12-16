@@ -293,8 +293,8 @@ final class QueueInteractionTests: XCTestCase {
         )
     }
 
-    private func openQueue() async throws -> PlayerFixture {
-        let player = try await PlayerFixture.open(
+    private func playerWithQueue() async throws -> PlayerFixture {
+        try await PlayerFixture.open(
             for: self,
             fullPlayer: true,
             upNext: [FakePlaybackState.entry("Second Song")],
@@ -304,25 +304,36 @@ final class QueueInteractionTests: XCTestCase {
                 FakePlaybackState.entry("Fifth Song"),
             ]
         )
+    }
+
+    private func openQueue() async throws -> PlayerFixture {
+        let player = try await playerWithQueue()
+        try await player.screen.settledTap(HostedScreen.fullPlayerQueue)
+        try expandQueue(player.screen)
+        return player
+    }
+
+    private func expandQueue(_ screen: HostedScreen) throws {
+        let sheet = try XCTUnwrap(
+            screen.window.presentedControllers.last?.sheetPresentationController
+        )
+        sheet.selectedDetentIdentifier = .large
+    }
+
+    func testTappingTheQueueOpensItsLanes() async throws {
+        let player = try await playerWithQueue()
+        let queue = try await player.screen.element(HostedScreen.fullPlayerQueue)
         let over = try await player.screen.performing(
             .openQueue,
             settling: "the queue to show its lanes",
             until: { player.screen.find(.text("Now playing")) != nil }
         ) {
-            try await player.screen.tap(HostedScreen.fullPlayerQueue)
+            try await player.screen.activate(queue)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
-        let sheet = try XCTUnwrap(
-            player.screen.window.presentedControllers.last?.sheetPresentationController
-        )
-        sheet.selectedDetentIdentifier = .large
-        return player
-    }
-
-    func testTappingTheQueueOpensItsLanes() async throws {
-        let player = try await openQueue()
         _ = try await player.screen.element(.text("Up next"))
         _ = try await player.screen.element(queueRow("Second Song"))
+        try expandQueue(player.screen)
         _ = try await player.screen.element(queueRow("Fifth Song"))
     }
 
