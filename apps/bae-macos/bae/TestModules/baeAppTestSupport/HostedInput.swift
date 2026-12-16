@@ -195,15 +195,6 @@ enum HostedInput {
         }
     }
 
-    /// Sends a key through the application so local event monitors see it.
-    static func applicationKeyDown(_ key: Key, in window: NSWindow) throws {
-        try autoreleasepool {
-            NSApp.sendEvent(
-                try keyEvent(key.characters, code: key.code, in: window)
-            )
-        }
-    }
-
     /// Sends one key event for each typed character.
     static func type(_ text: String, in window: NSWindow) throws {
         let timestamp = ProcessInfo.processInfo.systemUptime
@@ -414,6 +405,15 @@ extension HostedInput {
 
 @MainActor
 extension HostedInput {
+    /// Sends a key through the application so local event monitors see it.
+    static func applicationKeyDown(_ key: Key, in window: NSWindow) throws {
+        try autoreleasepool {
+            NSApp.sendEvent(
+                try keyEvent(key.characters, code: key.code, in: window)
+            )
+        }
+    }
+
     /// Clicks the node at its center, using the parent tree's coordinates for a sheet.
     static func click(
         _ node: AccessibilityTree.Node,
