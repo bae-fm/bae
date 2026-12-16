@@ -105,10 +105,6 @@ private struct VolumeSliderTrack: View {
     /// The height of the area that takes a click or drag.
     private static let targetHeight: CGFloat = 20
 
-    private static func level(at x: CGFloat, width: CGFloat) -> Float {
-        Float(max(0, min(1, x / width)))
-    }
-
     private var clamped: Float { max(0, min(1, dragValue ?? value)) }
 
     /// Show `level` and set it through `onChange`, until that set returns.
@@ -135,70 +131,90 @@ private struct VolumeSliderTrack: View {
             }
             .frame(width: width, height: Self.trackHeight)
             .accessibilityHidden(true)
-            // The pointer's target is taller than the track and takes no
-            // layout room: the slider is as tall as its track.
-            .contentShape(
-                Rectangle()
-                    .inset(
-                        by: -(Self.targetHeight - Self.trackHeight) / 2
-                    )
-            )
-            .gesture(
-                DragGesture(minimumDistance: 0)
-                    .onChanged { drag in
-                        guard width > 0 else { return }
-                        let level = Self.level(
-                            at: drag.location.x,
-                            width: width
-                        )
-                        dragValue = level
-                        onDrag(level)
-                    }
-                    .onEnded { drag in
-                        guard width > 0 else {
-                            dragValue = nil
-                            return
-                        }
-                        let level = Self.level(
-                            at: drag.location.x,
-                            width: width
-                        )
-                        set(level)
-                    },
-            )
         }
         .frame(height: Self.trackHeight)
-        .background {
-            VolumeAccessibilityElement(
+        .overlay {
+            VolumeSliderInput(
                 percent: AccessibilityPercentage.percent(for: Double(clamped)),
-                set: { set(Float(AccessibilityPercentage.fraction(for: $0))) }
+                trackHeight: Self.trackHeight,
+                move: { level in
+                    dragValue = level
+                    onDrag(level)
+                },
+                set: { set($0) }
             )
+            .frame(height: Self.targetHeight)
         }
         .countsLayout(countsBody)
     }
 }
 
-/// The slider as assistive clients see it: a slider the height of the track,
-/// which says its level as a whole percent and steps by 5. SwiftUI's own
-/// `Slider` gives an element at least 20 pt tall.
-private struct VolumeAccessibilityElement: NSViewRepresentable {
+/// Handles the slider's pointer tracking and accessibility input. AppKit's
+/// tracking loop consumes the drag and release before handing layout back
+/// to the window. The accessible frame matches the track's drawn height.
+struct VolumeSliderInput: NSViewRepresentable {
     let percent: Double
-    let set: (Double) -> Void
+    let trackHeight: CGFloat
+    let move: (Float) -> Void
+    let set: (Float) -> Void
 
-    func makeNSView(context _: Context) -> View {
-        View()
+    func makeNSView(context _: Context) -> Control {
+        Control()
     }
 
-    func updateNSView(_ view: View, context _: Context) {
+    func updateNSView(_ view: Control, context _: Context) {
         view.percent = percent
+        view.trackHeight = trackHeight
+        view.move = move
         view.set = set
     }
 
-    final class View: NSView {
+    final class Control: NSControl {
         var percent: Double = 0
-        var set: (Double) -> Void = { _ in }
+        var trackHeight: CGFloat = 0
+        var move: (Float) -> Void = { _ in }
+        var set: (Float) -> Void = { _ in }
 
         private static let step = 5.0
+
+        override func mouseDown(with event: NSEvent) {
+            guard isEnabled, bounds.width > 0 else { return }
+            var level = self.level(at: event)
+            move(level)
+            while let next = NSApp.nextEvent(
+                matching: [.leftMouseDragged, .leftMouseUp],
+                until: .distantFuture,
+                inMode: .eventTracking,
+                dequeue: true
+            ) {
+                let moved = self.level(at: next)
+                if next.type == .leftMouseUp {
+                    set(moved)
+                    return
+                }
+                if moved != level {
+                    level = moved
+                    move(level)
+                }
+            }
+        }
+
+        private func level(at event: NSEvent) -> Float {
+            let point = convert(event.locationInWindow, from: nil)
+            let relative = (point.x - bounds.minX) / bounds.width
+            return Float(max(0, min(1, relative)))
+        }
+
+        override func accessibilityFrame() -> NSRect {
+            guard let window else { return super.accessibilityFrame() }
+            let track = NSRect(
+                x: bounds.minX,
+                y: bounds.midY - trackHeight / 2,
+                width: bounds.width,
+                height: trackHeight
+            )
+            return window.convertToScreen(convert(track, to: nil))
+        }
 
         override func isAccessibilityElement() -> Bool { true }
         override func accessibilityRole() -> NSAccessibility.Role? { .slider }
@@ -219,16 +235,23 @@ private struct VolumeAccessibilityElement: NSViewRepresentable {
                 )
                 return
             }
-            set(value)
+            set(Float(AccessibilityPercentage.fraction(for: value)))
         }
         override func accessibilityPerformIncrement() -> Bool {
-            set(percent + Self.step)
+            set(
+                Float(
+                    AccessibilityPercentage.fraction(for: percent + Self.step)
+                )
+            )
             return true
         }
         override func accessibilityPerformDecrement() -> Bool {
-            set(percent - Self.step)
+            set(
+                Float(
+                    AccessibilityPercentage.fraction(for: percent - Self.step)
+                )
+            )
             return true
         }
-        override func hitTest(_: NSPoint) -> NSView? { nil }
     }
 }
