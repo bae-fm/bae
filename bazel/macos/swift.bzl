@@ -11,11 +11,10 @@ doesn't write.
 
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel/bridge:features.bzl", "platform_condition_copts")
-load("//bazel:swift_debug.bzl", "SWIFT_DEBUG_COPTS")
+load("//bazel:swift_debug.bzl", "SWIFT_DEBUG_COPTS", "SWIFT_RELEASE_FEATURES")
 load("//bazel:swift_library.bzl", "parallel_swift_library")
 
-# The app's Swift flags: DEBUG outside optimized builds, and the conditions of
-# the bridge's features.
+# The app's Swift flags follow the bridge's features and test exports.
 SWIFT_COPTS = [
     "-swift-version",
     "6",
@@ -50,7 +49,7 @@ def bae_swift_library(name, srcs, module_name, deps = [], visibility = None, **k
         name = name,
         srcs = srcs,
         copts = SWIFT_COPTS,
-        features = CHECKED_SWIFT_FEATURES,
+        features = CHECKED_SWIFT_FEATURES + SWIFT_RELEASE_FEATURES,
         module_name = module_name,
         target_compatible_with = MACOS_ONLY,
         visibility = visibility,

@@ -1,12 +1,17 @@
-"""Swift's DEBUG condition, which follows Rust's debug assertions.
+"""Swift's DEBUG condition enables development code and helpers that call the bridge's test exports.
 
-The bridge exports its test-only calls under `cfg(debug_assertions)`, which
-rules_rust turns on in every compilation mode but opt, so the Swift code that
-calls them compiles under `#if DEBUG` in the same modes, as Xcode's Debug and
-Release configurations set it.
+Optimized dev builds and Mac release configurations omit those exports.
+Checks can select the Mac release features with unoptimized compiler settings.
+In that configuration, both bae and rules_swift must omit -DDEBUG.
 """
 
 SWIFT_DEBUG_COPTS = select({
     "//bazel:optimized": [],
+    "//bazel/macos:release": [],
     "//conditions:default": ["-DDEBUG"],
+})
+
+SWIFT_RELEASE_FEATURES = select({
+    "//bazel/macos:release": ["-swift.dbg", "-swift.fastbuild"],
+    "//conditions:default": [],
 })

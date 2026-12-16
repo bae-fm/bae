@@ -57,6 +57,11 @@ string_flag(
 )
 
 config_setting(
+    name = "release",
+    flag_values = {":kind": "release"},
+)
+
+config_setting(
     name = "release_bae",
     flag_values = {
         ":edition": "bae",
