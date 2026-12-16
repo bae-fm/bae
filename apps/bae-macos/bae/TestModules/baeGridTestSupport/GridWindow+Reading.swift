@@ -133,6 +133,13 @@ extension GridWindow {
         ((try? elements(of: .button)) ?? []).flatMap(names)
     }
 
+    /// Whether `node` is the row titled `title`: a button named by its title,
+    /// alone or before what its subtitle says.
+    func isRow(_ node: AccessibilityTree.Node, titled title: String) -> Bool {
+        names(node)
+            .contains { $0 == title || $0.hasPrefix("\(title),") }
+    }
+
     /// The names an element goes by.
     func names(_ node: AccessibilityTree.Node) -> [String] {
         [node.title, node.description, node.titleElementWords].compactMap { $0 }

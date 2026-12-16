@@ -34,5 +34,4 @@ extension GridWindow {
         }
         try type(query)
     }
-
 }

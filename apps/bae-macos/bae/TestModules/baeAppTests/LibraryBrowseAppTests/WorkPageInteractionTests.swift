@@ -33,7 +33,7 @@ struct WorkPageInteractionTests {
     func workOnTheComposerPageOpensItsPage() async throws {
         try await GridWindow.open(.landscape) { run in
             try await run.openComposerPage()
-            let work = try await run.composerPageRow(Self.work)
+            let work = try await run.resultPoint(Self.work)
             let over = try await run.overBudget(
                 .openWorkFromComposerPage,
                 settling: "the work's page to open",
@@ -53,7 +53,7 @@ struct WorkPageInteractionTests {
     func partOnTheComposerPageOpensItsWorksPage() async throws {
         try await GridWindow.open(.landscape) { run in
             try await run.openComposerPage()
-            let part = try await run.composerPageRow(Self.part)
+            let part = try await run.resultPoint(Self.part)
             let over = try await run.overBudget(
                 .openPartFromComposerPage,
                 settling: "the page of the part's work to open",
@@ -73,7 +73,7 @@ struct WorkPageInteractionTests {
     func partOnTheWorksPageOpensItsPage() async throws {
         try await GridWindow.open(.landscape) { run in
             try await run.openWorkPage()
-            let part = try await run.pageRow(Self.part)
+            let part = try await run.resultPoint(Self.part)
             let over = try await run.overBudget(
                 .openPartFromWorkPage,
                 settling: "the part's page to open",
@@ -93,7 +93,7 @@ struct WorkPageInteractionTests {
     func releaseOnTheWorksPageOpensItsAlbum() async throws {
         try await GridWindow.open(.landscape) { run in
             try await run.openWorkPage()
-            let release = try await run.pageRow(Self.album)
+            let release = try await run.resultPoint(Self.album)
             let over = try await run.overBudget(
                 .openReleaseFromWorkPage,
                 settling: "the album to open in the grid",
@@ -185,38 +185,23 @@ extension GridWindow {
         try await settled("the composer's page to open") {
             target.uiStore.libraryPages.count == 1
         }
-        _ = try await composerPageRow("Work 01")
+        _ = try await resultPoint("Work 01")
     }
 
     /// Opens the page of the first work from its composer's page.
     fileprivate func openWorkPage() async throws {
         try await openComposerPage()
-        try click(at: try await composerPageRow("Work 01"))
+        try click(at: try await resultPoint("Work 01"))
         try await settled("the work's page to open") {
             target.uiStore.libraryPages.count == 2
         }
         _ = try await recordingRow("Album 05 Track 1")
     }
 
-    /// Where the row of the work or part titled `title` stands on the open
-    /// composer's page, once the page lists it in place.
-    fileprivate func composerPageRow(_ title: String) async throws -> CGPoint {
-        try await resultPoint(title)
-    }
-
-    /// Where the row of the part or release titled `title` stands on the open
-    /// work's page, once the page lists it in place.
-    fileprivate func pageRow(_ title: String) async throws -> CGPoint {
-        try await resultPoint(title)
-    }
-
     /// Whether the open page lists a row, a button, titled `title`.
     fileprivate func listsRow(_ title: String) throws -> Bool {
         try elements(of: .button)
-            .contains { node in
-                names(node)
-                    .contains { $0 == title || $0.hasPrefix("\(title),") }
-            }
+            .contains { isRow($0, titled: title) }
     }
 
     /// Where the recording titled `title` stands on the open work's page, once
