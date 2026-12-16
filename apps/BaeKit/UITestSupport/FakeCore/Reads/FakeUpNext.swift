@@ -27,6 +27,8 @@
             values.deliver(value)
         }
 
+        public func owe(_ value: [BridgeQueueEntry]) { values.owe(value) }
+
         public override func next() async throws -> [BridgeQueueEntry] {
             try await values.next()
         }

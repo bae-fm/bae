@@ -228,6 +228,7 @@ enum HostedInput {
     static func track(
         _ control: NSControl,
         at point: NSPoint,
+        releasedAt end: NSPoint? = nil,
         modifiers: NSEvent.ModifierFlags = []
     ) throws {
         let window = try #require(control.window)
@@ -235,12 +236,18 @@ enum HostedInput {
             NSApp.postEvent(
                 try mouseEvent(
                     .leftMouseUp,
-                    at: point,
+                    at: end ?? point,
                     in: nil,
                     modifiers: modifiers
                 ),
                 atStart: true
             )
+            if let end {
+                NSApp.postEvent(
+                    try mouseEvent(.leftMouseDragged, at: end, in: nil),
+                    atStart: true
+                )
+            }
             control.mouseDown(
                 with: try mouseEvent(
                     .leftMouseDown,
@@ -250,7 +257,7 @@ enum HostedInput {
                 )
             )
             while NSApp.nextEvent(
-                matching: .leftMouseUp,
+                matching: [.leftMouseDragged, .leftMouseUp],
                 until: nil,
                 inMode: .eventTracking,
                 dequeue: true

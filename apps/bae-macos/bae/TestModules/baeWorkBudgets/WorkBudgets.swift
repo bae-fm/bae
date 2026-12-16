@@ -337,6 +337,66 @@ enum Interaction {
     case playNextFromHistoryMenu
     /// Add to queue in a History play's menu puts the track at the end of Up next.
     case addToQueueFromHistoryMenu
+    /// Press Play in the now playing bar.
+    case resumeNowPlaying
+    /// Press Pause in the now playing bar.
+    case pauseNowPlaying
+    /// Press Next in the now playing bar.
+    case nextTrack
+    /// Press Previous near the start of the playing track.
+    case previousTrack
+    /// Press Previous past the first three seconds of the playing track.
+    case restartTrack
+    /// Drag the playing track’s seek bar to a new position.
+    case seekNowPlaying
+    /// Drag the playback volume slider.
+    case changePlaybackVolume
+    /// Press Mute in the now playing bar.
+    case mutePlayback
+    /// Press Unmute in the now playing bar.
+    case unmutePlayback
+    /// Press Repeat while repeat is off.
+    case repeatContext
+    /// Press Repeat while the queue repeats what it plays from.
+    case repeatTrack
+    /// Press Repeat while the queue repeats the playing track.
+    case repeatOff
+    /// Click the playing track in the now playing bar.
+    case goToNowPlaying
+    /// Press Play on in the now playing bar.
+    case openPlayOn
+    /// Press Queue while the side pane is closed.
+    case openQueuePane
+    /// Press Queue while the side pane is open.
+    case closeQueuePane
+    /// Press Close in the side pane.
+    case closeSidePane
+    /// Select History in the side pane.
+    case selectHistoryTab
+    /// Select Playlists in the side pane.
+    case selectPlaylistsTab
+    /// Select Queue in the side pane.
+    case selectQueueTab
+    /// Press Play in the queue’s now playing card.
+    case resumeFromQueueCard
+    /// Press Pause in the queue’s now playing card.
+    case pauseFromQueueCard
+    /// Click the playing track in the queue’s now playing card.
+    case goToNowPlayingFromQueue
+    /// Choose Play in a queued track’s menu.
+    case playQueuedEntry
+    /// Choose Remove from queue in a queued track’s menu.
+    case removeQueuedEntry
+    /// Drag a queued track to a new place in Up next.
+    case reorderQueuedEntry
+    /// Press Clear in Up next.
+    case clearUpNext
+    /// Press Clear in the queue’s Playing from section.
+    case clearPlayingFrom
+    /// Turn shuffle on while the queue is open.
+    case turnOnQueueShuffle
+    /// Turn shuffle off while the queue is open.
+    case turnOffQueueShuffle
     /// Up Arrow scrolls the highlighted item of a tall menu into view.
     case scrollMenuToHighlight
     /// A click on an artist's row in the artists list shows their page beside
@@ -494,6 +554,22 @@ enum WorkBudgets: WorkBudgetTable {
             playFromHistoryMenuTurns,
             playNextFromHistoryMenuTurns,
             addToQueueFromHistoryMenuTurns,
+            openPlayOnTurns,
+            nextTrackTurns,
+            previousTrackTurns,
+            changePlaybackVolumeTurns,
+            goToNowPlayingTurns,
+            openQueuePaneTurns,
+            closeQueuePaneTurns,
+            closeSidePaneTurns,
+            selectHistoryTabTurns,
+            goToNowPlayingFromQueueTurns,
+            playQueuedEntryTurns,
+            removeQueuedEntryTurns,
+            reorderQueuedEntryTurns,
+            clearUpNextTurns,
+            turnOnQueueShuffleTurns,
+            turnOffQueueShuffleTurns,
             browsePersonSourcesTurns,
             cancelPersonEditTurns,
             editPersonTurns,
@@ -600,6 +676,26 @@ enum WorkBudgets: WorkBudgetTable {
         playFromHistoryMenuExceptions,
         playNextFromHistoryMenuExceptions,
         addToQueueFromHistoryMenuExceptions,
+        nextTrackExceptions,
+        previousTrackExceptions,
+        restartTrackExceptions,
+        changePlaybackVolumeExceptions,
+        mutePlaybackExceptions,
+        unmutePlaybackExceptions,
+        repeatContextExceptions,
+        repeatTrackExceptions,
+        repeatOffExceptions,
+        goToNowPlayingExceptions,
+        openPlayOnExceptions,
+        openQueuePaneExceptions,
+        closeQueuePaneExceptions,
+        selectHistoryTabExceptions,
+        goToNowPlayingFromQueueExceptions,
+        playQueuedEntryExceptions,
+        removeQueuedEntryExceptions,
+        clearUpNextExceptions,
+        turnOnQueueShuffleExceptions,
+        turnOffQueueShuffleExceptions,
         addOtherNameExceptions,
         browsePersonSourcesExceptions,
         cancelPersonEditExceptions,

@@ -295,6 +295,10 @@
     }
 
     extension FakePlayback {
+        public func owePlaybackValues(_ values: BridgePlaybackValues) {
+            playbackValues.owe(values)
+        }
+
         public func seedCastReceivers(_ receivers: [BridgeListedCastReceiver]?)
         {
             casting.seedReceivers(receivers)

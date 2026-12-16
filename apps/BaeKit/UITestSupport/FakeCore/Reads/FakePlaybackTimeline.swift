@@ -29,6 +29,10 @@
             timelines.deliver(timeline)
         }
 
+        public func owe(_ value: BridgePlaybackTimeline) {
+            timelines.owe(value)
+        }
+
         public override func next() async throws -> BridgePlaybackTimeline {
             try await timelines.next()
         }

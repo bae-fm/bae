@@ -1,0 +1,220 @@
+import AppKit
+import ApplicationServices
+import BaeKit
+import FakeCore
+import Testing
+
+@testable import MacServices
+@testable import ShotsHarness
+@testable import bae
+@testable import baeAppHost
+@testable import baeAppTestSupport
+@testable import baeGridTestSupport
+@testable import baeTestSupport
+
+@testable import baeWorkBudgets
+
+@MainActor
+@Suite("Side pane interactions", .serialized)
+struct SidePaneInteractionTests {
+    private typealias Fixture = PlaybackInteractionWindow
+
+    @Test("Queue opens the side pane and keeps the top album in view")
+    func openQueueShowsQueueAndKeepsTheTopAlbum() async throws {
+        try await Fixture.open { _, run in
+            try await run.scroll(to: .middle)
+            let point = try run.middle(of: "Queue")
+            run.window.layoutIfNeeded()
+            let before = run.recording.cardRows().prefix(2)
+                .map { $0.map(\.title) }
+            let top = try #require(before.first)
+            try await run.checkPlaybackInteraction(
+                .openQueuePane,
+                perform: {
+                    try run.click(at: point)
+                },
+                shows: { () async throws in
+                    #expect(try run.lists("Queue is empty"))
+                    let after = try #require(run.recording.cardRows().first)
+                        .map(\.title)
+                    #expect(after.count < top.count)
+                    #expect(!Set(after).isDisjoint(with: before.flatMap { $0 }))
+                }
+            )
+        }
+    }
+
+    @Test("Queue closes the side pane and widens the grid")
+    func closeQueueWithQueueButtonWidensGrid() async throws {
+        try await Fixture.open(pane: .queue) { _, run in
+            try await run.scroll(to: .middle)
+            let point = try run.middle(of: "Queue")
+            let before = try #require(run.recording.cardRows().first)
+                .map(\.title)
+            try await run.checkPlaybackInteraction(
+                .closeQueuePane,
+                perform: {
+                    try run.click(at: point)
+                },
+                shows: { () async throws in
+                    #expect(try !run.lists("Queue is empty"))
+                    let after = try #require(run.recording.cardRows().first)
+                        .map(\.title)
+                    #expect(after.count > before.count)
+                    #expect(!Set(after).isDisjoint(with: before))
+                }
+            )
+        }
+    }
+
+    @Test("Close in the side pane returns its space to the library")
+    func closeInPaneHidesThePane() async throws {
+        try await Fixture.open(pane: .queue) { _, run in
+            let close = try run.middle(of: "Close")
+            try await run.checkPlaybackInteraction(
+                .closeSidePane,
+                perform: {
+                    try run.click(at: close)
+                },
+                shows: { () async throws in
+                    #expect(try run.element(named: "History", as: .tab) == nil)
+                    #expect(try !run.lists("Queue is empty"))
+                }
+            )
+        }
+    }
+
+    @Test("History in the side pane shows the plays the core lists")
+    func historyTabShowsPlays() async throws {
+        try await selectTab("History", from: .queue, as: .selectHistoryTab) {
+            (run: GridWindow) throws in
+            #expect(try run.lists(FakeHistory.runTitles[0]))
+            #expect(
+                run.fake?.line.calls.all
+                    .contains(RecordedCall("listView.history", "everyone"))
+                    == true
+            )
+        }
+    }
+
+    @Test("Playlists in the side pane shows the empty playlist list")
+    func playlistsTabShowsPlaylists() async throws {
+        try await selectTab("Playlists", from: .queue, as: .selectPlaylistsTab)
+        { (run: GridWindow) throws in
+            #expect(try run.lists("No playlists"))
+        }
+    }
+
+    @Test("Queue in the side pane returns to the queue rows")
+    func queueTabShowsQueue() async throws {
+        try await selectTab("Queue", from: .history, as: .selectQueueTab) {
+            (run: GridWindow) throws in
+            #expect(try run.lists("Queue is empty"))
+        }
+    }
+
+    private func selectTab(
+        _ name: String,
+        from tab: SidePaneTab,
+        as interaction: Interaction,
+        shows: (GridWindow) throws -> Void
+    ) async throws {
+        try await Fixture.open(pane: tab) { _, run in
+            let point = try run.middle(of: name, as: .tab)
+            try await run.checkPlaybackInteraction(
+                interaction,
+                perform: {
+                    try run.click(at: point)
+                },
+                shows: { () async throws in
+                    #expect(
+                        try run.element(named: name, as: .tab)?.selected == true
+                    )
+                    try shows(run)
+                }
+            )
+        }
+    }
+
+    @Test("Play in the queue card resumes the track and offers Pause")
+    func playInQueueCardShowsPause() async throws {
+        try await cardPlayback(
+            playing: false,
+            interaction: .resumeFromQueueCard
+        )
+    }
+
+    @Test("Pause in the queue card pauses the track and offers Play")
+    func pauseInQueueCardShowsPlay() async throws {
+        try await cardPlayback(playing: true, interaction: .pauseFromQueueCard)
+    }
+
+    private func cardPlayback(playing: Bool, interaction: Interaction)
+        async throws
+    {
+        try await Fixture.open(playing: playing, pane: .queue) {
+            playback,
+            run in
+            let point = try cardButton(playing ? "Pause" : "Play", in: run)
+            try await run.checkPlaybackInteraction(
+                interaction,
+                calls: [RecordedCall(playing ? "pause" : "resume")]
+            ) {
+                playback.oweNowPlaying(
+                    Fixture.current,
+                    playing: !playing,
+                    volume: 0.25,
+                    muted: false
+                )
+            } perform: {
+                try run.click(at: point)
+            } shows: { () async throws in
+                _ = try cardButton(playing ? "Play" : "Pause", in: run)
+                #expect(try !run.gridShows(Fixture.current.display.title))
+            }
+        }
+    }
+
+    private func cardButton(_ label: String, in run: GridWindow) throws
+        -> CGPoint
+    {
+        let button = try #require(
+            run.elements(of: .button)
+                .filter { run.names($0).contains(label) }
+                .min(by: { $0.y < $1.y }),
+            "the queue card offers \(label)"
+        )
+        let point = run.frame(of: button).center
+        #expect(
+            point.y < run.window.frame.height / 2,
+            "\(label) is in the queue card"
+        )
+        return point
+    }
+
+    @Test(
+        "Activating the queue card reveals the playing track and leaves the pane open"
+    )
+    func queueCardRevealsThePlayingTrack() async throws {
+        try await Fixture.open(pane: .queue) { _, run in
+            let card = try run.accessibleButton("Go to now playing")
+            let title = Fixture.current.display.title
+            #expect(try !run.gridShows(title))
+            try await run.checkPlaybackInteraction(
+                .goToNowPlayingFromQueue,
+                perform: {
+                    #expect(
+                        AXUIElementPerformAction(
+                            card,
+                            kAXPressAction as CFString
+                        ) == .success
+                    )
+                },
+                shows: { () async throws in
+                    #expect(try run.gridShows(title))
+                    #expect(try run.element(named: "History", as: .tab) != nil)
+                }
+            )
+        }
+    }
+}

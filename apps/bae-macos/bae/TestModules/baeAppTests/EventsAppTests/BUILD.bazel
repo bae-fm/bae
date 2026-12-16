@@ -7,7 +7,6 @@ bae_swift_test_library(
         "EditMenuSelectAllTests.swift",
         "ImportListFilterTests.swift",
         "MainMenuTests.swift",
-        "QueueSidebarTests.swift",
         "SearchFixture.swift",
         "SearchInteractionTests.swift",
     ],

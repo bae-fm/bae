@@ -1,4 +1,5 @@
 import AppKit
+import ApplicationServices
 
 @testable import ShotsHarness
 
@@ -13,6 +14,13 @@ extension AccessibilityTree {
         subject: String
     ) throws -> [AXUIElement] {
         func walk(_ element: AXUIElement) throws -> [AXUIElement] {
+            var attributes: CFArray?
+            // The tree can list an element that answers no accessibility read.
+            if AXUIElementCopyAttributeNames(element, &attributes)
+                == .apiDisabled
+            {
+                return []
+            }
             let role = try Reader.string(element, kAXRoleAttribute)
             let own = role.map(roles.contains) == true ? [element] : []
             return try own

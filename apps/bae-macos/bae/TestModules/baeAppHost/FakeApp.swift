@@ -38,7 +38,8 @@ final class FakeApp {
         seed: LibrarySessionSeed,
         restoreCode: BridgeRestoreCodeShare?,
         searchResults: [String: BridgeSearchResults],
-        searchClock: any Clock<Duration>
+        searchClock: any Clock<Duration>,
+        playlists: FakePlaylistState?
     ) {
         let handle = FakeAppHandle(
             albumRows: albums.map(\.appearance),
@@ -48,6 +49,7 @@ final class FakeApp {
             coverBytes: cover,
             history: history,
             restoreCode: restoreCode,
+            playlists: playlists,
             settings: config.map {
                 FakeSettingsSeed(config: $0, saving: seed.saving)
             }
@@ -88,6 +90,7 @@ final class FakeApp {
         searchClock: any Clock<Duration> = ContinuousClock(),
         config: BridgeConfig? = nil,
         seed: LibrarySessionSeed? = nil,
+        playlists: FakePlaylistState? = nil,
         prepare: (FakeApp) -> Void = { _ in },
         _ body: (FakeApp) async throws -> Result
     ) async throws -> Result {
@@ -100,7 +103,8 @@ final class FakeApp {
             seed: seed ?? .withStorage(recordedStorage),
             restoreCode: restoreCode,
             searchResults: searchResults,
-            searchClock: searchClock
+            searchClock: searchClock,
+            playlists: playlists
         )
         prepare(app)
         app.service.wireUp()
