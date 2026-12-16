@@ -47,13 +47,18 @@ final class AlbumPageTests: XCTestCase {
     }
 
     func testTrackAddToPlaylistOpensThePlaylistSheet() async throws {
-        let (_, screen) = try await albumScreen()
+        let (library, screen) = try await albumScreen()
         try await screen.openMenu(ofRow: Self.track)
+        let before = library.line.calls.all.count
         try await screen.checkWork(.showAlbumTrackPlaylists) {
             try await screen.tap(.button("Add to playlist…"))
         }
         XCTAssertNotNil(screen.find(.text("Add to playlist")))
         XCTAssertNotNil(screen.find(.button(starting: "New playlist")))
+        XCTAssertTrue(
+            library.line.calls.all.dropFirst(before)
+                .contains(RecordedCall("subscribePlaylistAddTargets"))
+        )
     }
 
     func testTrackCreditsShowsTheTrackAndItsCredits() async throws {

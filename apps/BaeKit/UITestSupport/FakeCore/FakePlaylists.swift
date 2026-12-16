@@ -41,7 +41,10 @@
         public override func subscribePlaylistAddTargets()
             -> PlaylistAddTargetsSubscription
         {
-            state.map { FakePlaylistAddTargetsRead(line: line, state: $0) }
+            line.record("subscribePlaylistAddTargets")
+            return state.map {
+                FakePlaylistAddTargetsRead(line: line, state: $0)
+            }
                 ?? FakePlaylistAddTargets(line: line)
         }
 
