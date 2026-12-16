@@ -220,6 +220,10 @@ def bae_mac_ui_test(name, test_host, deps, timeout, ci = False):
     )
     macos_ui_test(
         name = name,
+        # XCUIApplication takes the Mac's own focus, mouse and keyboard, which
+        # the other window tests of the display worker share, so the worker
+        # runs this test alone (builds' worker-action).
+        env = {"BUILDS_DRIVES_INPUT": "1"},
         exec_properties = _display(True),
         minimum_os_version = "15.0",
         runner = name + "_runner",
