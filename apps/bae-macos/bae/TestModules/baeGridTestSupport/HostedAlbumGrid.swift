@@ -273,13 +273,18 @@ extension HostedAlbumGrid {
         { albumId, groupByArtist in
             guard let position = albums.firstIndex(where: { $0.id == albumId })
             else { return nil }
-            let section = sections.first {
-                position >= Int($0.firstPosition)
-                    && position < Int($0.firstPosition + $0.albumCount)
-            }
+            let positionInGrid = UInt64(position)
+            let sectionId =
+                groupByArtist
+                ? BridgeLibraryBrowseSection.containing(
+                    positionInGrid,
+                    in: sections
+                )?
+                .id
+                : nil
             return BridgeAlbumPlace(
-                position: UInt64(position),
-                sectionId: groupByArtist ? section?.id : nil
+                position: positionInGrid,
+                sectionId: sectionId
             )
         }
     }

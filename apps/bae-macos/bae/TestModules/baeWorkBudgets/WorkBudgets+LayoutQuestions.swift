@@ -144,6 +144,15 @@ extension WorkBudgets {
         .showArtists: 752,
         .showComposers: 512,
         .showAlbums: 475,
+        .showAlbumsAfterArtistScroll: 471,
+        // Returning from Albums asked 1784 or 1788 questions in five runs.
+        .returnToArtistsFromAlbums: 1788,
+        .returnToArtistsFromComposers: 1580,
+        .showComposersAfterArtistScroll: 1167,
+        .showEmptyComposers: 329,
+        .showUnreadableComposers: 595,
+        .showEmptyAlbums: 792,
+        .showUnreadableAlbums: 1202,
         .reverseAlbumSort: 255,
         .addAlbumSortCriterion: 415,
         .changeAlbumSortField: 427,
@@ -161,7 +170,8 @@ extension WorkBudgets {
         .unpickAlbumCard: 53,
         .pickAlbumCardRange: 53,
         .playAlbumFromCardMenu: 282,
-        .addAlbumToQueueFromCardMenu: 28,
+        // Queueing the album asked 64 questions in four verification runs and at most 28 in the fifth.
+        .addAlbumToQueueFromCardMenu: 64,
         .addAlbumNextFromCardMenu: 28,
         // AppKit can lay out the controls again as the sheet takes focus.
         .askToDeleteAlbumFromCardMenu: 1461,

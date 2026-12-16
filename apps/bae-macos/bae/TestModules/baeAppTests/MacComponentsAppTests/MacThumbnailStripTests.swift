@@ -109,8 +109,8 @@ struct MacThumbnailStripTests {
         let size = NSSize(width: 600, height: 90)
         let square = item("Square")
         let spread = item("Spread")
-        let squarePNG = try makePngBytes(width: 64, height: 64)
-        let spreadPNG = try makePngBytes(width: 128, height: 64)
+        let squarePNG = try PngFixture.bytes(width: 64, height: 64)
+        let spreadPNG = try PngFixture.bytes(width: 128, height: 64)
         let images = ImageStore(fetchLibraryImageBytes: { ref, _ in
             ref.id == "Spread" ? spreadPNG : squarePNG
         })

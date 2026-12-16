@@ -88,7 +88,7 @@ struct AlbumCardInteractionTests {
         let range = GridLibraryFixture.albums.prefix(3).map { $0.album.id }
         try await GridWindow.openFake(
             .landscape,
-            handle: GridLibraryFixture.handle(
+            handle: try GridLibraryFixture.handle(
                 albums: GridLibraryFixture.albums,
                 albumRange: range
             )

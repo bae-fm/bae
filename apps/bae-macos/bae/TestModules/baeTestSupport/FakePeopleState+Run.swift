@@ -9,18 +9,7 @@ extension FakePeopleState {
     /// The merge sheet's field finds the two composers, and merging the artist
     /// with "Composer 01" previews the page they become.
     static func runLibrary(albums: [FakeAlbumPage]) -> FakePeopleState {
-        let artist = person(
-            "Artist",
-            sections: [
-                BridgePersonSection(
-                    kind: .albums,
-                    count: UInt64(albums.count),
-                    shown: 12,
-                    showsSeeAll: true
-                )
-            ],
-            albums: [.albums: albums.map(\.appearance)]
-        )
+        let artist = albumArtist("Artist", albums: albums.map(\.appearance))
         let composers = ["Composer 01", "Composer 02"].enumerated()
             .map { index, name in
                 person(
@@ -70,7 +59,26 @@ extension FakePeopleState {
         )
     }
 
-    private static func personId(_ name: String) -> String {
+    static func albumArtist(
+        _ name: String,
+        albums: [BridgeAlbumAppearance]
+    ) -> FakePerson {
+        let count = UInt64(albums.count)
+        return person(
+            name,
+            sections: [
+                BridgePersonSection(
+                    kind: .albums,
+                    count: count,
+                    shown: min(count, 12),
+                    showsSeeAll: count > 12
+                )
+            ],
+            albums: [.albums: albums]
+        )
+    }
+
+    static func personId(_ name: String) -> String {
         "person-" + name.lowercased().replacingOccurrences(of: " ", with: "-")
     }
 

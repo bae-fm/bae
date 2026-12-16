@@ -76,6 +76,7 @@ bae_swift_test_library(
         "WorkBudgets+HeartTrack.swift",
         "WorkBudgets+LayoutQuestions.swift",
         "WorkBudgets+LeaveSettingsSubsonicName.swift",
+        "WorkBudgets+LibraryModeScroll.swift",
         "WorkBudgets+ManageStorage.swift",
         "WorkBudgets+MergePerson.swift",
         "WorkBudgets+MutePlayback.swift",

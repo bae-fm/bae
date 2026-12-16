@@ -20,7 +20,7 @@ struct DeleteAlbumInteractionTests {
     func deleteTakesTheAlbumFromTheGrid() async throws {
         try await GridWindow.openFake(
             .landscape,
-            handle: GridLibraryFixture.handle(
+            handle: try GridLibraryFixture.handle(
                 albums: GridLibraryFixture.albums,
                 change: .delete
             )

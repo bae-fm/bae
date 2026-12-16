@@ -31,7 +31,9 @@
         }
 
         public required init(unsafeFromHandle handle: UInt64) {
-            preconditionFailure("a fake area is made by init(line:pages:)")
+            preconditionFailure(
+                "FakeAlbumPages requires an answer line and album fixtures."
+            )
         }
 
         /// The page its test gave for `albumId`, including an explicit
@@ -195,19 +197,34 @@
         let sections: [BridgeLibraryBrowseSection]?
         private let browseFailure:
             (@Sendable (BridgeAlbumsList) -> BridgeError?)?
-        private let change: FakeAlbumChange?
+        private let change: Change?
         private let albumRange: [String]?
         private let orderedReleaseIds: [String]?
-        let deleted = Recorded<Set<String>>([])
-        private let listReads = CallLog<
-            (list: BridgeAlbumsList, read: FakeAlbumsListView)
-        >()
-        private let countReads = CallLog<
-            (list: BridgeAlbumsList, read: FakeAlbumsListCount)
-        >()
-        private let placeReads = CallLog<
-            (request: PlaceRequest, read: FakeAlbumPlaceRead)
-        >()
+        private enum Change {
+            case rating(BridgeAlbumRating)
+            case delete(Deletion)
+            case refuseDelete(BridgeError)
+        }
+
+        private final class Deletion: Sendable {
+            let deleted = Recorded<Set<String>>([])
+            let listReads = CallLog<
+                (list: BridgeAlbumsList, read: FakeAlbumsListView)
+            >()
+            let countReads = CallLog<
+                (list: BridgeAlbumsList, read: FakeAlbumsListCount)
+            >()
+            let placeReads = CallLog<
+                (request: PlaceRequest, read: FakeAlbumPlaceRead)
+            >()
+        }
+
+        private var deletion: Deletion? {
+            guard case .delete(let deletion) = change else { return nil }
+            return deletion
+        }
+
+        var deletedAlbums: Set<String> { deletion?.deleted.value ?? [] }
 
         struct PlaceRequest {
             let sort: [BridgeSortCriterion]
@@ -240,7 +257,12 @@
             self.browseRows = browseRows
             self.sections = sections
             self.browseFailure = browseFailure
-            self.change = change
+            switch change {
+            case .rating(let rating): self.change = .rating(rating)
+            case .delete: self.change = .delete(Deletion())
+            case .refuseDelete(let error): self.change = .refuseDelete(error)
+            case .storage, nil: self.change = nil
+            }
             self.albumRange = albumRange
             self.orderedReleaseIds = orderedReleaseIds
             super
@@ -269,7 +291,7 @@
             else {
                 read.owe(rows(for: list))
             }
-            if case .delete = change { listReads.record((list, read)) }
+            deletion?.listReads.record((list, read))
             return read
         }
 
@@ -278,7 +300,7 @@
         {
             line.record("subscribeListCount", "\(list)")
             let read = FakeAlbumsListCount(line: line, count: count(for: list))
-            if case .delete = change { countReads.record((list, read)) }
+            deletion?.countReads.record((list, read))
             return read
         }
 
@@ -287,11 +309,8 @@
         )
             -> AlbumSectionsSubscription
         {
-            guard let sections else {
-                preconditionFailure("the test gave no grouped album sections")
-            }
             line.record("subscribeAlbumSections", "\(sortCriteria)")
-            return FakeAlbumSectionsRead(line: line, sections: sections)
+            return FakeAlbumSectionsRead(line: line, sections: groupedSections)
         }
 
         /// Where the album's card is in the list as the test changes it.
@@ -315,7 +334,7 @@
                 line: line,
                 place: place(for: request)
             )
-            if case .delete = change { placeReads.record((request, read)) }
+            deletion?.placeReads.record((request, read))
             return read
         }
 
@@ -372,35 +391,22 @@
             changedRating(target: target, rating: rating)
         }
 
-        func changedStorage(releaseId: String) {
-            guard case .storage(let band) = change else {
-                preconditionFailure(
-                    "the test gave no storage answer for \(releaseId)"
-                )
-            }
-            changedStorage(releaseId: releaseId, band: band)
-        }
-
         /// Supplies a later list answer after a change outside the current window.
         @MainActor
         public func removeFromList(_ albumId: String) {
-            precondition(
-                changeIsDeletion,
-                "The test supplied no deletion fixture."
-            )
-            deleted.change { $0.insert(albumId) }
-            for (list, read) in listReads.all { read.owe(rows(for: list)) }
-            for (list, read) in countReads.all {
+            guard let deletion else {
+                preconditionFailure("The test supplied no deletion fixture.")
+            }
+            deletion.deleted.change { $0.insert(albumId) }
+            for (list, read) in deletion.listReads.all {
+                read.owe(rows(for: list))
+            }
+            for (list, read) in deletion.countReads.all {
                 read.owe(count(for: list))
             }
-            for (request, read) in placeReads.all {
+            for (request, read) in deletion.placeReads.all {
                 read.changed(to: place(for: request))
             }
-        }
-
-        private var changeIsDeletion: Bool {
-            if case .delete = change { return true }
-            return false
         }
 
         public override func deleteAlbum(albumId: String) async throws {

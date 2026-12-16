@@ -130,7 +130,7 @@ struct ImageStoreCacheTests {
         "cachedImage is nil before a load and serves the decoded instance after"
     )
     func cachedImageRoundTrip() async throws {
-        let bytes = try makePngBytes(width: 8, height: 8)
+        let bytes = try PngFixture.bytes(width: 8, height: 8)
         let store = ImageStore(fetchLibraryImageBytes: { _, _ in bytes })
         let content = ImageContent.libraryImage(coverRef(version: "1"))
 
@@ -150,7 +150,7 @@ struct ImageStoreCacheTests {
 
     @Test("cachedImage misses on a different pixel size")
     func cachedImageKeysOnPixelSize() async throws {
-        let bytes = try makePngBytes(width: 8, height: 8)
+        let bytes = try PngFixture.bytes(width: 8, height: 8)
         let store = ImageStore(fetchLibraryImageBytes: { _, _ in bytes })
         let content = ImageContent.libraryImage(coverRef(version: "1"))
 
@@ -165,7 +165,7 @@ struct ImageStoreCacheTests {
         "provider art is fetched for the slot's pixel size"
     )
     func remoteArtIsFetchedForTheSlotsPixelSize() async throws {
-        let bytes = try makePngBytes(width: 8, height: 8)
+        let bytes = try PngFixture.bytes(width: 8, height: 8)
         let asked = PixelReads()
         let store = ImageStore(fetchRemoteImage: { _, pixels in
             await asked.record(pixels)
@@ -193,7 +193,7 @@ struct ImageStoreCacheTests {
         "a picture of the import list is asked of core at the slot's pixels, and a warm as a prefetch"
     )
     func importPicturesAskCoreForTheSlotsPixels() async throws {
-        let bytes = try makePngBytes(width: 8, height: 8)
+        let bytes = try PngFixture.bytes(width: 8, height: 8)
         let asked = PictureAsks()
         let store = ImageStore(fetchPicture: { _, pixels, turn in
             await asked.record(pixels, turn.turn())
@@ -230,7 +230,7 @@ struct ImageStoreCacheTests {
 
     @Test("concurrent requests share one fetch and decode")
     func concurrentRequestsShareLoad() async throws {
-        let bytes = try makePngBytes(width: 8, height: 8)
+        let bytes = try PngFixture.bytes(width: 8, height: 8)
         let fetchCount = FetchCount()
         let gate = FetchGate()
         let store = ImageStore(fetchLibraryImageBytes: { _, _ in
@@ -302,7 +302,7 @@ struct ImageStoreCacheTests {
 
     @Test("cancelling one of two requests for a load leaves the load running")
     func cancelledRequestLeavesTheSharedFetchRunning() async throws {
-        let bytes = try makePngBytes(width: 8, height: 8)
+        let bytes = try PngFixture.bytes(width: 8, height: 8)
         let gate = FetchGate()
         let store = ImageStore(fetchLibraryImageBytes: { _, _ in
             await gate.pass()
@@ -335,7 +335,7 @@ struct ImageStoreCacheTests {
         "a failed load is asked again, not answered from a remembered failure"
     )
     func failedLoadIsAskedAgain() async throws {
-        let bytes = try makePngBytes(width: 8, height: 8)
+        let bytes = try PngFixture.bytes(width: 8, height: 8)
         let fetchCount = FetchCount()
         let store = ImageStore(fetchRemoteImage: { _, _ in
             await fetchCount.increment()
@@ -365,7 +365,7 @@ struct ImageStoreCacheTests {
     @Test("an image counts as unanswered from its ask until it is handed back")
     @MainActor
     func unansweredImagesCountsLoadsUnderWay() async throws {
-        let bytes = try makePngBytes(width: 8, height: 8)
+        let bytes = try PngFixture.bytes(width: 8, height: 8)
         let gate = FetchGate()
         let store = ImageStore(fetchLibraryImageBytes: { _, _ in
             await gate.pass()
@@ -418,7 +418,7 @@ struct ImageStoreDecodingTests {
 
     @Test("every decode runs on the decode queue, off Swift's shared threads")
     func decodesRunOnTheDecodeQueue() async throws {
-        let bytes = try makePngBytes(width: 8, height: 8)
+        let bytes = try PngFixture.bytes(width: 8, height: 8)
         let queue = ImageDecodeQueue(width: 2)
         let store = ImageStore(
             fetchLibraryImageBytes: { _, _ in bytes },
@@ -438,7 +438,7 @@ struct ImageStoreDecodingTests {
         let directory = try temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
         let file = directory.appendingPathComponent("candidate.png")
-        let bytes = try makePngBytes(width: 8, height: 8)
+        let bytes = try PngFixture.bytes(width: 8, height: 8)
         try bytes.write(to: file)
         let queue = ImageDecodeQueue(width: 2)
         let store = ImageStore(
@@ -464,7 +464,7 @@ struct ImageStoreDecodingTests {
 
     @Test("no more decodes start than the queue's width, until one ends")
     func decodesRunAtMostWidthAtOnce() async throws {
-        let bytes = try makePngBytes(width: 8, height: 8)
+        let bytes = try PngFixture.bytes(width: 8, height: 8)
         let queue = ImageDecodeQueue(width: 2)
         let hold = DecodeHold()
         hold.install(on: queue)
@@ -497,7 +497,7 @@ struct ImageStoreDecodingTests {
     /// decode instead of starting another.
     @Test("a request after the last one was cancelled joins the running decode")
     func requestAfterCancelJoinsTheRunningDecode() async throws {
-        let bytes = try makePngBytes(width: 8, height: 8)
+        let bytes = try PngFixture.bytes(width: 8, height: 8)
         let queue = ImageDecodeQueue(width: 2)
         let hold = DecodeHold()
         hold.install(on: queue)
@@ -534,7 +534,7 @@ struct ImageStoreDecodingTests {
     )
     @MainActor
     func cancelBeforeTheDecodeStartsDropsIt() async throws {
-        let bytes = try makePngBytes(width: 8, height: 8)
+        let bytes = try PngFixture.bytes(width: 8, height: 8)
         let queue = ImageDecodeQueue(width: 1)
         let hold = DecodeHold()
         hold.install(on: queue)
@@ -581,7 +581,7 @@ struct ImageStoreTurnTests {
         "a load asks the highest turn of the requests that wait on it, as they change"
     )
     func aLoadAsksTheHighestTurnOfItsRequests() async throws {
-        let bytes = try makePngBytes(width: 8, height: 8)
+        let bytes = try PngFixture.bytes(width: 8, height: 8)
         let gate = FetchGate()
         let (signals, asked) = AsyncStream<BridgePictureTurnSignal>
             .makeStream()
@@ -690,7 +690,7 @@ struct ImageStoreTurnTests {
 struct ImageStoreContentIdentityTests {
     @Test("a new content version misses the previous version's decode")
     func versionBumpMisses() async throws {
-        let bytes = try makePngBytes(width: 8, height: 8)
+        let bytes = try PngFixture.bytes(width: 8, height: 8)
         let store = ImageStore(fetchLibraryImageBytes: { _, _ in bytes })
 
         _ = try await store.image(
@@ -710,7 +710,7 @@ struct ImageStoreContentIdentityTests {
 
     @Test("a cover slot and the same cover read directly share a version key")
     func coverSlotKeysOnItsVersion() async throws {
-        let bytes = try makePngBytes(width: 8, height: 8)
+        let bytes = try PngFixture.bytes(width: 8, height: 8)
         let store = ImageStore(fetchReleaseImageBytes: { _, _, _ in bytes })
         let slot = ImageContent.releaseImage(
             releaseId: "rel-1",
@@ -740,7 +740,7 @@ struct ImageStoreContentIdentityTests {
         let directory = try temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
         let file = directory.appendingPathComponent("candidate.png")
-        let bytes = try makePngBytes(width: 8, height: 8)
+        let bytes = try PngFixture.bytes(width: 8, height: 8)
         try bytes.write(to: file)
         let version = BridgeFileVersion(
             path: file.pathBytes,
@@ -778,7 +778,7 @@ struct ImageStoreContentIdentityTests {
         let directory = try temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
         let file = directory.appendingPathComponent("candidate.png")
-        let bytes = try makePngBytes(width: 8, height: 8)
+        let bytes = try PngFixture.bytes(width: 8, height: 8)
         try bytes.write(to: file)
         let scanned = BridgeFileVersion(
             path: file.pathBytes,
@@ -827,7 +827,7 @@ struct ImageStoreContentIdentityTests {
 
     @Test("an embedded picture is fetched once per hash")
     func embeddedCoverIsFetchedOncePerHash() async throws {
-        let bytes = try makePngBytes(width: 8, height: 8)
+        let bytes = try PngFixture.bytes(width: 8, height: 8)
         let fetches = Counter()
         let store = ImageStore(fetchPicture: { source, _, _ in
             guard case .embedded(let candidateKey, let hash) = source else {

@@ -27,7 +27,7 @@ extension FakeAlbumPage {
     /// The one picture that every cover read of the run library answers with,
     /// a black square.
     static var runCover: Data {
-        do { return try makePngBytes(width: 64, height: 64) }
+        do { return try PngFixture.bytes(width: 64, height: 64) }
         catch {
             preconditionFailure("the cover picture was not made: \(error)")
         }
@@ -124,6 +124,24 @@ extension FakeAlbumPage {
     }
 
     static let runTrackDurationMs: UInt64 = 180_000
+
+    /// The fixture track in the form used by search and playback.
+    func listedTrack(_ track: BridgeTrack) -> BridgeListedTrack {
+        BridgeListedTrack(
+            trackId: track.id,
+            display: BridgeTrackDisplay(
+                title: track.title,
+                artistLine: track.displayArtist ?? album.artistLine,
+                albumId: album.id,
+                releaseId: release.id,
+                albumTitle: album.title,
+                coverImage: release.cover
+            ),
+            durationClock: track.durationClock,
+            durationMs: Self.runTrackDurationMs,
+            rating: track.rating
+        )
+    }
 
     private static func track(id: String, title: String, position: String)
         -> BridgeTrack

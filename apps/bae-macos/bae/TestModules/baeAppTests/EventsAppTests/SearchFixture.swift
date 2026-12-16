@@ -65,20 +65,7 @@ enum SearchFixture {
                 "The search test album has no track named \(farTrack)."
             )
         }
-        return BridgeListedTrack(
-            trackId: track.id,
-            display: BridgeTrackDisplay(
-                title: track.title,
-                artistLine: page.album.artistLine,
-                albumId: page.album.id,
-                releaseId: page.release.id,
-                albumTitle: page.album.title,
-                coverImage: page.release.cover
-            ),
-            durationClock: track.durationClock,
-            durationMs: 180_000,
-            rating: track.rating
-        )
+        return page.listedTrack(track)
     }()
 
     static let responses: [String: BridgeSearchResults] = [

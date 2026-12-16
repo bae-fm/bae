@@ -34,6 +34,7 @@ struct LibrarySortInteractionTests {
                 settling: "the albums to sort by artist",
                 until: {
                     Set(Self.topCards(run)) == Self.singers
+                        && Self.topCards(run, count: 5).last == "Album 20"
                 }
             ) {
                 try await run.choose("Artist", fromMenuAt: field)
@@ -102,7 +103,9 @@ struct LibrarySortInteractionTests {
                 try run.click(at: direction)
             }
 
-            run.expectBrowse(.artists(sort: run.session.artists.sortCriteria))
+            run.expectBrowse(
+                .artists(sort: [.init(field: .name, direction: .descending)])
+            )
             #expect(try run.stands("Singer", above: "Artist"))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
@@ -127,7 +130,11 @@ struct LibrarySortInteractionTests {
             // Fewest albums first: the guests of one album each, then Singer,
             // then Artist.
             #expect(try run.stands("Guest One", above: "Singer"))
-            run.expectBrowse(.artists(sort: run.session.artists.sortCriteria))
+            run.expectBrowse(
+                .artists(sort: [
+                    .init(field: .albumCount, direction: .ascending)
+                ])
+            )
             #expect(try run.stands("Singer", above: "Artist"))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
@@ -151,10 +158,11 @@ struct LibrarySortInteractionTests {
             && Set(top).isDisjoint(with: singers)
     }
 
-    /// The titles of the grid's first four cards.
-    private static func topCards(_ run: GridWindow) -> [String] {
+    /// The titles of the grid's first cards.
+    private static func topCards(_ run: GridWindow, count: Int = 4) -> [String]
+    {
         Array(
-            run.recording.cardRows().flatMap { $0 }.prefix(4).map(\.title)
+            run.recording.cardRows().flatMap { $0 }.prefix(count).map(\.title)
         )
     }
 }

@@ -5,6 +5,7 @@ import SwiftUI
 import Testing
 
 @testable import AlbumGrid
+@testable import BaeKitViews
 @testable import LibraryKit
 @testable import LibraryScreen
 @testable import MacComponents
@@ -14,15 +15,13 @@ import Testing
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeTestSupport
+@testable import baeWorkBudgets
 
 /// The person switches the Library between its views, in a window of the
 /// running app over a library of eighty artists and eighty composers. The
 /// artists list returns at the offset it was left at, with the heading
 /// collapsed as that offset collapses it, and the composers list, opened for
 /// the first time, starts at its top with the heading expanded.
-///
-/// A view's own menu switches views with `setLibraryBrowserMode`, which the
-/// tests call as the menu's items do.
 ///
 /// Spec, §1, *Browsing*: "Each of the library's views, albums, artists and
 /// composers, keeps its own scroll when the person switches views and comes
@@ -112,16 +111,19 @@ struct LibraryModeScrollTests {
     private func open(
         _ library: FakeAppHandle,
         recorder: MotionRecorder? = nil,
-        _ body: (FakeApp, NSWindow, NSView) async throws -> Void
+        _ body: (FakeApp, NSWindow, NSView, ViewWorkCounter) async throws ->
+            Void
     ) async throws {
         try await GridHost.alone {
             try await FakeApp.with(handle: library) { app in
                 app.service.mainAppMenuTarget.uiStore.navigateToLibraryRoot()
+                let counter = recorder?.viewWork ?? ViewWorkCounter()
                 let view = LibraryView()
                     .hostedAsMainContent()
                     .layerEnvironment { content in
                         app.service.installEnvironment(content)
-                            .motionRecorder(recorder)
+                            .environment(\.motionRecorder, recorder)
+                            .environment(\.viewWorkCounter, counter)
                     }
                 try await SnapshotTestSupport.withHostedWindow(
                     view,
@@ -131,20 +133,10 @@ struct LibraryModeScrollTests {
                     host in
                     try await AppHostedWindow.putOnDisplay(window)
                     try await Wait.untilSettled(window: window, fake: app.line)
-                    try await body(app, window, host)
+                    try await body(app, window, host, counter)
                 }
             }
         }
-    }
-
-    /// Changes the Library's mode and hands on the reads for the new page.
-    private func show(
-        _ mode: LibraryBrowserMode,
-        in window: NSWindow,
-        app: FakeApp
-    ) async throws {
-        app.service.mainAppMenuTarget.uiStore.setLibraryBrowserMode(mode)
-        try await Wait.untilSettled(window: window, fake: app.line)
     }
 
     /// Shows the artists list at its top and scrolls it down until the
@@ -154,7 +146,12 @@ struct LibraryModeScrollTests {
         app: FakeApp,
         host: NSView
     ) async throws -> Double {
-        try await show(.artists, in: window, app: app)
+        try await show(
+            .artists,
+            in: window,
+            app: app,
+            reading: Self.artistsByName
+        )
         let first = try await shownList(in: host)
         try await expectHeading(0, in: host, "at the artists' top")
         first.contentView.scroll(to: NSPoint(x: 0, y: 500))
@@ -167,7 +164,7 @@ struct LibraryModeScrollTests {
         "The artists list returns at its offset and the composers list opens at its top"
     )
     func listsKeepTheirScroll() async throws {
-        try await open(Self.library()) { app, window, host in
+        try await open(Self.library()) { app, window, host, counter in
             let session = app.service.mainAppMenuTarget.libraryBrowseSession
             let left = try await scrollArtists(in: window, app: app, host: host)
             // Where the clip view stands, which the list returns to; the
@@ -177,25 +174,46 @@ struct LibraryModeScrollTests {
             #expect(kept >= left, "the artists list kept \(kept)")
 
             // Albums and back.
-            try await show(.albums, in: window, app: app)
+            try await show(
+                .albums,
+                in: window,
+                app: app,
+                counting: (.showAlbumsAfterArtistScroll, counter)
+            )
             try await Wait.untilLaidOut(host) {
                 host.firstDescendant(ofType: AlbumGridNSScrollView.self) != nil
             }
-            try await show(.artists, in: window, app: app)
+            try await show(
+                .artists,
+                in: window,
+                app: app,
+                counting: (.returnToArtistsFromAlbums, counter)
+            )
             let again = try await shownList(in: host)
             try await expectOffset(left, of: again, "after Albums")
             try await expectHeading(1, in: host, "after Albums")
 
             // Composers, opened for the first time: at their top, with the
             // heading expanded.
-            try await show(.composers, in: window, app: app)
+            try await show(
+                .composers,
+                in: window,
+                app: app,
+                reading: Self.composersByName,
+                counting: (.showComposersAfterArtistScroll, counter)
+            )
             let composers = try await shownList(in: host)
             try await expectHeading(0, in: host, "over the composers")
             #expect(composers.contentView.bounds.origin.y < 1)
             #expect(session.composersScroll.offset == 0)
 
             // Artists again: the heading collapses as the kept offset does.
-            try await show(.artists, in: window, app: app)
+            try await show(
+                .artists,
+                in: window,
+                app: app,
+                counting: (.returnToArtistsFromComposers, counter)
+            )
             try await expectHeading(1, in: host, "over the artists again")
             let last = try await shownList(in: host)
             try await expectOffset(left, of: last, "after Composers")
@@ -212,10 +230,25 @@ struct LibraryModeScrollTests {
         try await open(Self.library(composers: read)) {
             app,
             window,
-            host in
+            host,
+            counter in
             _ = try await scrollArtists(in: window, app: app, host: host)
-            try await show(.composers, in: window, app: app)
+            let interaction: baeWorkBudgets.Interaction =
+                read == .empty ? .showEmptyComposers : .showUnreadableComposers
+            try await show(
+                .composers,
+                in: window,
+                app: app,
+                reading: Self.composersByName,
+                counting: (interaction, counter)
+            )
             try await expectHeading(0, in: host, "over the composers")
+            try expectNotice(
+                read == .empty
+                    ? "No composer credits in your library"
+                    : "Could not read your library",
+                in: window
+            )
         }
     }
 
@@ -229,10 +262,22 @@ struct LibraryModeScrollTests {
         try await open(Self.library(albums: read)) {
             app,
             window,
-            host in
+            host,
+            counter in
             _ = try await scrollArtists(in: window, app: app, host: host)
-            try await show(.albums, in: window, app: app)
+            let interaction: baeWorkBudgets.Interaction =
+                read == .empty ? .showEmptyAlbums : .showUnreadableAlbums
+            try await show(
+                .albums,
+                in: window,
+                app: app,
+                counting: (interaction, counter)
+            )
             try await expectHeading(0, in: host, "over the albums")
+            try expectNotice(
+                read == .empty ? "No albums" : "Could not read your library",
+                in: window
+            )
         }
     }
 
@@ -248,8 +293,14 @@ struct LibraryModeScrollTests {
         try await open(Self.library(), recorder: recorder) {
             app,
             window,
-            host in
-            try await show(.artists, in: window, app: app)
+            host,
+            _ in
+            try await show(
+                .artists,
+                in: window,
+                app: app,
+                reading: Self.artistsByName
+            )
             let list = try await shownList(in: host)
             try await expectHeading(0, in: host, "at the artists' top")
             let inputs = recorder.count(of: .pageHeadingInput)

@@ -8347,7 +8347,12 @@ as the person opens a detail, picks cards, switches views, changes the sort,
 or groups the albums. They check the calls that read and update the
 selection, open details and artist pages, play and queue albums, and delete
 an album. A test can also take an album away in the fake to check how the
-grid closes its open detail when a later read leaves it out.
+grid closes its open detail when a later read leaves it out. The tests use
+the view menu to switch between the albums, artists and composers. They check
+that the app reads the artist and composer lists when each first opens, keeps
+open subscriptions on return, and restores the list's scroll position and
+heading. They count the view work of switches to loaded lists, empty lists
+and lists that fail to read.
 
 The Mac library search tests open a window over the fake core. They count
 work as typing shows results or *No matches* and as choosing a result shows

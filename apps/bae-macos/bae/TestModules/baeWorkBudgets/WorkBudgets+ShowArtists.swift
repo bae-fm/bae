@@ -11,7 +11,7 @@ extension WorkBudgets {
         of: .showArtists,
         [
             (
-                "The Library redraws as the artist list arrives, and its pictures redraw after their image reads.",
+                "The Library redraws as the artist list arrives, and each row redraws its artwork placeholder.",
                 [
                     "Artwork": [.body: 10],
                     "LibraryView": [.body: 2],

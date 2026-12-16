@@ -208,6 +208,14 @@ enum Interaction {
     case showComposers
     /// Albums in the menu of the library's view name shows the album grid.
     case showAlbums
+    case showAlbumsAfterArtistScroll
+    case returnToArtistsFromAlbums
+    case returnToArtistsFromComposers
+    case showComposersAfterArtistScroll
+    case showEmptyComposers
+    case showUnreadableComposers
+    case showEmptyAlbums
+    case showUnreadableAlbums
     /// A click on a sort criterion's direction button reverses the albums.
     case reverseAlbumSort
     /// A field of *Add sort criterion* adds a criterion to the albums' sort.
@@ -543,6 +551,9 @@ enum WorkBudgets: WorkBudgetTableWithTurns {
             searchCatalogTurns,
             showArtistsTurns,
             showComposersTurns,
+            showComposersAfterArtistScroll.turns,
+            showEmptyComposers.turns,
+            showUnreadableComposers.turns,
             switchAlbumDetailInRowTurns,
             switchAlbumDetailToAnotherRowTurns,
             typeSearchTurns,
@@ -666,6 +677,9 @@ enum WorkBudgets: WorkBudgetTableWithTurns {
         searchCatalogExceptions,
         showArtistsExceptions,
         showComposersExceptions,
+        showComposersAfterArtistScroll.views,
+        showEmptyComposers.views,
+        showUnreadableComposers.views,
         switchAlbumDetailInRowExceptions,
         switchAlbumDetailToAnotherRowExceptions,
         typeSearchExceptions,

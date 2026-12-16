@@ -6,6 +6,7 @@ import Testing
 @testable import bae
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
+@testable import baeTestSupport
 @testable import baeWorkBudgets
 
 /// The person plays or queues an album from its card's menu, in a window of
@@ -39,30 +40,17 @@ struct CardMenuQueueInteractionTests {
         let first = try #require(
             page.page.trackList.trackGroups.first?.tracks.first
         )
-        let track = BridgeListedTrack(
-            trackId: first.id,
-            display: .init(
-                title: first.title,
-                artistLine: page.album.artistLine,
-                albumId: page.album.id,
-                releaseId: page.release.id,
-                albumTitle: page.album.title,
-                coverImage: page.album.cover
-            ),
-            durationClock: first.durationClock,
-            durationMs: 180_000,
-            rating: first.rating
-        )
+        let track = page.listedTrack(first)
         try await GridWindow.openFake(
             .landscape,
-            handle: GridLibraryFixture.handle(
+            handle: try GridLibraryFixture.handle(
                 albums: GridLibraryFixture.albums,
                 orderedReleaseIds: [page.release.id],
                 playAnswer: .fakePlaying(
                     .init(
                         track: .init(
                             trackId: track.trackId,
-                            durationMs: 180_000
+                            durationMs: track.durationMs
                         ),
                         display: .library(track: track)
                     )
@@ -113,7 +101,7 @@ struct CardMenuQueueInteractionTests {
             interaction == .addAlbumNextFromCardMenu ? "addNext" : "addToQueue"
         try await GridWindow.openFake(
             .landscape,
-            handle: GridLibraryFixture.handle(
+            handle: try GridLibraryFixture.handle(
                 albums: GridLibraryFixture.albums,
                 albumTrackIds: ids
             )

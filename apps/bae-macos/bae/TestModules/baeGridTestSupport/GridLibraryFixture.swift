@@ -36,32 +36,31 @@ enum GridLibraryFixture {
         }
     }
 
-    static let covers: [String: Data] = Dictionary(
-        uniqueKeysWithValues: albums.map { page in
-            guard let cover = page.album.cover,
-                let color = GridMotionChecks.fixtureColour(
-                    ofTitle: page.album.title
+    private static let covers = Result {
+        try Dictionary(
+            uniqueKeysWithValues: albums.map { page in
+                guard let cover = page.album.cover,
+                    let color = GridMotionChecks.fixtureColour(
+                        ofTitle: page.album.title
+                    )
+                else {
+                    preconditionFailure(
+                        "A grid fixture album needs a cover color."
+                    )
+                }
+                let picture = CGColor(
+                    srgbRed: CGFloat(color[0]) / 255,
+                    green: CGFloat(color[1]) / 255,
+                    blue: CGFloat(color[2]) / 255,
+                    alpha: 1
                 )
-            else {
-                preconditionFailure("A grid fixture album needs a cover color.")
-            }
-            let picture = CGColor(
-                srgbRed: CGFloat(color[0]) / 255,
-                green: CGFloat(color[1]) / 255,
-                blue: CGFloat(color[2]) / 255,
-                alpha: 1
-            )
-            do {
                 return (
                     cover.id,
-                    try makePngBytes(width: 64, height: 64, color: picture)
+                    try PngFixture.bytes(width: 64, height: 64, color: picture)
                 )
             }
-            catch {
-                preconditionFailure("The test could not make a cover: \(error)")
-            }
-        }
-    )
+        )
+    }
 
     static func handle(
         albums: [FakeAlbumPage],
@@ -70,12 +69,29 @@ enum GridLibraryFixture {
         orderedReleaseIds: [String]? = nil,
         albumTrackIds: [String]? = nil,
         playAnswer: BridgePlaybackValues? = nil
-    ) -> FakeAppHandle {
+    ) throws -> FakeAppHandle {
         let rows = albums.map(\.appearance)
         let (grouped, sections) = artistGroups(rows)
         var people = FakePeopleState.runLibrary(albums: albums)
+        people.persons.removeAll {
+            $0.personId == FakePeopleState.personId("Artist")
+        }
         people.artists = sections.map {
-            BridgeArtistSummary(
+            let start = Int($0.firstPosition)
+            let end = start + Int($0.albumCount)
+            let appearances = grouped[start..<end]
+                .map { appearance in
+                    BridgeAlbumAppearance(
+                        album: appearance.album,
+                        primaryReleaseUnplayable: appearance
+                            .primaryReleaseUnplayable,
+                        displayArtistLine: appearance.album.artistLine
+                    )
+                }
+            people.persons.append(
+                FakePeopleState.albumArtist($0.title, albums: appearances)
+            )
+            return BridgeArtistSummary(
                 personId: $0.id,
                 name: $0.title,
                 countLine: .init(
@@ -97,7 +113,7 @@ enum GridLibraryFixture {
             albumSections: sections,
             people: people,
             playAnswer: playAnswer,
-            coversById: covers,
+            coversById: try covers.get(),
             albumTrackIds: albumTrackIds,
             albumRange: albumRange,
             orderedReleaseIds: orderedReleaseIds,
@@ -138,9 +154,7 @@ enum GridLibraryFixture {
         var sections: [BridgeLibraryBrowseSection] = []
         var grouped: [BridgeAlbumAppearance] = []
         for (artist, group) in groups.sorted(by: { $0.key < $1.key }) {
-            let id =
-                "person-"
-                + artist.lowercased().replacingOccurrences(of: " ", with: "-")
+            let id = FakePeopleState.personId(artist)
             sections.append(
                 .fixture(
                     id,
@@ -163,23 +177,27 @@ enum GridLibraryFixture {
         artists: [BridgeArtistSummary],
         composers: [BridgeComposerSummary]
     ) -> @Sendable (BridgeAlbumsList) -> BridgeAlbumsListRows {
-        let byCount = [
-            "Guest One", "Guest Three", "Guest Two", "Singer", "Artist",
-        ]
-        .compactMap { name in artists.first { $0.name == name } }
-        let artistDescending = [
-            "Singer", "Guest Two", "Guest Three", "Guest One", "Artist",
-        ]
-        .compactMap { name in artists.first { $0.name == name } }
-        let singerFirst =
-            rows.filter { $0.album.artistLine == .named("Singer") }
-            + rows.filter { $0.album.artistLine != .named("Singer") }
+        let albumsByArtistAscending = rows.sorted {
+            $0.album.artistLine.text < $1.album.artistLine.text
+        }
+        let albumsByArtistDescending = rows.sorted {
+            $0.album.artistLine.text > $1.album.artistLine.text
+        }
+        let artistsByCountAscending = artists.sorted {
+            $0.countLine.count < $1.countLine.count
+        }
+        let artistsByCountDescending = artists.sorted {
+            $0.countLine.count > $1.countLine.count
+        }
         return { list in
             switch list {
             case .albumGrid(let criteria, let byArtist):
                 if byArtist { return .albums(rows: grouped) }
                 if criteria.first?.field == .artist {
-                    return .albums(rows: singerFirst)
+                    return .albums(
+                        rows: criteria.first?.direction == .ascending
+                            ? albumsByArtistAscending : albumsByArtistDescending
+                    )
                 }
                 return .albums(
                     rows: criteria.first?.direction == .ascending
@@ -187,11 +205,14 @@ enum GridLibraryFixture {
                 )
             case .artists(let criteria):
                 if criteria.first?.field == .albumCount {
-                    return .artists(rows: byCount)
+                    return .artists(
+                        rows: criteria.first?.direction == .descending
+                            ? artistsByCountDescending : artistsByCountAscending
+                    )
                 }
                 return .artists(
                     rows: criteria.first?.direction == .descending
-                        ? artistDescending : artists
+                        ? Array(artists.reversed()) : artists
                 )
             case .composers(let criteria):
                 return .composers(

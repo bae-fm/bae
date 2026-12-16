@@ -69,9 +69,20 @@ final class GridWindow {
     /// Runs a grid test with a fresh fake library and window.
     static func openFake<Result>(
         _ size: GridWindowSize,
-        handle: @autoclosure () -> FakeAppHandle = GridLibraryFixture.handle(
-            albums: GridLibraryFixture.albums
-        ),
+        _ body: (GridWindow) async throws -> Result
+    ) async throws -> Result {
+        try await openFake(
+            size,
+            handle: try GridLibraryFixture.handle(
+                albums: GridLibraryFixture.albums
+            ),
+            body
+        )
+    }
+
+    static func openFake<Result>(
+        _ size: GridWindowSize,
+        handle: @autoclosure () throws -> FakeAppHandle,
         _ body: (GridWindow) async throws -> Result
     ) async throws -> Result {
         try await GridHost.alone {

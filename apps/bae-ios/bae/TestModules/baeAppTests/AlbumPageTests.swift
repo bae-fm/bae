@@ -385,6 +385,7 @@ extension AlbumPageTests {
                     works: [AlbumPageFixture.workPage]
                 ),
                 playAnswer: AlbumPageFixture.playing,
+                coverBytes: pictureBytes,
                 albumChange: change,
                 gallery: gallery,
                 pictureBytes: pictureBytes,

@@ -39,6 +39,7 @@ extension GridWindow {
 
     func expectBrowse(_ list: BridgeAlbumsList) {
         #expect(calls("subscribeListCount").last == "\(list)")
+        #expect(calls("subscribeListView").last?.hasPrefix("\(list), ") == true)
     }
 
     /// The middle of the control of `role` named `name`, in points from the
@@ -52,13 +53,7 @@ extension GridWindow {
     /// menu's line titled `line`.
     func choose(_ line: String, fromMenuAt point: CGPoint) async throws {
         try click(at: point)
-        try await Wait.until("the menu to open") { OpenMenu.lines() != nil }
-        let lines = try #require(OpenMenu.lines())
-        let item = try #require(
-            lines.first { $0.accessibilityLabel() == line },
-            "the menu lists \(lines.compactMap { $0.accessibilityLabel() })"
-        )
-        #expect(item.accessibilityPerformPress())
+        try await OpenMenu.choose(line)
     }
 
     /// Chooses the line titled `line` of the menu a right click on the card

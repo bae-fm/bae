@@ -369,7 +369,7 @@ extension MediaControlServiceTests {
         let infoCenter = MPNowPlayingInfoCenter.default()
         infoCenter.nowPlayingInfo = nil
         defer { infoCenter.nowPlayingInfo = nil }
-        let bytes = try makePngBytes(width: 8, height: 8)
+        let bytes = try PngFixture.bytes(width: 8, height: 8)
         let fetches = Counter()
         let images = ImageStore(fetchLibraryImageBytes: { _, _ in
             fetches.increment()

@@ -149,6 +149,7 @@ parallel_swift_library(
     srcs = [
         "UITestSupport/FakeCore/ActivationLost.swift",
         "UITestSupport/FakeCore/ActivationWatch.swift",
+        "UITestSupport/FakeCore/Albums/BridgeLibraryBrowseSection+Position.swift",
         "UITestSupport/FakeCore/Albums/FakeAlbumChange.swift",
         "UITestSupport/FakeCore/Albums/FakeAlbumHeadRead.swift",
         "UITestSupport/FakeCore/Albums/FakeAlbumPage+TwelveDiscs.swift",

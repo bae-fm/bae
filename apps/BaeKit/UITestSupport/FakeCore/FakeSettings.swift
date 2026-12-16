@@ -58,7 +58,9 @@
         }
 
         public required init(unsafeFromHandle handle: UInt64) {
-            preconditionFailure("a fake area is made by init(line:)")
+            preconditionFailure(
+                "FakeSettings requires an answer line and a rating callback."
+            )
         }
 
         public override func getRecordedStorage() async throws

@@ -58,27 +58,42 @@
             else {
                 preconditionFailure("The fake grid supplied no album rows.")
             }
-            let sections = request.groupByArtist ? sections ?? [] : []
-            func section(at position: Int) -> String? {
-                let position = UInt64(position)
-                return sections.first {
-                    position >= $0.firstPosition
-                        && position - $0.firstPosition < $0.albumCount
-                }?
-                .id
+            let sections = request.groupByArtist ? groupedSections : []
+            func sectionId(at position: Int) -> String? {
+                guard request.groupByArtist else { return nil }
+                guard
+                    let section = BridgeLibraryBrowseSection.containing(
+                        UInt64(position),
+                        in: sections
+                    )
+                else {
+                    preconditionFailure(
+                        "The grouped album fixture has no section at position \(position)."
+                    )
+                }
+                return section.id
             }
             let places = rows.indices.filter {
                 rows[$0].album.id == request.albumId
             }
             let position =
-                places.first { section(at: $0) == request.sectionId }
+                places.first { sectionId(at: $0) == request.sectionId }
                 ?? places.first
             return position.map {
                 BridgeAlbumPlace(
                     position: UInt64($0),
-                    sectionId: section(at: $0)
+                    sectionId: sectionId(at: $0)
                 )
             }
+        }
+
+        var groupedSections: [BridgeLibraryBrowseSection] {
+            guard let sections else {
+                preconditionFailure(
+                    "The test supplied no grouped album sections."
+                )
+            }
+            return sections
         }
 
         func rows(for list: BridgeAlbumsList) -> BridgeAlbumsListRows {
@@ -100,7 +115,7 @@
             }
 
             guard case .albums(let rows) = answer else { return answer }
-            let deleted = deleted.value
+            let deleted = deletedAlbums
             return .albums(rows: rows.filter { !deleted.contains($0.album.id) })
         }
     }

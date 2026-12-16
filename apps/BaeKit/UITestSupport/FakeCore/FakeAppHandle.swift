@@ -38,8 +38,9 @@
         /// A core whose library list answers `albumRows`, as core sends them,
         /// when the test gives them, whose album pages answer `albumPages`,
         /// and whose artists, composers and person pages answer `people`. A
-        /// cover or portrait read answers with the one picture `coverBytes`, or
-        /// with none. History lists the plays of `history`, and the people read
+        /// cover read answers from `coversById` or `coverBytes`. Portrait and
+        /// person picture reads answer from `pictureBytes`. History lists the
+        /// plays of `history`, and the people read
         /// of Settings answers `members`. The library is `libraryId`, and
         /// `removed` runs when the app removes it.
         public init(
@@ -312,10 +313,16 @@
             _ change: FakeAlbumChange?,
             albums: FakeAlbums?
         ) -> FakeTransfers {
-            FakeTransfers(line: line, fixture: fixture) { releaseId in
-                if case .storage = change {
-                    albums?.changedStorage(releaseId: releaseId)
-                }
+            guard case .storage(let band) = change else {
+                return FakeTransfers(line: line, fixture: fixture) { _ in }
+            }
+            guard let albums else {
+                preconditionFailure(
+                    "A fake storage change requires album rows."
+                )
+            }
+            return FakeTransfers(line: line, fixture: fixture) { releaseId in
+                albums.changedStorage(releaseId: releaseId, band: band)
             }
         }
     }
@@ -337,7 +344,10 @@
                 OwedAnswers.imageFetch,
                 "\(image.id), \(image.version), \(image.imageType), \(String(describing: pixels))"
             ) {
-                coversById[image.id] ?? picture ?? cover
+                switch image.imageType {
+                case .cover: coversById[image.id] ?? cover
+                case .artist, .personPicture: picture
+                }
             }
         }
 

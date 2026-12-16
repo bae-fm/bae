@@ -1,6 +1,8 @@
 import AppKit
 import Testing
 
+@testable import ShotsHarness
+
 /// bae's open menu, as VoiceOver and the tests read it: bae draws a menu in
 /// a panel of its own whose content is a menu, each line an accessibility
 /// element.
@@ -16,6 +18,12 @@ enum OpenMenu {
             return children.compactMap { $0 as? NSAccessibilityElement }
         }
         return nil
+    }
+
+    /// Chooses a line once the menu has opened.
+    static func choose(_ title: String) async throws {
+        try await Wait.until("the menu to open") { lines() != nil }
+        try press(title)
     }
 
     /// The line titled `title` of the open menus, a menu's submenu included.

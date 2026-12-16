@@ -33,7 +33,7 @@ struct LibraryHeadingMotionTests {
     {
         try await GridWindow.openFake(
             size,
-            handle: GridLibraryFixture.handle(
+            handle: try GridLibraryFixture.handle(
                 albums: GridLibraryFixture.shortAlbums
             )
         ) { run in

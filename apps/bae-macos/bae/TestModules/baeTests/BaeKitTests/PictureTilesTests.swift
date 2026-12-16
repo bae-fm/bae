@@ -147,7 +147,7 @@ struct PictureTilesTests {
     @Test("An arrived tile is drawn from memory and not asked for again")
     @MainActor
     func arrivedTilesAreKept() async throws {
-        let png = try makePngBytes(width: 512, height: 512)
+        let png = try PngFixture.bytes(width: 512, height: 512)
         let reads = TileReads()
         let images = ImageStore(fetchPictureTile: { _, level, x, y in
             reads.started(

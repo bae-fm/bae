@@ -207,8 +207,10 @@ struct LibraryClickSequenceTests {
             }
         }
         catch {
+            let completed = sent
             sending.cancel()
             await sending.value
+            try completed?.get()
             throw error
         }
     }

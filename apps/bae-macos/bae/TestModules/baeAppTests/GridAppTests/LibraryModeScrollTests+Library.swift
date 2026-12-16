@@ -7,6 +7,13 @@ import FakeCore
 /// composers and the stock albums, with each of the three reads answering
 /// rows, nothing or a failure.
 extension LibraryModeScrollTests {
+    static let artistsByName = BridgeAlbumsList.artists(
+        sort: [.init(field: .name, direction: .ascending)]
+    )
+    static let composersByName = BridgeAlbumsList.composers(
+        sort: [.init(field: .name, direction: .ascending)]
+    )
+
     static func people(_ kind: String) -> [String] {
         (0..<80).map { "\(kind) \($0)" }
     }
@@ -63,13 +70,14 @@ extension LibraryModeScrollTests {
         )
         let rows =
             albumsRead == .listed
-            ? HostedAlbumGrid.albums.map {
-                BridgeAlbumAppearance(
-                    album: $0,
-                    primaryReleaseUnplayable: false,
-                    displayArtistLine: $0.artistLine
-                )
-            } : []
+            ? HostedAlbumGrid.albums.prefix(4)
+                .map {
+                    BridgeAlbumAppearance(
+                        album: $0,
+                        primaryReleaseUnplayable: false,
+                        displayArtistLine: $0.artistLine
+                    )
+                } : []
         return FakeAppHandle(
             albumRows: rows,
             browseFailure: { list in
