@@ -26,8 +26,6 @@ import kotlin.coroutines.suspendCoroutine
 internal sealed interface LifecycleCall {
     data object UnfinishedRemoval : LifecycleCall
 
-    data object ListLibraries : LifecycleCall
-
     data class Open(
         val id: String,
         val restorePlayback: Boolean,
@@ -65,6 +63,8 @@ internal sealed interface LifecycleCall {
     ) : LifecycleCall
 }
 
+internal data object ListLibraries : LifecycleCall, WelcomeCall
+
 internal data class ResumeReplacement(
     val id: String,
     val by: BridgeReplacedBy,
@@ -96,7 +96,7 @@ internal class FakeLibraryLifecycle(
     private var remainingFiles: BridgeUnfinishedRemoval? = null
 
     override suspend fun listLibraries(): BridgeLibraryListing {
-        recorded += LifecycleCall.ListLibraries
+        recorded += ListLibraries
         listingFailure?.let { throw it }
         return super.listLibraries()
     }

@@ -6,6 +6,7 @@ import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.SECOND_LIBRARY
 import fm.bae.app.TWELVE_DISC_ALBUM
 import fm.bae.app.fakecore.LifecycleCall
+import fm.bae.app.fakecore.ListLibraries
 import fm.bae.app.ui.work.Interaction
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -25,7 +26,7 @@ class LibrarySwitchedTest : LifecycleInteraction() {
             compose.onAllNodesWithText(TWELVE_DISC_ALBUM).assertCountEquals(0)
             compose.requireShown("No albums yet")
             assertEquals(
-                listOf(LifecycleCall.Open(SECOND_LIBRARY_ID, true), LifecycleCall.Close(RUN_LIBRARY_ID), LifecycleCall.ListLibraries),
+                listOf(LifecycleCall.Open(SECOND_LIBRARY_ID, true), LifecycleCall.Close(RUN_LIBRARY_ID), ListLibraries),
                 device.calls.takeLast(3),
             )
         }

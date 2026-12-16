@@ -53,8 +53,6 @@ internal sealed interface WelcomeCall {
 
     data object CancelJoin : WelcomeCall
 
-    data object ListLibraries : WelcomeCall
-
     data object ListSavedCodes : WelcomeCall
 
     data class RestoreSaved(
@@ -81,7 +79,7 @@ internal class FakeWelcomeHost(
     val calls: List<WelcomeCall> get() = recorded.toList()
 
     override suspend fun listLibraries(): BridgeLibraryListing {
-        recorded += WelcomeCall.ListLibraries
+        recorded += ListLibraries
         return super.listLibraries()
     }
 

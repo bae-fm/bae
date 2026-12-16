@@ -2,6 +2,7 @@ package fm.bae.app.core
 
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.deviceName
+import fm.bae.app.fakecore.ListLibraries
 import fm.bae.app.fakecore.OpenPrepared
 import fm.bae.app.fakecore.WelcomeCall
 import fm.bae.app.ui.work.Interaction
@@ -27,7 +28,7 @@ class RestoreCodeAddedTest : WelcomeInteraction() {
                 listOf(
                     WelcomeCall.Restore(RESTORE_CODE, RESTORE_CREDENTIALS, deviceName(compose.activity)),
                     OpenPrepared(CODE_LIBRARY_ID, true),
-                    WelcomeCall.ListLibraries,
+                    ListLibraries,
                 ),
                 device.calls.drop(before),
             )

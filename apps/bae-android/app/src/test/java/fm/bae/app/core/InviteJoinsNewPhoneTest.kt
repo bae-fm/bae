@@ -3,6 +3,7 @@ package fm.bae.app.core
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.deviceName
 import fm.bae.app.fakecore.JoinOutcome
+import fm.bae.app.fakecore.ListLibraries
 import fm.bae.app.fakecore.OpenPrepared
 import fm.bae.app.fakecore.WelcomeCall
 import fm.bae.app.ui.work.Interaction
@@ -24,7 +25,7 @@ class InviteJoinsNewPhoneTest : WelcomeInteraction() {
 
         perform(Interaction.ENTER_INVITE, { compose.clickText("Continue") }) {
             compose.requireShown("You are invited to $INVITED_LIBRARY")
-            assertEquals(listOf(WelcomeCall.ListLibraries, WelcomeCall.ListLibraries, WelcomeCall.ListSavedCodes, findJoin), device.calls)
+            assertEquals(listOf(ListLibraries, ListLibraries, WelcomeCall.ListSavedCodes, findJoin), device.calls)
         }
     }
 

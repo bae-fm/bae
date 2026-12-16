@@ -3,6 +3,7 @@ package fm.bae.app.core
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.TWELVE_DISC_ALBUM
 import fm.bae.app.fakecore.LifecycleCall
+import fm.bae.app.fakecore.ListLibraries
 import fm.bae.app.ui.work.Interaction
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -17,7 +18,7 @@ class LibraryListingRetryInteractionTest : LifecycleInteraction() {
     fun retryListsAgainAndOpensTheLibrary() {
         settleLaunch()
         compose.requireShown("Could not list the libraries on this device")
-        assertEquals(listOf(LifecycleCall.UnfinishedRemoval, LifecycleCall.ListLibraries), device.calls)
+        assertEquals(listOf(LifecycleCall.UnfinishedRemoval, ListLibraries), device.calls)
 
         device.listingFailure = null
         perform(Interaction.RETRY_LIBRARY_LISTING, { compose.clickText("Retry") }) {
@@ -25,11 +26,11 @@ class LibraryListingRetryInteractionTest : LifecycleInteraction() {
             assertEquals(
                 listOf(
                     LifecycleCall.UnfinishedRemoval,
-                    LifecycleCall.ListLibraries,
+                    ListLibraries,
                     LifecycleCall.UnfinishedRemoval,
-                    LifecycleCall.ListLibraries,
+                    ListLibraries,
                     LifecycleCall.Open(RUN_LIBRARY_ID, true),
-                    LifecycleCall.ListLibraries,
+                    ListLibraries,
                 ),
                 device.calls,
             )

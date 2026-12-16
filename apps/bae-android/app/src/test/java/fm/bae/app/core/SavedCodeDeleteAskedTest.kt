@@ -3,6 +3,7 @@ package fm.bae.app.core
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import fm.bae.app.BaeRobolectricTestRunner
+import fm.bae.app.fakecore.ListLibraries
 import fm.bae.app.fakecore.WelcomeCall
 import fm.bae.app.ui.work.Interaction
 import org.junit.Assert.assertEquals
@@ -25,7 +26,7 @@ class SavedCodeDeleteAskedTest : WelcomeInteraction() {
                 .onNode(
                     hasText("from this device only. It does not delete the library, or anything in the cloud.", substring = true),
                 ).assertIsDisplayed()
-            assertEquals(listOf(WelcomeCall.ListLibraries, WelcomeCall.ListLibraries, WelcomeCall.ListSavedCodes), device.calls)
+            assertEquals(listOf(ListLibraries, ListLibraries, WelcomeCall.ListSavedCodes), device.calls)
         }
     }
 }

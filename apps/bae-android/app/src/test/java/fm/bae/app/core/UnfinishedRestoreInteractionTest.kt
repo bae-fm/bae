@@ -4,6 +4,7 @@ import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.RUN_LIBRARY
 import fm.bae.app.TWELVE_DISC_ALBUM
 import fm.bae.app.deviceName
+import fm.bae.app.fakecore.ListLibraries
 import fm.bae.app.fakecore.OpenPrepared
 import fm.bae.app.fakecore.ResumeReplacement
 import fm.bae.app.fakecore.WelcomeCall
@@ -24,7 +25,7 @@ class UnfinishedRestoreInteractionTest : WelcomeInteraction() {
         settleLaunch()
         compose.requireShown("Finish restoring this library")
         compose.requireShown("Details")
-        assertEquals(listOf(WelcomeCall.ListLibraries, resume), device.calls)
+        assertEquals(listOf(ListLibraries, resume), device.calls)
     }
 
     @Test
@@ -37,9 +38,9 @@ class UnfinishedRestoreInteractionTest : WelcomeInteraction() {
             // The welcome first shows its empty layout, then its list once the installed library arrives.
             assertEquals(
                 listOf(
-                    WelcomeCall.ListLibraries,
+                    ListLibraries,
                     resume,
-                    WelcomeCall.ListLibraries,
+                    ListLibraries,
                     WelcomeCall.ListSavedCodes,
                     WelcomeCall.ListSavedCodes,
                 ),
@@ -58,11 +59,11 @@ class UnfinishedRestoreInteractionTest : WelcomeInteraction() {
             compose.requireShown(TWELVE_DISC_ALBUM)
             assertEquals(
                 listOf(
-                    WelcomeCall.ListLibraries,
+                    ListLibraries,
                     resume,
                     WelcomeCall.Replace(CODE_LIBRARY_ID, RESTORE_CODE, RESTORE_CREDENTIALS, deviceName(compose.activity)),
                     OpenPrepared(CODE_LIBRARY_ID, true),
-                    WelcomeCall.ListLibraries,
+                    ListLibraries,
                 ),
                 device.calls,
             )

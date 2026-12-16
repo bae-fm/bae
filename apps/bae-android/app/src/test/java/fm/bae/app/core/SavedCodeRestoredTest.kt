@@ -4,6 +4,7 @@ import androidx.compose.ui.test.performClick
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.TWELVE_DISC_ALBUM
 import fm.bae.app.deviceName
+import fm.bae.app.fakecore.ListLibraries
 import fm.bae.app.fakecore.OpenPrepared
 import fm.bae.app.fakecore.WelcomeCall
 import fm.bae.app.ui.work.Interaction
@@ -24,12 +25,12 @@ class SavedCodeRestoredTest : WelcomeInteraction() {
             compose.requireShown(TWELVE_DISC_ALBUM)
             assertEquals(
                 listOf(
-                    WelcomeCall.ListLibraries,
-                    WelcomeCall.ListLibraries,
+                    ListLibraries,
+                    ListLibraries,
                     WelcomeCall.ListSavedCodes,
                     WelcomeCall.RestoreSaved(CODE_LIBRARY_ID, null, deviceName(compose.activity)),
                     OpenPrepared(CODE_LIBRARY_ID, true),
-                    WelcomeCall.ListLibraries,
+                    ListLibraries,
                 ),
                 device.calls,
             )

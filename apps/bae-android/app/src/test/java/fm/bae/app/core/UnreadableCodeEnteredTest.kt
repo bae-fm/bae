@@ -1,6 +1,7 @@
 package fm.bae.app.core
 
 import fm.bae.app.BaeRobolectricTestRunner
+import fm.bae.app.fakecore.ListLibraries
 import fm.bae.app.fakecore.WelcomeCall
 import fm.bae.app.ui.work.Interaction
 import org.junit.Assert.assertEquals
@@ -19,7 +20,7 @@ class UnreadableCodeEnteredTest : WelcomeInteraction() {
 
         perform(Interaction.ENTER_UNREADABLE_CODE, { compose.clickText("Continue") }) {
             compose.requireShown("This is not a restore code or an invite.")
-            assertEquals(listOf(WelcomeCall.ListLibraries, WelcomeCall.ListLibraries, WelcomeCall.ListSavedCodes), device.calls)
+            assertEquals(listOf(ListLibraries, ListLibraries, WelcomeCall.ListSavedCodes), device.calls)
         }
     }
 }

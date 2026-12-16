@@ -5,6 +5,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.SECOND_LIBRARY
 import fm.bae.app.fakecore.LifecycleCall
+import fm.bae.app.fakecore.ListLibraries
 import fm.bae.app.ui.work.Interaction
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -30,7 +31,7 @@ class OtherLibraryRemovalConfirmedTest : LifecycleInteraction() {
             compose.onAllNodesWithText(SECOND_LIBRARY).assertCountEquals(0)
             compose.requireShown("Libraries")
             assertEquals(
-                listOf(LifecycleCall.Open(SECOND_LIBRARY_ID, false), LifecycleCall.Remove(SECOND_LIBRARY_ID), LifecycleCall.ListLibraries),
+                listOf(LifecycleCall.Open(SECOND_LIBRARY_ID, false), LifecycleCall.Remove(SECOND_LIBRARY_ID), ListLibraries),
                 device.calls.drop(before),
             )
         }
