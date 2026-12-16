@@ -142,8 +142,9 @@ private struct ArtworkImage: UIViewRepresentable {
         func configure(_ request: Request, images: ImageStore, failed: @escaping (Bool) -> Void) {
             let previous = configuration
             configuration = Configuration(request: request, images: images, failed: failed)
-            guard previous?.request != request || previous?.images !== images else { return }
-            if previous?.request.content != request.content || previous?.images !== images {
+            let storeChanged = previous?.images !== images
+            guard previous?.request != request || storeChanged else { return }
+            if previous?.request.content != request.content || storeChanged {
                 image = nil
             }
             load.cancel()
