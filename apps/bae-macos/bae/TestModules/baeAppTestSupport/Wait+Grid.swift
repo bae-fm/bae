@@ -134,7 +134,7 @@ extension Wait {
     /// and `condition` holds, as `untilSettled(_:window:core:within:file:line:_:)`
     /// does, and hands on the answers the fake owes one turn at a time
     /// (`FakeSettling`), each once the window has nothing to lay out or animate.
-    /// Throws `SettleTimedOut` naming `what` and what still ran when `seconds`
+    /// Throws `Unsettled` naming `what` and what still ran when `seconds`
     /// have passed first.
     @MainActor
     static func untilSettled(
@@ -146,38 +146,33 @@ extension Wait {
         line sourceLine: UInt = #line,
         _ condition: @MainActor () throws -> Bool = { true }
     ) async throws {
-        try await FakeSettling.wait(
-            what(),
-            within: seconds,
-            nextReading: { end in
-                do {
-                    if let view = window.contentView {
-                        try await frames(
-                            1,
-                            of: view,
-                            by: end,
-                            file: file,
-                            line: sourceLine
-                        )
-                    }
-                    try await nextIdle(
-                        before: end,
+        let end = ContinuousClock.now.advanced(by: .seconds(seconds))
+        var busy = "the app had not been read"
+        do {
+            while ContinuousClock.now < end {
+                if let view = window.contentView {
+                    try await frames(
+                        1,
+                        of: view,
+                        by: end,
                         file: file,
                         line: sourceLine
                     )
                 }
-                catch is TimedOut {
-                    // The wait reports the deadline with what still ran.
-                }
-            },
-            unsettled: {
-                FakeSettling.unsettled(
+                try await nextIdle(before: end, file: file, line: sourceLine)
+                if let running = FakeSettling.unsettled(
                     line: line,
                     windowWork: Settled.windowWork(window)
-                )
-            },
-            until: condition
-        )
+                ) {
+                    busy = running
+                    continue
+                }
+                if try autoreleasepool(invoking: condition) { return }
+                busy = "the app had settled, and the condition did not hold"
+            }
+        }
+        catch is TimedOut {}
+        throw Unsettled(what: what(), seconds: seconds, busy: busy)
     }
 }
 

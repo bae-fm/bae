@@ -9,9 +9,13 @@ import XCTest
 @testable import ShotsHarness
 
 extension HostedScreen {
+    private struct SettleTimedOut: Error, CustomStringConvertible {
+        let description: String
+    }
+
     /// The one wait for what an interaction did: returns once the app has
     /// settled (`Settled`) and `condition` holds, or fails naming `what` and
-    /// what still ran when `seconds` have passed first.
+    /// what still ran when the deadline passed.
     ///
     /// The wait reads the app after each display frame, at the next idle of
     /// the main run loop: a Core Animation animation runs, and core hands a
@@ -25,23 +29,29 @@ extension HostedScreen {
         line: UInt = #line,
         _ condition: @MainActor () throws -> Bool = { true }
     ) async throws {
-        do {
-            try await FakeSettling.wait(
-                what(),
-                readings: 2,
-                nextReading: { end in
-                    await DisplayFrames.wait()
-                    try await Wait.nextIdle(before: end, file: file, line: line)
-                    window.layoutIfNeeded()
-                },
-                unsettled: { unsettledReading },
-                until: condition
-            )
+        let seconds = 5
+        let end = ContinuousClock.now.advanced(by: .seconds(seconds))
+        var calmReadings = 0
+        var busy = "the test was waiting for its first reading"
+        while ContinuousClock.now < end {
+            await DisplayFrames.wait()
+            try await Wait.nextIdle(before: end, file: file, line: line)
+            window.layoutIfNeeded()
+            if let running = unsettledReading {
+                busy = running
+                calmReadings = 0
+                continue
+            }
+            calmReadings += 1
+            guard calmReadings >= 2 else { continue }
+            if try autoreleasepool(invoking: condition) { return }
+            busy = "the app had settled and the condition did not hold"
         }
-        catch let failure as SettleTimedOut {
-            XCTFail("\(failure)", file: file, line: line)
-            throw failure
-        }
+        let failure = SettleTimedOut(
+            description: "The test waited \(seconds) seconds for \(what()). At the end, \(busy)."
+        )
+        XCTFail(failure.description, file: file, line: line)
+        throw failure
     }
 
     /// What keeps the app from settling now. On the fake core, the windows'

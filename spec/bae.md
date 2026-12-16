@@ -8412,25 +8412,27 @@ windows are quiet and the fake owes an answer, the test's wait hands on the
 next one and reads the app again: reads' answers first, in the order the app
 made the reads, then calls' by name and arguments, one at a time. So an
 interaction counts the same work on every run, and the app keeps no holder of
-answers. The smoke tests run on the library their bundle carries, and settle on
-core's side instead: core has answered every call and delivered every change of
-the library's live queries. A hosted test that counts an interaction fails when
-the app loses activation while it counts, since the person's input lands in the
-active app. A hosted test performs an interaction and waits for the app to
-settle, and then reads what it did. An optimized build counts nothing.
+answers. For a hosted window on the real core, the settle wait also checks
+that core has delivered its live query changes. A hosted test that counts an
+interaction fails when the app loses activation while it counts, since the
+person's input lands in the active app. A hosted test performs an interaction
+and waits for the app to settle, and then reads what it did. An optimized build
+counts nothing.
 
 ### 11.8 The iOS app's hosted tests
 
 The iOS app's hosted tests run either inside the iPhone app on a Mac ("My Mac
 (Designed for iPad)"), with no simulator, where a hosted test takes tens to
 hundreds of milliseconds and the run boots no device, or in the simulator. A
-screen test builds the app's `AppService` over the fake core, which gives it
-the library state its test names and records each call the screen makes, and
-shows the screen in a window of its own, with no library open. The test hands
-the fake's answers on one at a time as it waits for the app to settle (§11.7),
-and a call that no test fakes stops the test and names the call. The
-harness's own tests and the shot scene of the device reset's confirmation run
-on the fake host the same way. The smoke tests run on a library that their bundle carries. The run in the simulator turns on the
+screen test on the fake core builds the app's `AppService` with the library
+state the test supplies and shows the screen in a window of its own. The fake
+core records each call the screen makes. The test hands the fake's answers on
+one at a time as it waits for the app to settle (§11.7). The fake stops the test
+and names the call when the test supplies no answer for it. The harness tests
+its settle wait on the fake core, and the device reset confirmation shot uses a
+fake host. The `baeAppTests` and `baeAppSmokeTests` bundles each carry a fixture
+library. Hosted tests that use the real core start with their bundle's fixture
+library. The run in the simulator turns on the
 simulator's accessibility default that SwiftUI reads before it builds the
 elements the tests read. The run on a Mac
 moves the iPhone app's window onto a virtual display that the test script adds,
