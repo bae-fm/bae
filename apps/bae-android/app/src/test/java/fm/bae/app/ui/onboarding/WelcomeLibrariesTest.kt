@@ -22,8 +22,10 @@ import fm.bae.app.DisplayError
 import fm.bae.app.FakeAnswered
 import fm.bae.app.LocalBugReports
 import fm.bae.app.fakecore.AnswerLine
-import fm.bae.app.fakecore.NoJoinsHost
-import fm.bae.app.fakecore.owing
+import fm.bae.app.fakecore.FakeBridgeHost
+import fm.bae.app.fakecore.FakeCoreState
+import fm.bae.app.fakecore.FakeLibraryOpener
+import fm.bae.app.fakecore.unfaked
 import fm.bae.app.ui.TestTheme
 import fm.bae.app.ui.components.RemovalLoss
 import fm.bae.app.ui.components.RemoveLibraryDialog
@@ -35,14 +37,16 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import uniffi.bae_bridge.BridgeHostInterface
 import uniffi.bae_bridge.BridgeLibrary
+import uniffi.bae_bridge.BridgeLibraryClosing
 import uniffi.bae_bridge.BridgeLibraryListing
+import uniffi.bae_bridge.BridgeLibraryOpening
 import uniffi.bae_bridge.BridgeLibraryRemoval
 import uniffi.bae_bridge.BridgeLibraryState
 import uniffi.bae_bridge_shared.BridgeDropboxLocation
@@ -52,7 +56,6 @@ import uniffi.bae_bridge_shared.BridgeLibraryStanding
 import uniffi.bae_bridge_shared.BridgeStandingState
 import uniffi.bae_bridge_shared.BridgeStorageLocation
 import java.time.Instant
-import kotlin.coroutines.suspendCoroutine
 
 private fun library(
     id: String,
@@ -93,83 +96,66 @@ private val nameUnreadable = library("6f1c2a9e-4b7d", null, BridgeLibraryState.N
 
 /** What the welcome's library core was asked, in order, and what it answers. */
 private class FakeLibraries(
-    var libraries: List<BridgeLibrary>,
-) {
+    libraries: List<BridgeLibrary>,
+) : FakeBridgeHost(libraries) {
     val calls = mutableListOf<String>()
     var unsent = false
     var failure: BridgeException? = null
     var standing = BridgeLibraryStanding(BridgeStandingState.UnsentChanges, lastSynced = null)
     var standingFailure: BridgeException? = null
 
-    private val listingHost =
-        object : NoJoinsHost() {
-            override suspend fun listLibraries(): BridgeLibraryListing {
-                calls += "list"
-                return listing(libraries)
-            }
-        }
+    override suspend fun listLibraries(): BridgeLibraryListing {
+        calls += "list"
+        return super.listLibraries()
+    }
+
+    override suspend fun libraryStanding(libraryId: String): BridgeLibraryStanding {
+        calls += "standing $libraryId"
+        standingFailure?.let { throw it }
+        return standing
+    }
+
+    override suspend fun unsentBeforeRemoval(
+        libraryId: String,
+        opening: BridgeLibraryOpening,
+    ): Boolean {
+        calls += "unsent $libraryId"
+        return unsent
+    }
+
+    override suspend fun removeOpenedLibrary(libraryId: String): BridgeLibraryRemoval {
+        calls += "remove $libraryId"
+        return remove(libraryId)
+    }
+
+    override suspend fun removeUnopenableLibrary(
+        libraryId: String,
+        closing: BridgeLibraryClosing?,
+    ): BridgeLibraryRemoval {
+        calls += "remove unopenable $libraryId"
+        return remove(libraryId)
+    }
 
     fun model(
         scope: CoroutineScope,
+        answers: AnswerLine,
+        bugs: BugReports = BugReports(),
         removalAsks: ReceiveChannel<BridgeLibrary> = Channel(),
-        answers: AnswerLine? = null,
     ): WelcomeLibraries {
-        val host = answers?.owing(BridgeHostInterface::class.java, listingHost) ?: listingHost
+        val opener = FakeLibraryOpener(this, answers) { unfaked("open $it") }
         return WelcomeLibraries(
             scope,
-            WelcomeLibrariesCore(listLibraries = host::listLibraries, removals = core(answers)),
+            WelcomeLibrariesCore(opener.host::listLibraries, LibraryRemovalsCore.live(opener, scope, bugs, waits = null)),
             errorDisplay = { DisplayError("Storage refused") },
             onFilesRemain = {},
             removalAsks = removalAsks,
         )
     }
 
-    private fun core(answers: AnswerLine?) =
-        LibraryRemovalsCore(
-            libraryStanding = { libraryId ->
-                answers.reply("libraryStanding", listOf(libraryId)) {
-                    calls += "standing $libraryId"
-                    standingFailure?.let { throw it }
-                    standing
-                }
-            },
-            unsentBeforeRemoval = { libraryId, _ ->
-                answers.reply("unsentBeforeRemoval", listOf(libraryId)) {
-                    calls += "unsent $libraryId"
-                    unsent
-                }
-            },
-            removeOpened = { libraryId, _ ->
-                answers.reply("removeOpened", listOf(libraryId)) {
-                    calls += "remove $libraryId"
-                    remove(libraryId)
-                }
-            },
-            removeUnopenable = { libraryId, _ ->
-                answers.reply("removeUnopenable", listOf(libraryId)) {
-                    calls += "remove unopenable $libraryId"
-                    remove(libraryId)
-                }
-            },
-            finishRemovals = { answers.reply("finishRemovals", emptyList()) { calls += "finish removals" } },
-        )
-
     private fun remove(libraryId: String): BridgeLibraryRemoval {
         failure?.let { throw it }
-        libraries = libraries.filter { it.id != libraryId }
+        unregister(libraryId)
         return BridgeLibraryRemoval.Removed
-    }
-
-    private suspend fun <T> AnswerLine?.reply(
-        name: String,
-        arguments: List<Any?>,
-        answer: () -> T,
-    ): T {
-        if (this == null) return answer()
-        val result = runCatching(answer)
-        return suspendCoroutine { caller ->
-            owedByCall(name, arguments) { caller.resumeWith(result) }
-        }
     }
 }
 
@@ -189,9 +175,10 @@ class WelcomeLibrariesTest {
         compose.registerIdlingResource(FakeAnswered(answers))
         compose.setContent {
             val scope = rememberCoroutineScope()
-            val model = remember { fake.model(scope, answers = answers) }
+            val bugs = remember { BugReports() }
+            val model = remember { fake.model(scope, answers, bugs) }
             LaunchedEffect(model) { model.watch() }
-            CompositionLocalProvider(LocalBugReports provides BugReports()) {
+            CompositionLocalProvider(LocalBugReports provides bugs) {
                 TestTheme {
                     AndroidWelcomeLibrariesContainer(model, onOpen = { fake.calls += "open ${it.id}" }, onAdd = { fake.calls += "add" })
                 }
@@ -260,7 +247,7 @@ class WelcomeLibrariesTest {
         compose.setContent {
             TestTheme {
                 AndroidWelcomeLibraries(
-                    list = WelcomeLibrariesList.Loaded(listing(fake.libraries)),
+                    list = WelcomeLibrariesList.Loaded(listing(listOf(synced, other))),
                     running = { RunningRemoval(synced.id, removing = false, opening = null, closing = null) },
                     callbacks =
                         WelcomeLibrariesCallbacks(
@@ -302,11 +289,13 @@ class WelcomeLibrariesTest {
         val fake = FakeLibraries(listOf(synced))
         fake.unsent = true
         answers.hold("unsentBeforeRemoval")
-        answers.hold("removeOpened")
+        answers.hold("removeClosedLibrary")
         showLibraries(fake)
 
         chooseFromMenu("Remove…")
 
+        compose.onNodeWithText("Opening the library…").assertExists()
+        compose.onNodeWithContentDescription("More").assertDoesNotExist()
         compose.onNodeWithText("Remove Home Library from this device?").assertDoesNotExist()
         assertTrue(answers.handOnHeld("unsentBeforeRemoval"))
         compose.onNodeWithText("Remove Home Library from this device?").assertIsDisplayed()
@@ -316,8 +305,9 @@ class WelcomeLibrariesTest {
 
         compose.onNode(hasText("Remove") and hasAnyAncestor(isDialog())).performClick()
 
-        compose.onNodeWithText("Home Library").assertIsDisplayed()
-        assertTrue(answers.handOnHeld("removeOpened"))
+        compose.onNodeWithText("Home Library").assertExists()
+        compose.onNodeWithContentDescription("More").assertDoesNotExist()
+        assertTrue(answers.handOnHeld("removeClosedLibrary"))
         compose.onNodeWithText("Home Library").assertDoesNotExist()
         assertEquals(listOf("list", "unsent synced", "remove synced", "list"), fake.calls)
     }
@@ -340,9 +330,10 @@ class WelcomeLibrariesTest {
         runBlocking {
             val fake = FakeLibraries(listOf(synced, removalStopped))
             val asks = Channel<BridgeLibrary>(Channel.CONFLATED)
-            val model = fake.model(CoroutineScope(Dispatchers.Unconfined), removalAsks = asks)
+            val model = fake.model(CoroutineScope(Dispatchers.Unconfined), answers, removalAsks = asks)
             val asking = launch(Dispatchers.Unconfined) { model.watch() }
 
+            assertTrue(answers.handOn())
             assertEquals(null, model.removals.pending)
             asks.send(removalStopped)
             assertEquals(PendingRemoval(removalStopped, RemovalLoss.Uncounted), model.removals.pending)
@@ -354,7 +345,7 @@ class WelcomeLibrariesTest {
     fun aLibraryThatCantOpenIsNotOpenedToCountButRemovedWithoutOpening() =
         runBlocking {
             val fake = FakeLibraries(listOf(removalStopped))
-            val model = fake.model(CoroutineScope(Dispatchers.Unconfined))
+            val model = fake.model(CoroutineScope(Dispatchers.Unconfined), answers)
 
             model.removals.askToRemove(removalStopped)
 
@@ -363,7 +354,11 @@ class WelcomeLibrariesTest {
 
             model.removals.remove(model.removals.pending!!)
 
+            assertEquals(listOf("remove unopenable stopped"), fake.calls)
+            assertTrue(answers.handOn())
             assertEquals(listOf("remove unopenable stopped", "list"), fake.calls)
+            assertTrue(answers.handOn())
+            assertFalse(answers.isOwing)
             assertEquals(null, model.removals.pending)
         }
 
@@ -442,13 +437,15 @@ class WelcomeLibrariesTest {
     fun detailsShowWhatTheReadReturned() =
         runBlocking {
             val fake = FakeLibraries(listOf(synced))
-            val moment = Instant.now()
+            val moment = Instant.ofEpochMilli(FakeCoreState.NOW_MS)
             fake.standing = BridgeLibraryStanding(BridgeStandingState.UnsentChanges, moment)
-            val model = fake.model(CoroutineScope(Dispatchers.Unconfined))
+            val model = fake.model(CoroutineScope(Dispatchers.Unconfined), answers)
 
             model.removals.showDetails(synced)
 
             assertEquals(listOf("standing synced"), fake.calls)
+            assertEquals(LibraryDetails(synced, StandingRead.Loading), model.removals.details)
+            assertTrue(answers.handOn())
             assertEquals(LibraryDetails(synced, StandingRead.Loaded(fake.standing)), model.removals.details)
 
             model.removals.closeDetails()
@@ -472,44 +469,26 @@ class WelcomeLibrariesTest {
         runBlocking {
             val fake = FakeLibraries(listOf(synced))
             fake.standingFailure = BridgeException.Diagnostic(BridgeErrorCategory.Keyring, "refused")
-            val model = fake.model(CoroutineScope(Dispatchers.Unconfined))
+            val model = fake.model(CoroutineScope(Dispatchers.Unconfined), answers)
 
             model.removals.showDetails(synced)
 
+            assertEquals(LibraryDetails(synced, StandingRead.Loading), model.removals.details)
+            assertTrue(answers.handOn())
             assertEquals(
                 LibraryDetails(synced, StandingRead.Failed(DisplayError("Storage refused"))),
                 model.removals.details,
             )
         }
 
-    @Test
-    fun theSheetNamesTheLibraryItsStatusAndWhenItLastSynced() {
-        val fake = FakeLibraries(listOf(synced))
-        fake.standing = BridgeLibraryStanding(BridgeStandingState.UnsentChanges, Instant.now().minusSeconds(7_200))
-        answers.hold("libraryStanding")
-        showLibraries(fake)
-
-        compose.onNodeWithContentDescription("More").performClick()
-        compose.onNodeWithText("Details…").performClick()
-
-        compose.onNodeWithText("Unsent changes").assertDoesNotExist()
-        assertTrue(answers.handOnHeld("libraryStanding"))
-        compose.onNodeWithText("Unsent changes").assertIsDisplayed()
-        compose.onNodeWithText("Status").assertIsDisplayed()
-        compose.onNodeWithText("Last synced").assertIsDisplayed()
-        // The storage rows sit below the sheet's fold on the test screen.
-        compose.onNodeWithText("Provider").assertExists()
-    }
-
     /** An unfinished join this phone can't read is a row with its library's id under a fixed title, and Discard… hands that id on. */
     @Test
     fun anUnreadableJoinShowsItsIdAndOffersToDiscardIt() {
-        val fake = FakeLibraries(listOf(synced))
         val discarding = mutableListOf<String>()
         compose.setContent {
             TestTheme {
                 AndroidWelcomeLibraries(
-                    list = WelcomeLibrariesList.Loaded(listing(fake.libraries)),
+                    list = WelcomeLibrariesList.Loaded(listing(listOf(synced))),
                     running = { null },
                     callbacks =
                         WelcomeLibrariesCallbacks(

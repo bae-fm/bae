@@ -55,17 +55,12 @@ internal class FakeLibraryOpener(
         libraryId: String,
         opening: BridgeLibraryOpening,
         closing: BridgeLibraryClosing,
-    ): BridgeLibraryRemoval {
-        val result =
-            runCatching {
-                device.opening(libraryId, restorePlayback = false)
-                device.opened(libraryId)
-                device.removeOpenedLibrary(libraryId)
-            }
-        return suspendCoroutine { caller ->
-            line.owedByCall("removeClosedLibrary", listOf(libraryId)) { caller.resumeWith(result) }
+    ): BridgeLibraryRemoval =
+        line.answerCall("removeClosedLibrary", listOf(libraryId)) {
+            device.opening(libraryId, restorePlayback = false)
+            device.opened(libraryId)
+            device.removeOpenedLibrary(libraryId)
         }
-    }
 
     override fun open(
         library: OpenedLibrary,

@@ -4,6 +4,7 @@ import android.os.Looper
 import fm.bae.screensubscription.AnsweringCall
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
+import kotlin.coroutines.suspendCoroutine
 
 /**
  * What a fake core owes the app: each answer it owes waits here until the test hands it on, one at a time.
@@ -134,6 +135,18 @@ internal class AnswerLine {
         resume: () -> Unit,
     ) {
         owe(Place.Call(name, arguments.joinToString(", "), answeringCall), takenWhenResumed = true, resume)
+    }
+
+    /** Run a suspending call and hand its result or failure to its caller when the test gives its answer. */
+    suspend fun <T> answerCall(
+        name: String,
+        arguments: List<Any?>,
+        answer: suspend () -> T,
+    ): T {
+        val result = runCatching { answer() }
+        return suspendCoroutine { caller ->
+            owedByCall(name, arguments, caller.context[AnsweringCall]) { caller.resumeWith(result) }
+        }
     }
 
     private fun owe(

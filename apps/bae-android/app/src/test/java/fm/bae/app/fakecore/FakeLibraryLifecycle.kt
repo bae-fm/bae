@@ -21,7 +21,6 @@ import uniffi.bae_bridge_shared.BridgeSyncStatusWord
 import uniffi.bae_bridge_shared.BridgeSyncTone
 import java.time.Instant
 import java.util.concurrent.ConcurrentLinkedQueue
-import kotlin.coroutines.suspendCoroutine
 
 internal sealed interface LifecycleCall {
     data object UnfinishedRemoval : LifecycleCall
@@ -167,14 +166,10 @@ internal class FakeLibraryLifecycle(
         recorded += LifecycleCall.PrepareReset(libraryId, deviceName)
         return object : BridgeDeviceReset(NoHandle) {
             override suspend fun confirm(setup: BridgeLibrarySetup): BridgeBootstrapResult =
-                suspendCoroutine { caller ->
+                line.answerCall("confirm", listOf(libraryId)) {
                     recorded += LifecycleCall.ConfirmReset(libraryId)
-                    val answer =
-                        runCatching {
-                            confirmResetFailure?.let { throw it }
-                            recovered(libraryId)
-                        }
-                    line.owedByCall("confirm", listOf(libraryId)) { caller.resumeWith(answer) }
+                    confirmResetFailure?.let { throw it }
+                    recovered(libraryId)
                 }
         }
     }
