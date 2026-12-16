@@ -13,7 +13,8 @@ public struct MacRadioMark: View {
     @Environment(\.accentChoice)
     private var accent
 
-    private static let side: CGFloat = 14
+    /// The width and height a radio row reserves for the mark.
+    public static let side: CGFloat = 14
     private static let dot: CGFloat = 5
     private static let ringWidth: CGFloat = 1.5
 

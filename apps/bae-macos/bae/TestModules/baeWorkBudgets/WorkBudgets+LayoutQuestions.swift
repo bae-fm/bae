@@ -66,7 +66,9 @@ extension WorkBudgets {
         .changeSettingsUploadLimit: 48,
         .checkSettingsDiscogsKey: 513,
         .closeSettingsSaveFormat: 49,
-        .confirmDisableSettingsCast: 199,
+        // The receiver row lays out when playback stops. The form lays out
+        // again when the preference update removes the two Cast sections.
+        .confirmDisableSettingsCast: 225,
         .confirmDisableSettingsDiscogs: 581,
         .copySettingsSubsonicAddress: 0,
         .deleteSettingsFilenameValue: 90,

@@ -14,21 +14,29 @@ struct MacRadio: View {
     let checked: Bool
 
     var body: some View {
-        HStack(alignment: .top, spacing: ThemeSpace.related + ThemeSpace.line) {
+        // Reserve room for the fixed-size mark so SwiftUI can measure the
+        // text without measuring the mark alongside it.
+        VStack(alignment: .leading, spacing: ThemeSpace.inline) {
+            title
+                .themeText(.body)
+            if let note {
+                note
+                    .themeText(.detail)
+                    .foregroundStyle(Theme.textSecondary)
+            }
+        }
+        .padding(
+            .leading,
+            MacRadioMark.side + ThemeSpace.related + ThemeSpace.line
+        )
+        .frame(
+            maxWidth: .infinity,
+            minHeight: MacRadioMark.side + ThemeSpace.hairline,
+            alignment: .topLeading
+        )
+        .overlay(alignment: .topLeading) {
             MacRadioMark(checked: checked)
                 .padding(.top, ThemeSpace.hairline)
-
-            VStack(alignment: .leading, spacing: ThemeSpace.inline) {
-                title
-                    .themeText(.body)
-                if let note {
-                    note
-                        .themeText(.detail)
-                        .foregroundStyle(Theme.textSecondary)
-                }
-            }
-
-            Spacer()
         }
         .contentShape(Rectangle())
         .countsLayout(countsBody)

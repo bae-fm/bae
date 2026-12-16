@@ -107,6 +107,7 @@ struct CastSettingsInteractionTests {
     @Test("Confirming Turn off disconnects and hides the conversion setting")
     func confirmingTurnOffHidesTheReceiverSettings() async throws {
         try await withReceiver(playing: true) { settings in
+            try settings.expectText(Self.receiver.name)
             try settings.click(
                 settings.control("Play on other devices", role: kAXCheckBoxRole)
             )
@@ -123,8 +124,12 @@ struct CastSettingsInteractionTests {
             ) {
                 try settings.click(confirm, in: sheet)
             } check: {
+                #expect(settings.window.attachedSheet == nil)
                 try settings.expectSwitch("Play on other devices", on: false)
                 let controls = try settings.nodes()
+                #expect(
+                    !controls.contains { $0.textWords == Self.receiver.name }
+                )
                 #expect(!controls.contains { $0.controlName == "Convert to" })
             }
         }
