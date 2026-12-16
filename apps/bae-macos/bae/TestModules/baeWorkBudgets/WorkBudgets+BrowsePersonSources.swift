@@ -20,7 +20,6 @@ extension WorkBudgets {
                     "MacSortCriteria": [.body: 3],
                     "MacSortPill": [.body: 3],
                     "MacSourceField": [.body: 12],
-                    "SecondaryButtonStyle.Face": [.body: 4],
                 ]
             ),
             (

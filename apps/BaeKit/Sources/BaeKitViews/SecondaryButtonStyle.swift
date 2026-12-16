@@ -37,62 +37,63 @@ public struct SecondaryButtonStyle: ButtonStyle {
 
     public func makeBody(configuration: Configuration) -> some View {
         Face(
-            configuration: configuration,
-            height: height ?? metrics.height,
-            padding: metrics.padding,
-            shape: shape,
-            dark: colorScheme == .dark,
-            enabled: isEnabled,
+            label: configuration.label,
+            height: height,
+            cornerRadius: cornerRadius,
             tinted: tinted,
             size: controlSize
         )
-    }
-
-    private var metrics: MacButtonMetrics {
-        MacButtonMetrics(controlSize: controlSize)
+        .macButtonStateLayers(
+            shape,
+            isPressed: configuration.isPressed,
+            enabled: isEnabled
+        )
+        .overlay {
+            shape.stroke(Self.lightEdge, lineWidth: 0.5)
+                .opacity(colorScheme == .dark ? 0 : 1)
+        }
+        .contentShape(shape)
+        .opacity(isEnabled ? 1 : ThemeOpacity.off)
     }
 
     private var shape: AnyShape {
+        Self.shape(cornerRadius: cornerRadius, size: controlSize)
+    }
+
+    private static func shape(
+        cornerRadius: CGFloat?,
+        size: ControlSize
+    ) -> AnyShape {
         if let cornerRadius {
             return AnyShape(RoundedRectangle(cornerRadius: cornerRadius))
         }
-        return metrics.shape
+        return MacButtonMetrics(controlSize: size).shape
     }
 
     private struct Face: View {
         @CountsBody(Face.self)
         private var countsBody
 
-        let configuration: ButtonStyleConfiguration
-        let height: CGFloat
-        let padding: CGFloat
-        let shape: AnyShape
-        let dark: Bool
-        let enabled: Bool
+        let label: ButtonStyleConfiguration.Label
+        let height: CGFloat?
+        let cornerRadius: CGFloat?
         let tinted: Bool
         let size: ControlSize
 
         var body: some View {
-            configuration.label
+            let metrics = MacButtonMetrics(controlSize: size)
+            label
                 .buttonWords(size)
                 .foregroundStyle(Theme.textPrimary)
-                .padding(.horizontal, padding)
-                .frame(height: height)
-                .background(fill, in: shape)
-                .macButtonStateLayers(
-                    shape,
-                    isPressed: configuration.isPressed,
-                    enabled: enabled
-                )
-                .overlay {
-                    shape.stroke(
-                        SecondaryButtonStyle.lightEdge,
-                        lineWidth: 0.5
+                .padding(.horizontal, metrics.padding)
+                .frame(height: height ?? metrics.height)
+                .background(
+                    fill,
+                    in: SecondaryButtonStyle.shape(
+                        cornerRadius: cornerRadius,
+                        size: size
                     )
-                    .opacity(dark ? 0 : 1)
-                }
-                .contentShape(shape)
-                .opacity(enabled ? 1 : ThemeOpacity.off)
+                )
                 .countsLayout(countsBody)
         }
 
