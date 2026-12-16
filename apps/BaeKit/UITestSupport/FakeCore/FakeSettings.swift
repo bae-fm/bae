@@ -37,10 +37,10 @@
         /// `people`, when the test gives it.
         public init(
             line: OwedAnswers,
-            people: BridgeMembersView? = nil,
-            libraryId: String = "library-1",
-            restoreCode: BridgeRestoreCodeShare? = nil,
-            seed: FakeSettingsSeed? = nil,
+            people: BridgeMembersView?,
+            libraryId: String,
+            restoreCode: BridgeRestoreCodeShare?,
+            seed: FakeSettingsSeed?,
             ratingChanged: @escaping @Sendable (BridgeRatingTarget) -> Void
         ) {
             self.people = people
