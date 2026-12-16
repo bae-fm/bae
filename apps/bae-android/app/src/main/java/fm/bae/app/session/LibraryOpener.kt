@@ -25,7 +25,7 @@ import uniffi.bae_bridge.initApp
 import uniffi.bae_bridge_shared.BridgeCancellation
 
 /** A library that has just opened, which [AppSessionHolder] makes the open session. */
-interface OpenedApp : AutoCloseable {
+interface OpenedApp {
     /** The library's handle as core gave it, with nothing counted on it. */
     val raw: AppHandleInterface
 
@@ -137,6 +137,4 @@ private class CoreOpenedApp(
     override val raw: AppHandleInterface get() = handle
 
     override fun forSession(): OpenLibraryHandle = waits?.counting(handle) ?: BridgeLibraryHandle(handle)
-
-    override fun close() = handle.close()
 }

@@ -97,8 +97,6 @@ private class FakeOpenedApp(
     private val session: OpenLibraryHandle,
 ) : OpenedApp {
     override fun forSession(): OpenLibraryHandle = session
-
-    override fun close() = session.close()
 }
 
 /** A bootstrap result whose open uses the fake's handle for this library. */
