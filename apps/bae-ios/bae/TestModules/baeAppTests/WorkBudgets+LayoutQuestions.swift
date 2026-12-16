@@ -1,14 +1,7 @@
 /// The size, placement and alignment questions SwiftUI may ask all the views
 /// together in each interaction, as many as it asks on the run's fixture.
 extension WorkBudgets {
-    static func layoutQuestions(in interaction: Interaction) -> Int {
-        guard let total = layoutTotals[interaction] else {
-            preconditionFailure("no layout total for \(interaction)")
-        }
-        return total
-    }
-
-    private static let layoutTotals: [Interaction: Int] = [
+    static let layoutQuestionTotals: [Interaction: Int] = [
         .openAlbumDetail: 1004,
         .openHistory: 427,
         .openEmptyHistory: 251,

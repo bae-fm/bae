@@ -5,14 +5,14 @@
     /// interaction, as `defaultBudget` says, and the turns in which the window
     /// may lay out, at most `layoutTurns`. The size, placement and alignment
     /// questions of all views together are limited for each interaction, to
-    /// `layoutQuestions`.
+    /// its entry in `layoutQuestionTotals`.
     ///
     /// A view type or an interaction with a different limit has an entry in
     /// `exceptions` or `turnExceptions`, with the number it needs and why.
     public protocol WorkBudgetTable {
         /// The app's interactions, each of which one interaction test
         /// performs.
-        associatedtype BudgetedInteraction: Equatable & Sendable
+        associatedtype BudgetedInteraction: Hashable & Sendable
         static var turnExceptions:
             [WorkBudgetTurnException<BudgetedInteraction>]
         { get }
@@ -26,11 +26,9 @@
             of work: ViewWork,
             for counts: ViewCounts
         ) -> Int?
-        /// The size, placement and alignment questions SwiftUI may ask all
-        /// views together in `interaction`.
-        static func layoutQuestions(
-            in interaction: BudgetedInteraction
-        ) -> Int
+        /// The total size, placement and alignment questions SwiftUI may ask
+        /// the views in each interaction.
+        static var layoutQuestionTotals: [BudgetedInteraction: Int] { get }
     }
 
     /// `view` may do `number` of `work` in `interaction`, for `reason`.
@@ -74,7 +72,7 @@
         /// type: SwiftUI asks a view as many as the stacks around it are
         /// deep, and the window's root views are placed as often as sheets,
         /// menus and the display cycle make the platform and SwiftUI lay them
-        /// out, whatever the view holds, so `layoutQuestions` limits them
+        /// out, whatever the view holds, so `layoutQuestionTotals` limits them
         /// together for each interaction.
         public static func defaultBudget(
             of work: ViewWork,
@@ -161,7 +159,11 @@
                 $0 + $1.sizes + $1.count(of: .placement)
                     + $1.count(of: .alignment)
             }
-            let budget = layoutQuestions(in: interaction)
+            guard let budget = layoutQuestionTotals[interaction] else {
+                preconditionFailure(
+                    "The test supplies no layout budget for \(interaction)."
+                )
+            }
             if questions > budget {
                 over.append(
                     "SwiftUI asked the views \(questions) size, placement and alignment questions, over the budget of \(budget)"
