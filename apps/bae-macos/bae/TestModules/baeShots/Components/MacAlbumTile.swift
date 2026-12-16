@@ -172,7 +172,6 @@ private struct ShotAlbumTileView: NSViewRepresentable {
         if props.hover {
             stage.more.show(
                 on: tile,
-                menu: menu,
                 hosted: context.environment.hostedEnvironment
             )
         }
