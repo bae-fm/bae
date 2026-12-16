@@ -413,6 +413,13 @@ extension ImageStore {
         }
     }
 
+    /// The pixel width the store uses for its cache and decode.
+    public static func pixelWidth(pointSize: CGFloat, displayScale: CGFloat)
+        -> Int
+    {
+        Int((pointSize * displayScale).rounded())
+    }
+
     private func loadImage(
         _ content: ImageContent,
         pointSize: CGFloat,
@@ -420,7 +427,10 @@ extension ImageStore {
         turn: LoadTurn,
         control: LoadControl
     ) async throws -> DecodedImage? {
-        let pixels = Int((pointSize * displayScale).rounded())
+        let pixels = Self.pixelWidth(
+            pointSize: pointSize,
+            displayScale: displayScale
+        )
         guard
             let data = try await decodeSource(
                 for: content,
@@ -581,7 +591,10 @@ extension ImageStore {
         pointSize: CGFloat,
         displayScale: CGFloat
     ) -> String {
-        let pixelSize = Int((pointSize * displayScale).rounded())
+        let pixelSize = Self.pixelWidth(
+            pointSize: pointSize,
+            displayScale: displayScale
+        )
         return "\(referenceToken(for: content))#\(pixelSize)"
     }
 

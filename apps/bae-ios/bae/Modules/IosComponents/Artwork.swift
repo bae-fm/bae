@@ -128,23 +128,26 @@ private struct ArtworkImage: UIViewRepresentable {
     }
 
     final class Tile: UIImageView {
-        private var request: Request?
-        private var images: ImageStore?
-        private var failed: ((Bool) -> Void)?
+        private struct Configuration {
+            let request: Request
+            let images: ImageStore
+            let failed: (Bool) -> Void
+        }
+
+        private var configuration: Configuration?
         private var pixels: Int?
         private var loading = false
         private let load = CancellableTaskSlot()
 
         func configure(_ request: Request, images: ImageStore, failed: @escaping (Bool) -> Void) {
-            self.failed = failed
-            guard self.request != request || self.images !== images else { return }
-            if self.request?.content != request.content || self.images !== images {
+            let previous = configuration
+            configuration = Configuration(request: request, images: images, failed: failed)
+            guard previous?.request != request || previous?.images !== images else { return }
+            if previous?.request.content != request.content || previous?.images !== images {
                 image = nil
             }
             load.cancel()
             loading = false
-            self.request = request
-            self.images = images
             pixels = nil
             setNeedsLayout()
         }
@@ -163,12 +166,14 @@ private struct ArtworkImage: UIViewRepresentable {
         }
 
         private func loadAtCurrentSize() {
-            guard !loading, let request, let images, bounds.width > 0 else { return }
-            let pixels = Int((bounds.width * request.displayScale).rounded())
+            guard !loading, let configuration, bounds.width > 0 else { return }
+            let request = configuration.request
+            let images = configuration.images
+            let side = bounds.width
+            let pixels = ImageStore.pixelWidth(pointSize: side, displayScale: request.displayScale)
             guard self.pixels != pixels else { return }
             self.pixels = pixels
             loading = true
-            let side = bounds.width
             load.replace { [weak self] in
                 let outcome = await images.load(
                     request.content,
@@ -179,13 +184,13 @@ private struct ArtworkImage: UIViewRepresentable {
                 switch outcome {
                 case .loaded(let decoded):
                     image = decoded.image
-                    failed?(false)
+                    self.configuration?.failed(false)
                 case .noBytes:
                     image = nil
-                    failed?(false)
+                    self.configuration?.failed(false)
                 case .failed:
                     image = nil
-                    failed?(true)
+                    self.configuration?.failed(true)
                 case nil:
                     break
                 }
