@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import FakeCore
 import SwiftUI
 import Synchronization
 import XCTest
@@ -90,24 +91,26 @@ final class SettingsScreenTests: XCTestCase {
     private func assertRenameFailureShowsAlert(
         dismiss: (HostedScreen) async throws -> Void
     ) async throws {
-        let write = RenameWrite()
+        let host = FakeBridgeHost()
+        let answers = host.line
+        answers.hold(call: "rename")
         let messages = SessionMessages()
         let screen = HostedScreen.viewOnFakeHost(
-            DelayedRenameSheet(write: write, messages: messages),
+            DelayedRenameSheet(answers: answers, messages: messages),
+            over: host,
             for: self
         )
-        defer { write.release() }
         try await screen.tap(.button("Save"))
-        try await Wait.until { write.isWaiting }
+        try await Wait.until { answers.calls.all.contains { $0.name == "rename" } }
         screen.work.startInteraction()
 
         try await dismiss(screen)
-        write.release()
-        try await Wait.until { messages.shown != nil }
+        XCTAssertTrue(answers.handOnHeld(call: "rename"))
         try await screen.untilSettled("the rename alert to settle")
+        XCTAssertEqual(answers.calls.all, [RecordedCall("rename", "Name")])
         XCTAssertNil(screen.find(.button("Save")), "The name sheet should close.")
         XCTAssertNotNil(
-            screen.find(.text(RenameWrite.failureLine)),
+            screen.find(.text(DelayedRenameSheet.failureLine)),
             "The alert should show the rename failure."
         )
         XCTAssertNotNil(screen.find(.button("OK")), "The alert should offer OK.")
@@ -261,33 +264,14 @@ private final class PageScrollBugReporter: BridgeBugReporter {
     }
 }
 
-@MainActor
-@Observable
-private final class RenameWrite {
-    static let failureLine = "The profile write failed."
+private struct DelayedRenameSheet: View {
+    nonisolated static let failureLine = "The profile write failed."
 
     private struct Failure: LocalizedError {
         let errorDescription: String?
     }
 
-    private var pending: CheckedContinuation<Void, Never>?
-
-    var isWaiting: Bool { pending != nil }
-
-    func save(_: String) async throws {
-        await withCheckedContinuation { pending = $0 }
-        throw Failure(errorDescription: Self.failureLine)
-    }
-
-    func release() {
-        let waiting = pending
-        pending = nil
-        waiting?.resume()
-    }
-}
-
-private struct DelayedRenameSheet: View {
-    let write: RenameWrite
+    let answers: OwedAnswers
     let messages: SessionMessages
 
     @State
@@ -300,9 +284,13 @@ private struct DelayedRenameSheet: View {
                 IosNameSheet(
                     Text("Your name"),
                     action: Text("Save"),
-                    current: "Name",
+                    current: " Name ",
                     placeholder: Text("Name"),
-                    onSave: write.save,
+                    onSave: { name in
+                        try await answers.call("rename", name) {
+                            throw Failure(errorDescription: Self.failureLine)
+                        }
+                    },
                     onFailure: { _ in }
                 ) {
                     EmptyView()
