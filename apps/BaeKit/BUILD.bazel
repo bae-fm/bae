@@ -149,6 +149,7 @@ parallel_swift_library(
     srcs = [
         "UITestSupport/FakeCore/ActivationLost.swift",
         "UITestSupport/FakeCore/ActivationWatch.swift",
+        "UITestSupport/FakeCore/Albums/FakeAlbumChange.swift",
         "UITestSupport/FakeCore/Albums/FakeAlbumHeadRead.swift",
         "UITestSupport/FakeCore/Albums/FakeAlbumPage+TwelveDiscs.swift",
         "UITestSupport/FakeCore/Albums/FakeAlbumPage.swift",
@@ -229,6 +230,7 @@ parallel_swift_library(
         "UITestSupport/FakeCore/Reads/FakeMediaControl.swift",
         "UITestSupport/FakeCore/Reads/FakeOpenInvite.swift",
         "UITestSupport/FakeCore/Reads/FakePinningLine.swift",
+        "UITestSupport/FakeCore/Reads/FakePlaylistAddTargets.swift",
         "UITestSupport/FakeCore/Reads/FakePlaybackTimeline.swift",
         "UITestSupport/FakeCore/Reads/FakePlaybackValues.swift",
         "UITestSupport/FakeCore/Reads/FakePreview.swift",
@@ -255,7 +257,6 @@ parallel_swift_library(
         "UITestSupport/FakeCore/Reads/SilentMembers.swift",
         "UITestSupport/FakeCore/Reads/SilentMovingToThisDeviceLine.swift",
         "UITestSupport/FakeCore/Reads/SilentPeople.swift",
-        "UITestSupport/FakeCore/Reads/SilentPlaylistAddTargets.swift",
         "UITestSupport/FakeCore/Reads/SilentPlaylistCount.swift",
         "UITestSupport/FakeCore/Reads/SilentPlaylists.swift",
         "UITestSupport/FakeCore/Reads/SilentRecordedStorage.swift",

@@ -56,14 +56,32 @@
             -> BridgePlayOutcome
         {
             try await line.call("playLibraryShuffled") {
-                guard let playAnswer else {
-                    preconditionFailure(
-                        "the test gave no playback values for Shuffle library"
-                    )
-                }
-                playbackValues.owe(playAnswer)
-                return .playing
+                play()
             }
+        }
+
+        public override func playRelease(
+            releaseId: String,
+            startTrackId: String?,
+            shuffle: Bool
+        )
+            async throws -> BridgePlayOutcome
+        {
+            try await line.call(
+                "playRelease",
+                "\(releaseId), \(String(describing: startTrackId)), \(shuffle)"
+            ) {
+                guard playAnswer != nil else { return .playing }
+                return play()
+            }
+        }
+
+        private func play() -> BridgePlayOutcome {
+            guard let playAnswer else {
+                preconditionFailure("the test gave no playback values for Play")
+            }
+            playbackValues.owe(playAnswer)
+            return .playing
         }
 
         /// The library holds every track but "missing", which an add leaves out.
@@ -91,19 +109,6 @@
         {
             try await line.call("insertInQueue", "\(trackIds), \(index)") {
                 tracksAdded(trackIds)
-            }
-        }
-
-        public override func playRelease(
-            releaseId: String,
-            startTrackId: String?,
-            shuffle: Bool
-        ) async throws -> BridgePlayOutcome {
-            try await line.call(
-                "playRelease",
-                "\(releaseId), \(startTrackId ?? "none"), \(shuffle)"
-            ) {
-                .playing
             }
         }
 

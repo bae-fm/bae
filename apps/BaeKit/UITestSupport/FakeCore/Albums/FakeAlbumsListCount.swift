@@ -16,6 +16,11 @@
             extra: BridgeAlbumsListCountExtra
         ) {
             values = PullQueue(line: line, name: "AlbumsListCountSubscription")
+            super.init(noHandle: AlbumsListCountSubscription.NoHandle())
+            owe(rows: rows, extra: extra)
+        }
+
+        func owe(rows: Int, extra: BridgeAlbumsListCountExtra) {
             values.owe(
                 BridgeAlbumsListCount(
                     rows: UInt64(rows),
@@ -23,7 +28,6 @@
                     extra: extra
                 )
             )
-            super.init(noHandle: AlbumsListCountSubscription.NoHandle())
         }
 
         required init(unsafeFromHandle handle: UInt64) {

@@ -109,6 +109,9 @@ public struct IosSheet<Content: View>: View {
     }
 
     public var body: some View {
+        let measuresContent =
+            if case .ofContent = height?.size { true }
+            else { false }
         VStack(spacing: 0) {
             VStack(spacing: 0) {
                 Capsule()
@@ -118,10 +121,10 @@ public struct IosSheet<Content: View>: View {
                     .accessibilityHidden(true)
                 bar
             }
-            .onGeometryChange(for: CGFloat.self) { proxy in
-                proxy.size.height
+            .onGeometryChange(for: CGFloat?.self) { proxy in
+                measuresContent ? proxy.size.height : nil
             } action: { measured in
-                headHeight = measured
+                if headHeight != measured { headHeight = measured }
             }
             shown
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)

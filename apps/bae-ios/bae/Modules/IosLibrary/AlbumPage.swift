@@ -40,6 +40,8 @@ struct AlbumPage<Notice: View>: View {
     private var playback
     @Environment(SessionMessages.self)
     private var messages
+    @Environment(\.sheetEnvironment)
+    private var sheetEnvironment
     @State
     private var showsGallery = false
     @State
@@ -150,7 +152,7 @@ struct AlbumPage<Notice: View>: View {
                 set: { showsGallery = $0 }
             )
         ) {
-            GalleryContainer(releaseId: shown.id)
+            sheetEnvironment.install(GalleryContainer(releaseId: shown.id))
         }
         .countsLayout(countsBody)
     }

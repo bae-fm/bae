@@ -358,7 +358,9 @@ private struct AlbumScreen: View {
     private func delete() {
         let library = library
         let albumId = albumId
-        deleteFailure = nil
+        if deleteFailure != nil {
+            deleteFailure = nil
+        }
         Task {
             do {
                 try await library.albumWrites.deleteAlbum(albumId)

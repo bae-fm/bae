@@ -243,6 +243,72 @@ enum Interaction {
     case openComposerFromSearch
     /// A tap on a work result opens the work's page.
     case openWorkFromSearch
+    /// Tapping Album options opens the release actions.
+    case openAlbumOptions
+    /// Tapping Play starts the shown release.
+    case playAlbum
+    /// Choosing Shuffle plays the shown release shuffled.
+    case shuffleAlbum
+    /// Tapping a track plays the release from that track.
+    case playAlbumTrack
+    /// Choosing the track’s VoiceOver Play action plays from that track.
+    case playTrackFromAlbumMenu
+    /// Choosing Play next adds the release at the front of Up Next.
+    case playAlbumNext
+    /// Choosing Add to queue adds the release to Up Next.
+    case addAlbumToQueue
+    /// Choosing Play next in a track menu adds that track next.
+    case playAlbumTrackNext
+    /// Choosing Add to queue in a track menu adds that track.
+    case addAlbumTrackToQueue
+    /// Holding a track opens its menu.
+    case openAlbumTrackMenu
+    /// Choosing Add to playlist opens the playlist sheet.
+    case showAlbumTrackPlaylists
+    /// Choosing Credits shows the track’s credits.
+    case showAlbumTrackCredits
+    /// Tapping Done closes the Credits sheet.
+    case closeAlbumTrackCredits
+    /// Tapping Rate shows the current choice and rating actions.
+    case openAlbumRatingChoices
+    /// Choosing stars rates the album.
+    case rateAlbumOnIphone
+    /// Choosing Clear rating clears the album’s rating.
+    case clearAlbumRatingOnIphone
+    /// Choosing Add heart hearts the album.
+    case heartAlbumOnIphone
+    /// Choosing Remove heart clears the album’s heart.
+    case unheartAlbumOnIphone
+    /// Tapping Cancel removes the release’s pending pin.
+    case cancelAlbumPin
+    /// Tapping Retry queues the release’s pin again.
+    case retryAlbumPin
+    /// Tapping the release name shows its release choices.
+    case openAlbumReleaseChoices
+    /// Choosing a release shows that release’s tracks.
+    case pickAlbumRelease
+    /// Choosing Delete album asks before removing the album.
+    case askToDeleteAlbumOnIphone
+    /// Confirming Delete removes the album and returns to the grid.
+    case deleteAlbumOnIphone
+    /// Confirming a refused delete keeps the album open and shows Retry.
+    case reportAlbumDeleteFailure
+    /// Tapping Show where it is names the device with the release.
+    case showAlbumDevice
+    /// Scrolling past the tracks shows the release’s details.
+    case showAlbumReleaseDetails
+    /// Tapping a credit opens the artist’s page.
+    case openArtistFromAlbumDetails
+    /// Tapping a part opens its work’s page.
+    case openWorkFromAlbumDetails
+    /// Tapping the cover opens the release’s pictures.
+    case openAlbumGallery
+    /// Tapping a thumbnail shows that picture.
+    case pickAlbumPicture
+    /// Zooming a picture requests the tiles for its visible area.
+    case zoomAlbumPicture
+    /// Tapping Close returns to the album.
+    case closeAlbumGallery
 }
 
 /// The iOS app's budgets of SwiftUI work (`WorkBudgetTable`).
@@ -251,6 +317,8 @@ enum WorkBudgets: WorkBudgetTable {
 
     static let turnExceptions: [TurnException] =
         [
+            addAlbumToQueueTurns,
+            askToDeleteAlbumOnIphoneTurns,
             askToRemoveLibraryTurns,
             browseTurns,
             cancelSearchTurns,
@@ -258,16 +326,22 @@ enum WorkBudgets: WorkBudgetTable {
             choosePinsAtOnceInSettingsTurns,
             chooseToneTurns,
             chooseTrackRatingsTurns,
+            clearAlbumRatingOnIphoneTurns,
             clearSearchTurns,
             closeAlbumByBackButtonTurns,
             closeAlbumBySwipeTurns,
+            closeAlbumTrackCreditsTurns,
             closeFullPlayerTurns,
+            deleteAlbumOnIphoneTurns,
             groupAlbumsByArtistTurns,
+            heartAlbumOnIphoneTurns,
             leaveLibrariesTurns,
             moveQueueRowTurns,
             openAboutTurns,
             openAlbumDetailTurns,
             openAlbumFromSearchTurns,
+            openAlbumGalleryTurns,
+            openArtistFromAlbumDetailsTurns,
             openArtistFromGroupTurns,
             openArtistFromSearchTurns,
             openComposerFromSearchTurns,
@@ -285,7 +359,12 @@ enum WorkBudgets: WorkBudgetTable {
             openSettingsFromMoreTurns,
             openSyncPageTurns,
             openTrackFromSearchTurns,
+            openWorkFromAlbumDetailsTurns,
             openWorkFromSearchTurns,
+            pickAlbumPictureTurns,
+            pickAlbumReleaseTurns,
+            playAlbumNextTurns,
+            rateAlbumOnIphoneTurns,
             removeFromQueueTurns,
             removeLibraryTurns,
             removeOpenLibraryTurns,
@@ -304,9 +383,13 @@ enum WorkBudgets: WorkBudgetTable {
             reverseComposerSortTurns,
             showAPersonWithNoPlaysTurns,
             showAPersonsPlaysTurns,
+            showAlbumReleaseDetailsTurns,
+            showAlbumTrackCreditsTurns,
+            showAlbumTrackPlaylistsTurns,
             showAlbumsTurns,
             showArtistsTurns,
             showComposersTurns,
+            shuffleAlbumTurns,
             shuffleLibraryTurns,
             skipToQueueRowTurns,
             sortAlbumsByArtistTurns,
@@ -320,6 +403,7 @@ enum WorkBudgets: WorkBudgetTable {
             sortComposersByWorkCountTurns,
             switchLibraryTurns,
             ungroupAlbumsTurns,
+            unheartAlbumOnIphoneTurns,
         ] + transferTurns
 
     static let exceptions: [Exception] =
@@ -334,12 +418,16 @@ enum WorkBudgets: WorkBudgetTable {
             closeAlbumByBackButtonExceptions,
             closeAlbumBySwipeExceptions,
             closeFullPlayerExceptions,
+            deleteAlbumOnIphoneExceptions,
             groupAlbumsByArtistExceptions,
+            heartAlbumOnIphoneExceptions,
             leaveLibrariesExceptions,
             moveQueueRowExceptions,
             openAboutExceptions,
             openAlbumDetailExceptions,
             openAlbumFromSearchExceptions,
+            openAlbumGalleryExceptions,
+            openArtistFromAlbumDetailsExceptions,
             openArtistFromGroupExceptions,
             openArtistFromSearchExceptions,
             openComposerFromSearchExceptions,
@@ -359,11 +447,15 @@ enum WorkBudgets: WorkBudgetTable {
             openSettingsFromMoreExceptions,
             openSyncPageExceptions,
             openTrackFromSearchExceptions,
+            openWorkFromAlbumDetailsExceptions,
             openWorkFromSearchExceptions,
+            pickAlbumPictureExceptions,
+            pickAlbumReleaseExceptions,
             removeFromQueueExceptions,
             removeLibraryExceptions,
             removeOpenLibraryExceptions,
             replaceS3KeyExceptions,
+            reportAlbumDeleteFailureExceptions,
             reverseAlbumSortExceptions,
             reverseArtistSortExceptions,
             reverseComposerSortExceptions,
@@ -373,6 +465,8 @@ enum WorkBudgets: WorkBudgetTable {
             setVolumeExceptions,
             showAPersonWithNoPlaysExceptions,
             showAPersonsPlaysExceptions,
+            showAlbumTrackCreditsExceptions,
+            showAlbumTrackPlaylistsExceptions,
             showAlbumsExceptions,
             showArtistsExceptions,
             showComposersExceptions,
@@ -389,6 +483,7 @@ enum WorkBudgets: WorkBudgetTable {
             switchLibraryExceptions,
             turnExceptions,
             ungroupAlbumsExceptions,
+            unheartAlbumOnIphoneExceptions,
             deletePlaylistExceptions,
             makePlaylistExceptions,
             moveEntryByDragExceptions,

@@ -10,6 +10,7 @@
         private let line: OwedAnswers
         private let values: PullQueue<BridgeAlbumHeadSnapshot>
         private let answer: @Sendable (String) -> BridgeAlbumHead?
+        private let selected = Recorded<String?>(nil)
 
         init(
             line: OwedAnswers,
@@ -27,7 +28,14 @@
 
         override func setId(id: String) throws {
             line.record("albumHead.setId", "\(id)")
+            selected.change { $0 = id }
             values.owe(BridgeAlbumHeadSnapshot(id: id, value: answer(id)))
+        }
+
+        func changed(id: String) {
+            if selected.value == id {
+                values.owe(BridgeAlbumHeadSnapshot(id: id, value: answer(id)))
+            }
         }
 
         override func next() async throws -> BridgeAlbumHeadSnapshot {

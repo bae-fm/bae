@@ -30,12 +30,18 @@
             var windowReaders: [FakeTransfersListView] = []
         }
 
+        private let storageChanged: @Sendable (String) -> Void
         private let line: OwedAnswers
         private let releases:
             [BridgePhoneReleaseFilter: [BridgePhoneReleaseRow]]
         private let downloads: Recorded<DownloadReads>
 
-        public init(line: OwedAnswers, fixture: Fixture = .init()) {
+        public init(
+            line: OwedAnswers,
+            fixture: Fixture = .init(),
+            storageChanged: @escaping @Sendable (String) -> Void
+        ) {
+            self.storageChanged = storageChanged
             self.line = line
             releases = fixture.releases
             downloads = Recorded(
@@ -174,11 +180,11 @@
         }
 
         public override func retryDownload(releaseId: String) async throws {
-            try await line.call("retryDownload", releaseId) {}
+            try await line.call("retryDownload", releaseId) { storageChanged(releaseId) }
         }
 
         public override func cancelDownload(releaseId: String) async throws {
-            try await line.call("cancelDownload", releaseId) {}
+            try await line.call("cancelDownload", releaseId) { storageChanged(releaseId) }
         }
 
         public override func queuePinReleases(releaseIds: [String]) async throws
@@ -186,12 +192,15 @@
             try await line.call(
                 "queuePinReleases",
                 String(reflecting: releaseIds)
-            ) {}
+            ) {
+                for id in releaseIds { storageChanged(id) }
+            }
         }
 
         public override func unpinReleases(releaseIds: [String]) async throws {
-            try await line.call("unpinReleases", String(reflecting: releaseIds))
-            {}
+            try await line.call("unpinReleases", String(reflecting: releaseIds)) {
+                for id in releaseIds { storageChanged(id) }
+            }
         }
 
         public override func feedUploadFileShares() -> TransfersFastValueStream

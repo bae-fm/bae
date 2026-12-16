@@ -9,6 +9,7 @@
     public final class FakeSettings: BridgeSettings, @unchecked Sendable {
         public let config: FakeConfig
         private let line: OwedAnswers
+        private let ratingChanged: @Sendable (BridgeRatingTarget) -> Void
         private let restoreCode: BridgeRestoreCodeShare?
         private let invites: FakeInvites
         private let subscribedNames = CallLog<String>()
@@ -104,12 +105,14 @@
             line: OwedAnswers,
             people: BridgeMembersView? = nil,
             libraryId: String = "library-1",
-            restoreCode: BridgeRestoreCodeShare? = nil
+            restoreCode: BridgeRestoreCodeShare? = nil,
+            ratingChanged: @escaping @Sendable (BridgeRatingTarget) -> Void
         ) {
             self.line = line
             self.people = people
             self.libraryId = libraryId
             self.restoreCode = restoreCode
+            self.ratingChanged = ratingChanged
             config = FakeConfig(line: line)
             invites = FakeInvites(line: line)
             super.init(noHandle: BridgeSettings.NoHandle())
@@ -141,6 +144,27 @@
             line.record("subscribeConfig")
             config.values.made()
             return config
+        }
+
+        public override func setRating(
+            target: BridgeRatingTarget,
+            stars: BridgeStars?
+        ) async throws {
+            try await line.call(
+                "setRating",
+                "\(target), \(String(describing: stars))"
+            ) {
+                ratingChanged(target)
+            }
+        }
+
+        public override func setHearted(
+            target: BridgeRatingTarget,
+            hearted: Bool
+        ) async throws {
+            try await line.call("setHearted", "\(target), \(hearted)") {
+                ratingChanged(target)
+            }
         }
 
         public override func subscribeSaving() -> SavingSubscription {

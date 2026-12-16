@@ -22,9 +22,17 @@ public struct TrackMenuOpener {
     }
 }
 
-/// A track whose Credits sheet shows: its id.
-private struct CreditsTrack: Identifiable {
-    let id: String
+/// The sheet a track's menu opens, keyed by the track it acts on.
+private enum TrackSheet: Identifiable {
+    case credits(String)
+    case playlists(String)
+
+    var id: String {
+        switch self {
+        case .credits(let id): "credits:\(id)"
+        case .playlists(let id): "playlists:\(id)"
+        }
+    }
 }
 
 /// A screen that shows tracks: it reads the person's playlists, and over
@@ -39,12 +47,8 @@ public struct TrackMenuHost<Content: View>: View {
 
     @Environment(Library.self)
     private var library
-    /// The track whose Credits sheet shows.
     @State
-    private var credits: CreditsTrack?
-    /// The track whose Add to playlist sheet shows.
-    @State
-    private var adding: String?
+    private var sheet: TrackSheet?
     /// The menu a long press on one of the content's rows has open.
     @State
     private var presenter = IosTrackMenuPresenter()
@@ -57,26 +61,19 @@ public struct TrackMenuHost<Content: View>: View {
         LiveReadContainer(open: library.playlistReads.canCreatePlaylist) { canCreate, _ in
             content(
                 TrackMenuOpener(
-                    credits: { credits = CreditsTrack(id: $0) },
-                    addToPlaylist: canCreate.offersAddToPlaylist ? { adding = $0 } : nil
+                    credits: { sheet = .credits($0) },
+                    addToPlaylist: canCreate.offersAddToPlaylist ? { sheet = .playlists($0) } : nil
                 )
             )
-            .environmentSheet(item: $credits) { track in
-                TrackCreditsContainer(trackId: track.id)
-            }
-            .environmentSheet(
-                item: Binding(
-                    get: {
-                        adding.map {
-                            AddToPlaylistSheet(trackId: $0)
-                        }
-                    },
-                    set: { if $0 == nil { adding = nil } }
-                )
-            ) { $0 }
         }
         .environment(\.trackMenuPresenter, presenter)
         .overlay { IosTrackMenuLayer(presenter: presenter) }
+        .environmentSheet(item: $sheet) { sheet in
+            switch sheet {
+            case .credits(let id): TrackCreditsContainer(trackId: id)
+            case .playlists(let id): AddToPlaylistSheet(trackId: id)
+            }
+        }
         .countsLayout(countsBody)
     }
 }

@@ -134,6 +134,7 @@ public struct IosAlbumHeader<Actions: View>: View {
                     Text(verbatim: releases.names[index]).tag(index)
                 }
             }
+            .pickerStyle(.inline)
         }
     }
 

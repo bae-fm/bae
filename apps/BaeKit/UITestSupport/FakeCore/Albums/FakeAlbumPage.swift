@@ -8,9 +8,23 @@
     public struct FakeAlbumPage: Sendable {
         public let page: AlbumPageValue
         public let storage: BridgeReleaseStorageBand
+        public let details: BridgeReleaseDetails?
+        public let credits: [String: BridgeTrackCredits]
 
         public var album: BridgeAlbum { page.head.album }
         public var release: BridgeRelease { page.release }
+
+        public init(
+            page: AlbumPageValue,
+            storage: BridgeReleaseStorageBand = .fakeOnOneDevice,
+            details: BridgeReleaseDetails? = nil,
+            credits: [String: BridgeTrackCredits] = [:]
+        ) {
+            self.page = page
+            self.storage = storage
+            self.details = details
+            self.credits = credits
+        }
 
         public init(
             album: BridgeAlbum,
@@ -18,33 +32,38 @@
             trackGroups: [BridgeTrackGroup],
             storage: BridgeReleaseStorageBand = .fakeOnOneDevice
         ) {
-            page = AlbumPageValue(
-                head: BridgeAlbumHead(
-                    album: album,
-                    rating: .stars(mine: nil, raters: nil)
+            self.init(
+                page: AlbumPageValue(
+                    head: BridgeAlbumHead(
+                        album: album,
+                        rating: .stars(mine: nil, raters: nil)
+                    ),
+                    choices: BridgeAlbumReleaseChoices(
+                        releases: [
+                            BridgeReleaseChoice(
+                                id: release.id,
+                                name: release.name
+                            )
+                        ],
+                        shownReleaseIndex: 0,
+                        shownReleaseCanBecomePrimary: false,
+                        showsReleaseChoices: false
+                    ),
+                    release: release,
+                    trackList: BridgeAlbumTrackList(
+                        trackGroups: trackGroups,
+                        revealedItemIndex: nil
+                    )
                 ),
-                choices: BridgeAlbumReleaseChoices(
-                    releases: [
-                        BridgeReleaseChoice(id: release.id, name: release.name)
-                    ],
-                    shownReleaseIndex: 0,
-                    shownReleaseCanBecomePrimary: false,
-                    showsReleaseChoices: false
-                ),
-                release: release,
-                trackList: BridgeAlbumTrackList(
-                    trackGroups: trackGroups,
-                    revealedItemIndex: nil
-                )
+                storage: storage
             )
-            self.storage = storage
         }
 
         /// The album's card in the library's grid, as core sends it.
         public var appearance: BridgeAlbumAppearance {
             BridgeAlbumAppearance(
                 album: album,
-                primaryReleaseUnplayable: false,
+                primaryReleaseUnplayable: !release.offersPlayback,
                 displayArtistLine: album.artistLine
             )
         }

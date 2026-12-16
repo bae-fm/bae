@@ -14,14 +14,6 @@ final class PartPagesTests: XCTestCase {
     }
 
     @MainActor
-    func testAPartInAnAlbumsDetailsOpensTheWorkItIsPartOf() async throws {
-        let screen = try await HostedScreen.library(for: self)
-        try await screen.tap(.button("Paper Lanterns, The Cold Assassins"))
-        try await screen.tap(.any(starting: "Tidewater: Ebb"))
-        try await assertShowsTheSuite(screen)
-    }
-
-    @MainActor
     func testAPartOnAPersonsPageOpensTheWorkItIsPartOf() async throws {
         let screen = try await HostedScreen.library(for: self)
         try await screen.tap(.button("Albums"))

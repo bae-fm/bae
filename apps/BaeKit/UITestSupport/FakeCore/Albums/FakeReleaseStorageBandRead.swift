@@ -12,6 +12,7 @@
         private let line: OwedAnswers
         private let values: PullQueue<BridgeReleaseStorageBandSnapshot>
         private let answer: @Sendable (String) -> BridgeReleaseStorageBand?
+        private let selected = Recorded<String?>(nil)
 
         init(
             line: OwedAnswers,
@@ -32,9 +33,18 @@
 
         override func setId(id: String) throws {
             line.record("releaseStorageBand.setId", "\(id)")
+            selected.change { $0 = id }
             values.owe(
                 BridgeReleaseStorageBandSnapshot(id: id, value: answer(id))
             )
+        }
+
+        func changed(id: String) {
+            if selected.value == id {
+                values.owe(
+                    BridgeReleaseStorageBandSnapshot(id: id, value: answer(id))
+                )
+            }
         }
 
         override func next() async throws -> BridgeReleaseStorageBandSnapshot {

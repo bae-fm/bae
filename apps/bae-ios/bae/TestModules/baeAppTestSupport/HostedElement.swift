@@ -21,6 +21,14 @@ struct HostedElement {
         var description: String { "“\(label)” took no activation" }
     }
 
+    /// Runs a custom action that VoiceOver offers on this element.
+    func activateAction(_ name: String) throws {
+        guard
+            let action = object.accessibilityCustomActions?.first(where: { $0.name == name }),
+            action.actionHandler?(action) == true
+        else { throw Refused(label: "\(label): \(name)") }
+    }
+
     /// Activates the element, as VoiceOver's double tap does: its own
     /// activation, or, for a row of a menu that `menus` shows, which takes
     /// none and which VoiceOver taps, what a tap on the row runs: its

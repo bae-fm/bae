@@ -71,6 +71,39 @@ extension WorkBudgets {
         case .openTrackFromSearch: 470
         case .openWorkFromSearch: 248
         case .openComposerFromSearch: 367
+        case .openAlbumOptions: 116
+        case .playAlbum: 132
+        case .shuffleAlbum: 248
+        case .playAlbumTrack: 132
+        case .playTrackFromAlbumMenu: 132
+        case .playAlbumNext: 124
+        case .addAlbumToQueue: 124
+        case .playAlbumTrackNext: 22
+        case .addAlbumTrackToQueue: 22
+        case .openAlbumTrackMenu: 8
+        case .showAlbumTrackPlaylists: 185
+        case .showAlbumTrackCredits: 187
+        case .closeAlbumTrackCredits: 197
+        case .openAlbumRatingChoices: 0
+        case .rateAlbumOnIphone: 157
+        case .clearAlbumRatingOnIphone: 138
+        case .heartAlbumOnIphone: 220
+        case .unheartAlbumOnIphone: 201
+        case .cancelAlbumPin: 17
+        case .retryAlbumPin: 66
+        case .openAlbumReleaseChoices: 46
+        case .pickAlbumRelease: 92
+        case .askToDeleteAlbumOnIphone: 174
+        case .deleteAlbumOnIphone: 199
+        case .reportAlbumDeleteFailure: 255
+        case .showAlbumDevice: 88
+        case .showAlbumReleaseDetails: 80
+        case .openArtistFromAlbumDetails: 423
+        case .openWorkFromAlbumDetails: 294
+        case .openAlbumGallery: 378
+        case .pickAlbumPicture: 46
+        case .zoomAlbumPicture: 0
+        case .closeAlbumGallery: 49
         default: playerQuestions(in: interaction)
         }
     }
