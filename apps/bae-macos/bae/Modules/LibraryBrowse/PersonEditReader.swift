@@ -2,22 +2,12 @@ import BaeKit
 import BaeKitServices
 import SwiftUI
 
-/// The live reads the person editor draws, open for one artist: the person's
-/// head and the bio and links of the language the
-/// fields show.
+/// The editor's live read of the text for one person's fields in one language.
 @MainActor
 @Observable
 final class PersonEditReader {
-    private(set) var head: BridgePersonHead?
     /// The text of the language core shows; it carries that language.
     private(set) var text: BridgePersonEditText?
-    /// The language of `text`, `nil` until the first text arrives. Views
-    /// that need only the language read this, so a text of the same language
-    /// does not redraw them.
-    private(set) var language: String?
-
-    @ObservationIgnored
-    private var stops: [() -> Void] = []
     @ObservationIgnored
     private var textReader:
         KeyedDetailReader<BridgePersonEditText, BridgePersonEditTextRequest>?
@@ -27,26 +17,14 @@ final class PersonEditReader {
         personId: String,
         language: String? = nil,
         reads: PersonEditorReads,
-        head: @escaping @Sendable () -> DetailQuery<BridgePersonHead>,
         onError: @escaping @MainActor (any Error) -> Void
     ) {
         close()
-        let headReader = DetailReader<BridgePersonHead>(
-            open: head,
-            onValue: { [weak self] _, head in self?.head = head },
-            onError: { _, error in onError(error) }
-        )
-        headReader.show(personId)
         let textReader = KeyedDetailReader<
             BridgePersonEditText, BridgePersonEditTextRequest
         >(
             open: reads.editText,
-            onValue: { [weak self] _, text in
-                self?.text = text
-                if self?.language != text?.language {
-                    self?.language = text?.language
-                }
-            },
+            onValue: { [weak self] _, text in self?.text = text },
             onError: { _, error in onError(error) }
         )
         textReader.show(
@@ -56,7 +34,6 @@ final class PersonEditReader {
             )
         )
         self.textReader = textReader
-        stops = [{ headReader.close() }, { textReader.close() }]
     }
 
     /// Show the fields of the library language `tag`.
@@ -67,13 +44,10 @@ final class PersonEditReader {
             )
     }
 
-    /// End every read and forget what they delivered.
+    /// End the read and forget its text.
     func close() {
-        for stop in stops { stop() }
-        stops = []
+        textReader?.close()
         textReader = nil
-        head = nil
         text = nil
-        language = nil
     }
 }

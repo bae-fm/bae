@@ -20,10 +20,15 @@ struct PersonMenu: MacMenuPart, Equatable {
 
     @MainActor
     private func edit() {
-        guard let head = reader.head else { return }
+        let headReader = reader.headReader
+        guard let head = headReader.value else { return }
         uiStore.presentSheet { close in
-            MacPersonEditor(personId: head.personId, onClose: close)
-                .background(Theme.surfaceElevated)
+            MacPersonEditor(
+                personId: head.personId,
+                headReader: headReader,
+                onClose: close
+            )
+            .background(Theme.surfaceElevated)
         }
     }
 

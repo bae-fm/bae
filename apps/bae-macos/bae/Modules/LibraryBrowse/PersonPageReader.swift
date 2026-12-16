@@ -10,12 +10,13 @@ import SwiftUI
 @MainActor
 @Observable
 final class PersonPageReader {
-    private(set) var head: BridgePersonHead?
+    private(set) var headReader = PersonHeadReader()
+    var head: BridgePersonHead? { headReader.value }
     private(set) var sections: [BridgePersonSection]?
     private(set) var shownText: BridgePersonShownText?
 
     @ObservationIgnored
-    private var stops: [() -> Void] = []
+    private var stopShownText: (() -> Void)?
     @ObservationIgnored
     private var stopSections: (() -> Void)?
 
@@ -27,21 +28,15 @@ final class PersonPageReader {
         reads: PersonReads,
         onError: @escaping @MainActor (any Error) -> Void
     ) {
-        close()
-        let headReader = DetailReader<BridgePersonHead>(
-            open: reads.head,
-            onValue: { [weak self] _, head in self?.head = head },
-            onError: { _, error in onError(error) }
-        )
-        headReader.show(personId)
-        stops = [{ headReader.close() }]
+        if headReader.isOpen { close() }
+        headReader.open(personId: personId, reads: reads, onError: onError)
         do {
             let shown = ScreenSubscription(
                 try reads.shownText(personId, deviceLanguage),
                 onValue: { [weak self] in self?.shownText = $0 },
                 onError: onError
             )
-            stops.append { shown.stop() }
+            stopShownText = { shown.stop() }
         }
         catch {
             onError(error)
@@ -65,14 +60,42 @@ final class PersonPageReader {
         stopSections = { sections.stop() }
     }
 
-    /// End every read and forget what they delivered.
+    /// Release the page's reads. An open editor can keep its person's
+    /// head read after the page goes.
     func close() {
-        for stop in stops { stop() }
-        stops = []
+        headReader = PersonHeadReader()
+        stopShownText?()
+        stopShownText = nil
         stopSections?()
         stopSections = nil
-        head = nil
         sections = nil
         shownText = nil
+    }
+}
+
+/// A live read of one person's head, shared by the page and the editor
+/// it opens. The read stops when both release it.
+@MainActor
+@Observable
+final class PersonHeadReader {
+    private(set) var value: BridgePersonHead?
+
+    @ObservationIgnored
+    private var read: DetailReader<BridgePersonHead>?
+
+    var isOpen: Bool { read != nil }
+
+    func open(
+        personId: String,
+        reads: PersonReads,
+        onError: @escaping @MainActor (any Error) -> Void
+    ) {
+        let read = DetailReader<BridgePersonHead>(
+            open: reads.head,
+            onValue: { [weak self] _, value in self?.value = value },
+            onError: { _, error in onError(error) }
+        )
+        self.read = read
+        read.show(personId)
     }
 }

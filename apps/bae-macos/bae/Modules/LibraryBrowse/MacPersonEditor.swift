@@ -15,6 +15,7 @@ struct MacPersonEditor: View {
     private var countsBody
 
     let personId: String
+    let headReader: PersonHeadReader
     let onClose: () -> Void
     /// The library language the fields start in; the library's first when
     /// `nil`.
@@ -22,8 +23,6 @@ struct MacPersonEditor: View {
 
     @Environment(PersonEditorReads.self)
     private var reads
-    @Environment(Library.self)
-    private var library
     @Environment(PersonWrites.self)
     private var writes
     @Environment(UiStore.self)
@@ -40,22 +39,24 @@ struct MacPersonEditor: View {
     /// The editor of the person `personId`.
     init(
         personId: String,
+        headReader: PersonHeadReader,
         language: String? = nil,
         onClose: @escaping () -> Void
     ) {
         self.personId = personId
+        self.headReader = headReader
         self.initialLanguage = language
         self.onClose = onClose
     }
 
     var body: some View {
         VStack(spacing: 0) {
-            MacModalHeader(title: "Edit", subtitle: reader.head?.name) {}
+            MacModalHeader(title: "Edit", subtitle: headReader.value?.name) {}
             ScrollView {
                 // The boards end the form with its buttons, which scroll
                 // with it.
                 MacEditForm {
-                    if let head = reader.head {
+                    if let head = headReader.value {
                         rows(head)
                     }
                     MacSheetFooter {
@@ -65,8 +66,8 @@ struct MacPersonEditor: View {
                             .keyboardShortcut(.defaultAction)
                             .transformEnvironment(\.isEnabled) { enabled in
                                 enabled =
-                                    enabled && reader.head != nil
-                                    && reader.language != nil && saving == nil
+                                    enabled && headReader.value != nil
+                                    && reader.text != nil && saving == nil
                             }
                     }
                 }
@@ -78,7 +79,6 @@ struct MacPersonEditor: View {
                 personId: personId,
                 language: initialLanguage,
                 reads: reads,
-                head: library.personReads.head,
                 onError: { [uiStore] in uiStore.showError($0) }
             )
         }
@@ -159,6 +159,8 @@ struct MacPersonEditor: View {
     }
 
     private func save() {
+        guard headReader.value != nil, reader.text != nil, saving == nil
+        else { return }
         guard let edit = draft.edit else {
             onClose()
             return

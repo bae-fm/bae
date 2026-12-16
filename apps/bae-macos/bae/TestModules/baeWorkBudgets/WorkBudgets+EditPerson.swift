@@ -24,12 +24,6 @@ extension WorkBudgets {
                 "the sheet's views run their bodies again as the sheet opens and as each of its reads answers",
                 [
                     "EditTextsReader": [.body: 2],
-                    "MacEditForm": [.body: 3],
-                    "MacLinkedRecords": [.body: 2],
-                    "MacModalHeader": [.body: 2],
-                    "MacPersonEditor": [.body: 3],
-                    "MacSheetFooter": [.body: 3],
-                    "PersonPicturesReader": [.body: 2],
                     "SubscriptionReader": [.body: 4],
                 ]
             ),

@@ -692,17 +692,14 @@ extension ShotScene {
         let editorAsked = AskedReads()
         let picturesAsked = AskedReads()
         let editorAnswers = UnansweredCount()
+        let reads = personPage(person, edit: modal?.editorShot, asked: asked)
         let backing = boardLibraryBacking(
             uiStore: uiStore,
             artists: person.list.map {
                 artistSummary($0, albums: 1)
             },
             composers: person.list.map(composerSummary),
-            personReads: personPage(
-                person,
-                edit: modal?.editorShot,
-                asked: asked
-            ),
+            personReads: reads,
             personEditorReads: personEditor(
                 person,
                 keptPictures: modal?.keptPictures ?? 2,
@@ -727,7 +724,7 @@ extension ShotScene {
             backing.session.selectArtist(person.name)
         }
         if let modal {
-            present(modal, over: person, in: uiStore)
+            present(modal, over: person, reads: reads, in: uiStore)
         }
         let images = coverGalleryImages()
         let window = ShotScenes.libraryWindow(
@@ -811,6 +808,7 @@ extension ShotScene {
     private static func presentPictures(
         _ shot: PicturesShot,
         over person: BoardPerson,
+        headReader: PersonHeadReader,
         in uiStore: UiStore
     ) {
         let name = person.name
@@ -819,7 +817,7 @@ extension ShotScene {
             PersonModal.pictures(shot).keptPictures
         )
         uiStore.presentSheet { _ in
-            MacPersonEditor(personId: name, onClose: {})
+            MacPersonEditor(personId: name, headReader: headReader, onClose: {})
                 .background(Theme.surfaceElevated)
                 .background { DisableSheetAnimation() }
         }
@@ -840,11 +838,22 @@ extension ShotScene {
     private static func present(
         _ modal: PersonModal,
         over person: BoardPerson,
+        reads: PersonReads,
         in uiStore: UiStore
     ) {
         let name = person.name
+        func openHead() -> PersonHeadReader {
+            let reader = PersonHeadReader()
+            reader.open(
+                personId: name,
+                reads: reads,
+                onError: { uiStore.showError($0) }
+            )
+            return reader
+        }
         switch modal {
         case .editor(let shot):
+            let headReader = openHead()
             uiStore.presentSheet { _ in
                 // The bio's menu opens under the bio's field, its right
                 // edge on the field's, where the board puts it.
@@ -853,6 +862,7 @@ extension ShotScene {
                     topTrailing: CGPoint(x: 24, y: 390),
                     over: MacPersonEditor(
                         personId: name,
+                        headReader: headReader,
                         language: shot == .svenska ? "sv" : nil,
                         onClose: {}
                     )
@@ -861,24 +871,34 @@ extension ShotScene {
                 .background { DisableSheetAnimation() }
             }
         case .link:
+            let headReader = openHead()
             // The editor's Link sheet, hung from the editor's sheet as the
             // editor hangs it.
             uiStore.presentSheet { _ in
-                MacPersonEditor(personId: name, onClose: {})
-                    .background(Theme.surfaceElevated)
-                    .sheet(isPresented: .constant(true)) {
-                        MacLinkCatalogSheet(
-                            personId: name,
-                            personName: name,
-                            catalog: .musicBrainz,
-                            onClose: {}
-                        )
-                        .background { DisableSheetAnimation() }
-                    }
+                MacPersonEditor(
+                    personId: name,
+                    headReader: headReader,
+                    onClose: {}
+                )
+                .background(Theme.surfaceElevated)
+                .sheet(isPresented: .constant(true)) {
+                    MacLinkCatalogSheet(
+                        personId: name,
+                        personName: name,
+                        catalog: .musicBrainz,
+                        onClose: {}
+                    )
                     .background { DisableSheetAnimation() }
+                }
+                .background { DisableSheetAnimation() }
             }
         case .pictures(let shot):
-            presentPictures(shot, over: person, in: uiStore)
+            presentPictures(
+                shot,
+                over: person,
+                headReader: openHead(),
+                in: uiStore
+            )
         case .merge:
             uiStore.presentSheet { _ in
                 MacPersonMerge(
