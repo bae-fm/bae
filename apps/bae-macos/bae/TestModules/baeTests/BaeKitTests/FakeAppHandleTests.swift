@@ -97,4 +97,54 @@ struct FakeAppHandleTests {
 
         #expect(view.start == 0)
     }
+
+    @Test("album place follows the requested ordering and artist section")
+    func albumPlaceFollowsTheRequestedArtistSection() async throws {
+        let shared = FakeAlbumPage.twelveDiscs.appearance
+        let sort = [BridgeSortCriterion(field: .title, direction: .ascending)]
+        let handle = FakeAppHandle(
+            albumRows: [shared],
+            browseRows: { list in
+                if case .albumGrid(let criteria, true) = list, criteria == sort
+                {
+                    return .albums(rows: [shared, shared])
+                }
+                return .albums(rows: [shared])
+            },
+            albumSections: [
+                .init(
+                    id: "first",
+                    title: "First",
+                    image: nil,
+                    firstPosition: 0,
+                    albumCount: 1,
+                    artistLines: [false]
+                ),
+                .init(
+                    id: "second",
+                    title: "Second",
+                    image: nil,
+                    firstPosition: 1,
+                    albumCount: 1,
+                    artistLines: [false]
+                ),
+            ]
+        )
+        defer { handle.line.close() }
+        let read = handle.albums()
+            .subscribeAlbumPlace(
+                sortCriteria: sort,
+                albumId: shared.album.id,
+                groupByArtist: true,
+                sectionId: "second"
+            )
+        let pulled = Task { try await read.next() }
+        try await Wait.until { handle.line.owed == 1 }
+        #expect(handle.line.handOnNext())
+        #expect(
+            try await pulled.value
+                == BridgeAlbumPlace(position: 1, sectionId: "second")
+        )
+        try handle.line.checkForFailure()
+    }
 }

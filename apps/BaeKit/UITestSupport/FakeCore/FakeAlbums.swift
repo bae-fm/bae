@@ -238,7 +238,7 @@
             rows: [BridgeAlbumAppearance],
             pages: [FakeAlbumPage] = [],
             missingAlbums: Set<String> = [],
-            people: FakePeopleState? = nil,
+            people: FakePeopleState?,
             browseRows: (
                 @Sendable (BridgeAlbumsList) -> BridgeAlbumsListRows
             )? = nil,
@@ -289,7 +289,7 @@
                 read.fail(failure)
             }
             else {
-                read.owe(rows(for: list))
+                read.owe(Result { try rows(for: list) })
             }
             deletion?.listReads.record((list, read))
             return read
@@ -299,7 +299,7 @@
             -> AlbumsListCountSubscription
         {
             line.record("subscribeListCount", "\(list)")
-            let read = FakeAlbumsListCount(line: line, count: count(for: list))
+            let read = FakeAlbumsListCount(line: line, result: Result { try count(for: list) })
             deletion?.countReads.record((list, read))
             return read
         }
@@ -399,10 +399,10 @@
             }
             deletion.deleted.change { $0.insert(albumId) }
             for (list, read) in deletion.listReads.all {
-                read.owe(rows(for: list))
+                read.owe(Result { try rows(for: list) })
             }
             for (list, read) in deletion.countReads.all {
-                read.owe(count(for: list))
+                read.owe(Result { try count(for: list) })
             }
             for (request, read) in deletion.placeReads.all {
                 read.changed(to: place(for: request))
@@ -465,10 +465,8 @@
             deliveries.owe(failure: error)
         }
 
-        func owe(_ rows: BridgeAlbumsListRows) {
-            deliveries.owe(
-                BridgeAlbumsListView(start: 0, rows: rows)
-            )
+        func owe(_ rows: Result<BridgeAlbumsListRows, any Error>) {
+            deliveries.owe(rows.map { BridgeAlbumsListView(start: 0, rows: $0) })
         }
 
         required init(unsafeFromHandle handle: UInt64) {

@@ -3,16 +3,16 @@
 
     extension FakeAlbums {
         private func requiredPeople(for list: BridgeAlbumsList)
-            -> FakePeopleState
+            throws -> FakePeopleState
         {
             guard let people else {
-                preconditionFailure("the test gave no people for \(list)")
+                throw line.fail("The test gave no people for \(list)")
             }
             return people
         }
 
-        func count(for list: BridgeAlbumsList) -> BridgeAlbumsListCount {
-            switch rows(for: list) {
+        func count(for list: BridgeAlbumsList) throws -> BridgeAlbumsListCount {
+            switch try rows(for: list) {
             case .albums(let rows):
                 guard case .albumGrid(_, let grouped) = list else {
                     preconditionFailure(
@@ -48,16 +48,9 @@
         }
 
         func place(for request: PlaceRequest) -> BridgeAlbumPlace? {
-            guard
-                case .albums(let rows) = rows(
-                    for: .albumGrid(
-                        sort: request.sort,
-                        groupByArtist: request.groupByArtist
-                    )
-                )
-            else {
-                preconditionFailure("The fake grid supplied no album rows.")
-            }
+            let rows = gridRows(
+                for: .albumGrid(sort: request.sort, groupByArtist: request.groupByArtist)
+            )
             let sections = request.groupByArtist ? groupedSections : []
             func sectionId(at position: Int) -> String? {
                 guard request.groupByArtist else { return nil }
@@ -96,27 +89,32 @@
             return sections
         }
 
-        func rows(for list: BridgeAlbumsList) -> BridgeAlbumsListRows {
-            let answer: BridgeAlbumsListRows
+        func rows(for list: BridgeAlbumsList) throws -> BridgeAlbumsListRows {
+            switch list {
+            case .albumGrid:
+                return .albums(rows: gridRows(for: list))
+            case .artists:
+                if let browseRows { return browseRows(list) }
+                return .artists(rows: try requiredPeople(for: list).artists)
+            case .composers:
+                if let browseRows { return browseRows(list) }
+                return .composers(rows: try requiredPeople(for: list).composers)
+            }
+        }
+
+        private func gridRows(for list: BridgeAlbumsList) -> [BridgeAlbumAppearance] {
+            let fixture: [BridgeAlbumAppearance]
             if let browseRows {
-                answer = browseRows(list)
+                guard case .albums(let rows) = browseRows(list) else {
+                    preconditionFailure("The fake grid supplied no album rows.")
+                }
+                fixture = rows
             }
             else {
-                switch list {
-                case .albumGrid:
-                    answer = .albums(rows: rows)
-                case .artists:
-                    answer = .artists(rows: requiredPeople(for: list).artists)
-                case .composers:
-                    answer = .composers(
-                        rows: requiredPeople(for: list).composers
-                    )
-                }
+                fixture = rows
             }
-
-            guard case .albums(let rows) = answer else { return answer }
             let deleted = deletedAlbums
-            return .albums(rows: rows.filter { !deleted.contains($0.album.id) })
+            return fixture.filter { !deleted.contains($0.album.id) }
         }
     }
 #endif

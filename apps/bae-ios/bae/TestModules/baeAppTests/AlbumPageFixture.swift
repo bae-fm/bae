@@ -222,8 +222,7 @@ enum AlbumPageFixture {
 
     static func storage(
         _ status: BridgeReleaseDownloadStatus,
-        actions: [BridgeReleaseStorageAction] = [],
-        pinned: Bool = false
+        actions: [BridgeReleaseStorageAction] = []
     ) -> BridgeReleaseStorageBand {
         let showsStatus: Bool
         switch status {
@@ -231,7 +230,7 @@ enum AlbumPageFixture {
         case .queued, .failed, .downloading: showsStatus = true
         }
         return BridgeReleaseStorageBand(
-            storageState: .inStorage(pinned: pinned),
+            storageState: .inStorage(pinned: false),
             storageActions: actions,
             upload: nil,
             transitioning: false,

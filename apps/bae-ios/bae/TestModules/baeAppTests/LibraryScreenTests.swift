@@ -47,6 +47,14 @@ final class LibraryScreenTests: XCTestCase {
     @MainActor
     func testChoosingArtistsShowsArtistRows() async throws {
         let (library, screen) = try await browseScreen()
+        let albums = BridgeAlbumsList.albumGrid(
+            sort: [.init(field: .dateAdded, direction: .descending)],
+            groupByArtist: false
+        )
+        XCTAssertEqual(
+            library.line.calls.all.first { $0.name == "subscribeListView" },
+            RecordedCall("subscribeListView", "\(albums), 0, 0")
+        )
         try await screen.tap(.button("Albums"))
         try await choose("Artists", counting: .showArtists, on: screen)
         XCTAssertNotNil(screen.find(.button(containing: "Wilder Fenn, 2 albums")))

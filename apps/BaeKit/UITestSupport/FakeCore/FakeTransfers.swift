@@ -38,7 +38,7 @@
 
         public init(
             line: OwedAnswers,
-            fixture: Fixture = .init(),
+            fixture: Fixture,
             storageChanged: @escaping @Sendable (String) -> Void
         ) {
             self.storageChanged = storageChanged
