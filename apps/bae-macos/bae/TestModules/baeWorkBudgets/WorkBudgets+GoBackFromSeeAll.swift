@@ -12,20 +12,11 @@ extension WorkBudgets {
         of: .goBackFromSeeAll,
         [
             (
-                "a person's page draws as it opens and again as each of its reads answers, and as it takes the column's width for its tiles",
-                [
-                    "MacArtistAlbumGrid": [.body: 2],
-                    "MacPersonSection": [.body: 2],
-                    "MacPersonSectionRows": [.body: 2],
-                    "MacSectionHeader": [.body: 2],
-                ]
-            ),
-            (
                 "each cover or picture shows its placeholder until its picture decodes",
                 [
                     "Artwork": [.body: 25]
                 ]
-            ),
+            )
         ]
     )
 }

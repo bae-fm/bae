@@ -42,7 +42,7 @@ struct MacPersonSeeAll: View {
                 {
                     MacPersonSectionRows(
                         list: list,
-                        limit: nil,
+                        previewPositions: nil,
                         columns: columns ?? MacArtistAlbumGrid.columns(in: 0)
                     )
                 }

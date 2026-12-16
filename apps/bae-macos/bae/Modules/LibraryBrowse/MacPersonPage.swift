@@ -109,16 +109,16 @@ public struct MacPersonPage: View {
                                     ? ThemeSpace.section : ThemeSpace.edge
                             )
                         bio
-                        ForEach(
-                            Array((reader.sections ?? []).enumerated()),
-                            id: \.offset
-                        ) { _, section in
+                        ForEach(reader.sections ?? [], id: \.kind) { section in
                             MacPersonSection(
                                 personId: head.personId,
                                 personName: head.name,
                                 section: section,
-                                columns: columns
+                                columns: columns,
+                                reads: library.personReads,
+                                onError: { [uiStore] in uiStore.showError($0) }
                             )
+                            .id(head.personId)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)

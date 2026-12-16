@@ -2,7 +2,6 @@ import BaeKit
 import BaeKitServices
 import BaeKitViews
 import LibraryKit
-import MacServices
 import SwiftUI
 
 /// One section of a person's page: its heading with the count core gives,
@@ -18,14 +17,32 @@ struct MacPersonSection: View {
     /// How many tiles a row holds.
     let columns: Int
 
-    @Environment(Library.self)
-    private var library
     @Environment(LibraryBrowseSession.self)
     private var session
-    @Environment(UiStore.self)
-    private var uiStore
     @State
-    private var list: PersonSectionList?
+    private var list: PersonSectionList
+
+    init(
+        personId: String,
+        personName: String,
+        section: BridgePersonSection,
+        columns: Int,
+        reads: PersonReads,
+        onError: @escaping (any Error) -> Void
+    ) {
+        self.personId = personId
+        self.personName = personName
+        self.section = section
+        self.columns = columns
+        _list = State(
+            initialValue: PersonSectionList(
+                reads: reads,
+                personId: personId,
+                kind: section.kind,
+                onError: onError
+            )
+        )
+    }
 
     /// A `Section`, so the page's lazy column pins the heading at the top
     /// of the card while the section's rows scroll under it.
@@ -39,30 +56,19 @@ struct MacPersonSection: View {
         }
     }
 
-    @ViewBuilder
     private var rows: some View {
-        // A stack, which is a view while it has no rows: the read below
-        // starts from it, and a conditional with nothing in it would not.
         VStack(spacing: 0) {
-            if let list,
-                section.kind.isWorks || section.kind.isMembers
-                    || columns > 0
-            {
+            if section.kind.isWorks || section.kind.isMembers || columns > 0 {
                 MacPersonSectionRows(
                     list: list,
-                    limit: Int(section.shown),
+                    previewPositions: Int(section.shown),
                     columns: columns
                 )
             }
         }
         .padding(.bottom, ThemeSpace.section)
-        .readsPersonSection(
-            $list,
-            personId: personId,
-            kind: section.kind,
-            reads: library.personReads,
-            onError: { [uiStore] in uiStore.showError($0) }
-        )
+        .readTaskOnAppearance(id: section.kind) { await list.loadInitial() }
+        .onDisappear { list.cancel() }
     }
 
     private var header: some View {

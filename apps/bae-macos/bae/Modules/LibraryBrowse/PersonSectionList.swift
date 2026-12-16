@@ -52,6 +52,15 @@ enum PersonSectionList {
         }
     }
 
+    /// Wait for the count that sizes the full section.
+    func waitForCount() async {
+        switch self {
+        case .albums(let list): await list.waitForCount()
+        case .works(let list): await list.waitForCount()
+        case .members(let list): await list.waitForCount()
+        }
+    }
+
     func cancel() {
         switch self {
         case .albums(let list): list.cancel()

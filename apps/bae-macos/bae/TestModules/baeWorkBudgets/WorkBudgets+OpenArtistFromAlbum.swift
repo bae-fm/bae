@@ -14,7 +14,6 @@ extension WorkBudgets {
             (
                 "these views run their bodies again at each step as the artist's page opens and reads",
                 [
-                    "MacArtistAlbumGrid": [.body: 2],
                     "MacBackButton": [.body: 4],
                     "MacButton": [.body: 7],
                     "MacIconButton": [.body: 2],
@@ -22,9 +21,6 @@ extension WorkBudgets {
                     "MacMenuOpener": [.body: 5],
                     "MacMoreMenu": [.body: 3],
                     "MacPersonPage": [.body: 5],
-                    "MacPersonSection": [.body: 2],
-                    "MacPersonSectionRows": [.body: 2],
-                    "MacSectionHeader": [.body: 2],
                     "MacSegmentedControl": [.body: 2],
                 ]
             ),

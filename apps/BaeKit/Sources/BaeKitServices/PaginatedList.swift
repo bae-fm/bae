@@ -186,6 +186,8 @@ where Row.ID: Sendable {
     /// it answers. The owner calls this when it opens the list, and again to
     /// retry a failed first read.
     public func loadInitial() async {
+        guard !Task.isCancelled else { return }
+        cancelled = false
         firstReadAnswered = false
         await reopen(at: 0)
     }

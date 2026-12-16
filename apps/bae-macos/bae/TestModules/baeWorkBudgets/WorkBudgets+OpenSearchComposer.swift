@@ -19,11 +19,7 @@ extension WorkBudgets {
                     "MacMenuOpener": [.body: 2],
                     "MacMoreMenu": [.body: 2],
                     "MacPersonPage": [.body: 5],
-                    "MacPersonSection": [.body: 2],
-                    "MacPersonSectionRows": [.body: 2],
-                    "MacPersonWorkRow": [.body: 2],
                     "MacSiteLinks": [.body: 2],
-                    "PositionRows": [.body: 2],
                 ]
             ),
             (

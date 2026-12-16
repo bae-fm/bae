@@ -23,7 +23,6 @@ extension WorkBudgets {
             (
                 "these views run their bodies again at each step as the sheet closes and the artist's page opens and reads",
                 [
-                    "MacArtistAlbumGrid": [.body: 2],
                     "MacArtistAlbumTile": [.body: 15],
                     "MacBackButton": [.body: 4],
                     "MacHeadingCount": [.body: 2],
@@ -31,9 +30,6 @@ extension WorkBudgets {
                     "MacMoreMenu": [.body: 4],
                     // a ceiling: the highest of the runs, whose counts differ
                     "MacPersonPage": [.body: 5],
-                    "MacPersonSection": [.body: 2],
-                    "MacPersonSectionRows": [.body: 2],
-                    "MacSectionHeader": [.body: 2],
                     "MacSegmentedControl": [.body: 2],
                     "MacSiteLinks": [.body: 3],
                 ]

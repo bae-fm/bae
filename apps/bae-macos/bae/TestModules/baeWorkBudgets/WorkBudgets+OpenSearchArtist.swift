@@ -14,14 +14,11 @@ extension WorkBudgets {
                 "the page draws as its header, links and albums arrive and as it arranges the albums in columns",
                 [
                     "Artwork": [.body: 5],
-                    "MacArtistAlbumGrid": [.body: 2],
                     "MacButton": [.body: 2],
                     "MacIconButton": [.body: 6],
                     "MacMenuOpener": [.body: 2],
                     "MacMoreMenu": [.body: 4],
                     "MacPersonPage": [.body: 5],
-                    "MacPersonSection": [.body: 2],
-                    "MacPersonSectionRows": [.body: 2],
                     "MacSiteLinks": [.body: 4],
                 ]
             ),

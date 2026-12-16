@@ -5,46 +5,46 @@ import LibraryKit
 import MacServices
 import SwiftUI
 
-/// The rows of a person's section: tiles or work rows from the first to the
-/// `limit`th, or all of them when `limit` is `nil`. Each row on screen keeps
-/// the list loading it, so a long list reads only the rows near the screen.
+/// The rows of a person's section. Each row on screen keeps the list loading
+/// it, so a long list reads only the rows near the screen.
 struct MacPersonSectionRows: View {
     @CountsBody(MacPersonSectionRows.self)
     private var countsBody
 
     let list: PersonSectionList
-    let limit: Int?
+    /// The positions core assigns to the preview, or nil for the full section.
+    let previewPositions: Int?
     /// How many tiles a row holds.
     let columns: Int
 
     var body: some View {
+        let positions = previewPositions ?? list.positionCount
         Group {
             switch list {
             case .albums(let albums):
                 MacArtistAlbumGrid(
-                    positions: shown,
+                    positions: positions,
                     columns: columns,
                     epoch: albums.loadEpoch,
                     entry: { albums.row(at: $0) },
                     hold: { await albums.holdPage(containing: $0) }
                 )
             case .members(let members):
-                PositionRows(list: members, shown: shown) {
+                PositionRows(list: members, shown: positions) {
                     MacPersonMemberRow(row: $0)
                 }
             case .works(let works):
-                PositionRows(list: works, shown: shown) {
-                    MacPersonWorkRow(row: $0)
+                PositionRows(list: works, shown: positions) { row in
+                    if let row {
+                        MacPersonWorkRow(row: row)
+                    }
+                    else {
+                        Color.clear.frame(height: ThemeSize.rowArtwork)
+                    }
                 }
             }
         }
         .countsLayout(countsBody)
-    }
-
-    /// How many positions show: the list's count, once it has answered,
-    /// capped at `limit`.
-    private var shown: Int {
-        min(limit ?? list.positionCount, list.positionCount)
     }
 }
 
@@ -77,32 +77,24 @@ private struct PositionRows<
     }
 }
 
-/// A work's row in a person's Works section; it opens the work. A row core
-/// has not delivered yet draws as a gap of a row's height.
+/// A work's row in a person's Works section. It opens the work.
 struct MacPersonWorkRow: View {
     @CountsBody(MacPersonWorkRow.self)
     private var countsBody
 
-    let row: BridgePersonWork?
+    let row: BridgePersonWork
     @Environment(UiStore.self)
     private var uiStore
 
     var body: some View {
-        Group {
-            if let row {
-                MacLibraryRowButton(
-                    picture: row.work.representativeCover,
-                    title: row.work.title,
-                    subtitle: row.work.composerNames,
-                    bleed: true,
-                    part: row.part,
-                    action: { uiStore.openWork(row.pageWorkId) }
-                )
-            }
-            else {
-                Color.clear.frame(height: ThemeSize.rowArtwork)
-            }
-        }
+        MacLibraryRowButton(
+            picture: row.work.representativeCover,
+            title: row.work.title,
+            subtitle: row.work.composerNames,
+            bleed: true,
+            part: row.part,
+            action: { uiStore.openWork(row.pageWorkId) }
+        )
         .countsLayout(countsBody)
     }
 }

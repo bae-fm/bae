@@ -19,7 +19,6 @@ extension WorkBudgets {
             (
                 "the page draws as it opens, again as each of its reads answers, and again as it takes the window's width for its columns",
                 [
-                    "MacArtistAlbumGrid": [.body: 2],
                     "MacArtistAlbumTile": [.body: 13],
                     "MacButton": [.body: 4],
                     "MacHeadingCount": [.body: 2],
@@ -27,9 +26,6 @@ extension WorkBudgets {
                     "MacMenuOpener": [.body: 4],
                     "MacMoreMenu": [.body: 3],
                     "MacPersonPage": [.body: 5],
-                    "MacPersonSection": [.body: 2],
-                    "MacPersonSectionRows": [.body: 2],
-                    "MacSectionHeader": [.body: 2],
                     "MacSiteLinks": [.body: 3],
                     "StableOptionalText": [.body: 13],
                 ]

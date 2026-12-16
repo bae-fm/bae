@@ -4,9 +4,8 @@ import BaeKitViews
 import SwiftUI
 
 extension View {
-    /// Keep `list` the live read of `kind`'s rows on the page of `personId`
-    /// while this view shows: a change of `personId` or `kind` reads the
-    /// new section, and the view going ends the read.
+    /// Open the full section and give it to the view once the first rows
+    /// and the count that sizes the list arrive.
     func readsPersonSection(
         _ list: Binding<PersonSectionList?>,
         personId: String,
@@ -38,21 +37,27 @@ private struct PersonSectionRead: ViewModifier {
         // periphery:ignore - a `.readTask(id:)` identity: compared, never read.
         let personId: String
         // periphery:ignore - a `.readTask(id:)` identity: compared, never read.
-        let title: String
+        let kind: BridgePersonSectionKind
     }
 
     func body(content: Content) -> some View {
         content
-            .readTask(id: ReadKey(personId: personId, title: kind.title)) {
+            .readTask(id: ReadKey(personId: personId, kind: kind)) {
                 list?.cancel()
+                list = nil
                 let opened = PersonSectionList(
                     reads: reads,
                     personId: personId,
                     kind: kind,
                     onError: onError
                 )
-                list = opened
                 await opened.loadInitial()
+                await opened.waitForCount()
+                if Task.isCancelled {
+                    opened.cancel()
+                    return
+                }
+                list = opened
             }
             .onDisappear {
                 list?.cancel()
