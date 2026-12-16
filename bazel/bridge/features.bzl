@@ -2,6 +2,14 @@
 
 load("//bazel/config:features.bzl", "BRIDGE_FEATURES")
 
+# The Mac bridge's feature set, selected by the app's edition, kind and mode.
+MACOS_BRIDGE_CONFIGS = {
+    "//bazel/macos:release_bae": "macos_release",
+    "//bazel/macos:release_baeium": "macos_baeium_release",
+    "//bazel/macos:dev_optimized": "macos_opt",
+    "//conditions:default": "macos",
+}
+
 # The Swift compilation condition of each feature that the apps' code tests
 # with #if, as build-macos.sh writes them into Features.xcconfig.
 _SWIFT_CONDITIONS = {
@@ -24,10 +32,8 @@ def platform_condition_copts(platform):
     """
     if platform == "macos":
         return select({
-            "//bazel/macos:release_bae": swift_condition_copts(BRIDGE_FEATURES["macos_release"]),
-            "//bazel/macos:release_baeium": swift_condition_copts(BRIDGE_FEATURES["macos_baeium_release"]),
-            "//bazel/macos:dev_optimized": swift_condition_copts(BRIDGE_FEATURES["macos_opt"]),
-            "//conditions:default": swift_condition_copts(BRIDGE_FEATURES["macos"]),
+            condition: swift_condition_copts(BRIDGE_FEATURES[config])
+            for condition, config in MACOS_BRIDGE_CONFIGS.items()
         })
     return select({
         "//bazel:optimized": swift_condition_copts(BRIDGE_FEATURES[platform + "_opt"]),

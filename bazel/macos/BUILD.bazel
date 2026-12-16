@@ -4,8 +4,10 @@ load("@rules_python//python:defs.bzl", "py_binary")
 load("@rules_swift//swift:swift_interop_hint.bzl", "swift_interop_hint")
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel:mac.bzl", "mac_sh_test")
+load("//bazel/bridge:features.bzl", "MACOS_BRIDGE_CONFIGS")
 load(":native_libraries.bzl", "native_libraries")
 load(":release.bzl", "release_features_files", "release_info_plist")
+load(":swift_bindings.bzl", "macos_swift_bindings")
 
 exports_files([
     "Info.plist",
@@ -158,17 +160,11 @@ mac_sh_test(
 
 # --- The Mac bridge, which BaeKit's BaeBridge compiles against ---------------
 
-# The generated uniffi bindings, gated to macOS and with the handle check that
-# install-swift-bindings.sh adds.
-[
-    genrule(
-        name = "%s_bindings" % component,
-        srcs = ["//bazel/bridge:%s.swift" % component],
-        outs = ["%s_macos.swift" % component],
-        cmd = "$(execpath //bae-bridge:install-swift-bindings.sh) macos $< $@",
-        tools = ["//bae-bridge:install-swift-bindings.sh"],
-    )
-    for component in [
+# The generated uniffi bindings, gated to macOS and with the handle check.
+macos_swift_bindings(
+    name = "bindings",
+    bridge_config = select(MACOS_BRIDGE_CONFIGS),
+    srcs = ["//bazel/bridge:%s.swift" % component for component in [
         "bae_bridge",
         "bae_bridge_shared",
         "bae_bridge_editing",
@@ -181,25 +177,7 @@ mac_sh_test(
         "bae_bridge_search",
         "bae_bridge_settings",
         "bae_bridge_sync",
-    ]
-]
-
-filegroup(
-    name = "bindings",
-    srcs = [
-        ":bae_bridge_bindings",
-        ":bae_bridge_shared_bindings",
-        ":bae_bridge_editing_bindings",
-        ":bae_bridge_import_bindings",
-        ":bae_bridge_people_bindings",
-        ":bae_bridge_playback_bindings",
-        ":bae_bridge_playlists_bindings",
-        ":bae_bridge_albums_bindings",
-        ":bae_bridge_transfers_bindings",
-        ":bae_bridge_search_bindings",
-        ":bae_bridge_settings_bindings",
-        ":bae_bridge_sync_bindings",
-    ],
+    ]],
     visibility = ["//apps/BaeKit:__pkg__"],
 )
 

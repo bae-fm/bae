@@ -1,0 +1,33 @@
+--- a/swift/internal/system_module_transition.bzl
++++ b/swift/internal/system_module_transition.bzl
+@@ -36,15 +36,21 @@
+         ),
+     }
+
++# An app and the Swift packages it imports share the same SDK modules.
++_BAE_SETTINGS = {
++    "@@//bazel/macos:edition": "bae",
++    "@@//bazel/macos:kind": "dev",
++}
++
+ def _sdk_min_os_transition_impl(settings, attr):
++    values = dict(settings) | _BAE_SETTINGS
+     # Empty module group
+     if not attr.sdk_name:
+-        return settings
++        return values
+
+     if not attr.sdk_version:
+         fail("sdk_version must be set when sdk_name is set.")
+
+-    values = {option: settings[option] for option in _MIN_OS_OPTIONS}
+     current_min_os_option = _SDK_NAME_TO_MIN_OS_OPTION.get(attr.sdk_name)
+     if current_min_os_option:
+         values[current_min_os_option] = attr.sdk_version
+@@ -54,5 +60,5 @@
+ sdk_min_os_transition = transition(
+     implementation = _sdk_min_os_transition_impl,
+     inputs = _MIN_OS_OPTIONS,
+-    outputs = _MIN_OS_OPTIONS,
++    outputs = _MIN_OS_OPTIONS + _BAE_SETTINGS.keys(),
+ )

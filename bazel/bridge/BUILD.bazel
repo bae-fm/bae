@@ -3,9 +3,10 @@
 
 load("@bazel_skylib//rules:diff_test.bzl", "diff_test")
 load("@rules_python//python:defs.bzl", "py_binary")
+load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel/config:features.bzl", "BRIDGE_FEATURES")
 load(":defs.bzl", "bridge_library", "generator_config")
-load("//bazel:check_srcs.bzl", "check_srcs")
+load(":features.bzl", "MACOS_BRIDGE_CONFIGS")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -18,12 +19,7 @@ bridge_library(
     name = "macos_staticlib",
     apple_arch = "arm64",
     apple_platform_type = "macos",
-    config = select({
-        "//bazel/macos:release_bae": "macos_release",
-        "//bazel/macos:release_baeium": "macos_baeium_release",
-        "//bazel/macos:dev_optimized": "macos_opt",
-        "//conditions:default": "macos",
-    }),
+    config = select(MACOS_BRIDGE_CONFIGS),
     library = "//bae-bridge:bae_bridge_static",
     minimum_os = "15.0",
     platform = "@apple_support//platforms:macos_arm64",
@@ -135,10 +131,8 @@ genrule(
     name = "macos_generator_config",
     outs = ["macos_generator_config.toml"],
     cmd = select({
-        "//bazel/macos:release_bae": generator_config(CRATE_ROOTS, "desktop", BRIDGE_FEATURES["macos_release"]),
-        "//bazel/macos:release_baeium": generator_config(CRATE_ROOTS, "desktop", BRIDGE_FEATURES["macos_baeium_release"]),
-        "//bazel/macos:dev_optimized": generator_config(CRATE_ROOTS, "desktop", BRIDGE_FEATURES["macos_opt"]),
-        "//conditions:default": generator_config(CRATE_ROOTS, "desktop", BRIDGE_FEATURES["macos"]),
+        condition: generator_config(CRATE_ROOTS, "desktop", BRIDGE_FEATURES[config])
+        for condition, config in MACOS_BRIDGE_CONFIGS.items()
     }),
     tools = [":swift_cancellable"],
 )

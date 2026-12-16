@@ -36,10 +36,15 @@ bazel_dep(name = "rules_swift", version = "4.4.0")
 # rules_swift's swift_library registers its compile and its archive step in one
 # exec group, so exec_properties that ask for cores reach both. The patch gives
 # the compile a group of its own (//bazel:swift_library.bzl).
+# The SDK transition drops bae's edition and kind so a Swift compile and its
+# package dependencies import the same precompiled SDK modules.
 single_version_override(
     module_name = "rules_swift",
     patch_strip = 1,
-    patches = ["//bazel/patches:rules_swift-compile-exec-group.patch"],
+    patches = [
+        "//bazel/patches:rules_swift-compile-exec-group.patch",
+        "//bazel/patches:rules_swift-sdk-configuration.patch",
+    ],
 )
 include("//bazel:swift.MODULE.bazel")
 bazel_dep(name = "rules_swift_package_manager", version = "1.26.0")

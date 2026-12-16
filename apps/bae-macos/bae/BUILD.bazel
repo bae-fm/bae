@@ -5,6 +5,7 @@ load("@rules_apple//apple:resources.bzl", "apple_resource_group")
 load("@rules_python//python:defs.bzl", "py_binary")
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel:mac.bzl", "mac_sh_test", "mac_test_tool")
+load("//bazel:swift_package.bzl", "edition_independent_swift_package")
 load("//bazel/macos:python_step.bzl", "python_step")
 load("//bazel/macos:release.bzl", "release_app", "release_features_files")
 load("//bazel/macos:resources.bzl", "apple_verbatim_resources")
@@ -28,7 +29,7 @@ load("//scripts:checks.bzl", "files_under")
 # gazelle:resolve swift BoardScan //apps/BaeKit:BoardScan
 # gazelle:resolve swift FakeCore //apps/BaeKit:FakeCore
 # gazelle:resolve swift WorkBudgetTable //apps/BaeKit:WorkBudgetTable
-# gazelle:resolve swift OrderedCollections @swiftpkg_swift_collections//:OrderedCollections
+# gazelle:resolve swift OrderedCollections //apps/bae-macos/bae:OrderedCollections
 # gazelle:resolve swift ShotsHarness //apps/bae-macos/bae:ShotsHarness
 # gazelle:resolve swift Sparkle @swiftpkg_sparkle//:Sparkle
 
@@ -36,6 +37,13 @@ exports_files([
     # bae-theme's tests include the accent color to check it against the theme.
     "bae/Assets.xcassets/AccentColor.colorset/Contents.json",
 ])
+
+edition_independent_swift_package(
+    name = "OrderedCollections",
+    target_compatible_with = MACOS_ONLY,
+    visibility = ["//apps/bae-macos/bae:__subpackages__"],
+    deps = "@swiftpkg_swift_collections//:OrderedCollections",
+)
 
 apple_resource_group(
     name = "app_resources",
@@ -682,13 +690,13 @@ mac_sh_test(
         "--stringsdata",
         "$(rootpaths :baeium_localized_strings)",
         "--loc-gen",
-        "$(rootpath //tools/bae-loc:loc-gen)",
+        "$(rootpath :localizable_strings_tool)",
     ],
     data = [
         "bae/Localizable.xcstrings",
         ":baeium_localized_strings",
         ":localizable_strings_checker",
-        "//tools/bae-loc:loc-gen",
+        ":localizable_strings_tool",
     ],
     tags = ["check"],
 )

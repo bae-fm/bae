@@ -157,6 +157,6 @@ baekit_swift_library(
     visibility = ["//visibility:public"],
     deps = [
         "//apps/BaeKit:BaeBridge",
-        "@swiftpkg_sentry_cocoa//:Sentry",
+        "//apps/BaeKit:Sentry",
     ],
 )
