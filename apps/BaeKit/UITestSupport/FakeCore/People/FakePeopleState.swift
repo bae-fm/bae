@@ -9,6 +9,9 @@
         public var artists: [BridgeArtistSummary]
         public var composers: [BridgeComposerSummary]
         public var persons: [FakePerson]
+        /// The pages of the works the library lists, each answering the work
+        /// page's reads.
+        public var works: [FakeWorkPage]
         /// Everyone the merge sheet's field can find, each page's own person
         /// left out of its list.
         public var mergeCandidates: [BridgeMergeCandidate]
@@ -22,6 +25,7 @@
             artists: [BridgeArtistSummary] = [],
             composers: [BridgeComposerSummary] = [],
             persons: [FakePerson] = [],
+            works: [FakeWorkPage] = [],
             mergeCandidates: [BridgeMergeCandidate] = [],
             mergePreviews: [BridgeMergePreview] = [],
             catalogMatches: [BridgeLookupCatalog: [BridgeCatalogArtistMatch]] =
@@ -30,9 +34,16 @@
             self.artists = artists
             self.composers = composers
             self.persons = persons
+            self.works = works
             self.mergeCandidates = mergeCandidates
             self.mergePreviews = mergePreviews
             self.catalogMatches = catalogMatches
+        }
+
+        /// The page the test gave for `workId`; none answers as core does for
+        /// a work the library lacks.
+        func work(_ workId: String) -> FakeWorkPage? {
+            works.first(where: { $0.work.workId == workId })
         }
 
         /// The page the test gave for `personId`. A missing page is a mistake

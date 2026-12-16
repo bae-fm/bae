@@ -23,7 +23,7 @@ public struct LibraryOpenScreen: View {
     let animatesFullPlayer: Bool
 
     @State
-    private var path: [LibraryRoute] = []
+    private var path: [LibraryRoute]
     @State
     private var browse = LibraryBrowse()
     @State
@@ -31,8 +31,10 @@ public struct LibraryOpenScreen: View {
 
     public init(
         service: IosServices.AppService,
-        animatesFullPlayer: Bool
+        animatesFullPlayer: Bool,
+        opening path: [LibraryRoute] = []
     ) {
+        _path = State(initialValue: path)
         self.service = service
         self.animatesFullPlayer = animatesFullPlayer
     }

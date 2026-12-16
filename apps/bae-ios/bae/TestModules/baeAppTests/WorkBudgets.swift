@@ -149,6 +149,10 @@ enum Interaction {
     case retryFailedStep
     /// A tap on Details on a failed step shows its cause.
     case showFailureDetails
+    /// A tap on a part's row on a work's page opens the part's own page.
+    case openWorkPart
+    /// A tap on a release's row on a work's page opens the release's album.
+    case openWorkRelease
 }
 
 /// The iOS app's budgets of SwiftUI work (`WorkBudgetTable`).
@@ -180,6 +184,8 @@ enum WorkBudgets: WorkBudgetTable {
             openSettingsFromMoreTurns,
             openSyncPageTurns,
             replaceS3KeyTurns,
+            openWorkPartTurns,
+            openWorkReleaseTurns,
         ] + transferTurns
 
     static let exceptions: [Exception] =
@@ -209,4 +215,6 @@ enum WorkBudgets: WorkBudgetTable {
         + openSyncPageExceptions
         + replaceS3KeyExceptions
         + setVolumeExceptions
+        + openWorkPartExceptions
+        + openWorkReleaseExceptions
 }

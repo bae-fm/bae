@@ -120,6 +120,37 @@
             }
         }
 
+        public override func subscribeWorkHead() -> WorkHeadSubscription {
+            let state = state
+            return FakeWorkHeadRead(line: line) { id in state.work(id)?.work }
+        }
+
+        public override func subscribeWorkParts() -> WorkPartsSubscription {
+            let state = state
+            return FakeWorkPartsRead(line: line) { id in state.work(id)?.parts }
+        }
+
+        public override func subscribeWorkReleases() -> WorkReleasesSubscription
+        {
+            let state = state
+            return FakeWorkReleasesRead(line: line) { id in
+                state.work(id)?.releases
+            }
+        }
+
+        public override func subscribeWorkTracks() -> WorkTracksSubscription {
+            let state = state
+            return FakeWorkTracksRead(line: line) { id in state.work(id)?.tracks }
+        }
+
+        public override func subscribeWorkSections() -> WorkSectionsSubscription
+        {
+            let state = state
+            return FakeWorkSectionsRead(line: line) { id in
+                state.work(id)?.sections
+            }
+        }
+
         public override func subscribeListView(
             list: BridgePeopleList,
             first: UInt64,

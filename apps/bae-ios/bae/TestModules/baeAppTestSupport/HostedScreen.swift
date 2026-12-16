@@ -5,6 +5,7 @@ import SwiftUI
 import UIKit
 import XCTest
 
+@testable import IosServices
 @testable import IosSession
 @testable import IosWelcome
 @testable import ShotsHarness
@@ -126,6 +127,30 @@ final class HostedScreen {
             installed: { AnyView(HostedApp.installed($0, over: library.host)) },
             for: test
         )
+    }
+
+    /// The open library over the fake core with `route`'s screen pushed over
+    /// its grid, once the screen shows `query`; closed when `test` ends.
+    static func fakeLibrary(
+        _ library: FakeLibrary,
+        opening route: LibraryRoute,
+        showing query: HostedQuery,
+        for test: XCTestCase
+    ) async throws -> HostedScreen {
+        let screen = shown(
+            LibraryOpenScreen(
+                service: library.service,
+                animatesFullPlayer: false,
+                opening: [route]
+            ),
+            fake: library.line,
+            installed: { AnyView(HostedApp.installed($0, over: library.host)) },
+            for: test
+        )
+        try await screen.untilSettled("\(query) to show") {
+            screen.find(query) != nil
+        }
+        return screen
     }
 
     /// `root` alone, with what the app's root view installs over every
@@ -287,6 +312,12 @@ final class HostedScreen {
             !isTransitioning
         }
         let shown = try await element(query, file: file, line: line)
+        try await activate(shown)
+    }
+
+    /// Activates `shown`, which an earlier read found, as `tap` does: a
+    /// test that counts the activation alone finds the element first.
+    func activate(_ shown: HostedElement) async throws {
         if let row = shown.object as? MacMenuRow, let appKit {
             try await row.choose(closingWith: appKit)
         }

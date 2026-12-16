@@ -23,7 +23,8 @@ struct FakeLibrary {
     /// opens, whose History answers `history`, whose person is the own member
     /// of `people`, and a device that lists `libraries`, over the preferences
     /// in `config`, whose library records `recordedStorage` when given, and whose picker
-    /// lists `castReceivers` when given.
+    /// lists `castReceivers` when given, and whose works open the pages
+    /// `works` give.
     init(
         albums: [FakeAlbumPage] = [.twelveDiscs],
         history: FakeHistory = FakeHistory(plays: [], people: []),
@@ -33,13 +34,15 @@ struct FakeLibrary {
         recordedStorage: BridgeRecordedStorage? = nil,
         restoreCode: BridgeRestoreCodeShare? = nil,
         config: BridgeConfig = .fake(),
-        castReceivers: [BridgeListedCastReceiver]? = nil
+        castReceivers: [BridgeListedCastReceiver]? = nil,
+        works: [FakeWorkPage] = []
     ) {
         let line = OwedAnswers()
         handle = FakeAppHandle(
             line: line,
             albumRows: albums.map(\.appearance),
             albumPages: albums,
+            people: works.isEmpty ? nil : FakePeopleState(works: works),
             history: history,
             members: people,
             transfers: transfers,

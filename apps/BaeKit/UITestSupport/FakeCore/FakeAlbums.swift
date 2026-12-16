@@ -181,6 +181,14 @@
             }
         }
 
+        /// The details of a release: the fake gives none, so the block under the
+        /// tracks stays empty.
+        public override func subscribeReleaseDetails()
+            -> ReleaseDetailsSubscription
+        {
+            FakeReleaseDetailsRead(line: line) { _ in nil }
+        }
+
         public override func subscribeReleaseStorageBand()
             -> ReleaseStorageBandSubscription
         {

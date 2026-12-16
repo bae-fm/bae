@@ -94,6 +94,8 @@ extension WorkBudgets {
         case .retryRemoval: 0
         case .retryFailedStep: 0
         case .showFailureDetails: 54
+        case .openWorkPart: 155
+        case .openWorkRelease: 449
         default: preconditionFailure("no layout total for \(interaction)")
         }
     }
