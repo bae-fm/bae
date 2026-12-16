@@ -107,13 +107,17 @@ final class SettingsInteractionTests: XCTestCase {
         let settings = try await SettingsFixture.open(for: self, page: "Library", storage: true)
         let screen = settings.screen
         let tracks = try await screen.element(.button(starting: "Tracks"))
+        try tracks.activate(menus: screen.menus)
+        try await screen.untilSettled("the Tracks choices to show") {
+            screen.find(.button("Heart"))?.isSelected == true
+        }
+        let stars = try XCTUnwrap(screen.find(.button("Stars")))
         let over = try await screen.performing(
             .chooseTrackRatings,
-            settling: "the call to reach the core",
-            until: { settings.calls.contains("setRatingSystem(tracks, stars)") }
+            settling: "Stars to be checked",
+            until: { screen.find(.button("Stars"))?.isSelected == true }
         ) {
-            try tracks.activate(menus: screen.menus)
-            try await screen.tap(.button("Stars"))
+            try stars.activate(menus: screen.menus)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         XCTAssertTrue(

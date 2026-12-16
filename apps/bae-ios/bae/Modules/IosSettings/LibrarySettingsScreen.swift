@@ -28,17 +28,10 @@ struct LibrarySettingsScreen: View {
     private var syncStatus
     @Environment(BugReports.self)
     private var bugReports
-    @Environment(SessionMessages.self)
-    private var messages
-
     @State
     private var name = SettingsRead<String>("library name")
     @State
     private var ratingSystems = SettingsRead<BridgeRatingSystems>("rating systems")
-    /// The system the person chose for albums or for tracks, until its
-    /// write returns.
-    @State
-    private var pendingSystems: [BridgeRatedItems: BridgeRatingSystem] = [:]
     @State
     private var isRenaming = false
     @State
@@ -91,17 +84,7 @@ struct LibrarySettingsScreen: View {
             }
         }
         .navigationDestination(item: $choosingSystem) { items in
-            if let systems = ratingSystems.value {
-                SettingsChoiceScreen(
-                    title: items == .albums ? Text("Albums") : Text("Tracks"),
-                    back: Text("Library"),
-                    choices: BridgeRatingSystem.allCases,
-                    chosen: shownSystem(items, systems),
-                    note: Text("Applies to everyone in this library"),
-                    words: { Text(verbatim: $0.title) },
-                    choose: { choose($0, for: items) }
-                )
-            }
+            RatingSystemChoices(items: items)
         }
         .task { await name.follow(calls.libraryName) }
         .task { await ratingSystems.follow(calls.ratingSystems) }
@@ -187,27 +170,66 @@ struct LibrarySettingsScreen: View {
     ) -> some View {
         IosRow(
             title,
-            value: Text(verbatim: shownSystem(items, systems).title),
+            value: Text(verbatim: (items == .albums ? systems.albums : systems.tracks).title),
             press: systems.canChange ? .opens { choosingSystem = items } : nil
         )
     }
+}
 
-    /// The system `items` shows: the person's pick until its write returns,
-    /// then the library's.
-    private func shownSystem(
-        _ items: BridgeRatedItems,
-        _ systems: BridgeRatingSystems
-    ) -> BridgeRatingSystem {
-        pendingSystems[items] ?? (items == .albums ? systems.albums : systems.tracks)
+/// The choices follow their own read while the Library page is off screen.
+private struct RatingSystemChoices: View {
+    @CountsBody(RatingSystemChoices.self)
+    private var countsBody
+
+    let items: BridgeRatedItems
+
+    @Environment(SettingsCalls.self)
+    private var calls
+    @Environment(SessionMessages.self)
+    private var messages
+
+    @State
+    private var ratingSystems = SettingsRead<BridgeRatingSystems>("rating systems")
+    @State
+    private var isChanging = false
+
+    var body: some View {
+        IosScreen(items == .albums ? Text("Albums") : Text("Tracks"), back: Text("Library")) {
+            ScrollView {
+                switch ratingSystems.state {
+                case .loading:
+                    IosSpinner()
+                case .failed(let error):
+                    IosNotice(
+                        Text(verbatim: error.line),
+                        subtitle: error.detail.map { Text(verbatim: $0) },
+                        tone: .danger,
+                        primary: error.offersRetry
+                            ? IosNoticeButton(label: Text("Retry"), action: ratingSystems.retry)
+                            : nil
+                    )
+                    .padding(.horizontal, ThemeSpace.edge)
+                case .loaded(let systems):
+                    SettingsChoiceSection(
+                        choices: BridgeRatingSystem.allCases,
+                        chosen: items == .albums ? systems.albums : systems.tracks,
+                        note: Text("Applies to everyone in this library"),
+                        words: { Text(verbatim: $0.title) },
+                        choose: choose
+                    )
+                    .disabled(!systems.canChange)
+                }
+            }
+        }
+        .readTaskOnAppearance(id: items) { await ratingSystems.follow(calls.ratingSystems) }
+        .countsLayout(countsBody)
     }
 
-    /// Show the ratings of `items` with `system` for everyone. A choice for
-    /// `items` waits out an earlier one for the same items.
-    private func choose(_ system: BridgeRatingSystem, for items: BridgeRatedItems) {
-        guard pendingSystems[items] == nil else { return }
-        pendingSystems[items] = system
+    private func choose(_ system: BridgeRatingSystem) {
+        guard !isChanging else { return }
+        isChanging = true
         messages.perform("set the rating system") {
-            defer { pendingSystems[items] = nil }
+            defer { isChanging = false }
             try await calls.setRatingSystem(items, system)
         }
     }

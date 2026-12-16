@@ -61,7 +61,6 @@ bae_ios_swift_test_library(
         "WorkBudgets+ChooseKeepUpTo.swift",
         "WorkBudgets+ChoosePinsAtOnceInSettings.swift",
         "WorkBudgets+ChooseTone.swift",
-        "WorkBudgets+ChooseTrackRatings.swift",
         "WorkBudgets+ClearAlbumRatingOnIphone.swift",
         "WorkBudgets+ClearSearch.swift",
         "WorkBudgets+CloseAlbumByBackButton.swift",

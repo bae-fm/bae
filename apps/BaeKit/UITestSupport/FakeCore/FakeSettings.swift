@@ -23,11 +23,10 @@
         public var libraryName: String?
         /// What this device keeps, which a read of it owes as its first value.
         public var deviceStorage: BridgeDeviceStorage?
-        /// The rating systems, which a read of them owes as its first value.
-        public var ratingSystems: BridgeRatingSystems?
         /// Who is in the library, which a read of them owes as its first value.
         public var membership: BridgeMembership?
         let membershipReads = CallLog<SilentMembers>()
+        private let ratingState = Recorded<BridgeRatingSystems?>(nil)
         let nameReads = CallLog<SilentLibraryName>()
         let storageReads = CallLog<FakeDeviceStorage>()
         let ratingReads = CallLog<FakeRatingSystems>()
@@ -193,7 +192,9 @@
             items: BridgeRatedItems,
             system: BridgeRatingSystem
         ) async throws {
-            try await line.call("setRatingSystem", "\(items), \(system)") {}
+            try await line.call("setRatingSystem", "\(items), \(system)") {
+                self.changeRatingSystem(for: items, to: system)
+            }
         }
 
         public override func renameLibrary(name: String) async throws {
@@ -311,5 +312,31 @@
             }
 
         #endif
+
+        /// The rating systems, which a read of them owes as its first value.
+        public var ratingSystems: BridgeRatingSystems? {
+            get { ratingState.value }
+            set { ratingState.change { $0 = newValue } }
+        }
+
+        private func changeRatingSystem(
+            for items: BridgeRatedItems,
+            to system: BridgeRatingSystem
+        ) {
+            let changed = ratingState.change { current in
+                guard var systems = current else {
+                    preconditionFailure(
+                        "The test must give the fake the library's rating systems"
+                    )
+                }
+                switch items {
+                case .albums: systems.albums = system
+                case .tracks: systems.tracks = system
+                }
+                current = systems
+                return systems
+            }
+            for read in ratingReads.all { read.values.owe(changed) }
+        }
     }
 #endif

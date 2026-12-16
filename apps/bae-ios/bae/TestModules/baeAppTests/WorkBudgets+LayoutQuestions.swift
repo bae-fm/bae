@@ -174,7 +174,7 @@ extension WorkBudgets {
         .chooseTone: 642,
         .openLibraryPage: 786,
         .openRenameLibrary: 544,
-        .chooseTrackRatings: 696,
+        .chooseTrackRatings: 19,
         .turnOffPauseBetweenSides: 96,
         .turnOffRestoreOnLaunch: 96,
         .chooseLoudness: 55,
