@@ -184,6 +184,7 @@ private struct PlaylistScreen: View {
             IosMoreMenu(label: Text("Playlist options")) {
                 Button("Shuffle") { playback.playPlaylist(playlistId, nil, true) }
                 if navigation.yours {
+                    Divider()
                     Button("Edit playlist…") { options.editing = true }
                     Button("Delete playlist…", role: .destructive) { options.asksToDelete = true }
                 }
