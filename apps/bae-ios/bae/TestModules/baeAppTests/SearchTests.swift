@@ -56,7 +56,7 @@ final class SearchTests: XCTestCase {
     func testTypingAnAlbumTitleShowsItsSearchResult() async throws {
         let (library, screen) = try await searchScreen()
 
-        try await screen.checkWork(.searchForAlbum) {
+        try await screen.checkWork(.searchForAlbum, setupIsSettled: true) {
             try await screen.type(Self.albumQuery, into: Self.searchField)
         }
 
@@ -73,7 +73,7 @@ final class SearchTests: XCTestCase {
     func testTypingTextThatMatchesNothingShowsNoResults() async throws {
         let (library, screen) = try await searchScreen()
 
-        try await screen.checkWork(.searchWithNoMatches) {
+        try await screen.checkWork(.searchWithNoMatches, setupIsSettled: true) {
             try await screen.type(Self.absentQuery, into: Self.searchField)
         }
 
@@ -89,7 +89,7 @@ final class SearchTests: XCTestCase {
     func testTypingAQueryShowsTheFiveSectionsInOrder() async throws {
         let (library, screen) = try await searchScreen()
 
-        try await screen.checkWork(.searchAcrossSections) {
+        try await screen.checkWork(.searchAcrossSections, setupIsSettled: true) {
             try await screen.type(Self.sharedQuery, into: Self.searchField)
         }
 
@@ -112,7 +112,7 @@ final class SearchTests: XCTestCase {
         let (library, screen) = try await searchScreen(typing: Self.albumQuery)
         let request = RecordedCall("librarySearch.setQuery", Self.absentQuery)
 
-        try await screen.checkWork(.replaceSearchQuery) {
+        try await screen.checkWork(.replaceSearchQuery, setupIsSettled: true) {
             try await screen.replaceText(in: Self.searchField, with: Self.absentQuery)
             try await Wait.until { searchCalls(library).last == request }
             try await screen.untilSettled(handingOnAnswers: false)
@@ -130,7 +130,7 @@ final class SearchTests: XCTestCase {
         let (_, screen) = try await searchScreen(typing: Self.absentQuery)
         let clear = try await screen.element(.button("Clear"))
 
-        try await screen.checkWork(.clearSearch) {
+        try await screen.checkWork(.clearSearch, setupIsSettled: true) {
             try clear.activate(menus: screen.menus)
         }
 
@@ -145,7 +145,7 @@ final class SearchTests: XCTestCase {
         let (_, screen) = try await searchScreen(typing: Self.absentQuery)
         let cancel = try await screen.element(.button("Cancel"))
 
-        try await screen.checkWork(.cancelSearch) {
+        try await screen.checkWork(.cancelSearch, setupIsSettled: true) {
             try cancel.activate(menus: screen.menus)
         }
 
@@ -187,7 +187,7 @@ final class SearchTests: XCTestCase {
 
     @MainActor
     func testTappingATrackResultScrollsItsAlbumToTheTrack() async throws {
-        let track = try Self.searchTrack()
+        let track = try Self.searchTrack.get()
         let (library, screen) = try await resultsScreen(query: Self.trackTitle)
         let query = HostedQuery.button(containing: Self.trackTitle)
         let result = try await screen.element(query)
@@ -321,7 +321,7 @@ extension SearchTests {
                     Self.albumQuery: found, Self.absentQuery: Self.results(),
                     Self.sharedQuery: shared,
                     Self.composerName: Self.results(composers: shared.composers),
-                    Self.trackTitle: Self.results(tracks: [try Self.searchTrack()]),
+                    Self.trackTitle: Self.results(tracks: [try Self.searchTrack.get()]),
                 ],
                 people: FakePeopleState(
                     persons: [
@@ -366,7 +366,7 @@ extension SearchTests {
         )
     }
 
-    private static func searchTrack() throws -> BridgeListedTrack {
+    private static let searchTrack = Result<BridgeListedTrack, any Error> {
         let page = FakeAlbumPage.twelveDiscs
         let track = try XCTUnwrap(page.page.tracks.first { $0.title == trackTitle })
         return BridgeListedTrack(

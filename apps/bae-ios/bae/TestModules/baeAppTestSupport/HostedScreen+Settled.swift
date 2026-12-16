@@ -119,10 +119,13 @@ extension HostedScreen {
     /// the count. `body` waits for the interaction to settle before it returns.
     func counting<Result>(
         _ interaction: String,
+        setupIsSettled: Bool = false,
         _ body: () async throws -> Result
     ) async throws -> Result {
         try await ActivationLoss.waitUntilActive()
-        try await untilSettled("the screen to settle before \(interaction)")
+        if !setupIsSettled {
+            try await untilSettled("the screen to settle before \(interaction)")
+        }
         return try await FakeCountedInteraction.run(
             interaction,
             watching: { try await ActivationLoss.whenActive() },

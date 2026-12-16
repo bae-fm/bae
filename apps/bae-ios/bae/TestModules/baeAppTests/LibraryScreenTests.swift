@@ -56,7 +56,7 @@ final class LibraryScreenTests: XCTestCase {
             RecordedCall("subscribeListView", "\(albums), 0, 0")
         )
         try await screen.tap(.button("Albums"))
-        try await choose("Artists", counting: .showArtists, on: screen)
+        try await screen.checkWork(.showArtists, activating: .button("Artists"))
         XCTAssertNotNil(screen.find(.button(containing: "Wilder Fenn, 2 albums")))
         XCTAssertNil(screen.find(Self.twelveDiscsTile))
         assertList(.artists(sort: [.init(field: .name, direction: .ascending)]), in: library)
@@ -66,7 +66,7 @@ final class LibraryScreenTests: XCTestCase {
     func testChoosingComposersShowsComposerRows() async throws {
         let (library, screen) = try await browseScreen()
         try await screen.tap(.button("Albums"))
-        try await choose("Composers", counting: .showComposers, on: screen)
+        try await screen.checkWork(.showComposers, activating: .button("Composers"))
         XCTAssertNotNil(screen.find(.button(containing: "Bevan Sellick, 2 works")))
         XCTAssertNil(screen.find(Self.twelveDiscsTile))
         assertList(.composers(sort: [.init(field: .name, direction: .ascending)]), in: library)
@@ -76,7 +76,7 @@ final class LibraryScreenTests: XCTestCase {
     func testChoosingAlbumsReturnsToTheGrid() async throws {
         let (library, screen) = try await browseScreen(showing: "Artists")
         try await screen.tap(.button("Artists"))
-        try await choose("Albums", counting: .showAlbums, on: screen)
+        try await screen.checkWork(.showAlbums, activating: .button("Albums"))
         XCTAssertNotNil(screen.find(Self.twelveDiscsTile))
         XCTAssertNil(screen.find(.button(starting: "Wilder Fenn")))
         assertList(
@@ -92,7 +92,7 @@ final class LibraryScreenTests: XCTestCase {
     func testGroupingAlbumsShowsAnArtistHeadingAboveTheAlbum() async throws {
         let (library, screen) = try await browseScreen()
         try await screen.tap(.button("More"))
-        try await choose("Group by artist", counting: .groupAlbumsByArtist, on: screen)
+        try await screen.checkWork(.groupAlbumsByArtist, activating: .button("Group by artist"))
         XCTAssertNotNil(screen.find(.button("Wilder Fenn")))
         XCTAssertNotNil(screen.find(.button("Twelve Discs, 2001")))
         XCTAssertNil(screen.find(Self.twelveDiscsTile))
@@ -112,7 +112,7 @@ final class LibraryScreenTests: XCTestCase {
         try await screen.tap(.button("Group by artist"))
         try await screen.untilSettled()
         try await screen.tap(.button("More"))
-        try await choose("Group by artist", counting: .ungroupAlbums, on: screen)
+        try await screen.checkWork(.ungroupAlbums, activating: .button("Group by artist"))
         XCTAssertNotNil(screen.find(Self.twelveDiscsTile))
         XCTAssertNil(screen.find(.button("Wilder Fenn")))
         assertList(
@@ -157,7 +157,7 @@ final class LibraryScreenTests: XCTestCase {
             for: self
         )
         try await screen.tap(.button("More"))
-        try await choose("Shuffle library", counting: .shuffleLibrary, on: screen)
+        try await screen.checkWork(.shuffleLibrary, activating: .button("Shuffle library"))
         XCTAssertNotNil(screen.find(.button(starting: "Now playing, Track 1-01")))
         XCTAssertEqual(
             library.line.calls.all.filter { $0.name == "playLibraryShuffled" },
@@ -186,7 +186,7 @@ final class LibraryScreenTests: XCTestCase {
             showing: "Twelve Discs, Wilder Fenn",
             for: self
         )
-        try await choose("Your menu", counting: .openPersonMenu, on: screen)
+        try await screen.checkWork(.openPersonMenu, activating: .button("Your menu"))
         let actions = ["Add device", "Invite someone", "Playlists", "History", "Settings"]
         XCTAssertEqual(screen.elements.map(\.label).filter(actions.contains), actions)
         try await screen.closeMenu()
@@ -198,7 +198,7 @@ final class LibraryScreenTests: XCTestCase {
         try await screen.tap(.button("More"))
         try await screen.tap(.button("Group by artist"))
         try await screen.untilSettled()
-        try await choose("Wilder Fenn", counting: .openArtistFromGroup, on: screen)
+        try await screen.checkWork(.openArtistFromGroup, activating: .button("Wilder Fenn"))
         XCTAssertNotNil(screen.find(.text("Wilder Fenn")))
         XCTAssertNotNil(screen.find(.text("Recorded the twelve-disc album.")))
         XCTAssertEqual(
@@ -331,7 +331,7 @@ extension LibraryScreenTests {
     ) async throws {
         let (library, screen) = try await browseScreen()
         try await openMore(on: screen, choosingFirst: initial)
-        try await choose(item, counting: interaction, on: screen)
+        try await screen.checkWork(interaction, activating: .button(item))
         if field == .dateAdded && direction == .descending {
             assertOrder("Twelve Discs", before: "Window Survey", on: screen)
         }
@@ -355,7 +355,7 @@ extension LibraryScreenTests {
     ) async throws {
         let (library, screen) = try await browseScreen(showing: view)
         try await openMore(on: screen, choosingFirst: initial)
-        try await choose(item, counting: interaction, on: screen)
+        try await screen.checkWork(interaction, activating: .button(item))
         assertOrder(order.first, before: order.second, on: screen)
         assertList(list, in: library)
     }
@@ -369,20 +369,6 @@ extension LibraryScreenTests {
             try await screen.tap(.button("More"))
         }
         try await screen.untilSettled()
-    }
-
-    @MainActor
-    private func choose(
-        _ item: String,
-        counting interaction: Interaction,
-        on screen: HostedScreen,
-        file: StaticString = #filePath,
-        line: UInt = #line
-    ) async throws {
-        let element = try await screen.element(.button(item))
-        try await screen.checkWork(interaction, file: file, line: line) {
-            try await screen.activate(element)
-        }
     }
 
     @MainActor

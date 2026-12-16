@@ -217,12 +217,7 @@ extension HostedScreen {
     /// one, such as a menu's, then this one's.
     var elements: [HostedElement] {
         window.layoutIfNeeded()
-        let shown =
-            (window.windowScene?.windows ?? [window])
-            .filter { candidate in
-                !candidate.isHidden && !appWindows.contains { $0 === candidate }
-            }
-            .sorted { $0.windowLevel > $1.windowLevel }
+        let shown = visibleTestWindows.sorted { $0.windowLevel > $1.windowLevel }
         return
             ((appKit?.elements(menus: menus) ?? [])
             + shown.flatMap { ShotVoiceOver.reached(below: $0) })
@@ -346,11 +341,7 @@ extension HostedScreen {
     /// may open.
     var menus: [UIContextMenuInteraction] {
         var found: [UIContextMenuInteraction] = []
-        var pending: [UIView] =
-            window.windowScene?.windows
-            .filter { candidate in
-                !candidate.isHidden && !appWindows.contains { $0 === candidate }
-            } ?? [window]
+        var pending: [UIView] = visibleTestWindows
         while let view = pending.popLast() {
             found.append(
                 contentsOf: view.interactions.compactMap { $0 as? UIContextMenuInteraction }

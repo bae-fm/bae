@@ -58,7 +58,9 @@ extension HostedScreen {
         guard let field else {
             throw NothingToDrive(description: "\(query) has no text field")
         }
-        field.becomeFirstResponder()
+        guard field.isFirstResponder || field.becomeFirstResponder() else {
+            throw NothingToDrive(description: "\(query) did not take keyboard focus")
+        }
         return field
     }
 
