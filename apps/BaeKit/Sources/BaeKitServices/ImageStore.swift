@@ -306,7 +306,9 @@ public final class ImageStore: Sendable, Observable {
         )
         return cache.image(for: key)
     }
+}
 
+extension ImageStore {
     /// Decoded image for `content` at `pointSize`: the cached decode when there
     /// is one, otherwise fetch the bytes, decode them on the decode queue at
     /// `pointSize × displayScale`, and store the result. Requests for the same
@@ -338,7 +340,7 @@ public final class ImageStore: Sendable, Observable {
         _ content: ImageContent,
         pointSize: CGFloat,
         displayScale: CGFloat,
-        turn: ImageTurn,
+        turn: ImageTurn = ImageTurn(),
         _ present:
             @escaping @MainActor @Sendable (Result<DecodedImage?, any Error>) ->
             Void
@@ -374,25 +376,36 @@ public final class ImageStore: Sendable, Observable {
         )
         if let cached = cache.image(for: key) {
             let result = ImageResult.success(cached)
-            if !Task.isCancelled { await present?(result) }
+            if let present {
+                await MainActor.run {
+                    guard !Task.isCancelled else { return }
+                    present(result)
+                }
+            }
             return result
         }
 
-        let waiter = inFlightLoads.join(key, asking: turn, present: present) {
-            [self] control, loadTurn in
-            if let cached = cache.image(for: key) {
-                return cached
-            }
-            return try await loadImage(
-                content,
-                pointSize: pointSize,
-                displayScale: displayScale,
-                turn: loadTurn,
-                control: control
-            )
-        }
+        let waiter = InFlightImageWaiter(key: key)
         return await withTaskCancellationHandler {
-            let result = await waiter.load.task.result
+            let load = inFlightLoads.join(
+                waiter,
+                asking: turn,
+                present: present
+            ) {
+                [self] control, loadTurn in
+                if let cached = cache.image(for: key) {
+                    return cached
+                }
+                return try await loadImage(
+                    content,
+                    pointSize: pointSize,
+                    displayScale: displayScale,
+                    turn: loadTurn,
+                    control: control
+                )
+            }
+            guard let load else { return .failure(CancellationError()) }
+            let result = await load.task.value
             inFlightLoads.finish(waiter)
             return result
         } onCancel: {
@@ -438,9 +451,6 @@ public final class ImageStore: Sendable, Observable {
         return image
     }
 
-}
-
-extension ImageStore {
     /// The levels of the tiles a viewer zooms `source` from, 0 being the
     /// picture's own size.
     public func pictureTiles(
@@ -672,7 +682,7 @@ private final class InFlightImageLoad: @unchecked Sendable {
     /// request has joined, so that the read follows that request's turn from
     /// its start. Set once, under the owning `InFlightImageLoads`' lock,
     /// before `join` returns.
-    private var started: Task<DecodedImage?, Error>?
+    private var started: Task<ImageResult, Never>?
     /// The requests still waiting on this load. Guarded by the owning
     /// `InFlightImageLoads`' lock.
     fileprivate var waiters = 0
@@ -684,7 +694,7 @@ private final class InFlightImageLoad: @unchecked Sendable {
     }
 
     /// The load's task, which `join` started before it returned the load.
-    var task: Task<DecodedImage?, Error> {
+    var task: Task<ImageResult, Never> {
         guard let started else {
             preconditionFailure("a load's task starts before join returns")
         }
@@ -710,7 +720,7 @@ private final class InFlightImageLoad: @unchecked Sendable {
                 result = .failure(error)
             }
             await onEnd(result)
-            return try result.get()
+            return result
         }
     }
 }
@@ -718,12 +728,18 @@ private final class InFlightImageLoad: @unchecked Sendable {
 /// One request's place among those sharing a load. It leaves the load once,
 /// whether its request finishes or is cancelled.
 private final class InFlightImageWaiter: @unchecked Sendable {
-    let load: InFlightImageLoad
     let key: String
-    fileprivate var left = false
+    /// Registration and cancellation share the loads' lock, so a request
+    /// cancelled before registration cannot join a load.
+    fileprivate var state = State.unregistered
 
-    init(load: InFlightImageLoad, key: String) {
-        self.load = load
+    fileprivate enum State {
+        case unregistered
+        case waiting(InFlightImageLoad)
+        case departed
+    }
+
+    init(key: String) {
         self.key = key
     }
 }
@@ -740,39 +756,40 @@ private final class InFlightImageLoads: @unchecked Sendable {
     private var loads: [String: InFlightImageLoad] = [:]
 
     func join(
-        _ key: String,
+        _ waiter: InFlightImageWaiter,
         asking turn: ImageTurn,
         present: ImagePresentation?,
         operation:
             @escaping @Sendable (LoadControl, LoadTurn) async throws ->
             DecodedImage?
-    ) -> InFlightImageWaiter {
+    ) -> InFlightImageLoad? {
         lock.lock()
         defer { lock.unlock() }
+        guard case .unregistered = waiter.state else { return nil }
+        let key = waiter.key
         let existing = loads[key]
         let load = existing ?? InFlightImageLoad(first: turn.current)
         loads[key] = load
+        waiter.state = .waiting(load)
         load.waiters += 1
-        let waiter = InFlightImageWaiter(load: load, key: key)
         let id = ObjectIdentifier(waiter)
         load.turn.add(id, asking: turn)
         load.presentations[id] = present
         // A new load starts once its first request follows its turn, so a
         // change of that turn reaches core's read from the read's start.
         if existing == nil {
-            load.start(operation) { [self, weak load] result in
-                guard let load else { return }
+            load.start(operation) { [self, load] result in
                 await ended(load, forKey: key, result: result)
             }
         }
-        return waiter
+        return load
     }
 
     /// The waiter's request has its answer.
     func finish(_ waiter: InFlightImageWaiter) {
         lock.lock()
         defer { lock.unlock() }
-        departed(waiter)
+        _ = depart(waiter)
     }
 
     /// The waiter's request was cancelled. The last one to go cancels the
@@ -780,11 +797,11 @@ private final class InFlightImageLoads: @unchecked Sendable {
     func leave(_ waiter: InFlightImageWaiter) {
         lock.lock()
         defer { lock.unlock() }
-        if departed(waiter), waiter.load.waiters == 0,
-            waiter.load.control.cancelUnlessDecoding()
+        if let load = depart(waiter), load.waiters == 0,
+            load.control.cancelUnlessDecoding()
         {
-            forget(waiter.load, forKey: waiter.key)
-            waiter.load.task.cancel()
+            forget(load, forKey: waiter.key)
+            load.task.cancel()
         }
     }
 
@@ -814,18 +831,16 @@ private final class InFlightImageLoads: @unchecked Sendable {
         }
     }
 
-    /// Counts the waiter out of its load once; false when it already was.
-    @discardableResult
-    private func departed(_ waiter: InFlightImageWaiter) -> Bool {
-        if waiter.left {
-            return false
-        }
-        waiter.left = true
-        waiter.load.waiters -= 1
+    /// Stops the request and returns the load it left, if it was waiting.
+    private func depart(_ waiter: InFlightImageWaiter) -> InFlightImageLoad? {
+        let state = waiter.state
+        waiter.state = .departed
+        guard case .waiting(let load) = state else { return nil }
+        load.waiters -= 1
         let id = ObjectIdentifier(waiter)
-        waiter.load.turn.remove(id)
-        waiter.load.presentations.removeValue(forKey: id)
-        return true
+        load.turn.remove(id)
+        load.presentations.removeValue(forKey: id)
+        return load
     }
 }
 

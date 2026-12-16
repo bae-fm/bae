@@ -51,58 +51,51 @@ public final class LightboxImageLoad {
         bugReporter: any BridgeBugReporter
     ) async {
         let current = restart(showing: image)
-        let outcome = await decode(
+        await images.presentImage(
             image,
-            from: images,
-            fitting: points,
+            pointSize: points,
             displayScale: displayScale,
-            bugReporter: bugReporter
-        )
-        guard let outcome, isCurrent(current) else { return }
-        phase = outcome
-        guard case .decoded(let decoded) = outcome else { return }
+            turn: ImageTurn(.focused)
+        ) { [self] result in
+            guard generation == current,
+                let outcome = Self.outcome(
+                    result,
+                    of: image,
+                    bugReporter: bugReporter
+                )
+            else { return }
+            phase = outcome
+        }
+        guard isCurrent(current), case .decoded(let decoded) = phase else {
+            return
+        }
         let analysis = await readText(of: decoded)
         guard isCurrent(current) else { return }
         phase = .analysed(decoded, analysis)
     }
 
-    /// `image` as the store decodes it to fit `points`: decoded, or failed
-    /// with why, and nil once the load was cancelled.
-    private func decode(
-        _ image: ImageContent,
-        from images: ImageStore,
-        fitting points: CGFloat,
-        displayScale: CGFloat,
+    /// The phase the store's answer gives the lightbox, if the load ran.
+    private static func outcome(
+        _ result: Result<DecodedImage?, any Error>,
+        of image: ImageContent,
         bugReporter: any BridgeBugReporter
-    ) async -> Phase? {
-        do {
-            guard
-                let decoded = try await images.image(
-                    image,
-                    pointSize: points,
-                    displayScale: displayScale,
-                    turn: ImageTurn(.focused)
-                )
-            else {
-                logger.warning(
-                    "No bytes for lightbox image \(image.description)"
-                )
-                return .failed(.noBytes)
-            }
+    ) -> Phase? {
+        switch result {
+        case .success(let decoded?):
             return .decoded(decoded)
-        }
-        catch is CancellationError {
+        case .success(nil):
+            logger.warning("No bytes for lightbox image \(image.description)")
+            return .failed(.noBytes)
+        case .failure(is CancellationError):
             return nil
-        }
-        catch is ImageLoader.DecodeError {
+        case .failure(is ImageLoader.DecodeError):
             // The bytes are not an image this Mac decodes: reading them again
             // gets the same bytes.
             logger.warning(
                 "Lightbox image \(image.description) did not decode"
             )
             return .failed(.undecodable)
-        }
-        catch {
+        case .failure(let error):
             logger.warning(
                 "Failed to load lightbox image \(image.description): \(error)"
             )

@@ -92,27 +92,24 @@ extension MacAlbumTile {
         }
         let images = images
         load = Task { [weak self] in
-            do {
-                let decoded = try await images.image(
-                    image,
-                    pointSize: request.side,
-                    displayScale: scale
-                )
-                guard !Task.isCancelled else { return }
-                self?.face =
-                    decoded.map { AlbumCardFace.image($0.bitmap) } ?? .missing
-            }
-            catch is CancellationError {
-                return
-            }
-            catch {
-                // A cancelled load can still end in the shared load's own
-                // failure; the tile shows what its next load gives.
-                guard !Task.isCancelled else { return }
-                logger.warning(
-                    "Failed to load \(image.description): \(String(reflecting: error))"
-                )
-                self?.face = .failed
+            await images.presentImage(
+                image,
+                pointSize: request.side,
+                displayScale: scale
+            ) { [weak self] result in
+                switch result {
+                case .success(let decoded?):
+                    self?.face = .image(decoded.bitmap)
+                case .success(nil):
+                    self?.face = .missing
+                case .failure(is CancellationError):
+                    break
+                case .failure(let error):
+                    logger.warning(
+                        "Failed to load \(image.description): \(String(reflecting: error))"
+                    )
+                    self?.face = .failed
+                }
             }
         }
     }
