@@ -28,6 +28,8 @@ public final class SavedRestoreCodes {
         do {
             let saved = try await setup.savedRestoreCodes()
             try Task.checkCancellation()
+            // Only an empty result has no code whose contents may have changed.
+            if saved.isEmpty, list.value?.isEmpty == true { return }
             list = .loaded(saved.map(SavedRestoreEntry.init))
         }
         catch is CancellationError {
