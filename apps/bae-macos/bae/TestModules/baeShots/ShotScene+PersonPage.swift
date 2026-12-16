@@ -863,23 +863,17 @@ extension ShotScene {
                 headReader: openHead(),
                 in: uiStore
             )
-        case .merge:
+        case .merge, .mergeConfirm:
+            let confirming =
+                if case .mergeConfirm = modal { true }
+                else { false }
             uiStore.presentSheet { _ in
                 MacPersonMerge(
                     personId: name,
                     personName: name,
-                    text: "Mara",
-                    selectedId: "Mara Quil",
-                    onClose: {}
-                )
-                .background { DisableSheetAnimation() }
-            }
-        case .mergeConfirm:
-            uiStore.presentSheet { _ in
-                MacPersonMerge(
-                    personId: name,
-                    personName: name,
-                    pickedId: "Mara Quil",
+                    text: confirming ? "" : "Mara",
+                    selectedId: confirming ? nil : "Mara Quil",
+                    pickedId: confirming ? "Mara Quil" : nil,
                     onClose: {}
                 )
                 .background { DisableSheetAnimation() }
@@ -893,22 +887,18 @@ extension ShotScene {
         in uiStore: UiStore
     ) {
         uiStore.presentSheet { _ in
-            MacPersonEditor(
-                personId: name,
-                headReader: headReader,
-                onClose: {}
-            )
-            .background(Theme.surfaceElevated)
-            .sheet(isPresented: .constant(true)) {
-                MacLinkCatalogSheet(
-                    personId: name,
-                    personName: name,
-                    catalog: .musicBrainz,
-                    onClose: {}
-                )
+            MacPersonEditor(personId: name, headReader: headReader, onClose: {})
+                .background(Theme.surfaceElevated)
+                .sheet(isPresented: .constant(true)) {
+                    MacLinkCatalogSheet(
+                        personId: name,
+                        personName: name,
+                        catalog: .musicBrainz,
+                        onClose: {}
+                    )
+                    .background { DisableSheetAnimation() }
+                }
                 .background { DisableSheetAnimation() }
-            }
-            .background { DisableSheetAnimation() }
         }
     }
 
