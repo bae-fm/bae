@@ -50,15 +50,21 @@ internal object RunLibrary {
     fun track(
         disc: Int,
         number: Int,
+    ): BridgeListedTrack = listedTrack(trackId(disc, number), RELEASE_ID, twelveDiscTrack(disc, number))
+
+    private fun listedTrack(
+        trackId: String,
+        releaseId: String,
+        title: String,
     ): BridgeListedTrack =
         BridgeListedTrack(
-            trackId = trackId(disc, number),
+            trackId = trackId,
             display =
                 BridgeTrackDisplay(
-                    title = twelveDiscTrack(disc, number),
+                    title = title,
                     artistLine = creditLineNamed("Artist"),
                     albumId = ALBUM_ID,
-                    releaseId = RELEASE_ID,
+                    releaseId = releaseId,
                     albumTitle = TWELVE_DISC_ALBUM,
                     coverImage = null,
                 ),
@@ -94,14 +100,18 @@ internal object RunLibrary {
         return ModelRelease(BridgeFixtures.release(RELEASE_ID, ALBUM_ID), groups)
     }
 
+    private val secondReleaseTracks by lazy {
+        SECOND_RELEASE_TRACKS.mapIndexed { place, title -> listedTrack(secondReleaseTrackId(place + 1), SECOND_RELEASE_ID, title) }
+    }
+
     private fun secondRelease() =
         ModelRelease(
             release = BridgeFixtures.release(SECOND_RELEASE_ID, ALBUM_ID, galleryItemCount = 2u).copy(name = BridgeReleaseName.Numbered(2)),
             trackGroups =
                 listOf(
                     PreviewData.trackGroup(
-                        SECOND_RELEASE_TRACKS.mapIndexed { place, title ->
-                            PreviewData.track(secondReleaseTrackId(place + 1), title, place + 1)
+                        secondReleaseTracks.mapIndexed { place, track ->
+                            PreviewData.track(track.trackId, track.display.title, place + 1)
                         },
                     ),
                 ),
@@ -120,6 +130,7 @@ internal object RunLibrary {
     ): FakeAppHandle {
         val album = album()
         val releases = if (withSecondRelease) listOf(firstRelease(), secondRelease()) else listOf(firstRelease())
-        return FakeCoreState.openedHandle(line, listOf(album), mapOf(ALBUM_ID to AlbumPageModel(album, releases)), plays)
+        val libraryTracks = if (withSecondRelease) tracks + secondReleaseTracks else tracks
+        return FakeCoreState.openedHandle(line, listOf(album), mapOf(ALBUM_ID to AlbumPageModel(album, releases)), libraryTracks, plays)
     }
 }

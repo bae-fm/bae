@@ -1,5 +1,6 @@
 package fm.bae.app.fakecore
 
+import fm.bae.app.BaeLogger
 import fm.bae.app.BridgeFixtures
 import fm.bae.app.RUN_LIBRARY
 import fm.bae.app.ui.PreviewData
@@ -65,9 +66,10 @@ internal class FakeCoreState(
             line: AnswerLine,
             albums: List<BridgeAlbum>,
             models: Map<String, AlbumPageModel>,
+            tracks: List<BridgeListedTrack> = emptyList(),
             plays: List<BridgeHistoryPlay> = emptyList(),
         ): FakeAppHandle {
-            val player = FakePlayer(line)
+            val player = FakePlayer(line, tracks, BaeLogger("bae.FakePlayer")::warning)
             val handle =
                 FakeAppHandle(
                     line,

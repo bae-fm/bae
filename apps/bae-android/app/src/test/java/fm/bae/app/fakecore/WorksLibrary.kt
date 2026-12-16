@@ -1,5 +1,6 @@
 package fm.bae.app.fakecore
 
+import fm.bae.app.BaeLogger
 import fm.bae.app.BridgeFixtures
 import fm.bae.app.FIRST_PART
 import fm.bae.app.LAST_COMPOSER
@@ -85,7 +86,7 @@ internal object WorksLibrary {
                 DAWN_ID to recordings.filterIndexed { index, _ -> index % 2 == 0 },
                 DUSK_ID to recordings.filterIndexed { index, _ -> index % 2 == 1 },
             )
-        val player = FakePlayer(line, recordings)
+        val player = FakePlayer(line, recordings, BaeLogger("bae.FakePlayer")::warning)
         val handle =
             FakeAppHandle(
                 line,

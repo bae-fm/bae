@@ -18,7 +18,6 @@ import uniffi.bae_bridge_playback.UpcomingCountSubscription
 import uniffi.bae_bridge_playback.UpcomingViewSubscription
 import uniffi.bae_bridge_shared.BridgeListedTrack
 import uniffi.bae_bridge_shared.BridgePlayOutcome
-import java.util.logging.Logger
 import uniffi.bae_bridge_playback.NoHandle as PlaybackNoHandle
 
 /**
@@ -30,9 +29,11 @@ import uniffi.bae_bridge_playback.NoHandle as PlaybackNoHandle
  * The queue lists Up Next separately from the tracks after the playing one in its context.
  */
 internal class FakePlayer(
-    private val line: AnswerLine? = null,
-    private val libraryTracks: List<BridgeListedTrack> = RunLibrary.tracks,
+    private val line: AnswerLine?,
+    private val libraryTracks: List<BridgeListedTrack>,
+    private val warn: (String) -> Unit,
 ) : FakePlayback(line) {
+    private val tracksById = libraryTracks.associateBy(BridgeListedTrack::trackId)
     private val lock = Any()
     private var kind = BridgePlaybackSourceKind.RELEASE
     private var context: List<BridgeQueueEntry> = emptyList()
@@ -122,10 +123,19 @@ internal class FakePlayer(
         startIndex: UInt,
     ): BridgePlayOutcome {
         super.playTracks(trackIds, startIndex)
-        return play(BridgePlaybackSourceKind.TRACKS, trackIds.map(::track), startIndex.toInt(), false)
+        if (trackIds.isEmpty()) return BridgePlayOutcome.NothingToPlay
+        val start = startIndex.toInt()
+        val requested = trackIds.map(tracksById::get)
+        if (requested.getOrNull(start) == null) return BridgePlayOutcome.StartMissing
+
+        val tracks = requested.filterNotNull()
+        val cursor = requested.subList(0, start).count { it != null }
+        play(BridgePlaybackSourceKind.TRACKS, tracks, cursor, false)
+        val omitted = requested.size - tracks.size
+        return if (omitted == 0) BridgePlayOutcome.Playing else BridgePlayOutcome.PlayingWithoutTracks(omitted.toUInt())
     }
 
-    private fun track(id: String) = libraryTracks.single { it.trackId == id }
+    private fun track(id: String) = tracksById.getValue(id)
 
     override suspend fun addNext(trackIds: List<String>): UInt {
         val count = super.addNext(trackIds)
@@ -254,7 +264,7 @@ internal class FakePlayer(
             }
         val position = entries.indexOfFirst { it.entryId == entryId }
         if (position >= 0) return EntryPosition(lane, position)
-        logger.warning("$method could not find queue entry $entryId")
+        warn("$method could not find queue entry $entryId")
         return null
     }
 
@@ -323,8 +333,6 @@ internal class FakePlayer(
     }
 
     private companion object {
-        val logger: Logger = Logger.getLogger(FakePlayer::class.java.name)
-
         /** The most tracks the system media session lists after the playing one, as the app asks for them. */
         const val SESSION_UP_NEXT_LIMIT = 100
     }
