@@ -52,11 +52,14 @@ class PlaylistPageInteractionTest : InteractionOnFake() {
     private val playlists get() = handle.playlists() as FakePlaylistLibrary
     private val playlistId = RunLibrary.longPlaylist().id
 
-    private fun positionOf(number: Int) = "position-$playlistId-${RunLibrary.trackId(1, number)}"
+    private lateinit var initialPositions: List<String>
+
+    private fun positionOf(number: Int) = initialPositions[number - 1]
 
     @Before
     fun openThePlaylist() {
         openLibrary()
+        initialPositions = checkNotNull(playlists.entryRows(playlistId)).map { it.positionId }
         chooseFromPersonMenu("Playlists")
         compose.onNodeWithText(LONG_PLAYLIST).performClick()
         compose.waitForIdle()

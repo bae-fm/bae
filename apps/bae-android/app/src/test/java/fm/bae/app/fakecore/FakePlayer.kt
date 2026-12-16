@@ -83,26 +83,29 @@ internal class FakePlayer(
             }
         }
 
-    /** Start playing [trackIds] from [startIndex] as the context of [kind]. */
+    /** Start a context from tracks the library already resolved. */
     fun play(
         kind: BridgePlaybackSourceKind,
-        trackIds: List<String>,
+        tracks: List<BridgeListedTrack>,
         startIndex: Int,
         shuffled: Boolean,
     ): BridgePlayOutcome {
-        if (trackIds.isEmpty()) return BridgePlayOutcome.NothingToPlay
-        val requested = trackIds.map(tracksById::get)
-        if (requested.getOrNull(startIndex) == null) return BridgePlayOutcome.StartMissing
+        if (tracks.isEmpty()) return BridgePlayOutcome.NothingToPlay
+        if (startIndex !in tracks.indices) return BridgePlayOutcome.StartMissing
+        startPlaying(kind, tracks, startIndex, shuffled)
+        return BridgePlayOutcome.Playing
+    }
 
-        val tracks =
-            requested.mapIndexedNotNull { position, track ->
-                track ?: missingTrack("play", trackIds[position])
-            }
-        val cursor = requested.subList(0, startIndex).count { it != null }
+    private fun startPlaying(
+        kind: BridgePlaybackSourceKind,
+        tracks: List<BridgeListedTrack>,
+        startIndex: Int,
+        shuffled: Boolean,
+    ) {
         synchronized(lock) {
             this.kind = kind
             context = tracks.map { BridgeQueueEntry("entry-${++nextEntry}", it) }
-            index = cursor
+            index = startIndex
             upNext = emptyList()
             playingFromUpNext = null
             this.shuffled = shuffled
@@ -110,8 +113,6 @@ internal class FakePlayer(
             paused = false
             publish()
         }
-        val omitted = requested.size - tracks.size
-        return if (omitted == 0) BridgePlayOutcome.Playing else BridgePlayOutcome.PlayingWithoutTracks(omitted.toUInt())
     }
 
     override suspend fun playRelease(
@@ -120,8 +121,8 @@ internal class FakePlayer(
         shuffle: Boolean,
     ): BridgePlayOutcome {
         super.playRelease(releaseId, startTrackId, shuffle)
-        val release = tracksById.values.filter { it.display.releaseId == releaseId }.map(BridgeListedTrack::trackId)
-        val start = if (startTrackId == null) 0 else release.indexOf(startTrackId)
+        val release = tracksById.values.filter { it.display.releaseId == releaseId }
+        val start = if (startTrackId == null) 0 else release.indexOfFirst { it.trackId == startTrackId }
         return play(BridgePlaybackSourceKind.RELEASE, release, start, shuffle)
     }
 
@@ -130,7 +131,19 @@ internal class FakePlayer(
         startIndex: UInt,
     ): BridgePlayOutcome {
         super.playTracks(trackIds, startIndex)
-        return play(BridgePlaybackSourceKind.TRACKS, trackIds, startIndex.toInt(), false)
+        if (trackIds.isEmpty()) return BridgePlayOutcome.NothingToPlay
+        val requested = trackIds.map(tracksById::get)
+        val start = startIndex.toInt()
+        if (requested.getOrNull(start) == null) return BridgePlayOutcome.StartMissing
+
+        val tracks =
+            requested.mapIndexedNotNull { position, track ->
+                track ?: missingTrack("play", trackIds[position])
+            }
+        val cursor = requested.subList(0, start).count { it != null }
+        startPlaying(BridgePlaybackSourceKind.TRACKS, tracks, cursor, shuffled = false)
+        val omitted = requested.size - tracks.size
+        return if (omitted == 0) BridgePlayOutcome.Playing else BridgePlayOutcome.PlayingWithoutTracks(omitted.toUInt())
     }
 
     private fun missingTrack(

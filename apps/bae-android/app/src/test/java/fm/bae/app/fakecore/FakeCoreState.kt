@@ -67,7 +67,7 @@ internal class FakeCoreState(
             albums: List<BridgeAlbum>,
             models: Map<String, AlbumPageModel>,
             tracks: List<BridgeListedTrack> = emptyList(),
-            playlists: List<PlaylistRecord> = emptyList(),
+            playlists: List<PlaylistFixture> = emptyList(),
             plays: List<BridgeHistoryPlay> = emptyList(),
         ): FakeAppHandle {
             val tracksById = tracks.associateBy(BridgeListedTrack::trackId)

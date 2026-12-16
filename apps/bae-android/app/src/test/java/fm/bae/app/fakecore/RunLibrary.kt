@@ -73,50 +73,45 @@ internal object RunLibrary {
             rating = BridgeTrackRating.Hidden,
         )
 
-    /** The album's tracks in the order it plays them. */
-    private val tracks: List<BridgeListedTrack> by lazy {
-        DISCS.flatMapIndexed { disc, count -> (1..count).map { number -> track(disc + 1, number) } }
-    }
-
     /** The playlist of [LONG_PLAYLIST]: the first three tracks of the album. */
-    fun longPlaylist(): PlaylistRecord =
-        PlaylistRecord("run-playlist-long", LONG_PLAYLIST, BridgeSharing.PRIVATE, (1..3).map { track(1, it) })
+    fun longPlaylist(): PlaylistFixture =
+        PlaylistFixture("run-playlist-long", LONG_PLAYLIST, BridgeSharing.PRIVATE, (1..3).map { trackId(1, it) })
 
     /** The playlist of [SHORT_PLAYLIST]: the album's first track. */
-    fun shortPlaylist(): PlaylistRecord = PlaylistRecord("run-playlist-short", SHORT_PLAYLIST, BridgeSharing.PRIVATE, listOf(track(1, 1)))
+    fun shortPlaylist(): PlaylistFixture =
+        PlaylistFixture("run-playlist-short", SHORT_PLAYLIST, BridgeSharing.PRIVATE, listOf(trackId(1, 1)))
 
     private fun album() = BridgeFixtures.album(ALBUM_ID, TWELVE_DISC_ALBUM).copy(artistLine = creditLineNamed("Artist"))
 
-    private fun firstRelease(): ModelRelease {
+    private data class ReleaseFixture(
+        val page: ModelRelease,
+        val tracks: List<BridgeListedTrack>,
+    )
+
+    private fun trackGroup(tracks: List<BridgeListedTrack>) =
+        PreviewData.trackGroup(tracks.mapIndexed { index, track -> PreviewData.track(track.trackId, track.display.title, index + 1) })
+
+    private fun firstRelease(counts: List<Int>): ReleaseFixture {
+        val discs = counts.mapIndexed { disc, count -> (1..count).map { number -> track(disc + 1, number) } }
         val groups =
-            DISCS.mapIndexed { disc, count ->
-                PreviewData
-                    .trackGroup(
-                        (1..count).map { number ->
-                            PreviewData.track(trackId(disc + 1, number), twelveDiscTrack(disc + 1, number), number)
-                        },
-                    ).copy(heading = BridgeSideHeading.Disc((disc + 1).toUInt()))
+            discs.mapIndexed { index, disc ->
+                trackGroup(disc).copy(heading = BridgeSideHeading.Disc((index + 1).toUInt()))
             }
-        return ModelRelease(BridgeFixtures.release(RELEASE_ID, ALBUM_ID), groups)
+        return ReleaseFixture(ModelRelease(BridgeFixtures.release(RELEASE_ID, ALBUM_ID), groups), discs.flatten())
     }
 
-    private val secondReleaseTracks by lazy {
-        SECOND_RELEASE_TRACKS.mapIndexed { place, title -> listedTrack(secondReleaseTrackId(place + 1), SECOND_RELEASE_ID, title) }
+    private fun secondRelease(titles: List<String>): ReleaseFixture {
+        val tracks =
+            titles.mapIndexed { index, title -> listedTrack(secondReleaseTrackId(index + 1), SECOND_RELEASE_ID, title) }
+        val page =
+            ModelRelease(
+                release =
+                    BridgeFixtures.release(SECOND_RELEASE_ID, ALBUM_ID, galleryItemCount = 2u).copy(name = BridgeReleaseName.Numbered(2)),
+                trackGroups = listOf(trackGroup(tracks)),
+                pictures = listOf(FIRST_PICTURE, SECOND_PICTURE),
+            )
+        return ReleaseFixture(page, tracks)
     }
-
-    private fun secondRelease() =
-        ModelRelease(
-            release = BridgeFixtures.release(SECOND_RELEASE_ID, ALBUM_ID, galleryItemCount = 2u).copy(name = BridgeReleaseName.Numbered(2)),
-            trackGroups =
-                listOf(
-                    PreviewData.trackGroup(
-                        secondReleaseTracks.mapIndexed { place, track ->
-                            PreviewData.track(track.trackId, track.display.title, place + 1)
-                        },
-                    ),
-                ),
-            pictures = listOf(FIRST_PICTURE, SECOND_PICTURE),
-        )
 
     /**
      * A handle over the run library, whose album answers its page from a model a test changes, with the values an open
@@ -128,15 +123,28 @@ internal object RunLibrary {
         plays: List<BridgeHistoryPlay> = emptyList(),
         withSecondRelease: Boolean = false,
     ): FakeAppHandle {
+        val first = firstRelease(DISCS)
+        val releases = if (withSecondRelease) listOf(first, secondRelease(SECOND_RELEASE_TRACKS)) else listOf(first)
+        return opened(line, releases, listOf(longPlaylist(), shortPlaylist()), plays)
+    }
+
+    /** The run library with one track from each release and one playlist. */
+    fun twoTrackHandle(line: AnswerLine): FakeAppHandle =
+        opened(line, listOf(firstRelease(listOf(1)), secondRelease(SECOND_RELEASE_TRACKS.take(1))), listOf(shortPlaylist()))
+
+    private fun opened(
+        line: AnswerLine,
+        releases: List<ReleaseFixture>,
+        playlists: List<PlaylistFixture>,
+        plays: List<BridgeHistoryPlay> = emptyList(),
+    ): FakeAppHandle {
         val album = album()
-        val releases = if (withSecondRelease) listOf(firstRelease(), secondRelease()) else listOf(firstRelease())
-        val libraryTracks = if (withSecondRelease) tracks + secondReleaseTracks else tracks
         return FakeCoreState.openedHandle(
             line,
             listOf(album),
-            mapOf(ALBUM_ID to AlbumPageModel(album, releases)),
-            tracks = libraryTracks,
-            playlists = listOf(longPlaylist(), shortPlaylist()),
+            mapOf(ALBUM_ID to AlbumPageModel(album, releases.map(ReleaseFixture::page))),
+            tracks = releases.flatMap(ReleaseFixture::tracks),
+            playlists = playlists,
             plays = plays,
         )
     }

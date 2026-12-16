@@ -3,7 +3,9 @@ package fm.bae.app.fakecore
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Test
+import uniffi.bae_bridge_playlists.BridgeEntryPlace
 import uniffi.bae_bridge_playlists.BridgeSharing
 import uniffi.bae_bridge_shared.BridgeListedTrack
 import uniffi.bae_bridge_shared.BridgePlayOutcome
@@ -94,7 +96,7 @@ class FakePlayerTest {
     @Test
     fun theRunLibraryPlaysItsSecondRelease() =
         runTest {
-            val handle = RunLibrary.handle(AnswerLine(), withSecondRelease = true)
+            val handle = RunLibrary.twoTrackHandle(AnswerLine())
 
             assertEquals(BridgePlayOutcome.Playing, handle.playback().playRelease(RunLibrary.SECOND_RELEASE_ID, null, false))
         }
@@ -102,12 +104,31 @@ class FakePlayerTest {
     @Test
     fun theRunLibraryAddsSecondReleaseTracksToPlaylists() =
         runTest {
-            val handle = RunLibrary.handle(AnswerLine(), withSecondRelease = true)
+            val handle = RunLibrary.twoTrackHandle(AnswerLine())
             val trackId = RunLibrary.secondReleaseTrackId(1)
-            val playlists = handle.playlistsArea
+            val playlists = handle.playlists() as FakePlaylistLibrary
             val existing = RunLibrary.shortPlaylist().id
 
-            assertEquals("position-$existing-$trackId", playlists.appendPlaylistEntry(existing, trackId))
+            val firstPosition = playlists.appendPlaylistEntry(existing, trackId)
+            val secondPosition = playlists.appendPlaylistEntry(existing, trackId)
+            assertNotEquals(firstPosition, secondPosition)
+            assertEquals(
+                listOf(firstPosition to trackId, secondPosition to trackId),
+                checkNotNull(playlists.entryRows(existing)).drop(1).map { it.positionId to it.track.trackId },
+            )
+
+            playlists.movePlaylistEntry(existing, secondPosition, BridgeEntryPlace.Up)
+            assertEquals(
+                listOf(secondPosition, firstPosition),
+                checkNotNull(playlists.entryRows(existing)).drop(1).map { it.positionId },
+            )
+            assertEquals(BridgePlayOutcome.Playing, playlists.playPlaylist(existing, secondPosition, false))
+
+            playlists.removePlaylistEntry(existing, firstPosition)
+            val remaining = checkNotNull(playlists.entryRows(existing)).last()
+            assertEquals(secondPosition, remaining.positionId)
+            assertEquals(trackId, remaining.track.trackId)
+
             val created = playlists.createPlaylist("Second release tracks", BridgeSharing.PRIVATE, listOf(trackId))
             assertEquals(BridgePlayOutcome.Playing, playlists.playPlaylist(created, null, false))
         }

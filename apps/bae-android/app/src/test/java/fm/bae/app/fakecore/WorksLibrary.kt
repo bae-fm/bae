@@ -106,7 +106,7 @@ internal object WorksLibrary {
                 playlists =
                     FakePlaylistLibrary(
                         line,
-                        listOf(PlaylistRecord("works-playlist", WORKS_PLAYLIST, BridgeSharing.PRIVATE, emptyList())),
+                        listOf(PlaylistFixture("works-playlist", WORKS_PLAYLIST, BridgeSharing.PRIVATE, emptyList())),
                         tracksById,
                         player,
                     ),
