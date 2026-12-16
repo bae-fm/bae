@@ -7,7 +7,6 @@ import fm.bae.app.FakeCoreWaits
 import fm.bae.app.fakecore.AnswerLine
 import fm.bae.app.fakecore.FakeAppHandle
 import fm.bae.app.fakecore.OwingHandle
-import fm.bae.screensubscription.UnansweredReads
 import fm.bae.screensubscription.whileAnswering
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
@@ -81,18 +80,19 @@ class ImageStoreTest {
     @Test
     fun aLoadIsUnansweredUntilItsPictureIsHandedToItsCaller() =
         runBlocking {
-            val reads = UnansweredReads()
+            val waits = FakeCoreWaits()
+            val reads = waits.core.reads
             val bytes = CompletableDeferred<ByteArray>()
             val store = ImageStore(fetchLibraryImageBytes = { _, _ -> bytes.await() }, reads = reads)
             val content = ImageContent.LibraryImage(coverRef("rel-1"))
 
             val load = async(start = CoroutineStart.UNDISPATCHED) { store.image(content, fitTo64) }
-            assertEquals("the load waits for its bytes", 1, reads.count)
+            assertEquals("the load waits for its bytes", 1, waits.unansweredCalls.size)
 
             bytes.complete(TestImages.png(128))
             load.await().orFail("the load")
 
-            assertEquals(0, reads.count)
+            assertTrue(waits.unansweredCalls.isEmpty())
         }
 
     @Test

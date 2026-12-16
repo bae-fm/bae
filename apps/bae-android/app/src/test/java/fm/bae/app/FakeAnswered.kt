@@ -11,7 +11,6 @@ import fm.bae.screensubscription.UnansweredReads
 internal class FakeCoreWaits : OneShotWaits {
     val core = CoreWaits(reads = UnansweredReads(this))
     private val waiting = mutableListOf<AnsweringCall>()
-    override val count: Int @Synchronized get() = waiting.size
     val unansweredCalls: List<AnsweringCall> @Synchronized get() = waiting.toList()
 
     @Synchronized

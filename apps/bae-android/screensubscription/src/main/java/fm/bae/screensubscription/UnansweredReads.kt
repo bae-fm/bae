@@ -7,21 +7,20 @@ import kotlin.coroutines.CoroutineContext
 /**
  * The reads the app asked for that have not answered yet: each subscription until its first value, each request a
  * screen's read moves to until the value that answers it, and each one-shot call whose answer a screen shows,
- * such as a save of a file of the app's own or a picture's load
- * ([whileAnswering]). A debug build of the app puts one in the coroutine context of
- * each scope that reads, and an interaction test waits until it counts none; a read in a scope with none is counted
- * nowhere.
+ * such as a save of a file of the app's own or a picture's load ([whileAnswering]).
+ * A debug build of the app puts one in the coroutine context of each scope that reads.
+ * An interaction test supplies [calls] to track which one-shot answers the app is waiting for.
  */
 class UnansweredReads(
-    private val calls: OneShotWaits = CountedOneShotWaits(),
+    private val calls: OneShotWaits? = null,
 ) : AbstractCoroutineContextElement(Key) {
     companion object Key : CoroutineContext.Key<UnansweredReads>
 
     /** The live reads that wait for their answer now. */
     private val waiting = LinkedHashSet<ReadAnswerWait>()
 
-    /** How many live reads and callers of one-shot work wait for their answers. */
-    val count: Int @Synchronized get() = waiting.size + calls.count
+    /** How many live reads wait for their answers. */
+    val count: Int @Synchronized get() = waiting.size
 
     /** One call, which can answer several callers when they share its work. */
     fun newCall(): AnsweringCall = AnsweringCall(this)
@@ -36,33 +35,20 @@ class UnansweredReads(
         waiting.remove(wait)
     }
 
-    @Synchronized
-    internal fun started(call: AnsweringCall) = calls.started(call)
+    internal fun started(call: AnsweringCall) {
+        calls?.started(call)
+    }
 
-    @Synchronized
-    internal fun finished(call: AnsweringCall) = calls.finished(call)
+    internal fun finished(call: AnsweringCall) {
+        calls?.finished(call)
+    }
 }
 
-/** Tracks each caller of one-shot work from the start of its wait until it returns. */
+/** Tracks each caller of one-shot work from the start of its wait until it returns. Calls can arrive on any thread. */
 interface OneShotWaits {
-    val count: Int
-
     fun started(call: AnsweringCall)
 
     fun finished(call: AnsweringCall)
-}
-
-private class CountedOneShotWaits : OneShotWaits {
-    override var count = 0
-        private set
-
-    override fun started(call: AnsweringCall) {
-        count++
-    }
-
-    override fun finished(call: AnsweringCall) {
-        count--
-    }
 }
 
 /**

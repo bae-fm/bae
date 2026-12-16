@@ -190,17 +190,29 @@ class ScreenSubscriptionTest {
     @Test
     fun aCallIsUnansweredUntilItsAnswerArrives() =
         runTest(main) {
-            val reads = UnansweredReads()
+            val waiting = mutableListOf<AnsweringCall>()
+            val reads =
+                UnansweredReads(
+                    object : OneShotWaits {
+                        override fun started(call: AnsweringCall) {
+                            waiting.add(call)
+                        }
+
+                        override fun finished(call: AnsweringCall) {
+                            waiting.remove(call)
+                        }
+                    },
+                )
             val written = CompletableDeferred<Unit>()
             val save = async { reads.whileAnswering { written.await() } }
             runCurrent()
-            assertEquals(1, reads.count)
+            assertEquals(1, waiting.size)
 
             written.complete(Unit)
             runCurrent()
             save.await()
 
-            assertEquals(0, reads.count)
+            assertTrue(waiting.isEmpty())
         }
 
     @Test

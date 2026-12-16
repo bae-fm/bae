@@ -8128,21 +8128,19 @@ A debug build of the Android app counts what it waits for core to answer: each
 live read until its first value or failure, each item a detail page's read moves
 to until the value of that item arrives, each call on the open library's handle
 until it returns, and each change of the open library's live queries that core
-has not yet delivered to the read that pulls it. The app also counts each save
-of its appearance preferences until the file is written, the welcome's listing
-of the device's libraries and its read of the saved restore codes until each
-answers, and each pull's retry until it has answered. The app's scopes and
-screens count their reads, and the open library counts its calls, all but the
-wait for a copy reset, which lasts while the library is open. It also counts
-each of its calls that lists, opens, closes or removes libraries, until the call
-returns.
+has not yet delivered to the read that pulls it. The app's scopes and screens
+count their reads, and the open library counts its calls except for the wait for
+a copy reset, which lasts while the library is open. The app counts calls that
+list, open, close or remove libraries until each returns.
 
 The Android welcome lists installed libraries when it opens and refreshes the
 list after a successful removal.
 
-The app also counts each load of a picture, and of the levels and tiles a
-viewer zooms, from the request until the picture is handed to what asked for
-it, since a picture decodes on a thread of its own after core has answered.
+An interaction test also tracks each save of appearance preferences until the
+file is written, the welcome's listing and saved restore code reads until each
+answers, and each pull's retry until it answers. The test tracks each picture
+load and each load of a level or tile in the picture viewer until the caller
+receives the picture. The app decodes pictures after core answers.
 
 A write's call returns before core runs the live queries the write changed, so
 a debug build of core counts, in each open library, what is still on its way to
