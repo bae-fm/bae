@@ -48,16 +48,6 @@ struct IosNavBar<Trailing: View>: View {
 
     init(
         _ title: Text?,
-        large: Bool = false,
-        back: Text? = nil,
-        subject: IosBarSubject? = nil,
-        @ViewBuilder trailing: () -> Trailing
-    ) {
-        self.init(title, large: large, back: back, content: .fixed(subject, trailing()))
-    }
-
-    init(
-        _ title: Text?,
         large: Bool,
         back: Text?,
         content: IosNavBarContent<Trailing>

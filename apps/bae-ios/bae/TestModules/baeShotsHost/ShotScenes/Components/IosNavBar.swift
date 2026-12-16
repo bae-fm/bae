@@ -12,14 +12,20 @@ extension ShotScene {
     /// as the header scrolls under it, and an action at its end.
     static let iosNavBarScenes: [ShotScene] = [
         component("ios.component.nav-bar.inline-title") {
-            IosNavBar(Text("Storage"), back: Text("Settings")) {
-                EmptyView()
-            }
+            IosNavBar(
+                Text("Storage"),
+                large: false,
+                back: Text("Settings"),
+                content: .fixed(nil, EmptyView())
+            )
         },
         component("ios.component.nav-bar.large-title") {
-            IosNavBar(Text("Storage"), large: true, back: Text("Settings")) {
-                EmptyView()
-            }
+            IosNavBar(
+                Text("Storage"),
+                large: true,
+                back: Text("Settings"),
+                content: .fixed(nil, EmptyView())
+            )
         },
         pictured("ios.component.nav-bar.person") {
             subjectBar(
@@ -43,9 +49,12 @@ extension ShotScene {
             subjectBar(.none)
         },
         component("ios.component.nav-bar.trailing") {
-            IosNavBar(Text("Storage"), back: Text("Settings")) {
-                IosButton(Text("Edit"), kind: .plain) {}
-            }
+            IosNavBar(
+                Text("Storage"),
+                large: false,
+                back: Text("Settings"),
+                content: .fixed(nil, IosButton(Text("Edit"), kind: .plain) {})
+            )
         },
     ]
 
@@ -63,11 +72,13 @@ extension ShotScene {
         keptScrollViews.append(scrollView)
         return IosNavBar(
             Text("Juno Vale"),
+            large: false,
             back: Text("Artists"),
-            subject: IosBarSubject(name: "Juno Vale", picture: picture, scroll: scroll)
-        ) {
-            EmptyView()
-        }
+            content: .fixed(
+                IosBarSubject(name: "Juno Vale", picture: picture, scroll: scroll),
+                EmptyView()
+            )
+        )
     }
 
     /// The scroll views of the bars' pages, which stay until the process ends.
