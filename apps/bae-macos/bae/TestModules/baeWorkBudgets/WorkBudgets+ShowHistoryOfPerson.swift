@@ -3,9 +3,9 @@ import BaeKitViews
 extension WorkBudgets {
     static let showHistoryOfPersonTurns = TurnException(
         interaction: .showHistoryOfPerson,
-        turns: 4,
+        turns: 2,
         reason:
-            "the window lays out as the menu closes, as the new choice's count answers and again as its plays answer"
+            "History receives the selected person's count and plays in separate turns"
     )
 
     static let showHistoryOfPersonExceptions = exceptions(

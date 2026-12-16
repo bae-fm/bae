@@ -34,7 +34,7 @@ struct MacNowPlayingBar: View {
     let receiverWithoutVolume: String?
     /// Whether shuffle is on, with or without a playing context.
     let shuffled: Bool
-    let showQueue: Bool
+    let isQueuePresented: () -> Bool
     let onPlayPause: () -> Void
     let onNext: () -> Void
     let onPrevious: () -> Void
@@ -59,9 +59,6 @@ struct MacNowPlayingBar: View {
     /// artist open on a right click; `nil` while none plays or the library
     /// no longer holds it.
     var playingTrack: BridgeListedTrack?
-
-    @State
-    private var queueButtonDropTargeted = false
 
     var body: some View {
         HStack(spacing: ThemeSpace.section) {
@@ -219,8 +216,13 @@ extension MacNowPlayingBar {
             castControl
                 .accessibilitySortPriority(ReadingOrder.rightControls)
 
-            queueButton
-                .accessibilitySortPriority(ReadingOrder.rightControls)
+            NowPlayingQueueButton(
+                isPresented: isQueuePresented,
+                setPresented: onSetQueuePresented,
+                onDrop: onDropToQueue,
+                added: queueAddPublisher
+            )
+            .accessibilitySortPriority(ReadingOrder.rightControls)
 
             MacVolumeSlider(
                 controls: volumeControls,
@@ -232,31 +234,52 @@ extension MacNowPlayingBar {
         }
     }
 
-    fileprivate var queueButton: some View {
+    public var volumeControls: MacVolumeSlider.Controls {
+        if let receiverWithoutVolume {
+            return .setOnReceiver(receiverWithoutVolume)
+        }
+        if let settings {
+            return .controls(settings)
+        }
+        return .waitingForCore
+    }
+}
+
+/// The Queue button reads the side pane's state where it shows its tint.
+private struct NowPlayingQueueButton: View {
+    @CountsBody(NowPlayingQueueButton.self)
+    private var countsBody
+
+    let isPresented: () -> Bool
+    let setPresented: (Bool) -> Void
+    let onDrop: ([String]) -> Void
+    let added: AnyPublisher<Int, Never>
+
+    @State
+    private var dropTargeted = false
+
+    var body: some View {
         MacIconButton(
             symbol: "list.bullet",
             label: "Queue",
             iconSize: .large,
-            look: .dropTarget(
-                active: showQueue,
-                targeted: queueButtonDropTargeted
-            )
+            look: .dropTarget(active: isPresented(), targeted: dropTargeted)
         ) {
-            onSetQueuePresented(!showQueue)
+            setPresented(!isPresented())
         }
         .dropDestination(for: String.self) { droppedIds, _ in
-            queueButtonDropTargeted = false
+            dropTargeted = false
             guard !droppedIds.isEmpty else {
                 return false
             }
-            onDropToQueue(droppedIds)
+            onDrop(droppedIds)
             return true
         } isTargeted: { targeted in
-            queueButtonDropTargeted = targeted
+            dropTargeted = targeted
         }
         .overlay(alignment: .topTrailing) {
             QueueAddBadge(
-                events: queueAddPublisher,
+                events: added,
                 scheduler: .main,
                 style: QueueAddBadgeStyle(
                     fill: Theme.accent,
@@ -267,15 +290,6 @@ extension MacNowPlayingBar {
                 )
             )
         }
-    }
-
-    public var volumeControls: MacVolumeSlider.Controls {
-        if let receiverWithoutVolume {
-            return .setOnReceiver(receiverWithoutVolume)
-        }
-        if let settings {
-            return .controls(settings)
-        }
-        return .waitingForCore
+        .countsLayout(countsBody)
     }
 }

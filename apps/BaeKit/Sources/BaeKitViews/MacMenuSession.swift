@@ -28,9 +28,12 @@ import BaeKit
         }
     }
 
-    /// A borderless panel that can take the keyboard.
+    /// A borderless panel. The root panel can take the keyboard when its
+    /// parent does not have it.
     private final class MacMenuPanel: NSPanel {
-        override var canBecomeKey: Bool { true }
+        var takesKeyboard = false
+
+        override var canBecomeKey: Bool { takesKeyboard }
 
         /// The panel keeps the frame the menu gave it. Its clear room for
         /// the shadow makes a tall menu's panel taller than the screen's
@@ -185,9 +188,20 @@ import BaeKit
                 level.model.highlighted = chosen
                 reveal(level: 0)
             }
+            // The event monitor can read keys while the parent stays key.
+            // Taking key status from it would make its views lay out again.
+            // A menu opened over an inactive window takes the keyboard itself.
+            level.panel.takesKeyboard = !parent.isKeyWindow
             parent.addChildWindow(level.panel, ordered: .above)
-            level.panel.makeKeyAndOrderFront(nil)
-            listen()
+            if level.panel.takesKeyboard {
+                level.panel.makeKeyAndOrderFront(nil)
+            }
+            else {
+                level.panel.orderFront(nil)
+            }
+            listen(
+                keyboardWindow: level.panel.takesKeyboard ? level.panel : parent
+            )
             // Assistive technologies and UI tests wait for this to know a
             // menu opened, as they do for an NSMenu.
             if let content = level.panel.contentView {
@@ -423,7 +437,7 @@ import BaeKit
 
         // MARK: Listening
 
-        private func listen() {
+        private func listen(keyboardWindow: NSWindow) {
             eventMonitor = NSEvent.addLocalMonitorForEvents(
                 matching: [
                     .keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown,
@@ -440,20 +454,10 @@ import BaeKit
             observers.append(
                 center.addObserver(
                     forName: NSWindow.didResignKeyNotification,
-                    object: nil,
+                    object: keyboardWindow,
                     queue: .main
-                ) { [weak self] note in
-                    let window = note.object as? NSWindow
-                    MainActor.assumeIsolated {
-                        guard let self, self.owns(window) else { return }
-                        // The keyboard moves between the menu's own panels
-                        // before it moves away: look after it has settled.
-                        DispatchQueue.main.async {
-                            MainActor.assumeIsolated {
-                                self.closeIfKeyLeft()
-                            }
-                        }
-                    }
+                ) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.close() }
                 }
             )
             for name in [
@@ -470,14 +474,6 @@ import BaeKit
                     }
                 )
             }
-        }
-
-        private func owns(_ window: NSWindow?) -> Bool {
-            window === parent || levels.contains { $0.panel === window }
-        }
-
-        private func closeIfKeyLeft() {
-            if !levels.contains(where: { $0.panel.isKeyWindow }) { close() }
         }
 
         private func handle(_ event: NSEvent) -> NSEvent? {
@@ -773,7 +769,7 @@ import BaeKit
                 NotificationCenter.default.removeObserver(observer)
             }
             observers = []
-            let hadKey = levels.contains { $0.panel.isKeyWindow }
+            let hadKey = levels.first?.panel.isKeyWindow == true
             if let content = levels.first?.panel.contentView {
                 NSAccessibility.post(
                     element: content,

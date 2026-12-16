@@ -261,8 +261,10 @@ final class MacMainWindowLayoutView: NSView {
     private func paneSpringEnded() {
         motion.springEnded()
         guard !motion.isMoving else { return }
-        needsLayout = true
-        layoutSubtreeIfNeeded()
+        if slideFollows || !sidePaneShown {
+            needsLayout = true
+            layoutSubtreeIfNeeded()
+        }
         fills.settle()
     }
 

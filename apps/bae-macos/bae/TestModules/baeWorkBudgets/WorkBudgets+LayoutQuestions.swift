@@ -122,19 +122,13 @@ extension WorkBudgets {
         // a ceiling: the highest of the runs, whose counts differ
         .saveTrackAs: 2400,
         .showTrackCredits: 2808,
-        // Use the highest count because layout passes vary as the menu closes.
-        .openHistory: 1329,
-        // Use the highest count because layout passes vary as the menu closes.
-        .showHistoryOfPerson: 1051,
+        .openHistory: 462,
+        .showHistoryOfPerson: 143,
         .openAlbumFromHistoryByDoubleClick: 568,
-        // Use the highest count because layout passes vary as the menu closes.
-        .openAlbumFromHistoryMenu: 2292,
-        // Use the highest count because layout passes vary as the menu closes.
-        .playFromHistoryMenu: 1722,
-        // Use the highest count because layout passes vary as the menu closes.
-        .playNextFromHistoryMenu: 1750,
-        // Use the highest count because layout passes vary as the menu closes.
-        .addToQueueFromHistoryMenu: 1750,
+        .openAlbumFromHistoryMenu: 568,
+        .playFromHistoryMenu: 0,
+        .playNextFromHistoryMenu: 28,
+        .addToQueueFromHistoryMenu: 28,
         // a ceiling: the highest of the runs, whose counts differ
         .pickArtistInList: 3006,
         .pickComposerInList: 1011,

@@ -121,6 +121,9 @@ window; the desktop views are ported from the macOS app later. Opening it
 while it runs hands the launch to the running copy; a launch that can't hand
 over, logged, takes over when that copy is gone.
 
+On macOS, when a menu opens in the focused window, the window keeps focus.
+The open menu handles arrow keys, Return and Escape.
+
 The Android app is the full phone app. On iOS, bae-ios contains the phone
 app's start-up and release machinery, the welcome and opening screens and
 the library screens. Each phone screen that bae-ios adds matches its iOS

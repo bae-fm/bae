@@ -68,7 +68,7 @@ struct NowPlayingBarPreview: View {
             ),
             receiverWithoutVolume: castStore.receiverWithoutVolume,
             shuffled: shuffled,
-            showQueue: showQueue || queueOpen,
+            isQueuePresented: { showQueue || queueOpen },
             onPlayPause: {},
             onNext: {},
             onPrevious: {},

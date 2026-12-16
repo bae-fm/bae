@@ -3,9 +3,9 @@ import BaeKitViews
 extension WorkBudgets {
     static let openHistoryTurns = TurnException(
         interaction: .openHistory,
-        turns: 6,
+        turns: 5,
         reason:
-            "the window lays out as the menu closes, as the side pane opens, and as the count and the plays answer one at a time; one pass more in some runs, as the menu closes"
+            "The side pane opens, History receives its count and plays in separate turns, and the covers finish loading"
     )
 
     static let openHistoryExceptions = exceptions(

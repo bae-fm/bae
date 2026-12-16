@@ -7,7 +7,7 @@
     /// questions of all views together are limited for each interaction, to
     /// `layoutQuestions`.
     ///
-    /// A view type or an interaction that needs more has an entry in
+    /// A view type or an interaction with a different limit has an entry in
     /// `exceptions` or `turnExceptions`, with the number it needs and why.
     public protocol WorkBudgetTable {
         /// The app's interactions, each of which one interaction test

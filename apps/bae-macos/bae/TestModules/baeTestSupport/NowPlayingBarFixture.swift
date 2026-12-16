@@ -40,7 +40,7 @@ enum NowPlayingBarFixture {
             settings: settings,
             receiverWithoutVolume: receiverWithoutVolume,
             shuffled: false,
-            showQueue: false,
+            isQueuePresented: { false },
             onPlayPause: {},
             onNext: {},
             onPrevious: {},

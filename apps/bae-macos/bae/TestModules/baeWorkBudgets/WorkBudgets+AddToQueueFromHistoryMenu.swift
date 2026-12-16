@@ -3,9 +3,8 @@ import BaeKitViews
 extension WorkBudgets {
     static let addToQueueFromHistoryMenuTurns = TurnException(
         interaction: .addToQueueFromHistoryMenu,
-        turns: 5,
-        reason:
-            "the window lays out as the menu closes and as the core's answer reaches the app; some runs lay out in fewer turns, as the menu closes"
+        turns: 1,
+        reason: "The queue button shows how many tracks the app added"
     )
 
     static let addToQueueFromHistoryMenuExceptions = exceptions(

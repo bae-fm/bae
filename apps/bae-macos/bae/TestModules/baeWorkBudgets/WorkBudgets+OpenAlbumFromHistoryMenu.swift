@@ -3,9 +3,9 @@ import BaeKitViews
 extension WorkBudgets {
     static let openAlbumFromHistoryMenuTurns = TurnException(
         interaction: .openAlbumFromHistoryMenu,
-        turns: 10,
+        turns: 7,
         reason:
-            "the window lays out as the menu closes, after selection and again when the page is ready, and the decoded cover updates its layout; one pass fewer in some runs, as the menu closes"
+            "The library lays out after selection and as the page receives its data and cover"
     )
 
     static let openAlbumFromHistoryMenuExceptions = exceptions(
