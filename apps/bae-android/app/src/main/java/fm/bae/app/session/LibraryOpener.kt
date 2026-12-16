@@ -11,6 +11,7 @@ import uniffi.bae_bridge.AppHandle
 import uniffi.bae_bridge.AppHandleInterface
 import uniffi.bae_bridge.BridgeHost
 import uniffi.bae_bridge.BridgeHostInterface
+import uniffi.bae_bridge.BridgeJoinControl
 import uniffi.bae_bridge.BridgeLibraryClosing
 import uniffi.bae_bridge.BridgeLibraryListing
 import uniffi.bae_bridge.BridgeLibraryOpening
@@ -48,6 +49,9 @@ interface LibraryOpener {
 
     /** Creates the stop for a cancellable bridge call. */
     fun newCancellation(): BridgeCancellation
+
+    /** Creates the control for a running join. */
+    fun newJoinControl(): BridgeJoinControl
 
     /** The libraries on this device when the app starts; an interaction test's launch creates the first one here. */
     suspend fun initialLibraries(): BridgeLibraryListing
@@ -90,6 +94,8 @@ class CoreLibraryOpener(
     override fun newSetup() = BridgeLibrarySetup(bridgeHost)
 
     override fun newCancellation() = BridgeCancellation()
+
+    override fun newJoinControl() = BridgeJoinControl()
 
     override suspend fun initialLibraries(): BridgeLibraryListing = initialLibraries(bridgeHost, launch)
 

@@ -6,7 +6,6 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
@@ -15,61 +14,38 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.text.TextRange
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.CoreAnswered
-import fm.bae.app.NewPhoneTestApp
-import fm.bae.app.activity.MainActivity
+import fm.bae.app.fakecore.WelcomeCall
 import fm.bae.app.ui.work.Interaction
-import fm.bae.app.ui.work.WorkBudgets
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /** The person of a new phone types the restore code of an S3 library, and the welcome asks for the storage's key. */
 @RunWith(BaeRobolectricTestRunner::class)
-@Config(sdk = [35], application = NewPhoneTestApp::class, qualifiers = "w411dp-h914dp")
-class RestoreCodeEnteredTest {
-    @get:Rule
-    val folder = TemporaryFolder()
-
-    @get:Rule
-    val compose = createAndroidComposeRule<MainActivity>()
-
+@Config(sdk = [35], application = WelcomeFakeApp::class, qualifiers = "w411dp-h914dp")
+class RestoreCodeEnteredTest : WelcomeInteraction() {
     @Test
     fun theWelcomeAsksForTheS3Key() {
-        val app = compose.activity.application as NewPhoneTestApp
-        compose.registerIdlingResource(CoreAnswered(checkNotNull(app.coreWaits)))
-        OtherDevice(app.diagnostics, folder).use { other ->
-            val code = other.restoreCode()
-            compose.waitUntilShown("Enter code")
-            compose.onNodeWithText("Enter code").performClick()
-            val field = compose.onNode(hasSetTextAction())
-            field.performClick()
-            compose.waitForIdle()
-            val prefix = code.substringBefore(' ')
-            val afterPrefix = code.substringAfter(' ')
-            val separators = type(field, "--")
-            compose.onNodeWithText("Continue").assertIsNotEnabled()
-            val firstGroup = type(field, prefix)
-            val acrossBoundary = type(field, afterPrefix.take(1))
-            assertCaretAfterFirstGroup(field, prefix, afterPrefix.first())
-            val typing =
-                listOf(
-                    separators,
-                    firstGroup,
-                    acrossBoundary,
-                    type(field, afterPrefix.drop(1).replace(' ', '-')),
-                )
+        settleLaunch()
+        compose.clickText("Enter code")
+        val field = compose.onNode(hasSetTextAction())
+        field.performClick()
+        compose.waitForIdle()
+        val prefix = RESTORE_CODE.substringBefore('-')
+        val afterPrefix = RESTORE_CODE.substringAfter('-')
+        assertWithinBudget(Interaction.TYPE_RESTORE_CODE, type(field, "--"))
+        compose.onNodeWithText("Continue").assertIsNotEnabled()
+        assertWithinBudget(Interaction.TYPE_RESTORE_CODE, type(field, prefix))
+        assertWithinBudget(Interaction.TYPE_RESTORE_CODE, type(field, afterPrefix.take(1)))
+        assertCaretAfterFirstGroup(field, prefix, afterPrefix.first())
+        val rest = afterPrefix.drop(1).chunked(4).joinToString("-")
+        assertWithinBudget(Interaction.TYPE_RESTORE_CODE, type(field, rest))
 
-            val counter = compose.counting { compose.onNodeWithText("Continue").performClick() }
-
+        perform(Interaction.ENTER_RESTORE_CODE, { compose.clickText("Continue") }) {
             compose.requireShown("Enter your credentials for your S3 storage.")
-            val typingOverBudget = typing.flatMap { WorkBudgets.overBudget(Interaction.TYPE_RESTORE_CODE, it) }.distinct()
-            assertEquals(emptyList<String>(), typingOverBudget)
-            assertEquals(emptyList<String>(), WorkBudgets.overBudget(Interaction.ENTER_RESTORE_CODE, counter))
+            assertEquals(emptyList<WelcomeCall>(), device.calls)
         }
     }
 

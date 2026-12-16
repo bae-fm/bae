@@ -75,10 +75,6 @@ object WorkBudgets {
             BudgetTable(AlbumDetailBudgets.exceptions, AlbumDetailBudgets.frameExceptions),
             BudgetTable(ComposerBudgets.exceptions, ComposerBudgets.frameExceptions),
             BudgetTable(WorkPageBudgets.exceptions, WorkPageBudgets.frameExceptions),
-            BudgetTable(
-                LifecycleScreenBudgets.exceptions,
-                LifecycleScreenBudgets.frameExceptions,
-            ),
         )
 
     private val allExceptions = tables.flatMap(BudgetTable::exceptions)

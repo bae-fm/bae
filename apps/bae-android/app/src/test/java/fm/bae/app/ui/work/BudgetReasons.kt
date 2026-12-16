@@ -149,10 +149,6 @@ internal const val MENU_THEN_DIALOG = "the menu opens over two frames, and then 
 internal const val MENU_THEN_STORED_CHOICE =
     "the tap lays out the row, the menu opens and closes over several frames, and then the stored choice shows"
 
-/** Why Back's cancel may run again. */
-internal const val BACK_CANCELS_WHILE_ALLOWED =
-    "core says the join can be cancelled and then that it can't, which turns Back's cancel on and off"
-
 /** Why the saved codes' list may run again after a delete. */
 internal const val DELETE_DISABLES_ROWS =
     "a delete disables the saved codes' rows while it runs, and the list loses the code when it ends"

@@ -5,14 +5,18 @@ package fm.bae.app.ui.work
  * list, which [WorkBudgets] adds to its own, each at the count measured in its interaction.
  */
 internal object WelcomeRestoreBudgets {
-    private const val MEASURED_OVER_DEFAULT = "the count measured in this interaction; no reason for work over the default is known"
-
     val exceptions: List<WorkBudgets.Exception> =
         listOf(
-            WorkBudgets.Exception("PersonMenu", Interaction.ADD_DEVICE_WITH_RESTORE_CODE, Work.COMPOSITIONS, 2, DRAWS_AFTER_ADMIN_READ),
+            WorkBudgets.Exception(
+                "AndroidWelcomeLibrariesContainer",
+                Interaction.LEAVE_RESTORE_UNFINISHED,
+                Work.COMPOSITIONS,
+                2,
+                WELCOME_GAINS_LIST,
+            ),
+            WorkBudgets.Exception("ListedLibraries", Interaction.LEAVE_RESTORE_UNFINISHED, Work.COMPOSITIONS, 2, WELCOME_GAINS_LIST),
             WorkBudgets.Exception("ReadSavedCodes", Interaction.DELETE_SAVED_CODE, Work.COMPOSITIONS, 2, DELETE_DISABLES_ROWS),
             WorkBudgets.Exception("AndroidMenu", Interaction.DELETE_SAVED_CODE_ASKED, Work.COMPOSITIONS, 2, MENU_OPENS_AND_CLOSES),
-            WorkBudgets.Exception("PersonMenu", Interaction.RESTORE_SAVED_CODE, Work.COMPOSITIONS, 2, DRAWS_AFTER_ADMIN_READ),
         )
 
     val frameExceptions: List<WorkBudgets.FrameException> =

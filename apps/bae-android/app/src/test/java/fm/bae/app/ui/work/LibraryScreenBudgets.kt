@@ -6,8 +6,8 @@ package fm.bae.app.ui.work
  */
 internal object LibraryScreenBudgets {
     private const val MEASURED_OVER_DEFAULT = "the count measured in this interaction; no reason for work over the default is known"
-    private const val SHOWS_EACH_STATE =
-        "the join's screen composes for the tap and for each state core says before it waits for approval"
+    private const val INVITE_LOOKUP =
+        "the code dialog closes before the host answers whether a join is under way, then the name form appears"
 
     val exceptions: List<WorkBudgets.Exception> =
         listOf(
@@ -44,7 +44,6 @@ internal object LibraryScreenBudgets {
             WorkBudgets.Exception("LibraryMenu", Interaction.CONFIRM_OTHER_LIBRARY_REMOVAL, Work.COMPOSITIONS, 3, REMOVAL_STEPS),
             WorkBudgets.Exception("LibraryRow", Interaction.CONFIRM_OTHER_LIBRARY_REMOVAL, Work.COMPOSITIONS, 5, REMOVAL_STEPS),
             WorkBudgets.Exception("LibraryRowEnd", Interaction.CONFIRM_OTHER_LIBRARY_REMOVAL, Work.COMPOSITIONS, 3, REMOVAL_STEPS),
-            WorkBudgets.Exception("CancelOnBack", Interaction.JOIN_WITH_INVITE, Work.COMPOSITIONS, 2, BACK_CANCELS_WHILE_ALLOWED),
             WorkBudgets.Exception("AndroidMenu", Interaction.LEAVE_OPEN_LIBRARY, Work.COMPOSITIONS, 2, ROW_MENU_AND_MENU_AS_QUESTION_SHOWS),
             WorkBudgets.Exception("AndroidRow", Interaction.LEAVE_OPEN_LIBRARY, Work.COMPOSITIONS, 4, REMOVAL_STEPS),
             WorkBudgets.Exception(
@@ -62,8 +61,7 @@ internal object LibraryScreenBudgets {
     val frameExceptions: List<WorkBudgets.FrameException> =
         listOf(
             WorkBudgets.FrameException(Interaction.ASK_TO_REMOVE_OTHER_LIBRARY, 5, REMOVAL_STEPS),
-            WorkBudgets.FrameException(Interaction.ENTER_INVITE, 3, MEASURED_OVER_DEFAULT),
-            WorkBudgets.FrameException(Interaction.JOIN_WITH_INVITE, 4, SHOWS_EACH_STATE),
+            WorkBudgets.FrameException(Interaction.ENTER_INVITE, 3, INVITE_LOOKUP),
             WorkBudgets.FrameException(Interaction.OPEN_ADD_LIBRARY, 33, MEASURED_OVER_DEFAULT),
             WorkBudgets.FrameException(Interaction.OPEN_LIBRARIES, 2, MEASURED_OVER_DEFAULT),
             WorkBudgets.FrameException(Interaction.OPEN_LIBRARY_DETAILS, 37, SHEET_SLIDES_UP),

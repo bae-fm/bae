@@ -5,6 +5,7 @@ import fm.bae.app.session.LibraryOpener
 import fm.bae.app.session.OpenedApp
 import uniffi.bae_bridge.AppHandleInterface
 import uniffi.bae_bridge.BridgeHostInterface
+import uniffi.bae_bridge.BridgeJoinControl
 import uniffi.bae_bridge.BridgeLibraryClosing
 import uniffi.bae_bridge.BridgeLibraryListing
 import uniffi.bae_bridge.BridgeLibraryOpening
@@ -33,6 +34,13 @@ internal class FakeLibraryOpener(
     override fun newSetup(): BridgeLibrarySetup = FakeLibrarySetup(line)
 
     override fun newCancellation() = FakeBridgeCancellation()
+
+    override fun newJoinControl(): BridgeJoinControl =
+        object : BridgeJoinControl(NoHandle) {
+            override fun setScreenShown(shown: Boolean) {}
+
+            override fun cancel() {}
+        }
 
     override suspend fun initialLibraries(): BridgeLibraryListing = host.listLibraries()
 

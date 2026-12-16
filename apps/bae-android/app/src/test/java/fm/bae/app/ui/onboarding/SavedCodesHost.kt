@@ -1,5 +1,6 @@
 package fm.bae.app.ui.onboarding
 
+import fm.bae.app.fakecore.FakeSavedRestoreCode
 import fm.bae.app.fakecore.NoJoinsHost
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
@@ -11,7 +12,6 @@ import uniffi.bae_bridge.BridgeSavedRestoreCodeInfo
 import uniffi.bae_bridge.BridgeSavedRestoreEntry
 import uniffi.bae_bridge.BridgeSavedRestoreListing
 import uniffi.bae_bridge.BridgeUnreadableSavedCode
-import uniffi.bae_bridge.NoHandle
 import uniffi.bae_bridge_shared.BridgeCancellation
 import uniffi.bae_bridge_shared.BridgeDropboxAccess
 import uniffi.bae_bridge_shared.BridgeDropboxLocation
@@ -19,13 +19,6 @@ import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeOAuthAccess
 import uniffi.bae_bridge_shared.BridgeStorageLocation
-
-/** A saved code with no Rust object behind it: it answers [info] itself. */
-internal class FakeSavedRestoreCode(
-    private val fixture: BridgeSavedRestoreCodeInfo,
-) : BridgeSavedRestoreCode(NoHandle) {
-    override fun info(): BridgeSavedRestoreCodeInfo = fixture
-}
 
 /** A Dropbox library's saved code, which restores after the person signs in. */
 internal val dropboxCode =

@@ -1,38 +1,27 @@
 package fm.bae.app.core
 
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
 import fm.bae.app.BaeRobolectricTestRunner
-import fm.bae.app.BaeTestApp
 import fm.bae.app.TWELVE_DISC_ALBUM
-import fm.bae.app.activity.MainActivity
+import fm.bae.app.deviceName
+import fm.bae.app.fakecore.WelcomeCall
 import fm.bae.app.ui.work.Interaction
-import fm.bae.app.ui.work.WorkBudgets
 import org.junit.Assert.assertEquals
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** The person taps a saved restore code that has its S3 key saved beside it, and the phone restores the library and opens it. */
+/** Tapping a saved restore code with an S3 key opens its library. */
 @RunWith(BaeRobolectricTestRunner::class)
-@Config(sdk = [35], application = BaeTestApp::class, qualifiers = "w411dp-h914dp")
-class SavedCodeRestoredTest {
-    @get:Rule
-    val compose = createAndroidComposeRule<MainActivity>()
-
+@Config(sdk = [35], application = SavedCodeFakeApp::class, qualifiers = "w411dp-h914dp")
+class SavedCodeRestoredTest : WelcomeInteraction() {
     @Test
     fun theLibraryOpensAgain() {
-        compose.launched(compose.activity.application as BaeTestApp)
-        compose.reachSavedCode()
+        settleLaunch()
 
-        val counter =
-            compose.counting {
-                compose.savedCodeRow().performClick()
-                compose.waitUntilShown(TWELVE_DISC_ALBUM)
-            }
-
-        compose.requireShown(TWELVE_DISC_ALBUM)
-        assertEquals(emptyList<String>(), WorkBudgets.overBudget(Interaction.RESTORE_SAVED_CODE, counter))
+        perform(Interaction.RESTORE_SAVED_CODE, { compose.savedCodeRow().performClick() }) {
+            compose.requireShown(TWELVE_DISC_ALBUM)
+            assertEquals(listOf(WelcomeCall.RestoreSaved(CODE_LIBRARY_ID, null, deviceName(compose.activity))), device.calls)
+        }
     }
 }

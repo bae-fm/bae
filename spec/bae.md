@@ -8235,6 +8235,14 @@ and the bridge calls that requested them. The fake returns a result for replacin
 an S3 key and records the key the app sent. Appearance and restore-on-launch
 tests check the phone's own saved preferences.
 
+The Android welcome tests give the fake a phone with no library, with a saved
+restore code, or with a restore that stopped partway. They enter synthetic
+invite and restore codes through the code field. The fake records the join,
+restore and saved-code calls with their arguments. A join waits for the test
+to give its outcome. A successful join or restore returns a library for the
+app to open. The tests check what the welcome, recovery screen and open library
+show after those calls.
+
 The fake answers only when the test hands an answer on, one at a time. Each
 answer it owes waits in one line in the fake: a live read's first value, a
 read's next value after the test changes the state, and the answer of each
@@ -8254,38 +8262,14 @@ then hands none of their answers on, and the fake still owes them without the ap
 counting that as work of its own, so the test can look at the screen while the call
 runs. The test hands on a held call's answer itself, the one that arrived first.
 
-A test that runs on the real core launches a debug build of the app on it, with
-the library's keys in memory, playing to no sound device. That device pulls no more of a track once three
-quarters of a second of it has played: the test library's tracks are a second
-long, so a play still counts (§5.3), no track ends by itself, and what a test
-reads never depends on how long the test took to get there. Each library has S3
-storage that the test process keeps in memory, as every phone's library has
-storage (§6.2). Most tests start from a copy of a state that the test process
-builds once, on a device of its own: one library, opened on the run's fixture
-and synced, alone. The launch writes the copy's files, keys and storage into the
-new app before the app lists its libraries, and the app opens that library. A
-test that needs a state of its own, such as two libraries or a library of other
-albums, builds it at launch instead: when the device has no library, the launch
-creates one, or two for a test of two libraries, and opens the one it created
-last, which holds the test's fixture. A test of joining or restoring on a new phone starts
-another device in its process that reaches the same storage and makes the invite
-or the restore code. A test of a restore that stopped starts a second host over
-the same storage and folder to stop the restore. No other test starts a
-second device: coven's tests cover what several devices do to a library, and an
-app test checks that the app makes the right calls on its own device. For that
-reason no Android test on the real core performs the interactions that need
-another person's or device's state in coven: a person's page with *Make admin*,
-*Make member* and *Remove from library…*, removing a device, the dialogs of a
-cut-off device, and approving or declining a join request; a test on the fake
-core gives the app that state. A test of a new phone's
-first screen launches with no library and no fixture. None of this is in an app that runs on a phone. Opening a
-library and writing to it start a sync pass that neither waits for, so before
-it counts, and after a write it counts, a test also waits for a sync pass to
-end and for the app to show that nothing syncs. The test counts the app settled
-once nothing waits for core and the test's own idle wait finds nothing to
-compose, lay out or animate. A motion that repeats while it shows, such as the
-spinner, a looping drawing or a playing seek bar, never keeps the test waiting.
-An optimized build counts nothing.
+The Android smoke tests run a debug build on the real core. The test process
+keeps the library's keys and S3 storage in memory. Its audio output stops
+pulling after three quarters of a second. The fixture's tracks last a second,
+so a play counts (§5.3) and the output stops pulling before a track ends.
+The process builds and syncs the run library for the smoke tests that open
+it, then copies its files, keys and storage into each test's app before the
+activity lists libraries. The creation smoke test starts without a library.
+An optimized build counts no work.
 
 The Android app's `CoreWiringSmokeTest` runs four tests on the real core, in the
 app's own activity: the grid shows the

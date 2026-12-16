@@ -16,12 +16,6 @@ internal const val SAVED_CODES_LISTED = "Saved on this device"
 internal fun ComposeTestRule.savedCodeRow(): SemanticsNodeInteraction =
     onNode(SemanticsMatcher("taps to restore") { it.config.getOrNull(SemanticsActions.OnClick)?.label == "Restore" })
 
-/** The person leaves the open library and confirms its removal: the welcome lists its saved restore code. */
-internal fun ComposeTestRule.reachSavedCode() {
-    reachEmptyWelcome()
-    requireShown(SAVED_CODES_LISTED)
-}
-
 /** The person chooses Delete… in the saved code's ⋮ menu, and waits for the app to settle. */
 internal fun ComposeTestRule.chooseDeleteSavedCode() {
     onNodeWithContentDescription("More").performClick()

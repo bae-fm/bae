@@ -1,9 +1,12 @@
 package fm.bae.app.core
 
 import android.content.Context
+import fm.bae.app.HANG_GUARD_MS
 import fm.bae.app.createRunLibrary
 import fm.bae.app.playback.AudioFocus
 import fm.bae.app.runFixture
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import uniffi.bae_bridge.BridgeAppDir
 import uniffi.bae_bridge.BridgeBugReporter
@@ -23,6 +26,8 @@ import java.nio.file.Files
  */
 internal object SharedLibraryStates {
     private var built: BridgeTestState? = null
+
+    private fun <T> waiting(call: suspend () -> T): T = runBlocking { withTimeout(HANG_GUARD_MS) { call() } }
 
     /** Write a copy of the run's library into [host], which holds no library yet, building it first when no test has. */
     fun restore(

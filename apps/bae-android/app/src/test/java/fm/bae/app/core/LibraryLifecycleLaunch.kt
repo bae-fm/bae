@@ -1,57 +1,25 @@
 package fm.bae.app.core
 
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.printToString
-import fm.bae.app.BaeTestApp
-import fm.bae.app.CoreAnswered
 import fm.bae.app.HANG_GUARD_MS
-import fm.bae.app.TWELVE_DISC_ALBUM
-import fm.bae.app.ui.work.WorkCounter
 import org.junit.Assert.fail
-
-/**
- * Waits until the app has opened the run's library and shows its [album], which the app does on its own threads before
- * the app counts any wait, then until the library has synced and the app settles. Returns the wait for core it
- * registers, which a test that looks at the screen while an answer is held takes off and puts back.
- */
-internal fun ComposeTestRule.launched(
-    app: BaeTestApp,
-    album: String = TWELVE_DISC_ALBUM,
-): CoreAnswered {
-    val answered = CoreAnswered(checkNotNull(app.coreWaits))
-    registerIdlingResource(answered)
-    waitUntilShown(album)
-    awaitSync()
-    return answered
-}
 
 /** Waits until a node shows [text] in its text. */
 internal fun ComposeTestRule.waitUntilShown(text: String) {
     waitUntil(HANG_GUARD_MS) { onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
 }
 
-/** Runs [interaction] and the wait for the app to settle, and returns the work the app did meanwhile. */
-internal fun ComposeTestRule.counting(interaction: () -> Unit): WorkCounter {
-    val counter = WorkCounter.start { mainClock.currentTime }
-    try {
-        interaction()
-        waitForIdle()
-    } finally {
-        WorkCounter.stop()
-    }
-    return counter
-}
-
 /** Fails, with the screen's semantics tree, unless a node shows [text] in its text. */
 internal fun ComposeTestRule.requireShown(text: String) {
     if (onAllNodesWithText(text).fetchSemanticsNodes().isEmpty()) {
-        fail("the screen does not show \"$text\":\n${onRoot().printToString(Int.MAX_VALUE)}")
+        fail("the screen does not show \"$text\":\n${onAllNodes(isRoot()).printToString(Int.MAX_VALUE)}")
     }
 }
 
@@ -86,15 +54,6 @@ internal fun ComposeTestRule.reachWelcome() {
     chooseRemoveOnOpenLibrary()
     waitForIdle()
     onNodeWithText("Cancel").performClick()
-    waitForIdle()
-}
-
-/** The person leaves the open library from the Libraries screen and confirms the removal, which leaves the welcome with no library. */
-internal fun ComposeTestRule.reachEmptyWelcome() {
-    openLibraries()
-    chooseRemoveOnOpenLibrary()
-    waitForIdle()
-    onNodeWithText("Remove").performClick()
     waitForIdle()
 }
 

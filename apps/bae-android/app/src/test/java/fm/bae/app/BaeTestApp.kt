@@ -44,7 +44,7 @@ open class BaeTestApp : BaeApp() {
                 UiTestLaunch(fixtureFile.absolutePath, starting.createLibraries)
             }
 
-            StartingLibraries.RunLibraryCopy, StartingLibraries.NoLibrary -> {
+            StartingLibraries.RunLibraryCopy -> {
                 null
             }
         }
@@ -85,24 +85,11 @@ sealed interface StartingLibraries {
         val fixture: () -> JSONObject = ::runFixture,
         val createLibraries: suspend (BridgeHost) -> Unit = { createRunLibrary(it) },
     ) : StartingLibraries
-
-    /** No library and no fixture, so the app starts at the first screen of a phone that has no library. */
-    data object NoLibrary : StartingLibraries
 }
 
 /** Creates the run's library on [host], with storage, and returns its id. */
 internal suspend fun createRunLibrary(host: BridgeHost): String =
     createLibraryOnMemoryStorage(host, "UI Test", "UI Test Phone", "bae-test-library", RUN_LIBRARY)
-
-/** [BaeTestApp] on a device with a second library, named [SECOND_LIBRARY], beside the one it opens. */
-class TwoLibrariesTestApp : BaeTestApp() {
-    override val startingLibraries: StartingLibraries
-        get() =
-            StartingLibraries.BuiltAtLaunch(createLibraries = { host ->
-                createLibraryOnMemoryStorage(host, "UI Test", "UI Test Phone", "bae-second-library", SECOND_LIBRARY)
-                createRunLibrary(host)
-            })
-}
 
 /**
  * The name of the run's library. A screen lays a name out again only when its width changes, so a name that core made
@@ -110,16 +97,8 @@ class TwoLibrariesTestApp : BaeTestApp() {
  */
 const val RUN_LIBRARY = "Test Library"
 
-/** The name of [TwoLibrariesTestApp]'s second library. */
+/** The name of the second library in a device's list. */
 const val SECOND_LIBRARY = "Second Library"
-
-/**
- * A new phone as an interaction test launches it: [BaeTestApp] with no library and no fixture, so the app starts at
- * the first screen of a phone that has no library.
- */
-class NewPhoneTestApp : BaeTestApp() {
-    override val startingLibraries: StartingLibraries get() = StartingLibraries.NoLibrary
-}
 
 /** The titles of the tracks of the second release that the two-releases fake app gives [TWELVE_DISC_ALBUM]. */
 val SECOND_RELEASE_TRACKS = (1..3).map { "$TWELVE_DISC_ALBUM Other Track $it" }

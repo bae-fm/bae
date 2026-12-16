@@ -39,7 +39,6 @@ import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.work.countsLayout
 import fm.bae.screensubscription.whileAnswering
 import uniffi.bae_bridge.BridgeBootstrapResult
-import uniffi.bae_bridge_shared.BridgeCancellation
 
 internal val actionWidth = 220.dp
 
@@ -94,9 +93,10 @@ fun OnboardingScreen(
                 OnboardingCore(
                     app.host,
                     { context.displayError(it) },
-                    ::BridgeCancellation,
+                    app.libraries::newCancellation,
                     { LibraryOpenProgress(app.libraries.newOpening(), scope, app.bugs) },
                     { LibrarySetupStatus.of(app.libraries.newSetup(), scope, app.bugs) },
+                    JoinCore(app.libraries::newJoinControl),
                 ),
                 oauthProvidersError,
                 restoreOver,
