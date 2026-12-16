@@ -28,9 +28,15 @@
         /// the person shown.
         func count(of member: String?) -> BridgeListCount {
             let rows = UInt64(plays(of: member).count)
-            let shown =
-                people.first { $0.member == member }
-                .map { BridgeHistoryShown.member(name: $0.name) } ?? .everyone
+            let shown: BridgeHistoryShown
+            if let member {
+                guard let person = people.first(where: { $0.member == member })
+                else { preconditionFailure("no person \(member) in people") }
+                shown = .member(name: person.name)
+            }
+            else {
+                shown = .everyone
+            }
             return BridgeListCount(
                 rows: rows,
                 items: rows,

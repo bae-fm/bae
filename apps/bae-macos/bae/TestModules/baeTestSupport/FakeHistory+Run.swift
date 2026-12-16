@@ -66,9 +66,9 @@ extension FakeHistory {
             ),
             startedAt: seconds * 1000,
             playedOn: BridgeDay(
-                year: Int32(parts.year ?? 0),
-                month: UInt8(parts.month ?? 0),
-                day: UInt8(parts.day ?? 0)
+                year: Int32(parts.year!),
+                month: UInt8(parts.month!),
+                day: UInt8(parts.day!)
             ),
             opensDay: track != 2,
             member: member

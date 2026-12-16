@@ -3,9 +3,9 @@ import BaeKitViews
 extension WorkBudgets {
     static let playFromHistoryMenuTurns = TurnException(
         interaction: .playFromHistoryMenu,
-        turns: 5,
+        turns: 4,
         reason:
-            "the window lays out as the menu closes and as the core's answer reaches the app; some runs lay out in fewer turns; a ceiling: the highest of the runs, whose counts differ"
+            "the window lays out as the menu closes and as the core's answer reaches the app; some runs lay out in fewer turns, as the menu closes"
     )
 
     static let playFromHistoryMenuExceptions = exceptions(
@@ -14,7 +14,7 @@ extension WorkBudgets {
             (
                 "the pane's plays run their body again as the menu opens and closes over them",
                 [
-                    "HistoryPlays": [.body: 4],
+                    "HistoryPlays": [.body: 4]
                 ]
             ),
             (

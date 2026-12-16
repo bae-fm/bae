@@ -122,12 +122,12 @@ extension WorkBudgets {
         // a ceiling: the highest of the runs, whose counts differ
         .saveTrackAs: 2400,
         .showTrackCredits: 2808,
-        .openHistory: 1329,  // a ceiling: the highest of the runs, whose counts differ
-        .showHistoryOfPerson: 1051,  // a ceiling: the highest of the runs, whose counts differ
-        .openAlbumFromHistoryByDoubleClick: 612,  // a ceiling: the highest of the runs, whose counts differ
-        .openAlbumFromHistoryMenu: 2364,  // a ceiling: the highest of the runs, whose counts differ
-        .playFromHistoryMenu: 1808,  // a ceiling: the highest of the runs, whose counts differ
-        .playNextFromHistoryMenu: 1750,  // a ceiling: the highest of the runs, whose counts differ
-        .addToQueueFromHistoryMenu: 1750,  // a ceiling: the highest of the runs, whose counts differ
+        .openHistory: 1329,  // the highest of the runs; the menu's closing varies the window's layout passes
+        .showHistoryOfPerson: 1051,  // the highest of the runs; the menu's closing varies the window's layout passes
+        .openAlbumFromHistoryByDoubleClick: 568,
+        .openAlbumFromHistoryMenu: 2292,  // the highest of the runs; the menu's closing varies the window's layout passes
+        .playFromHistoryMenu: 1722,  // the highest of the runs; the menu's closing varies the window's layout passes
+        .playNextFromHistoryMenu: 1750,  // the highest of the runs; the menu's closing varies the window's layout passes
+        .addToQueueFromHistoryMenu: 1750,  // the highest of the runs; the menu's closing varies the window's layout passes
     ]
 }

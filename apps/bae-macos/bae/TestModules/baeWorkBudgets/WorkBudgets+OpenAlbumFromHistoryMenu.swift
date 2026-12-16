@@ -3,9 +3,9 @@ import BaeKitViews
 extension WorkBudgets {
     static let openAlbumFromHistoryMenuTurns = TurnException(
         interaction: .openAlbumFromHistoryMenu,
-        turns: 11,
+        turns: 10,
         reason:
-            "the window lays out as the menu closes, after selection and again when the page is ready, and the decoded cover updates its layout"
+            "the window lays out as the menu closes, after selection and again when the page is ready, and the decoded cover updates its layout; one pass fewer in some runs, as the menu closes"
     )
 
     static let openAlbumFromHistoryMenuExceptions = exceptions(
@@ -14,19 +14,19 @@ extension WorkBudgets {
             (
                 "the cover shows its placeholder until its picture decodes",
                 [
-                    "Artwork": [.body: 2],
+                    "Artwork": [.body: 2]
                 ]
             ),
             (
                 "the grid runs its body again at each step as the page's answers arrive one at a time",
                 [
-                    "MacAlbumGrid": [.body: 4],
+                    "MacAlbumGrid": [.body: 4]
                 ]
             ),
             (
                 "the pane's plays run their body again as the album opens beside them",
                 [
-                    "HistoryPlays": [.body: 4],
+                    "HistoryPlays": [.body: 4]
                 ]
             ),
             (
