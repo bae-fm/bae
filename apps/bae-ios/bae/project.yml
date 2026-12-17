@@ -461,6 +461,7 @@ targets:
         # areas, and a scene manifest, which the harness's host needs.
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UIUserInterfaceStyle: Dark
         SWIFT_VERSION: "6.2"
         IPHONEOS_DEPLOYMENT_TARGET: "18.0"
         # What the bridge's static library links against, as the app's own
