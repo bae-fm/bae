@@ -30,31 +30,40 @@ struct HostedApp {
     }
 
     func library(id: String? = nil) async throws -> IosServices.AppService {
+        var found: IosServices.AppService?
         try await Wait.until {
-            guard let service = holder.displayedLibrary else { return false }
-            return id == nil || service.libraryId == id
+            if case .failed = holder.screen { return true }
+            guard let service = holder.displayedLibrary,
+                id == nil || service.libraryId == id
+            else { return false }
+            found = service
+            return true
         }
-        return try XCTUnwrap(holder.displayedLibrary)
+        return try XCTUnwrap(found, "The app failed to open the test library.")
     }
 
-    /// Creates a library through the host's setup, as the welcome's form does
-    /// (`LibrarySetup.createLibrary`), and opens it in place of the open one,
-    /// as the app does with a library that setup produced. When `test` ends
-    /// the library that was open opens again.
+    /// The iPhone welcome offers codes. Use the host to create an empty
+    /// library, then open it as the app opens a library from a code.
     func openNewLibrary(for test: XCTestCase) async throws -> IosServices.AppService {
-        let before = try await library()
-        let libraries = try await ready.setup.listLibraries()
-        let original = try XCTUnwrap(libraries.first { $0.id == before.libraryId })
-        test.addTeardownBlock { @MainActor in
-            self.holder.switchLibrary(original)
-            _ = try await self.library(id: original.id)
-        }
+        let originalID = try await library().libraryId
         let created = try await ready.setup.createLibrary(
             "Smoke",
             ready.setup.setupSteps().setup
         )
+        let createdID = created.libraryId()
+        test.addTeardownBlock { @MainActor in
+            self.holder.openLibrary(originalID)
+            _ = try await self.library(id: originalID)
+            let libraries = try await self.ready.setup.listLibraries()
+            let temporary = try XCTUnwrap(libraries.first { $0.id == createdID })
+            let removals = self.ready.removals
+            let loss = await removals.loss(closedLibrary: temporary)
+            await removals.remove(closedLibrary: temporary, losing: try XCTUnwrap(loss)).value
+            XCTAssertNil(removals.failed)
+            XCTAssertNil(removals.unfinishedError)
+        }
         holder.openBootstrapped(created, warning: nil, notice: nil)
-        return try await library(id: created.libraryId())
+        return try await library(id: createdID)
     }
 
     /// `view` with what the app's root view installs over every screen.
