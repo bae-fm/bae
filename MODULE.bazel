@@ -373,7 +373,7 @@ git_override(
 # The commit of agent-instructions that bae's shots drawing and comparing
 # programs and its shots harness come from. Move it when agent-instructions
 # lands drawing, comparing or harness changes bae needs.
-AGENT_INSTRUCTIONS_COMMIT = "4475f4c346bef3cd9d9c3bd5f469bd41af45ae7b"
+AGENT_INSTRUCTIONS_COMMIT = "c4faf543de266698be53a818ea8c6cb202948c8e"
 
 AGENT_INSTRUCTIONS_REMOTE = "https://github.com/hideselfview/agent-instructions.git"
 

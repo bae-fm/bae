@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import ScreenCaptureKit
 import SwiftUI
 import Testing
 
@@ -100,6 +101,54 @@ struct ShotRendererTests {
         )
     }
 
+    @Test
+    func aWindowShortenedDuringLayoutRendersWhole() async throws {
+        var shortened = false
+        let scene = ShotScene(
+            id: "a window shortened during layout",
+            size: CGSize(width: 400, height: 300),
+            frame: .window(title: "Window size", titleBar: .hidden)
+        ) {
+            ShotStage(
+                Button("Bottom control") {}
+                    .padding(30)
+                    .frame(
+                        maxWidth: .infinity,
+                        maxHeight: .infinity,
+                        alignment: .bottomLeading
+                    )
+                    .background(Color.white),
+                isDrawn: { host in
+                    guard let window = host.window else { return false }
+                    if !shortened {
+                        var frame = window.frame
+                        frame.size.height = 200
+                        window.setFrame(frame, display: true)
+                        shortened = true
+                        #expect(window.contentView?.frame.height == 200)
+                    }
+                    return true
+                }
+            )
+        }
+
+        let capture = try await ShotRenderer.renderInBaeLook(scene, on: display)
+        #expect(shortened)
+        let image = try #require(NSBitmapImageRep(data: capture.png))
+        #expect(image.pixelsWide == 800)
+        #expect(image.pixelsHigh == 600)
+        let bottom = try #require(
+            image.colorAt(x: 400, y: 100)?.usingColorSpace(.sRGB)
+        )
+        #expect(bottom.alphaComponent == 1)
+        #expect(bottom.redComponent > 0.95)
+        let control = try #require(
+            capture.elements.elements.first { $0.label == "Bottom control" }
+        )
+        #expect(control.bounds.y > 200)
+        #expect(capture.elements.size.height == 300)
+    }
+
     /// A scene that fails to place its window takes down the window and the
     /// alert its view raised: the next scene lists only its own alert.
     @Test
@@ -160,4 +209,137 @@ struct ShotRendererTests {
             #expect(setUp.bounds.y > height / 2)
         }
     #endif
+}
+
+/// Changes to the window while the renderer waits for a picture.
+extension ShotRendererTests {
+    private func placedWindow() throws -> (NSWindow, ShotScene) {
+        let scene = ShotScene(
+            id: "window leaving the display",
+            size: CGSize(width: 400, height: 300),
+            frame: .window(title: "Moving", titleBar: .hidden)
+        ) {
+            ShotStage(Color.white)
+        }
+        let window = ShotPanel(
+            contentRect: NSRect(origin: .zero, size: scene.size),
+            style: .borderless
+        )
+        window.animationBehavior = .none
+        window.isReleasedWhenClosed = false
+        try ShotRenderer.place(window, on: display, scene: scene)
+        window.orderFront(nil)
+        return (window, scene)
+    }
+
+    @Test
+    func aMoveInterruptsTheWaitForDisplayFrames() async throws {
+        let (window, scene) = try placedWindow()
+        defer { window.close() }
+        let host = try #require(window.contentView)
+        let placement = ShotRenderer.placementRequirement(
+            of: window,
+            on: display,
+            scene: scene
+        )
+        try placement.check()
+        let right = try #require(NSScreen.screens.map(\.frame.maxX).max())
+        let move = Task { @MainActor in
+            window.setFrameOrigin(NSPoint(x: right + 1_000, y: 0))
+        }
+        await #expect(throws: WindowCapturePlacementChanged.self) {
+            try await Wait.frames(2, of: host, requiring: placement)
+        }
+        await move.value
+    }
+
+    @Test
+    func aWindowThatReturnsBeforeCaptureEndsInvalidatesThePicture() async throws
+    {
+        let (window, scene) = try placedWindow()
+        defer { window.close() }
+        let origin = window.frame.origin
+        await #expect(throws: WindowCapturePlacementChanged.self) {
+            try await ShotRenderer.captureWhilePlaced(
+                window,
+                on: display,
+                scene: scene
+            ) { _ in
+                window.setFrameOrigin(NSPoint(x: origin.x + 20, y: origin.y))
+                #expect(window.frame.origin != origin)
+                window.setFrameOrigin(origin)
+                #expect(window.frame.origin == origin)
+                return Data()
+            }
+        }
+    }
+
+    @Test
+    func aLostWindowOrInvalidCropRestagesAfterAMove() async throws {
+        let (window, scene) = try placedWindow()
+        defer { window.close() }
+        let origin = window.frame.origin
+        func check<Failure: Error>(_ failure: Failure) async {
+            await #expect(throws: Failure.self) {
+                try await ShotRenderer.captureWhilePlaced(
+                    window,
+                    on: display,
+                    scene: scene
+                ) { _ in throw failure }
+            }
+            await #expect(throws: WindowCapturePlacementChanged.self) {
+                try await ShotRenderer.captureWhilePlaced(
+                    window,
+                    on: display,
+                    scene: scene
+                ) { _ in
+                    window.setFrameOrigin(
+                        NSPoint(x: origin.x + 20, y: origin.y)
+                    )
+                    window.setFrameOrigin(origin)
+                    throw failure
+                }
+            }
+        }
+        await check(ShotError.windowNotListed(scene.id))
+        await check(ShotError.windowNotShared(scene.id))
+        await check(SCStreamError(.invalidParameter))
+    }
+
+    @Test
+    func aMissingWindowRestagesWhenItMoved() async throws {
+        let (window, scene) = try placedWindow()
+        defer { window.close() }
+        let right = try #require(NSScreen.screens.map(\.frame.maxX).max())
+        let missing = WindowNotDrawn(sceneId: scene.id, frame: nil)
+        await #expect(throws: WindowNotDrawn.self) {
+            try await ShotRenderer.captureWhilePlaced(
+                window,
+                on: display,
+                scene: scene
+            ) { _ in throw missing }
+        }
+        await #expect(throws: WindowCapturePlacementChanged.self) {
+            try await ShotRenderer.captureWhilePlaced(
+                window,
+                on: display,
+                scene: scene
+            ) { _ in
+                window.setFrameOrigin(NSPoint(x: right + 1_000, y: 0))
+                throw missing
+            }
+        }
+    }
+
+    @Test
+    func aStalledCaptureEndsAtTheSceneDeadline() async {
+        let (images, writer) = AsyncStream<Data>.makeStream()
+        defer { writer.finish() }
+        await #expect(throws: Wait.TimedOut.self) {
+            try await Wait.result(by: ContinuousClock.now) {
+                var iterator = images.makeAsyncIterator()
+                return await iterator.next()
+            }
+        }
+    }
 }

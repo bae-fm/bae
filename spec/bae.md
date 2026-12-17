@@ -8632,7 +8632,10 @@ per-library bundles that the screen tests use.
 
 The Mac shots launch the app with the multicolour accent of macOS, so that the
 controls macOS colours draw bae's own accent colour, whatever accent the Mac
-that draws the shots is set to.
+that draws the shots is set to. When the Mac moves or shrinks a window during
+a shot, the test restores its size and position and lets the window settle
+again within the scene's time limit. The picture and the accessibility data
+describe the same complete window.
 
 The iPhone app is split the same way, into the folders in
 `apps/bae-ios/bae/Modules`. Each folder imports only folders above it in this list:
