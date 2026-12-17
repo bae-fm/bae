@@ -5,7 +5,7 @@ import XCTest
 /// The paths between the app's screens and the real core, on the library the
 /// run's fixture writes (apps/bae-ios/hosted-tests-library.py). Each test waits for
 /// its result on the screen and counts no work.
-final class OpenLibrarySmokeTests: XCTestCase {
+final class OpenLibrarySmokeTests: HostedTestCase {
     /// Core's reads reach the screen: the grid shows the fixture's albums.
     @MainActor
     func testTheGridShowsTheFixturesAlbums() async throws {

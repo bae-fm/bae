@@ -9,7 +9,7 @@ import XCTest
 /// its budget from the tap until the app has settled.
 ///
 /// Spec, §5.3 *Playlists*: Done makes the playlist and opens its page.
-final class NewPlaylistDoneMakesItAndOpensItTests: XCTestCase {
+final class NewPlaylistDoneMakesItAndOpensItTests: HostedTestCase {
     @MainActor
     func testTheSheetCannotBeCancelledWhileItSaves() async throws {
         let library = FakeLibrary.withPlaylists()

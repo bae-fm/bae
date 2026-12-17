@@ -8,7 +8,7 @@ import XCTest
 
 /// The Pinning screen sends queue controls to core and draws its answers (§4.3).
 @MainActor
-final class PinningTests: XCTestCase {
+final class PinningTests: HostedTestCase {
     func testPauseStopsTheQueue() async throws {
         let (library, screen) = try await openPinning()
         let pause = try await screen.element(.button("Pause"))

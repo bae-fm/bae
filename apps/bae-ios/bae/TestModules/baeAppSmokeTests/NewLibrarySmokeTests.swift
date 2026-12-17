@@ -5,7 +5,7 @@ import XCTest
 
 /// The host's calls: a library that the host creates opens, and the app shows
 /// it.
-final class NewLibrarySmokeTests: XCTestCase {
+final class NewLibrarySmokeTests: HostedTestCase {
     @MainActor
     func testANewLibraryCreatedThroughTheHostOpensEmpty() async throws {
         let service = try await HostedApp.openNewLibrary(for: self)

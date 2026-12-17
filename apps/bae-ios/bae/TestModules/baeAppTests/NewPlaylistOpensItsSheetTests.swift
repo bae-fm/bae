@@ -11,7 +11,7 @@ import XCTest
 ///
 /// Spec, §5.3 *Playlists*: New playlist opens the sheet, whose Done is off
 /// until Name holds text.
-final class NewPlaylistOpensItsSheetTests: XCTestCase {
+final class NewPlaylistOpensItsSheetTests: HostedTestCase {
     @MainActor
     func testTheSheetShowsNameWithDoneOff() async throws {
         let library = FakeLibrary.withPlaylists()

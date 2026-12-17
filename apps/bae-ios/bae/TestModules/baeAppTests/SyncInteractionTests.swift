@@ -15,7 +15,7 @@ import XCTest
 /// Show code and Copy (§5); §11.6: each view's work in an interaction stays
 /// within its budget.
 @MainActor
-final class SyncInteractionTests: XCTestCase {
+final class SyncInteractionTests: HostedTestCase {
     func testTappingSyncOnTheLibraryPageOpensTheSyncPageWithItsStatusAndCloudHome() async throws {
         let sync = try await SyncFixture.open(for: self, onSyncPage: false)
         let screen = sync.screen
@@ -150,7 +150,7 @@ struct SyncFixture {
     }
 
     static func open(
-        for test: XCTestCase,
+        for test: HostedTestCase,
         shown: BridgeSyncShown = .fixtureSynced,
         onSyncPage: Bool = true
     ) async throws -> SyncFixture {

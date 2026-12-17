@@ -1,5 +1,6 @@
 import HostForeground
 import Observation
+import Synchronization
 import UIKit
 import XCTest
 
@@ -9,9 +10,11 @@ import XCTest
 /// displays. Fixture-backed runs wait for the app to open the library before
 /// the first case. Fake interaction runs start on an empty app window.
 @objc(HostedTestRun)
+@MainActor
 final class HostedTestRun: NSObject, XCTestObservation {
     /// How long the app has to open its library.
     private static let seconds = 60.0
+    private nonisolated let foreground = Mutex<HostForeground?>(nil)
 
     override init() {
         super.init()
@@ -24,20 +27,21 @@ final class HostedTestRun: NSObject, XCTestObservation {
         var woken = false
     }
 
-    func testBundleWillStart(_ testBundle: Bundle) {
+    nonisolated func testBundleWillStart(_ testBundle: Bundle) {
         MainActor.assumeIsolated {
             // A test checks what each interaction leaves on the screen, and a
             // tap waits for the push or the presentation before it to end
             // (`HostedScreen.tap`), so UIKit's animations would only add
             // their length to each step.
             UIView.setAnimationsEnabled(false)
-            if ProcessInfo.processInfo.isiOSAppOnMac {
-                HostedScreen.foreground = HostForeground(
-                    address: ProcessInfo.processInfo.environment["BAE_FOREGROUND"]
-                ) {
+            let session = HostForeground(
+                address: ProcessInfo.processInfo.environment["BAE_FOREGROUND"]
+            ) {
+                if ProcessInfo.processInfo.isiOSAppOnMac {
                     try MacTestDisplay.showTheAppsWindow(within: Self.seconds)
                 }
             }
+            foreground.withLock { $0 = session }
             guard let holder = HostedApp.launchedSession else { return }
             let deadline = Wake()
             DispatchQueue.main.asyncAfter(deadline: .now() + Self.seconds) {
@@ -62,6 +66,16 @@ final class HostedTestRun: NSObject, XCTestObservation {
                     RunLoop.current.run(mode: .default, before: .distantFuture)
                 }
             }
+        }
+    }
+
+    nonisolated func testCaseWillStart(_ testCase: XCTestCase) {
+        (testCase as? HostedTestCase)?.installForeground(foreground.withLock { $0 })
+    }
+
+    nonisolated func testBundleDidFinish(_ testBundle: Bundle) {
+        MainActor.assumeIsolated {
+            foreground.withLock { $0 }?.finish()
         }
     }
 }

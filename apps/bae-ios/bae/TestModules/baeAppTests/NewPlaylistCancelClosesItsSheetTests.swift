@@ -9,7 +9,7 @@ import XCTest
 /// SwiftUI work than its budget from the tap until the app has settled.
 ///
 /// Spec, §5.3 *Playlists*: Cancel closes the sheet and makes nothing.
-final class NewPlaylistCancelClosesItsSheetTests: XCTestCase {
+final class NewPlaylistCancelClosesItsSheetTests: HostedTestCase {
     @MainActor
     func testThePlaylistsScreenShowsAgainAndNothingWasMade() async throws {
         let library = FakeLibrary.withPlaylists()

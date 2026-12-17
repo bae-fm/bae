@@ -16,7 +16,7 @@ import XCTest
 /// Spec, §9.5 Settings, Appendix C; §11.6: each view's work in an
 /// interaction stays within its budget.
 @MainActor
-final class SettingsInteractionTests: XCTestCase {
+final class SettingsInteractionTests: HostedTestCase {
     func testChoosingSettingsInTheMoreMenuOpensTheListOfPages() async throws {
         let settings = try await SettingsFixture.open(for: self, page: nil, open: false)
         let screen = settings.screen
@@ -328,7 +328,7 @@ struct SettingsFixture {
     }
 
     static func open(
-        for test: XCTestCase,
+        for test: HostedTestCase,
         page: String?,
         storage: Bool = false,
         open: Bool = true,

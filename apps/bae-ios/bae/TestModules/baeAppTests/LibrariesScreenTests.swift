@@ -13,7 +13,7 @@ import XCTest
 /// the open one; §6.4: a row's menu removes the library after a question,
 /// and removing the open library closes it first; §11.6: each view's work in
 /// an interaction stays within its budget.
-final class LibrariesScreenTests: XCTestCase {
+final class LibrariesScreenTests: HostedTestCase {
     private static let album = "Twelve Discs, Wilder Fenn"
     private static let cloud = BridgeStorageLocation.s3(
         bucket: "household-music",

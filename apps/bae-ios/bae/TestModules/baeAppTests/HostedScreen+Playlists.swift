@@ -9,7 +9,7 @@ extension HostedScreen {
     @MainActor
     static func playlists(
         over library: FakeLibrary,
-        for test: XCTestCase
+        for test: HostedTestCase
     ) async throws -> HostedScreen {
         try await fakeLibrary(
             library,
@@ -25,7 +25,7 @@ extension HostedScreen {
     static func playlistPage(
         _ id: String,
         over library: FakeLibrary,
-        for test: XCTestCase
+        for test: HostedTestCase
     ) async throws -> HostedScreen {
         try await fakeLibrary(
             library,

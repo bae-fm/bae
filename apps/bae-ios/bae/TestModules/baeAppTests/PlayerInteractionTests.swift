@@ -16,7 +16,7 @@ import XCTest
 /// closes it; §11.6: each view's work in an interaction stays within its
 /// budget.
 @MainActor
-final class PlayerInteractionTests: XCTestCase {
+final class PlayerInteractionTests: HostedTestCase {
     func testTappingTheMiniPlayersTrackOpensTheFullPlayer() async throws {
         let player = try await PlayerFixture.open(for: self)
         let track = try await player.screen.element(HostedScreen.miniPlayer)
@@ -243,7 +243,7 @@ struct PlayerFixture {
     }
 
     static func open(
-        for test: XCTestCase,
+        for test: HostedTestCase,
         playing: Bool = false,
         fullPlayer: Bool = false,
         castEnabled: Bool = false,
@@ -291,7 +291,7 @@ struct PlayerFixture {
 /// Spec, §7.2: the queue lists Now playing, Up next and Playing from; a row
 /// skips to its track, its menu removes it, and a lifted row moves.
 @MainActor
-final class QueueInteractionTests: XCTestCase {
+final class QueueInteractionTests: HostedTestCase {
     private func queueRow(_ title: String) -> HostedQuery {
         .button(
             starting: "\(title), \(FakePlaybackState.artist), \(FakePlaybackState.album)"

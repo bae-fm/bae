@@ -10,7 +10,7 @@ import XCTest
 /// app has settled.
 ///
 /// Spec, §5.3 *Playlists*: Delete asks, deletes and returns to Playlists.
-final class PlaylistDeleteReturnsToPlaylistsTests: XCTestCase {
+final class PlaylistDeleteReturnsToPlaylistsTests: HostedTestCase {
     @MainActor
     func testThePlaylistIsNoLongerListed() async throws {
         let library = FakeLibrary.withPlaylists()

@@ -9,7 +9,7 @@ import XCTest
 /// SwiftUI work than its budget from the tap until the app has settled.
 ///
 /// Spec, §5.3 *Playlists*: Edit playlist… renames the playlist.
-final class PlaylistEditRenamesItTests: XCTestCase {
+final class PlaylistEditRenamesItTests: HostedTestCase {
     @MainActor
     func testThePageShowsTheNewName() async throws {
         let library = FakeLibrary.withPlaylists()

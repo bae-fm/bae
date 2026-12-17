@@ -9,6 +9,7 @@ import Testing
 @testable import MacServices
 @testable import ReleaseEditing
 @testable import ShotsHarness
+@testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 @testable import baeWorkBudgets
@@ -21,7 +22,10 @@ struct ReleaseEditorSearchTests {
     private static let size = NSSize(width: 1_000, height: 800)
     private static let found = "Lanterns of the Quay"
 
-    @Test("a search lists the release the catalog answers with", .foreground)
+    @Test(
+        "a search lists the release the catalog answers with",
+        AppHost.foreground
+    )
     func aSearchListsTheCatalogsRelease() async throws {
         let editor = try await AppHostedWindow.store(ReleaseEditor.self)
         let importer = try await AppHostedWindow.store(Importer.self)

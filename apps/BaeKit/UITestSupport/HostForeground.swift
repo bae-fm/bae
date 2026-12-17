@@ -14,58 +14,73 @@ public final class HostForeground {
         }
     }
 
-    private let registration: Result<FileHandle?, Error>
-    private var running = false
-    private var waiting: [CheckedContinuation<Void, Never>] = []
+    private let connection: FileHandle?
+    private let preparation: Result<Void, Error>
 
-    /// The bundle loads before a test can report a setup error. Save the
-    /// failure so that its window tests throw before opening a window.
+    /// Register before XCTest can start cases, including after a relaunch.
+    /// The window tests report a display setup error before opening a window.
     public init(address: String?, prepare: () throws -> Void = {}) {
-        registration = Result {
-            try prepare()
-            guard let address else { return nil }
-            return try Self.register(at: address)
-        }
-    }
-
-    /// A bundle can run Swift Testing cases concurrently. Requests on this
-    /// connection must alternate with releases, even within one process.
-    public func acquire() async throws {
-        let file = try registration.get()
-        try Task.checkCancellation()
-        if running {
-            await withCheckedContinuation { waiting.append($0) }
-        }
-        running = true
+        // Get the runner's permission before setting up the test display.
         do {
-            try Task.checkCancellation()
-            if let file {
-                try await Self.exchange(file, request: "A", reply: "F")
+            connection = try address.map(Self.connect)
+            preparation = Result(catching: prepare)
+            if let connection {
+                try connection.write(contentsOf: Data([UInt8(ascii: "P")]))
+                try Self.expect("R", from: connection)
             }
         }
         catch {
-            next()
-            throw error
+            Self.endHost(error)
         }
+    }
+
+    /// The runner can distinguish bundle completion from a lost process.
+    public func finish() {
+        guard let connection else { return }
+        do {
+            try connection.write(contentsOf: Data([UInt8(ascii: "E")]))
+            try Self.expect("E", from: connection)
+        }
+        catch {
+            Self.endHost(error)
+        }
+    }
+
+    private static func endHost(_ error: Error) -> Never {
+        NSLog(
+            "The foreground connection failed before the test run could continue: %@",
+            String(describing: error)
+        )
+        exit(EXIT_FAILURE)
+    }
+
+    /// The hosted runner runs cases sequentially in this process.
+    public func acquire() async throws -> Turn {
+        try preparation.get()
+        let file = connection
+        try Task.checkCancellation()
+        if let file {
+            try await Self.exchange(file, request: "A", reply: "F")
+        }
+        let turn = Turn(file: file)
         if Task.isCancelled {
-            try await release()
+            try await turn.release()
             throw CancellationError()
         }
+        return turn
     }
 
-    public func release() async throws {
-        defer { next() }
-        if let file = try registration.get() {
-            try await Self.exchange(file, request: "D", reply: "D")
-        }
-    }
+    public struct Turn: Sendable {
+        fileprivate let file: FileHandle?
 
-    private func next() {
-        if waiting.isEmpty {
-            running = false
-        }
-        else {
-            waiting.removeFirst().resume()
+        public func release() async throws {
+            if let file {
+                try await HostForeground.exchange(
+                    file,
+                    request: "D",
+                    reply: "D"
+                )
+            }
         }
     }
 
@@ -100,7 +115,7 @@ public final class HostForeground {
         }
     }
 
-    private static func register(at address: String) throws -> FileHandle {
+    private static func connect(_ address: String) throws -> FileHandle {
         let parts = address.split(separator: ":")
         guard parts.count == 2, let port = UInt16(parts[0]) else {
             throw Failure("The runner supplied an invalid address.")
@@ -133,7 +148,7 @@ public final class HostForeground {
         }
         guard result == 0 else { throw socketError() }
         try connection.write(contentsOf: Data((parts[1] + "\n").utf8))
-        try expect("R", from: connection)
+        try expect("L", from: connection)
         return connection
     }
 

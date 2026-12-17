@@ -1,7 +1,6 @@
 import BaeKit
 import BaeKitViews
 import FakeCore
-import HostForeground
 import SwiftUI
 import UIKit
 import XCTest
@@ -61,7 +60,7 @@ final class HostedScreen {
     /// The open library's screen, as the app shows it once the library is
     /// open, with its full player opening at once, once its grid shows;
     /// closed when `test` ends.
-    static func library(for test: XCTestCase) async throws -> HostedScreen {
+    static func library(for test: HostedTestCase) async throws -> HostedScreen {
         let service = try await HostedApp.library()
         let screen = try await shown(
             LibraryOpenScreen(service: service, animatesFullPlayer: false),
@@ -82,7 +81,7 @@ final class HostedScreen {
         showing album: String,
         openURL: (@MainActor (URL) -> Void)? = nil,
         debounceClock: (any Clock<Duration>)? = nil,
-        for test: XCTestCase
+        for test: HostedTestCase
     ) async throws -> HostedScreen {
         let screen = try await shownOnFakeLibrary(
             LibraryOpenScreen(service: library.service, animatesFullPlayer: false),
@@ -118,7 +117,7 @@ final class HostedScreen {
     static func fakeSession(
         _ session: FakeSession,
         showing album: String,
-        for test: XCTestCase
+        for test: HostedTestCase
     ) async throws -> HostedScreen {
         let screen = try await shown(
             session.view,
@@ -138,7 +137,7 @@ final class HostedScreen {
     static func viewOnFakeHost(
         _ root: some View,
         over host: FakeBridgeHost = FakeBridgeHost(),
-        for test: XCTestCase
+        for test: HostedTestCase
     ) async throws -> HostedScreen {
         return try await shown(
             root,
@@ -149,7 +148,7 @@ final class HostedScreen {
     }
 
     /// The welcome with the fake host's libraries and no camera.
-    static func welcome(over host: FakeBridgeHost, for test: XCTestCase) async throws
+    static func welcome(over host: FakeBridgeHost, for test: HostedTestCase) async throws
         -> HostedScreen
     {
         let screen = try await viewOnFakeHost(
@@ -169,24 +168,9 @@ final class HostedScreen {
 
     /// `root` alone, with what the app's root view installs over every
     /// screen; closed when `test` ends.
-    static func view(_ root: some View, for test: XCTestCase) async throws -> HostedScreen {
+    static func view(_ root: some View, for test: HostedTestCase) async throws -> HostedScreen {
         _ = try await HostedApp.library()
         return try await shown(root, for: test)
-    }
-
-    /// The Mac runner gives the bundle one connection. XCTest runs
-    /// teardown blocks in reverse order, closing the screen before release.
-    static var foreground: HostForeground?
-
-    private static func reserveForeground(for test: XCTestCase) async throws {
-        guard ProcessInfo.processInfo.isiOSAppOnMac else { return }
-        let session = try XCTUnwrap(foreground, "The iPhone test host did not register.")
-        try await session.acquire()
-        test.addTeardownBlock { try await session.release() }
-        if UIApplication.shared.applicationState != .active {
-            _ = MacAppKit.application.perform(NSSelectorFromString("activate"))
-            try await ActivationLoss.waitUntilActive()
-        }
     }
 
     static func shown(
@@ -194,9 +178,10 @@ final class HostedScreen {
         fake: OwedAnswers? = nil,
         defaults: UserDefaults? = nil,
         installed: @escaping (AnyView) -> AnyView = { AnyView(HostedApp.installed($0)) },
-        for test: XCTestCase
+        for test: HostedTestCase
     ) async throws -> HostedScreen {
-        try await reserveForeground(for: test)
+        // XCTest closes the screen before running the turn's release block.
+        try await test.reserveForeground()
         let screen = HostedScreen(root, fake: fake, defaults: defaults, installed: installed)
         test.addTeardownBlock { try await screen.close() }
         return screen

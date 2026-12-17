@@ -13,7 +13,7 @@ import XCTest
 @testable import ShotsHarness
 
 /// Settings components in a test window with a fake host.
-final class SettingsComponentTests: XCTestCase {
+final class SettingsComponentTests: HostedTestCase {
     @MainActor
     func testPageScrollAnchorWithoutScrollViewLeavesTitleInactive() async throws {
         let scroll = IosPageScroll()

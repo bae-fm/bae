@@ -5,7 +5,7 @@ import XCTest
 @testable import baeAppTestSupport
 
 @MainActor
-final class PersonPageTests: XCTestCase {
+final class PersonPageTests: HostedTestCase {
     private typealias Fixture = PersonPageFixture
     private static let artist = HostedQuery.button(starting: Fixture.artist)
     private static let composer = HostedQuery.button(starting: Fixture.composer)

@@ -7,6 +7,7 @@ import Testing
 @testable import BaeKitViews
 @testable import ShotsHarness
 @testable import bae
+@testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 
@@ -16,7 +17,7 @@ import Testing
 struct MacMenuAccessibilityTests {
     @Test(
         "a point on a line answers with that line, which makes it hittable",
-        .foreground
+        AppHost.foreground
     )
     func aPointOnALineIsTheLine() throws {
         let window = Self.openWindow()
@@ -60,7 +61,10 @@ struct MacMenuAccessibilityTests {
         }
     }
 
-    @Test("each line is where the menu draws it, the first on top", .foreground)
+    @Test(
+        "each line is where the menu draws it, the first on top",
+        AppHost.foreground
+    )
     func eachLineIsWhereTheMenuDrawsIt() throws {
         let window = Self.openWindow()
         let session = try #require(

@@ -10,7 +10,7 @@ import XCTest
 
 /// The Storage page opens Releases, whose segments pass a filter to core (§4.2, §4.7).
 @MainActor
-final class StorageReleasesTests: XCTestCase {
+final class StorageReleasesTests: HostedTestCase {
     func testReleasesOpensTheReadOnlyList() async throws {
         let (library, screen) = try await openStorage()
         let releases = try await screen.element(.button("Releases"))
@@ -202,7 +202,7 @@ final class StorageReleasesTests: XCTestCase {
 
 /// The album's More menu offers the pin and unpin actions (§4.3).
 @MainActor
-final class AlbumPinActionsTests: XCTestCase {
+final class AlbumPinActionsTests: HostedTestCase {
     func testPinInTheAlbumMenuQueuesItsRelease() async throws {
         let (library, screen) = try await showAlbumMenu(pinned: false)
         try await screen.checkWork(.pinAlbumRelease) {

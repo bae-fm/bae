@@ -114,7 +114,7 @@ struct LibraryModeScrollTests {
         _ body: (FakeApp, NSWindow, NSView, ViewWorkCounter) async throws ->
             Void
     ) async throws {
-        try await GridHost.inForeground {
+        try await GridHost.inForeground(using: AppHost.foregroundSession) {
             try await FakeApp.with(handle: library) { app in
                 app.service.mainAppMenuTarget.uiStore.navigateToLibraryRoot()
                 let counter = recorder?.viewWork ?? ViewWorkCounter()

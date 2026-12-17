@@ -4,7 +4,7 @@ import XCTest
 
 @testable import baeAppTestSupport
 
-final class IosPinFieldTests: XCTestCase {
+final class IosPinFieldTests: HostedTestCase {
     @MainActor
     func testThePinFieldShowsOnlyAsciiDigits() async throws {
         let screen = try await HostedScreen.viewOnFakeHost(PinEntry(), for: self)

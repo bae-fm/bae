@@ -7,17 +7,14 @@ import Testing
 /// A Mac test that activates its own window outside the grid and settings
 /// harnesses. Parameterized tests reserve the foreground per case.
 struct ForegroundTest: TestTrait, TestScoping {
-    @MainActor
-    static var host: HostForeground?
-    @TaskLocal
-    private static var reserved = false
+    let session: @MainActor @Sendable () -> HostForeground
 
     func provideScope(
         for test: Test,
         testCase: Test.Case?,
         performing function: @Sendable () async throws -> Void
     ) async throws {
-        try await Self.run(function)
+        try await Self.run(using: session(), function)
     }
 
     func scopeProvider(for test: Test, testCase: Test.Case?) -> Self? {
@@ -28,7 +25,6 @@ struct ForegroundTest: TestTrait, TestScoping {
     /// The test reserves the turn before opening that window.
     @MainActor
     static func activate() async throws {
-        try requireTurn()
         guard !NSApp.isActive else { return }
         NSApp.activate(ignoringOtherApps: true)
         try await Wait.until(
@@ -44,30 +40,19 @@ struct ForegroundTest: TestTrait, TestScoping {
         }
     }
 
-    private static func requireTurn() throws {
-        try #require(
-            reserved,
-            "An interaction that activates bae needs a foreground turn."
-        )
-    }
-
     nonisolated(nonsending) static func run<Result>(
+        using session: HostForeground,
         _ body: nonisolated(nonsending) () async throws -> Result
     ) async throws -> Result {
-        let registered = await host
-        let foreground = try #require(
-            registered,
-            "The Mac test host did not register."
-        )
-        try await foreground.acquire()
+        let turn = try await session.acquire()
         let result: Result
         do {
-            result = try await $reserved.withValue(true, operation: body)
+            result = try await body()
         }
         catch {
             let testError = error
             do {
-                try await foreground.release()
+                try await turn.release()
             }
             catch {
                 Issue.record(
@@ -77,11 +62,7 @@ struct ForegroundTest: TestTrait, TestScoping {
             }
             throw testError
         }
-        try await foreground.release()
+        try await turn.release()
         return result
     }
-}
-
-extension Trait where Self == ForegroundTest {
-    static var foreground: Self { Self() }
 }

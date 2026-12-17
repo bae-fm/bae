@@ -5,7 +5,7 @@ import XCTest
 @testable import baeAppTestSupport
 
 /// The library's grid, lists and menus.
-final class LibraryScreenTests: XCTestCase {
+final class LibraryScreenTests: HostedTestCase {
     private static let twelveDiscsTile = HostedQuery.button("Twelve Discs, Wilder Fenn")
     private static let firstTrack = HostedQuery.button(containing: "Track 1-01")
     private static let artist = BridgeArtistSummary(

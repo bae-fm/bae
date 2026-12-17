@@ -11,7 +11,7 @@ extension HostedScreen {
     static func fakeView(
         _ root: some View,
         in library: FakeLibrary,
-        for test: XCTestCase
+        for test: HostedTestCase
     ) async throws -> HostedScreen {
         try await shownOnFakeLibrary(
             library.service.installEnvironment(root.overlay { SessionAlertContainer() }),
@@ -26,7 +26,7 @@ extension HostedScreen {
         _ library: FakeLibrary,
         opening route: LibraryRoute,
         showing query: HostedQuery,
-        for test: XCTestCase
+        for test: HostedTestCase
     ) async throws -> HostedScreen {
         let screen = try await shownOnFakeLibrary(
             LibraryOpenScreen(
@@ -49,7 +49,7 @@ extension HostedScreen {
         _ root: some View,
         in library: FakeLibrary,
         customize: @escaping (AnyView) -> AnyView = { $0 },
-        for test: XCTestCase
+        for test: HostedTestCase
     ) async throws -> HostedScreen {
         let defaults = preferencesStore(for: test)
         test.addTeardownBlock { @MainActor in library.service.deactivateMediaControls() }

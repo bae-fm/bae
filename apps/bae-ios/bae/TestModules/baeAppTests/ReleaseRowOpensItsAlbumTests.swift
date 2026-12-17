@@ -12,7 +12,7 @@ import XCTest
 ///
 /// Spec, §2.4, *A work's page*: the page lists the releases that perform the
 /// work, each opening its album.
-final class ReleaseRowOpensItsAlbumTests: XCTestCase {
+final class ReleaseRowOpensItsAlbumTests: HostedTestCase {
     @MainActor
     func testTheAlbumsPageListsItsTracks() async throws {
         let library = FakeLibrary(

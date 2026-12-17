@@ -11,7 +11,7 @@ import XCTest
 /// SwiftUI work than its budget from the tap until the app has settled.
 ///
 /// Spec, §2.4, *A work's page*: on its work's page, a part opens its own page.
-final class PartRowOpensItsPageTests: XCTestCase {
+final class PartRowOpensItsPageTests: HostedTestCase {
     @MainActor
     func testThePartsPageShowsThePartAsItsHeader() async throws {
         let library = FakeLibrary(

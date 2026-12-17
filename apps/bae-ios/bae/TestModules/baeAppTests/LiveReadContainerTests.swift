@@ -9,7 +9,7 @@ import XCTest
 @testable import IosLibrary
 
 /// A view's live read, which the read container opens again for each key.
-final class LiveReadContainerTests: XCTestCase {
+final class LiveReadContainerTests: HostedTestCase {
     /// A new key opens the key's read, which the screen then shows: the
     /// task SwiftUI ends for the old key, whose end comes after the new
     /// key's task has begun, stops only the old key's read.

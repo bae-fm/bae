@@ -11,7 +11,7 @@ import XCTest
 /// tap until the app has settled.
 ///
 /// Spec, §5.3 *Playlists*: a track's menu adds the track to a playlist.
-final class TrackMenuAddsToPlaylistTests: XCTestCase {
+final class TrackMenuAddsToPlaylistTests: HostedTestCase {
     @MainActor
     func testCoreIsAskedToAddTheTrackAndTheSheetCloses() async throws {
         let library = FakeLibrary.withPlaylists()

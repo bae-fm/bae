@@ -6,7 +6,8 @@ import XCTest
 
 @MainActor
 enum TransferTestLibrary {
-    static func show(_ library: FakeLibrary, for test: XCTestCase) async throws -> HostedScreen {
+    static func show(_ library: FakeLibrary, for test: HostedTestCase) async throws -> HostedScreen
+    {
         try await HostedScreen.fakeLibrary(library, showing: "Twelve Discs", for: test)
     }
 

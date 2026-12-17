@@ -5,7 +5,7 @@ import XCTest
 
 @testable import baeAppTestSupport
 
-final class WelcomeScreenTests: XCTestCase {
+final class WelcomeScreenTests: HostedTestCase {
     private static let listingCalls = [
         RecordedCall("listLibraries"), RecordedCall("savedRestoreCodes"),
     ]

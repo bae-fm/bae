@@ -6,7 +6,7 @@ import XCTest
 @testable import ShotsHarness
 @testable import baeAppTestSupport
 
-final class SearchTests: XCTestCase {
+final class SearchTests: HostedTestCase {
     private static let tile = HostedQuery.button("Twelve Discs, Wilder Fenn")
     private static let searchField = HostedQuery.field("Search")
     private static let searchButton = HostedQuery.any(

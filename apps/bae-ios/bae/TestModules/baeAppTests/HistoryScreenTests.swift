@@ -11,7 +11,7 @@ import XCTest
 /// newest first, under the day they were played, and shows everyone's plays
 /// or one person's; §11.6: each view's work in an interaction stays within
 /// its budget.
-final class HistoryScreenTests: XCTestCase {
+final class HistoryScreenTests: HostedTestCase {
     private static let album = "Twelve Discs, Wilder Fenn"
 
     @MainActor

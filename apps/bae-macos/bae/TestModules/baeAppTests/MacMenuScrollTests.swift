@@ -5,6 +5,7 @@ import Testing
 @testable import BaeKit
 @testable import BaeKitViews
 @testable import ShotsHarness
+@testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeWorkBudgets
 
@@ -107,7 +108,7 @@ struct MacMenuScrollTests {
 
     @Test(
         "the panel fits the screen and arrow keys scroll the highlight in",
-        .foreground
+        AppHost.foreground
     )
     func panelFitsAndHighlightScrollsIn() async throws {
         let window = NSWindow(

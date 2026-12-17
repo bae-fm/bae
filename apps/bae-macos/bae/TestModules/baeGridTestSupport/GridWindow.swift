@@ -62,7 +62,7 @@ final class GridWindow {
         minimumCardRows: Int = 2,
         _ body: (GridWindow) async throws -> Result
     ) async throws -> Result {
-        try await GridHost.inForeground {
+        try await GridHost.inForeground(using: AppHost.foregroundSession) {
             try await withWindow(
                 size,
                 on: fake,
@@ -91,7 +91,7 @@ final class GridWindow {
         handle: @autoclosure () throws -> FakeAppHandle,
         _ body: (GridWindow) async throws -> Result
     ) async throws -> Result {
-        try await GridHost.inForeground {
+        try await GridHost.inForeground(using: AppHost.foregroundSession) {
             try await FakeApp.with(handle: handle()) { app in
                 try await withWindow(size, on: app, body)
             }

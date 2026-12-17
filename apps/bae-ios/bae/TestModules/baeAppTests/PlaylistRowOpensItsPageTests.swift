@@ -9,7 +9,7 @@ import XCTest
 /// its budget from the tap until the app has settled.
 ///
 /// Spec, §5.3 *Playlists*: a playlist's row opens its page.
-final class PlaylistRowOpensItsPageTests: XCTestCase {
+final class PlaylistRowOpensItsPageTests: HostedTestCase {
     @MainActor
     func testThePageListsTheEntries() async throws {
         let library = FakeLibrary.withPlaylists()

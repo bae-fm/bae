@@ -9,7 +9,7 @@ import XCTest
 /// until the app has settled.
 ///
 /// Spec, §5.3 *Playlists*: Playlist options offers Shuffle.
-final class PlaylistShuffleShufflesItTests: XCTestCase {
+final class PlaylistShuffleShufflesItTests: HostedTestCase {
     @MainActor
     func testCoreIsAskedToPlayItShuffled() async throws {
         let library = FakeLibrary.withPlaylists()

@@ -9,7 +9,7 @@ import XCTest
 /// the app has settled.
 ///
 /// Spec, §5.3 *Playlists*: Play plays the playlist from its first entry.
-final class PlaylistPlayPlaysItTests: XCTestCase {
+final class PlaylistPlayPlaysItTests: HostedTestCase {
     @MainActor
     func testCoreIsAskedToPlayItInOrder() async throws {
         let library = FakeLibrary.withPlaylists()

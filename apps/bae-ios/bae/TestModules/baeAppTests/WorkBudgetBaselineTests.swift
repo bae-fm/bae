@@ -11,7 +11,7 @@ import XCTest
 /// views stand in, no more SwiftUI work than the default budget allows.
 /// The window's root chain is the app's:
 /// a `UIHostingController` in a window scene (`HostedScreen`).
-final class WorkBudgetBaselineTests: XCTestCase {
+final class WorkBudgetBaselineTests: HostedTestCase {
     @Observable
     @MainActor
     final class Size {

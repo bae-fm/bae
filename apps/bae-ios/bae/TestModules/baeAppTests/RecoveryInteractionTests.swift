@@ -17,7 +17,7 @@ import XCTest
 /// that stops partway, Removing a library from a device; §11.6: each view's
 /// work in an interaction stays within its budget.
 @MainActor
-final class RecoveryInteractionTests: XCTestCase {
+final class RecoveryInteractionTests: HostedTestCase {
     private let failure = DisplayError(line: "Something went wrong.", detail: "the cause")
 
     func testTappingResetFromCloudAsksTheQuestionAndResetRunsTheReset() async throws {

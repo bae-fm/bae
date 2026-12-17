@@ -9,7 +9,7 @@ import XCTest
 ///
 /// Spec, §5.3 *Playlists*: the owner moves an entry by a long press and a
 /// drag.
-final class PlaylistEntryDragMovesItTests: XCTestCase {
+final class PlaylistEntryDragMovesItTests: HostedTestCase {
     @MainActor
     func testThePageListsTheEntryBelowTheOther() async throws {
         let library = FakeLibrary.withPlaylists()

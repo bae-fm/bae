@@ -67,4 +67,10 @@ final class AppOpensItsLibrary: NSObject, XCTestObservation {
             }
         }
     }
+
+    func testBundleDidFinish(_ testBundle: Bundle) {
+        MainActor.assumeIsolated {
+            AppHost.foregroundSession.finish()
+        }
+    }
 }

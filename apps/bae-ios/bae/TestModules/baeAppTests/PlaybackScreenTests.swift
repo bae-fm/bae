@@ -8,7 +8,7 @@ import XCTest
 @testable import baeAppTestSupport
 
 /// The full player's presentation while the queue status is pending.
-final class PlaybackScreenTests: XCTestCase {
+final class PlaybackScreenTests: HostedTestCase {
     @MainActor
     func testTheFullPlayerWaitsForTheQueueStatus() async throws {
         let library = FakeLibrary()

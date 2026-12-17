@@ -4,6 +4,7 @@ import BaeKitServices
 import BaeKitViews
 import HostForeground
 import SwiftUI
+import XCTest
 
 @testable import ShotsHarness
 @testable import bae
@@ -14,12 +15,19 @@ import SwiftUI
 /// `GridHost` members here.
 @MainActor
 enum AppHost {
+    static let foregroundSession = HostForeground(
+        address: ProcessInfo.processInfo.environment["BAE_FOREGROUND"]
+    )
+
+    nonisolated static var foreground: ForegroundTest {
+        ForegroundTest(session: { foregroundSession })
+    }
+
     /// Gives the test support what it reads of the app. A bundle's principal
     /// class calls it before the first test.
     static func register() {
-        ForegroundTest.host = HostForeground(
-            address: ProcessInfo.processInfo.environment["BAE_FOREGROUND"]
-        )
+        // Register before XCTest gives a case its foreground scope.
+        _ = foregroundSession
         RunningApp.host = Host()
     }
 
@@ -103,7 +111,7 @@ extension GridHost {
 /// wait for the library. The bundles name this class as their principal
 /// class, so XCTest creates it as the bundle loads.
 @objc(AppHostRegistered)
-final class AppHostRegistered: NSObject {
+final class AppHostRegistered: NSObject, XCTestObservation {
     /// The drop, which lasts as long as the bundle's run.
     private let personInput: PersonInputDrop
 
@@ -113,5 +121,12 @@ final class AppHostRegistered: NSObject {
             return IgnoresThePersonsInput.startDrop()
         }
         super.init()
+        XCTestObservationCenter.shared.addTestObserver(self)
+    }
+
+    func testBundleDidFinish(_ testBundle: Bundle) {
+        MainActor.assumeIsolated {
+            AppHost.foregroundSession.finish()
+        }
     }
 }

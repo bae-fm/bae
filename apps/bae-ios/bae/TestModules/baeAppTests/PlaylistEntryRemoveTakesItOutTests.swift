@@ -9,7 +9,7 @@ import XCTest
 /// its budget from the choice until the app has settled.
 ///
 /// Spec, §5.3 *Playlists*: an entry's menu offers Remove from playlist.
-final class PlaylistEntryRemoveTakesItOutTests: XCTestCase {
+final class PlaylistEntryRemoveTakesItOutTests: HostedTestCase {
     @MainActor
     func testThePageNoLongerListsTheEntry() async throws {
         let library = FakeLibrary.withPlaylists()

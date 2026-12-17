@@ -15,6 +15,7 @@ bae_ios_swift_test_library(
         "HostedScreen+Playback.swift",
         "HostedScreen+Preferences.swift",
         "HostedScreen+Settled.swift",
+        "HostedTestCase.swift",
         "HostedTestRun.swift",
         "MacAlertElement.swift",
         "MacAppKit.swift",

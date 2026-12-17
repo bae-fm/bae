@@ -13,7 +13,7 @@ import XCTest
 /// Spec, §2.4, *A release's tracks*: the page lists the release's tracks in a
 /// group for each disc; §11.6: each view's work in an interaction stays
 /// within its budget.
-final class AlbumDetailOpensTests: XCTestCase {
+final class AlbumDetailOpensTests: HostedTestCase {
     @MainActor
     func testTheDetailListsItsTracksWithinTheWorkBudget() async throws {
         let library = FakeLibrary()

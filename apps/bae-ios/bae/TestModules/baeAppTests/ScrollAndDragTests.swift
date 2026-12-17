@@ -12,7 +12,7 @@ import XCTest
 /// reads each one, or SwiftUI reads it only where it changes a threshold, so
 /// no frame of the motion makes SwiftUI run a view's body: the screen's views
 /// count each body run (`CountsBody`) and the tests read the counts.
-final class ScrollAndDragTests: XCTestCase {
+final class ScrollAndDragTests: HostedTestCase {
     /// How far one drag of a finger moves the content: a quarter of the
     /// screen's height.
     @MainActor

@@ -28,7 +28,7 @@ struct FakeWelcomeApp {
         openLocalHandle: @escaping OpenHandle,
         _ body: (FakeWelcomeApp) async throws -> Result
     ) async throws -> Result {
-        try await GridHost.inForeground {
+        try await GridHost.inForeground(using: AppHost.foregroundSession) {
             defer { host.line.close() }
             let delegate = welcomeDelegate(
                 over: host,

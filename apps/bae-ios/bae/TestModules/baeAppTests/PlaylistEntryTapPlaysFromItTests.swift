@@ -9,7 +9,7 @@ import XCTest
 /// tap until the app has settled.
 ///
 /// Spec, §5.3 *Playlists*: a tap on an entry plays the playlist from it.
-final class PlaylistEntryTapPlaysFromItTests: XCTestCase {
+final class PlaylistEntryTapPlaysFromItTests: HostedTestCase {
     @MainActor
     func testCoreIsAskedToPlayFromTheEntry() async throws {
         let library = FakeLibrary.withPlaylists()

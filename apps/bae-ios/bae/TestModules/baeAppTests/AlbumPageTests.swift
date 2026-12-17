@@ -7,7 +7,7 @@ import XCTest
 @testable import IosComponents
 
 @MainActor
-final class AlbumPageTests: XCTestCase {
+final class AlbumPageTests: HostedTestCase {
     private static let album = AlbumPageFixture.album
     private static let tile = HostedQuery.button("Lantern Survey, Ternlow Quartet")
     private static let options = HostedQuery.button("Album options")

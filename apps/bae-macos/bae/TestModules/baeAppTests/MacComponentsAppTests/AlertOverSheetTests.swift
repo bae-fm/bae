@@ -7,6 +7,7 @@ import Testing
 
 @testable import MacComponents
 @testable import MacServices
+@testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 
@@ -54,7 +55,7 @@ struct AlertOverSheetTests {
 
     @Test(
         "the shared error alert shows over an open sheet and is the frontmost window",
-        .foreground
+        AppHost.foreground
     )
     func theErrorAlertShowsOverTheSheet() async throws {
         try await HostedInApp.withUiStore {

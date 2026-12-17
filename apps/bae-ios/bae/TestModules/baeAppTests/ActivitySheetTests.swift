@@ -6,7 +6,7 @@ import XCTest
 
 /// The Activity sheet's status, navigation and queue controls (§6.4).
 @MainActor
-final class ActivitySheetTests: XCTestCase {
+final class ActivitySheetTests: HostedTestCase {
     func testOpeningActivityShowsSyncingAndThePinningCount() async throws {
         let library = FakeLibrary()
         TransferTestLibrary.showActivity(in: library)
