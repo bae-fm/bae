@@ -93,13 +93,13 @@ struct ModalFocusTests {
                 images: CoverGalleryFixture.imageStore(line: answers),
                 modals: modals
             ),
-            size: size
+            size: size,
+            fake: answers
         ) { window, host in
             // A failed test closes what it opened too, since the next test
             // reads the stack that every window shares.
             var failure: (any Error)?
             do {
-                try await SnapshotTestSupport.settle(host)
                 try await body(window, host, presented)
             }
             catch { failure = error }
@@ -221,7 +221,7 @@ struct ModalFocusTests {
         try await withHost { window, _, presented in
             presented.layers = [folderLightboxLayer()]
             let panel = try await LayerPanels.top(modals)
-            try await Wait.untilSettled(window: panel, fake: answers)
+            try await Wait.untilSettled(window: window, fake: answers)
             try await checkFocusInside(panel, over: window, layer: "lightbox")
         }
     }
@@ -233,7 +233,7 @@ struct ModalFocusTests {
             try await SnapshotTestSupport.untilSheet(on: window, attached: true)
             let sheet = try #require(window.attachedSheet)
             let panel = try await LayerPanels.top(modals)
-            try await Wait.untilSettled(window: panel, fake: answers)
+            try await Wait.untilSettled(window: window, fake: answers)
             #expect(modals.parent(of: panel) === sheet)
             try await checkFocusInside(
                 panel,

@@ -52,11 +52,10 @@ extension CoverLightboxTests {
                 .lightboxLayerEnvironment(images)
                 .modalWindows(modals)
                 .frame(width: size.width, height: size.height),
-            size: size
-        ) { window, host in
-            try await Wait.untilSettled(window: window, fake: answers)
-            try await body(window, host)
-        }
+            size: size,
+            fake: answers,
+            body
+        )
     }
 
     /// What has the keyboard focus after each of `steps` presses of Tab:
@@ -113,7 +112,7 @@ extension CoverLightboxTests {
             try await show(
                 CoverGalleryFixture.front,
                 with: gallery.lightbox,
-                in: panel
+                in: window
             )
             let layer = try LayerPanels.content(of: panel)
             #expect(autoreleasepool { panel.isAccessibilityModal() })

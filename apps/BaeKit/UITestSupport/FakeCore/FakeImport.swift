@@ -82,16 +82,13 @@
                 image: BridgeRemoteImageSet,
                 pixels: UInt32
             ) async throws -> Data? {
-                try await line.call(
+                let copies = image.downscaled.map { "\($0.url)@\($0.maxEdge)" }
+                    .joined(separator: ", ")
+                return try await line.call(
                     OwedAnswers.ImageFetch.fetchRemoteImageBytes.rawValue,
-                    "\(image.url), \(pixels)"
+                    "\(image.url), [\(copies)], \(pixels)"
                 ) {
-                    guard let pictureBytes else {
-                        throw line.fail(
-                            "The test supplied no image for \(image.url)."
-                        )
-                    }
-                    return pictureBytes
+                    try pictureData(for: image.url)
                 }
             }
 
@@ -104,13 +101,17 @@
                     OwedAnswers.ImageFetch.picture.rawValue,
                     "\(source), \(pixels), \(turn.turn())"
                 ) {
-                    guard let pictureBytes else {
-                        throw line.fail(
-                            "The test supplied no picture for \(source)."
-                        )
-                    }
-                    return pictureBytes
+                    try pictureData(for: String(describing: source))
                 }
+            }
+
+            private func pictureData(for source: String) throws -> Data {
+                guard let pictureBytes else {
+                    throw line.fail(
+                        "The test supplied no picture for \(source)."
+                    )
+                }
+                return pictureBytes
             }
 
             public override func separateCandidate(key: Data) async throws {

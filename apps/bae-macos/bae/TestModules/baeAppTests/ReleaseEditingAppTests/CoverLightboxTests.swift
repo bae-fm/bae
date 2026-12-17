@@ -48,14 +48,14 @@ struct CoverLightboxTests {
         try await withGallery(gallery) { window, host in
             try open(opening, window: window, host: host)
             let panel = try await LayerPanels.top(modals)
-            try await show(opened, with: lightbox, in: panel)
+            try await show(opened, with: lightbox, in: window)
             let layer = try LayerPanels.content(of: panel)
             try await LayerPanels.focused(panel)
             // Return cannot save through the lightbox into the underlying picker.
             try HostedInput.keyEquivalent(.return, in: layer)
             #expect(selected == nil)
             try HostedInput.keyDown(.rightArrow, in: panel)
-            try await show(moved, with: lightbox, in: panel)
+            try await show(moved, with: lightbox, in: window)
             try HostedInput.keyDown(.escape, in: panel)
             try await LayerPanels.closed(modals)
             try await Wait.untilSettled(window: window, fake: answers)
@@ -186,15 +186,31 @@ struct CoverLightboxTests {
             .lightboxLayerEnvironment(images)
             .modalWindows(modals)
             .frame(width: size.width, height: size.height),
-            size: size
+            size: size,
+            fake: answers
         ) { window, _ in
-            try await show(item, with: lightbox, in: window)
+            #expect(lightbox.phase(for: item.image).image != nil)
             let calls = answers.calls.all
             let reads = calls.filter { $0.name == "fetchRemoteImageBytes" }
-            for name in ["Booklet", "Back"] {
-                let url = "https://images.example/\(name)-original.png"
-                #expect(reads.contains { $0.arguments.hasPrefix("\(url), ") })
+                .map(\.arguments).sorted()
+            func request(_ name: String, width: CGFloat) -> String {
+                let pixels = ImageStore.pixelWidth(
+                    pointSize: width,
+                    displayScale: window.backingScaleFactor
+                )
+                let base = "https://images.example/\(name)"
+                return
+                    "\(base)-original.png, [\(base)-thumb.png@150], \(pixels)"
             }
+            // The selected page needs its full display width as well as
+            // the strip's thumbnail. The strip asks for both thumbnails.
+            let expected = [
+                request("Booklet", width: size.width),
+                request("Booklet", width: 112),
+                request("Back", width: 112),
+            ]
+            .sorted()
+            #expect(reads == expected)
             #expect(!calls.contains { $0.name == "pictureTiles" })
         }
     }

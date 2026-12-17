@@ -1,5 +1,7 @@
 import AppKit
 import BaeKit
+import BaeKitViews
+import FakeCore
 import OSLog
 import SwiftUI
 import Testing
@@ -10,6 +12,38 @@ import Testing
 private let hostedWindowLogger = Logger.bae("HostedWindow")
 
 extension SnapshotTestSupport {
+    /// Track reads from the hosted view and the panels it presents. Hand
+    /// on the fake's answers up to the window's first settled state.
+    @MainActor
+    public static func withHostedWindow<Value>(
+        _ view: some View,
+        size: NSSize,
+        fake: OwedAnswers,
+        file: StaticString = #filePath,
+        line: UInt = #line,
+        _ body: (NSWindow, NSView) async throws -> Value
+    ) async throws -> Value {
+        let pending = WindowPendingWork()
+        return try await withHostedWindow(
+            view.layerEnvironment {
+                $0.environment(\.windowPendingWork, pending)
+            },
+            size: size,
+            file: file,
+            line: line
+        ) { window, host in
+            window.pendingViewWork = pending
+            defer { pending.close() }
+            try await Wait.untilSettled(
+                window: window,
+                fake: fake,
+                file: file,
+                line: line
+            )
+            return try await body(window, host)
+        }
+    }
+
     /// Host `view` (sized to `size`) in a borderless window past the edge of
     /// every display for the length of `body`, which uses the host to read
     /// its view tree or send events through the window. When `body`
