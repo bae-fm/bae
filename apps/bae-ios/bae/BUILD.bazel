@@ -29,6 +29,10 @@ load("//bazel:swift_library.bzl", "SEVERAL_FILES", "parallel_swift_library")
 
 MINIMUM_OS = "18.0"
 
+# The test runner accepts .app and .xctest directories. Give it the signed
+# bundles directly, without archiving before and after signing.
+TEST_BUNDLE_FEATURES = ["apple.tree_artifact_outputs"]
+
 # A simulator test runs in one of the simulator devices builds keeps booted,
 # which builds leases to it alone (//bazel/ios:simulator_runner). The scheduler
 # runs it only where a device is free, which it reads from the action's
@@ -123,6 +127,7 @@ ios_application(
     exec_group_compatible_with = SIGNING_BUNDLES_ON,
     exec_properties = SIGNING,
     families = ["iphone"],
+    features = TEST_BUNDLE_FEATURES,
     infoplists = [":info_plist"],
     minimum_os_version = MINIMUM_OS,
     provisioning_profile = "//bazel/ios:team_provisioning_profile",
@@ -236,6 +241,7 @@ ios_unit_test(
     bundle_exec_group_compatible_with = SIGNING_BUNDLES_ON,
     bundle_exec_properties = SIGNING,
     exec_properties = HOSTED_TEST_PROPERTIES,
+    features = TEST_BUNDLE_FEATURES,
     infoplists = [":app_tests_info_plist"],
     ios_device_build = True,
     minimum_os_version = MINIMUM_OS,
@@ -261,6 +267,7 @@ ios_unit_test(
     bundle_exec_group_compatible_with = SIGNING_BUNDLES_ON,
     bundle_exec_properties = SIGNING,
     exec_properties = HOSTED_TEST_PROPERTIES,
+    features = TEST_BUNDLE_FEATURES,
     infoplists = [":app_tests_info_plist"],
     ios_device_build = True,
     minimum_os_version = MINIMUM_OS,
@@ -312,6 +319,7 @@ ios_application(
     bundle_id = "fm.bae.shots-host",
     bundle_name = "baeShotsHost",
     families = FAMILIES,
+    features = TEST_BUNDLE_FEATURES,
     infoplists = ["//bazel/ios:ShotsHost-Info.plist"],
     minimum_os_version = MINIMUM_OS,
     resources = [":shots_host_resources"],
@@ -345,6 +353,7 @@ ios_unit_test(
     env = SIMULATOR_ENV,
     env_inherit = shots_env_inherit("ios"),
     exec_properties = shots_properties("ios", SIMULATOR),
+    features = TEST_BUNDLE_FEATURES,
     minimum_os_version = MINIMUM_OS,
     runner = SIMULATOR_RUNNER,
     tags = shots_tags("ios") + ["simulator"],
