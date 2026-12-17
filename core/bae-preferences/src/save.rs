@@ -36,7 +36,7 @@ impl Default for SaveFilenamePattern {
 
 impl SaveFilenamePattern {
     /// The file pattern's unused values and example name for the starting codec.
-    pub fn into_details(
+    pub(super) fn into_details(
         self,
         error: Option<NamePatternError>,
         codec: &SaveCodec,
@@ -83,7 +83,7 @@ impl Default for SaveFolderPattern {
 
 impl SaveFolderPattern {
     /// The folder pattern's unused values and example name.
-    pub fn into_details(
+    pub(super) fn into_details(
         self,
         error: Option<NamePatternError>,
     ) -> SaveNamePatternDetails<SaveFolderValue> {

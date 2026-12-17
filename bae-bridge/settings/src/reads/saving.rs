@@ -100,24 +100,22 @@ fn saving_of(rows: Vec<SavingShownRow>) -> Result<BridgeSaving, DbError> {
         reason = "applies the preferences deletion rule to the complete preset value in the single saving row"
     )]
     let can_delete_save_preset = SavePreset::can_delete(&presets);
-    let filename = bae_preferences::stored_filename_pattern(row.filename_tokens)?;
-    let folder = bae_preferences::stored_folder_pattern(row.folder_tokens)?;
+    let filename = bae_preferences::stored_filename_pattern(
+        row.filename_tokens,
+        row.filename_pattern_error.as_deref(),
+        row.filename_pattern_character.as_deref(),
+        &last_save_preset.codec.clone().into_core(),
+    )?;
+    let folder = bae_preferences::stored_folder_pattern(
+        row.folder_tokens,
+        row.folder_pattern_error.as_deref(),
+        row.folder_pattern_character.as_deref(),
+    )?;
     Ok(BridgeSaving {
         save_presets: presets.iter().map(BridgeSavePreset::from_core).collect(),
         can_delete_save_preset,
-        filename_pattern: BridgeSaveFilenamePattern::from_core(filename.into_details(
-            bae_preferences::NamePatternError::from_stored(
-                row.filename_pattern_error.as_deref(),
-                row.filename_pattern_character.as_deref(),
-            )?,
-            &last_save_preset.codec.clone().into_core(),
-        )),
-        folder_pattern: BridgeSaveFolderPattern::from_core(folder.into_details(
-            bae_preferences::NamePatternError::from_stored(
-                row.folder_pattern_error.as_deref(),
-                row.folder_pattern_character.as_deref(),
-            )?,
-        )),
+        filename_pattern: BridgeSaveFilenamePattern::from_core(filename),
+        folder_pattern: BridgeSaveFolderPattern::from_core(folder),
         last_save_preset,
     })
 }

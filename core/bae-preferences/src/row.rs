@@ -7,9 +7,10 @@
 
 use super::{
     AlbumHeadDetail, CastTranscodeFormat, DiscogsValidation, IdentificationPreferences,
-    ImportDestination, LookupCatalogPreferences, McpConfig, NamePattern, NamePiece, Preferences,
-    PreferencesError, ReplayGainMode, SaveBitDepth, SaveCodec, SaveExtras, SaveFilenameValue,
-    SaveFolderValue, SavePreset, SaveSettings, SidePauseCountdown, SubsonicConfig, SubsonicNetwork,
+    ImportDestination, LookupCatalogPreferences, McpConfig, NamePattern, NamePatternError,
+    NamePiece, Preferences, PreferencesError, ReplayGainMode, SaveBitDepth, SaveCodec, SaveExtras,
+    SaveFilenameValue, SaveFolderValue, SaveNamePatternDetails, SavePreset, SaveSettings,
+    SidePauseCountdown, SubsonicConfig, SubsonicNetwork,
 };
 use crate::fragments::{NameTokenColumns, SavePresetColumns, SavePresetsAmong, StoredPreferences};
 use bae_store::WriteContext;
@@ -350,18 +351,27 @@ pub fn stored_subsonic_network(
     }
 }
 
-/// The file name pattern whose stored pieces, in order, are `tokens`.
+/// Decode the file name pattern and its verdict, and derive its choices and preview.
 pub fn stored_filename_pattern(
     tokens: Vec<NameTokenColumns>,
-) -> Result<NamePattern<SaveFilenameValue>, DbError> {
-    pattern_of(tokens)
+    error: Option<&str>,
+    character: Option<&str>,
+    codec: &SaveCodec,
+) -> Result<SaveNamePatternDetails<SaveFilenameValue>, DbError> {
+    let pattern = pattern_of::<SaveFilenameValue>(tokens)?;
+    let error = NamePatternError::from_stored(error, character)?;
+    Ok(pattern.into_details(error, codec))
 }
 
-/// The folder name pattern whose stored pieces, in order, are `tokens`.
+/// Decode the folder name pattern and its verdict, and derive its choices and preview.
 pub fn stored_folder_pattern(
     tokens: Vec<NameTokenColumns>,
-) -> Result<NamePattern<SaveFolderValue>, DbError> {
-    pattern_of(tokens)
+    error: Option<&str>,
+    character: Option<&str>,
+) -> Result<SaveNamePatternDetails<SaveFolderValue>, DbError> {
+    let pattern = pattern_of::<SaveFolderValue>(tokens)?;
+    let error = NamePatternError::from_stored(error, character)?;
+    Ok(pattern.into_details(error))
 }
 
 fn bit_depth_column(bit_depth: SaveBitDepth) -> &'static str {

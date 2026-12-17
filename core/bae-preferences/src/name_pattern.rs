@@ -42,7 +42,7 @@ impl NamePatternError {
 
     /// The verdict that the `*_pattern_error` and `*_pattern_character`
     /// columns hold; none when the pattern can make a name.
-    pub fn from_stored(
+    pub(super) fn from_stored(
         kind: Option<&str>,
         character: Option<&str>,
     ) -> Result<Option<Self>, bae_store::DbError> {

@@ -49,9 +49,7 @@ impl BridgeSaveFilenamePattern {
                 .map(BridgeSaveFilenamePiece::from_core)
                 .collect(),
             note: BridgeSaveNameNote::from_core(details.preview),
-            add_values: details
-                .add_values
-                .map(|values| values.into_iter().map(BridgeSaveFilenameValue::from_core).collect()),
+            add_values: mirror_from!(details.add_values, (opt each BridgeSaveFilenameValue)),
         }
     }
 }
@@ -61,9 +59,7 @@ impl BridgeSaveFolderPattern {
         Self {
             pieces: details.pattern.pieces().iter().map(BridgeSaveFolderPiece::from_core).collect(),
             note: BridgeSaveNameNote::from_core(details.preview),
-            add_values: details
-                .add_values
-                .map(|values| values.into_iter().map(BridgeSaveFolderValue::from_core).collect()),
+            add_values: mirror_from!(details.add_values, (opt each BridgeSaveFolderValue)),
         }
     }
 }
@@ -71,22 +67,16 @@ impl BridgeSaveFolderPattern {
 impl BridgeSaveNameNote {
     fn from_core(preview: Result<Vec<SaveNamePreviewPart>, NamePatternError>) -> Self {
         match preview {
-            Ok(parts) => Self::Preview {
-                parts: parts.into_iter().map(BridgeSaveNamePreviewPart::from_core).collect(),
-            },
+            Ok(parts) => {
+                Self::Preview { parts: mirror_from!(parts, (each BridgeSaveNamePreviewPart)) }
+            }
             Err(error) => Self::Invalid { error: BridgeNamePatternError::from_core(error) },
         }
     }
 }
 
-impl BridgeSaveNamePreviewPart {
-    fn from_core(part: SaveNamePreviewPart) -> Self {
-        match part {
-            SaveNamePreviewPart::Text(text) => Self::Text { text },
-            SaveNamePreviewPart::TrackTitle => Self::TrackTitle,
-            SaveNamePreviewPart::ArtistName => Self::ArtistName,
-            SaveNamePreviewPart::AlbumTitle => Self::AlbumTitle,
-            SaveNamePreviewPart::LabelName => Self::LabelName,
-        }
-    }
+mirror_enum! {
+    BridgeSaveNamePreviewPart = SaveNamePreviewPart,
+    from_core: fn,
+    variants: { Text(text), TrackTitle, ArtistName, AlbumTitle, LabelName },
 }
