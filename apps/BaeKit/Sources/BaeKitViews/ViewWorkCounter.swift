@@ -196,10 +196,13 @@ import BaeKit
             }
             var plain = ""
             var depth = 0
+            // A function argument's arrow does not end a generic argument list.
+            var previous: Character?
             for character in String(reflecting: view) {
+                defer { previous = character }
                 switch character {
                 case "<": depth += 1
-                case ">": depth -= 1
+                case ">" where previous != "-": depth -= 1
                 default: if depth == 0 { plain.append(character) }
                 }
             }

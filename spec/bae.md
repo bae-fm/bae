@@ -8320,7 +8320,9 @@ In a debug build, every view of the Mac app, of the iOS app and of BaeKit, the
 Swift package the Apple apps share, counts the SwiftUI work it does in a window
 that a test opens: each run of its body, and each time SwiftUI asks a view its
 body builds for its size, places that view or asks where one of its alignment
-guides is. A test reads the counts by the view's type name. Each view declares
+guides is. The counter groups a view's specializations under its type name.
+The name includes enclosing types and omits generic arguments, including
+function types. Each view declares
 a property that counts a run of its body when the body reads it, and the body
 reads it once: it passes it to a modifier at its end that counts the layout
 questions. A view whose parent reads something of what its body returns that
