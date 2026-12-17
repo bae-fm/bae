@@ -246,6 +246,7 @@ internal class SettingsLibraryReads(
     private val viewReads = Delivery<BridgeMembersView>()
     private val inviteListReads = Delivery<List<BridgeInvite>>()
     private val changesByPlace = mutableMapOf<BridgeAdminChangePlace, AdminChangesAtPlace>()
+    private val changePlaceByOperation = mutableMapOf<Long, AdminChangesAtPlace>()
     private var lastOperation = 0L
 
     init {
@@ -340,13 +341,15 @@ internal class SettingsLibraryReads(
         val finished = BridgeAdminChange(++lastOperation, change, BridgeAdminChangeState.Done)
         val changes = changesAt(place)
         changes.completed[finished.operation] = finished
+        changePlaceByOperation[finished.operation] = changes
         changes.publish()
     }
 
     override suspend fun acknowledgeAdminChange(operation: Long) =
         write(SettingsCall.Acknowledge(operation)) {
-            val changes = changesByPlace.values.firstOrNull { it.completed.remove(operation) != null }
-            checkNotNull(changes) { "Unknown admin change operation $operation" }.publish()
+            val changes = checkNotNull(changePlaceByOperation.remove(operation)) { "Unknown admin change operation $operation" }
+            changes.completed.remove(operation)
+            changes.publish()
         }
 
     override suspend fun setRatingSystem(
