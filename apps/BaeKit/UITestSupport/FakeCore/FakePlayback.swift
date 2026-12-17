@@ -309,15 +309,22 @@
             casting.seedReceivers(receivers)
         }
 
-        /// The settle wait hands on the changed rows and count in read order.
-        public func oweUpcoming(_ rows: [BridgeQueueEntry]) {
-            let countChanged = upcoming.count != rows.count
+        /// The view and count subscriptions can answer in either order.
+        public func oweUpcomingCount(_ count: Int) {
+            for read in upcomingCounts.all {
+                read.owe(count: UInt64(count))
+            }
+        }
+
+        public func oweUpcomingRows(_ rows: [BridgeQueueEntry]) {
             upcoming = rows
             for read in upcomingViews.all { read.owe(rows: rows) }
-            guard countChanged else { return }
-            for read in upcomingCounts.all {
-                read.owe(count: UInt64(rows.count))
-            }
+        }
+
+        public func oweUpcoming(_ rows: [BridgeQueueEntry]) {
+            let countChanged = upcoming.count != rows.count
+            oweUpcomingRows(rows)
+            if countChanged { oweUpcomingCount(rows.count) }
         }
 
         private func upcomingView(shuffled: Bool) -> FakeUpcomingView {

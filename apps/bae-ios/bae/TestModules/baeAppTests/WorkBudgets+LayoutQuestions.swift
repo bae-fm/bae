@@ -180,7 +180,8 @@ extension WorkBudgets {
         .openQueue: 527,
         .skipToQueueRow: 983,
         .removeFromQueue: 76,
-        .moveQueueRow: 98,
+        // Playback advances and the queue shrinks while the drop waits.
+        .moveQueueRow: 146,
         .openSettingsFromMenu: 948,
         .openAbout: 412,
         .chooseTone: 642,
