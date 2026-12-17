@@ -51,6 +51,9 @@ def _apple_test_runner_impl(ctx):
                     if (foreground != "" && line ~ /^[[:space:]]*xcodebuild test-without-building /) {
                         launches++
                         sub(/xcodebuild /, "python3 " focus " " foreground " xcodebuild ", line)
+                        if (foreground != "ui") {
+                            sub(/ test-without-building /, " test-without-building -collect-test-diagnostics never ", line)
+                        }
                     }
                     print line
                 }
