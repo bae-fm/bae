@@ -1,4 +1,3 @@
-import SwiftUI
 import UIKit
 
 /// The slider VoiceOver and the shots read for a line that draws its own
@@ -36,25 +35,5 @@ final class IosSliderElementView: UISlider {
 
     override func accessibilityDecrement() {
         onDecrement()
-    }
-}
-
-/// `IosSliderElementView` for a SwiftUI line.
-struct IosSliderElement: UIViewRepresentable {
-    let label: String
-    let value: Float
-    let spoken: String
-    let onIncrement: () -> Void
-    let onDecrement: () -> Void
-
-    func makeUIView(context _: Context) -> IosSliderElementView {
-        IosSliderElementView(label: label)
-    }
-
-    func updateUIView(_ view: IosSliderElementView, context _: Context) {
-        view.value = value
-        view.accessibilityValue = spoken
-        view.onIncrement = onIncrement
-        view.onDecrement = onDecrement
     }
 }

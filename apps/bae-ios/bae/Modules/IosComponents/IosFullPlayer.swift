@@ -3,6 +3,7 @@ import BaeKitServices
 import BaeKitViews
 import IosServices
 import SwiftUI
+import UIKit
 
 /// What the full player's volume row shows.
 public enum IosFullPlayerVolume {
@@ -54,7 +55,7 @@ public struct IosFullPlayer: View {
     private let isCasting: Bool
     private let playbackStore: PlaybackStore
     private let volume: IosFullPlayerVolume
-    private let repeatMode: BridgeRepeatMode
+    private let repeating: PlaybackRepeat
     private let actions: IosFullPlayerActions
 
     public init(
@@ -65,7 +66,7 @@ public struct IosFullPlayer: View {
         casting: Bool,
         playbackStore: PlaybackStore,
         volume: IosFullPlayerVolume,
-        repeatMode: BridgeRepeatMode,
+        repeating: PlaybackRepeat,
         actions: IosFullPlayerActions
     ) {
         self.title = title
@@ -75,7 +76,7 @@ public struct IosFullPlayer: View {
         self.isCasting = casting
         self.playbackStore = playbackStore
         self.volume = volume
-        self.repeatMode = repeatMode
+        self.repeating = repeating
         self.actions = actions
     }
 
@@ -135,7 +136,7 @@ public struct IosFullPlayer: View {
     private var transport: some View {
         HStack(spacing: 0) {
             Spacer(minLength: 0)
-            button("backward.fill", Text("Previous"), action: actions.previous)
+            Self.button("backward.fill", Text("Previous"), action: actions.previous)
             Spacer(minLength: 0)
             Button(action: actions.playPause) {
                 Group {
@@ -153,7 +154,7 @@ public struct IosFullPlayer: View {
             .buttonStyle(.plain)
             .accessibilityLabel(isPlaying || isWaiting ? Text("Pause") : Text("Play"))
             Spacer(minLength: 0)
-            button("forward.fill", Text("Next"), action: actions.next)
+            Self.button("forward.fill", Text("Next"), action: actions.next)
             Spacer(minLength: 0)
         }
     }
@@ -168,6 +169,8 @@ public struct IosFullPlayer: View {
                     .foregroundStyle(Theme.textSecondary)
                     .accessibilityHidden(true)
                 IosVolumeLine(level: level)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: ThemeSize.hitTarget)
             }
         case .setOn(let receiver):
             Text("Volume is set on \(receiver)")
@@ -182,34 +185,47 @@ public struct IosFullPlayer: View {
         HStack(spacing: 0) {
             Spacer(minLength: 0)
             if let playOn = actions.playOn {
-                button("airplayvideo", Text("Play on…"), action: playOn)
+                Self.button("airplayvideo", Text("Play on…"), action: playOn)
                     .foregroundStyle(isCasting ? Theme.accent : Theme.textSecondary)
                 Spacer(minLength: 0)
             }
-            button("list.bullet", Text("Queue"), action: actions.queue)
+            Self.button("list.bullet", Text("Queue"), action: actions.queue)
                 .foregroundStyle(Theme.textSecondary)
             Spacer(minLength: 0)
-            button(
-                repeatMode == .track ? "repeat.1" : "repeat",
-                Text("Repeat"),
-                action: { actions.setRepeat(bridgeNextRepeatMode(mode: repeatMode)) }
-            )
-            .foregroundStyle(repeatMode == .off ? Theme.textSecondary : Theme.accent)
-            .accessibilityValue(repeatValue)
+            RepeatButton(repeating: repeating)
             Spacer(minLength: 0)
         }
     }
 
-    /// What VoiceOver reads of the repeat button's mode.
-    private var repeatValue: Text {
-        switch repeatMode {
-        case .off: Text("Off")
-        case .context: Text("All")
-        case .track: Text("One")
+    private struct RepeatButton: View {
+        @CountsBody(RepeatButton.self)
+        private var countsBody
+        let repeating: PlaybackRepeat
+        @Environment(Playback.self)
+        private var playback
+
+        var body: some View {
+            let mode = repeating.mode
+            IosFullPlayer.button(
+                mode == .track ? "repeat.1" : "repeat",
+                Text("Repeat"),
+                action: { playback.setRepeatMode(bridgeNextRepeatMode(mode: mode)) }
+            )
+            .foregroundStyle(mode == .off ? Theme.textSecondary : Theme.accent)
+            .accessibilityValue(value(mode))
+            .countsLayout(countsBody)
+        }
+
+        private func value(_ mode: BridgeRepeatMode) -> Text {
+            switch mode {
+            case .off: Text("Off")
+            case .context: Text("All")
+            case .track: Text("One")
+            }
         }
     }
 
-    private func button(
+    private static func button(
         _ symbol: String,
         _ label: Text,
         action: @escaping () -> Void
@@ -234,8 +250,6 @@ public struct IosFullPlayerActions {
     /// Open the Play on sheet; `nil` while playing on other devices is off.
     let playOn: (() -> Void)?
     let queue: () -> Void
-    /// Set the repeat mode to the one given.
-    let setRepeat: (BridgeRepeatMode) -> Void
 
     public init(
         seek: @escaping (Double) -> Void,
@@ -243,8 +257,7 @@ public struct IosFullPlayerActions {
         playPause: @escaping () -> Void,
         next: @escaping () -> Void,
         playOn: (() -> Void)?,
-        queue: @escaping () -> Void,
-        setRepeat: @escaping (BridgeRepeatMode) -> Void
+        queue: @escaping () -> Void
     ) {
         self.seek = seek
         self.previous = previous
@@ -252,17 +265,12 @@ public struct IosFullPlayerActions {
         self.next = next
         self.playOn = playOn
         self.queue = queue
-        self.setRepeat = setRepeat
     }
 }
 
-/// The volume's line: filled as far as the level, which a drag along it
-/// moves. The drag moves the output as it goes and sets the level it ends
-/// on, and the line shows that level until the set returns.
-private struct IosVolumeLine: View {
-    @CountsBody(IosVolumeLine.self)
-    private var countsBody
-
+/// The level read changes on a write. UIKit moves the fill under the
+/// finger between writes, without asking SwiftUI to lay out the player.
+private struct IosVolumeLine: UIViewRepresentable {
     let level: PlaybackLevel
     @Environment(Playback.self)
     private var playback
@@ -271,95 +279,140 @@ private struct IosVolumeLine: View {
     @Environment(BugReports.self)
     private var bugReports
 
-    private enum Adjustment {
-        case dragging(Float)
-        case writing(Float, sequence: Int)
+    func makeUIView(context _: Context) -> VolumeView {
+        VolumeView()
+    }
 
-        var volume: Float {
-            switch self {
-            case .dragging(let value), .writing(let value, _): value
+    func updateUIView(_ view: VolumeView, context _: Context) {
+        view.bar.accent = UIColor(Theme.textSecondary)
+        view.live = playback.setVolumeLive
+        view.commit = { ended, finish in
+            messages.perform(
+                "set the volume",
+                receive: { result in
+                    switch result {
+                    case .success: finish(true)
+                    case .failure(let error):
+                        finish(false)
+                        bugReports.report(
+                            operation: "set the volume",
+                            detail: String(reflecting: error)
+                        )
+                    }
+                    return false
+                }
+            ) {
+                try await playback.setVolume(ended)
             }
         }
+        view.follow(level.volume)
     }
+}
 
-    @State
-    private var adjustment: Adjustment?
-    @State
+private final class VolumeView: UIView {
+    var live: ((Float) -> Void)?
+    var commit: ((Float, @escaping (Bool) -> Void) -> Void)?
+    let bar = IosBarTrackView(thickness: 6, track: Theme.hairlineStrong)
+    private let slider = IosSliderElementView(label: String(localized: "Volume"))
+    private var reading: Float?
+    private var percent: Int?
     private var sequence = 0
+    private var writing: Int?
+    private let pan = UIPanGestureRecognizer()
 
-    private var volume: Float { adjustment?.volume ?? level.volume }
-
-    /// How far one swipe of VoiceOver's adjust moves the level.
-    private static var adjustStep: Float { 0.1 }
-    private static var thickness: CGFloat { 6 }
-
-    var body: some View {
-        GeometryReader { geometry in
-            let shown = CGFloat(volume)
-            Capsule()
-                .fill(Theme.hairlineStrong)
-                .overlay(alignment: .leading) {
-                    Capsule()
-                        .fill(Theme.textSecondary)
-                        .frame(width: geometry.size.width * min(1, max(0, shown)))
-                }
-                .frame(height: Self.thickness)
-                .frame(maxHeight: .infinity)
-                .contentShape(.rect)
-                .gesture(
-                    DragGesture(minimumDistance: 0)
-                        .onChanged { drag in
-                            let at = share(drag.location.x, of: geometry.size.width)
-                            adjustment = .dragging(at)
-                            playback.setVolumeLive(at)
-                        }
-                        .onEnded { drag in
-                            set(share(drag.location.x, of: geometry.size.width))
-                        }
-                )
-        }
-        .frame(height: ThemeSize.hitTarget)
-        .overlay {
-            IosSliderElement(
-                label: String(localized: "Volume"),
-                value: volume,
-                spoken: volume.formatted(.percent.precision(.fractionLength(0))),
-                onIncrement: { set(min(1, volume + Self.adjustStep)) },
-                onDecrement: { set(max(0, volume - Self.adjustStep)) }
-            )
-        }
-        .onDisappear {
-            adjustment = nil
-        }
-        .countsLayout(countsBody)
+    init() {
+        super.init(frame: .zero)
+        bar.isAccessibilityElement = false
+        bar.accessibilityElementsHidden = true
+        addSubview(bar)
+        addSubview(slider)
+        slider.onIncrement = { [weak self] in self?.step(1) }
+        slider.onDecrement = { [weak self] in self?.step(-1) }
+        pan.addTarget(self, action: #selector(dragged))
+        addGestureRecognizer(pan)
+        addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped(_:))))
     }
 
-    private func share(_ x: CGFloat, of width: CGFloat) -> Float {
-        guard width > 0 else { return 0 }
-        return Float(min(1, max(0, x / width)))
+    @available(*, unavailable)
+    required init?(coder _: NSCoder) {
+        fatalError()
     }
 
-    private func set(_ ended: Float) {
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        bar.frame = CGRect(
+            x: 0,
+            y: bounds.midY - bar.thickness / 2,
+            width: bounds.width,
+            height: bar.thickness
+        )
+        slider.frame = bounds
+    }
+
+    func follow(_ volume: Float) {
+        guard reading != volume else { return }
+        reading = volume
+        if writing == nil, pan.state != .began, pan.state != .changed {
+            show(volume)
+        }
+    }
+
+    private func show(_ volume: Float) {
+        bar.share = Double(volume)
+        slider.value = volume
+        let rounded = Int((volume * 100).rounded())
+        if percent != rounded {
+            percent = rounded
+            slider.accessibilityValue = (Double(rounded) / 100)
+                .formatted(.percent.precision(.fractionLength(0)))
+        }
+    }
+
+    private func share(_ gesture: UIGestureRecognizer) -> Float {
+        guard bounds.width > 0 else { return slider.value }
+        return Float(min(1, max(0, gesture.location(in: self).x / bounds.width)))
+    }
+
+    @objc
+    private func dragged() {
+        switch pan.state {
+        case .began, .changed:
+            let volume = share(pan)
+            show(volume)
+            live?(volume)
+        case .ended:
+            set(share(pan))
+        case .cancelled:
+            if let reading {
+                show(reading)
+                live?(reading)
+            }
+        default: break
+        }
+    }
+
+    @objc
+    private func tapped(_ tap: UITapGestureRecognizer) {
+        set(share(tap))
+    }
+
+    private func step(_ direction: Int) {
+        set(min(1, max(0, (slider.value * 100 + Float(direction * 10)) / 100)))
+    }
+
+    private func set(_ volume: Float) {
         sequence += 1
         let write = sequence
-        adjustment = .writing(ended, sequence: write)
-        messages.perform(
-            "set the volume",
-            receive: { result in
-                // A new drag can start before the previous write returns.
-                if case .writing(_, write) = adjustment {
-                    adjustment = nil
-                }
-                if case .failure(let error) = result {
-                    bugReports.report(
-                        operation: "set the volume",
-                        detail: String(reflecting: error)
-                    )
-                }
-                return false
+        writing = write
+        show(volume)
+        commit?(volume) { [weak self] success in
+            guard let self, writing == write else { return }
+            writing = nil
+            // The command confirms storage. The separate read can arrive
+            // later. Leave the slider at the accepted value on success.
+            if !success, let reading, pan.state != .began, pan.state != .changed {
+                show(reading)
             }
-        ) {
-            try await playback.setVolume(ended)
         }
     }
 }

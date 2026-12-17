@@ -137,7 +137,7 @@ extension HostedScreen {
     }
 
     /// Adjusts the slider named `label` one step up or down, as VoiceOver's
-    /// adjust does (`IosSliderElement`).
+    /// adjust does (`IosSliderElementView`).
     func adjust(_ label: String, up: Bool) async throws {
         try await wait(for: "the slider \(label) to show") {
             views(of: IosSliderElementView.self).contains { $0.accessibilityLabel == label }

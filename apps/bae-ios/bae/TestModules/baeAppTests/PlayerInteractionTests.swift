@@ -140,7 +140,7 @@ final class PlayerInteractionTests: HostedTestCase {
         XCTAssertNotEqual(before, "0:40")
     }
 
-    func testAdjustingTheVolumeSetsItAStepLower() async throws {
+    func testEachVolumeDecrementLowersTheShownLevel() async throws {
         let player = try await PlayerFixture.open(for: self, fullPlayer: true)
         let over = try await player.screen.performing(
             .setVolume,
@@ -149,13 +149,21 @@ final class PlayerInteractionTests: HostedTestCase {
         ) {
             try await player.screen.adjust("Volume", up: false)
             try await player.untilCalled("setVolume")
+            // The first write has returned, but the level read has yet to answer.
+            try await player.screen.adjust("Volume", up: false)
+            try await player.screen.untilSettled("both adjustments to reach playback") {
+                player.library.calls(startingWith: "setVolume").count == 2
+            }
             player.library.handle.fakePlayback.owePlaybackValues(
-                .fakePaused(PlayerFixture.track, volume: 0.9)
+                .fakePaused(PlayerFixture.track, volume: 0.8)
             )
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
-        XCTAssertTrue(player.calls.contains("setVolume(0.9)"), "\(player.calls)")
-        XCTAssertEqual(player.screen.find(.any(starting: "Volume"))?.value, "90%")
+        XCTAssertEqual(
+            player.library.calls(startingWith: "setVolume"),
+            [RecordedCall("setVolume", "0.9"), RecordedCall("setVolume", "0.8")]
+        )
+        XCTAssertEqual(player.screen.find(.any(starting: "Volume"))?.value, "80%")
     }
 
     func testTappingRepeatAsksCoreForRepeatAllAndTheButtonReadsAll() async throws {

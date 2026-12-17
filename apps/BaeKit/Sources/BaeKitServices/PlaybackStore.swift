@@ -19,6 +19,22 @@ public final class PlaybackLevel {
     }
 }
 
+/// Queue status can arrive before the first playback value.
+@Observable
+public final class PlaybackRepeat {
+    public fileprivate(set) var mode: BridgeRepeatMode
+
+    fileprivate init(_ mode: BridgeRepeatMode) {
+        self.mode = mode
+    }
+}
+
+/// Both subscriptions have answered. Each control observes its own value.
+public struct PlaybackControls {
+    public let level: PlaybackLevel
+    public let repeating: PlaybackRepeat
+}
+
 /// Mirror of core's playback state, written by the playback, timeline, queue
 /// status and Up Next subscriptions. Views read it and act through
 /// `appHandle`.
@@ -40,20 +56,24 @@ public class PlaybackStore {
 
     /// The volume and mute, as core's latest playback value says them; `nil`
     /// until the first one.
-    public private(set) var level: PlaybackLevel?
+    private var level: PlaybackLevel?
     /// The repeat mode, as core's latest queue status says it; `nil` until
     /// the first one.
-    public private(set) var repeatMode: BridgeRepeatMode?
+    private var repeating: PlaybackRepeat?
+
+    public var controls: PlaybackControls? {
+        guard let level, let repeating else { return nil }
+        return PlaybackControls(level: level, repeating: repeating)
+    }
+
     /// The volume, mute and repeat mode; `nil` until core's first playback
     /// value and first queue status have said them.
     public var settings: PlaybackSettings? {
-        guard let level, let repeatMode else {
-            return nil
-        }
+        guard let controls else { return nil }
         return PlaybackSettings(
-            volume: level.volume,
-            isMuted: level.isMuted,
-            repeatMode: repeatMode
+            volume: controls.level.volume,
+            isMuted: controls.level.isMuted,
+            repeatMode: controls.repeating.mode
         )
     }
     /// Why playback last failed, which the failure alert shows; `nil` once
@@ -202,7 +222,12 @@ extension PlaybackStore {
         queueIsEmpty = status.isEmpty
         queueContext = status.context.map(QueuePlaybackContext.init(bridge:))
         shuffled = status.shuffled
-        repeatMode = status.repeatMode
+        if let repeating {
+            repeating.mode = status.repeatMode
+        }
+        else {
+            repeating = PlaybackRepeat(status.repeatMode)
+        }
         if queueContext == nil {
             closeUpcoming()
         }
