@@ -212,7 +212,7 @@ extension HostedScreen {
         let section = list.indexPathsForVisibleItems.filter { $0.section == start.section }.sorted()
         guard section.first?.item == 0,
             let first = section.first(where: {
-                source.collectionView?(list, canMoveItemAt: $0) == true
+                $0 == start || source.collectionView?(list, canMoveItemAt: $0) == true
             })
         else {
             throw NothingToDrive(

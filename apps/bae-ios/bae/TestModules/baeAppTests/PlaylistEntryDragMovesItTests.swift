@@ -12,9 +12,12 @@ import XCTest
 final class PlaylistEntryDragMovesItTests: HostedTestCase {
     @MainActor
     func testThePageListsTheEntryBelowTheOther() async throws {
-        let library = FakeLibrary.withPlaylists()
+        let state = FakePlaylistState.household()
+        let playlist = FakePlaylistState.nightDriveId
+        let entries = try XCTUnwrap(state.playlists.first { $0.id == playlist }).entries
+        let library = FakeLibrary(playlists: state)
         let screen = try await HostedScreen.playlistPage(
-            FakePlaylistState.nightDriveId,
+            playlist,
             over: library,
             for: self
         )
@@ -30,16 +33,13 @@ final class PlaylistEntryDragMovesItTests: HostedTestCase {
         ) {
             try screen.moveRow(top, to: below)
         }
-        let playlist = FakePlaylistState.nightDriveId
-        let place = BridgeEntryPlace.beside(
-            place: .after(positionId: "\(playlist)-\(FakePlaylistState.secondFloor.trackId)")
-        )
+        let place = BridgeEntryPlace.beside(place: .after(positionId: entries[1].positionId))
         XCTAssertEqual(
             library.calls(startingWith: "movePlaylistEntry"),
             [
                 RecordedCall(
                     "movePlaylistEntry",
-                    "\(playlist), \(playlist)-\(FakePlaylistState.harborLights.trackId), \(place)"
+                    "\(playlist), \(entries[0].positionId), \(place)"
                 )
             ]
         )
