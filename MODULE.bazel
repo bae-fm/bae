@@ -381,7 +381,7 @@ git_override(
 bazel_dep(name = "agent_instructions")
 git_override(
     module_name = "agent_instructions",
-    commit = "e62eda36f6b573211c1205e4b44e14a163d18c2a",
+    commit = "8d27b7c11f7cff232825dbfe44082538ab8ad026",
     remote = "https://github.com/hideselfview/agent-instructions.git",
 )
 

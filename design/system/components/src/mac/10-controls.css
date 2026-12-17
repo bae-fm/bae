@@ -3,14 +3,15 @@
 /* SwiftUI lays a Text out at its measured width rounded up to the next half point, a device pixel at the boards' scale, so what follows it in a row starts on that pixel. Each span of a Mac component or preview that holds only text takes that width, as a Text does, at no specificity, so a width a component sets wins. The span never grows past its container, so a text that wraps or truncates still fills the room it has. The span no longer fills a grid cell, a stretched column or the room between an absolute box's insets, so a text aligned to the end or the centre of that room aligns the span itself there: justify-self in a grid cell, auto margins between insets. A span that draws one Text in several styled runs, such as a value followed by its catalog's name in grey, carries bae-m-text and takes that width too. The width applies only to a span laid out as a box: a text span that flows inline in its parent sizes to its unrounded text, so a cell that sizes to its text lays the span out as a flex item. */
 :where(:is([class*="bae-m-"], .bae-preview:not(.bae-preview-android)) span:is(:not(:empty, :has(*)), .bae-m-text):not([class*="bae-a-"], [class*="bae-a-"] *)) { width: calc-size(max-content, round(up, size, 0.5px)); max-width: 100%; }
 
-/* macOS 26 rounds a window's corners in a continuous curve, which the shots measure as a superellipse of exponent 3 (superellipse(1.585)) 23.5pt across; it lights the top edge with a 1pt line, and its other edges draw no ring. */
-.bae-m-window, .bae-m-mainwin, .bae-m-storewin { border-radius: var(--radius-window); corner-shape: superellipse(1.585); }
-.bae-m-window { position: relative; display: flex; overflow: hidden; background: var(--background); color: var(--text-primary); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); box-shadow: inset 0 1px 0 var(--hairline-strong); }
-.bae-m-window-column { flex-direction: column; }
-.bae-m-window-front { box-shadow: inset 0 1px 0 var(--hairline-strong), 0 20px 60px var(--shadow); }
+/* AppKit lights the inner edge of the frame above the content and the sheet dimming. */
+.bae-m-window, .bae-m-mainwin, .bae-m-storewin, .bae-m-scrim-sheet > .bae-m-sheet { position: relative; border-radius: var(--radius-window); corner-shape: superellipse(1.585); }
+:is(.bae-m-window, .bae-m-mainwin, .bae-m-storewin, .bae-m-scrim-sheet > .bae-m-sheet)::after { content: ''; position: absolute; inset: 0; z-index: 12; border-radius: inherit; corner-shape: inherit; box-shadow: inset 0 0 0 var(--space-hairline) var(--hairline); pointer-events: none; }
+.bae-m-window, .bae-m-mainwin, .bae-m-storewin { display: flex; overflow: hidden; background: var(--background); color: var(--text-primary); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); }
+.bae-m-window-column, .bae-m-mainwin, .bae-m-storewin { flex-direction: column; }
+.bae-m-window-front { box-shadow: 0 20px 60px var(--shadow); }
 /* Text in the detail role, in the lines SwiftUI lays it out in: the app sets each detail line 15pt tall, where CSS's normal line is 13. */
 .bae-m-detail { font-size: var(--type-detail-size); font-weight: var(--type-detail-weight); line-height: var(--type-detail-line-height); }
-/* The one face of every Mac sheet: what opens over a window for a task or a decision (MacSheet, MacAlert, MacSidePause). The raised colour, the panel's corners and a shadow, with no edge. */
+/* MacSheet, MacAlert and MacSidePause share a raised face. AppKit adds a window frame to an attached sheet. */
 .bae-m-face-sheet { background: var(--elevated); border-radius: var(--radius-panel); box-shadow: 0 10px 30px var(--shadow); color: var(--text-primary); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); }
 /* macOS's alert, as NSAlert draws it on a sheet: 260 points wide on macOS's own corners, the icon and words 20 points in, the buttons 16, and 16 points between the icon, the words, the box or causes, and the buttons. */
 .bae-m-alert { box-sizing: border-box; width: 260px; background: var(--glass); backdrop-filter: blur(var(--size-glass-blur)); color: var(--on-glass); padding: calc(var(--space-edge) + var(--space-inline)) var(--space-edge) var(--space-edge); display: flex; flex-direction: column; align-items: stretch; text-align: start; border-radius: var(--bae-m-alert-radius); }
@@ -35,15 +36,16 @@
 .bae-m-lights-inset { top: 20px; left: 20px; }
 /* The main window moves its lights 6 pt right and 7 pt down from AppKit's place, to sit in its taller title bar (TrafficLightOffset). */
 .bae-m-mainwin > .bae-m-lights { top: 16px; left: 15px; }
-/* Each light in AppKit's gloss, as the shots read it: a pale rim at its top and bottom edges over a fill that darkens under the top and lightens toward the foot. */
-.bae-m-lights span { width: 14px; height: 14px; border-radius: 7px; background: linear-gradient(#F5C3B9 0, #FF9A91 0.5px, #F9675D 1px, #F55145 4.5px, #F35C51 7px, #F1665F 9px, #EF6861 11px, #EF655F 12.5px, #FF9891 13px, #F5C0B7 13.5px); }
-.bae-m-lights span + span { background: linear-gradient(#F5F46B 0, #FFDB43 0.5px, #FAB500 1px, #FCB200 4px, #FDBD01 7px, #FDC919 9px, #FECD30 10.5px, #FECE32 12px, #FECD28 12.5px, #FFF157 13px, #F5F47B 13.5px); }
-.bae-m-lights span + span + span { background: linear-gradient(#AEF48E 0, #7EEF64 0.5px, #49C525 1px, #3AC100 2px, #00BE00 3.5px, #00BC00 5.5px, #26BF00 7px, #43C11F 8.5px, #4FC439 9.5px, #52C33C 11px, #4DC335 12.5px, #7AEC66 13px, #A5F48B 13.5px); }
-.bae-m-lights-inactive span, .bae-m-lights-inactive span + span, .bae-m-lights-inactive span + span + span { background: var(--bae-m-light-inactive); box-shadow: var(--bae-m-light-inactive-rim); }
+/* The gloss follows the circular rim. The lower part of each coloured light brightens towards its centre. */
+.bae-m-lights span { position: relative; width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(ellipse 65% 58% at 50% 80%, #EF6861 12%, #F55145 75%, #F9675D); --rim: linear-gradient(#F5C3B9, transparent 40%, transparent 60%, #F5C0B7); }
+.bae-m-lights span::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--rim); mask: radial-gradient(closest-side, transparent 84%, black 96%); }
+.bae-m-lights span + span { background: radial-gradient(ellipse 65% 63% at 50% 80%, #FECE32 10%, #FDBD01 58%, #FCB200); --rim: linear-gradient(#F5F46B, transparent 40%, transparent 60%, #F5F47B); }
+.bae-m-lights span + span + span { background: radial-gradient(ellipse 55% 57% at 50% 80%, #52C33C 12%, #43C11F 35%, #00BC00 72%, transparent), linear-gradient(#49C525, #00BE00 30%); --rim: linear-gradient(#AEF48E, transparent 40%, transparent 60%, #A5F48B); }
+.bae-m-lights-inactive span, .bae-m-lights-inactive span + span, .bae-m-lights-inactive span + span + span { background: var(--bae-m-light-inactive); --rim: var(--bae-m-light-inactive-rim); }
 /* AppKit draws a window's lights over the window's content, so they sit over every dimming the window itself holds: an attached sheet's or alert's, and the app's own under MacSidePause. */
 .bae-m-window:has(.bae-m-scrim) > .bae-m-lights, .bae-m-mainwin:has(.bae-m-scrim) > .bae-m-lights, .bae-m-storewin:has(.bae-m-scrim) > .bae-m-lights { z-index: 11; }
 /* While a system sheet (MacSheet's `overlay`) is attached to a window, macOS turns the close button off, which draws it as an inactive window's light. */
-.bae-m-window:has(.bae-m-scrim-sheet) > .bae-m-lights > span:first-child, .bae-m-mainwin:has(.bae-m-scrim-sheet) > .bae-m-lights > span:first-child, .bae-m-storewin:has(.bae-m-scrim-sheet) > .bae-m-lights > span:first-child { background: var(--bae-m-light-inactive); box-shadow: var(--bae-m-light-inactive-rim); }
+.bae-m-window:has(.bae-m-scrim-sheet) > .bae-m-lights > span:first-child, .bae-m-mainwin:has(.bae-m-scrim-sheet) > .bae-m-lights > span:first-child, .bae-m-storewin:has(.bae-m-scrim-sheet) > .bae-m-lights > span:first-child { background: var(--bae-m-light-inactive); --rim: var(--bae-m-light-inactive-rim); }
 .bae-m-pane { display: block; width: 100%; text-align: left; border: 0; background: none; color: var(--text-primary); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); padding: calc(var(--space-inline) + var(--space-hairline)) calc(var(--space-related) + var(--space-line)); border-radius: var(--radius-field); cursor: pointer; }
 .bae-m-pane-on { background: var(--accent-selection); color: var(--on-fill); }
 .bae-m-pane { display: flex; align-items: center; justify-content: space-between; gap: var(--space-related); }
@@ -202,7 +204,7 @@
 .bae-m-sheet { margin-top: calc(var(--space-page) + var(--space-inline)); display: flex; flex-direction: column; }
 .bae-m-scrim-centred { align-items: center; }
 .bae-m-sheet-large { overflow: hidden; max-height: calc(100% - 40px); }
-.bae-m-scrim-sheet > .bae-m-sheet { margin-top: 0; }
+.bae-m-scrim-sheet > .bae-m-sheet { margin-top: 0; box-shadow: 0 0 0 0.5px rgb(0 0 0 / 85%), 0 16px 36px -4px color-mix(in srgb, var(--shadow) 80%, transparent); }
 .bae-m-sheet-title { padding: calc(var(--space-edge) + var(--space-line)) var(--space-edge) 0; font: var(--type-strong-weight) var(--type-strong-size)/var(--type-strong-line-height) var(--font-sans); }
 .bae-m-sheet-body { padding: var(--space-group) var(--space-edge) var(--space-edge); display: flex; flex-direction: column; gap: calc(var(--space-related) + var(--space-line)); }
 .bae-m-sheet-message { font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); color: var(--text-secondary); text-wrap: pretty; }
