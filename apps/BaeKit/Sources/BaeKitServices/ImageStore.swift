@@ -318,7 +318,7 @@ extension ImageStore {
     /// `turn` may change while this one waits. Returns nil when no
     /// such image exists (a library image with no bytes); a fetch or decode
     /// failure surfaces, not masked.
-    public func image(
+    nonisolated(nonsending) public func image(
         _ content: ImageContent,
         pointSize: CGFloat,
         displayScale: CGFloat,
@@ -336,7 +336,7 @@ extension ImageStore {
 
     /// Give a visible slot its load's result on the main actor. Slots sharing
     /// a load receive its result together so they can update in one layout.
-    public func presentImage(
+    nonisolated(nonsending) public func presentImage(
         _ content: ImageContent,
         pointSize: CGFloat,
         displayScale: CGFloat,
@@ -354,7 +354,10 @@ extension ImageStore {
         )
     }
 
-    private func imageResult(
+    // Stay on the caller's actor until the store counts the request. A
+    // view gives up its scheduled read as it calls us, so a hop before
+    // registration would let the window report idle between the two.
+    nonisolated(nonsending) private func imageResult(
         _ content: ImageContent,
         pointSize: CGFloat,
         displayScale: CGFloat,

@@ -79,7 +79,7 @@ private final class CancellableFetch: Sendable {
 
 /// Runs its jobs one at a time, in the order they were enqueued.
 private final class SerialTaskExecutor: TaskExecutor {
-    private let queue = DispatchQueue(
+    let queue = DispatchQueue(
         label: "ImageStoreTests.SerialTaskExecutor"
     )
 
@@ -368,10 +368,46 @@ struct ImageStoreCacheTests {
         )
         #expect(await fetchCount.read() == 2)
     }
+}
+
+@Suite("ImageStore pending requests")
+@MainActor
+struct ImageStorePendingTests {
+    @Test("the window counts the request before the view yields the main actor")
+    func registersBeforeYielding() async {
+        let pending = UnansweredCount(includesInProcessTotal: false)
+        let gate = FetchGate()
+        let store = ImageStore(
+            fetchLibraryImageBytes: { _, _ in
+                await gate.pass()
+                return nil
+            },
+            unanswered: pending
+        )
+        let content = ImageContent.libraryImage(coverRef(version: "1"))
+        let executor = SerialTaskExecutor()
+        let registered = await withTaskExecutorPreference(executor) {
+            @MainActor in
+            // The first check can run as soon as the view yields the main
+            // actor. Keep background jobs from racing that check.
+            executor.queue.suspend()
+            let check = Task { @MainActor in
+                let count = pending.value
+                executor.queue.resume()
+                await gate.open()
+                return count
+            }
+            await store.presentImage(content, pointSize: 56, displayScale: 2) {
+                _ in
+            }
+            return await check.value
+        }
+        #expect(registered == 1)
+        #expect(pending.value == 0)
+    }
 
     /// What a screenshot waits on before it captures the art it shows.
     @Test("an image counts as unanswered from its ask until it is handed back")
-    @MainActor
     func unansweredImagesCountsLoadsUnderWay() async throws {
         let bytes = try PngFixture.bytes(width: 8, height: 8)
         let gate = FetchGate()
