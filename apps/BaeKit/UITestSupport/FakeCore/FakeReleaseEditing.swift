@@ -1,0 +1,341 @@
+#if DEBUG && os(macOS)
+    import BaeKit
+
+    /// The release editor's initial form and the snapshots a test supplies after edits.
+    public final class FakeReleaseEditing: BridgeEditing, @unchecked Sendable {
+        public let line: OwedAnswers
+        private let releaseId: String
+        private let opening: FakeReleaseEditSnapshot
+        private let change: FakeReleaseEditForm.Change
+        private let save: Save?
+        private let fileTagsFailure: BridgeError?
+        private let headReads = CallLog<FakeReleaseEditHeadRead>()
+
+        public typealias Save =
+            @Sendable (FakeReleaseEditSnapshot, Bool) throws -> (
+                albumId: String, form: FakeReleaseEditSnapshot
+            )
+
+        public init(
+            line: OwedAnswers,
+            releaseId: String,
+            opening: FakeReleaseEditSnapshot,
+            change: @escaping FakeReleaseEditForm.Change,
+            save: Save? = nil,
+            fileTagsFailure: BridgeError? = nil
+        ) {
+            self.line = line
+            self.releaseId = releaseId
+            self.opening = opening
+            self.change = change
+            self.save = save
+            self.fileTagsFailure = fileTagsFailure
+            super.init(noHandle: BridgeEditing.NoHandle())
+        }
+
+        public required init(unsafeFromHandle handle: UInt64) {
+            preconditionFailure("The fake editing area needs a test form.")
+        }
+
+        public override func openReleaseEdit(releaseId: String) async throws
+            -> BridgeReleaseEditForm
+        {
+            try await line.call("openReleaseEdit", releaseId) {
+                guard releaseId == self.releaseId else {
+                    throw line.fail(
+                        "The test gave no editor for release \(releaseId)."
+                    )
+                }
+                return FakeReleaseEditForm(
+                    line: line,
+                    releaseId: releaseId,
+                    snapshot: opening,
+                    change: change
+                )
+            }
+        }
+
+        public override func saveReleaseEdit(
+            form: BridgeReleaseEditForm,
+            acceptsTrackDataLoss: Bool
+        ) async throws -> BridgeReleaseEditSaved {
+            guard let form = form as? FakeReleaseEditForm, let save else {
+                throw line.fail("The test gave no release edit save answer.")
+            }
+            let arguments =
+                "\(form.releaseId()), \(acceptsTrackDataLoss), \(form.edit())"
+            return try await line.call("saveReleaseEdit", arguments) {
+                let saved = try save(form.snapshot, acceptsTrackDataLoss)
+                return BridgeReleaseEditSaved(
+                    albumId: saved.albumId,
+                    form: FakeReleaseEditForm(
+                        line: line,
+                        releaseId: releaseId,
+                        snapshot: saved.form,
+                        change: change
+                    )
+                )
+            }
+        }
+
+        public override func applyReleaseEditFileTags(
+            form: BridgeReleaseEditForm
+        ) async throws -> BridgeReleaseEditForm {
+            try await replace(
+                form,
+                calling: "applyReleaseEditFileTags",
+                with: .fileTags,
+                failure: fileTagsFailure
+            )
+        }
+
+        public override func clearReleaseEdit(form: BridgeReleaseEditForm)
+            async throws -> BridgeReleaseEditForm
+        {
+            try await replace(form, calling: "clearReleaseEdit", with: .clear)
+        }
+
+        private func replace(
+            _ form: BridgeReleaseEditForm,
+            calling name: String,
+            with edit: FakeReleaseEditForm.Edit,
+            failure: BridgeError? = nil
+        ) async throws -> BridgeReleaseEditForm {
+            guard let form = form as? FakeReleaseEditForm else {
+                throw line.fail("The test gave no fake form for \(name).")
+            }
+            return try await line.call(
+                name,
+                "\(form.releaseId()), \(form.edit())"
+            ) {
+                if let failure { throw failure }
+                return FakeReleaseEditForm(
+                    line: line,
+                    releaseId: releaseId,
+                    snapshot: change(form.snapshot, edit),
+                    change: change
+                )
+            }
+        }
+
+        public override func subscribeReleaseEditHead()
+            -> ReleaseEditHeadSubscription
+        {
+            let read = FakeReleaseEditHeadRead(line: line)
+            headReads.record(read)
+            return read
+        }
+
+        public func publishHead(_ head: BridgeReleaseEditHead) {
+            for read in headReads.all { read.publish(head) }
+        }
+
+        public override func subscribeReleaseEditAlbumArtists()
+            -> ReleaseEditAlbumArtistsSubscription
+        {
+            FakeReleaseEditAlbumArtistsRead(line: line)
+        }
+
+        public override func subscribeReleaseEditTracks()
+            -> ReleaseEditTracksSubscription
+        {
+            FakeReleaseEditTracksRead(line: line)
+        }
+
+        public override func subscribeReleaseEditFiles()
+            -> ReleaseEditFilesSubscription
+        {
+            FakeReleaseEditFilesRead(line: line)
+        }
+
+        public override func subscribeReleaseEditImages()
+            -> ReleaseEditImagesSubscription
+        {
+            FakeReleaseEditImagesRead(line: line)
+        }
+
+        public override func subscribeReleaseEditFiledAlbum()
+            -> ReleaseEditFiledAlbumSubscription
+        {
+            FakeReleaseEditFiledAlbumRead(line: line)
+        }
+
+        public override func subscribeReleaseEditFilesToRead()
+            -> ReleaseEditFilesToReadSubscription
+        {
+            FakeReleaseEditFilesToReadRead(line: line)
+        }
+
+    }
+
+    public struct FakeReleaseEditSnapshot: Sendable {
+        public enum Part: Hashable, Sendable {
+            case head, albumArtists, tracks, files, images, filedAlbum,
+                filesToRead
+        }
+
+        public var values: BridgeRawReleaseEdit
+        public var pressingOffers: BridgePressingOffers
+        public var changed = false
+        public var invalid: BridgeValidationReason?
+        public var head: BridgeReleaseEditHead?
+        public var albumArtists: BridgeArtistField?
+        public var tracks: [BridgeTrackTableSide]?
+        public var files: [BridgeMappingFileRow]?
+        public var images: [BridgeReleaseImage]?
+        public var filedAlbum: BridgeDraftAlbum?
+        public var filesToRead: [String]?
+        /// The live reads that owe a new value when a command returns this form.
+        public var changedParts: Set<Part> = []
+
+        public init(
+            values: BridgeRawReleaseEdit,
+            pressingOffers: BridgePressingOffers
+        ) {
+            self.values = values
+            self.pressingOffers = pressingOffers
+        }
+    }
+
+    public final class FakeReleaseEditForm: BridgeReleaseEditForm,
+        @unchecked Sendable
+    {
+        public enum Edit: Sendable {
+            case albumPeople([BridgeCredited])
+            case field(BridgeCandidateEditField, String)
+            case pressing(BridgePressingFactEdit)
+            case labels([BridgeRawLabelEdit])
+            case barcodes([String])
+            case album(BridgeAlbumPick)
+            case unlink
+            case fileTags
+            case clear
+            case track(BridgeRawTrackEdit)
+            case sheetPlace(String, BridgeSheetPlace)
+            case sheetFile(String, String, String?)
+        }
+
+        public typealias Change =
+            @Sendable (FakeReleaseEditSnapshot, Edit) -> FakeReleaseEditSnapshot
+
+        let snapshot: FakeReleaseEditSnapshot
+        private let line: OwedAnswers
+        private let id: String
+        private let change: Change
+
+        init(
+            line: OwedAnswers,
+            releaseId: String,
+            snapshot: FakeReleaseEditSnapshot,
+            change: @escaping Change
+        ) {
+            self.line = line
+            id = releaseId
+            self.snapshot = snapshot
+            self.change = change
+            super.init(noHandle: BridgeReleaseEditForm.NoHandle())
+        }
+
+        public required init(unsafeFromHandle handle: UInt64) {
+            preconditionFailure("The fake form needs a test snapshot.")
+        }
+
+        public override func releaseId() -> String { id }
+        public override func changed() -> Bool { snapshot.changed }
+        public override func invalid() -> BridgeValidationReason? {
+            snapshot.invalid
+        }
+        public override func pressingOffers() -> BridgePressingOffers {
+            snapshot.pressingOffers
+        }
+        public override func edit() -> BridgeRawReleaseEdit { snapshot.values }
+
+        public override func withAlbumPeople(assignments: [BridgeCredited])
+            -> BridgeReleaseEditForm
+        {
+            replacing(
+                "withAlbumPeople",
+                "\(assignments)",
+                .albumPeople(assignments)
+            )
+        }
+
+        public override func withField(
+            field: BridgeCandidateEditField,
+            value: String
+        ) -> BridgeReleaseEditForm {
+            replacing("withField", "\(field), \(value)", .field(field, value))
+        }
+
+        public override func withPressingFact(fact: BridgePressingFactEdit)
+            -> BridgeReleaseEditForm
+        {
+            replacing("withPressingFact", "\(fact)", .pressing(fact))
+        }
+
+        public override func withLabels(labels: [BridgeRawLabelEdit])
+            -> BridgeReleaseEditForm
+        {
+            replacing("withLabels", "\(labels)", .labels(labels))
+        }
+
+        public override func withBarcodes(barcodes: [String])
+            -> BridgeReleaseEditForm
+        {
+            replacing("withBarcodes", "\(barcodes)", .barcodes(barcodes))
+        }
+
+        public override func withAlbum(pick: BridgeAlbumPick)
+            -> BridgeReleaseEditForm
+        {
+            replacing("withAlbum", "\(pick)", .album(pick))
+        }
+
+        public override func unlinked() -> BridgeReleaseEditForm {
+            replacing("unlinked", id, .unlink)
+        }
+
+        public override func withTrack(track: BridgeRawTrackEdit) throws
+            -> BridgeReleaseEditForm
+        {
+            replacing("withTrack", "\(track)", .track(track))
+        }
+
+        public override func withSheetPlace(
+            sheetFileId: String,
+            place: BridgeSheetPlace
+        ) throws -> BridgeReleaseEditForm {
+            replacing(
+                "withSheetPlace",
+                "\(sheetFileId), \(place)",
+                .sheetPlace(sheetFileId, place)
+            )
+        }
+
+        public override func withSheetFile(
+            sheetFileId: String,
+            fileReference: String,
+            audioFileId: String?
+        ) -> BridgeReleaseEditForm {
+            replacing(
+                "withSheetFile",
+                "\(sheetFileId), \(fileReference), \(String(describing: audioFileId))",
+                .sheetFile(sheetFileId, fileReference, audioFileId)
+            )
+        }
+
+        private func replacing(
+            _ name: String,
+            _ arguments: String,
+            _ edit: Edit
+        ) -> BridgeReleaseEditForm {
+            line.record("releaseEdit.\(name)", arguments)
+            return FakeReleaseEditForm(
+                line: line,
+                releaseId: id,
+                snapshot: change(snapshot, edit),
+                change: change
+            )
+        }
+    }
+#endif

@@ -135,7 +135,7 @@ struct ReleaseEditorTests {
         width: CGFloat,
         shared: Bool
     ) async throws -> [CGRect] {
-        let release = twoTrackRelease(shared: shared)
+        let release = Self.twoTrackRelease(shared: shared)
         let session = PreviewData.releaseEditSession(
             releaseId: "release-test",
             release: release
@@ -185,7 +185,7 @@ struct ReleaseEditorTests {
 
     /// A release of two tracks, each on a file of its own, or both carved by
     /// a sheet from one file when `shared` is true.
-    private func twoTrackRelease(shared: Bool) -> PreviewReleaseEdit {
+    static func twoTrackRelease(shared: Bool) -> PreviewReleaseEdit {
         var release = PreviewData.releaseEdit(trackCount: 2)
         let file = { (index: Int) -> (id: String, name: String) in
             shared
@@ -227,7 +227,7 @@ struct ReleaseEditorTests {
 extension ReleaseEditorTests {
     /// The caption of the CUE sheet that carves both tracks from `file`, its
     /// one line offering that file and the release's rip.
-    private func discSheet(
+    private static func discSheet(
         playing file: (id: String, name: String)
     ) -> BridgeSheetGroup {
         let line = BridgeSheetReferenceOptions(
@@ -349,7 +349,7 @@ extension ReleaseEditorTests {
     @MainActor
     @Test("a side picked for a sheet reaches the form and shows in the tracks")
     func sidePickedForASheetShowsInTheDraft() async throws {
-        let release = twoTrackRelease(shared: true)
+        let release = Self.twoTrackRelease(shared: true)
         let session = PreviewData.releaseEditSession(
             releaseId: "release-test",
             release: release
@@ -385,7 +385,7 @@ extension ReleaseEditorTests {
     @MainActor
     @Test("the Ignored choice and a side pick both reach the form in order")
     func ignoredAndSidePicksReachTheForm() async throws {
-        let release = twoTrackRelease(shared: true)
+        let release = Self.twoTrackRelease(shared: true)
         let library = PreviewReleaseLibrary(release: release)
         let core = PreviewReleaseEditSession(release: release)
         let preview = library.commands(of: core)
@@ -434,7 +434,7 @@ extension ReleaseEditorTests {
     @MainActor
     @Test("a file picked for a sheet reaches the form and shows in the tracks")
     func filePickedForASheetShowsInTheDraft() async throws {
-        let release = twoTrackRelease(shared: true)
+        let release = Self.twoTrackRelease(shared: true)
         let session = PreviewData.releaseEditSession(
             releaseId: "release-test",
             release: release

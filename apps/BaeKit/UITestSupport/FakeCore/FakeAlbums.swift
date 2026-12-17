@@ -11,9 +11,19 @@
         private let gallery:
             (@Sendable (BridgeReleaseGalleryRequest) -> BridgeReleaseGallery)?
         private let ratings = Recorded<[String: BridgeAlbumRating]>([:])
+        private let changedAlbums = Recorded<[String: BridgeAlbum]>([:])
         private let storage = Recorded<[String: BridgeReleaseStorageBand]>([:])
         private let headReads = CallLog<FakeAlbumHeadRead>()
         private let storageReads = CallLog<FakeReleaseStorageBandRead>()
+        #if os(macOS)
+            private let releaseMedia = Recorded<ReleaseMedia?>(nil)
+
+            private struct ReleaseMedia: Sendable {
+                let releaseId: String
+                let documents: [String: String]
+                let cover: @Sendable (BridgeCoverSelection) throws -> Void
+            }
+        #endif
 
         init(
             line: OwedAnswers,
@@ -62,7 +72,7 @@
 
         public override func subscribeAlbumHead() -> AlbumHeadSubscription {
             let read = FakeAlbumHeadRead(line: line) {
-                [pages, missingAlbums, ratings] id in
+                [pages, missingAlbums, ratings, changedAlbums] id in
                 guard
                     let head = Self.page(
                         of: pages,
@@ -72,8 +82,10 @@
                     )?
                     .page.head
                 else { return nil }
-                guard let rating = ratings.value[id] else { return head }
-                return BridgeAlbumHead(album: head.album, rating: rating)
+                return BridgeAlbumHead(
+                    album: changedAlbums.value[id] ?? head.album,
+                    rating: ratings.value[id] ?? head.rating
+                )
             }
             headReads.record(read)
             return read
@@ -180,6 +192,64 @@
             ratings.change { $0[id] = rating }
             for read in headReads.all { read.changed(id: id) }
         }
+
+        public func publishAlbum(_ album: BridgeAlbum) {
+            changedAlbums.change { $0[album.id] = album }
+            for read in headReads.all { read.changed(id: album.id) }
+        }
+
+        #if os(macOS)
+            public func seedReleaseMedia(
+                releaseId: String,
+                documents: [String: String],
+                cover: @escaping @Sendable (BridgeCoverSelection) throws -> Void
+            ) {
+                releaseMedia.change {
+                    $0 = ReleaseMedia(
+                        releaseId: releaseId,
+                        documents: documents,
+                        cover: cover
+                    )
+                }
+            }
+
+            public override func changeCover(
+                releaseId: String,
+                selection: BridgeCoverSelection
+            ) async throws {
+                try await line.call("changeCover", "\(releaseId), \(selection)")
+                {
+                    guard let media = releaseMedia.value,
+                        media.releaseId == releaseId
+                    else {
+                        throw line.fail(
+                            "The test supplied no cover answer for \(releaseId)."
+                        )
+                    }
+                    try media.cover(selection)
+                }
+            }
+
+            public override func readReleaseDocument(
+                releaseId: String,
+                fileId: String
+            ) async throws -> String {
+                try await line.call(
+                    "readReleaseDocument",
+                    "\(releaseId), \(fileId)"
+                ) {
+                    guard let media = releaseMedia.value,
+                        media.releaseId == releaseId,
+                        let document = media.documents[fileId]
+                    else {
+                        throw line.fail(
+                            "The test supplied no document \(fileId) for \(releaseId)."
+                        )
+                    }
+                    return document
+                }
+            }
+        #endif
 
         func changedStorage(releaseId: String, band: BridgeReleaseStorageBand) {
             storage.change { $0[releaseId] = band }

@@ -1,0 +1,374 @@
+import AppKit
+import BaeKit
+import FakeCore
+import Testing
+
+@testable import Fixtures
+@testable import MacServices
+@testable import ShotsHarness
+@testable import baeAppTestSupport
+@testable import baeGridTestSupport
+@testable import baeTestSupport
+@testable import baeWorkBudgets
+
+extension ReleaseEditorInteractionTests {
+    @Test("Picking Disc 2 moves the CUE sheet's caption and tracks")
+    func movesCueSheet() async throws {
+        try await GridWindow.openFake(.landscape, handle: EditorCue.handle()) {
+            run in
+            try await EditorFixture.openEditor(in: run)
+            let menu = try await run.layerElement("Side or disc")
+            #expect(
+                try hasField(
+                    named: "Side or disc",
+                    value: "Disc 1",
+                    in: menu.window,
+                    run: run
+                )
+            )
+            try run.press(menu)
+            let second = try await menuLine("Disc 2", in: run)
+            let over = try await run.overBudget(
+                .releaseEditor(.moveReleaseCueSheet)
+            ) {
+                #expect(second.accessibilityPerformPress())
+            }
+            #expect(
+                try hasField(
+                    named: "Side or disc",
+                    value: "Disc 2",
+                    in: menu.window,
+                    run: run
+                )
+            )
+            let place = BridgeSheetPlace.on(side: .firstOf(2))
+            #expect(
+                run.calls("releaseEdit.withSheetPlace") == [
+                    "disc.cue, \(place)"
+                ]
+            )
+            #expect(
+                try run.layerWords(in: menu.window).contains("Disc audio.cue")
+            )
+            #expect(run.calls("saveReleaseEdit").isEmpty)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("Picking audio for the CUE FILE reference updates its caption")
+    func changesCueAudioFile() async throws {
+        try await GridWindow.openFake(.landscape, handle: EditorCue.handle()) {
+            run in
+            try await EditorFixture.openEditor(in: run)
+            let audio = try await run.layerElement("Audio file")
+            try run.press(audio)
+            let alternative = try await menuLine(
+                EditorCue.replacement.name,
+                in: run
+            )
+            let over = try await run.overBudget(
+                .releaseEditor(.rebindReleaseCueFile)
+            ) {
+                #expect(alternative.accessibilityPerformPress())
+            }
+            #expect(
+                try hasField(
+                    named: "Audio file",
+                    value: EditorCue.replacement.name,
+                    in: audio.window,
+                    run: run
+                )
+            )
+            let file = String(
+                describing: Optional(EditorCue.replacement.fileId)
+            )
+            #expect(
+                run.calls("releaseEdit.withSheetFile") == [
+                    "disc.cue, Disc audio.wav, \(file)"
+                ]
+            )
+            #expect(
+                try run.layerWords(in: audio.window).contains("Disc audio.cue")
+            )
+            #expect(
+                try run.layerWords(in: audio.window).contains("Disc audio.flac")
+            )
+            #expect(run.calls("saveReleaseEdit").isEmpty)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test(
+        "Ignoring the CUE sheet leaves an unsaved track and moves the sheet to Files"
+    )
+    func ignoresCueSheet() async throws {
+        try await GridWindow.openFake(.landscape, handle: EditorCue.handle()) {
+            run in
+            try await EditorFixture.openEditor(in: run)
+            let ignored = localizedCoreString("ui.import.sheet.ignored")
+            let (sheet, option) = try await cueIgnoreOption(in: run)
+            let over = try await run.overBudget(
+                .releaseEditor(.ignoreReleaseCueSheet)
+            ) {
+                #expect(option.accessibilityPerformPress())
+            }
+            #expect(
+                run.calls("releaseEdit.withSheetPlace") == [
+                    "disc.cue, \(BridgeSheetPlace.ignored)"
+                ]
+            )
+            #expect(
+                try hasField(
+                    named: "Side or disc",
+                    value: ignored,
+                    in: sheet,
+                    run: run
+                )
+            )
+            #expect(
+                try hasField(
+                    named: "Title",
+                    value: "Disc audio",
+                    in: sheet,
+                    run: run
+                )
+            )
+            #expect(try !run.layerWords(in: sheet).contains("Play"))
+            #expect(run.calls("saveReleaseEdit").isEmpty)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("A file that is too short for the CUE sheet stays disabled")
+    func refusesShortCueAudioFile() async throws {
+        try await GridWindow.openFake(
+            .landscape,
+            handle: EditorCue.handle(refusingShortFile: true)
+        ) { run in
+            try await EditorFixture.openEditor(in: run)
+            let audio = try await run.layerElement("Audio file")
+            try run.press(audio)
+            let key = try #require(
+                bridgeSheetBindingOfferKey(offer: .refusedTiming)
+            )
+            let option = try await menuLine(
+                "Short clip.flac: \(localizedCoreString(key))",
+                in: run
+            )
+            #expect(!option.isAccessibilityEnabled())
+            let over = try await run.overBudget(
+                .releaseEditor(.refuseCueAudioFile)
+            ) {
+                _ = option.accessibilityPerformPress()
+            }
+            #expect(run.calls("releaseEdit.withSheetFile").isEmpty)
+            #expect(run.calls("saveReleaseEdit").isEmpty)
+            #expect(
+                try hasField(
+                    named: "Audio file",
+                    value: "Disc audio.flac",
+                    in: audio.window,
+                    run: run
+                )
+            )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    func openWithIgnoredCue(in run: GridWindow) async throws -> NSWindow {
+        try await EditorFixture.openEditor(in: run)
+        let (sheet, option) = try await cueIgnoreOption(in: run)
+        try #require(option.accessibilityPerformPress())
+        try await run.settled("the CUE sheet to be ignored") {
+            run.calls("releaseEdit.withSheetPlace") == [
+                "disc.cue, \(BridgeSheetPlace.ignored)"
+            ]
+        }
+        return sheet
+    }
+
+    private func cueIgnoreOption(in run: GridWindow) async throws
+        -> (NSWindow, NSAccessibilityElement)
+    {
+        let menu = try await run.layerElement("Side or disc")
+        try run.press(menu)
+        let option = try await menuLine(
+            localizedCoreString("ui.import.sheet.ignored"),
+            in: run
+        )
+        return (menu.window, option)
+    }
+}
+
+enum EditorCue {
+    static let replacement = BridgeMappingContainer(
+        fileId: "disc-rip.flac",
+        name: "Disc audio (rip).flac"
+    )
+
+    @MainActor
+    static func handle(
+        refusingShortFile: Bool = false,
+        save: EditorFixture.Save? = nil
+    ) -> FakeAppHandle {
+        var opening = EditorFixture.opening()
+        opening.tracks =
+            ReleaseEditorTests.twoTrackRelease(shared: true).draft.sides
+        opening.files = [
+            .file(file: PreviewData.libraryReleaseFiles[2]),
+            audioFile(replacement),
+        ]
+        if refusingShortFile,
+            case .sheet(var caption, let rows) = opening.tracks?.first?.runs
+                .first,
+            case .one(var reference) = caption.boundAudio
+        {
+            reference.options.append(
+                BridgeSheetBindingOption(
+                    fileId: "short.flac",
+                    name: "Short clip.flac",
+                    offer: .refusedTiming
+                )
+            )
+            caption.boundAudio = .one(reference: reference)
+            opening.tracks = [
+                BridgeTrackTableSide(
+                    side: .flat,
+                    runs: [.sheet(sheet: caption, rows: rows)]
+                )
+            ]
+        }
+        return EditorFixture.handle(
+            opening: opening,
+            change: change,
+            save: save
+        )
+    }
+
+    @MainActor
+    static func handleForTrackDataWarning() -> FakeAppHandle {
+        handle(save: saveTrackLayout)
+    }
+
+    private nonisolated static func saveTrackLayout(
+        _: FakeAlbums,
+        _ snapshot: FakeReleaseEditSnapshot,
+        _ consent: Bool
+    ) throws -> (albumId: String, form: FakeReleaseEditSnapshot) {
+        try #require(
+            snapshot.files?
+                .contains { row in
+                    if case .sheet(let sheet) = row {
+                        return sheet.assigned == nil
+                    }
+                    return false
+                } == true,
+            "Saving the layout must keep the CUE sheet ignored."
+        )
+        guard consent else {
+            throw BridgeError.Diagnostic(
+                category: .trackDataWouldBeLost,
+                detail: "A track has a rating."
+            )
+        }
+        var saved = snapshot
+        saved.changed = false
+        return (EditorFixture.album.album.id, saved)
+    }
+
+    private static func change(
+        _ opening: FakeReleaseEditSnapshot,
+        _ edit: FakeReleaseEditForm.Edit
+    )
+        -> FakeReleaseEditSnapshot
+    {
+        guard
+            case .sheet(var caption, let rows) = opening.tracks?.first?.runs
+                .first
+        else {
+            preconditionFailure("The editor's CUE fixture needs a sheet.")
+        }
+        var answer = opening
+        answer.changedParts = [.tracks]
+        switch edit {
+        case .sheetPlace(_, .ignored):
+            caption.assigned = nil
+            useWholeAudioFile(in: &answer, withIgnoredSheet: caption)
+        case .sheetPlace:
+            caption.assigned = .disc(2)
+            answer.tracks = [
+                BridgeTrackTableSide(side: .disc(disc: 1), runs: []),
+                BridgeTrackTableSide(
+                    side: .disc(disc: 2),
+                    runs: [.sheet(sheet: caption, rows: rows)]
+                ),
+            ]
+        case .sheetFile:
+            guard case .one(var reference) = caption.boundAudio else {
+                preconditionFailure(
+                    "The editor's CUE fixture needs one FILE reference."
+                )
+            }
+            reference.bound = replacement
+            caption.bound = .describes(container: replacement)
+            caption.boundAudio = .one(reference: reference)
+            answer.tracks = [
+                BridgeTrackTableSide(
+                    side: .flat,
+                    runs: [.sheet(sheet: caption, rows: rows)]
+                )
+            ]
+            answer.filesToRead = [replacement.name]
+            let old = BridgeMappingContainer(
+                fileId: "disc.flac",
+                name: "Disc audio.flac"
+            )
+            answer.files = [
+                .file(file: PreviewData.libraryReleaseFiles[2]), audioFile(old),
+            ]
+            answer.changedParts.formUnion([.files, .filesToRead])
+        default:
+            preconditionFailure("The CUE fixture only changes the sheet.")
+        }
+        answer.changed = true
+        return answer
+    }
+
+    private static func useWholeAudioFile(
+        in answer: inout FakeReleaseEditSnapshot,
+        withIgnoredSheet caption: BridgeSheetGroup
+    ) {
+        let preview = PreviewData.releaseEdit(trackCount: 1)
+        var track = preview.tracks[0]
+        track.title = "Disc audio"
+        var row = PreviewData.releaseEditRow(
+            track,
+            index: 0,
+            source: .file(name: "Disc audio.flac")
+        )
+        row.audition = .unsaved
+        answer.tracks = [
+            BridgeTrackTableSide(
+                side: .disc(disc: 1),
+                runs: [.track(row: row)]
+            ),
+            BridgeTrackTableSide(side: .disc(disc: 2), runs: []),
+        ]
+        answer.files = [.sheet(sheet: caption)] + (answer.files ?? [])
+        answer.changedParts.insert(.files)
+    }
+
+    private static func audioFile(_ file: BridgeMappingContainer)
+        -> BridgeMappingFileRow
+    {
+        .file(
+            file: BridgeMappingFile(
+                fileId: file.fileId,
+                name: file.name,
+                size: 30_000,
+                audition: nil,
+                role: .audio
+            )
+        )
+    }
+}

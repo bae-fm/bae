@@ -31,6 +31,13 @@
         private let pictures: FakeImages
         private let albumTrackIds: [String]?
         let history: FakeHistory?
+        #if os(macOS)
+            private let releaseEditing = Recorded<FakeReleaseEditing?>(nil)
+            private let albumSearch = Recorded<
+                [String: [BridgeAlbumSearchResult]]
+            >([:])
+            private let releaseCoverRefresh = Recorded<Set<String>>([])
+        #endif
         private let libraryId: String
         private let removed: @Sendable () -> Void
         private let playlistState: FakePlaylistState?
@@ -187,8 +194,24 @@
         }
 
         #if os(macOS)
+            public override func editing() -> BridgeEditing {
+                requiredReleaseEditing()
+            }
+
+            public override func subscribeListPage(
+                list: BridgePagedList,
+                offset: UInt64,
+                limit: UInt64
+            ) -> ListPageSubscription {
+                albumSearchRead(list, offset: offset, limit: limit)
+            }
+
             public override func `import`() -> BridgeImport {
-                FakeImport(line: line, pictureBytes: pictures.picture)
+                FakeImport(
+                    line: line,
+                    pictureBytes: pictures.picture,
+                    releaseCoverRefresh: releaseCoverRefresh.value
+                )
             }
 
             /// A fake core has no extraction to hand an analyzer to.
@@ -286,6 +309,55 @@
     }
 
     extension FakeAppHandle {
+        #if os(macOS)
+            public func seedReleaseEditing(_ area: FakeReleaseEditing) {
+                precondition(
+                    area.line === line,
+                    "The fake editor needs the library's answer queue."
+                )
+                releaseEditing.change { $0 = area }
+            }
+
+            public func seedReleaseCoverRefresh(releaseId: String) {
+                releaseCoverRefresh.change { $0.insert(releaseId) }
+            }
+
+            public func seedAlbumSearch(
+                _ answers: [String: [BridgeAlbumSearchResult]]
+            ) {
+                albumSearch.change { $0 = answers }
+            }
+
+            private func albumSearchRead(
+                _ list: BridgePagedList,
+                offset: UInt64,
+                limit: UInt64
+            ) -> FakeAlbumSearchRead {
+                line.record("subscribeListPage", "\(list), \(offset), \(limit)")
+                let result = Result<BridgeListRows, any Error> {
+                    switch list {
+                    case .searchAlbums(let query):
+                        guard offset == 0, limit == .max,
+                            let rows = albumSearch.value[query]
+                        else {
+                            throw line.fail(
+                                "The fake has no album page for \(query) at \(offset) with limit \(limit)."
+                            )
+                        }
+                        return .searchAlbums(rows: rows)
+                    }
+                }
+                return FakeAlbumSearchRead(line: line, result: result)
+            }
+
+            private func requiredReleaseEditing() -> FakeReleaseEditing {
+                guard let area = releaseEditing.value else {
+                    preconditionFailure("The test gave no fake editing area.")
+                }
+                return area
+            }
+        #endif
+
         private static func ratingChange(in albums: FakeAlbums?)
             -> @Sendable (BridgeRatingTarget) -> Void
         {

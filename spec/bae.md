@@ -8373,6 +8373,14 @@ that types a query advances the search clock after the field schedules the
 query. The tests check when the app opens the search area, the query text it
 sends and the IDs it sends when it opens a result.
 
+The Mac release editor interaction tests open *Edit release* from an album
+in the running app over a fake library. They check the form, artist
+dropdown, album picker, confirmation and viewers against the fake's
+answers and check the IDs and values the editor sends. They count work from
+the interaction to the first settled reading. The save test checks that the
+album page shows the new artist. The cover test checks that *Use as cover*
+writes the cover while the release form remains open.
+
 ### 11.7 When the Mac and iOS apps have settled
 
 On each Mac the test runner reserves the foreground for the initial hosted

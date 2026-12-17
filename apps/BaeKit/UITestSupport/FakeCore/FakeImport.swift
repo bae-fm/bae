@@ -9,13 +9,30 @@
         /// starts owes that state as its first value.
         public final class FakeImport: BridgeImport, @unchecked Sendable {
             private let line: OwedAnswers
-
             private let pictureBytes: Data?
+            private let releaseCoverRefresh: Set<String>
 
-            public init(line: OwedAnswers, pictureBytes: Data?) {
+            public init(
+                line: OwedAnswers,
+                pictureBytes: Data?,
+                releaseCoverRefresh: Set<String> = []
+            ) {
                 self.line = line
                 self.pictureBytes = pictureBytes
+                self.releaseCoverRefresh = releaseCoverRefresh
                 super.init(noHandle: BridgeImport.NoHandle())
+            }
+
+            public override func refreshReleaseCovers(releaseId: String)
+                async throws
+            {
+                try await line.call("refreshReleaseCovers", releaseId) {
+                    guard releaseCoverRefresh.contains(releaseId) else {
+                        throw line.fail(
+                            "The test supplied no cover refresh answer for \(releaseId)."
+                        )
+                    }
+                }
             }
 
             public required init(unsafeFromHandle handle: UInt64) {

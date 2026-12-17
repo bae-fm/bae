@@ -3,7 +3,7 @@ import WorkBudgetTable
 
 /// An interaction the person has with the app, which one interaction test
 /// performs.
-enum Interaction {
+enum Interaction: Hashable, Sendable {
     /// Create new library opens the creator's name step.
     case startNewLibrary
     /// Typing the creator's name enables Create.
@@ -214,8 +214,7 @@ enum Interaction {
     case showComposersAfterArtistScroll
     case showEmptyComposers
     case showUnreadableComposers
-    case showEmptyAlbums
-    case showUnreadableAlbums
+    case showEmptyAlbums, showUnreadableAlbums
     /// A click on a sort criterion's direction button reverses the albums.
     case reverseAlbumSort
     /// A field of *Add sort criterion* adds a criterion to the albums' sort.
@@ -525,6 +524,7 @@ enum Interaction {
     /// Heart in the Albums or Tracks pop-up of Settings' Library pane makes
     /// the library rate albums or tracks with hearts.
     case chooseAlbumRatingSystem, chooseTrackRatingSystem
+    case releaseEditor(ReleaseEditorInteraction)
 }
 
 /// The Mac app's budgets of SwiftUI work (`WorkBudgetTable`). A view type has a
@@ -536,7 +536,8 @@ enum WorkBudgets: WorkBudgetTableWithTurns {
     typealias BudgetedInteraction = Interaction
 
     static let turnExceptions: [TurnException] =
-        settingsTurnExceptions + welcomeTurnExceptions + [
+        settingsTurnExceptions + welcomeTurnExceptions
+        + releaseEditorTurnExceptions + [
             openAlbumDetailTurns,
             playAlbumFromCardMenuTurns,
             addAlbumSortCriterionTurns,
@@ -659,7 +660,7 @@ enum WorkBudgets: WorkBudgetTableWithTurns {
 extension WorkBudgets {
     static let exceptions: [Exception] =
         (welcomeExceptions + openingExceptions + settingsExceptions
-        + libraryExceptions)
+        + libraryExceptions + releaseEditorExceptions)
         .flatMap { $0 }
 
     private static let openingExceptions: [[Exception]] = [

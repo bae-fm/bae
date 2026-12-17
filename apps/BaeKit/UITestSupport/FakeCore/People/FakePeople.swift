@@ -167,15 +167,13 @@
             catalog: BridgeLookupCatalog,
             name: String
         ) async throws -> CatalogArtistSearchSubscription {
-            return try await line.callOnMainActor(
-                "subscribeCatalogArtistSearch",
-                "\(catalog), \(name)"
-            ) {
-                FakeCatalogArtistSearchRead(
-                    line: line,
-                    value: try catalogAnswer(catalog, name: name)
-                )
-            }
+            try await catalogArtistSearch(catalog, name: name)
+        }
+
+        public override func subscribeCatalogPeople(name: String) async throws
+            -> CatalogPeopleSubscription
+        {
+            try await catalogPeople(named: name)
         }
 
         public override func subscribeWorkHead() -> WorkHeadSubscription {
@@ -324,7 +322,15 @@
                 }
             case .personMerge(let personId, let text):
                 return .personMerge(rows: try mergeCandidates(personId, text))
-            case .composerPage, .artistSearch:
+            case .artistSearch(let text):
+                let state = try fixture(for: "artistSearch(\(text))")
+                guard let matches = state.artistMatches[text] else {
+                    throw line.fail(
+                        "The test gave no artist results for \(text)"
+                    )
+                }
+                return .artistSearch(rows: matches)
+            case .composerPage:
                 throw line.fail(
                     "The test gave no answer for the people list \(list)"
                 )
@@ -339,6 +345,7 @@
             case .albums(let rows): rowCount = rows.count
             case .personMembers(let rows): rowCount = rows.count
             case .personMerge(let rows): rowCount = rows.count
+            case .artistSearch(let rows): rowCount = rows.count
             case .personWorks(let rows):
                 return BridgePeopleListCount(
                     rows: UInt64(rows.count),
@@ -428,6 +435,37 @@
             }
             return try fixture(for: "mergePreview(\(firstId), \(secondId))")
                 .mergePreviews.first(where: matches)
+        }
+
+        private func catalogArtistSearch(
+            _ catalog: BridgeLookupCatalog,
+            name: String
+        ) async throws -> CatalogArtistSearchSubscription {
+            try await line.callOnMainActor(
+                "subscribeCatalogArtistSearch",
+                "\(catalog), \(name)"
+            ) {
+                FakeCatalogArtistSearchRead(
+                    line: line,
+                    value: try catalogAnswer(catalog, name: name)
+                )
+            }
+        }
+
+        private func catalogPeople(named name: String) async throws
+            -> CatalogPeopleSubscription
+        {
+            try await line.callOnMainActor("subscribeCatalogPeople", name) {
+                let fixture = try fixture(
+                    for: "subscribeCatalogPeople(\(name))"
+                )
+                guard let answer = fixture.catalogPeople[name] else {
+                    throw line.fail(
+                        "The test gave no catalog people answer for \(name)"
+                    )
+                }
+                return FakeCatalogPeopleRead(line: line, answer: answer)
+            }
         }
 
         private func catalogAnswer(
