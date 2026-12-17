@@ -140,7 +140,7 @@ enum InAppScreen {
             case .order16Little: word = 2
             case .order32Little: word = 4
             case .orderDefault, .order16Big, .order32Big: word = 1
-            @unknown default:
+            default:
                 throw Missing(description: "The simulator used an unknown byte order.")
             }
             guard let space = source.colorSpace, bytes.isMultiple(of: word) else {
