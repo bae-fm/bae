@@ -8624,9 +8624,7 @@ baeAppHost, which gives baeAppTestSupport the started bae, and the app's
 service over the fake core in a library of the test's own (`FakeApp`), and is the one
 module of a bundle that imports the app's own folder for it;
 baeGridTestSupport, the library window's helpers and the checks of its motion;
-and baeWorkBudgets, the views' work budgets. The Mac import and release editing
-tests share pictures, an image store and a gallery view in baeGalleryTestSupport.
-Bazel builds the two test suites independently. The shots' scenes of components, in
+and baeWorkBudgets, the views' work budgets. The shots' scenes of components, in
 `baeShots/Components`, and of screens, in `baeShots`, both import
 `baeShots/ShotStaging`, which builds the windows, boxes and screens that the
 scenes show.

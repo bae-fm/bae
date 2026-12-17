@@ -296,6 +296,8 @@ NEWEST_FIRST = [
 
 # The test modules of baeAppTests: each folder of baeAppTests/, and the
 # folder itself, which holds the tests of the app's own module.
+# The import and editor bundles share baeGalleryTestSupport so neither
+# compiles the other's tests.
 APP_TESTS_FOLDERS = [
     "AlbumGridAppTests",
     "AlbumPageAppTests",

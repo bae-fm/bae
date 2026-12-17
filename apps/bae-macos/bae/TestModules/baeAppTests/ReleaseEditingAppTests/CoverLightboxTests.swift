@@ -6,7 +6,6 @@ import FakeCore
 import SwiftUI
 import Testing
 
-@testable import Fixtures
 @testable import MacComponents
 @testable import MacServices
 @testable import ShotsHarness
@@ -19,6 +18,8 @@ struct CoverLightboxTests {
     /// The stack the test's window presents its layers on.
     let modals = ModalWindows(bugReporter: BugReports.recording())
 
+    let answers = OwedAnswers()
+
     enum Opening: CaseIterable {
         case preview, thumbnail, space
     }
@@ -30,7 +31,7 @@ struct CoverLightboxTests {
     func browseWithoutSaving(_ opening: Opening) async throws {
         let front = CoverGalleryFixture.front
         let booklet = CoverGalleryFixture.booklet
-        let file = releaseFile(PreviewData.previewArtFile("Lightbox fixture"))
+        let file = releaseFile(CoverGalleryFixture.localFile)
         var selected: BridgeCoverSelection?
         var dismissed = false
         let lightbox = LightboxImageLoad()
@@ -46,31 +47,43 @@ struct CoverLightboxTests {
         )
         try await withGallery(gallery) { window, host in
             try open(opening, window: window, host: host)
-            // The keys below are for the lightbox, so they wait until it has
-            // its image and is laid out.
-            try await Wait.until { lightbox.ended(loading: opened.image) }
-            try await SnapshotTestSupport.settle(host)
-            // The lightbox is a window of its own, which takes the keys.
             let panel = try await LayerPanels.top(modals)
+            try await show(opened, with: lightbox, in: panel)
             let layer = try LayerPanels.content(of: panel)
             try await LayerPanels.focused(panel)
             // Return cannot save through the lightbox into the underlying picker.
             try HostedInput.keyEquivalent(.return, in: layer)
             #expect(selected == nil)
             try HostedInput.keyDown(.rightArrow, in: panel)
-            try await Wait.until { lightbox.ended(loading: moved.image) }
+            try await show(moved, with: lightbox, in: panel)
             try HostedInput.keyDown(.escape, in: panel)
             try await LayerPanels.closed(modals)
-            try await SnapshotTestSupport.settle(host)
+            try await Wait.untilSettled(window: window, fake: answers)
             #expect(!dismissed && selected == nil)
-            try await rereadShortcuts(window: window, host: host)
+            try await rereadShortcuts(window: window)
             try HostedInput.keyEquivalent(.return, in: host)
-            try await SnapshotTestSupport.settle(host)
+            try await Wait.untilSettled(window: window, fake: answers)
             #expect(
                 selected
                     == (opening == .thumbnail
                         ? file.selection : booklet.selection)
             )
+        }
+    }
+
+    /// Hand on each image response and check that the lightbox decoded
+    /// the selected picture before inspecting its controls or tile requests.
+    func show(
+        _ picture: GalleryPicture,
+        with lightbox: LightboxImageLoad,
+        in window: NSWindow
+    ) async throws {
+        try await Wait.untilSettled(
+            "the lightbox to display the picture",
+            window: window,
+            fake: answers
+        ) {
+            lightbox.phase(for: picture.image).image != nil
         }
     }
 
@@ -86,17 +99,16 @@ struct CoverLightboxTests {
     /// hosted window is never key, so SwiftUI reads the shortcut's action
     /// again only when its button turns on, which in the app the window
     /// becoming key when the lightbox closes also does.
-    func rereadShortcuts(window: NSWindow, host: NSView) async throws {
-        let covers = ["Front", "Booklet"]
-        let title = try focusedTitle(in: window)
-        while try focusedTitle(in: window) != covers[0] {
-            try HostedInput.keyDown(.rightArrow, in: window)
-            try await SnapshotTestSupport.settle(host)
-        }
-        let back: HostedInput.Key =
-            title == covers[1] ? .rightArrow : .leftArrow
-        try HostedInput.keyDown(back, in: window)
-        try await SnapshotTestSupport.settle(host)
+    func rereadShortcuts(window: NSWindow) async throws {
+        // Front has Booklet to its right and the local file to its left.
+        let title = try #require(try focusedTitle(in: window))
+        let booklet = title == "Booklet"
+        try HostedInput.keyDown(booklet ? .leftArrow : .rightArrow, in: window)
+        try await Wait.untilSettled(window: window, fake: answers)
+        try #require(try focusedTitle(in: window) == "Front")
+        try HostedInput.keyDown(booklet ? .rightArrow : .leftArrow, in: window)
+        try await Wait.untilSettled(window: window, fake: answers)
+        #expect(try focusedTitle(in: window) == title)
     }
 
     @Test("Arrow keys browse the grid as soon as the sheet opens on it")
@@ -106,9 +118,9 @@ struct CoverLightboxTests {
         try await withGallery(gallery) { window, host in
             // Nothing clicked or opened first: the grid has the keys.
             try HostedInput.keyDown(.rightArrow, in: window)
-            try await SnapshotTestSupport.settle(host)
+            try await Wait.untilSettled(window: window, fake: answers)
             try HostedInput.keyEquivalent(.return, in: host)
-            try await SnapshotTestSupport.settle(host)
+            try await Wait.untilSettled(window: window, fake: answers)
             #expect(selected == CoverGalleryFixture.booklet.selection)
         }
     }
@@ -152,19 +164,9 @@ struct CoverLightboxTests {
     )
     func originalImageSource() async throws {
         let item = CoverGalleryFixture.booklet
-        let bytes = BoardArtwork.gradient(named: "Booklet")
-        let reads = CallLog<String>()
-        let cuts = CallLog<BridgeCoverImageSource>()
-        let images = ImageStore(
-            fetchRemoteImage: { image, _ in
-                reads.record(image.url)
-                return bytes
-            },
-            fetchPictureTiles: { source in
-                cuts.record(source)
-                throw ImageStoreUnavailable()
-            }
-        )
+        defer { answers.close() }
+        let images = CoverGalleryFixture.imageStore(line: answers)
+        let lightbox = LightboxImageLoad()
         let back = CoverGalleryFixture.remote("Back")
         let size = NSSize(width: 800, height: 600)
         try await SnapshotTestSupport.withHostedWindow(
@@ -177,7 +179,7 @@ struct CoverLightboxTests {
                         next: back.id
                     )
                 ),
-                load: LightboxImageLoad(),
+                load: lightbox,
                 onSelect: { _ in },
                 onDismiss: {}
             )
@@ -185,16 +187,15 @@ struct CoverLightboxTests {
             .modalWindows(modals)
             .frame(width: size.width, height: size.height),
             size: size
-        ) { _, _ in
-            try await Wait.until { reads.all.count >= 3 }
-            let booklet = "https://images.example/Booklet-original.png"
-            let back = "https://images.example/Back-original.png"
-            // The stage decodes the current image to fit the screen, through
-            // the image store, and core cuts tiles only for a zoom. Each
-            // slot names its pixel size and core picks the copy.
-            #expect(reads.all.contains(booklet))
-            #expect(reads.all.contains(back))
-            #expect(cuts.all.isEmpty)
+        ) { window, _ in
+            try await show(item, with: lightbox, in: window)
+            let calls = answers.calls.all
+            let reads = calls.filter { $0.name == "fetchRemoteImageBytes" }
+            for name in ["Booklet", "Back"] {
+                let url = "https://images.example/\(name)-original.png"
+                #expect(reads.contains { $0.arguments.hasPrefix("\(url), ") })
+            }
+            #expect(!calls.contains { $0.name == "pictureTiles" })
         }
     }
 

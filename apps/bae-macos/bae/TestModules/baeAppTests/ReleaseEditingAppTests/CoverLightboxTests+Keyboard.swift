@@ -44,8 +44,8 @@ extension CoverLightboxTests {
         _ gallery: CoverGalleryFixture,
         _ body: (NSWindow, NSView) async throws -> Void
     ) async throws {
-        let recorder = CallLog<String>()
-        let images = CoverGalleryFixture.imageStore(recording: recorder)
+        defer { answers.close() }
+        let images = CoverGalleryFixture.imageStore(line: answers)
         let size = NSSize(width: 960, height: 700)
         try await SnapshotTestSupport.withHostedWindow(
             gallery
@@ -54,10 +54,7 @@ extension CoverLightboxTests {
                 .frame(width: size.width, height: size.height),
             size: size
         ) { window, host in
-            try await Wait.until {
-                Set(recorder.all).count >= 2
-            }
-            try await SnapshotTestSupport.settle(host)
+            try await Wait.untilSettled(window: window, fake: answers)
             try await body(window, host)
         }
     }
@@ -112,14 +109,13 @@ extension CoverLightboxTests {
                     .isSuperset(of: ["Use as cover", "Done"])
             )
             try open(.space, window: window, host: host)
-            try await Wait.until {
-                gallery.lightbox.ended(loading: CoverGalleryFixture.front.image)
-            }
-            // The lightbox is a window over the gallery, which holds the
-            // keyboard and VoiceOver.
             let panel = try await LayerPanels.top(modals)
+            try await show(
+                CoverGalleryFixture.front,
+                with: gallery.lightbox,
+                in: panel
+            )
             let layer = try LayerPanels.content(of: panel)
-            try await SnapshotTestSupport.settle(layer)
             #expect(autoreleasepool { panel.isAccessibilityModal() })
             // Open, VoiceOver reads none of the gallery's controls.
             #expect(try galleryControls(in: panel).isEmpty)

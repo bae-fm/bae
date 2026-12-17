@@ -10,8 +10,11 @@
         public final class FakeImport: BridgeImport, @unchecked Sendable {
             private let line: OwedAnswers
 
-            public init(line: OwedAnswers) {
+            private let pictureBytes: Data?
+
+            public init(line: OwedAnswers, pictureBytes: Data?) {
                 self.line = line
+                self.pictureBytes = pictureBytes
                 super.init(noHandle: BridgeImport.NoHandle())
             }
 
@@ -21,6 +24,41 @@
 
             public override func importList() -> ImportList {
                 FakeImportList(line: line)
+            }
+
+            public override func fetchRemoteImageBytes(
+                image: BridgeRemoteImageSet,
+                pixels: UInt32
+            ) async throws -> Data? {
+                try await line.call(
+                    OwedAnswers.ImageFetch.fetchRemoteImageBytes.rawValue,
+                    "\(image.url), \(pixels)"
+                ) {
+                    guard let pictureBytes else {
+                        throw line.fail(
+                            "The test supplied no image for \(image.url)."
+                        )
+                    }
+                    return pictureBytes
+                }
+            }
+
+            public override func picture(
+                source: BridgeCoverImageSource,
+                pixels: UInt32,
+                turn: BridgePictureTurnSignal
+            ) async throws -> Data {
+                try await line.call(
+                    OwedAnswers.ImageFetch.picture.rawValue,
+                    "\(source), \(pixels), \(turn.turn())"
+                ) {
+                    guard let pictureBytes else {
+                        throw line.fail(
+                            "The test supplied no picture for \(source)."
+                        )
+                    }
+                    return pictureBytes
+                }
             }
 
             public override func feedImportPercents() -> ImportFastValueStream {

@@ -297,8 +297,12 @@
             notify()
         }
 
-        /// The name of the call that fetches an image's bytes.
-        static let imageFetch = "fetchLibraryImageBytes"
+        /// Each of these calls supplies the bytes of a pending image load.
+        /// Tile requests come from the zoom view outside that load.
+        enum ImageFetch: String {
+            case fetchLibraryImageBytes, fetchReleaseImageBytes
+            case fetchRemoteImageBytes, picture
+        }
 
         typealias Resume = CheckedContinuation<Void, any Error>
 
@@ -353,8 +357,9 @@
             let readsOwed = reads.filter { $0.isOwed }.count
             let notHeld = parked.filter { !held.contains($0.name) }
             owedNow = readsOwed + notHeld.count
-            imagesOwedNow =
-                notHeld.filter { $0.name == Self.imageFetch }.count
+            imagesOwedNow = notHeld.count {
+                ImageFetch(rawValue: $0.name) != nil
+            }
             waitingNow = reads.filter { $0.isWaiting }.count
         }
 

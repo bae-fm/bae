@@ -188,7 +188,7 @@
 
         #if os(macOS)
             public override func `import`() -> BridgeImport {
-                FakeImport(line: line)
+                FakeImport(line: line, pictureBytes: pictures.picture)
             }
 
             /// A fake core has no extraction to hand an analyzer to.
@@ -333,7 +333,7 @@
             pixels: UInt32?
         ) async throws -> Data? {
             try await line.call(
-                OwedAnswers.imageFetch,
+                OwedAnswers.ImageFetch.fetchLibraryImageBytes.rawValue,
                 "\(image.id), \(image.version), \(image.imageType), \(String(describing: pixels))"
             ) {
                 switch image.imageType {
@@ -351,7 +351,7 @@
             async throws -> Data
         {
             try await line.call(
-                "fetchReleaseImageBytes",
+                OwedAnswers.ImageFetch.fetchReleaseImageBytes.rawValue,
                 "\(releaseId), \(source), \(pixels)"
             ) {
                 guard let picture else {
@@ -368,8 +368,8 @@
         {
             try await line.call("pictureTiles", "\(source)") {
                 guard let tiles else {
-                    preconditionFailure(
-                        "the test gave no tile levels for \(source)"
+                    throw line.fail(
+                        "The test supplied no tile levels for \(source)."
                     )
                 }
                 return tiles

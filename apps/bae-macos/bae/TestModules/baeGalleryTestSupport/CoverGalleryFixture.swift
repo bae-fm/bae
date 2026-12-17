@@ -38,18 +38,16 @@ struct CoverGalleryFixture: View {
         )
     }
 
-    static func imageStore(
-        recording reads: CallLog<String>? = nil
-    ) -> ImageStore {
-        let bytes = picture
-        return ImageStore(
-            fetchRemoteImage: { image, _ in
-                reads?.record(image.url)
-                return bytes
-            },
-            fetchPicture: { _, _, _ in bytes }
-        )
+    static func imageStore(line: OwedAnswers) -> ImageStore {
+        let handle = FakeAppHandle(line: line, pictureBytes: picture)
+        return ImageStore(handle: handle, unanswered: line.unanswered)
     }
+
+    static let localFile = BridgeFileVersion(
+        path: Data("/scans/booklet.png".utf8),
+        size: UInt64(picture.count),
+        modifiedAtNs: 1
+    )
 
     private var content: GalleryContent {
         let remote = [Self.front, Self.booklet]

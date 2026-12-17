@@ -2,6 +2,7 @@ import AppKit
 import BaeKit
 import BaeKitServices
 import BaeKitViews
+import FakeCore
 import SwiftUI
 import Testing
 
@@ -24,6 +25,8 @@ struct ModalFocusTests {
         animates: false,
         bugReporter: BugReports.recording()
     )
+
+    private let answers = OwedAnswers()
 
     private static let underneath: Set<String> = ["Under one", "Under two"]
 
@@ -81,12 +84,13 @@ struct ModalFocusTests {
     func withHost(
         _ body: (NSWindow, NSView, Presented) async throws -> Void
     ) async throws {
+        defer { answers.close() }
         let presented = Presented()
         let size = NSSize(width: 600, height: 400)
         try await SnapshotTestSupport.withHostedWindow(
             Host(
                 presented: presented,
-                images: CoverGalleryFixture.imageStore(),
+                images: CoverGalleryFixture.imageStore(line: answers),
                 modals: modals
             ),
             size: size
@@ -217,6 +221,7 @@ struct ModalFocusTests {
         try await withHost { window, _, presented in
             presented.layers = [folderLightboxLayer()]
             let panel = try await LayerPanels.top(modals)
+            try await Wait.untilSettled(window: panel, fake: answers)
             try await checkFocusInside(panel, over: window, layer: "lightbox")
         }
     }
@@ -228,6 +233,7 @@ struct ModalFocusTests {
             try await SnapshotTestSupport.untilSheet(on: window, attached: true)
             let sheet = try #require(window.attachedSheet)
             let panel = try await LayerPanels.top(modals)
+            try await Wait.untilSettled(window: panel, fake: answers)
             #expect(modals.parent(of: panel) === sheet)
             try await checkFocusInside(
                 panel,
