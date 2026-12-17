@@ -89,6 +89,7 @@ final class GridWindow {
     static func openFake<Result>(
         _ size: GridWindowSize,
         handle: @autoclosure () throws -> FakeAppHandle,
+        minimumCardRows: Int = 2,
         debounceClock: any Clock<Duration> = ContinuousClock(),
         _ body: (GridWindow) async throws -> Result
     ) async throws -> Result {
@@ -97,6 +98,7 @@ final class GridWindow {
                 try await withWindow(
                     size,
                     on: app,
+                    minimumCardRows: minimumCardRows,
                     debounceClock: debounceClock,
                     body
                 )

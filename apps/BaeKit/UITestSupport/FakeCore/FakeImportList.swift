@@ -50,6 +50,7 @@
             }
 
             public let fixture = Recorded<Fixture?>(nil)
+            public let countRequests = CallLog<BridgeImportListRequest>()
 
             private func answer(_ request: BridgeImportListRequest) throws
                 -> Answer
@@ -103,6 +104,7 @@
                 throws -> ImportListCountSubscription
             {
                 line.record("importList.subscribeListCount", "\(request)")
+                countRequests.record(request)
                 let answer = try answer(request)
                 let read = FakeImportListCount(line: line)
                 read.values.owe(answer.count)

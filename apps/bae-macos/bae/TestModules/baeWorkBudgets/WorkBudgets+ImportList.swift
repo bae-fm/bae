@@ -8,6 +8,10 @@ enum ImportListInteraction: Hashable {
     case showSkipped
     case changeOrder
     case search
+    case collapseGroup
+    case expandGroup
+    case collapseAllGroups
+    case expandAllGroups
 }
 
 enum ImportSettingsInteraction: Hashable {
@@ -17,6 +21,44 @@ enum ImportSettingsInteraction: Hashable {
 }
 
 extension WorkBudgets {
+    static let collapseImportGroupTurns = TurnException(
+        interaction: .importList(.collapseGroup),
+        turns: 3,
+        reason:
+            "The window lays out the folded header and the rows that remain."
+    )
+
+    static let expandImportGroupExceptions = importGroupExpansion(.expandGroup)
+    static let expandImportGroupsExceptions = importGroupExpansion(
+        .expandAllGroups
+    )
+
+    private static func importGroupExpansion(
+        _ interaction: ImportListInteraction
+    ) -> [Exception] {
+        exceptions(
+            of: .importList(interaction),
+            [
+                (
+                    "The filter controls update as the folder's members return to the list.",
+                    [
+                        "CandidateListMenu": [.body: 2],
+                        "IdentificationProgressSlot": [.body: 2],
+                        "ImportListControls": [.body: 2],
+                        "MacImportFilterRow": [.body: 2],
+                    ]
+                )
+            ]
+        )
+    }
+
+    static let collapseImportGroupsTurns = TurnException(
+        interaction: .importList(.collapseAllGroups),
+        turns: 3,
+        reason:
+            "The window lays out as the menu closes and as the folded rows arrive."
+    )
+
     static let showImportedBudget = emptyImportTab(
         .showImported,
         listBodies: 3

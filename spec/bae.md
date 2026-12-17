@@ -8384,9 +8384,9 @@ writes the cover while the release form remains open.
 
 The Mac import list tests open a fresh window over the fake core for each
 interaction. They check the rows and counts that appear when the person opens
-Import, changes tabs or sort order, or narrows Found with the menu or text
-filter. They check the list requests and count the window's work at the first
-settled reading.
+Import, changes tabs or sort order, narrows Found with the menu or text
+filter, or folds and unfolds the list's folder groups. They check the list
+requests and count the window's work at the first settled reading.
 
 ### 11.7 When the Mac and iOS apps have settled
 

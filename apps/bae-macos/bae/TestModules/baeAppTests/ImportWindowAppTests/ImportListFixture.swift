@@ -4,7 +4,6 @@ import FakeCore
 import Foundation
 import Testing
 
-@testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
 @testable import baeTestSupport
@@ -20,6 +19,7 @@ enum ImportListFixture {
 
     static func open(
         showingImport: Bool = true,
+        answers: FakeImportList.Fixture? = nil,
         _ body: (GridWindow) async throws -> Void
     ) async throws {
         let handle = FakeAppHandle(albumRows: [])
@@ -31,14 +31,16 @@ enum ImportListFixture {
                 )
             ]
         }
-        handle.fakeImport.list.fixture.change { $0 = fixture }
-        try await FakeApp.with(handle: handle) { app in
-            try await GridWindow.open(.landscape, on: app, minimumCardRows: 0) {
-                run in
-                try await run.focus()
-                if showingImport { try await run.showImport() }
-                try await body(run)
-            }
+        handle.fakeImport.list.fixture.change { $0 = answers ?? fixture }
+        try await GridWindow.openFake(
+            .landscape,
+            handle: handle,
+            minimumCardRows: 0
+        ) { run in
+            try await ForegroundTest.activate()
+            try await run.focus()
+            if showingImport { try await run.showImport() }
+            try await body(run)
         }
     }
 
@@ -46,7 +48,8 @@ enum ImportListFixture {
         _ filter: BridgePendingFilter = .all,
         tab: BridgeTriageTab = .pending,
         text: String = "",
-        order: BridgeImportListOrder
+        order: BridgeImportListOrder,
+        folds: BridgeImportListFolds = .only(groups: [])
     ) -> BridgeImportListRequest {
         .init(
             view: .init(
@@ -55,7 +58,7 @@ enum ImportListFixture {
                 pendingFilter: filter,
                 order: order
             ),
-            folds: .only(groups: [])
+            folds: folds
         )
     }
 
@@ -124,7 +127,11 @@ enum ImportListFixture {
         Data("\(path)/\(title)".utf8)
     }
 
-    private static func item(_ title: String, badge: BridgeRowBadge? = nil)
+    static func item(
+        _ title: String,
+        badge: BridgeRowBadge? = nil,
+        group: BridgeImportGroupMember? = nil
+    )
         -> BridgeImportListItem
     {
         .candidate(
@@ -146,7 +153,7 @@ enum ImportListFixture {
                 metadataProvenance: nil,
                 reading: .unidentified
             ),
-            group: nil
+            group: group
         )
     }
 }
