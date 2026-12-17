@@ -253,7 +253,7 @@ if [[ "$ACTION" != build-for-testing ]]; then
         if [[ "$scheme" == baeHostedTests && "$ON_MAC" == true ]]; then
             plan="$(xcode_ios_test_plan "$scheme" mac)"
             destination="$MAC_DESTINATION"
-            runner=(python3 bazel/apple_test_focus.py iphone xcodebuild)
+            runner=(python3 apps/BaeKit/AppleTestRunner/apple_test_focus.py iphone xcodebuild)
         else
             plan="$(xcode_ios_test_plan "$scheme")"
             destination="id=$BUILDS_SIMULATOR"

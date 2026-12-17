@@ -42,9 +42,9 @@ apple_test_runner = rule(
     attrs = {
         "host_environment": attr.string_dict(),
         "hosted_app": attr.string(values = ["", "mac", "iphone"]),
-        "_focus": attr.label(default = Label("//bazel:apple_test_focus.py"), allow_single_file = True),
+        "_focus": attr.label(default = Label("//apps/BaeKit/AppleTestRunner:apple_test_focus.py"), allow_single_file = True),
         "runner": attr.label(mandatory = True, providers = [AppleTestRunnerInfo]),
-        "_report": attr.label(default = Label("//bazel:apple_test_results.py"), allow_single_file = True),
-        "_template": attr.label(default = Label("//bazel:apple_test_runner.template.sh"), allow_single_file = True),
+        "_report": attr.label(default = Label("//apps/BaeKit/AppleTestRunner:apple_test_results.py"), allow_single_file = True),
+        "_template": attr.label(default = Label("//apps/BaeKit/AppleTestRunner:apple_test_runner.template.sh"), allow_single_file = True),
     },
 )

@@ -1,5 +1,4 @@
 load("//bazel:check_srcs.bzl", "check_srcs")
-load("//bazel:mac.bzl", "mac_sh_test")
 
 # What other packages read, among them the script that checks the BUILD files
 # a Gazelle runner writes.
@@ -16,43 +15,6 @@ exports_files([
 config_setting(
     name = "optimized",
     values = {"compilation_mode": "opt"},
-)
-
-exports_files([
-    "apple_test_focus.py",
-    "apple_test_results.py",
-    "apple_test_runner.template.sh",
-], visibility = [
-    "//apps/bae-macos/bae:__pkg__",
-    "//bazel/ios:__pkg__",
-])
-
-mac_sh_test(
-    name = "apple_test_focus_test",
-    srcs = ["//scripts:run-check.sh"],
-    args = [
-        "python3",
-        "$(rootpath apple_test_focus_test.py)",
-    ],
-    data = [
-        "apple_test_focus.py",
-        "apple_test_focus_test.py",
-    ],
-    timeout = "short",
-)
-
-mac_sh_test(
-    name = "apple_test_results_test",
-    srcs = ["//scripts:run-check.sh"],
-    args = [
-        "python3",
-        "$(rootpath apple_test_results_test.py)",
-    ],
-    data = [
-        "apple_test_results.py",
-        "apple_test_results_test.py",
-    ],
-    timeout = "short",
 )
 
 # The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).

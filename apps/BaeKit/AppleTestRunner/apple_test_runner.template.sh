@@ -16,8 +16,8 @@ set -o pipefail
 status=0
 command=(/bin/bash "$runner" "$@")
 if [[ -n "${BAE_HOSTED_APP:-}" ]]; then
-    command=(python3 bazel/apple_test_focus.py "$BAE_HOSTED_APP" "${command[@]}")
+    command=(python3 apps/BaeKit/AppleTestRunner/apple_test_focus.py "$BAE_HOSTED_APP" "${command[@]}")
 fi
 "${command[@]}" 2>&1 | tee -i "$TEST_LOG_FILE" || status=$?
 export TEST_EXIT_CODE=$status
-exec python3 bazel/apple_test_results.py
+exec python3 apps/BaeKit/AppleTestRunner/apple_test_results.py

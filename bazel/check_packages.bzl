@@ -6,6 +6,7 @@ PACKAGES = {
     "": ["any", "bazel", "cargo", "html", "json", "lock", "md", "py", "sh", "toml"],
     ".github": ["any", "bazel", "rs", "yml"],
     "apps/BaeKit": ["any", "bazel", "swift", "swift_format"],
+    "apps/BaeKit/AppleTestRunner": ["any", "bazel", "py", "sh"],
     "apps/BaeKit/Sources/BaeKit": ["any", "bazel", "json", "swift", "xcstrings"],
     "apps/BaeKit/Sources/BaeKitConcurrency": ["any", "bazel", "swift"],
     "apps/BaeKit/Sources/BaeKitServices": ["any", "bazel", "swift"],

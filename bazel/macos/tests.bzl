@@ -5,7 +5,7 @@ load("@rules_apple//apple:macos.bzl", "macos_ui_test", "macos_unit_test")
 load("@rules_apple//apple/internal/testing:macos_rules.bzl", macos_unit_test_rule = "macos_unit_test")
 load("@rules_apple//apple/testing/default_runner:macos_test_runner.bzl", "macos_test_runner")
 load("@rules_cc//cc:objc_library.bzl", "objc_library")
-load("//bazel:apple_test_runner.bzl", "apple_test_runner")
+load("//apps/BaeKit/AppleTestRunner:apple_test_runner.bzl", "apple_test_runner")
 load("//bazel:shots.bzl", "shots_env_inherit", "shots_properties", "shots_tags")
 load(":ui_test_runner.bzl", "macos_ui_test_runner")
 
