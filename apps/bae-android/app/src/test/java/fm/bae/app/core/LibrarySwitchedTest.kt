@@ -31,4 +31,18 @@ class LibrarySwitchedTest : LifecycleInteraction() {
             )
         }
     }
+
+    @Test
+    fun tappingALibraryOnWelcomeOpensIt() {
+        openLibrary()
+        compose.reachWelcome()
+        compose.requireShown(LIBRARIES_LISTED)
+        val before = device.calls.size
+
+        perform(Interaction.OPEN_WELCOME_LIBRARY, { compose.clickText(SECOND_LIBRARY) }) {
+            compose.onAllNodesWithText(LIBRARIES_LISTED).assertCountEquals(0)
+            compose.requireShown("No albums yet")
+            assertEquals(listOf(LifecycleCall.Open(SECOND_LIBRARY_ID, true), ListLibraries), device.calls.drop(before))
+        }
+    }
 }

@@ -8248,7 +8248,9 @@ The Android library lifecycle tests give the fake the device's listing and
 the result of opening each library. The fake reports a failed listing, a busy
 or damaged library, a recovery that stopped partway, or files left after a
 removal. The tests check the next screen and the bridge calls that list,
-open, close, recover or remove the chosen library.
+open, close, recover or remove the chosen library. On Welcome, the tests tap
+a library to open it and open Details to see its unsent changes and last sync.
+They count the app's work for each action.
 
 The Android settings tests give the fake a library's settings, profile, devices,
 invites, storage and sync status. They check the changes shown on the screen

@@ -194,6 +194,9 @@ enum class Interaction(
     /** A tap on another library on the Libraries screen opens it in place of the open one. */
     SWITCH_LIBRARY,
 
+    /** Tapping a library on the welcome opens it. */
+    OPEN_WELCOME_LIBRARY,
+
     /** Choosing Remove… on the open library's row of the Libraries screen closes it, and the welcome asks. */
     LEAVE_OPEN_LIBRARY,
 
@@ -203,7 +206,7 @@ enum class Interaction(
     /** Confirming the welcome's question removes the library from the device. */
     CONFIRM_LIBRARY_REMOVAL,
 
-    /** Choosing Details… on a library's row of the Libraries screen opens a sheet with its status and storage. */
+    /** Choosing Details… on a library's row opens a sheet with its status and storage. */
     OPEN_LIBRARY_DETAILS,
 
     /** Choosing Remove… on a library that is not open, on the Libraries screen, asks before removing it. */
