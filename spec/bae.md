@@ -8400,8 +8400,10 @@ settled reading.
 
 ### 11.7 When the Mac and iOS apps have settled
 
-On each Mac the test runner reserves the foreground for the initial hosted
-app launch until the app registers. On a Mac, the iPhone test host moves its
+The Mac and iPhone interaction runners prepare the app, bundle and test
+library while other tests can use the foreground. A runner reserves the
+Mac's foreground before it calls Xcode to launch the app and releases it
+when the app registers. On a Mac, the iPhone test host moves its
 window to the test display before it finishes registering. If that move
 fails, the host ends the run before XCTest starts a case. A Mac test that
 activates its window and an iPhone test that opens a screen on the Mac take

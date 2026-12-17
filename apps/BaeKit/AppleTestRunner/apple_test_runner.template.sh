@@ -14,10 +14,6 @@ export TEST_TARGET_FILTER="%(test_filter)s"
 export CREATE_XCRESULT_BUNDLE=1 KEEP_XCRESULT_ON_SUCCESS=1
 set -o pipefail
 status=0
-command=(/bin/bash "$runner" "$@")
-if [[ -n "${BAE_HOSTED_APP:-}" ]]; then
-    command=(python3 apps/BaeKit/AppleTestRunner/apple_test_focus.py "$BAE_HOSTED_APP" "${command[@]}")
-fi
-"${command[@]}" 2>&1 | tee -i "$TEST_LOG_FILE" || status=$?
+/bin/bash "$runner" "$@" 2>&1 | tee -i "$TEST_LOG_FILE" || status=$?
 export TEST_EXIT_CODE=$status
 exec python3 apps/BaeKit/AppleTestRunner/apple_test_results.py
