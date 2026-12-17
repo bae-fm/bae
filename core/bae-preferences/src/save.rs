@@ -1,4 +1,4 @@
-use super::{NamePattern, NamePiece, PreferencesError};
+use super::{NamePattern, NamePatternError, NamePiece, PreferencesError};
 use std::num::NonZeroU32;
 
 use serde::{Deserialize, Serialize};
@@ -34,6 +34,25 @@ impl Default for SaveFilenamePattern {
     }
 }
 
+impl SaveFilenamePattern {
+    /// The file pattern's unused values and example name for the starting codec.
+    pub fn into_details(
+        self,
+        error: Option<NamePatternError>,
+        codec: &SaveCodec,
+    ) -> SaveNamePatternDetails<SaveFilenameValue> {
+        use SaveFilenameValue::*;
+        let values =
+            [TrackNumber, Title, Artist, Album, AlbumYear, ReleaseYear, DiscNumber, TrackTotal];
+        let preview = preview(&self, error, filename_sample).map(|mut parts| {
+            parts.push(SaveNamePreviewPart::Text(format!(".{}", codec.extension())));
+            parts
+        });
+        let add_values = unused_values(&self, values);
+        SaveNamePatternDetails { pattern: self, add_values, preview }
+    }
+}
+
 /// A value the folder name pattern of a release save fills in from the
 /// release.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -59,6 +78,93 @@ impl Default for SaveFolderPattern {
             NamePiece::Text(" - ".to_string()),
             NamePiece::Value(SaveFolderValue::Album),
         ])
+    }
+}
+
+impl SaveFolderPattern {
+    /// The folder pattern's unused values and example name.
+    pub fn into_details(
+        self,
+        error: Option<NamePatternError>,
+    ) -> SaveNamePatternDetails<SaveFolderValue> {
+        use SaveFolderValue::*;
+        let values = [Artist, Album, AlbumYear, ReleaseYear, Label, CatalogNumber];
+        let preview = preview(&self, error, folder_sample);
+        let add_values = unused_values(&self, values);
+        SaveNamePatternDetails { pattern: self, add_values, preview }
+    }
+}
+
+/// A name pattern with its ordered unused values and its preview or stored error.
+pub struct SaveNamePatternDetails<Value> {
+    pub pattern: NamePattern<Value>,
+    pub add_values: Option<Vec<Value>>,
+    pub preview: Result<Vec<SaveNamePreviewPart>, NamePatternError>,
+}
+
+/// Literal preview text or a sample name to translate in the reader's language.
+#[derive(Debug, PartialEq, Eq)]
+pub enum SaveNamePreviewPart {
+    Text(String),
+    TrackTitle,
+    ArtistName,
+    AlbumTitle,
+    LabelName,
+}
+
+fn unused_values<Value: PartialEq, const N: usize>(
+    pattern: &NamePattern<Value>,
+    values: [Value; N],
+) -> Option<Vec<Value>> {
+    let choices: Vec<_> = values
+        .into_iter()
+        .filter(|value| {
+            !pattern
+                .pieces()
+                .iter()
+                .any(|piece| matches!(piece, NamePiece::Value(used) if used == value))
+        })
+        .collect();
+    (!choices.is_empty()).then_some(choices)
+}
+
+fn preview<Value>(
+    pattern: &NamePattern<Value>,
+    error: Option<NamePatternError>,
+    sample: impl Fn(&Value) -> SaveNamePreviewPart,
+) -> Result<Vec<SaveNamePreviewPart>, NamePatternError> {
+    if let Some(error) = error {
+        return Err(error);
+    }
+    Ok(pattern.fill_parts(sample, |text| SaveNamePreviewPart::Text(text.into())).collect())
+}
+
+const SAMPLE_ALBUM_YEAR: &str = "1992";
+const SAMPLE_RELEASE_YEAR: &str = "2020";
+
+fn filename_sample(value: &SaveFilenameValue) -> SaveNamePreviewPart {
+    use SaveNamePreviewPart::*;
+    match value {
+        SaveFilenameValue::Title => TrackTitle,
+        SaveFilenameValue::Artist => ArtistName,
+        SaveFilenameValue::Album => AlbumTitle,
+        SaveFilenameValue::AlbumYear => Text(SAMPLE_ALBUM_YEAR.into()),
+        SaveFilenameValue::ReleaseYear => Text(SAMPLE_RELEASE_YEAR.into()),
+        SaveFilenameValue::TrackNumber => Text("04".into()),
+        SaveFilenameValue::DiscNumber => Text("1".into()),
+        SaveFilenameValue::TrackTotal => Text("12".into()),
+    }
+}
+
+fn folder_sample(value: &SaveFolderValue) -> SaveNamePreviewPart {
+    use SaveNamePreviewPart::*;
+    match value {
+        SaveFolderValue::Artist => ArtistName,
+        SaveFolderValue::Album => AlbumTitle,
+        SaveFolderValue::AlbumYear => Text(SAMPLE_ALBUM_YEAR.into()),
+        SaveFolderValue::ReleaseYear => Text(SAMPLE_RELEASE_YEAR.into()),
+        SaveFolderValue::Label => LabelName,
+        SaveFolderValue::CatalogNumber => Text("HR-1042".into()),
     }
 }
 

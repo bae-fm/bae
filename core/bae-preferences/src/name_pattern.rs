@@ -109,13 +109,18 @@ impl<Value> NamePattern<Value> {
     /// spaces added between pieces, none collapsed, and a value that is
     /// empty leaves only its neighbours' text.
     pub fn fill(&self, value_of: impl Fn(&Value) -> String) -> String {
-        self.0
-            .iter()
-            .map(|piece| match piece {
-                NamePiece::Value(value) => value_of(value),
-                NamePiece::Text(text) => text.clone(),
-            })
-            .collect()
+        self.fill_parts(value_of, str::to_owned).collect()
+    }
+
+    pub(super) fn fill_parts<'a, Part>(
+        &'a self,
+        value_of: impl Fn(&Value) -> Part + 'a,
+        text_of: impl Fn(&str) -> Part + 'a,
+    ) -> impl Iterator<Item = Part> + 'a {
+        self.0.iter().map(move |piece| match piece {
+            NamePiece::Value(value) => value_of(value),
+            NamePiece::Text(text) => text_of(text),
+        })
     }
 }
 

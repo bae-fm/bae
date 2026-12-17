@@ -1,6 +1,41 @@
 use super::*;
 
 #[test]
+fn a_file_pattern_using_each_value_has_a_preview_and_no_add_choices() {
+    use SaveFilenameValue::*;
+    use SaveNamePreviewPart::*;
+
+    let pattern = NamePattern::new(vec![
+        NamePiece::Value(DiscNumber),
+        NamePiece::Text(" - ".into()),
+        NamePiece::Value(TrackNumber),
+        NamePiece::Value(TrackTotal),
+        NamePiece::Value(Title),
+        NamePiece::Value(Artist),
+        NamePiece::Value(Album),
+        NamePiece::Value(AlbumYear),
+        NamePiece::Value(ReleaseYear),
+    ]);
+    let details = pattern.into_details(None, &SaveCodec::Aac { bitrate_kbps: 192 });
+    assert_eq!(details.add_values, None);
+    assert_eq!(
+        details.preview.unwrap(),
+        [
+            Text("1".into()),
+            Text(" - ".into()),
+            Text("04".into()),
+            Text("12".into()),
+            TrackTitle,
+            ArtistName,
+            AlbumTitle,
+            Text("1992".into()),
+            Text("2020".into()),
+            Text(".m4a".into()),
+        ]
+    );
+}
+
+#[test]
 fn a_lossy_format_saves_only_at_the_bitrates_its_encoder_writes() {
     let preset = |codec: SaveCodec| SavePreset {
         id: "preset".to_string(),

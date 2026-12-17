@@ -105,21 +105,19 @@ fn saving_of(rows: Vec<SavingShownRow>) -> Result<BridgeSaving, DbError> {
     Ok(BridgeSaving {
         save_presets: presets.iter().map(BridgeSavePreset::from_core).collect(),
         can_delete_save_preset,
-        filename_pattern: BridgeSaveFilenamePattern::shown(
-            filename.pieces(),
+        filename_pattern: BridgeSaveFilenamePattern::from_core(filename.into_details(
             bae_preferences::NamePatternError::from_stored(
                 row.filename_pattern_error.as_deref(),
                 row.filename_pattern_character.as_deref(),
             )?,
-            last_save_preset.codec.clone().into_core().extension(),
-        ),
-        folder_pattern: BridgeSaveFolderPattern::shown(
-            folder.pieces(),
+            &last_save_preset.codec.clone().into_core(),
+        )),
+        folder_pattern: BridgeSaveFolderPattern::from_core(folder.into_details(
             bae_preferences::NamePatternError::from_stored(
                 row.folder_pattern_error.as_deref(),
                 row.folder_pattern_character.as_deref(),
             )?,
-        ),
+        )),
         last_save_preset,
     })
 }

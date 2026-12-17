@@ -35,7 +35,8 @@ pub use row::{
 };
 pub use save::{
     Numerals, SaveBitDepth, SaveCodec, SaveExtras, SaveFilenamePattern, SaveFilenameValue,
-    SaveFolderPattern, SaveFolderValue, SaveFormat, SavePreset,
+    SaveFolderPattern, SaveFolderValue, SaveFormat, SaveNamePatternDetails, SaveNamePreviewPart,
+    SavePreset,
 };
 pub use secrets::{generate_mcp_token, SecretError, ServerSecrets};
 #[cfg(any(test, feature = "test-utils"))]
