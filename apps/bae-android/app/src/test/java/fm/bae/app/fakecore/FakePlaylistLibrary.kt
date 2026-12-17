@@ -16,6 +16,8 @@ import uniffi.bae_bridge_playlists.PlaylistCountSubscription
 import uniffi.bae_bridge_playlists.PlaylistEntriesSubscription
 import uniffi.bae_bridge_playlists.PlaylistHeadSubscription
 import uniffi.bae_bridge_playlists.PlaylistsSubscription
+import uniffi.bae_bridge_shared.BridgeErrorCategory
+import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeListedTrack
 import uniffi.bae_bridge_shared.BridgePlayOutcome
 import uniffi.bae_bridge_playlists.NoHandle as PlaylistsNoHandle
@@ -96,8 +98,10 @@ internal class FakePlaylistLibrary(
     private val lock = Any()
     private var lastPosition = 0
     private var created = 0
-    private var playlists =
-        initial.map { PlaylistRecord(it.id, it.name, it.sharing, it.trackIds.map(::track).map(::entry)) }
+    private val playlists =
+        initial.associateTo(linkedMapOf()) { fixture ->
+            fixture.id to PlaylistRecord(fixture.id, fixture.name, fixture.sharing, fixture.trackIds.map { entry(track(it)) })
+        }
     private val rowsRead = Delivery<List<BridgePlaylistListRow>>().also { it.publish(rows()) }
     private val countRead = Delivery<ULong>().also { it.publish(playlists.size.toULong()) }
 
@@ -106,8 +110,6 @@ internal class FakePlaylistLibrary(
 
     private val headReads = mutableListOf<FakePlaylistHeadRead>()
     private val entryReads = mutableListOf<FakePlaylistEntriesRead>()
-
-    private fun record(id: String): PlaylistRecord? = playlists.firstOrNull { it.id == id }
 
     private fun card(record: PlaylistRecord) =
         BridgeFixtures.playlistCard(record.id, record.name, record.sharing, trackCount = record.entries.size.toULong())
@@ -120,7 +122,7 @@ internal class FakePlaylistLibrary(
 
     fun entryRows(id: String): List<BridgePlaylistEntryRow>? =
         synchronized(lock) {
-            record(id)?.entries?.let { entries ->
+            playlists[id]?.entries?.let { entries ->
                 entries.mapIndexed { index, entry ->
                     BridgePlaylistEntryRow(
                         positionId = entry.positionId,
@@ -133,7 +135,7 @@ internal class FakePlaylistLibrary(
             }
         }
 
-    private fun rows() = playlists.map { BridgePlaylistListRow(playlist = card(it), yours = true) }
+    private fun rows() = playlists.values.map { BridgePlaylistListRow(playlist = card(it), yours = true) }
 
     /** Deliver each read the change reached. */
     private fun changed() {
@@ -143,14 +145,24 @@ internal class FakePlaylistLibrary(
         entryReads.forEach { it.read.reload() }
     }
 
-    private fun change(
+    private fun <T> change(
         call: PlaylistCall,
-        edit: (List<PlaylistRecord>) -> List<PlaylistRecord>,
-    ) = synchronized(lock) {
-        playlists = edit(playlists)
-        calls += call
-        changed()
-    }
+        edit: () -> T,
+    ): T =
+        synchronized(lock) {
+            calls += call
+            val result = edit()
+            changed()
+            result
+        }
+
+    private fun requirePlaylist(id: String): PlaylistRecord = playlists[id] ?: missingPlaylistEntry()
+
+    private fun PlaylistRecord.requirePosition(position: String): Int =
+        entries.indexOfFirst { it.positionId == position }.takeIf { it >= 0 } ?: missingPlaylistEntry()
+
+    private fun missingPlaylistEntry(): Nothing =
+        throw BridgeException.Diagnostic(BridgeErrorCategory.Config, "the playlist or entry no longer exists")
 
     override fun subscribePlaylists(): PlaylistsSubscription =
         synchronized(lock) { FakePlaylistsSubscription(line).also { rowsRead.add(it::deliver) } }
@@ -162,11 +174,11 @@ internal class FakePlaylistLibrary(
         FakeCanCreatePlaylistSubscription(line).also { it.deliver(BridgeCanCreatePlaylist(canCreate = true)) }
 
     override fun subscribePlaylistAddTargets(): PlaylistAddTargetsSubscription =
-        FakePlaylistAddTargetsSubscription(line).also { it.deliver(synchronized(lock) { playlists.map(::card) }) }
+        FakePlaylistAddTargetsSubscription(line).also { it.deliver(synchronized(lock) { playlists.values.map(::card) }) }
 
     override fun subscribePlaylistHead(): PlaylistHeadSubscription =
         synchronized(lock) {
-            FakePlaylistHeadRead(FakeDetailRead(line) { id -> synchronized(lock) { record(id)?.let(::head) } }).also { headReads += it }
+            FakePlaylistHeadRead(FakeDetailRead(line) { id -> synchronized(lock) { playlists[id]?.let(::head) } }).also { headReads += it }
         }
 
     override fun subscribePlaylistEntries(): PlaylistEntriesSubscription =
@@ -182,69 +194,75 @@ internal class FakePlaylistLibrary(
         startPositionId: String?,
         shuffle: Boolean,
     ): BridgePlayOutcome {
-        val playing =
+        val entries =
             synchronized(lock) {
                 calls += PlaylistCall.Play(playlistId, startPositionId, shuffle)
-                checkNotNull(record(playlistId)) { "no playlist $playlistId" }
+                playlists[playlistId]?.entries.orEmpty()
             }
         val start =
             if (startPositionId == null) {
+                if (entries.isEmpty()) return BridgePlayOutcome.NothingToPlay
                 0
             } else {
-                val index = playing.entries.indexOfFirst { it.positionId == startPositionId }
-                check(index >= 0) { "no entry $startPositionId in playlist $playlistId" }
+                val index = entries.indexOfFirst { it.positionId == startPositionId }
+                if (index < 0) return BridgePlayOutcome.StartMissing
                 index
             }
-        return player.play(BridgePlaybackSourceKind.TRACKS, playing.entries.map(PlaylistEntry::track), start, shuffle)
+        return player.startPlaying(BridgePlaybackSourceKind.TRACKS, entries.map(PlaylistEntry::track), start, shuffle)
     }
 
     override suspend fun removePlaylistEntry(
         playlist: String,
         position: String,
-    ) = change(PlaylistCall.RemoveEntry(playlist, position)) { all ->
-        all.map { if (it.id == playlist) it.copy(entries = it.entries.filter { entry -> entry.positionId != position }) else it }
+    ) = change(PlaylistCall.RemoveEntry(playlist, position)) {
+        val record = requirePlaylist(playlist)
+        val from = record.requirePosition(position)
+        val remaining = record.entries.toMutableList()
+        remaining.removeAt(from)
+        playlists[playlist] = record.copy(entries = remaining)
     }
 
     override suspend fun movePlaylistEntry(
         playlist: String,
         position: String,
         place: BridgeEntryPlace,
-    ) = change(PlaylistCall.MoveEntry(playlist, position, place)) { all ->
-        all.map { record ->
-            if (record.id != playlist) return@map record
-            val from = record.entries.indexOfFirst { it.positionId == position }
+    ): Unit =
+        change(PlaylistCall.MoveEntry(playlist, position, place)) {
+            val record = requirePlaylist(playlist)
+            val from = record.requirePosition(position)
             val to =
                 when (place) {
-                    BridgeEntryPlace.Up -> from - 1
-                    BridgeEntryPlace.Down -> from + 1
+                    BridgeEntryPlace.Up -> maxOf(0, from - 1)
+                    BridgeEntryPlace.Down -> minOf(record.entries.lastIndex, from + 1)
                     is BridgeEntryPlace.Beside -> unfaked("movePlaylistEntry beside another entry")
                 }
-            val moved = record.entries.toMutableList()
-            moved.add(to, moved.removeAt(from))
-            record.copy(entries = moved)
+            if (from != to) {
+                val moved = record.entries.toMutableList()
+                moved.add(to, moved.removeAt(from))
+                playlists[playlist] = record.copy(entries = moved)
+            }
         }
-    }
 
     override suspend fun editPlaylist(
         id: String,
         name: String,
         sharing: BridgeSharing,
-    ) = change(PlaylistCall.Edit(id, name, sharing)) { all ->
-        all.map { if (it.id == id) it.copy(name = name, sharing = sharing) else it }
+    ) = change(PlaylistCall.Edit(id, name, sharing)) {
+        playlists[id] = requirePlaylist(id).copy(name = name, sharing = sharing)
     }
 
-    override suspend fun deletePlaylist(id: String) = change(PlaylistCall.Delete(id)) { all -> all.filter { it.id != id } }
+    override suspend fun deletePlaylist(id: String) {
+        change(PlaylistCall.Delete(id)) { playlists.remove(id) ?: missingPlaylistEntry() }
+    }
 
     override suspend fun appendPlaylistEntry(
         playlist: String,
         track: String,
     ): String =
-        synchronized(lock) {
-            val current = checkNotNull(record(playlist)) { "no playlist $playlist" }
+        change(PlaylistCall.AppendEntry(playlist, track)) {
+            val current = requirePlaylist(playlist)
             val added = entry(track(track))
-            change(PlaylistCall.AppendEntry(playlist, track)) { all ->
-                all.map { if (it.id == playlist) current.copy(entries = current.entries + added) else it }
-            }
+            playlists[playlist] = current.copy(entries = current.entries + added)
             added.positionId
         }
 
@@ -253,10 +271,10 @@ internal class FakePlaylistLibrary(
         sharing: BridgeSharing,
         trackIds: List<String>,
     ): String =
-        synchronized(lock) {
+        change(PlaylistCall.Create(name, sharing, trackIds)) {
             val tracks = trackIds.map(::track)
             val id = "created-playlist-${++created}"
-            change(PlaylistCall.Create(name, sharing, trackIds)) { it + PlaylistRecord(id, name, sharing, tracks.map(::entry)) }
+            playlists[id] = PlaylistRecord(id, name, sharing, tracks.map(::entry))
             id
         }
 

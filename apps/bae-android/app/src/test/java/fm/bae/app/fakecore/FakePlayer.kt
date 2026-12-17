@@ -83,25 +83,13 @@ internal class FakePlayer(
             }
         }
 
-    /** Start a context from tracks the library already resolved. */
-    fun play(
+    /** Start a context whose tracks and starting index the caller has resolved. */
+    fun startPlaying(
         kind: BridgePlaybackSourceKind,
         tracks: List<BridgeListedTrack>,
         startIndex: Int,
         shuffled: Boolean,
     ): BridgePlayOutcome {
-        if (tracks.isEmpty()) return BridgePlayOutcome.NothingToPlay
-        if (startIndex !in tracks.indices) return BridgePlayOutcome.StartMissing
-        startPlaying(kind, tracks, startIndex, shuffled)
-        return BridgePlayOutcome.Playing
-    }
-
-    private fun startPlaying(
-        kind: BridgePlaybackSourceKind,
-        tracks: List<BridgeListedTrack>,
-        startIndex: Int,
-        shuffled: Boolean,
-    ) {
         synchronized(lock) {
             this.kind = kind
             context = tracks.map { BridgeQueueEntry("entry-${++nextEntry}", it) }
@@ -113,6 +101,7 @@ internal class FakePlayer(
             paused = false
             publish()
         }
+        return BridgePlayOutcome.Playing
     }
 
     override suspend fun playRelease(
@@ -122,8 +111,10 @@ internal class FakePlayer(
     ): BridgePlayOutcome {
         super.playRelease(releaseId, startTrackId, shuffle)
         val release = tracksById.values.filter { it.display.releaseId == releaseId }
+        if (release.isEmpty()) return BridgePlayOutcome.NothingToPlay
         val start = if (startTrackId == null) 0 else release.indexOfFirst { it.trackId == startTrackId }
-        return play(BridgePlaybackSourceKind.RELEASE, release, start, shuffle)
+        if (start < 0) return BridgePlayOutcome.StartMissing
+        return startPlaying(BridgePlaybackSourceKind.RELEASE, release, start, shuffle)
     }
 
     override suspend fun playTracks(

@@ -7,6 +7,8 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Test
 import uniffi.bae_bridge_playlists.BridgeEntryPlace
 import uniffi.bae_bridge_playlists.BridgeSharing
+import uniffi.bae_bridge_shared.BridgeErrorCategory
+import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeListedTrack
 import uniffi.bae_bridge_shared.BridgePlayOutcome
 
@@ -131,6 +133,50 @@ class FakePlayerTest {
 
             val created = playlists.createPlaylist("Second release tracks", BridgeSharing.PRIVATE, listOf(trackId))
             assertEquals(BridgePlayOutcome.Playing, playlists.playPlaylist(created, null, false))
+        }
+
+    @Test
+    fun playingFromAnEntryRemovedFromThePlaylistReportsTheMissingStart() =
+        runTest {
+            val playlists = RunLibrary.twoTrackHandle(AnswerLine()).playlists() as FakePlaylistLibrary
+            val playlist = RunLibrary.shortPlaylist().id
+            val position = checkNotNull(playlists.entryRows(playlist)).single().positionId
+            playlists.removePlaylistEntry(playlist, position)
+
+            assertEquals(BridgePlayOutcome.StartMissing, playlists.playPlaylist(playlist, position, shuffle = true))
+            assertEquals(BridgePlayOutcome.NothingToPlay, playlists.playPlaylist(playlist, null, shuffle = false))
+        }
+
+    @Test
+    fun removingAnEntryThatAlreadyLeftReportsAndRecordsTheFailure() =
+        runTest {
+            val playlists = RunLibrary.twoTrackHandle(AnswerLine()).playlists() as FakePlaylistLibrary
+            val playlist = RunLibrary.shortPlaylist().id
+            val position = checkNotNull(playlists.entryRows(playlist)).single().positionId
+            playlists.removePlaylistEntry(playlist, position)
+
+            val error = runCatching { playlists.removePlaylistEntry(playlist, position) }.exceptionOrNull()
+            assertEquals(BridgeErrorCategory.Config, (error as BridgeException.Diagnostic).category)
+            assertEquals(List(2) { PlaylistCall.RemoveEntry(playlist, position) }, playlists.calls)
+            assertEquals(0, playlists.entryRows(playlist)?.size)
+        }
+
+    @Test
+    fun movingAnEntryAtTheEdgeKeepsItThereAndMovingItAfterRemovalFails() =
+        runTest {
+            val playlists = RunLibrary.twoTrackHandle(AnswerLine()).playlists() as FakePlaylistLibrary
+            val playlist = RunLibrary.shortPlaylist().id
+            val rows = checkNotNull(playlists.entryRows(playlist))
+            val position = rows.single().positionId
+
+            playlists.movePlaylistEntry(playlist, position, BridgeEntryPlace.Up)
+            playlists.movePlaylistEntry(playlist, position, BridgeEntryPlace.Down)
+            assertEquals(rows, playlists.entryRows(playlist))
+
+            playlists.removePlaylistEntry(playlist, position)
+            val error = runCatching { playlists.movePlaylistEntry(playlist, position, BridgeEntryPlace.Up) }.exceptionOrNull()
+            assertEquals(BridgeErrorCategory.Config, (error as BridgeException.Diagnostic).category)
+            assertEquals(PlaylistCall.MoveEntry(playlist, position, BridgeEntryPlace.Up), playlists.calls.last())
         }
 
     @Test
