@@ -229,11 +229,10 @@ BUILD_SCRIPT_DATA = {
 }
 
 # The cores a workspace crate's compiles ask the NativeLink workers for
-# (exec property cpu_count, /Volumes/Builds/nativelink/CLIENT.md's "Ask
-# cpu_count" table), for the crates whose rustc runs on more than one;
-# every other action asks for the default, one. crate_universe gives a
-# third-party crate's library no exec_properties, so the table names only
-# workspace crates.
+# (exec property cpu_count, `builds help NATIVELINK`), for the crates whose
+# rustc runs on more than one; every other action asks for the default, one.
+# crate_universe gives a third-party crate's library no exec_properties, so
+# the table names only workspace crates.
 CPU_COUNT = {
     # The Mac's local release uses 64 codegen units. Its ThinLTO link can
     # use the four cores that builds allows per action. The shipped profile
