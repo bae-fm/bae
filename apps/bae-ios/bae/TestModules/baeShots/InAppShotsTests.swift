@@ -25,7 +25,10 @@ final class InAppShotsTests: XCTestCase {
     func testTakeShots() async throws {
         let clock = ContinuousClock()
         let started = clock.now
-        try InAppScreen.enableAccessibility()
+        try await InAppScreen.enableAccessibility(
+            clock: clock,
+            before: started.advanced(by: HangGuard.duration)
+        )
         let environment = ProcessInfo.processInfo.environment
         let request = try ShotRequest(environment)
         let out = request.out

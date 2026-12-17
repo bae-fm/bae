@@ -17,7 +17,9 @@ enum InAppScreen {
     /// list. It calls the private `_AXSSetAutomationEnabled` and
     /// `_AXSApplicationAccessibilitySetEnabled` of libAccessibility, which
     /// set the system's two switches for it.
-    static func enableAccessibility() throws {
+    static func enableAccessibility(clock: ContinuousClock, before end: ContinuousClock.Instant)
+        async throws
+    {
         guard let library = dlopen("/usr/lib/libAccessibility.dylib", RTLD_NOW) else {
             throw Missing(description: "libAccessibility.dylib did not load")
         }
@@ -28,10 +30,14 @@ enum InAppScreen {
             typealias Set = @convention(c) (Bool) -> Void
             unsafeBitCast(symbol, to: Set.self)(true)
         }
-        // The accessibility runtime adds this method to NSObject only once it
-        // is on, so the check follows the two calls above.
-        guard NSObject().responds(to: NSSelectorFromString(automationTypeName)) else {
-            throw Missing(description: "NSObject has no \(automationTypeName) any more")
+        // On a fresh simulator UIKit loads its accessibility support on a
+        // later run loop turn, after the two setters return.
+        let selector = NSSelectorFromString(automationTypeName)
+        while !NSObject().responds(to: selector) {
+            guard clock.now < end else {
+                throw Missing(description: "UIKit did not load \(automationTypeName) on NSObject.")
+            }
+            await DisplayFrames.wait()
         }
     }
 

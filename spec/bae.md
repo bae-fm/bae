@@ -8703,8 +8703,11 @@ entry and the list of
 every scene. Its subfolder `ShotScenes` contains the scenes of the screens
 and the boards' data and staging that every scene uses, and
 `ShotScenes/Components` contains the scenes of the components. `baeShots`
-contains the test that runs inside the shots host app in the simulator. The
-test reads the scene's texts and buttons from the app's accessibility tree
+contains the test that runs inside the shots host app in the simulator.
+The test enables accessibility and waits for UIKit to report control types
+before it asks the host for a scene. The test fails if the service remains
+unavailable at the harness's time limit. The test reads the scene's texts
+and buttons from the app's accessibility tree
 and activates the controls that the scene requests. The host marks the
 settled scene's frame. For a frame taller than the display, the host draws
 the window and saves its picture before it signals readiness. For a frame
