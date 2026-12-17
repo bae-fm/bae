@@ -1,10 +1,10 @@
-name: 'Install shots-harness'
-description: 'Install shots-harness from bae-fm/shots at the commit bae pins, and put it on PATH'
+name: 'Install shots programs'
+description: 'Install shots-harness and shots-checker from bae-fm/shots at the commit bae pins, and put them on PATH'
 
 runs:
   using: 'composite'
   steps:
-    # The tests compile the harness sources of this module. Install its writer
+    # The tests compile the harness sources of this module. Install its programs
     # at the same revision.
     - name: Name the shots commit
       id: pin
@@ -23,21 +23,28 @@ runs:
         EOF2
     # The program goes in a folder of its own outside ~/.local/bin, so
     # scripts/cargo.sh still runs cargo itself on CI.
-    - name: Restore shots-harness
+    - name: Restore the shots programs
       id: cache
       uses: actions/cache@v5
       with:
-        path: ${{ runner.temp }}/shots-harness
-        key: shots-harness-${{ runner.os }}-${{ runner.arch }}-${{ steps.pin.outputs.rev }}
-    - name: Install shots-harness
+        path: ${{ runner.temp }}/shots-programs
+        key: shots-programs-${{ runner.os }}-${{ runner.arch }}-${{ steps.pin.outputs.rev }}
+    - name: Install the shots programs
       if: steps.cache.outputs.cache-hit != 'true'
       shell: bash
       env:
         SHOTS_REV: ${{ steps.pin.outputs.rev }}
       run: |
-        cargo install --locked --root "$RUNNER_TEMP/shots-harness" \
+        cargo install --locked --root "$RUNNER_TEMP/shots-programs" \
           --git https://github.com/bae-fm/shots \
-          --rev "$SHOTS_REV" shots --bin shots-harness
-    - name: Put shots-harness on PATH
+          --rev "$SHOTS_REV" shots --bin shots-harness --bin shots-checker
+    - name: Put the shots programs on PATH
       shell: bash
-      run: echo "$RUNNER_TEMP/shots-harness/bin" >> "$GITHUB_PATH"
+      run: echo "$RUNNER_TEMP/shots-programs/bin" >> "$GITHUB_PATH"
+    # shots-checker keeps its cache (pinned Chrome and scratch folders) in this
+    # folder.
+    - name: Make the shots volume
+      shell: bash
+      run: |
+        mkdir -p "$RUNNER_TEMP/shots-volume"
+        echo "SHOTS_VOLUME=$RUNNER_TEMP/shots-volume" >> "$GITHUB_ENV"

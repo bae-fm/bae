@@ -704,7 +704,7 @@ mac_sh_test(
     tags = ["check"],
 )
 
-# builds reads the shots and boards from the checkout's git, which Bazel
+# shots-checker reads the shots and boards from the checkout's git, which Bazel
 # cannot hash: the check runs on this Mac every time.
 mac_sh_test(
     name = "shots_without_boards",

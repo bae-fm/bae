@@ -56,9 +56,8 @@ jobs:
       run: ./bae-bridge/build-android-host.sh
 
     # The unit tests compile the shots harness, which Gradle has shots-harness
-    # write. The run of the shots uses builds.
-    - uses: ./.github/actions/install-shots-harness
-    - uses: ./.github/actions/install-builds
+    # write. The run of the shots uses shots-checker.
+    - uses: ./.github/actions/install-shots
 
     # The full edition's run takes the shots, since the boards draw its app:
     # board sizes in the environment are what ask the shot tests for shots.
@@ -69,7 +68,7 @@ jobs:
         if [ "${{ matrix.edition }}" = "full" ]; then
           export TEST_UNDECLARED_OUTPUTS_DIR="$RUNNER_TEMP/shots-taken"
           mkdir -p "$TEST_UNDECLARED_OUTPUTS_DIR"
-          BUILDS_SHOTS_BOARD_SIZES_ANDROID="$(builds shots board-sizes --app android)"
+          BUILDS_SHOTS_BOARD_SIZES_ANDROID="$(shots-checker board-sizes --app android)"
           export BUILDS_SHOTS_BOARD_SIZES_ANDROID
         fi
         cd apps/bae-android
@@ -86,7 +85,7 @@ jobs:
       if: ${{ !cancelled() && matrix.edition == 'full' }}
       run: |
         ls "$RUNNER_TEMP/shots-taken"
-        builds shots run --app android --taken "$RUNNER_TEMP/shots-taken"
+        shots-checker run --app android --taken "$RUNNER_TEMP/shots-taken"
 
     - name: Keep the shots report
       if: ${{ failure() && matrix.edition == 'full' }}

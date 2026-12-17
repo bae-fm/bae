@@ -93,7 +93,7 @@ jobs:
 
     # Android Lint reads the test sources, whose shots harness Gradle has
     # shots-harness write.
-    - uses: ./.github/actions/install-shots-harness
+    - uses: ./.github/actions/install-shots
 
     - name: Check Kotlin formatting
       # ktlint on hand-written sources only. Generated bindings live under

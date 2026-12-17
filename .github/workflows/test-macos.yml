@@ -89,7 +89,7 @@ jobs:
       uses: actions/checkout@v6
       with:
         ref: ${{ inputs.ref || github.sha }}
-        # builds reads the declared shots and the boards from git.
+        # shots-checker reads the declared shots and the boards from git.
         fetch-depth: 0
 
     - uses: ./.github/actions/setup-bazel
@@ -97,17 +97,17 @@ jobs:
     - name: Setup Rust environment
       uses: ./.github/actions/setup-rust
 
-    - uses: ./.github/actions/install-builds
+    - uses: ./.github/actions/install-shots
 
     # Two checks run on the machine that runs them, since they read what Bazel
     # cannot hash: the generated Bazel files' check reads the crates' sources
     # from cargo's registry, which cargo fetches here, and the shots-without-
-    # boards check runs the installed builds, where its script looks for it.
+    # boards check runs the installed shots-checker, where its script looks for it.
     - name: Give the local checks what they read
       run: |
         cargo fetch --locked
         mkdir -p "$HOME/.local/bin"
-        ln -sf "$RUNNER_TEMP/builds/bin/builds" "$HOME/.local/bin/builds"
+        ln -sf "$RUNNER_TEMP/shots-programs/bin/shots-checker" "$HOME/.local/bin/shots-checker"
 
     - name: Lint every Rust target
       # Only the lints' outputs: the Swift and the app's builds belong to the
@@ -116,7 +116,7 @@ jobs:
 
     - name: Run the checks
       if: ${{ !cancelled() }}
-      run: bae-bazel test --config=check $TEST_FLAGS --test_env=BUILDS_ROOT -- $MAC_TARGETS
+      run: bae-bazel test --config=check $TEST_FLAGS --test_env=SHOTS_VOLUME -- $MAC_TARGETS
 
   tests:
     # Every test that opens no window: each crate's with the full edition's
@@ -170,7 +170,7 @@ jobs:
           $TEST_FLAGS -- $MAC_TARGETS
 
   shots:
-    # The shots harness draws every scene in the app, and `builds shots run`
+    # The shots harness draws every scene in the app, and `shots-checker run`
     # compares each with its board. A finding fails the job.
     name: macOS shots
     runs-on: xcode-27
@@ -185,13 +185,13 @@ jobs:
     - name: Setup Rust environment
       uses: ./.github/actions/setup-rust
 
-    - uses: ./.github/actions/install-builds
+    - uses: ./.github/actions/install-shots
 
     - name: Take the shots
       # The test host receives only the variables that `--test_env` names with
-      # a value, as `builds shots take` passes them.
+      # a value.
       run: |
-        sizes="$(builds shots board-sizes --app mac --windows)"
+        sizes="$(shots-checker board-sizes --app mac --windows)"
         bae-bazel test //apps/bae-macos/bae:baeShots --nozip_undeclared_test_outputs \
           --test_summary=detailed --test_output=errors \
           "--test_env=BUILDS_SHOTS_BOARD_SIZES_MAC=$sizes" --test_env=BUILDS_SHOTS_WINDOWS_MAC=1
@@ -200,7 +200,7 @@ jobs:
         echo "SHOTS_TAKEN=$taken" >> "$GITHUB_ENV"
 
     - name: Compare the shots with their boards
-      run: builds shots run --app mac --windows --taken "$SHOTS_TAKEN"
+      run: shots-checker run --app mac --windows --taken "$SHOTS_TAKEN"
 
     - name: Keep the shots report
       if: ${{ failure() }}
