@@ -105,8 +105,8 @@ enum Interaction {
     case removeFromQueue
     /// A lifted queue row moves to another row's place.
     case moveQueueRow
-    /// A tap on the library's More menu and then on Settings opens Settings.
-    case openSettingsFromMore
+    /// A tap on Settings in More or the person's menu opens the list of pages.
+    case openSettingsFromMenu
     /// A tap on About in Settings opens the About page.
     case openAbout
     /// A tap on Tone in Appearance and then on a tone checks the tone.
@@ -527,7 +527,7 @@ enum WorkBudgets: WorkBudgetTable {
             openS3KeySheetExceptions,
             openS3KeySheetFromSignInExceptions,
             openSearchExceptions,
-            openSettingsFromMoreExceptions,
+            openSettingsFromMenuExceptions,
             openSyncPageExceptions,
             openTrackFromSearchExceptions,
             openWorkFromAlbumDetailsExceptions,

@@ -40,9 +40,9 @@ struct HostedElement {
         // interaction with no menu open to change its menu fails.
         guard isMenuRow else { throw Refused(label: label) }
         switch MenuActivation.activate(titled: label, in: menus) {
-        case .activated, .unsupportedRow:
+        case .activated:
             return
-        case .missingRow:
+        case .missingRow, .unsupportedRow:
             throw Refused(label: label)
         }
     }

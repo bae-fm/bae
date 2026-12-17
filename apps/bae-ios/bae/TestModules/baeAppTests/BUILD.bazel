@@ -111,7 +111,7 @@ bae_ios_swift_test_library(
         "WorkBudgets+OpenS3KeySheet.swift",
         "WorkBudgets+OpenS3KeySheetFromSignIn.swift",
         "WorkBudgets+OpenSearch.swift",
-        "WorkBudgets+OpenSettingsFromMore.swift",
+        "WorkBudgets+OpenSettingsFromMenu.swift",
         "WorkBudgets+OpenSyncPage.swift",
         "WorkBudgets+OpenTrackFromSearch.swift",
         "WorkBudgets+OpenWorkFromAlbumDetails.swift",

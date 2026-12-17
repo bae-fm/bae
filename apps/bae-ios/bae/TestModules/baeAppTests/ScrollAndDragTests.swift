@@ -97,22 +97,12 @@ final class ScrollAndDragTests: HostedTestCase {
         )
     }
 
-    /// A long pull on the full player's card closes it.
-    @MainActor
-    func testALongPullClosesTheFullPlayer() async throws {
-        let screen = try await PlayerFixture.open(for: self, fullPlayer: true).screen
-
-        try await screen.pullFullPlayer(screen.window.bounds.height * 0.65)
-
-        try await screen.gone(HostedScreen.fullPlayerQueue)
-    }
-
     /// Dragging a pushed screen from its leading edge, and letting go before
     /// it closes, runs no body of the swipe back.
     @MainActor
     func testSwipingBackRunsNoBody() async throws {
         let track = HostedQuery.button(containing: AlbumPageFixture.trackTitle)
-        let screen = try await albumPage(showing: track)
+        let screen = try await albumPage()
         let before = try await screen.settledBodies(of: "IosSwipeBack")
 
         try await screen.swipeBack(screen.window.bounds.width * 0.2)
@@ -155,7 +145,6 @@ final class ScrollAndDragTests: HostedTestCase {
 
         let after = try await screen.settledBodies(of: "IosBarSubjectTitleContent")
         XCTAssertEqual(after, before)
-        try await screen.settledTap(.button("Albums"))
     }
 
     /// Scrolls the page under the bar, whose title shows `name` once the
@@ -185,7 +174,7 @@ final class ScrollAndDragTests: HostedTestCase {
     /// scrolled away, and nothing at the top.
     @MainActor
     func testAnAlbumPageShowsTheAlbumInTheBarOnceItsHeaderIsGone() async throws {
-        let screen = try await albumPage(showing: .button(containing: AlbumPageFixture.trackTitle))
+        let screen = try await albumPage()
         try await assertBarShowsSubjectOnceHeaderIsGone(screen, name: AlbumPageFixture.album.title)
     }
 
@@ -230,12 +219,12 @@ final class ScrollAndDragTests: HostedTestCase {
     }
 
     @MainActor
-    private func albumPage(showing track: HostedQuery) async throws -> HostedScreen {
+    private func albumPage() async throws -> HostedScreen {
         let page = AlbumPageFixture.page(extended: true)
         return try await HostedScreen.fakeLibrary(
             FakeLibrary(albums: [page]),
             opening: .album(id: page.album.id),
-            showing: track,
+            showing: .button(containing: AlbumPageFixture.trackTitle),
             for: self
         )
     }

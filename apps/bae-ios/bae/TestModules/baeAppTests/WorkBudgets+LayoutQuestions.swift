@@ -176,7 +176,7 @@ extension WorkBudgets {
         .skipToQueueRow: 983,
         .removeFromQueue: 76,
         .moveQueueRow: 98,
-        .openSettingsFromMore: 948,
+        .openSettingsFromMenu: 948,
         .openAbout: 412,
         .chooseTone: 642,
         .openLibraryPage: 786,

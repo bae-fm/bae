@@ -19,17 +19,8 @@ import XCTest
 final class SettingsInteractionTests: HostedTestCase {
     func testChoosingSettingsInTheMoreMenuOpensTheListOfPages() async throws {
         let settings = try await SettingsFixture.open(for: self, page: nil, open: false)
+        try await checkSettings(settings, from: "More")
         let screen = settings.screen
-        let over = try await screen.performing(
-            .openSettingsFromMore,
-            settling: "Settings to list its pages",
-            until: { screen.find(.button(starting: "Appearance")) != nil }
-        ) {
-            try await screen.tap(.button("More"))
-            try await screen.tap(.button("Settings"))
-        }
-        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
-        try assertListsSettingsPages(screen)
         XCTAssertNotNil(screen.find(.button(containing: "on this iPhone")))
     }
 
@@ -46,13 +37,21 @@ final class SettingsInteractionTests: HostedTestCase {
             open: false,
             people: .fakeAlone(person)
         )
-        let screen = settings.screen
-        try await screen.tap(.button("Your menu"))
-        try await screen.settledTap(.button("Settings"))
-        try assertListsSettingsPages(screen)
+        try await checkSettings(settings, from: "Your menu")
     }
 
-    private func assertListsSettingsPages(_ screen: HostedScreen) throws {
+    private func checkSettings(_ settings: SettingsFixture, from menu: String) async throws {
+        let screen = settings.screen
+        let start = settings.library.line.calls.all.count
+        let over = try await screen.performing(
+            .openSettingsFromMenu,
+            settling: "Settings to open from \(menu)"
+        ) {
+            try await screen.tap(.button(menu))
+            try await screen.tap(.button("Settings"))
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        XCTAssertEqual(Array(settings.library.line.calls.all.dropFirst(start)), [])
         for page in ["Appearance", "Library", "Playback", "Transfers", "Storage", "About"] {
             _ = try XCTUnwrap(screen.find(.button(starting: page)))
         }
