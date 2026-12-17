@@ -8,16 +8,6 @@ pub enum NamePiece<Value> {
     Text(String),
 }
 
-/// Literal text or a sample name that the app translates for the preview.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum NamePreviewPart {
-    Text(String),
-    TrackTitle,
-    ArtistName,
-    AlbumTitle,
-    LabelName,
-}
-
 /// The characters typed text may not hold: the ones a name can't have on
 /// every volume a save writes to.
 const FORBIDDEN: [char; 9] = ['\\', ':', '?', '*', '"', '<', '>', '|', '/'];
@@ -126,41 +116,6 @@ impl<Value> NamePattern<Value> {
                 NamePiece::Text(text) => text.clone(),
             })
             .collect()
-    }
-
-    pub(crate) fn unused_values(&self, ordered: &[Value]) -> Option<Vec<Value>>
-    where
-        Value: Copy + PartialEq,
-    {
-        let choices: Vec<_> = ordered
-            .iter()
-            .copied()
-            .filter(|choice| {
-                !self
-                    .0
-                    .iter()
-                    .any(|piece| matches!(piece, NamePiece::Value(used) if used == choice))
-            })
-            .collect();
-        (!choices.is_empty()).then_some(choices)
-    }
-
-    pub(crate) fn preview_parts(
-        &self,
-        error: Option<NamePatternError>,
-        sample: impl Fn(&Value) -> NamePreviewPart,
-    ) -> Result<Vec<NamePreviewPart>, NamePatternError> {
-        if let Some(error) = error {
-            return Err(error);
-        }
-        Ok(self
-            .0
-            .iter()
-            .map(|piece| match piece {
-                NamePiece::Value(value) => sample(value),
-                NamePiece::Text(text) => NamePreviewPart::Text(text.clone()),
-            })
-            .collect())
     }
 }
 
