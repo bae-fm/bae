@@ -204,7 +204,7 @@
 .bae-m-sheet { margin-top: calc(var(--space-page) + var(--space-inline)); display: flex; flex-direction: column; }
 .bae-m-scrim-centred { align-items: center; }
 .bae-m-sheet-large { overflow: hidden; max-height: calc(100% - 40px); }
-.bae-m-scrim-sheet > .bae-m-sheet { margin-top: 0; box-shadow: 0 0 0 0.5px rgb(0 0 0 / 85%), 0 16px 36px -4px color-mix(in srgb, var(--shadow) 80%, transparent); }
+.bae-m-scrim-sheet > .bae-m-sheet { margin-top: 0; box-shadow: 0 0 0 0.5px var(--sheet-edge), 0 16px 36px -4px color-mix(in srgb, var(--shadow) 80%, transparent); }
 .bae-m-sheet-title { padding: calc(var(--space-edge) + var(--space-line)) var(--space-edge) 0; font: var(--type-strong-weight) var(--type-strong-size)/var(--type-strong-line-height) var(--font-sans); }
 .bae-m-sheet-body { padding: var(--space-group) var(--space-edge) var(--space-edge); display: flex; flex-direction: column; gap: calc(var(--space-related) + var(--space-line)); }
 .bae-m-sheet-message { font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); color: var(--text-secondary); text-wrap: pretty; }
