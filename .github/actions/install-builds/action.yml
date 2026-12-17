@@ -4,18 +4,22 @@ description: 'Install builds from agent-instructions at the commit bae pins, and
 runs:
   using: 'composite'
   steps:
-    # The agent-instructions commit builds comes from, which MODULE.bazel pins
-    # for the shots harness. It has the shots checker inside it (`builds
-    # shots`), with the harness the apps' tests compile.
+    # The tests compile the screenshot sources from this module. Install its
+    # checker so the two use the same revision.
     - name: Name the agent-instructions commit
       id: pin
       shell: bash
       run: |
         python3 - >> "$GITHUB_OUTPUT" <<'EOF'
-        import pathlib, re
+        import pathlib, re, sys
         module = pathlib.Path("MODULE.bazel").read_text()
-        pin = re.search(r'name = "shots_harness",[^)]*?commit = "([0-9a-f]{40})"', module)
-        print("rev=" + pin.group(1))
+        pins = re.findall(
+            r'^git_override\(\s*module_name\s*=\s*"agent_instructions",\s*commit\s*=\s*"([0-9a-f]{40})"',
+            module, re.MULTILINE,
+        )
+        if len(pins) != 1:
+            sys.exit(f"Expected one agent-instructions commit in MODULE.bazel, found {len(pins)}.")
+        print("rev=" + pins[0])
         EOF
     # builds compiles on Linux too, since `builds host setup` builds it on
     # Linux hosts. It goes in a folder of its own outside ~/.local/bin, so

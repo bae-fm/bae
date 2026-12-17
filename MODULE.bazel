@@ -370,23 +370,16 @@ git_override(
     remote = "https://github.com/bae-fm/coven",
 )
 
-# The commit of agent-instructions that bae's shots drawing and comparing
-# programs and its shots harness come from. Move it when agent-instructions
-# lands drawing, comparing or harness changes bae needs.
-AGENT_INSTRUCTIONS_COMMIT = "c4faf543de266698be53a818ea8c6cb202948c8e"
-
-AGENT_INSTRUCTIONS_REMOTE = "https://github.com/hideselfview/agent-instructions.git"
-
-# The programs that draw the boards and compare the shots of a shots take,
-# and the rules that run them (@agent_instructions//scripts/shots:rules.bzl).
-# To build against a change of them before it lands, pass
+# The native tests' screenshot sources and the programs that draw and compare
+# the boards come from one module. The install-builds action reads this pin.
+# To check a change to the sources or the programs before it lands, pass
 # `--override_module=agent_instructions=<agent-instructions worktree>` to
 # `builds bazel`.
 bazel_dep(name = "agent_instructions")
 git_override(
     module_name = "agent_instructions",
-    commit = AGENT_INSTRUCTIONS_COMMIT,
-    remote = AGENT_INSTRUCTIONS_REMOTE,
+    commit = "f88fefa5f2eec28cb5de92bdddb41f2a9a5f15c1",
+    remote = "https://github.com/hideselfview/agent-instructions.git",
 )
 
 # The targets and files of the shots take that `builds shots take` names with
@@ -704,24 +697,6 @@ use_repo(
     "swiftpkg_sentry_cocoa",
     "swiftpkg_sparkle",
     "swiftpkg_swift_collections",
-)
-
-# The shots harness, the code of agent-instructions that bae's tests and shots
-# hosts compile, at AGENT_INSTRUCTIONS_COMMIT for every Mac.
-#
-# To build against a harness change before it lands, copy
-# bazel/shots-harness.BUILD to BUILD.bazel and make an empty REPO.bazel in
-# scripts/shots/harness of an agent-instructions worktree, pass
-# `--override_repository=shots_harness=<worktree>/scripts/shots/harness` to
-# `builds bazel`, and delete the two files afterwards.
-git_repository = use_repo_rule("@bazel_tools//tools/build_defs/repo:git.bzl", "git_repository")
-
-git_repository(
-    name = "shots_harness",
-    build_file = "//bazel:shots-harness.BUILD",
-    commit = AGENT_INSTRUCTIONS_COMMIT,
-    remote = AGENT_INSTRUCTIONS_REMOTE,
-    strip_prefix = "scripts/shots/harness",
 )
 
 # The environment that a shots run's tests ask of their worker

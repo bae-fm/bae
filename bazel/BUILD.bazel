@@ -8,7 +8,6 @@ exports_files([
     "crates.MODULE.bazel",
     "gazelle_check.sh",
     "rust_test_shard.sh",
-    "shots-harness.BUILD",
     "swift.MODULE.bazel",
 ])
 

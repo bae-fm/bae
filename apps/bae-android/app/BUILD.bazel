@@ -279,7 +279,7 @@ android_unit_tests(
     srcs = glob([
         "src/test/java/**/*.kt",
         "src/testFull/java/**/*.kt",
-    ]) + ["@shots_harness//:android"],
+    ]) + ["@agent_instructions//scripts/shots:android_harness"],
     class_attrs = {
         test_class: {"native_libs": ["//bazel/android:host_bridge"]}
         for test_class, path, _ in APP_TEST_CLASSES

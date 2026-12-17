@@ -233,13 +233,11 @@ TEST_RESOURCES = [
     ":app_sources",
 ]
 
-# The shots harness, which builds carries (@shots_harness): the tests' waits,
-# their reader of the accessibility tree, the virtual display and the shots'
-# renderer.
+# The tests' waits, accessibility reader, virtual display and renderer.
 parallel_swift_library(
     name = "ShotsHarness",
     testonly = True,
-    srcs = ["@shots_harness//:mac"],
+    srcs = ["@agent_instructions//scripts/shots:mac_harness"],
     copts = SWIFT_COPTS,
     module_name = "ShotsHarness",
     source_count = SEVERAL_FILES,

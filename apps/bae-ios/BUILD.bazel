@@ -17,11 +17,7 @@ swift_binary(
     name = "hosted_tests_display",
     srcs = [
         "hosted-tests-display.swift",
-        "@shots_harness//:mac/HangGuard.swift",
-        "@shots_harness//:mac/NSScreen+ShotDisplayNumber.swift",
-        "@shots_harness//:mac/ShotDisplay.swift",
-        "@shots_harness//:mac/ShotDisplaySerial.swift",
-        "@shots_harness//:mac/Wait.swift",
+        "@agent_instructions//scripts/shots:mac_display",
     ],
     copts = [
         "-swift-version",
