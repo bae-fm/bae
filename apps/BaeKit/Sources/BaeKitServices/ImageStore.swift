@@ -793,17 +793,23 @@ private final class InFlightImageLoads: @unchecked Sendable {
         defer { lock.unlock() }
         guard case .unregistered = waiter.state else { return nil }
         let key = waiter.key
-        let existing = loads[key]
-        let load = existing ?? InFlightImageLoad(first: turn.current)
-        loads[key] = load
+        let load: InFlightImageLoad
+        let started: Bool
+        if let current = loads[key] {
+            load = current
+            started = false
+        }
+        else {
+            load = InFlightImageLoad(first: turn.current)
+            loads[key] = load
+            started = true
+        }
         waiter.state = .waiting(load)
         load.waiters += 1
         let id = ObjectIdentifier(waiter)
         load.turn.add(id, asking: turn)
         load.presentations[id] = present
-        // A new load starts once its first request follows its turn, so a
-        // change of that turn reaches core's read from the read's start.
-        let started = existing == nil
+        // Attach the first request's turn before core starts the read.
         if started {
             load.start(operation) { [self, load] result in
                 await ended(load, forKey: key, result: result)
