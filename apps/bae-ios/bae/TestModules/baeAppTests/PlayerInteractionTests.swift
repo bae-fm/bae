@@ -148,9 +148,14 @@ final class PlayerInteractionTests: HostedTestCase {
             until: { player.calls.contains { $0.hasPrefix("setVolume(") } }
         ) {
             try await player.screen.adjust("Volume", up: false)
+            try await player.untilCalled("setVolume")
+            player.library.handle.fakePlayback.owePlaybackValues(
+                .fakePaused(PlayerFixture.track, volume: 0.9)
+            )
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         XCTAssertTrue(player.calls.contains("setVolume(0.9)"), "\(player.calls)")
+        XCTAssertEqual(player.screen.find(.any(starting: "Volume"))?.value, "90%")
     }
 
     func testTappingRepeatAsksCoreForRepeatAllAndTheButtonReadsAll() async throws {

@@ -7,7 +7,7 @@ import SwiftUI
 /// What the full player's volume row shows.
 public enum IosFullPlayerVolume {
     /// The slider at `level` (0 to 1).
-    case level(Float)
+    case level(PlaybackLevel)
     /// Playing on the receiver `receiver`, which takes no volume from bae:
     /// the line that names where the volume is set.
     case setOn(receiver: String)
@@ -263,7 +263,7 @@ private struct IosVolumeLine: View {
     @CountsBody(IosVolumeLine.self)
     private var countsBody
 
-    let level: Float
+    let level: PlaybackLevel
     @Environment(Playback.self)
     private var playback
     @Environment(SessionMessages.self)
@@ -271,19 +271,31 @@ private struct IosVolumeLine: View {
     @Environment(BugReports.self)
     private var bugReports
 
-    /// The level under the finger, from the drag's start until the set of
-    /// the level it ended on returns; `nil` otherwise.
+    private enum Adjustment {
+        case dragging(Float)
+        case writing(Float, sequence: Int)
+
+        var volume: Float {
+            switch self {
+            case .dragging(let value), .writing(let value, _): value
+            }
+        }
+    }
+
     @State
-    private var dragged: Float?
+    private var adjustment: Adjustment?
     @State
-    private var pending: UUID?
+    private var sequence = 0
+
+    private var volume: Float { adjustment?.volume ?? level.volume }
+
     /// How far one swipe of VoiceOver's adjust moves the level.
     private static var adjustStep: Float { 0.1 }
     private static var thickness: CGFloat { 6 }
 
     var body: some View {
         GeometryReader { geometry in
-            let shown = CGFloat(dragged ?? level)
+            let shown = CGFloat(volume)
             Capsule()
                 .fill(Theme.hairlineStrong)
                 .overlay(alignment: .leading) {
@@ -297,9 +309,8 @@ private struct IosVolumeLine: View {
                 .gesture(
                     DragGesture(minimumDistance: 0)
                         .onChanged { drag in
-                            pending = nil
                             let at = share(drag.location.x, of: geometry.size.width)
-                            dragged = at
+                            adjustment = .dragging(at)
                             playback.setVolumeLive(at)
                         }
                         .onEnded { drag in
@@ -311,15 +322,14 @@ private struct IosVolumeLine: View {
         .overlay {
             IosSliderElement(
                 label: String(localized: "Volume"),
-                value: dragged ?? level,
-                spoken: (dragged ?? level).formatted(.percent.precision(.fractionLength(0))),
-                onIncrement: { set(min(1, (dragged ?? level) + Self.adjustStep)) },
-                onDecrement: { set(max(0, (dragged ?? level) - Self.adjustStep)) }
+                value: volume,
+                spoken: volume.formatted(.percent.precision(.fractionLength(0))),
+                onIncrement: { set(min(1, volume + Self.adjustStep)) },
+                onDecrement: { set(max(0, volume - Self.adjustStep)) }
             )
         }
         .onDisappear {
-            pending = nil
-            dragged = nil
+            adjustment = nil
         }
         .countsLayout(countsBody)
     }
@@ -330,16 +340,15 @@ private struct IosVolumeLine: View {
     }
 
     private func set(_ ended: Float) {
-        dragged = ended
-        let id = UUID()
-        pending = id
+        sequence += 1
+        let write = sequence
+        adjustment = .writing(ended, sequence: write)
         messages.perform(
             "set the volume",
             receive: { result in
                 // A new drag can start before the previous write returns.
-                if pending == id {
-                    pending = nil
-                    dragged = nil
+                if case .writing(_, write) = adjustment {
+                    adjustment = nil
                 }
                 if case .failure(let error) = result {
                     bugReports.report(

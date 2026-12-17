@@ -73,9 +73,9 @@ private struct IosFullPlayerScreen: View {
     var body: some View {
         let read = playerRead
         Group {
-            if case .ready(let track, let settings) = read {
+            if case .ready(let track, let level, let repeatMode) = read {
                 IosPullToClose(close: { screens.closeFullPlayer() }) {
-                    player(track, settings: settings)
+                    player(track, level: level, repeatMode: repeatMode)
                         .accessibilityAction(.escape) { screens.closeFullPlayer() }
                 }
                 // The card's background draws under the status bar and home indicator.
@@ -106,7 +106,7 @@ private struct IosFullPlayerScreen: View {
     private enum Read {
         case unavailable
         case waiting
-        case ready(BridgeNowPlayingTrack, PlaybackSettings)
+        case ready(BridgeNowPlayingTrack, PlaybackLevel, BridgeRepeatMode)
 
         var isReady: Bool {
             if case .ready = self { return true }
@@ -124,11 +124,17 @@ private struct IosFullPlayerScreen: View {
             playbackStore.queueStatusReadFailure == nil,
             let track = playbackStore.nowPlaying.nowPlayingTrack
         else { return .unavailable }
-        guard let settings = playbackStore.settings else { return .waiting }
-        return .ready(track, settings)
+        guard let level = playbackStore.level, let repeatMode = playbackStore.repeatMode else {
+            return .waiting
+        }
+        return .ready(track, level, repeatMode)
     }
 
-    private func player(_ track: BridgeNowPlayingTrack, settings: PlaybackSettings) -> some View {
+    private func player(
+        _ track: BridgeNowPlayingTrack,
+        level: PlaybackLevel,
+        repeatMode: BridgeRepeatMode
+    ) -> some View {
         let nowPlaying = playbackStore.nowPlaying
         let library = track.display.library
         return IosFullPlayer(
@@ -158,8 +164,8 @@ private struct IosFullPlayerScreen: View {
             volume: castStore.receiverWithoutVolume.map {
                 IosFullPlayerVolume.setOn(receiver: $0)
             }
-                ?? .level(settings.volume),
-            repeatMode: settings.repeatMode,
+                ?? .level(level),
+            repeatMode: repeatMode,
             actions: IosFullPlayerActions(
                 seek: { playback.seekByRatio($0) },
                 previous: { playback.previousTrack() },

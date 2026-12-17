@@ -15,13 +15,16 @@
             )
         }
 
-        /// Playback paused on `track`, at full volume on this device.
-        public static func fakePaused(_ track: BridgeNowPlayingTrack)
+        /// Playback paused on `track` at the given volume on this device.
+        public static func fakePaused(
+            _ track: BridgeNowPlayingTrack,
+            volume: Float = 1
+        )
             -> BridgePlaybackValues
         {
             BridgePlaybackValues(
                 state: .paused(track: track, reason: .manual),
-                volume: 1,
+                volume: volume,
                 isMuted: false,
                 remote: .local,
                 failure: nil

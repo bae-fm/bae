@@ -6,6 +6,19 @@ import os.log
 
 private let logger = Logger.bae("PlaybackStore")
 
+/// The output level after the first playback value. A view that needs
+/// readiness can observe the reference without observing slider changes.
+@Observable
+public final class PlaybackLevel {
+    public fileprivate(set) var volume: Float
+    fileprivate var isMuted: Bool
+
+    fileprivate init(volume: Float, isMuted: Bool) {
+        self.volume = volume
+        self.isMuted = isMuted
+    }
+}
+
 /// Mirror of core's playback state, written by the playback, timeline, queue
 /// status and Up Next subscriptions. Views read it and act through
 /// `appHandle`.
@@ -27,10 +40,10 @@ public class PlaybackStore {
 
     /// The volume and mute, as core's latest playback value says them; `nil`
     /// until the first one.
-    private var level: (volume: Float, isMuted: Bool)?
+    public private(set) var level: PlaybackLevel?
     /// The repeat mode, as core's latest queue status says it; `nil` until
     /// the first one.
-    private var repeatMode: BridgeRepeatMode?
+    public private(set) var repeatMode: BridgeRepeatMode?
     /// The volume, mute and repeat mode; `nil` until core's first playback
     /// value and first queue status have said them.
     public var settings: PlaybackSettings? {
@@ -155,7 +168,13 @@ public class PlaybackStore {
 
     /// Take the volume and mute core's latest playback value says.
     public func applyLevel(volume: Float, isMuted: Bool) {
-        level = (volume, isMuted)
+        if let level {
+            level.volume = volume
+            level.isMuted = isMuted
+        }
+        else {
+            level = PlaybackLevel(volume: volume, isMuted: isMuted)
+        }
     }
 
     /// A read of playback's values failed with `error`.
