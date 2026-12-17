@@ -167,9 +167,11 @@ private struct IosQueueSheet: View {
     @ViewBuilder
     private var playingFrom: some View {
         if let context = playbackStore.queueContext, playbackStore.upcomingTotal > 0 {
+            let total = playbackStore.upcomingTotal
+            let shift = upcomingShift(total: total)
             Section {
-                ForEach(0..<playbackStore.upcomingTotal, id: \.self) { index in
-                    let source = upcomingSource(of: index)
+                ForEach(0..<total, id: \.self) { index in
+                    let source = shift?.source(of: index) ?? index
                     let entry = playbackStore.upcomingItem(at: source)
                     Group {
                         if let entry {
@@ -242,13 +244,15 @@ private struct IosQueueSheet: View {
         return rows
     }
 
-    /// The place in the tail's list of the row the lane draws at `index`,
-    /// with the move on its way drawn over the list.
-    private func upcomingSource(of index: Int) -> Int {
-        guard let move = moves[.context] else { return index }
-        // The live read can show the drop before the write returns.
-        if playbackStore.upcomingItem(at: move.to)?.entryId == move.entryId { return index }
-        return move.source(of: index)
+    /// Playback can advance before the move returns. Locate the entry in
+    /// this delivery and leave the order alone if the entry has gone.
+    private func upcomingShift(total: Int) -> UpcomingShift? {
+        guard let move = moves[.context],
+            let from = playbackStore.upcomingPosition(of: move.entryId),
+            from < total
+        else { return nil }
+        let to = min(move.to, total - 1)
+        return from == to ? nil : UpcomingShift(from: from, to: to)
     }
 
     private func move(in lane: BridgeQueueLane, from: IndexSet, to destination: Int) {
@@ -259,7 +263,9 @@ private struct IosQueueSheet: View {
         let entryId: String?
         switch lane {
         case .manual: entryId = manualRows[safe: from]?.entryId
-        case .context: entryId = playbackStore.upcomingItem(at: upcomingSource(of: from))?.entryId
+        case .context:
+            let shift = upcomingShift(total: playbackStore.upcomingTotal)
+            entryId = playbackStore.upcomingItem(at: shift?.source(of: from) ?? from)?.entryId
         }
         guard let entryId else {
             // The sheet lifts only rows it has read, so a drop always names
@@ -272,7 +278,7 @@ private struct IosQueueSheet: View {
             )
             return
         }
-        let move = LaneMove(entryId: entryId, from: from, to: to)
+        let move = LaneMove(entryId: entryId, to: to)
         moves[lane] = move
         commands.send(
             messages,
@@ -421,11 +427,15 @@ private struct NowPlayingQueueRow: View {
     }
 }
 
-/// A move of one row of a lane on its way to core: the row the person
-/// dropped and the places it went from and to.
+/// The queued entry and its destination while core handles a drop.
 private struct LaneMove {
     let id = UUID()
     let entryId: String
+    let to: Int
+}
+
+/// The displacement of the rows in the latest upcoming list.
+private struct UpcomingShift {
     let from: Int
     let to: Int
 

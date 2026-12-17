@@ -407,6 +407,43 @@ final class QueueInteractionTests: HostedTestCase {
         )
     }
 
+    func testTheDroppedTrackKeepsItsPlaceAsPlaybackAdvances() async throws {
+        let player = try await openQueue(upNext: [])
+        try await player.screen.untilSettled("the queue to expand")
+        let fifth = queueRow("Fifth Song")
+        let fourth = queueRow("Fourth Song")
+        let source = try XCTUnwrap(player.screen.find(fifth))
+        let target = try XCTUnwrap(player.screen.find(queueRow("Third Song")))
+        let top = target.frame.minY
+        let reorder = "reorderEntry"
+        player.library.line.hold(call: reorder)
+        try player.screen.moveRow(source, to: target)
+        try await player.untilCalled(reorder)
+
+        func checkOrder(file: StaticString = #filePath, line: UInt = #line) throws {
+            let moved = try XCTUnwrap(player.screen.find(fifth), file: file, line: line)
+            let next = try XCTUnwrap(player.screen.find(fourth), file: file, line: line)
+            XCTAssertEqual(moved.frame.minY, top)
+            XCTAssertLessThan(moved.frame.minY, next.frame.minY)
+        }
+        try checkOrder()
+        let playback = player.library.handle.fakePlayback
+        playback.owePlaybackValues(.fakePlaying(FakePlaybackState.track("Third Song")))
+        playback.oweUpcoming([
+            FakePlaybackState.entry("Fourth Song"), FakePlaybackState.entry("Fifth Song"),
+        ])
+        try await player.screen.untilSettled("Third Song to start")
+        try checkOrder()
+        playback.oweUpcoming([
+            FakePlaybackState.entry("Fifth Song"), FakePlaybackState.entry("Fourth Song"),
+        ])
+        try await player.screen.untilSettled("the reordered tracks to arrive")
+        try checkOrder()
+        XCTAssertTrue(player.library.line.handOnHeld(call: reorder))
+        try await player.screen.untilSettled("the move to finish")
+        try checkOrder()
+    }
+
     func testLiftingAQueueRowMovesItToAnotherRowsPlace() async throws {
         let player = try await openQueue(upNext: [])
         let fifth = queueRow("Fifth Song")
@@ -424,14 +461,10 @@ final class QueueInteractionTests: HostedTestCase {
         ) {
             try player.screen.moveRow(source, to: target)
             try await player.untilCalled(reorder)
-            let dropped = try XCTUnwrap(player.screen.find(fifth))
-            XCTAssertEqual(dropped.frame.minY, top, "The queue did not show the drop.")
             player.library.handle.fakePlayback.oweUpcoming(
                 ["Fifth Song", "Third Song", "Fourth Song"].map { FakePlaybackState.entry($0) }
             )
             try await player.screen.untilSettled("the reordered tracks to arrive")
-            let pending = try XCTUnwrap(player.screen.find(fifth))
-            XCTAssertEqual(pending.frame.minY, top, "The dropped track left the first position.")
             XCTAssertTrue(player.library.line.handOnHeld(call: reorder))
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))

@@ -6619,7 +6619,9 @@ the queue indicates where the entry will land. On a Mac it gives no indication
 if the entry would stay where it is.
 
 The queue screens keep a row dragged to a new place there until its move
-returns, so it never jumps back while the move is on its way. When the move
+returns. If playback advances during a move, the iPhone keeps the dropped
+entry at its destination among the remaining tracks. If the entry leaves the
+queue, the iPhone shows the remaining tracks in their current order. When the move
 returns, the part draws its rows, which show what is stored: the row in its new
 place, or where it was when the move failed or moved nothing. A drop puts the
 entry at the place among its part's rows where the person dropped it (for
@@ -8669,7 +8671,9 @@ fake host. The playback, scroll and Settings cases run in the fake interaction
 bundle. The playlist and queue tests locate the tracks on screen, check
 that the list permits a move, and exercise the list's drop handler. They
 check the library request and the order on screen. The queue test counts
-the work through the answer that supplies the new order.
+the work through the answer that supplies the new order. A separate queue
+case checks the visible order while playback advances during the move, so
+accessibility inspections do not contribute to the work count.
 
 The simulator run turns on the
 simulator's accessibility default that SwiftUI reads before it builds the

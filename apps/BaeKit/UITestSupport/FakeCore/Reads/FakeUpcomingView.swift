@@ -21,8 +21,8 @@
                 name: "UpcomingViewSubscription",
                 arguments: arguments
             )
-            values.owe(BridgeUpcomingView(start: 0, rows: rows))
             super.init(noHandle: UpcomingViewSubscription.NoHandle())
+            owe(rows: rows)
         }
 
         required init(unsafeFromHandle handle: UInt64) {

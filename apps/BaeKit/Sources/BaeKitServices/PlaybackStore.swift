@@ -214,6 +214,16 @@ extension PlaybackStore {
         upcoming?.list.row(at: index)
     }
 
+    /// The current position of a queued entry within the rows core supplied.
+    @MainActor
+    public func upcomingPosition(of entryId: String) -> Int? {
+        guard let window = upcoming?.list.delivered,
+            let offset = window.rows.firstIndex(where: { $0.entryId == entryId }
+            )
+        else { return nil }
+        return window.start + offset
+    }
+
     /// Names the open upcoming list, which changes when a new one replaces it
     /// and so restarts the rows' holds; `nil` while none is open.
     @MainActor
