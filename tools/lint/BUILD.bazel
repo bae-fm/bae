@@ -80,7 +80,7 @@ package_lint(
     name = "detekt",
     exec_compatible_with = MAC,
     data = [
-        "//bazel/srcs:yml",
+        "//apps/bae-android:check_srcs_yml",
         "@android_platform//:android.jar",
         "@detekt//file",
         "@remotejdk17_macos_aarch64//:bin/java",
