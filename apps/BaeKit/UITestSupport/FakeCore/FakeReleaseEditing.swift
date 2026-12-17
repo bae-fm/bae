@@ -50,6 +50,7 @@
                     line: line,
                     releaseId: releaseId,
                     snapshot: opening,
+                    isOpening: true,
                     change: change
                 )
             }
@@ -112,7 +113,7 @@
                 return FakeReleaseEditForm(
                     line: line,
                     releaseId: releaseId,
-                    snapshot: change(form.snapshot, edit),
+                    snapshot: try change(form.snapshot, edit),
                     change: change
                 )
             }
@@ -121,6 +122,7 @@
         public override func subscribeReleaseEditHead()
             -> ReleaseEditHeadSubscription
         {
+            line.record("subscribeReleaseEditHead")
             let read = FakeReleaseEditHeadRead(line: line)
             headReads.record(read)
             return read
@@ -133,37 +135,43 @@
         public override func subscribeReleaseEditAlbumArtists()
             -> ReleaseEditAlbumArtistsSubscription
         {
-            FakeReleaseEditAlbumArtistsRead(line: line)
+            line.record("subscribeReleaseEditAlbumArtists")
+            return FakeReleaseEditAlbumArtistsRead(line: line)
         }
 
         public override func subscribeReleaseEditTracks()
             -> ReleaseEditTracksSubscription
         {
-            FakeReleaseEditTracksRead(line: line)
+            line.record("subscribeReleaseEditTracks")
+            return FakeReleaseEditTracksRead(line: line)
         }
 
         public override func subscribeReleaseEditFiles()
             -> ReleaseEditFilesSubscription
         {
-            FakeReleaseEditFilesRead(line: line)
+            line.record("subscribeReleaseEditFiles")
+            return FakeReleaseEditFilesRead(line: line)
         }
 
         public override func subscribeReleaseEditImages()
             -> ReleaseEditImagesSubscription
         {
-            FakeReleaseEditImagesRead(line: line)
+            line.record("subscribeReleaseEditImages")
+            return FakeReleaseEditImagesRead(line: line)
         }
 
         public override func subscribeReleaseEditFiledAlbum()
             -> ReleaseEditFiledAlbumSubscription
         {
-            FakeReleaseEditFiledAlbumRead(line: line)
+            line.record("subscribeReleaseEditFiledAlbum")
+            return FakeReleaseEditFiledAlbumRead(line: line)
         }
 
         public override func subscribeReleaseEditFilesToRead()
             -> ReleaseEditFilesToReadSubscription
         {
-            FakeReleaseEditFilesToReadRead(line: line)
+            line.record("subscribeReleaseEditFilesToRead")
+            return FakeReleaseEditFilesToReadRead(line: line)
         }
 
     }
@@ -211,14 +219,16 @@
             case fileTags
             case clear
             case track(BridgeRawTrackEdit)
-            case sheetPlace(String, BridgeSheetPlace)
-            case sheetFile(String, String, String?)
+            case sheetPlace(BridgeSheetPlace)
+            case sheetFile
         }
 
         public typealias Change =
-            @Sendable (FakeReleaseEditSnapshot, Edit) -> FakeReleaseEditSnapshot
+            @Sendable (FakeReleaseEditSnapshot, Edit) throws ->
+            FakeReleaseEditSnapshot
 
         let snapshot: FakeReleaseEditSnapshot
+        let isOpening: Bool
         private let line: OwedAnswers
         private let id: String
         private let change: Change
@@ -227,11 +237,13 @@
             line: OwedAnswers,
             releaseId: String,
             snapshot: FakeReleaseEditSnapshot,
+            isOpening: Bool = false,
             change: @escaping Change
         ) {
             self.line = line
             id = releaseId
             self.snapshot = snapshot
+            self.isOpening = isOpening
             self.change = change
             super.init(noHandle: BridgeReleaseEditForm.NoHandle())
         }
@@ -308,7 +320,7 @@
             replacing(
                 "withSheetPlace",
                 "\(sheetFileId), \(place)",
-                .sheetPlace(sheetFileId, place)
+                .sheetPlace(place)
             )
         }
 
@@ -320,7 +332,7 @@
             replacing(
                 "withSheetFile",
                 "\(sheetFileId), \(fileReference), \(String(describing: audioFileId))",
-                .sheetFile(sheetFileId, fileReference, audioFileId)
+                .sheetFile
             )
         }
 
@@ -330,12 +342,18 @@
             _ edit: Edit
         ) -> BridgeReleaseEditForm {
             line.record("releaseEdit.\(name)", arguments)
-            return FakeReleaseEditForm(
-                line: line,
-                releaseId: id,
-                snapshot: change(snapshot, edit),
-                change: change
-            )
+            do {
+                return FakeReleaseEditForm(
+                    line: line,
+                    releaseId: id,
+                    snapshot: try change(snapshot, edit),
+                    change: change
+                )
+            }
+            catch {
+                line.fail("The fake editor could not answer \(name): \(error)")
+                return self
+            }
         }
     }
 #endif

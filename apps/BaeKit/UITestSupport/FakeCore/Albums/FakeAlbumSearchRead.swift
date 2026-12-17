@@ -17,6 +17,8 @@
         override func next() async throws -> BridgeListRows {
             try await values.next()
         }
-        override func cancel() async throws { values.cancel() }
+        override func cancel() async throws {
+            try await values.cancelWhenHandedOn()
+        }
     }
 #endif

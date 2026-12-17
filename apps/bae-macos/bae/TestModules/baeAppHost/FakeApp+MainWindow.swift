@@ -16,13 +16,17 @@ extension FakeApp {
     /// of the test's own, not the started bae's.
     func mainWindow(
         motionRecorder: MotionRecorderHandle?,
-        filePanels: any FilePanelPresenter
+        filePanels: any FilePanelPresenter,
+        debounceClock: any Clock<Duration>
     ) -> HostingWindowController {
         let service = service
         let uiStore = service.mainAppMenuTarget.uiStore
         let searchFocusRequests = PassthroughSubject<Void, Never>()
         let content = MainWindowChrome { MacMainWindowContainer() }
-            .layerEnvironment { service.installEnvironment($0) }
+            .layerEnvironment {
+                service.installEnvironment($0)
+                    .environment(\.debounceClock, debounceClock)
+            }
             .mainWindowErrorsAndAppearance(uiStore)
             .mainWindowPreviewEnvironment(
                 searchFocusRequests: searchFocusRequests

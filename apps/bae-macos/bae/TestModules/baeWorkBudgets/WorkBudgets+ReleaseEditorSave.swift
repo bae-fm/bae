@@ -152,7 +152,7 @@ extension WorkBudgets {
         of: .releaseEditor(.acceptDropReleaseTrackData),
         [
             (
-                "The warning closes, the editor redraws the changed track and the CUE caption in Files as Save disables its controls, then the sheet detaches.",
+                "Closing the warning returns focus to the form. The editor redraws the changed track and the CUE caption in Files. The Save controls and notices redraw as the write starts and finishes, then the sheet detaches.",
                 [
                     "Artwork": [.body: 4],
                     "CardHeader": [.body: 5],
@@ -162,7 +162,7 @@ extension WorkBudgets {
                     "ImagesSection": [.body: 4],
                     "MacAlbumArtistField": [.body: 8],
                     "MacAlbumPicker": [.body: 9],
-                    "MacButton": [.body: 33],
+                    "MacButton": [.body: 34],
                     "MacIdentifyBar": [.body: 4],
                     "MacImportSheetCaption": [.body: 4],
                     "MacImportTable": [.body: 4],
@@ -179,13 +179,13 @@ extension WorkBudgets {
                     "PrimaryButtonStyle.Face": [.body: 5],
                     "RecordsSection": [.body: 4],
                     "ReleaseCoverWell": [.body: 4],
-                    "ReleaseEditControls": [.body: 7],
+                    "ReleaseEditControls": [.body: 8],
                     "ReleaseEditorCardView": [.body: 4],
                     "ReleaseEditorView": [.body: 4],
                     "ReleaseMetadataHeader": [.body: 4],
                     "ReleaseMetadataTrackRow": [.body: 4],
-                    "SaveRowControls": [.body: 7],
-                    "SaveRowNotices": [.body: 4],
+                    "SaveRowControls": [.body: 8],
+                    "SaveRowNotices": [.body: 5],
                     "SheetPlaceMenu": [.body: 4],
                     "TrackTableSection": [.body: 4],
                 ]
@@ -268,7 +268,7 @@ extension WorkBudgets {
         of: .releaseEditor(.clearReleaseMetadata),
         [
             (
-                "The warning closes, the old form disables its fields, and the empty fields and validation notice lay out once the clear answers.",
+                "The warning closes and the editor disables its fields. The pressing's carrier rows disappear, the header shows the empty artist field, and the validation notice appears.",
                 [
                     "Artwork": [.body: 4],
                     "CardHeader": [.body: 6],
@@ -291,6 +291,7 @@ extension WorkBudgets {
                     "MacReleaseFiles": [.body: 4],
                     "MacReleaseIdentity": [.body: 5],
                     "MacStepper": [.body: 6],
+                    "MediaCountsEditor": [.body: 2],
                     "PrimaryButtonStyle.Face": [.body: 9],
                     "RecordsSection": [.body: 4],
                     "ReleaseAreaPicker": [.body: 2],
@@ -298,7 +299,7 @@ extension WorkBudgets {
                     "ReleaseEditControls": [.body: 13],
                     "ReleaseEditorCardView": [.body: 4],
                     "ReleaseEditorView": [.body: 4],
-                    "ReleaseMetadataHeader": [.body: 5],
+                    "ReleaseMetadataHeader": [.body: 6],
                     "ReleaseMetadataTrackRow": [.body: 8],
                     "SaveRowControls": [.body: 13],
                     "SaveRowNotices": [.body: 5],
@@ -310,48 +311,48 @@ extension WorkBudgets {
 
     static let cancelLibraryReleaseEditsTurns = TurnException(
         interaction: .releaseEditor(.cancelLibraryReleaseEdits),
-        turns: 3,
+        turns: 5,
         reason:
-            "The editor disables its controls during Cancel, redraws the restored form and enables editing again."
+            "Cancel disables editing while the library opens the saved form. The title and the wider artist field lay out as the form and artist read arrive. The editor then enables editing again."
     )
 
     static let cancelLibraryReleaseEditsExceptions = exceptions(
         of: .releaseEditor(.cancelLibraryReleaseEdits),
         [
             (
-                "The editor disables its controls during Cancel, redraws the restored form and enables editing again.",
+                "Cancel disables editing while the library opens the saved form. The title and the wider artist field lay out as the form and artist read arrive. The editor then enables editing again.",
                 [
-                    "Artwork": [.body: 2],
-                    "CardHeader": [.body: 3],
-                    "CommittedTextField": [.body: 22],
-                    "FilesSection": [.body: 2],
+                    "Artwork": [.body: 3],
+                    "CardHeader": [.body: 4],
+                    "CommittedTextField": [.body: 25],
+                    "FilesSection": [.body: 3],
                     "IconHoverButtonStyle.Hovering": [.body: 8],
-                    "ImagesSection": [.body: 2],
-                    "MacAlbumArtistField": [.body: 6],
+                    "ImagesSection": [.body: 3],
+                    "MacAlbumArtistField": [.body: 9],
                     "MacAlbumPicker": [.body: 2],
-                    "MacButton": [.body: 23],
-                    "MacIdentifyBar": [.body: 2],
-                    "MacImportTable": [.body: 2],
-                    "MacImportTrackRow": [.body: 4],
-                    "MacInlineField": [.body: 20],
-                    "MacMenuOpener": [.body: 5],
+                    "MacButton": [.body: 36],
+                    "MacIdentifyBar": [.body: 3],
+                    "MacImportTable": [.body: 3],
+                    "MacImportTrackRow": [.body: 6],
+                    "MacInlineField": [.body: 24],
+                    "MacMenuOpener": [.body: 8],
                     "MacPopUpButton": [.body: 2],
-                    "MacReleaseEditor": [.body: 2],
-                    "MacReleaseFileRow": [.body: 4],
-                    "MacReleaseFiles": [.body: 2],
-                    "MacReleaseIdentity": [.body: 2],
+                    "MacReleaseEditor": [.body: 3],
+                    "MacReleaseFileRow": [.body: 6],
+                    "MacReleaseFiles": [.body: 3],
+                    "MacReleaseIdentity": [.body: 3],
                     "MacStepper": [.body: 2],
-                    "PrimaryButtonStyle.Face": [.body: 5],
-                    "RecordsSection": [.body: 2],
-                    "ReleaseCoverWell": [.body: 2],
-                    "ReleaseEditControls": [.body: 7],
-                    "ReleaseEditorCardView": [.body: 2],
-                    "ReleaseEditorView": [.body: 2],
-                    "ReleaseMetadataHeader": [.body: 2],
-                    "ReleaseMetadataTrackRow": [.body: 4],
-                    "SaveRowControls": [.body: 7],
-                    "SaveRowNotices": [.body: 3],
-                    "TrackTableSection": [.body: 2],
+                    "PrimaryButtonStyle.Face": [.body: 6],
+                    "RecordsSection": [.body: 3],
+                    "ReleaseCoverWell": [.body: 3],
+                    "ReleaseEditControls": [.body: 10],
+                    "ReleaseEditorCardView": [.body: 3],
+                    "ReleaseEditorView": [.body: 3],
+                    "ReleaseMetadataHeader": [.body: 3],
+                    "ReleaseMetadataTrackRow": [.body: 6],
+                    "SaveRowControls": [.body: 10],
+                    "SaveRowNotices": [.body: 4],
+                    "TrackTableSection": [.body: 3],
                 ]
             )
         ]

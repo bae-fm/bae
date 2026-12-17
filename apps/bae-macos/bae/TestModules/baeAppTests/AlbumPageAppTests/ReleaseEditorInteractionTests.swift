@@ -57,14 +57,8 @@ struct ReleaseEditorInteractionTests {
             handle: EditorFixture.handle()
         ) { run in
             try await EditorFixture.openEditor(in: run)
-            let field = try await run.layerControl(
-                containing: EditorFixture.kept[0],
-                "the editor's artist field"
-            )
-            try run.press(field)
-            let remove = try await run.layerControl(
-                named: "Remove \(EditorFixture.removed)",
-                "the credit's Remove button"
+            let (field, remove) = try await EditorFixture.creditToRemove(
+                in: run
             )
             #expect(field.window !== remove.window)
             let rows = try run.layerWords(in: remove.window)
@@ -123,15 +117,18 @@ extension ReleaseEditorInteractionTests {
 
     @Test("Return commits the album title to the form")
     func commitsAlbumTitle() async throws {
+        let clock = ManualClock()
         try await GridWindow.openFake(
             .landscape,
-            handle: EditorFixture.handle()
+            handle: EditorFixture.handle(),
+            debounceClock: clock
         ) { run in
             try await EditorFixture.openEditor(in: run)
             let sheet = try await EditorFixture.typeTitle(in: run)
             let over = try await run.overBudget(
                 .releaseEditor(.editReleaseAlbumTitle)
             ) {
+                try #require(run.calls("releaseEdit.withField").isEmpty)
                 try HostedInput.keyDown(.return, in: sheet)
             }
             try EditorFixture.expectTitle(
@@ -149,13 +146,24 @@ extension ReleaseEditorInteractionTests {
         }
     }
 
-    @Test("Cancel restores the library's title in the open editor")
+    @Test("Cancel restores the library's title and artist credit")
     func cancelsReleaseEdits() async throws {
         try await GridWindow.openFake(
             .landscape,
             handle: EditorFixture.handle()
         ) { run in
             let sheet = try await EditorFixture.openWithEditedTitle(in: run)
+            let (_, remove) = try await EditorFixture.creditToRemove(in: run)
+            try run.press(remove)
+            try await run.settled()
+            try #require(
+                try !run.layerWords(in: sheet)
+                    .contains { $0.contains(EditorFixture.removed) }
+            )
+            try HostedInput.dispatch(.escape, in: remove.window)
+            try await run.settled("the credit dropdown to close") {
+                !remove.window.isVisible
+            }
             let cancel = try await run.layerElement("Cancel")
             try #require(
                 cancel.node.enabled,
@@ -173,6 +181,14 @@ extension ReleaseEditorInteractionTests {
                 run: run
             )
             let nodes = try AccessibilityTree.layerNodes(in: sheet)
+            #expect(
+                nodes.contains { node in
+                    run.names(node)
+                        .contains {
+                            $0.contains(EditorFixture.removed)
+                        }
+                }
+            )
             #expect(
                 nodes.contains {
                     run.names($0).contains("Cancel") && !$0.enabled
@@ -192,7 +208,7 @@ extension ReleaseEditorInteractionTests {
 
     @Test("Save asks before dropping track data")
     func asksBeforeDroppingTrackData() async throws {
-        let handle = EditorCue.handleForTrackDataWarning()
+        let handle = try EditorCue.handleForTrackDataWarning()
         try await GridWindow.openFake(.landscape, handle: handle) { run in
             let sheet = try await openWithIgnoredCue(in: run)
             let save = try await run.layerControl(
@@ -202,11 +218,14 @@ extension ReleaseEditorInteractionTests {
             let over = try await run.overBudget(
                 .releaseEditor(.askToDropReleaseTrackData)
             ) {
-                try await EditorFixture.pressSave(save, in: run)
+                try run.press(save)
+                try await EditorFixture.waitForSaveRequest(1, in: run)
             }
             #expect(run.window.attachedSheet === sheet)
-            let question = try await run.layerElement("Delete track data?")
-            #expect(try run.layerWords(in: question.window).contains("Cancel"))
+            let question = try #require(sheet.attachedSheet)
+            let words = try run.layerWords(in: question)
+            #expect(words.contains("Delete track data?"))
+            #expect(words.contains("Cancel"))
             let calls = run.calls("saveReleaseEdit")
             #expect(calls.count == 1)
             #expect(
@@ -220,12 +239,14 @@ extension ReleaseEditorInteractionTests {
 
     @Test("Add credits the typed artist in the form")
     func addsReleaseArtist() async throws {
+        let clock = ManualClock()
         try await GridWindow.openFake(
             .landscape,
-            handle: EditorFixture.handle(people: EditorFixture.artistSearch())
+            handle: EditorFixture.handle(people: EditorFixture.artistSearch()),
+            debounceClock: clock
         ) { run in
             try await EditorFixture.openEditor(in: run)
-            let add = try await EditorFixture.typedArtist(in: run)
+            let add = try await EditorFixture.typedArtist(in: run, clock: clock)
             let over = try await run.overBudget(
                 .releaseEditor(.addLibraryReleaseArtist)
             ) {
@@ -244,17 +265,22 @@ extension ReleaseEditorInteractionTests {
 
     @Test("Save shows the added artist on the album page")
     func savesReleaseArtist() async throws {
+        let clock = ManualClock()
         let handle = EditorFixture.handle(
             people: EditorFixture.artistSearch(),
             save: EditorFixture.savedCredits
         )
-        try await GridWindow.openFake(.landscape, handle: handle) { run in
+        try await GridWindow.openFake(
+            .landscape,
+            handle: handle,
+            debounceClock: clock
+        ) { run in
             try await EditorFixture.openEditor(in: run)
             #expect(
                 try !run.pageWords()
                     .contains { $0.contains(EditorFixture.addedArtist) }
             )
-            let add = try await EditorFixture.typedArtist(in: run)
+            let add = try await EditorFixture.typedArtist(in: run, clock: clock)
             try run.press(add)
             try await run.settled(
                 "the edited release to receive the new credit"
@@ -271,8 +297,8 @@ extension ReleaseEditorInteractionTests {
             let over = try await run.overBudget(
                 .releaseEditor(.saveLibraryReleaseEdit)
             ) {
-                try await EditorFixture.pressSave(save, in: run)
-                try await EditorFixture.waitForEditorToClose(in: run)
+                try run.press(save)
+                try await EditorFixture.waitForSaveRequest(1, in: run)
             }
             let calls = run.calls("saveReleaseEdit")
             try #require(calls.count == 1, "Save requests: \(calls)")
@@ -312,7 +338,28 @@ enum EditorFixture {
     static let addedMedium = BridgeMediaCount(medium: .cassette, count: 1)
     static let addedArtist = "Guest Four"
     static let newArtist = PreviewData.artistCredit(addedArtist)
-    static let existingAlbum = FakeAlbumPage.album(number: 38, tracks: 8).album
+    private static let otherPages = (28...38).reversed()
+        .map {
+            FakeAlbumPage.album(number: $0, tracks: 8)
+        }
+    static let existingAlbum = otherPages[0].album
+    static let tracks = album.page.trackList.trackGroups.flatMap(\.tracks)
+        .map {
+            BridgeRawTrackEdit(
+                id: $0.id,
+                title: $0.title,
+                personAssignments: .albumPeople,
+                file: nil
+            )
+        }
+
+    struct ScriptError: Error, CustomStringConvertible {
+        let description: String
+
+        init(_ description: String) {
+            self.description = description
+        }
+    }
 
     static func credits(_ names: [String]) -> [BridgeStandingCredit] {
         names.map { name in
@@ -338,9 +385,14 @@ enum EditorFixture {
         playAnswer: BridgePlaybackValues? = nil,
         change: @escaping FakeReleaseEditForm.Change = EditorFixture.change,
         fileTagsFailure: BridgeError? = nil,
-        save: Save? = nil
+        save: Save? = nil,
+        prepare: (FakeAppHandle, FakeAlbums, FakeReleaseEditing) -> Void = {
+            _,
+            _,
+            _ in
+        }
     ) -> FakeAppHandle {
-        let albums = [album] + FakeAlbumPage.runLibrary().dropFirst().prefix(11)
+        let albums = [album] + otherPages
         let line = OwedAnswers()
         let handle = FakeAppHandle(
             line: line,
@@ -363,16 +415,16 @@ enum EditorFixture {
         else {
             answer = nil
         }
-        handle.seedReleaseEditing(
-            FakeReleaseEditing(
-                line: line,
-                releaseId: album.release.id,
-                opening: opening,
-                change: change,
-                save: answer,
-                fileTagsFailure: fileTagsFailure
-            )
+        let editing = FakeReleaseEditing(
+            line: line,
+            releaseId: album.release.id,
+            opening: opening,
+            change: change,
+            save: answer,
+            fileTagsFailure: fileTagsFailure
         )
+        handle.seedReleaseEditing(editing)
+        prepare(handle, albumArea, editing)
         return handle
     }
 
@@ -380,11 +432,11 @@ enum EditorFixture {
         let preview = PreviewData.releaseEdit(trackCount: 2)
         var snapshot = FakeReleaseEditSnapshot(
             values: preview.values,
-            pressingOffers: preview.draft.facts.pressingOffers
+            pressingOffers: pressingOffers(for: preview.values.pressing.facts)
         )
         snapshot.values.albumTitle = album.album.title
         snapshot.head = preview.draft.head
-        snapshot.tracks = preview.draft.sides
+        snapshot.tracks = trackTable(tracks.map { ($0, .albumArtist) })
         snapshot.files = preview.draft.files
         snapshot.filedAlbum = .named(
             albumId: album.album.id,
@@ -399,23 +451,31 @@ enum EditorFixture {
 }
 
 extension EditorFixture {
+    @MainActor
+    static func creditToRemove(in run: GridWindow) async throws
+        -> (LayerControl, LayerControl)
+    {
+        let field = try await run.layerControl(
+            containing: kept[0],
+            "the editor's artist field"
+        )
+        try run.press(field)
+        let remove = try await run.layerControl(
+            named: "Remove \(removed)",
+            "the credit's Remove button"
+        )
+        return (field, remove)
+    }
+
     static func change(
         _ before: FakeReleaseEditSnapshot,
         _ edit: FakeReleaseEditForm.Edit
-    ) -> FakeReleaseEditSnapshot {
+    ) throws -> FakeReleaseEditSnapshot {
         var after = before
         after.changedParts = []
         switch edit {
-        case .albumPeople(let assignments)
-        where assignments.last?.artist.displayName == addedArtist:
-            let new = BridgeStandingCredit(
-                credited: newArtist,
-                standing: .new(suggested: nil)
-            )
-            setPeople(credits(kept + [removed]) + [new], in: &after)
-            after.changedParts = [.albumArtists]
-        case .albumPeople:
-            setPeople(credits(kept), in: &after)
+        case .albumPeople(let assignments):
+            changeAlbumPeople(assignments, in: &after)
             after.changedParts = [.albumArtists]
         case .field(.albumTitle, let value):
             after.values.albumTitle = value
@@ -424,7 +484,13 @@ extension EditorFixture {
         case .field(.pressingYear, let value):
             after.values.pressing.year = value
         case .pressing(let fact):
-            changePressingFact(fact, in: &after)
+            after.values.pressing = bridgeApplyPressingFact(
+                pressing: after.values.pressing,
+                edit: fact
+            )
+            after.pressingOffers = pressingOffers(
+                for: after.values.pressing.facts
+            )
         case .labels(let labels):
             after.values.pressing.labels = BridgeLabelRow.rows(labels)
         case .barcodes(let barcodes):
@@ -432,7 +498,10 @@ extension EditorFixture {
         case .album(.album(let id)):
             after.filedAlbum = .picked(
                 albumId: id,
-                line: .titleAlone(title: existingAlbum.title)
+                line: .titleAndPeople(
+                    title: existingAlbum.title,
+                    artistLine: existingAlbum.artistLine
+                )
             )
             after.changedParts = [.filedAlbum]
         case .album:
@@ -449,34 +518,46 @@ extension EditorFixture {
             after.tracks = editedTracks(for: track)
             after.changedParts = [.tracks]
         case .sheetPlace, .sheetFile:
-            preconditionFailure("This release editor fixture has no CUE sheet.")
+            throw ScriptError(
+                "The release editor fixture has no CUE sheet for \(edit)."
+            )
         }
         after.changed = true
         return after
     }
 
-    private static func changePressingFact(
-        _ edit: BridgePressingFactEdit,
+    private static func changeAlbumPeople(
+        _ assignments: [BridgeCredited],
         in answer: inout FakeReleaseEditSnapshot
     ) {
-        switch edit {
-        case .status(let status):
-            answer.values.pressing.facts.status = status
-        case .area(let area):
-            answer.values.pressing.facts.area = area
-        case .packaging(let packaging):
-            answer.values.pressing.facts.packaging = packaging
-        case .addDiscogsDetail(let detail):
-            answer.values.pressing.facts.discogsDetails = [detail]
-            answer.values.pressing.discogsDetailsAreEmpty = false
-            answer.pressingOffers.discogsDetails = [.lp]
-        case .removeDiscogsDetail:
-            answer.values.pressing.facts.discogsDetails = []
-            answer.values.pressing.discogsDetailsAreEmpty = true
-            answer.pressingOffers.discogsDetails = [.lp, .remastered]
-        case .mediumCount(let count):
-            setCarrier(count, in: &answer)
+        if assignments.last?.artist.displayName == addedArtist {
+            let new = BridgeStandingCredit(
+                credited: newArtist,
+                standing: .new(suggested: nil)
+            )
+            setPeople(
+                credits(kept + [removed]) + [new],
+                standing: .someNew(count: 1),
+                in: &answer
+            )
         }
+        else {
+            setPeople(credits(kept), in: &answer)
+        }
+    }
+
+    private static func pressingOffers(for facts: BridgePressingFacts)
+        -> BridgePressingOffers
+    {
+        let options = PreviewData.pressingOffers
+        return BridgePressingOffers(
+            media: options.media.filter { medium in
+                !facts.media.contains { $0.medium == medium }
+            },
+            discogsDetails: options.discogsDetails.filter {
+                !facts.discogsDetails.contains($0)
+            }
+        )
     }
 
     private static func clearMetadata(in answer: inout FakeReleaseEditSnapshot)
@@ -487,65 +568,32 @@ extension EditorFixture {
             year: "",
             labels: [],
             barcodes: [],
-            facts: PreviewData.pressingFacts(media: PreviewData.media(.cd))
+            facts: PreviewData.pressingFacts()
         )
-        setPeople([], in: &answer)
+        answer.pressingOffers = pressingOffers(
+            for: answer.values.pressing.facts
+        )
+        answer.values.albumPersonAssignments = []
+        answer.albumArtists = nil
         answer.invalid = .emptyAlbumTitle
-        let emptyTracks = PreviewData.releaseEdit(trackCount: 2).tracks
-            .enumerated()
-            .map { index, track in
+        answer.tracks = trackTable(
+            tracks.map { track in
                 var cleared = track
                 cleared.title = ""
-                var row = PreviewData.releaseEditRow(
-                    cleared,
-                    index: index,
-                    source: .file(name: "Track \(index + 1).flac")
-                )
-                row.artist = .empty
-                return BridgeTrackTableRun.track(row: row)
+                return (cleared, .empty)
             }
-        answer.tracks = [BridgeTrackTableSide(side: .flat, runs: emptyTracks)]
+        )
         answer.changedParts = [.albumArtists, .tracks]
-    }
-
-    private static func setCarrier(
-        _ count: BridgeMediaCount,
-        in answer: inout FakeReleaseEditSnapshot
-    ) {
-        switch count.medium {
-        case .cd:
-            answer.values.pressing.facts.media = count.count == 0 ? [] : [count]
-            answer.values.pressing.mediaIsEmpty = count.count == 0
-        case .cassette:
-            answer.values.pressing.facts.media = [
-                .init(medium: .cd, count: 1), addedMedium,
-            ]
-            answer.pressingOffers.media = [.vinyl]
-        default:
-            preconditionFailure("The test gave no answer for \(count.medium).")
-        }
     }
 
     private static func editedTracks(for request: BridgeRawTrackEdit)
         -> [BridgeTrackTableSide]
     {
-        let preview = PreviewData.releaseEdit(trackCount: 2)
-        var first = preview.tracks[0]
+        let artist: BridgeTrackArtistDisplay
         if case .explicit = request.personAssignments {
-            first.personAssignments = .explicit(assignments: [newArtist])
-        }
-        else {
-            first.title = editedTrack
-        }
-        var row = PreviewData.releaseEditRow(
-            first,
-            index: 0,
-            source: .file(name: "Track 1.flac")
-        )
-        if case .explicit = first.personAssignments {
-            row.artist = .own(
+            artist = .own(
                 field: BridgeArtistField(
-                    standing: .someNew(count: 1),
+                    standing: .new,
                     credits: [
                         BridgeStandingCredit(
                             credited: newArtist,
@@ -555,30 +603,37 @@ extension EditorFixture {
                 )
             )
         }
-        return [
-            BridgeTrackTableSide(
-                side: .flat,
-                runs: [
-                    .track(row: row),
-                    .track(
-                        row: PreviewData.releaseEditRow(
-                            preview.tracks[1],
-                            index: 1,
-                            source: .file(name: "Track 2.flac")
-                        )
-                    ),
-                ]
-            )
-        ]
+        else {
+            artist = .albumArtist
+        }
+        return trackTable([(request, artist), (tracks[1], .albumArtist)])
+    }
+
+    private static func trackTable(
+        _ tracks: [(BridgeRawTrackEdit, BridgeTrackArtistDisplay)]
+    ) -> [BridgeTrackTableSide] {
+        let rows = tracks.enumerated()
+            .map { index, entry in
+                let (track, artist) = entry
+                var row = PreviewData.releaseEditRow(
+                    track,
+                    index: index,
+                    source: .file(name: "Track \(index + 1).flac")
+                )
+                row.artist = artist
+                return BridgeTrackTableRun.track(row: row)
+            }
+        return [BridgeTrackTableSide(side: .flat, runs: rows)]
     }
 
     private static func setPeople(
         _ credits: [BridgeStandingCredit],
+        standing: BridgePeopleStanding = .library,
         in snapshot: inout FakeReleaseEditSnapshot
     ) {
         snapshot.values.albumPersonAssignments = credits.map(\.credited)
         snapshot.albumArtists = BridgeArtistField(
-            standing: .library,
+            standing: standing,
             credits: credits
         )
     }
@@ -590,11 +645,9 @@ extension EditorFixture {
         try await run.openPage(of: album.album.title)
         try await run.settled()
         let options = try run.pageControl("Album options")
-        try run.queuedClick(at: run.frame(of: options).center, modifiers: [])
-        try await Wait.untilIdle(
-            before: ContinuousClock.now.advanced(by: .seconds(5)),
-            file: #filePath,
-            line: #line
+        try run.click(centerOf: options)
+        try await run.settled(
+            "the album menu to list Edit… (found \(OpenMenu.titles()))"
         ) {
             OpenMenu.line("Edit…") != nil
         }
@@ -651,12 +704,13 @@ extension EditorFixture {
         in sheet: NSWindow,
         run: GridWindow
     ) throws {
-        let fields = try AccessibilityTree.layerNodes(in: sheet)
         #expect(
-            fields.contains { node in
-                guard case .text(let text) = node.value else { return false }
-                return run.names(node).contains("Album title") && text == value
-            }
+            try hasField(
+                named: "Album title",
+                value: value,
+                in: sheet,
+                run: run
+            )
         )
     }
 
@@ -666,11 +720,8 @@ extension EditorFixture {
         acceptsTrackDataLoss: Bool
     ) throws -> (albumId: String, form: FakeReleaseEditSnapshot) {
         var updated = album.album
-        updated.artistLine = BridgeCreditLine(
-            names: (kept + [removed, addedArtist])
-                .map {
-                    BridgeCreditedName(name: $0, join: nil, link: nil)
-                }
+        updated.artistLine = bridgeCreditLine(
+            credits: form.values.albumPersonAssignments
         )
         albums.publishAlbum(updated)
         var saved = form
@@ -689,7 +740,9 @@ extension EditorFixture {
     }
 
     @MainActor
-    static func typedArtist(in run: GridWindow) async throws -> LayerControl {
+    static func typedArtist(in run: GridWindow, clock: ManualClock) async throws
+        -> LayerControl
+    {
         let field = try await run.layerControl(
             containing: kept[0],
             "the editor's artist field"
@@ -699,16 +752,22 @@ extension EditorFixture {
             named: "Remove \(kept[0])",
             "the open artist dropdown"
         )
-        return try await typeArtist(in: remove.window, run: run)
+        return try await typeArtist(in: remove.window, run: run, clock: clock)
     }
 
     @MainActor
-    static func typeArtist(in dropdown: NSWindow, run: GridWindow) async throws
+    static func typeArtist(
+        in dropdown: NSWindow,
+        run: GridWindow,
+        clock: ManualClock
+    ) async throws
         -> LayerControl
     {
         let search = try #require(dropdown.firstResponder as? NSTextView)
         search.insertText(addedArtist, replacementRange: search.selectedRange())
-        try await Wait.until {
+        await clock.untilSleeps(begun: 2)
+        clock.advance(by: .milliseconds(500))
+        try await run.settled("the artist dropdown to ask the catalogs") {
             run.calls("subscribeCatalogPeople") == [addedArtist]
         }
         return try await run.layerControl(
@@ -725,27 +784,12 @@ extension EditorFixture {
     }
 
     @MainActor
-    static func pressSave(_ save: LayerControl, in run: GridWindow) async throws
+    static func waitForSaveRequest(_ count: Int, in run: GridWindow)
+        async throws
     {
-        let previous = run.calls("saveReleaseEdit").count
-        try run.press(save)
-        // Save commits the active field before it reaches the bridge.
-        try await Wait.until(by: ContinuousClock.now.advanced(by: .seconds(5)))
-        {
-            run.calls("saveReleaseEdit").count > previous
-        }
-        try await run.settled()
-    }
-
-    @MainActor
-    static func waitForEditorToClose(in run: GridWindow) async throws {
-        try await Wait.until(
-            notices: [
-                Wait.Notice(NSWindow.didEndSheetNotification, of: run.window)
-            ],
-            by: ContinuousClock.now.advanced(by: .seconds(5))
-        ) {
-            run.target.uiStore.sheets.isEmpty && run.window.attachedSheet == nil
+        // Save commits the active field before it calls the editing area.
+        try await Wait.until("the editor to request Save") {
+            run.calls("saveReleaseEdit").count >= count
         }
     }
 }

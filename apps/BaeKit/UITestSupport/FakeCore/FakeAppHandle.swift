@@ -36,7 +36,7 @@
             private let albumSearch = Recorded<
                 [String: [BridgeAlbumSearchResult]]
             >([:])
-            private let releaseCoverRefresh = Recorded<Set<String>>([])
+            private let releaseCoverRefresh = Recorded<String?>(nil)
         #endif
         private let libraryId: String
         private let removed: @Sendable () -> Void
@@ -319,7 +319,7 @@
             }
 
             public func seedReleaseCoverRefresh(releaseId: String) {
-                releaseCoverRefresh.change { $0.insert(releaseId) }
+                releaseCoverRefresh.change { $0 = releaseId }
             }
 
             public func seedAlbumSearch(

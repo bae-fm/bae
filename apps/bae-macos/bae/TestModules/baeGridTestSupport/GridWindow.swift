@@ -89,11 +89,17 @@ final class GridWindow {
     static func openFake<Result>(
         _ size: GridWindowSize,
         handle: @autoclosure () throws -> FakeAppHandle,
+        debounceClock: any Clock<Duration> = ContinuousClock(),
         _ body: (GridWindow) async throws -> Result
     ) async throws -> Result {
         try await GridHost.inForeground {
             try await FakeApp.with(handle: handle()) { app in
-                try await withWindow(size, on: app, body)
+                try await withWindow(
+                    size,
+                    on: app,
+                    debounceClock: debounceClock,
+                    body
+                )
             }
         }
     }
@@ -103,9 +109,14 @@ final class GridWindow {
         _ size: GridWindowSize,
         on fake: FakeApp?,
         minimumCardRows: Int = 2,
+        debounceClock: any Clock<Duration> = ContinuousClock(),
         _ body: (GridWindow) async throws -> Result
     ) async throws -> Result {
-        let grid = try await GridWindow(size, on: fake)
+        let grid = try await GridWindow(
+            size,
+            on: fake,
+            debounceClock: debounceClock
+        )
         do {
             try await grid.waitUntilDrawn(minimumCardRows: minimumCardRows)
             let result = try await body(grid)
@@ -131,7 +142,11 @@ final class GridWindow {
 
     /// Shows a window of `size` on the virtual display, which the recorder
     /// records.
-    private init(_ size: GridWindowSize, on fake: FakeApp?) async throws {
+    private init(
+        _ size: GridWindowSize,
+        on fake: FakeApp?,
+        debounceClock: any Clock<Duration>
+    ) async throws {
         let target: MainAppMenuTarget
         if let fake {
             target = fake.service.mainAppMenuTarget
@@ -154,7 +169,8 @@ final class GridWindow {
         if let fake {
             controller = fake.mainWindow(
                 motionRecorder: recorder,
-                filePanels: panels
+                filePanels: panels,
+                debounceClock: debounceClock
             )
         }
         else {

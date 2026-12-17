@@ -154,26 +154,56 @@ extension ReleaseEditorInteractionTests {
         )
     }
 
+    @Test("Choosing Official shows the pressing's new status")
+    func choosesReleaseStatus() async throws {
+        try await choosesPressingFact(
+            .status(status: .official),
+            from: "Status",
+            choosing: localizedCoreString(
+                bridgeReleaseStatusKey(status: .official)
+            ),
+            as: .releaseEditor(.setReleaseStatus)
+        )
+    }
+
+    @Test("Add medium adds the chosen carrier with a count of one")
+    func addsMedium() async throws {
+        try await addsPressingFact(
+            .mediumCount(mediaCount: EditorFixture.addedMedium),
+            from: "Add medium",
+            choosing: bridgeMediumLabel(medium: .cassette).text,
+            as: .releaseEditor(.addReleaseMedium)
+        )
+    }
+
     @Test("Add detail shows the chosen Discogs detail")
     func addsDiscogsDetail() async throws {
+        try await addsPressingFact(
+            .addDiscogsDetail(detail: .remastered),
+            from: "Add detail",
+            choosing: bridgeDiscogsDetailLabel(detail: .remastered).text,
+            as: .releaseEditor(.addReleaseDiscogsDetail)
+        )
+    }
+
+    private func addsPressingFact(
+        _ fact: BridgePressingFactEdit,
+        from name: String,
+        choosing label: String,
+        as interaction: Interaction
+    ) async throws {
         try await GridWindow.openFake(
             .landscape,
             handle: EditorFixture.handle()
         ) { run in
             try await EditorFixture.openEditor(in: run)
-            try run.press(try await run.layerElement("Add detail"))
-            let label = bridgeDiscogsDetailLabel(detail: .remastered).text
+            try run.press(try await run.layerElement(name))
             let choice = try await menuLine(label, in: run)
-            let over = try await run.overBudget(
-                .releaseEditor(.addReleaseDiscogsDetail)
-            ) {
+            let over = try await run.overBudget(interaction) {
                 #expect(choice.accessibilityPerformPress())
             }
             let sheet = try #require(run.window.attachedSheet)
             #expect(try run.layerWords(in: sheet).contains("Remove \(label)"))
-            let fact = BridgePressingFactEdit.addDiscogsDetail(
-                detail: .remastered
-            )
             #expect(run.calls("releaseEdit.withPressingFact") == ["\(fact)"])
             #expect(run.calls("saveReleaseEdit").isEmpty)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")

@@ -210,7 +210,7 @@ enum EditorCue {
     static func handle(
         refusingShortFile: Bool = false,
         save: EditorFixture.Save? = nil
-    ) -> FakeAppHandle {
+    ) throws -> FakeAppHandle {
         var opening = EditorFixture.opening()
         opening.tracks =
             ReleaseEditorTests.twoTrackRelease(shared: true).draft.sides
@@ -218,11 +218,16 @@ enum EditorCue {
             .file(file: PreviewData.libraryReleaseFiles[2]),
             audioFile(replacement),
         ]
-        if refusingShortFile,
-            case .sheet(var caption, let rows) = opening.tracks?.first?.runs
-                .first,
-            case .one(var reference) = caption.boundAudio
-        {
+        if refusingShortFile {
+            guard
+                case .sheet(var caption, let rows) = opening.tracks?.first?.runs
+                    .first,
+                case .one(var reference) = caption.boundAudio
+            else {
+                throw EditorFixture.ScriptError(
+                    "The short-file case needs a CUE sheet with one FILE reference."
+                )
+            }
             reference.options.append(
                 BridgeSheetBindingOption(
                     fileId: "short.flac",
@@ -246,8 +251,8 @@ enum EditorCue {
     }
 
     @MainActor
-    static func handleForTrackDataWarning() -> FakeAppHandle {
-        handle(save: saveTrackLayout)
+    static func handleForTrackDataWarning() throws -> FakeAppHandle {
+        try handle(save: saveTrackLayout)
     }
 
     private nonisolated static func saveTrackLayout(
@@ -280,20 +285,22 @@ enum EditorCue {
         _ opening: FakeReleaseEditSnapshot,
         _ edit: FakeReleaseEditForm.Edit
     )
-        -> FakeReleaseEditSnapshot
+        throws -> FakeReleaseEditSnapshot
     {
         guard
             case .sheet(var caption, let rows) = opening.tracks?.first?.runs
                 .first
         else {
-            preconditionFailure("The editor's CUE fixture needs a sheet.")
+            throw EditorFixture.ScriptError(
+                "The CUE fixture needs a sheet for \(edit)."
+            )
         }
         var answer = opening
         answer.changedParts = [.tracks]
         switch edit {
-        case .sheetPlace(_, .ignored):
+        case .sheetPlace(.ignored):
             caption.assigned = nil
-            useWholeAudioFile(in: &answer, withIgnoredSheet: caption)
+            try useWholeAudioFile(in: &answer, withIgnoredSheet: caption)
         case .sheetPlace:
             caption.assigned = .disc(2)
             answer.tracks = [
@@ -305,8 +312,8 @@ enum EditorCue {
             ]
         case .sheetFile:
             guard case .one(var reference) = caption.boundAudio else {
-                preconditionFailure(
-                    "The editor's CUE fixture needs one FILE reference."
+                throw EditorFixture.ScriptError(
+                    "The CUE fixture needs one FILE reference."
                 )
             }
             reference.bound = replacement
@@ -328,7 +335,9 @@ enum EditorCue {
             ]
             answer.changedParts.formUnion([.files, .filesToRead])
         default:
-            preconditionFailure("The CUE fixture only changes the sheet.")
+            throw EditorFixture.ScriptError(
+                "The CUE fixture has no answer for \(edit)."
+            )
         }
         answer.changed = true
         return answer
@@ -337,14 +346,28 @@ enum EditorCue {
     private static func useWholeAudioFile(
         in answer: inout FakeReleaseEditSnapshot,
         withIgnoredSheet caption: BridgeSheetGroup
-    ) {
-        let preview = PreviewData.releaseEdit(trackCount: 1)
-        var track = preview.tracks[0]
-        track.title = "Disc audio"
+    ) throws {
+        let files = try #require(
+            answer.files,
+            "The fixture must keep the document and alternate audio file."
+        )
+        guard case .one(let reference) = caption.boundAudio,
+            let bound = reference.bound
+        else {
+            throw EditorFixture.ScriptError(
+                "The ignored CUE sheet needs its bound audio file."
+            )
+        }
+        let track = BridgeRawTrackEdit(
+            id: bound.fileId,
+            title: "Disc audio",
+            personAssignments: .albumPeople,
+            file: nil
+        )
         var row = PreviewData.releaseEditRow(
             track,
             index: 0,
-            source: .file(name: "Disc audio.flac")
+            source: .file(name: bound.name)
         )
         row.audition = .unsaved
         answer.tracks = [
@@ -354,7 +377,7 @@ enum EditorCue {
             ),
             BridgeTrackTableSide(side: .disc(disc: 2), runs: []),
         ]
-        answer.files = [.sheet(sheet: caption)] + (answer.files ?? [])
+        answer.files = [.sheet(sheet: caption)] + files
         answer.changedParts.insert(.files)
     }
 

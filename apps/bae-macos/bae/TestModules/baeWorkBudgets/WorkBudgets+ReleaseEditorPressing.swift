@@ -26,19 +26,30 @@ extension WorkBudgets {
 
     static let removeReleaseMediumTurns = TurnException(
         interaction: .releaseEditor(.removeReleaseMedium),
-        turns: 3,
+        turns: 4,
         reason:
-            "The carrier and its stepper leave the row and the Add medium control widens."
+            "The carrier and its stepper leave the row. The Add medium control widens and offers the carrier again."
     )
 
     static let removeReleaseMediumExceptions = exceptions(
         of: .releaseEditor(.removeReleaseMedium),
         [
             (
-                "The carrier and its stepper leave the row and the Add medium control widens.",
+                "The carrier and stepper leave the row. The wider Add medium control and its restored choice change the field layout. The enclosing form lays out at its new height.",
                 [
                     "CardHeader": [.body: 2],
+                    "CommittedTextField": [.body: 16],
                     "IconHoverButtonStyle.Hovering": [.body: 2],
+                    "MacAlbumArtistField": [.body: 2],
+                    "MacButton": [.body: 14],
+                    "MacIconButton": [.body: 7],
+                    "MacInlineField": [.body: 16],
+                    "MacMenuOpener": [.body: 4],
+                    "MacReleaseFields": [.body: 2],
+                    "MacReleaseIdentity": [.body: 2],
+                    "MacStepper": [.body: 2],
+                    "MediaCountsEditor": [.body: 2],
+                    "ReleaseMetadataHeader": [.body: 2],
                 ]
             )
         ]

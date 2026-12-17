@@ -7,7 +7,7 @@
         private let part: FakeReleaseEditSnapshot.Part
         private let answer: KeyPath<FakeReleaseEditSnapshot, Value> & Sendable
         private let values: PullQueue<Value>
-        private let started = Recorded(false)
+        private let changedSinceOpening = Recorded<Bool?>(nil)
 
         init(
             line: OwedAnswers,
@@ -20,21 +20,26 @@
             values = PullQueue(line: line, name: "releaseEdit.\(part)")
         }
 
-        func set(_ form: BridgeReleaseEditForm) {
+        func set(_ form: BridgeReleaseEditForm) throws {
             guard let form = form as? FakeReleaseEditForm else {
-                preconditionFailure("The fake editor read needs a fake form.")
+                throw line.fail(
+                    "The fake editor’s \(part) read needs a fake form."
+                )
             }
             line.record("releaseEdit.\(part).setForm", form.releaseId())
-            started.change { started in
-                if !started || form.snapshot.changedParts.contains(part) {
+            changedSinceOpening.change { changed in
+                let partChanged = form.snapshot.changedParts.contains(part)
+                if changed == nil || partChanged
+                    || (form.isOpening && changed == true)
+                {
                     values.owe(form.snapshot[keyPath: answer])
                 }
-                started = true
+                changed = !form.isOpening && (partChanged || changed == true)
             }
         }
 
         func next() async throws -> Value { try await values.next() }
-        func cancel() { values.cancel() }
+        func cancel() async throws { try await values.cancelWhenHandedOn() }
         func publish(_ answer: Value) { values.owe(answer) }
     }
 
@@ -53,12 +58,12 @@
         }
 
         override func setForm(form: BridgeReleaseEditForm) throws {
-            read.set(form)
+            try read.set(form)
         }
         override func next() async throws -> BridgeReleaseEditHead? {
             try await read.next()
         }
-        override func cancel() async throws { read.cancel() }
+        override func cancel() async throws { try await read.cancel() }
         func publish(_ head: BridgeReleaseEditHead) { read.publish(head) }
     }
 
@@ -81,12 +86,12 @@
         }
 
         override func setForm(form: BridgeReleaseEditForm) throws {
-            read.set(form)
+            try read.set(form)
         }
         override func next() async throws -> BridgeArtistField? {
             try await read.next()
         }
-        override func cancel() async throws { read.cancel() }
+        override func cancel() async throws { try await read.cancel() }
     }
 
     final class FakeReleaseEditTracksRead: ReleaseEditTracksSubscription,
@@ -108,12 +113,12 @@
         }
 
         override func setForm(form: BridgeReleaseEditForm) throws {
-            read.set(form)
+            try read.set(form)
         }
         override func next() async throws -> [BridgeTrackTableSide]? {
             try await read.next()
         }
-        override func cancel() async throws { read.cancel() }
+        override func cancel() async throws { try await read.cancel() }
     }
 
     final class FakeReleaseEditFilesRead: ReleaseEditFilesSubscription,
@@ -135,12 +140,12 @@
         }
 
         override func setForm(form: BridgeReleaseEditForm) throws {
-            read.set(form)
+            try read.set(form)
         }
         override func next() async throws -> [BridgeMappingFileRow]? {
             try await read.next()
         }
-        override func cancel() async throws { read.cancel() }
+        override func cancel() async throws { try await read.cancel() }
     }
 
     final class FakeReleaseEditImagesRead: ReleaseEditImagesSubscription,
@@ -162,12 +167,12 @@
         }
 
         override func setForm(form: BridgeReleaseEditForm) throws {
-            read.set(form)
+            try read.set(form)
         }
         override func next() async throws -> [BridgeReleaseImage]? {
             try await read.next()
         }
-        override func cancel() async throws { read.cancel() }
+        override func cancel() async throws { try await read.cancel() }
     }
 
     final class FakeReleaseEditFiledAlbumRead:
@@ -189,12 +194,12 @@
         }
 
         override func setForm(form: BridgeReleaseEditForm) throws {
-            read.set(form)
+            try read.set(form)
         }
         override func next() async throws -> BridgeDraftAlbum? {
             try await read.next()
         }
-        override func cancel() async throws { read.cancel() }
+        override func cancel() async throws { try await read.cancel() }
     }
 
     final class FakeReleaseEditFilesToReadRead:
@@ -216,10 +221,10 @@
         }
 
         override func setForm(form: BridgeReleaseEditForm) throws {
-            read.set(form)
+            try read.set(form)
         }
         override func next() async throws -> [String]? { try await read.next() }
-        override func cancel() async throws { read.cancel() }
+        override func cancel() async throws { try await read.cancel() }
     }
 
 #endif

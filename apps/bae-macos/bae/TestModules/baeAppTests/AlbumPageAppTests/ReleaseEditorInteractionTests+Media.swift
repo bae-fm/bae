@@ -3,6 +3,7 @@ import BaeKit
 import FakeCore
 import Testing
 
+@testable import Fixtures
 @testable import MacComponents
 @testable import MacServices
 @testable import ShotsHarness
@@ -56,9 +57,7 @@ extension ReleaseEditorInteractionTests {
             try run.press(image)
             try await run.settled()
             let picker = try #require(image.window.attachedSheet)
-            let viewer = try #require(
-                picker.childWindows?.first { $0 is NSPanel && $0.isVisible }
-            )
+            let viewer = try EditorMedia.lightbox(in: picker)
             let over = try await run.overBudget(
                 .releaseEditor(.closeEditorLightbox)
             ) {
@@ -151,6 +150,8 @@ extension ReleaseEditorInteractionTests {
                 "the cover picker's Use as cover button"
             )
             let picker = try #require(cover.window.attachedSheet)
+            #expect(EditorMedia.fetched(EditorMedia.openingCover, in: run))
+            #expect(!EditorMedia.fetched(EditorMedia.cover, in: run))
             let over = try await run.overBudget(
                 .releaseEditor(.changeCoverInEditor)
             ) {
@@ -170,14 +171,7 @@ extension ReleaseEditorInteractionTests {
             #expect(run.target.uiStore.sheets.count == 1)
             let words = try run.layerWords(in: cover.window)
             #expect(words.contains("Edit release"))
-            #expect(
-                run.calls("fetchLibraryImageBytes")
-                    .contains {
-                        $0.hasPrefix(
-                            "\(EditorMedia.cover.id), \(EditorMedia.cover.version), "
-                        )
-                    }
-            )
+            #expect(EditorMedia.fetched(EditorMedia.cover, in: run))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
@@ -197,10 +191,10 @@ extension ReleaseEditorInteractionTests {
             ) {
                 try run.press(image)
             }
-            let coverPicker = try #require(image.window.attachedSheet)
+            let picker = try #require(image.window.attachedSheet)
+            let viewer = try EditorMedia.lightbox(in: picker)
             #expect(
-                try run.layerWords(in: coverPicker)
-                    .contains(EditorMedia.back.name)
+                try run.layerWords(in: viewer).contains(EditorMedia.back.name)
             )
             EditorMedia.expectGallery(EditorMedia.back.key, in: run)
             #expect(run.calls("changeCover").isEmpty)
@@ -220,9 +214,7 @@ extension ReleaseEditorInteractionTests {
             try run.press(image)
             try await run.settled()
             let picker = try #require(image.window.attachedSheet)
-            let viewer = try #require(
-                picker.childWindows?.first { $0 is NSPanel && $0.isVisible }
-            )
+            let viewer = try EditorMedia.lightbox(in: picker)
             #expect(
                 try run.layerWords(in: viewer).contains(EditorMedia.front.name)
             )
@@ -254,24 +246,32 @@ extension ReleaseEditorInteractionTests {
             try run.press(image)
             try await run.settled()
             let picker = try #require(image.window.attachedSheet)
-            let viewer = try #require(
-                picker.childWindows?.first { $0 is NSPanel && $0.isVisible }
-            )
+            let viewer = try EditorMedia.lightbox(in: picker)
             let content = try #require(viewer.contentView)
             let zoom = try #require(
                 SnapshotTestSupport.descendants(of: content)
                     .compactMap { $0 as? ZoomScrollView }.first
             )
             let visible = zoom.documentVisibleRect
+            try await run.focus(viewer)
             let over = try await run.overBudget(
                 .releaseEditor(.zoomEditorLightbox)
             ) {
-                let center = NSPoint(x: visible.midX, y: visible.midY)
-                zoom.setMagnification(2, centeredAt: center)
-                try await Wait.until(
-                    by: ContinuousClock.now.advanced(by: .seconds(5))
-                ) {
-                    !run.calls("pictureTiles").isEmpty
+                let location = zoom.convert(zoom.bounds.center, to: nil)
+                let frameView = try #require(content.superview)
+                let responder = try #require(frameView.hitTest(location))
+                let pinch: [(NSEvent.Phase, CGFloat)] = [
+                    (.began, 0), (.changed, 1), (.ended, 0),
+                ]
+                for (phase, amount) in pinch {
+                    responder.magnify(
+                        with: MagnificationEvent(
+                            phase: phase,
+                            amount: amount,
+                            location: location,
+                            window: viewer
+                        )
+                    )
                 }
             }
             let picture = BridgeCoverImageSource.releaseImage(
@@ -343,9 +343,14 @@ private enum EditorMedia {
             BridgeTileLevel(width: 512, height: 512, columns: 1, rows: 1),
         ]
     )
-    static let cover = BridgeImageRef(
-        id: "editor-picked-cover",
+    static let openingCover = BridgeImageRef(
+        id: releaseId,
         version: "1",
+        imageType: .cover
+    )
+    static let cover = BridgeImageRef(
+        id: releaseId,
+        version: "2",
         imageType: .cover
     )
 
@@ -356,25 +361,42 @@ private enum EditorMedia {
     ) throws -> FakeAppHandle {
         var opening = EditorFixture.opening()
         opening.images = withImages ? [front, back] : nil
-        var changedHead = try #require(opening.head)
-        changedHead.cover = cover
-        let savedHead = changedHead
-        let handle = EditorFixture.handle(
+        var head = try #require(opening.head)
+        head.cover = openingCover
+        opening.head = head
+        head.cover = cover
+        let savedHead = head
+        return EditorFixture.handle(
             opening: opening,
             gallery: gallery,
             picture: FakeAlbumPage.runCover,
-            tileLevels: tileLevels
+            tileLevels: tileLevels,
+            prepare: { handle, albums, editing in
+                handle.seedReleaseCoverRefresh(releaseId: releaseId)
+                albums.seedReleaseMedia(
+                    releaseId: releaseId,
+                    documents: ["release-file-rip.log": document]
+                ) { _ in
+                    editing.publishHead(savedHead)
+                }
+            }
         )
-        let albums = try #require(handle.albumArea)
-        let editing = try #require(handle.editing() as? FakeReleaseEditing)
-        handle.seedReleaseCoverRefresh(releaseId: releaseId)
-        albums.seedReleaseMedia(
-            releaseId: releaseId,
-            documents: ["release-file-rip.log": document]
-        ) { _ in
-            editing.publishHead(savedHead)
-        }
-        return handle
+    }
+
+    @MainActor
+    static func fetched(_ cover: BridgeImageRef, in run: GridWindow) -> Bool {
+        run.calls("fetchLibraryImageBytes")
+            .contains {
+                $0.hasPrefix("\(cover.id), \(cover.version), ")
+            }
+    }
+
+    @MainActor
+    static func lightbox(in picker: NSWindow) throws -> NSWindow {
+        try #require(
+            picker.childWindows?.first { $0 is NSPanel && $0.isVisible },
+            "The selected picture should appear in a visible lightbox."
+        )
     }
 
     @MainActor
@@ -390,9 +412,8 @@ private enum EditorMedia {
     static func control(_ name: String, in window: NSWindow, run: GridWindow)
         throws -> LayerControl
     {
-        let nodes = try AccessibilityTree.layerNodes(in: window)
         let node = try #require(
-            run.enabledControl(of: .button, among: nodes, named: { $0 == name })
+            try run.enabledLayerControl(named: name, in: window)
         )
         return LayerControl(window: window, node: node)
     }
@@ -422,8 +443,6 @@ private enum EditorMedia {
                     isCover: false
                 )
             }
-        let focus = request.focus == back.key ? 1 : 0
-        let neighbor = pictures[1 - focus].key
         return BridgeReleaseGallery(
             groups: [
                 .init(
@@ -438,16 +457,36 @@ private enum EditorMedia {
             waiting: false,
             cover: nil,
             showsStrip: true,
-            shown: BridgeReleaseShown(
-                picture: pictures[focus],
-                group: .releaseFiles,
-                position: UInt32(focus),
-                total: 2,
-                neighbours: BridgeGalleryNeighbours(
-                    previous: neighbor,
-                    next: neighbor
-                )
-            )
+            shown: nil
         )
+        .shown(focus: request.focus)
     }
+}
+
+// AppKit delivers a pinch to the view under the gesture through magnify(with:).
+// NSEvent does not expose a factory for a magnification gesture.
+private final class MagnificationEvent: NSEvent, @unchecked Sendable {
+    private let gesturePhase: Phase
+    private let amount: CGFloat
+    private let location: NSPoint
+    private let target: NSWindow
+    private let time = ProcessInfo.processInfo.systemUptime
+
+    init(phase: Phase, amount: CGFloat, location: NSPoint, window: NSWindow) {
+        gesturePhase = phase
+        self.amount = amount
+        self.location = location
+        target = window
+        super.init()
+    }
+
+    required init?(coder: NSCoder) { return nil }
+
+    override var type: EventType { .magnify }
+    override var phase: Phase { gesturePhase }
+    override var magnification: CGFloat { amount }
+    override var locationInWindow: NSPoint { location }
+    override var window: NSWindow? { target }
+    override var timestamp: TimeInterval { time }
+    override var modifierFlags: ModifierFlags { [] }
 }

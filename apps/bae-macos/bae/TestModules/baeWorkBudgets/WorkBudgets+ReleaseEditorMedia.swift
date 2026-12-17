@@ -50,19 +50,19 @@ extension WorkBudgets {
         of: .releaseEditor(.changeCoverInEditor),
         [
             (
-                "The cover picker shows the write in progress, closes, and the editor receives and loads the new cover.",
+                "The cover picker shows the write in progress and closes. The editor's fields redraw as focus returns and the new cover version loads.",
                 [
                     "Artwork": [.body: 13],
-                    "CommittedTextField": [.body: 44],
+                    "CommittedTextField": [.body: 50],
                     "CoverSheetView": [.body: 2],
                     "MacAlbumPicker": [.body: 4],
-                    "MacButton": [.body: 20],
+                    "MacButton": [.body: 27],
                     "MacCoverGallery": [.body: 2],
                     "MacCoverPreview": [.body: 2],
                     "MacCoverTile": [.body: 4],
                     "MacModalHeader": [.body: 2],
                     "MacPopUpButton": [.body: 4],
-                    "MacStepper": [.body: 4],
+                    "MacStepper": [.body: 5],
                     "PrimaryButtonStyle.Face": [.body: 6],
                 ]
             )

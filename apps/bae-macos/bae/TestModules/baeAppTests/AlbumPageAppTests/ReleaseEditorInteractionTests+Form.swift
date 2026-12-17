@@ -17,9 +17,11 @@ import Testing
 extension ReleaseEditorInteractionTests {
     @Test("Adding a track artist makes the track's credit explicit")
     func creditsTrackArtist() async throws {
+        let clock = ManualClock()
         try await GridWindow.openFake(
             .landscape,
-            handle: EditorFixture.handle(people: EditorFixture.artistSearch())
+            handle: EditorFixture.handle(people: EditorFixture.artistSearch()),
+            debounceClock: clock
         ) { run in
             try await EditorFixture.openEditor(in: run)
             let field = try await run.layerControl(
@@ -30,14 +32,15 @@ extension ReleaseEditorInteractionTests {
             let search = try await run.layerElement("Person")
             let add = try await EditorFixture.typeArtist(
                 in: search.window,
-                run: run
+                run: run,
+                clock: clock
             )
             let over = try await run.overBudget(
                 .releaseEditor(.addReleaseTrackArtist)
             ) {
                 try run.press(add)
             }
-            var track = PreviewData.releaseEdit(trackCount: 2).tracks[0]
+            var track = EditorFixture.tracks[0]
             track.personAssignments = .explicit(assignments: [
                 EditorFixture.newArtist
             ])
@@ -59,7 +62,7 @@ extension ReleaseEditorInteractionTests {
             page.page.trackList.trackGroups.first?.tracks.first
         )
         let track = page.listedTrack(first)
-        let editorTrackId = PreviewData.releaseEdit(trackCount: 2).tracks[0].id
+        let editorTrackId = track.trackId
         let playing = BridgeNowPlayingTrack(
             track: BridgePlayingTrack(
                 trackId: editorTrackId,
@@ -118,48 +121,9 @@ extension ReleaseEditorInteractionTests {
         )
     }
 
-    @Test("Choosing Official shows the pressing's new status")
-    func choosesReleaseStatus() async throws {
-        try await GridWindow.openFake(
-            .landscape,
-            handle: EditorFixture.handle()
-        ) { run in
-            try await EditorFixture.openEditor(in: run)
-            let status = try await run.layerElement("Status")
-            let nodes = try AccessibilityTree.layerNodes(in: status.window)
-            let control = try #require(
-                nodes.first {
-                    $0.role != "AXStaticText"
-                        && run.names($0).contains("Status")
-                }
-            )
-            try run.press(LayerControl(window: status.window, node: control))
-            let label = localizedCoreString(
-                bridgeReleaseStatusKey(status: .official)
-            )
-            let choice = try await menuLine(label, in: run)
-            let over = try await run.overBudget(
-                .releaseEditor(.setReleaseStatus)
-            ) {
-                #expect(choice.accessibilityPerformPress())
-            }
-            let fact = BridgePressingFactEdit.status(status: .official)
-            #expect(run.calls("releaseEdit.withPressingFact") == ["\(fact)"])
-            #expect(
-                try hasField(
-                    named: "Status",
-                    value: label,
-                    in: status.window,
-                    run: run
-                )
-            )
-            #expect(run.calls("saveReleaseEdit").isEmpty)
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
-        }
-    }
-
     @Test("Picking a search result files the release under the library album")
     func picksExistingAlbum() async throws {
+        let clock = ManualClock()
         let album = EditorFixture.existingAlbum
         let result = BridgeAlbumSearchResult(
             id: album.id,
@@ -170,13 +134,18 @@ extension ReleaseEditorInteractionTests {
         )
         let handle = EditorFixture.handle()
         handle.seedAlbumSearch([album.title: [result]])
-        try await GridWindow.openFake(.landscape, handle: handle) { run in
+        try await GridWindow.openFake(
+            .landscape,
+            handle: handle,
+            debounceClock: clock
+        ) { run in
             try await EditorFixture.openEditor(in: run)
             let editor = try #require(run.window.attachedSheet)
             let found = try await searchForAlbum(
                 album.title,
                 in: editor,
-                run: run
+                run: run,
+                clock: clock
             )
             let over = try await run.overBudget(
                 .releaseEditor(.pickExistingAlbumForRelease)
@@ -188,7 +157,8 @@ extension ReleaseEditorInteractionTests {
             #expect(
                 try hasField(
                     named: "Album",
-                    value: album.title,
+                    value: FactList.joined([album.title, album.artistLine.text]
+                    ),
                     in: editor,
                     run: run
                 )
@@ -200,7 +170,7 @@ extension ReleaseEditorInteractionTests {
 
     @Test("Confirming the track-data warning retries Save with consent")
     func confirmsDroppingTrackData() async throws {
-        let handle = EditorCue.handleForTrackDataWarning()
+        let handle = try EditorCue.handleForTrackDataWarning()
         try await GridWindow.openFake(.landscape, handle: handle) { run in
             let alert = try await trackDataWarning(in: run)
             let save = try run.button("Save", of: alert)
@@ -208,14 +178,10 @@ extension ReleaseEditorInteractionTests {
                 .releaseEditor(.acceptDropReleaseTrackData)
             ) {
                 HostedInput.press(save)
-                try await Wait.until(
-                    by: ContinuousClock.now.advanced(by: .seconds(5))
-                ) {
-                    run.calls("saveReleaseEdit").count == 2
-                }
-                try await run.settled()
-                try await EditorFixture.waitForEditorToClose(in: run)
+                try await EditorFixture.waitForSaveRequest(2, in: run)
             }
+            #expect(run.window.attachedSheet == nil)
+            #expect(run.target.uiStore.sheets.isEmpty)
             let requests = run.calls("saveReleaseEdit")
             #expect(requests.count == 2)
             #expect(
@@ -235,7 +201,7 @@ extension ReleaseEditorInteractionTests {
 
     @Test("Cancelling the track-data warning keeps the edited form")
     func cancelsDroppingTrackData() async throws {
-        let handle = EditorCue.handleForTrackDataWarning()
+        let handle = try EditorCue.handleForTrackDataWarning()
         try await GridWindow.openFake(.landscape, handle: handle) { run in
             let alert = try await trackDataWarning(in: run)
             let editor = try #require(alert.sheetParent)
@@ -297,32 +263,6 @@ extension ReleaseEditorInteractionTests {
             #expect(
                 run.calls("releaseEdit.withAlbum") == ["\(BridgeAlbumPick.new)"]
             )
-            #expect(run.calls("saveReleaseEdit").isEmpty)
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
-        }
-    }
-
-    @Test("Add medium adds the chosen carrier with a count of one")
-    func addsMedium() async throws {
-        try await GridWindow.openFake(
-            .landscape,
-            handle: EditorFixture.handle()
-        ) { run in
-            try await EditorFixture.openEditor(in: run)
-            try run.press(try await run.layerElement("Add medium"))
-            let name = bridgeMediumLabel(medium: .cassette).text
-            let choice = try await menuLine(name, in: run)
-            let over = try await run.overBudget(
-                .releaseEditor(.addReleaseMedium)
-            ) {
-                #expect(choice.accessibilityPerformPress())
-            }
-            let sheet = try #require(run.window.attachedSheet)
-            #expect(try run.layerWords(in: sheet).contains("Remove \(name)"))
-            let fact = BridgePressingFactEdit.mediumCount(
-                mediaCount: EditorFixture.addedMedium
-            )
-            #expect(run.calls("releaseEdit.withPressingFact") == ["\(fact)"])
             #expect(run.calls("saveReleaseEdit").isEmpty)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
@@ -426,7 +366,9 @@ extension ReleaseEditorInteractionTests {
             #expect(
                 words.contains("Track 1.flac") && words.contains("Track 2.flac")
             )
-            #expect(words.contains("Remove CD"))
+            #expect(words.contains("Add medium"))
+            #expect(!words.contains("Remove CD"))
+            #expect(words.contains("Album artist"))
             let nodes = try AccessibilityTree.layerNodes(in: sheet)
             #expect(
                 !nodes.contains { node in
@@ -467,7 +409,7 @@ extension ReleaseEditorInteractionTests {
             let over = try await run.overBudget(
                 .releaseEditor(.refuseToSaveClearedRelease)
             ) {
-                try await EditorFixture.pressSave(save, in: run)
+                try run.press(save)
             }
             let calls = run.calls("saveReleaseEdit")
             #expect(calls.count == 1)
@@ -543,7 +485,7 @@ extension ReleaseEditorInteractionTests {
             let over = try await run.overBudget(
                 .releaseEditor(.refuseStaleReleaseSave)
             ) {
-                try await EditorFixture.pressSave(save, in: run)
+                try run.press(save)
             }
             let line = try #require(DisplayError(failure)?.line)
             #expect(
@@ -568,7 +510,7 @@ extension ReleaseEditorInteractionTests {
         ) { run in
             try await EditorFixture.openEditor(in: run)
             let sheet = try #require(run.window.attachedSheet)
-            var track = PreviewData.releaseEdit(trackCount: 2).tracks[0]
+            var track = EditorFixture.tracks[0]
             let field = try #require(
                 try AccessibilityTree.layerNodes(in: sheet)
                     .first { node in
@@ -619,7 +561,8 @@ extension ReleaseEditorInteractionTests {
     private func searchForAlbum(
         _ title: String,
         in editor: NSWindow,
-        run: GridWindow
+        run: GridWindow,
+        clock: ManualClock
     ) async throws -> LayerControl {
         let nodes = try AccessibilityTree.layerNodes(in: editor)
         let picker = try #require(
@@ -643,8 +586,9 @@ extension ReleaseEditorInteractionTests {
         let text = try #require(panel.firstResponder as? NSTextView)
         text.insertText(title, replacementRange: text.selectedRange())
         let page = BridgePagedList.searchAlbums(query: title)
-        try await Wait.until(by: ContinuousClock.now.advanced(by: .seconds(5)))
-        {
+        await clock.untilSleeps(begun: 1)
+        clock.advance(by: .milliseconds(200))
+        try await run.settled("the album picker to search the library") {
             run.calls("subscribeListPage") == ["\(page), 0, \(UInt64.max)"]
         }
         return try await run.layerControl(
@@ -696,19 +640,6 @@ extension ReleaseEditorInteractionTests {
         }
     }
 
-    func hasField(
-        named name: String,
-        value: String,
-        in window: NSWindow,
-        run: GridWindow
-    ) throws -> Bool {
-        try AccessibilityTree.layerNodes(in: window)
-            .contains { node in
-                guard case .text(let text) = node.value else { return false }
-                return run.names(node).contains(name) && text == value
-            }
-    }
-
     private func metadataConfirmation(_ name: String, in run: GridWindow)
         async throws -> NSButton
     {
@@ -751,13 +682,33 @@ extension ReleaseEditorInteractionTests {
 
     private func trackDataWarning(in run: GridWindow) async throws -> NSWindow {
         let editor = try await openWithIgnoredCue(in: run)
+        try await run.focus(editor)
         let save = try await run.layerControl(
             named: "Save",
             "the editor's Save button"
         )
-        try await EditorFixture.pressSave(save, in: run)
-        _ = try await run.layerElement("Delete track data?")
+        run.window.layoutIfNeeded()
+        try await run.settled()
+        try run.press(save)
+        try await EditorFixture.waitForSaveRequest(1, in: run)
+        try await run.settled("the track-data warning to attach") {
+            editor.attachedSheet != nil
+        }
         return try #require(editor.attachedSheet)
     }
 
+}
+
+@MainActor
+func hasField(
+    named name: String,
+    value: String,
+    in window: NSWindow,
+    run: GridWindow
+) throws -> Bool {
+    try AccessibilityTree.layerNodes(in: window)
+        .contains { node in
+            guard case .text(let text) = node.value else { return false }
+            return run.names(node).contains(name) && text == value
+        }
 }

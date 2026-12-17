@@ -10,12 +10,12 @@
         public final class FakeImport: BridgeImport, @unchecked Sendable {
             private let line: OwedAnswers
             private let pictureBytes: Data?
-            private let releaseCoverRefresh: Set<String>
+            private let releaseCoverRefresh: String?
 
             public init(
                 line: OwedAnswers,
                 pictureBytes: Data?,
-                releaseCoverRefresh: Set<String> = []
+                releaseCoverRefresh: String? = nil
             ) {
                 self.line = line
                 self.pictureBytes = pictureBytes
@@ -27,7 +27,7 @@
                 async throws
             {
                 try await line.call("refreshReleaseCovers", releaseId) {
-                    guard releaseCoverRefresh.contains(releaseId) else {
+                    guard releaseCoverRefresh == releaseId else {
                         throw line.fail(
                             "The test supplied no cover refresh answer for \(releaseId)."
                         )
