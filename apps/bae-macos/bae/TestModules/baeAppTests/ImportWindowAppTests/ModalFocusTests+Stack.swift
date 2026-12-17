@@ -7,8 +7,6 @@ import Testing
 @testable import MacComponents
 @testable import MacServices
 @testable import ShotsHarness
-@testable import bae
-@testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 
@@ -180,12 +178,12 @@ extension ModalFocusTests {
         "A layer reads the stores its window's host installs and the window's scheme"
     )
     func layerReadsTheEnvironment() async throws {
-        let uiStore = try await GridHost.library().uiStore
+        let uiStore = UiStore()
         let presented = Presented()
         presented.layers = [
             MacLayer(id: "probe") { EnvironmentProbe() }
         ]
-        try await HostedInApp.hosting(
+        try await SnapshotTestSupport.withHostedWindow(
             EnvironmentHost(
                 uiStore: uiStore,
                 presented: presented,
