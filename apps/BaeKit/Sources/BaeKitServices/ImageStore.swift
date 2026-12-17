@@ -800,12 +800,13 @@ private final class InFlightImageLoads: @unchecked Sendable {
         load.presentations[id] = present
         // A new load starts once its first request follows its turn, so a
         // change of that turn reaches core's read from the read's start.
-        if existing == nil {
+        let started = existing == nil
+        if started {
             load.start(operation) { [self, load] result in
                 await ended(load, forKey: key, result: result)
             }
         }
-        return (load, existing == nil)
+        return (load, started)
     }
 
     /// The waiter's request has its answer.
