@@ -6802,6 +6802,9 @@ While the keyboard is open on a phone, it covers the mini player, and on
 iOS screen readers skip the mini player until the keyboard closes.
 While the full player is open on iOS, screen readers skip the library and the
 screens pushed over it, and read only the full player and the sheets over it.
+Screen readers can reach the track title and playback controls even when
+they start reading after the player opens. They can reach More when the
+track belongs to the library.
 On iOS, the library stays visible until the full player knows the track and
 its playback settings. If the queue status read fails, bae closes the player
 and shows the read error.

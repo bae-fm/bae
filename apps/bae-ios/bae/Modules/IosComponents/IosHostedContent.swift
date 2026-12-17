@@ -16,7 +16,15 @@ final class IosHostedContent: UIHostingController<AnyView> {
     /// Draws `content` with `environment`, the environment of the view that
     /// holds the hosting view's controller.
     func show(_ content: some View, environment: EnvironmentValues) {
-        rootView = AnyView(content.transformEnvironment(\.self) { $0 = environment })
+        // SwiftUI can start requesting elements after the child joins the window.
+        // Keep that host's live setting when copying the outer environment.
+        rootView = AnyView(
+            content.transformEnvironment(\.self) { local in
+                let accessibilityEnabled = local.accessibilityEnabled
+                local = environment
+                local.accessibilityEnabled = accessibilityEnabled
+            }
+        )
     }
 
     /// Puts the hosting view over the whole of `parent`'s view.
