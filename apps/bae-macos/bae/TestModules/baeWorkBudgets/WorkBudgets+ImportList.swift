@@ -1,0 +1,152 @@
+import BaeKitViews
+
+enum ImportListInteraction: Hashable {
+    case open
+    case openMenu
+    case chooseFoundFilter
+    case showImported
+    case showSkipped
+    case changeOrder
+    case search
+}
+
+enum ImportSettingsInteraction: Hashable {
+    case enableAutomatic
+    case disableAutomatic
+    case changeDestination
+}
+
+extension WorkBudgets {
+    static let showImportedBudget = emptyImportTab(
+        .showImported,
+        listBodies: 3
+    )
+    static let showSkippedBudget = emptyImportTab(.showSkipped, listBodies: 2)
+
+    private static func emptyImportTab(
+        _ tab: ImportListInteraction,
+        listBodies: Int
+    ) -> (turns: TurnException, views: [Exception]) {
+        let interaction = Interaction.importList(tab)
+        var listViews: [String: [ViewWork: Int]] = [
+            "ImportCandidateListSwitch": [.body: listBodies]
+        ]
+        if tab == .showImported {
+            listViews["ImportSidebarList"] = [.body: 2]
+        }
+        return (
+            TurnException(
+                interaction: interaction,
+                turns: 4,
+                reason:
+                    "The window lays out the selected tab and updates the sidebar as its list and count arrive."
+            ),
+            exceptions(
+                of: interaction,
+                [
+                    (
+                        "The sidebar replaces Found's table with the empty list.",
+                        listViews
+                    ),
+                    (
+                        "The tabs, filter field and menu controls update as the chosen tab changes and the replacement reads answer.",
+                        [
+                            "CandidateListMenu": [.body: 2],
+                            "IdentificationProgressSlot": [.body: 2],
+                            "ImportListControls": [.body: 2],
+                            "ImportListFilterField": [.body: 3],
+                            "MacImportFilterRow": [.body: 2],
+                            "MacImportSidebar": [.body: 2],
+                            "MacImportTabs": [.body: 3],
+                            "MacSearchField": [.body: 2],
+                        ]
+                    ),
+                ]
+            )
+        )
+    }
+
+    static let openImportExceptions = exceptions(
+        of: .importList(.open),
+        [
+            (
+                "The title bar and filter controls update as Import replaces the library and the window places its controls.",
+                [
+                    "CandidateListMenu": [.body: 2],
+                    "FolderScanActivitySlot": [.body: 2],
+                    "IdentificationProgressSlot": [.body: 2],
+                    "ImportActivitySlot": [.body: 2],
+                    "ImportListControls": [.body: 2],
+                    "ImportListFilterField": [.body: 2],
+                    "MacImportFilterRow": [.body: 2],
+                    "MacSearchField": [.body: 4],
+                    "MacTitleBar": [.body: 2],
+                ]
+            )
+        ]
+    )
+
+    static let importSearchTurns = TurnException(
+        interaction: .importList(.search),
+        turns: 4,
+        reason:
+            "The window lays out the edited field and clears its placeholder, then lays out the narrowed count and rows."
+    )
+
+    static let importSearchExceptions = exceptions(
+        of: .importList(.search),
+        [
+            (
+                "The sidebar redraws as the typed text changes and as the narrowed count and rows arrive.",
+                [
+                    "CandidateListMenu": [.body: 2],
+                    "IdentificationProgressSlot": [.body: 2],
+                    "ImportCandidateListSwitch": [.body: 2],
+                    "ImportListControls": [.body: 2],
+                    "ImportListFilterField": [.body: 2],
+                    "MacImportFilterRow": [.body: 2],
+                    "MacImportTabs": [.body: 2],
+                ]
+            )
+        ]
+    )
+
+    static let importSortTurns = TurnException(
+        interaction: .importList(.changeOrder),
+        turns: 4,
+        reason:
+            "The window lays out as the menu closes, the order changes, the rows arrive and the table restores its scroll position."
+    )
+
+    static let openImportListMenuExceptions = exceptions(
+        of: .importList(.openMenu),
+        [
+            (
+                "The filter row and its controls update as the menu receives the click and takes focus.",
+                [
+                    "CandidateListMenu": [.body: 3],
+                    "IdentificationProgressSlot": [.body: 3],
+                    "ImportListControls": [.body: 3],
+                    "MacImportFilterRow": [.body: 3],
+                ]
+            )
+        ]
+    )
+
+    static let filterFoundImportsTurns = TurnException(
+        interaction: .importList(.chooseFoundFilter),
+        turns: 3,
+        reason:
+            "The window lays out as the menu closes, the filter changes and the narrowed list appears."
+    )
+
+    static let filterFoundImportsExceptions = exceptions(
+        of: .importList(.chooseFoundFilter),
+        [
+            (
+                "The filter field updates when the filter changes and when the new count arrives.",
+                ["ImportListFilterField": [.body: 2]]
+            )
+        ]
+    )
+}

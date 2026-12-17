@@ -4,9 +4,72 @@
     import Foundation
 
     #if os(macOS)
-        /// The import tab's list with nothing in it.
+        /// The import tab's list and the answers set by its test.
         public final class FakeImportList: ImportList, @unchecked Sendable {
             private let line: OwedAnswers
+
+            public struct Fixture: Sendable {
+                let summary: BridgeImportQueueSummary
+                let entries: [BridgePendingFilterEntry]
+                let list: @Sendable (BridgeImportListRequest) throws -> Answer
+                let change:
+                    @Sendable (
+                        BridgeImportListRequest, BridgeImportListRequest, [Data]
+                    ) throws -> BridgeImportListViewChange
+
+                public init(
+                    summary: BridgeImportQueueSummary,
+                    entries: [BridgePendingFilterEntry],
+                    list:
+                        @escaping @Sendable (BridgeImportListRequest) throws ->
+                        Answer,
+                    change:
+                        @escaping @Sendable (
+                            BridgeImportListRequest, BridgeImportListRequest,
+                            [Data]
+                        ) throws -> BridgeImportListViewChange
+                ) {
+                    self.summary = summary
+                    self.entries = entries
+                    self.list = list
+                    self.change = change
+                }
+            }
+
+            public struct Answer: Sendable {
+                let rows: [BridgeImportListItem]
+                let count: BridgeImportListCount
+
+                public init(
+                    rows: [BridgeImportListItem],
+                    count: BridgeImportListCount
+                ) {
+                    self.rows = rows
+                    self.count = count
+                }
+            }
+
+            public let fixture = Recorded<Fixture?>(nil)
+
+            private func answer(_ request: BridgeImportListRequest) throws
+                -> Answer
+            {
+                if let fixture = fixture.value {
+                    return try fixture.list(request)
+                }
+                return Answer(
+                    rows: [],
+                    count: BridgeImportListCount(
+                        rows: 0,
+                        narrowed: nil,
+                        tabs: BridgeTriageTabCounts(
+                            pending: 0,
+                            done: 0,
+                            skipped: 0
+                        )
+                    )
+                )
+            }
 
             public init(line: OwedAnswers) {
                 self.line = line
@@ -22,8 +85,15 @@
                 first: UInt64,
                 last: UInt64
             ) throws -> ImportListViewSubscription {
+                line.record(
+                    "importList.subscribeListView",
+                    "\(request), \(first), \(last)"
+                )
+                let answer = try answer(request)
                 let read = FakeImportListView(line: line)
-                read.values.owe(BridgeImportListWindow(start: 0, rows: []))
+                read.values.owe(
+                    BridgeImportListWindow(start: 0, rows: answer.rows)
+                )
                 return read
             }
 
@@ -32,29 +102,61 @@
             )
                 throws -> ImportListCountSubscription
             {
+                line.record("importList.subscribeListCount", "\(request)")
+                let answer = try answer(request)
                 let read = FakeImportListCount(line: line)
-                read.values.owe(
-                    BridgeImportListCount(
-                        rows: 0,
-                        narrowed: nil,
-                        tabs: BridgeTriageTabCounts(
-                            pending: 0,
-                            done: 0,
-                            skipped: 0
-                        )
-                    )
-                )
+                read.values.owe(answer.count)
                 return read
+            }
+
+            public override func viewChange(
+                before: BridgeImportListRequest,
+                after: BridgeImportListRequest,
+                selected: [Data]
+            ) async throws -> BridgeImportListViewChange {
+                try await line.call(
+                    "importList.viewChange",
+                    "\(before), \(after), \(selected)"
+                ) {
+                    guard let fixture = fixture.value else {
+                        throw BridgeError.Diagnostic(
+                            category: .internal,
+                            detail:
+                                "The fake import list has no view change fixture."
+                        )
+                    }
+                    return try fixture.change(before, after, selected)
+                }
+            }
+
+            public override func candidatePosition(
+                request: BridgeImportListRequest,
+                candidateKey: Data
+            ) async throws -> UInt64? {
+                try await line.call(
+                    "importList.candidatePosition",
+                    "\(request), \(candidateKey)"
+                ) {
+                    let rows = try answer(request).rows
+                    let position = rows.firstIndex { item in
+                        guard case .candidate(_, let row, _) = item else {
+                            return false
+                        }
+                        return row.candidateKey == candidateKey
+                    }
+                    return position.map(UInt64.init)
+                }
             }
 
             public override func subscribeSummary() -> ImportSummarySubscription
             {
                 let read = FakeImportSummary(line: line)
                 read.values.owe(
-                    BridgeImportQueueSummary(
-                        hasWatchedFolders: false,
-                        hasGroups: false
-                    )
+                    fixture.value?.summary
+                        ?? BridgeImportQueueSummary(
+                            hasWatchedFolders: false,
+                            hasGroups: false
+                        )
                 )
                 return read
             }
@@ -62,8 +164,9 @@
             public override func subscribeFilterEntries()
                 -> ImportFilterEntriesSubscription
             {
+                line.record("importList.subscribeFilterEntries")
                 let read = FakeImportFilterEntries(line: line)
-                read.values.owe([])
+                read.values.owe(fixture.value?.entries ?? [])
                 return read
             }
 

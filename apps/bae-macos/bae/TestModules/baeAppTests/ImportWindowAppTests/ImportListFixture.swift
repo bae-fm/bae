@@ -1,0 +1,196 @@
+import AppKit
+import BaeKit
+import FakeCore
+import Foundation
+import Testing
+
+@testable import baeAppHost
+@testable import baeAppTestSupport
+@testable import baeGridTestSupport
+@testable import baeTestSupport
+
+@MainActor
+enum ImportListFixture {
+    private static let path = "/imports"
+    private static let watched = BridgeWatchedFolder(
+        path: Data(path.utf8),
+        pathText: path,
+        name: "Imports"
+    )
+
+    static func open(
+        showingImport: Bool = true,
+        _ body: (GridWindow) async throws -> Void
+    ) async throws {
+        let handle = FakeAppHandle(albumRows: [])
+        handle.fakeImport.folders.change {
+            $0.statuses = [
+                .init(
+                    folder: watched,
+                    status: .complete(onNetworkVolume: false)
+                )
+            ]
+        }
+        handle.fakeImport.list.fixture.change { $0 = fixture }
+        try await FakeApp.with(handle: handle) { app in
+            try await GridWindow.open(.landscape, on: app, minimumCardRows: 0) {
+                run in
+                try await run.focus()
+                if showingImport { try await run.showImport() }
+                try await body(run)
+            }
+        }
+    }
+
+    static func request(
+        _ filter: BridgePendingFilter = .all,
+        tab: BridgeTriageTab = .pending,
+        text: String = "",
+        order: BridgeImportListOrder
+    ) -> BridgeImportListRequest {
+        .init(
+            view: .init(
+                tab: tab,
+                filterText: text,
+                pendingFilter: filter,
+                order: order
+            ),
+            folds: .only(groups: [])
+        )
+    }
+
+    private static let fixture: FakeImportList.Fixture = {
+        let needsYou = item(
+            "Release 01",
+            badge: .init(
+                says: .needsYou(reason: .notFound),
+                tone: .attention
+            )
+        )
+        let second = item("Release 02")
+        let third = item("Release 03")
+        let rows = [needsYou, second, third]
+        return FakeImportList.Fixture(
+            summary: .init(hasWatchedFolders: true, hasGroups: false),
+            entries: [
+                .init(filter: .all, count: 3, selectable: true),
+                .init(filter: .needsYou, count: 1, selectable: true),
+                .init(filter: .inProgress, count: 0, selectable: false),
+                .init(filter: .identified, count: 0, selectable: false),
+                .init(filter: .unmatched, count: 0, selectable: false),
+                .init(filter: .notLookedUp, count: 2, selectable: true),
+            ],
+            list: { request in
+                let shown: [BridgeImportListItem]
+                let view = request.view
+                switch (view.tab, view.pendingFilter, view.filterText) {
+                case (.pending, .all, ""):
+                    shown =
+                        view.order == .pathDescending
+                        ? [third, second, needsYou] : rows
+                case (.pending, .all, "2"):
+                    shown = [second]
+                case (.pending, .needsYou, ""):
+                    shown = [needsYou]
+                case (.skipped, .all, ""), (.done, .all, ""):
+                    shown = []
+                default:
+                    throw BridgeError.Diagnostic(
+                        category: .internal,
+                        detail: "Unexpected import list request: \(request)"
+                    )
+                }
+                let count = UInt32(shown.count)
+                return .init(
+                    rows: shown,
+                    count: .init(
+                        rows: UInt64(count),
+                        narrowed: view.pendingFilter == .all
+                            && view.filterText.isEmpty
+                            ? nil : .init(shown: count, total: 3),
+                        tabs: .init(pending: 3, done: 0, skipped: 0)
+                    )
+                )
+            },
+            change: { before, after, _ in
+                let opening: BridgeImportListOpening =
+                    before.view.order == after.view.order ? .top : .inPlace
+                return .init(opening: opening, left: [])
+            }
+        )
+    }()
+
+    static func key(for title: String) -> Data {
+        Data("\(path)/\(title)".utf8)
+    }
+
+    private static func item(_ title: String, badge: BridgeRowBadge? = nil)
+        -> BridgeImportListItem
+    {
+        .candidate(
+            stableKey: title,
+            row: .init(
+                candidateKey: key(for: title),
+                folderName: title,
+                watchedFolderPath: watched.path,
+                actionable: true,
+                placement: .pending,
+                live: .init(
+                    identifying: nil,
+                    offers: [],
+                    badge: badge,
+                    status: nil
+                ),
+                cover: nil,
+                importStatus: nil,
+                metadataProvenance: nil,
+                reading: .unidentified
+            ),
+            group: nil
+        )
+    }
+}
+
+extension GridWindow {
+    func checkedImportOrder() throws -> BridgeImportListOrder {
+        let choices: [(String, BridgeImportListOrder)] = [
+            ("Newest first", .newestFirst),
+            ("Oldest first", .oldestFirst),
+            ("Folder name (A–Z)", .pathAscending),
+            ("Folder name (Z–A)", .pathDescending),
+        ]
+        let chosen = choices.first {
+            (OpenMenu.line($0.0)?.accessibilityValue() as? Int) == 1
+        }
+        return try #require(
+            chosen?.1,
+            "The import menu marks its current order."
+        )
+    }
+
+    func importMenu() throws -> NSView {
+        let content = try #require(window.contentView)
+        return try #require(
+            SnapshotTestSupport.descendants(of: content)
+                .first {
+                    $0.accessibilityRole() == .menuButton
+                        && $0.accessibilityLabel()
+                            == "Sorting, filtering and watched folders"
+                }
+        )
+    }
+
+    func openImportMenu(_ menu: NSView) throws {
+        try HostedInput.click(
+            at: NSPoint(x: menu.bounds.midX, y: menu.bounds.midY),
+            in: menu
+        )
+    }
+    func expectImportReads(_ request: BridgeImportListRequest) {
+        #expect(calls("importList.subscribeListCount").last == "\(request)")
+        #expect(
+            calls("importList.subscribeListView").last?
+                .hasPrefix("\(request), ") == true
+        )
+    }
+}

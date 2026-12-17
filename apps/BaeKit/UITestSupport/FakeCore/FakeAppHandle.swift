@@ -26,6 +26,9 @@
         public let fakeTransfers: FakeTransfers
         public let fakePlayback: FakePlayback
         public let albumArea: FakeAlbums?
+        #if os(macOS)
+            public let fakeImport: FakeImport
+        #endif
         private let searchResults: [String: BridgeSearchResults]
         private let peopleArea: FakePeople
         private let pictures: FakeImages
@@ -36,7 +39,6 @@
             private let albumSearch = Recorded<
                 [String: [BridgeAlbumSearchResult]]
             >([:])
-            private let releaseCoverRefresh = Recorded<String?>(nil)
         #endif
         private let libraryId: String
         private let removed: @Sendable () -> Void
@@ -104,7 +106,7 @@
                 cover: coverBytes,
                 coversById: coversById
             )
-            let area = albumRows.map {
+            albumArea = albumRows.map {
                 FakeAlbums(
                     line: line,
                     rows: $0,
@@ -120,7 +122,6 @@
                     gallery: gallery
                 )
             }
-            albumArea = area
             self.history = history
             fakeSettings = FakeSettings(
                 line: line,
@@ -128,7 +129,7 @@
                 libraryId: libraryId,
                 restoreCode: restoreCode,
                 seed: settings,
-                ratingChanged: Self.ratingChange(in: area)
+                ratingChanged: Self.ratingChange(in: albumArea)
             )
             playlistState = playlists
             fakeSync = FakeSync(line: line)
@@ -136,13 +137,16 @@
                 line,
                 transfers,
                 albumChange,
-                albums: area
+                albums: albumArea
             )
             fakePlayback = Self.makePlayback(
                 line: line,
                 playAnswer: playAnswer,
                 settings: fakeSettings
             )
+            #if os(macOS)
+                fakeImport = FakeImport(line: line, pictureBytes: pictureBytes)
+            #endif
             super.init(noHandle: AppHandle.NoHandle())
         }
 
@@ -207,11 +211,7 @@
             }
 
             public override func `import`() -> BridgeImport {
-                FakeImport(
-                    line: line,
-                    pictureBytes: pictures.picture,
-                    releaseCoverRefresh: releaseCoverRefresh.value
-                )
+                fakeImport
             }
 
             /// A fake core has no extraction to hand an analyzer to.
@@ -319,7 +319,7 @@
             }
 
             public func seedReleaseCoverRefresh(releaseId: String) {
-                releaseCoverRefresh.change { $0 = releaseId }
+                fakeImport.seedReleaseCoverRefresh(releaseId: releaseId)
             }
 
             public func seedAlbumSearch(

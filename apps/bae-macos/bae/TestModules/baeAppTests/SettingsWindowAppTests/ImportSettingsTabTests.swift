@@ -53,7 +53,7 @@ struct ImportSettingsTabTests {
             try await settings.changeSwitch(
                 "Import automatically when identified",
                 to: true,
-                .toggleSettingsAutoImport,
+                .importSettings(.enableAutomatic),
                 calls: [RecordedCall("setImportWhenIdentified", "true")]
             ) {
                 try settings.expectSwitch("Identify automatically", on: false)
@@ -167,7 +167,7 @@ struct ImportSettingsTabTests {
             try await settings.choose(
                 "This Mac",
                 in: "Import to",
-                .changeSettingsImportDestination,
+                .importSettings(.changeDestination),
                 calls: [RecordedCall("setImportDestination", "thisDevice")]
             )
         }
@@ -185,7 +185,7 @@ struct ImportSettingsTabTests {
             try await settings.changeSwitch(
                 "Import automatically when identified",
                 to: false,
-                .disableSettingsAutoImport,
+                .importSettings(.disableAutomatic),
                 calls: [RecordedCall("setImportWhenIdentified", "false")]
             ) { () throws in
                 #expect(

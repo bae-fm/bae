@@ -2019,8 +2019,9 @@ cause, with *Retry*.
 
 A filter narrows Found to one group of these states: needs you, in progress,
 identified, unmatched, or not looked up. Each entry counts the Found rows it
-holds, whatever the list shows. Text typed into the search keeps the rows
-whose shown title or artists contain it, case folded as library search folds
+holds, whatever the list shows. The Mac menu enables an entry when Found is
+open and the entry counts at least one row. Text typed into the search keeps
+the rows whose shown title or artists contain it, case folded as library search folds
 it (§2.3), and a group's header while any of its members is kept; the list
 says how many of the tab's rows it keeps of how many it has.
 
@@ -8380,6 +8381,12 @@ answers and check the IDs and values the editor sends. They count work from
 the interaction to the first settled reading. The save test checks that the
 album page shows the new artist. The cover test checks that *Use as cover*
 writes the cover while the release form remains open.
+
+The Mac import list tests open a fresh window over the fake core for each
+interaction. They check the rows and counts that appear when the person opens
+Import, changes tabs or sort order, or narrows Found with the menu or text
+filter. They check the list requests and count the window's work at the first
+settled reading.
 
 ### 11.7 When the Mac and iOS apps have settled
 

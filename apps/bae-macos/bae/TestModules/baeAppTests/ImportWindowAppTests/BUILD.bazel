@@ -4,8 +4,11 @@ bae_swift_test_library(
     name = "ImportWindowAppTests",
     srcs = [
         "ImportCandidateSelectionTests.swift",
+        "ImportFoundFilterTests.swift",
         "ImportListEntryCellTests.swift",
+        "ImportListFixture.swift",
         "ImportListSplitResizeTests.swift",
+        "ImportListViewTests.swift",
         "ImportMetadataSourceTests.swift",
         "ImportStandingRowTests.swift",
         "MacImportBulkResizeTests.swift",
@@ -31,6 +34,8 @@ bae_swift_test_library(
         "//apps/bae-macos/bae/TestModules/baeAppHost",
         "//apps/bae-macos/bae/TestModules/baeAppTestSupport",
         "//apps/bae-macos/bae/TestModules/baeGalleryTestSupport",
+        "//apps/bae-macos/bae/TestModules/baeGridTestSupport",
         "//apps/bae-macos/bae/TestModules/baeTestSupport",
+        "//apps/bae-macos/bae/TestModules/baeWorkBudgets",
     ],
 )

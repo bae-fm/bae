@@ -4,30 +4,39 @@
     import Foundation
 
     #if os(macOS)
-        /// The import area of a launched library with nothing to import: no
-        /// watched folder, no candidate, no scan. Each read the app opens as it
-        /// starts owes that state as its first value.
+        /// The import area answers with an empty library until a test supplies
+        /// watched folders and list answers.
         public final class FakeImport: BridgeImport, @unchecked Sendable {
             private let line: OwedAnswers
-            private let pictureBytes: Data?
-            private let releaseCoverRefresh: String?
+            public let list: FakeImportList
+            public let folders = Recorded(
+                BridgeFolderScans(
+                    statuses: [],
+                    hasProblem: false,
+                    scanning: false,
+                    alerts: []
+                )
+            )
 
-            public init(
-                line: OwedAnswers,
-                pictureBytes: Data?,
-                releaseCoverRefresh: String? = nil
-            ) {
+            private let pictureBytes: Data?
+            private let releaseCoverRefresh = Recorded<String?>(nil)
+
+            public init(line: OwedAnswers, pictureBytes: Data?) {
                 self.line = line
                 self.pictureBytes = pictureBytes
-                self.releaseCoverRefresh = releaseCoverRefresh
+                list = FakeImportList(line: line)
                 super.init(noHandle: BridgeImport.NoHandle())
+            }
+
+            func seedReleaseCoverRefresh(releaseId: String) {
+                releaseCoverRefresh.change { $0 = releaseId }
             }
 
             public override func refreshReleaseCovers(releaseId: String)
                 async throws
             {
                 try await line.call("refreshReleaseCovers", releaseId) {
-                    guard releaseCoverRefresh == releaseId else {
+                    guard releaseCoverRefresh.value == releaseId else {
                         throw line.fail(
                             "The test supplied no cover refresh answer for \(releaseId)."
                         )
@@ -40,7 +49,7 @@
             }
 
             public override func importList() -> ImportList {
-                FakeImportList(line: line)
+                list
             }
 
             public override func fetchRemoteImageBytes(
@@ -86,14 +95,7 @@
                 -> FolderScansSubscription
             {
                 let read = FakeFolderScans(line: line)
-                read.values.owe(
-                    BridgeFolderScans(
-                        statuses: [],
-                        hasProblem: false,
-                        scanning: false,
-                        alerts: []
-                    )
-                )
+                read.values.owe(folders.value)
                 return read
             }
 

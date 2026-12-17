@@ -76,6 +76,7 @@ bae_swift_test_library(
         "WorkBudgets+GroupAlbumsByArtist.swift",
         "WorkBudgets+HeartAlbum.swift",
         "WorkBudgets+HeartTrack.swift",
+        "WorkBudgets+ImportList.swift",
         "WorkBudgets+LayoutQuestions.swift",
         "WorkBudgets+LeaveSettingsSubsonicName.swift",
         "WorkBudgets+LibraryModeScroll.swift",

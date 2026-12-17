@@ -2,7 +2,7 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let changeSettingsImportDestinationExceptions = exceptions(
-        of: .changeSettingsImportDestination,
+        of: .importSettings(.changeDestination),
         [
             (
                 "The pop-up redraws as its menu opens and closes, and the import form redraws its controls when the configuration read supplies the new destination.",

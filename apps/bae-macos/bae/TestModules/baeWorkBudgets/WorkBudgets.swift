@@ -103,7 +103,6 @@ enum Interaction: Hashable, Sendable {
     /// Turn off automatic identification in Import.
     case toggleSettingsIdentify
     /// Turn on automatic import in Import.
-    case toggleSettingsAutoImport
     /// Turn off MusicBrainz in Import.
     case toggleSettingsMusicBrainz
     /// Turn off Discogs when it has no saved key.
@@ -140,10 +139,6 @@ enum Interaction: Hashable, Sendable {
     case toggleSettingsMcp
     /// Save a valid key in the Discogs section.
     case saveSettingsDiscogsKey
-    /// Choose where automatic imports go.
-    case changeSettingsImportDestination
-    /// Turn off automatic import with cloud storage configured.
-    case disableSettingsAutoImport
     /// Submit the Subsonic port.
     case changeSettingsSubsonicPort
     /// Submit the Subsonic username.
@@ -270,6 +265,8 @@ enum Interaction: Hashable, Sendable {
     /// A click on an album the search found while Import shows opens it in
     /// the Library.
     case openSearchAlbumFromImport
+    case importList(ImportListInteraction)
+    case importSettings(ImportSettingsInteraction)
     /// A click on a track the search found reveals it in its album.
     case openSearchTrack
     /// A click on an artist the search found opens their page.
@@ -552,6 +549,11 @@ enum WorkBudgets: WorkBudgetTableWithTurns {
             openArtistFromPinnedStripTurns,
             openSearchAlbumTurns,
             openSearchAlbumFromImportTurns,
+            filterFoundImportsTurns,
+            importSearchTurns,
+            importSortTurns,
+            showImportedBudget.turns,
+            showSkippedBudget.turns,
             openSearchArtistTurns,
             openSearchComposerTurns,
             openSearchTrackTurns,
@@ -682,6 +684,12 @@ extension WorkBudgets {
         openArtistFromPinnedStripExceptions,
         openSearchAlbumExceptions,
         openSearchAlbumFromImportExceptions,
+        openImportListMenuExceptions,
+        openImportExceptions,
+        filterFoundImportsExceptions,
+        importSearchExceptions,
+        showImportedBudget.views,
+        showSkippedBudget.views,
         openSearchArtistExceptions,
         openSearchComposerExceptions,
         openSearchTrackExceptions,
