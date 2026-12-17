@@ -16,13 +16,15 @@ struct AboutScreen: View {
     var body: some View {
         IosScreen(Text("About"), back: back) {
             ScrollView {
-                Logo(size: Self.logo, bob: true, glow: false)
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, ThemeSpace.page)
-                    .padding(.bottom, ThemeSpace.edge)
-                IosSection {
-                    IosList {
-                        IosRow(Text("Version"), value: Text(verbatim: AppVersion.shown))
+                VStack(spacing: 0) {
+                    Logo(size: Self.logo, bob: true, glow: false)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, ThemeSpace.page)
+                        .padding(.bottom, ThemeSpace.edge)
+                    IosSection {
+                        IosList {
+                            IosRow(Text("Version"), value: Text(verbatim: AppVersion.shown))
+                        }
                     }
                 }
             }
