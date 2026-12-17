@@ -7,14 +7,13 @@ import Testing
 /// A Mac test that activates its own window outside the grid and settings
 /// harnesses. Parameterized tests reserve the foreground per case.
 struct ForegroundTest: TestTrait, TestScoping {
-    let session: @MainActor @Sendable () -> HostForeground
-
+    @MainActor
     func provideScope(
         for test: Test,
         testCase: Test.Case?,
         performing function: @Sendable () async throws -> Void
     ) async throws {
-        try await Self.run(using: session(), function)
+        try await RunningApp.host.runInForeground(function)
     }
 
     func scopeProvider(for test: Test, testCase: Test.Case?) -> Self? {
@@ -40,11 +39,12 @@ struct ForegroundTest: TestTrait, TestScoping {
         }
     }
 
-    nonisolated(nonsending) static func run<Result>(
+    @MainActor
+    static func run<Result>(
         using session: HostForeground,
-        _ body: nonisolated(nonsending) () async throws -> Result
+        _ body: @MainActor () async throws -> Result
     ) async throws -> Result {
-        let turn = try await session.acquire()
+        try await session.acquire()
         let result: Result
         do {
             result = try await body()
@@ -52,7 +52,7 @@ struct ForegroundTest: TestTrait, TestScoping {
         catch {
             let testError = error
             do {
-                try await turn.release()
+                try await session.release()
             }
             catch {
                 Issue.record(
@@ -62,7 +62,7 @@ struct ForegroundTest: TestTrait, TestScoping {
             }
             throw testError
         }
-        try await turn.release()
+        try await session.release()
         return result
     }
 }

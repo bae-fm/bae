@@ -7,28 +7,11 @@ import XCTest
 /// Waits, before the run's first test begins, for the app to open its
 /// library, which writes the fixture's albums and import candidates and takes
 /// seconds. The run's first test would spend that time otherwise, past the
-/// limit that every window test has. The test bundle names this class as its
-/// principal class (`principal_class` in the Bazel test target), so
-/// XCTest creates it as the bundle loads. It also registers the app with the
-/// test support (`AppHost.register`) and drops what the person does at the
-/// Mac, as `AppHostRegistered` does for the other app-hosted bundles.
+/// window test's limit.
 @objc(AppOpensItsLibrary)
-final class AppOpensItsLibrary: NSObject, XCTestObservation {
+final class AppOpensItsLibrary: AppHostRegistered {
     /// How long the app has to open its library.
     private static let seconds = 60.0
-
-    /// The drop of the person's input, which lasts as long as the bundle's
-    /// run.
-    private let personInput: PersonInputDrop
-
-    override init() {
-        personInput = MainActor.assumeIsolated {
-            AppHost.register()
-            return IgnoresThePersonsInput.startDrop()
-        }
-        super.init()
-        XCTestObservationCenter.shared.addTestObserver(self)
-    }
 
     /// A flag the app's change of state and the deadline set on the main
     /// queue, which wakes the run loop that waits on it.
@@ -36,7 +19,8 @@ final class AppOpensItsLibrary: NSObject, XCTestObservation {
         var woken = false
     }
 
-    func testBundleWillStart(_ testBundle: Bundle) {
+    override func testBundleWillStart(_ testBundle: Bundle) {
+        super.testBundleWillStart(testBundle)
         MainActor.assumeIsolated {
             let deadline = Wake()
             DispatchQueue.main.asyncAfter(deadline: .now() + Self.seconds) {
@@ -65,12 +49,6 @@ final class AppOpensItsLibrary: NSObject, XCTestObservation {
                     RunLoop.current.run(mode: .default, before: .distantFuture)
                 }
             }
-        }
-    }
-
-    func testBundleDidFinish(_ testBundle: Bundle) {
-        MainActor.assumeIsolated {
-            AppHost.foregroundSession.finish()
         }
     }
 }

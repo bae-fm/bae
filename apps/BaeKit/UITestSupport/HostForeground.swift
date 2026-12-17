@@ -1,5 +1,7 @@
+import BaeKit
 import Darwin
 import Foundation
+import OSLog
 
 /// One connection from the hosted test bundle to its runner. The runner
 /// shares the Mac's foreground lock with other launches. The sandboxed
@@ -15,18 +17,16 @@ public final class HostForeground {
     }
 
     private let connection: FileHandle?
-    private let preparation: Result<Void, Error>
 
     /// Register before XCTest can start cases, including after a relaunch.
-    /// The window tests report a display setup error before opening a window.
+    /// A setup failure ends the host before it acknowledges registration.
     public init(address: String?, prepare: () throws -> Void = {}) {
         // Get the runner's permission before setting up the test display.
         do {
             connection = try address.map(Self.connect)
-            preparation = Result(catching: prepare)
+            try prepare()
             if let connection {
-                try connection.write(contentsOf: Data([UInt8(ascii: "P")]))
-                try Self.expect("R", from: connection)
+                try Self.exchange(connection, request: "P", reply: "R")
             }
         }
         catch {
@@ -38,8 +38,7 @@ public final class HostForeground {
     public func finish() {
         guard let connection else { return }
         do {
-            try connection.write(contentsOf: Data([UInt8(ascii: "E")]))
-            try Self.expect("E", from: connection)
+            try Self.exchange(connection, request: "E", reply: "E")
         }
         catch {
             Self.endHost(error)
@@ -47,44 +46,41 @@ public final class HostForeground {
     }
 
     private static func endHost(_ error: Error) -> Never {
-        NSLog(
-            "The foreground connection failed before the test run could continue: %@",
-            String(describing: error)
-        )
+        Logger.bae("hosted-tests")
+            .error(
+                "The host could not continue the foreground session. \(error)"
+            )
+        BaeLogger.flushLaunchLog()
         exit(EXIT_FAILURE)
     }
 
     /// The hosted runner runs cases sequentially in this process.
-    public func acquire() async throws -> Turn {
-        try preparation.get()
-        let file = connection
+    public func acquire() async throws {
         try Task.checkCancellation()
-        if let file {
-            try await Self.exchange(file, request: "A", reply: "F")
+        if let connection {
+            try await Self.exchangeOffMainActor(
+                connection,
+                request: "A",
+                reply: "F"
+            )
         }
-        let turn = Turn(file: file)
         if Task.isCancelled {
-            try await turn.release()
+            try await release()
             throw CancellationError()
         }
-        return turn
     }
 
-    public struct Turn: Sendable {
-        fileprivate let file: FileHandle?
-
-        public func release() async throws {
-            if let file {
-                try await HostForeground.exchange(
-                    file,
-                    request: "D",
-                    reply: "D"
-                )
-            }
+    public func release() async throws {
+        if let connection {
+            try await Self.exchangeOffMainActor(
+                connection,
+                request: "D",
+                reply: "D"
+            )
         }
     }
 
-    private nonisolated static func exchange(
+    private nonisolated static func exchangeOffMainActor(
         _ file: FileHandle,
         request: Unicode.Scalar,
         reply: Unicode.Scalar
@@ -96,14 +92,20 @@ public final class HostForeground {
                 .async {
                     continuation.resume(
                         with: Result {
-                            try file.write(
-                                contentsOf: Data([UInt8(ascii: request)])
-                            )
-                            try expect(reply, from: file)
+                            try exchange(file, request: request, reply: reply)
                         }
                     )
                 }
         }
+    }
+
+    private nonisolated static func exchange(
+        _ file: FileHandle,
+        request: Unicode.Scalar,
+        reply: Unicode.Scalar
+    ) throws {
+        try file.write(contentsOf: Data([UInt8(ascii: request)]))
+        try expect(reply, from: file)
     }
 
     private nonisolated static func expect(

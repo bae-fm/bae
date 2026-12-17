@@ -83,7 +83,7 @@ struct SyncPageTests {
         _ body: (NSWindow, FakeApp, ViewWorkCounter, AccessibilityTree.Node)
             async throws -> Void
     ) async throws {
-        try await GridHost.inForeground(using: AppHost.foregroundSession) {
+        try await GridHost.inForeground {
             try await FakeApp.with(
                 albums: [],
                 recordedStorage: .fakeS3(),

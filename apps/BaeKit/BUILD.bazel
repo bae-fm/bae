@@ -127,6 +127,7 @@ parallel_swift_library(
         "//apps/bae-ios/bae:__subpackages__",
         "//apps/bae-macos/bae:__subpackages__",
     ],
+    deps = ["//apps/BaeKit/Sources/BaeKit"],
 )
 
 # The budgets of SwiftUI work, which each app's interaction tests fill with

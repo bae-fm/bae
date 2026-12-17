@@ -59,7 +59,7 @@ struct SettingsInteractionWindow {
             appearance: appearance,
             copySubsonicAddress: copySubsonicAddress
         )
-        try await GridHost.inForeground(using: AppHost.foregroundSession) {
+        try await GridHost.inForeground {
             try await FakeApp.with(
                 albums: [],
                 config: config,

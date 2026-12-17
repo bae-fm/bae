@@ -17,8 +17,8 @@ class HostedTestCase: XCTestCase {
             foreground.withLock { $0 },
             "The iPhone test host did not register."
         )
-        let turn = try await session.acquire()
-        addTeardownBlock { try await turn.release() }
+        try await session.acquire()
+        addTeardownBlock { try await session.release() }
         if ProcessInfo.processInfo.isiOSAppOnMac,
             UIApplication.shared.applicationState != .active
         {

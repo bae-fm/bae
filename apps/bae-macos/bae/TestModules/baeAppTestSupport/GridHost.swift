@@ -1,6 +1,5 @@
 import AppKit
 import BaeKitServices
-import HostForeground
 
 @testable import ShotsHarness
 
@@ -77,10 +76,9 @@ enum GridHost {
     /// Take the foreground before the app's stores, in the same order as
     /// a test with the foreground trait that calls a store helper.
     static func inForeground<Result>(
-        using session: HostForeground,
         _ body: () async throws -> Result
     ) async throws -> Result {
-        try await ForegroundTest.run(using: session) { try await alone(body) }
+        try await RunningApp.host.runInForeground { try await alone(body) }
     }
 
     /// The last `count` characters of the log the app writes for the run.

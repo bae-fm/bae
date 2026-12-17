@@ -8372,8 +8372,11 @@ sends and the IDs it sends when it opens a result.
 ### 11.7 When the Mac and iOS apps have settled
 
 On each Mac the test runner reserves the foreground for the initial hosted
-app launch until the app registers. A Mac test that activates its window and
-an iPhone test that opens a screen on the Mac take turns in the foreground.
+app launch until the app registers. On a Mac, the iPhone test host moves its
+window to the test display before it finishes registering. If that move
+fails, the host ends the run before XCTest starts a case. A Mac test that
+activates its window and an iPhone test that opens a screen on the Mac take
+turns in the foreground.
 Each takes its turn before it opens the window and releases it after closing
 the window. The host reports when its test bundle finishes. If the host exits
 before then, the runner stops Xcode and fails the command with the original

@@ -3,32 +3,19 @@ import SwiftUI
 
 /// What the started bae gives the tests that host views in it, without these
 /// support files importing the app's own module (`bae`), which depends on
-/// every app module. baeAppHost, which imports `bae`, sets `host` once the
-/// bundle loads (`AppHost.register`), so a test module depends on the app
-/// modules it tests alone.
+/// every app module. XCTest starts the bundle through baeAppHost, which
+/// installs the host before Swift Testing runs its cases.
 @MainActor
 enum RunningApp {
-    /// The started bae, or a stand-in that fails every use until the bundle
-    /// registers it.
-    static var host: any RunningAppHost = NotRegistered()
+    static var registeredHost: (any RunningAppHost)?
 
-    private struct NotRegistered: RunningAppHost {
-        var libraryIsOpen: Bool { notRegistered() }
-        var state: String { notRegistered() }
-        var core: BaeKitServices.AppService? { notRegistered() }
-
-        func install(
-            _ view: some View,
-            in surroundings: AppHostedWindow.Surroundings
-        ) -> AnyView {
-            notRegistered()
-        }
-
-        private func notRegistered() -> Never {
+    static var host: any RunningAppHost {
+        guard let registeredHost else {
             preconditionFailure(
-                "the bundle's principal class did not register the app (baeAppHost)"
+                "The test bundle did not register its Mac app."
             )
         }
+        return registeredHost
     }
 }
 
@@ -44,6 +31,10 @@ protocol RunningAppHost {
 
     /// The service over the open library, nil while none is open.
     var core: BaeKitServices.AppService? { get }
+
+    func runInForeground<Result>(
+        _ body: @MainActor () async throws -> Result
+    ) async throws -> Result
 
     /// Installs what the app installs in its views' environment, and what
     /// `surroundings` adds to it, on a view of any type, so that the view's

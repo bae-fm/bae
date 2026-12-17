@@ -15,23 +15,19 @@ import XCTest
 /// `GridHost` members here.
 @MainActor
 enum AppHost {
-    static let foregroundSession = HostForeground(
-        address: ProcessInfo.processInfo.environment["BAE_FOREGROUND"]
-    )
-
     nonisolated static var foreground: ForegroundTest {
-        ForegroundTest(session: { foregroundSession })
+        ForegroundTest()
     }
 
     /// Gives the test support what it reads of the app. A bundle's principal
     /// class calls it before the first test.
-    static func register() {
-        // Register before XCTest gives a case its foreground scope.
-        _ = foregroundSession
-        RunningApp.host = Host()
+    static func register(foreground: HostForeground) {
+        RunningApp.registeredHost = Host(foreground: foreground)
     }
 
     private struct Host: RunningAppHost {
+        let foreground: HostForeground
+
         var libraryIsOpen: Bool {
             guard case .home = AppHost.delegate.screen else { return false }
             return AppHost.delegate.appService?.mainAppMenuTarget != nil
@@ -42,6 +38,12 @@ enum AppHost {
         }
 
         var core: BaeKitServices.AppService? { AppHost.delegate.appService }
+
+        func runInForeground<Result>(
+            _ body: @MainActor () async throws -> Result
+        ) async throws -> Result {
+            try await ForegroundTest.run(using: foreground, body)
+        }
 
         func install(
             _ view: some View,
@@ -106,27 +108,38 @@ extension GridHost {
     }
 }
 
-/// Registers the app with the test support and drops what the person does at
-/// the Mac while an app-hosted test bundle runs, for the bundles that need no
-/// wait for the library. The bundles name this class as their principal
-/// class, so XCTest creates it as the bundle loads.
+/// The bundle's principal class registers its Mac app with the runner and
+/// drops the person's input while the bundle runs.
 @objc(AppHostRegistered)
-final class AppHostRegistered: NSObject, XCTestObservation {
+class AppHostRegistered: NSObject, XCTestObservation {
+    private let foreground: HostForeground
+
     /// The drop, which lasts as long as the bundle's run.
     private let personInput: PersonInputDrop
 
     override init() {
+        foreground = MainActor.assumeIsolated {
+            HostForeground(
+                address: ProcessInfo.processInfo.environment["BAE_FOREGROUND"]
+            )
+        }
         personInput = MainActor.assumeIsolated {
-            AppHost.register()
-            return IgnoresThePersonsInput.startDrop()
+            IgnoresThePersonsInput.startDrop()
         }
         super.init()
         XCTestObservationCenter.shared.addTestObserver(self)
     }
 
+    func testBundleWillStart(_ testBundle: Bundle) {
+        MainActor.assumeIsolated { [foreground] in
+            AppHost.register(foreground: foreground)
+        }
+    }
+
     func testBundleDidFinish(_ testBundle: Bundle) {
-        MainActor.assumeIsolated {
-            AppHost.foregroundSession.finish()
+        MainActor.assumeIsolated { [foreground] in
+            foreground.finish()
+            RunningApp.registeredHost = nil
         }
     }
 }
