@@ -86,31 +86,8 @@ albums = [
             for track in range(1, 61 if index == 0 else 9)
         ],
     }
-    for index in range(40)
+    for index in range(6 if bundle == "baeAppSmokeTests" else 40)
 ]
-# The import list tests read one watched folder of 200 candidates, each
-# state of Found's in turn, with no files on disk: enough rows to page, scroll
-# and select all.
-states = [
-    "not_looked_up",
-    "needs_you",
-    "identified",
-    "unmatched",
-    "lookup_error",
-    "error",
-    "import_error",
-]
-candidates = [
-    {
-        "folder": f"Release {index:03d}",
-        "tracks": ["01 Track.flac", "02 Track.flac"],
-        "state": states[index % len(states)],
-    }
-    for index in range(200)
-]
-if bundle == "baeAppSmokeTests":
-    # Six albums, enough for the grid to show, one to rate and one to play.
-    albums = albums[:6]
 if bundle == "baeAppLibraryChangeTests":
     # One album in three artists' groups, one after another, and a group after
     # them, so that a scroll goes past its three cards both ways.
@@ -226,6 +203,26 @@ if bundle == "baeAppPlayingTests":
         "position_ms": 7000,
     }
 elif bundle != "baeAppSmokeTests":
+    # The import list tests read one watched folder of 200 candidates, each
+    # state of Found's in turn, with no files on disk: enough rows to page, scroll
+    # and select all.
+    states = [
+        "not_looked_up",
+        "needs_you",
+        "identified",
+        "unmatched",
+        "lookup_error",
+        "error",
+        "import_error",
+    ]
+    candidates = [
+        {
+            "folder": f"Release {index:03d}",
+            "tracks": ["01 Track.flac", "02 Track.flac"],
+            "state": states[index % len(states)],
+        }
+        for index in range(200)
+    ]
     fixture["watched_folders"] = [
         {"path": f"{root}/music", "candidates": candidates}
     ]

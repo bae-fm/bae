@@ -35,6 +35,7 @@ class HostedLibraries(unittest.TestCase):
             for directory, count in [(first, 40), (second, 6)]:
                 fixture = json.loads((directory / "library.json").read_text())
                 self.assertEqual(len(fixture["albums"]), count)
+                self.assertEqual(len(list(directory.glob("cover-*.png"))), count)
                 for album in fixture["albums"]:
                     cover = Path(album["cover"])
                     self.assertEqual(cover.parent, directory)
