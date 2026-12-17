@@ -31,19 +31,13 @@ final class HistoryScreenTests: HostedTestCase {
     @MainActor
     func testChoosingHistoryInThePersonsMenuListsThePlaysUnderTheirDays() async throws {
         let (screen, library) = try await library(HistoryFixture.withPlays)
-        let over = try await screen.counting("opening History") {
-            try await screen.tap(.button("History"))
-            try await screen.untilSettled("History to list its plays") {
-                screen.find(.button(containing: "Track 3-02")) != nil
-            }
-            return WorkBudgets.overBudget(.openHistory, counter: screen.work)
+        try await openHistory(screen, counting: .openHistory)
+        for title in ["Track 3-02", "Track 1-01", "Track 2-03"] {
+            XCTAssertNotNil(screen.find(.button(containing: title)), title)
         }
-        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
-        _ = try await screen.element(.button(containing: "Track 1-01"))
-        _ = try await screen.element(.button(containing: "Track 2-03"))
-        _ = try await screen.element(.any(containing: HistoryWords.day(HistoryFixture.newerDay)))
-        _ = try await screen.element(.any(containing: HistoryWords.day(HistoryFixture.olderDay)))
-        _ = try await screen.element(.button("Everyone"))
+        for day in [HistoryFixture.newerDay, HistoryFixture.olderDay] {
+            XCTAssertNotNil(screen.find(.any(containing: HistoryWords.day(day))))
+        }
         XCTAssertEqual(
             library.line.calls.all.map(\.name).filter { $0 == "listView.history" },
             ["listView.history"]
@@ -52,16 +46,23 @@ final class HistoryScreenTests: HostedTestCase {
 
     @MainActor
     func testChoosingHistoryWithNoPlaysSaysNoPlaysYet() async throws {
-        let (screen, _) = try await library(HistoryFixture.withoutPlays)
-        let over = try await screen.counting("opening History with no plays") {
+        let (screen, library) = try await library(HistoryFixture.withoutPlays)
+        try await openHistory(screen, counting: .openEmptyHistory)
+        XCTAssertNotNil(screen.find(.text("No plays yet")))
+        XCTAssertEqual(
+            library.calls(startingWith: "listView.history"),
+            [RecordedCall("listView.history", "everyone")]
+        )
+    }
+
+    @MainActor
+    private func openHistory(_ screen: HostedScreen, counting interaction: Interaction) async throws
+    {
+        let over = try await screen.performing(interaction, settling: "History to open") {
             try await screen.tap(.button("History"))
-            try await screen.untilSettled("History to say it has no plays") {
-                screen.find(.text("No plays yet")) != nil
-            }
-            return WorkBudgets.overBudget(.openEmptyHistory, counter: screen.work)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
-        _ = try await screen.element(.button("Everyone"))
+        XCTAssertNotNil(screen.find(.button("Everyone")))
     }
 
     @MainActor

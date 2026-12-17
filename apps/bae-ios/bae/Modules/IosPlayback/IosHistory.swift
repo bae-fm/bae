@@ -36,7 +36,7 @@ public struct IosHistory: View {
         IosScreen(
             Text("History"),
             back: back,
-            trailing: { HistoryFilter(store: store, reading: reading) }
+            trailing: { HistoryFilter(store: store, reading: reading).equatable() }
         ) {
             // The viewport takes the screen's proposed height while the
             // scroll view switches between plays and the empty state.
@@ -61,12 +61,18 @@ public struct IosHistory: View {
     }
 }
 
-private struct HistoryFilter: View {
+private struct HistoryFilter: View, Equatable {
     @CountsBody(HistoryFilter.self)
     private var countsBody
 
     let store: HistoryStore
     let reading: HistoryReading
+
+    // The navigation bar can update while the same history read is opening.
+    // The filter observes the store itself when the menu arrives.
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.store === rhs.store && lhs.reading === rhs.reading
+    }
 
     var body: some View {
         Group {
