@@ -4,6 +4,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import uniffi.bae_bridge_playlists.BridgeEntryPlace
 import uniffi.bae_bridge_playlists.BridgeSharing
@@ -18,6 +19,15 @@ class FakePlayerTest {
     private val warnings = mutableListOf<String>()
     private val tracks = listOf(RunLibrary.track(1, 1), RunLibrary.track(1, 2)).associateBy(BridgeListedTrack::trackId)
     private val player = FakePlayer(null, tracks) { warnings += it }
+    private val playlist = "test-playlist"
+
+    private fun playlistWith(vararg trackIds: String) =
+        FakePlaylistLibrary(
+            line = null,
+            initial = listOf(PlaylistFixture(playlist, "Test playlist", BridgeSharing.PRIVATE, trackIds.toList())),
+            tracksById = tracks,
+            player = player,
+        )
 
     @Test
     fun removingARepeatedTrackRemovesTheRequestedOccurrence() =
@@ -138,20 +148,18 @@ class FakePlayerTest {
     @Test
     fun playingFromAnEntryRemovedFromThePlaylistReportsTheMissingStart() =
         runTest {
-            val playlists = RunLibrary.twoTrackHandle(AnswerLine()).playlists() as FakePlaylistLibrary
-            val playlist = RunLibrary.shortPlaylist().id
+            val playlists = playlistWith(first)
             val position = checkNotNull(playlists.entryRows(playlist)).single().positionId
             playlists.removePlaylistEntry(playlist, position)
 
-            assertEquals(BridgePlayOutcome.StartMissing, playlists.playPlaylist(playlist, position, shuffle = true))
+            assertEquals(BridgePlayOutcome.StartMissing, playlists.playPlaylist(playlist, position, shuffle = false))
             assertEquals(BridgePlayOutcome.NothingToPlay, playlists.playPlaylist(playlist, null, shuffle = false))
         }
 
     @Test
     fun removingAnEntryThatAlreadyLeftReportsAndRecordsTheFailure() =
         runTest {
-            val playlists = RunLibrary.twoTrackHandle(AnswerLine()).playlists() as FakePlaylistLibrary
-            val playlist = RunLibrary.shortPlaylist().id
+            val playlists = playlistWith(first)
             val position = checkNotNull(playlists.entryRows(playlist)).single().positionId
             playlists.removePlaylistEntry(playlist, position)
 
@@ -164,19 +172,29 @@ class FakePlayerTest {
     @Test
     fun movingAnEntryAtTheEdgeKeepsItThereAndMovingItAfterRemovalFails() =
         runTest {
-            val playlists = RunLibrary.twoTrackHandle(AnswerLine()).playlists() as FakePlaylistLibrary
-            val playlist = RunLibrary.shortPlaylist().id
+            val playlists = playlistWith(first, second)
             val rows = checkNotNull(playlists.entryRows(playlist))
-            val position = rows.single().positionId
+            val bottom = rows.last()
+            val position = bottom.positionId
+            assertTrue(bottom.canMoveUp)
 
             playlists.movePlaylistEntry(playlist, position, BridgeEntryPlace.Up)
+            val movedUp = checkNotNull(playlists.entryRows(playlist))
+            assertEquals(listOf(position, rows.first().positionId), movedUp.map { it.positionId })
+            playlists.movePlaylistEntry(playlist, position, BridgeEntryPlace.Up)
+            assertEquals(movedUp, playlists.entryRows(playlist))
+
+            assertTrue(movedUp.first().canMoveDown)
+            playlists.movePlaylistEntry(playlist, position, BridgeEntryPlace.Down)
+            assertEquals(rows, playlists.entryRows(playlist))
             playlists.movePlaylistEntry(playlist, position, BridgeEntryPlace.Down)
             assertEquals(rows, playlists.entryRows(playlist))
 
             playlists.removePlaylistEntry(playlist, position)
-            val error = runCatching { playlists.movePlaylistEntry(playlist, position, BridgeEntryPlace.Up) }.exceptionOrNull()
+            val error = runCatching { playlists.movePlaylistEntry(playlist, position, BridgeEntryPlace.Down) }.exceptionOrNull()
             assertEquals(BridgeErrorCategory.Config, (error as BridgeException.Diagnostic).category)
-            assertEquals(PlaylistCall.MoveEntry(playlist, position, BridgeEntryPlace.Up), playlists.calls.last())
+            assertEquals(PlaylistCall.MoveEntry(playlist, position, BridgeEntryPlace.Down), playlists.calls.last())
+            assertEquals(rows.first().positionId, checkNotNull(playlists.entryRows(playlist)).single().positionId)
         }
 
     @Test
