@@ -316,13 +316,14 @@
             casting.seedReceivers(receivers)
         }
 
-        /// The queue now plays from `rows`: each read of the upcoming tracks
-        /// answers them on its next pull.
-        public func deliverUpcoming(_ rows: [BridgeQueueEntry]) {
+        /// The settle wait hands on the changed rows and count in read order.
+        public func oweUpcoming(_ rows: [BridgeQueueEntry]) {
+            let countChanged = upcoming.count != rows.count
             upcoming = rows
-            for read in upcomingViews.all { read.deliver(rows: rows) }
+            for read in upcomingViews.all { read.owe(rows: rows) }
+            guard countChanged else { return }
             for read in upcomingCounts.all {
-                read.deliver(count: UInt64(rows.count))
+                read.owe(count: UInt64(rows.count))
             }
         }
 

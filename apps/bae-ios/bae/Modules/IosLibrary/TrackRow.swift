@@ -125,6 +125,8 @@ public struct TrackRow: View {
 
     @Environment(Playback.self)
     private var playback
+    @Environment(PlaybackStore.self)
+    private var playbackStore
     @Environment(Queue.self)
     private var queue
     @Environment(\.openLibraryRoute)
@@ -142,27 +144,26 @@ public struct TrackRow: View {
             opener: opener,
             open: { open($0) }
         )
-        let row = { (current: Bool, playing: Bool) in
-            IosTrackRow(
-                lead: lead,
-                cover: cover,
-                title: title,
-                line: line,
-                duration: duration,
-                who: who,
-                current: current,
-                playing: playing,
-                dragging: dragging,
-                menu: menu,
-                tap: run
-            )
-        }
+        IosTrackRow(
+            lead: lead,
+            cover: cover,
+            title: title,
+            line: line,
+            duration: duration,
+            who: who,
+            indicators: indicators,
+            dragging: dragging,
+            menu: menu,
+            tap: run
+        )
+    }
+
+    private var indicators: () -> (current: Bool, playing: Bool) {
         switch current {
-        case .never: row(false, false)
+        case .never: { (false, false) }
+        case .always: { (true, false) }
         case .byPlayback:
-            TrackRowIndicators(read: { $0.trackIndicators(for: track.trackId) }, row: row)
-        case .always:
-            TrackRowIndicators(read: { (true, $0.nowPlaying.isPlaying) }, row: row)
+            { [playbackStore, id = track.trackId] in playbackStore.trackIndicators(for: id) }
         }
     }
 
@@ -178,24 +179,6 @@ public struct TrackRow: View {
                 )
             )
         }
-    }
-}
-
-/// Reads the playback marks for the visual row without rebuilding its menu actions.
-private struct TrackRowIndicators: View {
-    @CountsBody(TrackRowIndicators.self)
-    private var countsBody
-
-    let read: (PlaybackStore) -> (current: Bool, playing: Bool)
-    let row: (Bool, Bool) -> IosTrackRow
-
-    @Environment(PlaybackStore.self)
-    private var playback
-
-    var body: some View {
-        let indicators = read(playback)
-        row(indicators.current, indicators.playing)
-            .countsLayout(countsBody)
     }
 }
 

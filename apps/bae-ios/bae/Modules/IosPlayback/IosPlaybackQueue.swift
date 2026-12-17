@@ -55,8 +55,6 @@ private struct IosQueueSheet: View {
     private var playbackStore
     @Environment(Queue.self)
     private var queue
-    @Environment(\.dismiss)
-    private var dismiss
     @Environment(BugReports.self)
     private var bugReports
 
@@ -64,14 +62,10 @@ private struct IosQueueSheet: View {
     /// returns.
     @State
     private var moves: [BridgeQueueLane: LaneMove] = [:]
-    /// Why the last command the sheet sent failed, until the person
-    /// dismisses it or sends another.
     @State
-    private var failure: DisplayError?
+    private var commands = QueueCommands()
     @Environment(SessionMessages.self)
     private var messages
-    @State
-    private var commandAnswers: Set<UUID> = []
     @State
     private var retryRead = CancellableTaskSlot()
 
@@ -83,13 +77,13 @@ private struct IosQueueSheet: View {
     var body: some View {
         IosSheet(Text("Queue"), end: .done) {
             List {
-                if let failure {
+                if let failure = commands.failure {
                     IosNotice(
                         Text(verbatim: failure.line),
                         subtitle: failure.detail.map { Text(verbatim: $0) },
                         tone: .danger,
                         look: .quiet,
-                        onDismiss: { self.failure = nil }
+                        onDismiss: { commands.failure = nil }
                     )
                     .padding(.horizontal, ThemeSpace.edge)
                     .queueListRow()
@@ -120,7 +114,7 @@ private struct IosQueueSheet: View {
             await playbackStore.showUpcoming(queue: queue)
         }
         .onDisappear {
-            commandAnswers.removeAll()
+            commands.end()
             moves.removeAll()
             retryRead.cancel()
         }
@@ -158,7 +152,11 @@ private struct IosQueueSheet: View {
                     Text("Up next"),
                     clear: (
                         Text("Clear up next"),
-                        { send("Clear up next") { try await queue.clearUpNext() } }
+                        {
+                            commands.send(messages, "Clear up next") {
+                                try await queue.clearUpNext()
+                            }
+                        }
                     )
                 )
                 .queueListRow()
@@ -201,7 +199,11 @@ private struct IosQueueSheet: View {
                     Text(verbatim: context.heading),
                     clear: (
                         Text("Clear playing from"),
-                        { send("Clear playing from") { try await queue.clearPlayingFrom() } }
+                        {
+                            commands.send(messages, "Clear playing from") {
+                                try await queue.clearPlayingFrom()
+                            }
+                        }
                     ),
                     shuffle: (playbackStore.shuffled, { queue.setShuffle($0) })
                 )
@@ -219,19 +221,11 @@ private struct IosQueueSheet: View {
     }
 
     private func row(_ entry: BridgeQueueEntry) -> some View {
-        TrackRow(
-            listed: entry.track,
+        QueuedTrack(
+            entry: entry,
             opener: opener,
-            current: .never,
             dragging: moves.values.contains { $0.entryId == entry.entryId },
-            remove: IosTrackRemoval(label: Text("Remove from queue")) {
-                send("Remove \(entry.entryId)") { try await queue.removeEntry(entry.entryId) }
-            },
-            tap: .plays {
-                send("Skip to \(entry.entryId)", then: { dismiss() }) {
-                    try await queue.skipToEntry(entry.entryId)
-                }
-            }
+            commands: commands
         )
         .queueListRow()
     }
@@ -251,7 +245,10 @@ private struct IosQueueSheet: View {
     /// The place in the tail's list of the row the lane draws at `index`,
     /// with the move on its way drawn over the list.
     private func upcomingSource(of index: Int) -> Int {
-        moves[.context]?.source(of: index) ?? index
+        guard let move = moves[.context] else { return index }
+        // The live read can show the drop before the write returns.
+        if playbackStore.upcomingItem(at: move.to)?.entryId == move.entryId { return index }
+        return move.source(of: index)
     }
 
     private func move(in lane: BridgeQueueLane, from: IndexSet, to destination: Int) {
@@ -270,12 +267,15 @@ private struct IosQueueSheet: View {
             let detail = "a drop in the \(lane) lane from \(from) found no row"
             logger.error("Reorder sent nothing: \(detail)")
             bugReports.report(operation: "move a queued track", detail: detail)
-            failure = DisplayError(BridgeError.Diagnostic(category: .internal, detail: detail))
+            commands.failure = DisplayError(
+                BridgeError.Diagnostic(category: .internal, detail: detail)
+            )
             return
         }
         let move = LaneMove(entryId: entryId, from: from, to: to)
         moves[lane] = move
-        send(
+        commands.send(
+            messages,
             "Reorder \(entryId)",
             finished: {
                 if moves[lane]?.id == move.id { moves[lane] = nil }
@@ -288,9 +288,64 @@ private struct IosQueueSheet: View {
         }
     }
 
+}
+
+/// A count change resizes the lane before its updated entries arrive.
+/// Give each row its entry and the sheet's stable command receiver.
+private struct QueuedTrack: View {
+    @CountsBody(QueuedTrack.self)
+    private var countsBody
+
+    let entry: BridgeQueueEntry
+    let opener: TrackMenuOpener
+    let dragging: Bool
+    let commands: QueueCommands
+
+    @Environment(Queue.self)
+    private var queue
+    @Environment(SessionMessages.self)
+    private var messages
+    @Environment(\.dismiss)
+    private var dismiss
+
+    var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
+        TrackRow(
+            listed: entry.track,
+            opener: opener,
+            current: .never,
+            dragging: dragging,
+            remove: IosTrackRemoval(label: Text("Remove from queue")) {
+                commands.send(messages, "Remove \(entry.entryId)") {
+                    try await queue.removeEntry(entry.entryId)
+                }
+            },
+            tap: .plays {
+                commands.send(messages, "Skip to \(entry.entryId)", then: { dismiss() }) {
+                    try await queue.skipToEntry(entry.entryId)
+                }
+            }
+        )
+    }
+}
+
+/// The sheet and its rows report command failures in the same notice.
+@MainActor
+@Observable
+private final class QueueCommands {
+    var failure: DisplayError?
+    @ObservationIgnored
+    private var commandAnswers: Set<UUID> = []
+
+    func end() {
+        commandAnswers.removeAll()
+    }
+
     /// Send `command`, run `then` once it is done, and show why it failed
     /// in the sheet.
-    private func send(
+    func send(
+        _ messages: SessionMessages,
         _ operation: String,
         then done: @escaping @MainActor () -> Void = {},
         finished: @escaping @MainActor () -> Void = {},
@@ -301,8 +356,8 @@ private struct IosQueueSheet: View {
         commandAnswers.insert(id)
         messages.perform(
             operation,
-            receive: { result in
-                guard commandAnswers.remove(id) != nil else { return false }
+            receive: { [weak self] result in
+                guard let self, commandAnswers.remove(id) != nil else { return false }
                 switch result {
                 case .success: done()
                 case .failure(let error): failure = DisplayError(error)
@@ -356,7 +411,7 @@ private struct NowPlayingQueueRow: View {
                     title: track.display.title,
                     line: nil,
                     duration: duration,
-                    current: true,
+                    indicators: { (true, false) },
                     menu: nil,
                     tap: play
                 )

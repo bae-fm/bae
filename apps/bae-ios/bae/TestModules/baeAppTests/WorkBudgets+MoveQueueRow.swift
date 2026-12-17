@@ -12,11 +12,17 @@ extension WorkBudgets {
                     "IosQueueSection": [.body: 5],
                     "IosQueueSheet": [.body: 3],
                     "IosSheet": [.body: 3],
-                    "IosTrackMenuItems": [.body: 9],
-                    "IosTrackRow": [.body: 9],
-                    "TrackRow": [.body: 9],
                 ]
-            )
+            ),
+            (
+                "the drop changes three rows and the write removes the highlight from the track that moved",
+                [
+                    "IosTrackMenuItems": [.body: 4],
+                    "IosTrackRow": [.body: 4],
+                    "QueuedTrack": [.body: 4],
+                    "TrackRow": [.body: 4],
+                ]
+            ),
         ]
     )
 }

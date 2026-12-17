@@ -17,7 +17,7 @@ public enum IosTrackRowLead {
 
 /// The row every iOS track list draws: an album's tracks, a playlist's, the
 /// queue's, History's, search's and a work's recordings. A place sets what
-/// the row shows (`lead`, `cover`, `line`, `who`, `current`); its menu is the
+/// the row shows (`lead`, `cover`, `line`, `who`, `indicators`); its menu is the
 /// same everywhere (`IosTrackMenuActions`) and opens with a long press over
 /// the screen's dimmed scrim, with the row on a rounded highlight set in from
 /// its edges, and VoiceOver offers its actions on the row. When the list permits reordering,
@@ -36,8 +36,7 @@ public struct IosTrackRow: View {
     private let line: String?
     private let duration: String
     private let who: BridgeMemberRef?
-    private let isCurrent: Bool
-    private let isPlaying: Bool
+    private let indicators: () -> (current: Bool, playing: Bool)
     private let isDragging: Bool
     private let menu: IosTrackMenuActions?
     private let tap: () -> Void
@@ -63,8 +62,7 @@ public struct IosTrackRow: View {
         line: String?,
         duration: String,
         who: BridgeMemberRef? = nil,
-        current: Bool = false,
-        playing: Bool = false,
+        indicators: @escaping () -> (current: Bool, playing: Bool) = { (false, false) },
         dragging: Bool = false,
         menu: IosTrackMenuActions?,
         tap: @escaping () -> Void
@@ -75,8 +73,7 @@ public struct IosTrackRow: View {
         self.line = line
         self.duration = duration
         self.who = who
-        self.isCurrent = current
-        self.isPlaying = playing
+        self.indicators = indicators
         self.isDragging = dragging
         self.menu = menu
         self.tap = tap
@@ -132,8 +129,9 @@ public struct IosTrackRow: View {
     }
 
     private var content: some View {
-        HStack(spacing: gap) {
-            leadView
+        let marks = indicators()
+        return HStack(spacing: gap) {
+            leadView(isCurrent: marks.current, isPlaying: marks.playing)
             if case .cover(let image) = cover {
                 Artwork(image)
                     .frame(width: ThemeSize.rowArtwork, height: ThemeSize.rowArtwork)
@@ -141,7 +139,7 @@ public struct IosTrackRow: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text(verbatim: title)
                     .themeText(.body)
-                    .foregroundStyle(isCurrent ? Theme.accent : Theme.textPrimary)
+                    .foregroundStyle(marks.current ? Theme.accent : Theme.textPrimary)
                 if let line {
                     Text(verbatim: line)
                         .themeText(.detail)
@@ -172,7 +170,7 @@ public struct IosTrackRow: View {
     }
 
     @ViewBuilder
-    private var leadView: some View {
+    private func leadView(isCurrent: Bool, isPlaying: Bool) -> some View {
         switch lead {
         case .none:
             EmptyView()

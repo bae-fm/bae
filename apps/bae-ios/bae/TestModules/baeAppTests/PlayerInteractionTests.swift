@@ -172,6 +172,7 @@ final class PlayerInteractionTests: HostedTestCase {
 
     func testPullingTheFullPlayerDownClosesIt() async throws {
         let player = try await PlayerFixture.open(for: self, fullPlayer: true)
+        let before = player.library.line.calls.all
         let over = try await player.screen.performing(
             .closeFullPlayer,
             settling: "the full player to close",
@@ -181,6 +182,7 @@ final class PlayerInteractionTests: HostedTestCase {
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         XCTAssertNotNil(player.screen.find(HostedScreen.miniPlayer))
+        XCTAssertEqual(player.library.line.calls.all, before)
     }
 
     func testTappingMoreOpensTheTrackMenu() async throws {
@@ -371,8 +373,8 @@ final class QueueInteractionTests: HostedTestCase {
         ) {
             try await player.screen.tap(row)
             try await player.untilCalled("skipToEntry")
-            player.library.handle.deliverPlayback(.fakePlaying(third))
-            player.library.handle.deliverUpcoming([
+            player.library.handle.fakePlayback.owePlaybackValues(.fakePlaying(third))
+            player.library.handle.fakePlayback.oweUpcoming([
                 FakePlaybackState.entry("Fourth Song"), FakePlaybackState.entry("Fifth Song"),
             ])
         }
@@ -394,7 +396,7 @@ final class QueueInteractionTests: HostedTestCase {
         ) {
             try await player.screen.tap(.button("Remove from queue"))
             try await player.untilCalled("removeEntry")
-            player.library.handle.deliverUpcoming([
+            player.library.handle.fakePlayback.oweUpcoming([
                 FakePlaybackState.entry("Third Song"), FakePlaybackState.entry("Fifth Song"),
             ])
         }
@@ -412,7 +414,8 @@ final class QueueInteractionTests: HostedTestCase {
         try await player.screen.untilSettled("the queue to expand")
         let source = try XCTUnwrap(player.screen.find(fifth))
         let target = try XCTUnwrap(player.screen.find(third))
-        XCTAssertGreaterThan(source.frame.minY, target.frame.minY)
+        let top = target.frame.minY
+        XCTAssertGreaterThan(source.frame.minY, top)
         let reorder = "reorderEntry"
         player.library.line.hold(call: reorder)
         let over = try await player.screen.performing(
@@ -421,9 +424,14 @@ final class QueueInteractionTests: HostedTestCase {
         ) {
             try player.screen.moveRow(source, to: target)
             try await player.untilCalled(reorder)
-            player.library.handle.deliverUpcoming(
+            let dropped = try XCTUnwrap(player.screen.find(fifth))
+            XCTAssertEqual(dropped.frame.minY, top, "The queue did not show the drop.")
+            player.library.handle.fakePlayback.oweUpcoming(
                 ["Fifth Song", "Third Song", "Fourth Song"].map { FakePlaybackState.entry($0) }
             )
+            try await player.screen.untilSettled("the reordered tracks to arrive")
+            let pending = try XCTUnwrap(player.screen.find(fifth))
+            XCTAssertEqual(pending.frame.minY, top, "The dropped track left the first position.")
             XCTAssertTrue(player.library.line.handOnHeld(call: reorder))
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
@@ -434,6 +442,7 @@ final class QueueInteractionTests: HostedTestCase {
         )
         let moved = try XCTUnwrap(player.screen.find(fifth))
         let other = try XCTUnwrap(player.screen.find(third))
+        XCTAssertEqual(moved.frame.minY, top)
         XCTAssertLessThan(moved.frame.minY, other.frame.minY)
     }
 }

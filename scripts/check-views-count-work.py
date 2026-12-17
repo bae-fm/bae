@@ -85,6 +85,7 @@ BODY_ONLY = {
     f"{IOS}IosLibrary/IosLibraryScreenContainer.swift:LibraryMoreMenu": MENU_ITEMS,
     f"{IOS}IosLibrary/TrackRow.swift:TrackRow": MOVING_ROW,
     f"{IOS}IosComponents/IosTrackRow.swift:IosTrackRow": MOVING_ROW,
+    f"{IOS}IosPlayback/IosPlaybackQueue.swift:QueuedTrack": MOVING_ROW,
     f"{IOS}IosLibrary/AlbumGridContainer.swift:GroupedSection": (
         "its body is a section whose heading the scroll view pins"
     ),

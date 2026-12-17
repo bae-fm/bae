@@ -21,9 +21,9 @@
             preconditionFailure("a fake read is made by init(line:rows:)")
         }
 
-        /// The whole list now: the read's next pull answers it.
-        func deliver(rows: [BridgeQueueEntry]) {
-            values.deliver(BridgeUpcomingView(start: 0, rows: rows))
+        /// The next pull answers the updated rows when the test hands them on.
+        func owe(rows: [BridgeQueueEntry]) {
+            values.owe(BridgeUpcomingView(start: 0, rows: rows))
         }
 
         override func setVisible(first: UInt64, last: UInt64) {

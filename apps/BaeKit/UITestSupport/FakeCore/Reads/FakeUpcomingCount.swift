@@ -19,8 +19,8 @@
             preconditionFailure("a fake read is made by init(line:count:)")
         }
 
-        /// The count now: the read's next pull answers it.
-        func deliver(count: UInt64) { values.deliver(count) }
+        /// The next pull answers the updated count when the test hands it on.
+        func owe(count: UInt64) { values.owe(count) }
 
         override func next() async throws -> UInt64 {
             try await values.next()

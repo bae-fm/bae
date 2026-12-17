@@ -81,8 +81,7 @@ extension ShotScene {
             title: "Low Tide Hours",
             line: line,
             duration: "5:03",
-            current: current,
-            playing: playing,
+            indicators: { (current, playing) },
             menu: IosTrackMenuActions(
                 play: {},
                 playNext: {},
@@ -111,7 +110,7 @@ extension ShotScene {
             line: "Mara Quill, Northbound",
             duration: "5:03",
             who: who,
-            current: current,
+            indicators: { (current, false) },
             dragging: dragging,
             menu: menuActions,
             tap: {}

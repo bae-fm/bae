@@ -26,10 +26,6 @@
             fakePlayback.queueStatus.deliver(status)
         }
 
-        public func deliverUpcoming(_ entries: [BridgeQueueEntry]) {
-            fakePlayback.deliverUpcoming(entries)
-        }
-
         public func deliverUpNext(_ entries: [BridgeQueueEntry]) {
             fakePlayback.upNext.deliver(entries)
         }
