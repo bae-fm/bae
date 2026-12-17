@@ -14,12 +14,13 @@ struct ImportListViewTests {
         try await ImportListFixture.open(showingImport: false) { run in
             let requests = run.calls("importList.subscribeListCount")
             #expect(requests.count == 1)
+            let importTab = try run.control("Import", as: .tab)
             let over = try await run.overBudget(
                 .importList(.open),
                 settling: "the Import section to open",
                 until: { true }
             ) {
-                try run.press("Import", as: .tab)
+                try run.click(centerOf: importTab)
             }
             #expect(try run.lists("Release 01"))
             #expect(try run.lists("Release 02"))
