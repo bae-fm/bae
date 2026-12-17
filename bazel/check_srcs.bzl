@@ -78,8 +78,8 @@ KINDS = {
 IGNORED = [
     ".git",
     ".git/**",
-    # `builds shots harness` writes agent-instructions' code into these, with a
-    # .gitignore of its own, and agent-instructions checks that code.
+    # `shots-harness` writes the shots repo's code into these, with a
+    # .gitignore of its own, and the shots repo checks that code.
     "apps/bae-ios/bae/shots-harness/**",
     "apps/bae-macos/bae/shots-harness/**",
     "**/.worktrees/**",

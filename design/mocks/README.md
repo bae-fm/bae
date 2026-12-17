@@ -2,8 +2,7 @@
 
 bae's screens as they should work, drawn on a claude.ai Design canvas. Each
 `.dc.html` file is one board, named for its board: `<platform>.<area>.<screen>[.<state>]`
-(`mac.settings.subsonic.port-in-use`), as
-agent-instructions' `principles/design-to-implementation.md` sets out;
+(`mac.settings.subsonic.port-in-use`);
 `canvas.json` places the boards on pages and holds the notes beside them.
 A board draws each piece of its screen with the design system's component
 for it (`x-import`), and no board mounts another board. A board that every

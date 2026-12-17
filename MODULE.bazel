@@ -374,20 +374,21 @@ git_override(
 )
 
 # The native tests' screenshot sources and the programs that draw and compare
-# the boards come from one module. The install-builds action reads this pin.
-# To check a change to the sources or the programs before it lands, pass
-# `--override_module=agent_instructions=<agent-instructions worktree>` to
-# `builds bazel`.
-bazel_dep(name = "agent_instructions")
+# the boards come from the shots module. The pin is the commit that builds pins,
+# so the take's BUILD file and the harness come from the same shots. The
+# install-shots-harness action reads this pin. To check a change to the sources
+# or the programs before it lands, pass `--override_module=shots=<shots
+# worktree>` to `builds bazel`.
+bazel_dep(name = "shots")
 git_override(
-    module_name = "agent_instructions",
-    commit = "6df364425619d2d191b6378930ced2822039761b",
-    remote = "https://github.com/hideselfview/agent-instructions.git",
+    module_name = "shots",
+    commit = "3367f84e70bdfa9f6ca01cd24590d67a9489af7b",
+    remote = "https://github.com/bae-fm/shots.git",
 )
 
 # The targets and files of the shots take that `builds shots take` names with
-# --repo_env=BUILDS_SHOTS_TAKE (@agent_instructions//scripts/shots:take.bzl).
-shots_take = use_repo_rule("@agent_instructions//scripts/shots:take.bzl", "shots_take")
+# --repo_env=BUILDS_SHOTS_TAKE (@shots//shots:take.bzl).
+shots_take = use_repo_rule("@shots//shots:take.bzl", "shots_take")
 
 shots_take(name = "shots_take")
 

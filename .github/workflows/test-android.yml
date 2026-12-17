@@ -55,7 +55,9 @@ jobs:
       # library's bindings, which the app compiles against.
       run: ./bae-bridge/build-android-host.sh
 
-    # The unit tests compile builds' shots harness, which Gradle has builds write.
+    # The unit tests compile the shots harness, which Gradle has shots-harness
+    # write. The run of the shots uses builds.
+    - uses: ./.github/actions/install-shots-harness
     - uses: ./.github/actions/install-builds
 
     # The full edition's run takes the shots, since the boards draw its app:

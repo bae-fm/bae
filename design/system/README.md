@@ -45,7 +45,7 @@ screen against them. Each line names one rule file there.
 
 ## Shots
 
-The code is checked against this system in two kinds of shot (agent-instructions `principles/design-to-implementation.md`). A component's code view has the component's name (`MacRow` and `IosRow` in Swift, `AndroidRow` in Kotlin) and takes values as the component takes props. Each named row of its `preview.html` (`W('Nested, off', …)`) is a state; its shot is `<platform>.component.<thing>.<state>`: the platform, the name after the platform in lower-case words joined by `-`, and the row's name the same way (`mac.component.row.nested-off`). A row's name is its state's id: renaming a row retires its shot. Screens are checked as the canvas's boards draw them (`design/mocks`).
+The code is checked against this system in two kinds of shot. A component's code view has the component's name (`MacRow` and `IosRow` in Swift, `AndroidRow` in Kotlin) and takes values as the component takes props. Each named row of its `preview.html` (`W('Nested, off', …)`) is a state; its shot is `<platform>.component.<thing>.<state>`: the platform, the name after the platform in lower-case words joined by `-`, and the row's name the same way (`mac.component.row.nested-off`). A row's name is its state's id: renaming a row retires its shot. Screens are checked as the canvas's boards draw them (`design/mocks`).
 
 ## Using this system
 

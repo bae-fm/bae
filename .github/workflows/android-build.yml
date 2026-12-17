@@ -92,8 +92,8 @@ jobs:
       run: ./bae-bridge/build-android.sh --release
 
     # Android Lint reads the test sources, whose shots harness Gradle has
-    # builds write.
-    - uses: ./.github/actions/install-builds
+    # shots-harness write.
+    - uses: ./.github/actions/install-shots-harness
 
     - name: Check Kotlin formatting
       # ktlint on hand-written sources only. Generated bindings live under

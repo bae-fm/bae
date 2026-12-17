@@ -307,8 +307,8 @@ parallel_swift_library(
     srcs = [
         "TestSupport/DisplayFrames.swift",
         "TestSupport/UIWindow+Presentations.swift",
-        "@agent_instructions//scripts/shots:ios_host",
-        "@agent_instructions//scripts/shots:ios_shared",
+        "@shots//shots:ios_host",
+        "@shots//shots:ios_shared",
     ],
     copts = IOS_SWIFT_COPTS,
     module_name = "ShotsHarness",
@@ -337,8 +337,8 @@ parallel_swift_library(
     testonly = True,
     srcs = [
         "TestSupport/DisplayFrames.swift",
-        "@agent_instructions//scripts/shots:ios_shared",
-        "@agent_instructions//scripts/shots:ios_tests",
+        "@shots//shots:ios_shared",
+        "@shots//shots:ios_tests",
     ],
     copts = IOS_SWIFT_COPTS,
     module_name = "ShotsRunner",

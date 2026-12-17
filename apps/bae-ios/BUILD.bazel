@@ -17,7 +17,7 @@ swift_binary(
     name = "hosted_tests_display",
     srcs = [
         "hosted-tests-display.swift",
-        "@agent_instructions//scripts/shots:mac_display",
+        "@shots//shots:mac_display",
     ],
     copts = [
         "-swift-version",

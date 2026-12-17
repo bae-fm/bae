@@ -240,7 +240,7 @@ TEST_RESOURCES = [
 parallel_swift_library(
     name = "ShotsHarness",
     testonly = True,
-    srcs = ["@agent_instructions//scripts/shots:mac_harness"],
+    srcs = ["@shots//shots:mac_harness"],
     copts = SWIFT_COPTS,
     module_name = "ShotsHarness",
     source_count = SEVERAL_FILES,

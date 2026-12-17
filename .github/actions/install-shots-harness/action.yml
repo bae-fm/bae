@@ -1,0 +1,43 @@
+name: 'Install shots-harness'
+description: 'Install shots-harness from bae-fm/shots at the commit bae pins, and put it on PATH'
+
+runs:
+  using: 'composite'
+  steps:
+    # The tests compile the harness sources of this module. Install its writer
+    # at the same revision.
+    - name: Name the shots commit
+      id: pin
+      shell: bash
+      run: |
+        python3 - >> "$GITHUB_OUTPUT" <<'EOF2'
+        import pathlib, re, sys
+        module = pathlib.Path("MODULE.bazel").read_text()
+        pins = re.findall(
+            r'^git_override\(\s*module_name\s*=\s*"shots",\s*commit\s*=\s*"([0-9a-f]{40})"',
+            module, re.MULTILINE,
+        )
+        if len(pins) != 1:
+            sys.exit(f"Expected one shots commit in MODULE.bazel, found {len(pins)}.")
+        print("rev=" + pins[0])
+        EOF2
+    # The program goes in a folder of its own outside ~/.local/bin, so
+    # scripts/cargo.sh still runs cargo itself on CI.
+    - name: Restore shots-harness
+      id: cache
+      uses: actions/cache@v5
+      with:
+        path: ${{ runner.temp }}/shots-harness
+        key: shots-harness-${{ runner.os }}-${{ runner.arch }}-${{ steps.pin.outputs.rev }}
+    - name: Install shots-harness
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        SHOTS_REV: ${{ steps.pin.outputs.rev }}
+      run: |
+        cargo install --locked --root "$RUNNER_TEMP/shots-harness" \
+          --git https://github.com/bae-fm/shots \
+          --rev "$SHOTS_REV" shots --bin shots-harness
+    - name: Put shots-harness on PATH
+      shell: bash
+      run: echo "$RUNNER_TEMP/shots-harness/bin" >> "$GITHUB_PATH"

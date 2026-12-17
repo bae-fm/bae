@@ -201,7 +201,7 @@ val logoDrawables =
     }
 
 // The shots harness, the Kotlin code that takes the shots inside the unit tests, as the
-// builds on PATH writes it. The shots are unit tests, so every compile of those needs it.
+// shots-harness on PATH writes it. The shots are unit tests, so every compile of those needs it.
 abstract class ShotsHarness : DefaultTask() {
     @get:OutputDirectory
     abstract val outputDir: DirectoryProperty
@@ -212,17 +212,17 @@ abstract class ShotsHarness : DefaultTask() {
     @TaskAction
     fun write() {
         processes.exec {
-            // env finds builds on this build's PATH. A program named alone is found on the PATH that the
-            // Gradle daemon's JVM started with, so a daemon would run the builds of the build that started it.
-            commandLine("/usr/bin/env", "builds", "shots", "harness", "--into", outputDir.get().asFile.path, "android")
+            // env finds shots-harness on this build's PATH. A program named alone is found on the PATH that the
+            // Gradle daemon's JVM started with, so a daemon would run the shots-harness of the build that started it.
+            commandLine("/usr/bin/env", "shots-harness", "android", "--into", outputDir.get().asFile.path)
         }
     }
 }
 
 val shotsHarness =
     tasks.register<ShotsHarness>("shotsHarness") {
-        // Gradle sees no input that says which builds is installed, so the task always runs.
-        // builds rewrites no file of a folder that already holds its harness.
+        // Gradle sees no input that says which shots-harness is installed, so the task always runs.
+        // shots-harness rewrites no file of a folder that already holds its harness.
         outputs.upToDateWhen { false }
     }
 
