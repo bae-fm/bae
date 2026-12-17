@@ -1,7 +1,7 @@
 import BaeKit
-import BaeKitConcurrency
 import BaeKitServices
 import BaeKitViews
+import IosServices
 import SwiftUI
 
 /// What the full player's volume row shows.
@@ -167,11 +167,7 @@ public struct IosFullPlayer: View {
                     .themeIcon(.small)
                     .foregroundStyle(Theme.textSecondary)
                     .accessibilityHidden(true)
-                IosVolumeLine(
-                    level: level,
-                    onDrag: actions.dragVolume,
-                    onSet: actions.setVolume
-                )
+                IosVolumeLine(level: level)
             }
         case .setOn(let receiver):
             Text("Volume is set on \(receiver)")
@@ -235,10 +231,6 @@ public struct IosFullPlayerActions {
     let previous: () -> Void
     let playPause: () -> Void
     let next: () -> Void
-    /// The level a volume drag is at: moves the output, stores nothing.
-    let dragVolume: (Float) -> Void
-    /// Commit the level a drag ends on. The stream ends when the write answers.
-    let setVolume: (Float) -> AsyncStream<Never>
     /// Open the Play on sheet; `nil` while playing on other devices is off.
     let playOn: (() -> Void)?
     let queue: () -> Void
@@ -250,8 +242,6 @@ public struct IosFullPlayerActions {
         previous: @escaping () -> Void,
         playPause: @escaping () -> Void,
         next: @escaping () -> Void,
-        dragVolume: @escaping (Float) -> Void,
-        setVolume: @escaping (Float) -> AsyncStream<Never>,
         playOn: (() -> Void)?,
         queue: @escaping () -> Void,
         setRepeat: @escaping (BridgeRepeatMode) -> Void
@@ -260,8 +250,6 @@ public struct IosFullPlayerActions {
         self.previous = previous
         self.playPause = playPause
         self.next = next
-        self.dragVolume = dragVolume
-        self.setVolume = setVolume
         self.playOn = playOn
         self.queue = queue
         self.setRepeat = setRepeat
@@ -276,15 +264,19 @@ private struct IosVolumeLine: View {
     private var countsBody
 
     let level: Float
-    let onDrag: (Float) -> Void
-    let onSet: (Float) -> AsyncStream<Never>
+    @Environment(Playback.self)
+    private var playback
+    @Environment(SessionMessages.self)
+    private var messages
+    @Environment(BugReports.self)
+    private var bugReports
 
     /// The level under the finger, from the drag's start until the set of
     /// the level it ended on returns; `nil` otherwise.
     @State
     private var dragged: Float?
     @State
-    private var volumeAnswer = CancellableTaskSlot()
+    private var pending: UUID?
     /// How far one swipe of VoiceOver's adjust moves the level.
     private static var adjustStep: Float { 0.1 }
     private static var thickness: CGFloat { 6 }
@@ -305,10 +297,10 @@ private struct IosVolumeLine: View {
                 .gesture(
                     DragGesture(minimumDistance: 0)
                         .onChanged { drag in
-                            volumeAnswer.cancel()
+                            pending = nil
                             let at = share(drag.location.x, of: geometry.size.width)
                             dragged = at
-                            onDrag(at)
+                            playback.setVolumeLive(at)
                         }
                         .onEnded { drag in
                             set(share(drag.location.x, of: geometry.size.width))
@@ -326,7 +318,7 @@ private struct IosVolumeLine: View {
             )
         }
         .onDisappear {
-            volumeAnswer.cancel()
+            pending = nil
             dragged = nil
         }
         .countsLayout(countsBody)
@@ -339,11 +331,26 @@ private struct IosVolumeLine: View {
 
     private func set(_ ended: Float) {
         dragged = ended
-        let answer = onSet(ended)
-        volumeAnswer.replace {
-            var waiting = answer.makeAsyncIterator()
-            _ = await waiting.next()
-            if !Task.isCancelled { dragged = nil }
+        let id = UUID()
+        pending = id
+        messages.perform(
+            "set the volume",
+            receive: { result in
+                // A new drag can start before the previous write returns.
+                if pending == id {
+                    pending = nil
+                    dragged = nil
+                }
+                if case .failure(let error) = result {
+                    bugReports.report(
+                        operation: "set the volume",
+                        detail: String(reflecting: error)
+                    )
+                }
+                return false
+            }
+        ) {
+            try await playback.setVolume(ended)
         }
     }
 }

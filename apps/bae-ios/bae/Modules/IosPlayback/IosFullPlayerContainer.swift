@@ -62,10 +62,6 @@ private struct IosFullPlayerScreen: View {
     private var configStore
     @Environment(PlaybackScreens.self)
     private var screens
-    @Environment(SessionMessages.self)
-    private var messages
-    @Environment(BugReports.self)
-    private var bugReports
     @Environment(Queue.self)
     private var queue
     @Environment(\.openLibraryRoute)
@@ -169,35 +165,11 @@ private struct IosFullPlayerScreen: View {
                 previous: { playback.previousTrack() },
                 playPause: { playback.playPause(for: playbackStore.nowPlaying) },
                 next: { playback.nextTrack() },
-                dragVolume: { playback.setVolumeLive($0) },
-                setVolume: setVolume,
                 playOn: configStore.config.castEnabled
                     ? { screens.setCastPickerOpen(true) } : nil,
                 queue: { isQueueOpen = true },
                 setRepeat: { playback.setRepeatMode($0) }
             )
         )
-    }
-
-    private func setVolume(_ level: Float) -> AsyncStream<Never> {
-        let (answer, completion) = AsyncStream.makeStream(of: Never.self)
-        messages.perform(
-            "set the volume",
-            receive: { result in
-                completion.finish()
-                if case .failure(let error) = result {
-                    // A refused write here is a bug because the player offers
-                    // volume only for an output that accepts it.
-                    bugReports.report(
-                        operation: "set the volume",
-                        detail: String(reflecting: error)
-                    )
-                }
-                return false
-            }
-        ) {
-            try await playback.setVolume(level)
-        }
-        return answer
     }
 }
