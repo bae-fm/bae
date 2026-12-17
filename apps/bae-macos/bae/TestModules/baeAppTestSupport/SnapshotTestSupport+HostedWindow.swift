@@ -15,16 +15,16 @@ extension SnapshotTestSupport {
     /// Track reads from the hosted view and the panels it presents. Hand
     /// on the fake's answers up to the window's first settled state.
     @MainActor
-    public static func withHostedWindow<Value>(
+    public static func withHostedWindow(
         _ view: some View,
         size: NSSize,
         fake: OwedAnswers,
         file: StaticString = #filePath,
         line: UInt = #line,
-        _ body: (NSWindow, NSView) async throws -> Value
-    ) async throws -> Value {
+        _ body: (NSWindow, NSView) async throws -> Void
+    ) async throws {
         let pending = WindowPendingWork()
-        return try await withHostedWindow(
+        try await withHostedWindow(
             view.layerEnvironment {
                 $0.environment(\.windowPendingWork, pending)
             },
@@ -40,7 +40,7 @@ extension SnapshotTestSupport {
                 file: file,
                 line: line
             )
-            return try await body(window, host)
+            try await body(window, host)
         }
     }
 
