@@ -70,61 +70,82 @@ enum InAppScreen {
         clock: ContinuousClock,
         before end: ContinuousClock.Instant
     ) async throws -> (image: UIImage, captures: Int) {
-        var previous: Data?
+        var previous: Sample?
         var captures = 0
         while true {
             await displayed()
             let next = try sample(frame, on: display)
             captures += 1
-            if previous == next.pixels {
+            if let previous, next.matches(previous) {
                 let image = UIImage(cgImage: next.image, scale: display.scale, orientation: .up)
                 return (image, captures)
             }
             guard clock.now < end else {
                 throw Missing(description: "The scene kept changing.")
             }
-            previous = next.pixels
+            previous = next
         }
     }
 
-    /// The exact crop to save and its pixels for the next display comparison.
-    /// A cropped CGImage can keep the source buffer, including pixels beyond
-    /// the scene. Use sRGB for comparison and encode the original crop.
-    private static func sample(_ frame: CGRect, on display: UIScreen) throws -> (
-        image: CGImage, pixels: Data
-    ) {
+    /// Cropping can leave the display's backing buffer attached to the image.
+    /// Read the visible bytes of each row from the original display at its
+    /// native precision, excluding neighbouring pixels and row padding.
+    private struct Sample {
+        let image: CGImage
+        let pixels: Data
+        let first: Int
+        let width: Int
+        let stride: Int
+
+        private func row(_ index: Int) -> Data {
+            let start = first + index * stride
+            return pixels[start..<(start + width)]
+        }
+
+        func matches(_ other: Sample) -> Bool {
+            guard image.width == other.image.width, image.height == other.image.height,
+                image.bitsPerPixel == other.image.bitsPerPixel,
+                image.bitsPerComponent == other.image.bitsPerComponent,
+                image.bitmapInfo == other.image.bitmapInfo,
+                image.colorSpace == other.image.colorSpace
+            else { return false }
+            for index in 0..<image.height where row(index) != other.row(index) {
+                return false
+            }
+            return true
+        }
+    }
+
+    private static func sample(_ frame: CGRect, on display: UIScreen) throws -> Sample {
         let screen = try capture()
-        guard screen.scale == display.scale,
+        guard screen.scale == display.scale, screen.imageOrientation == .up,
             CGRect(origin: .zero, size: screen.size).contains(frame),
+            let source = screen.cgImage,
             let cut = ShotRunner.crop(screen, to: frame, scale: screen.scale)
         else {
             throw Missing(
                 description: "The simulator did not capture the scene's frame at display scale."
             )
         }
-        if frame.size == screen.size {
-            guard let pixels = cut.dataProvider?.data else {
-                throw Missing(description: "The simulator returned no screen pixels.")
-            }
-            return (cut, pixels as Data)
+        // ShotRunner.crop rounds the edges outwards to integral pixels.
+        let x = Int((frame.minX * screen.scale).rounded(.down))
+        let y = Int((frame.minY * screen.scale).rounded(.down))
+        let bytes = source.bitsPerPixel / 8
+        let stride = source.bytesPerRow
+        guard bytes > 0, source.bitsPerPixel.isMultiple(of: 8),
+            x >= 0, x + cut.width <= source.width, y >= 0, y + cut.height <= source.height,
+            stride >= source.width * bytes, let raw = source.dataProvider?.data,
+            CFDataGetLength(raw) >= (y + cut.height - 1) * stride + (x + cut.width) * bytes
+        else {
+            throw Missing(description: "The simulator returned no readable rows for the scene.")
         }
-        let stride = cut.width * 4
-        var pixels = Data(count: cut.height * stride)
-        try pixels.withUnsafeMutableBytes { bytes in
-            guard let space = CGColorSpace(name: CGColorSpace.sRGB),
-                let context = CGContext(
-                    data: bytes.baseAddress,
-                    width: cut.width,
-                    height: cut.height,
-                    bitsPerComponent: 8,
-                    bytesPerRow: stride,
-                    space: space,
-                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-                )
-            else { throw Missing(description: "Core Graphics could not read the scene's pixels.") }
-            context.draw(cut, in: CGRect(x: 0, y: 0, width: cut.width, height: cut.height))
-        }
-        return (cut, pixels)
+        return Sample(
+            image: cut,
+            pixels: raw as Data,
+            first: y * stride + x * bytes,
+            width: cut.width * bytes,
+            stride: stride
+        )
     }
 
     /// Returns once the render server has had what the app drew for
