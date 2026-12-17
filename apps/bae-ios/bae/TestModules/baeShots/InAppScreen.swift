@@ -74,7 +74,7 @@ enum InAppScreen {
         var captures = 0
         while true {
             await displayed()
-            let next = try sample(frame, on: display)
+            let next = try Sample(frame, in: capture(), scale: display.scale)
             captures += 1
             if let previous, next.matches(previous) {
                 let image = UIImage(cgImage: next.image, scale: display.scale, orientation: .up)
@@ -90,12 +90,75 @@ enum InAppScreen {
     /// Cropping can leave the display's backing buffer attached to the image.
     /// Read the visible bytes of each row from the original display at its
     /// native precision, excluding neighbouring pixels and row padding.
-    private struct Sample {
+    struct Sample {
         let image: CGImage
-        let pixels: Data
-        let first: Int
-        let width: Int
-        let stride: Int
+        private let pixels: Data
+        private let first: Int
+        private let width: Int
+        private let stride: Int
+        private let mask: [UInt8]?
+
+        @MainActor
+        init(_ frame: CGRect, in screen: UIImage, scale: CGFloat) throws {
+            guard screen.scale == scale, screen.imageOrientation == .up,
+                CGRect(origin: .zero, size: screen.size).contains(frame),
+                let source = screen.cgImage,
+                let cut = ShotRunner.crop(screen, to: frame, scale: scale)
+            else {
+                throw Missing(
+                    description: "The simulator did not capture the scene's frame at display scale."
+                )
+            }
+            // ShotRunner.crop rounds the edges outwards to integral pixels.
+            let x = Int((frame.minX * scale).rounded(.down))
+            let y = Int((frame.minY * scale).rounded(.down))
+            let bytes = source.bitsPerPixel / 8
+            let stride = source.bytesPerRow
+            guard bytes > 0, source.bitsPerPixel.isMultiple(of: 8),
+                x >= 0, x + cut.width <= source.width, y >= 0, y + cut.height <= source.height,
+                stride >= source.width * bytes, let raw = source.dataProvider?.data,
+                CFDataGetLength(raw) >= (y + cut.height - 1) * stride + (x + cut.width) * bytes
+            else {
+                throw Missing(description: "The simulator returned no readable rows for the scene.")
+            }
+            image = cut
+            pixels = raw as Data
+            first = y * stride + x * bytes
+            width = cut.width * bytes
+            self.stride = stride
+            mask = try Self.colorMask(source)
+        }
+
+        /// One pixel in memory order. Core Graphics names the skipped bits in
+        /// logical order, before it reverses the bytes of a little-endian word.
+        private static func colorMask(_ source: CGImage) throws -> [UInt8]? {
+            let alpha = source.alphaInfo
+            guard alpha == .noneSkipFirst || alpha == .noneSkipLast else { return nil }
+            let bytes = source.bitsPerPixel / 8
+            let word: Int
+            switch source.bitmapInfo.byteOrder {
+            case .order16Little: word = 2
+            case .order32Little: word = 4
+            case .orderDefault, .order16Big, .order32Big: word = 1
+            @unknown default:
+                throw Missing(description: "The simulator used an unknown byte order.")
+            }
+            guard let space = source.colorSpace, bytes.isMultiple(of: word) else {
+                throw Missing(description: "The simulator returned an invalid pixel layout.")
+            }
+            let colorBits = space.numberOfComponents * source.bitsPerComponent
+            guard colorBits > 0, colorBits <= source.bitsPerPixel else {
+                throw Missing(description: "The simulator returned an invalid color depth.")
+            }
+            let start = alpha == .noneSkipFirst ? source.bitsPerPixel - colorBits : 0
+            var mask = [UInt8](repeating: 0, count: bytes)
+            for bit in start..<(start + colorBits) {
+                let byte = bit / 8
+                let index = byte / word * word + (word - 1 - byte % word)
+                mask[index] |= 0x80 >> (bit % 8)
+            }
+            return mask
+        }
 
         private func row(_ index: Int) -> Data {
             let start = first + index * stride
@@ -109,43 +172,24 @@ enum InAppScreen {
                 image.bitmapInfo == other.image.bitmapInfo,
                 image.colorSpace == other.image.colorSpace
             else { return false }
-            for index in 0..<image.height where row(index) != other.row(index) {
-                return false
+            for index in 0..<image.height {
+                let lhs = row(index)
+                let rhs = other.row(index)
+                if lhs == rhs { continue }
+                guard let mask else { return false }
+                let same = lhs.withUnsafeBytes { (left: UnsafeRawBufferPointer) in
+                    rhs.withUnsafeBytes { (right: UnsafeRawBufferPointer) in
+                        for byte in 0..<width
+                        where (left[byte] ^ right[byte]) & mask[byte % mask.count] != 0 {
+                            return false
+                        }
+                        return true
+                    }
+                }
+                if !same { return false }
             }
             return true
         }
-    }
-
-    private static func sample(_ frame: CGRect, on display: UIScreen) throws -> Sample {
-        let screen = try capture()
-        guard screen.scale == display.scale, screen.imageOrientation == .up,
-            CGRect(origin: .zero, size: screen.size).contains(frame),
-            let source = screen.cgImage,
-            let cut = ShotRunner.crop(screen, to: frame, scale: screen.scale)
-        else {
-            throw Missing(
-                description: "The simulator did not capture the scene's frame at display scale."
-            )
-        }
-        // ShotRunner.crop rounds the edges outwards to integral pixels.
-        let x = Int((frame.minX * screen.scale).rounded(.down))
-        let y = Int((frame.minY * screen.scale).rounded(.down))
-        let bytes = source.bitsPerPixel / 8
-        let stride = source.bytesPerRow
-        guard bytes > 0, source.bitsPerPixel.isMultiple(of: 8),
-            x >= 0, x + cut.width <= source.width, y >= 0, y + cut.height <= source.height,
-            stride >= source.width * bytes, let raw = source.dataProvider?.data,
-            CFDataGetLength(raw) >= (y + cut.height - 1) * stride + (x + cut.width) * bytes
-        else {
-            throw Missing(description: "The simulator returned no readable rows for the scene.")
-        }
-        return Sample(
-            image: cut,
-            pixels: raw as Data,
-            first: y * stride + x * bytes,
-            width: cut.width * bytes,
-            stride: stride
-        )
     }
 
     /// Returns once the render server has had what the app drew for

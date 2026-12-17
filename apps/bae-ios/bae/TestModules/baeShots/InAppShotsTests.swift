@@ -314,3 +314,46 @@ private final class InAppKeyboard {
         }
     }
 }
+
+@MainActor
+final class InAppScreenTests: XCTestCase {
+    func testScreenColorChanges() throws {
+        let frame = CGRect(x: 0, y: 0, width: 1, height: 1)
+        for (alpha, order, padding) in [
+            (CGImageAlphaInfo.noneSkipFirst, CGImageByteOrderInfo.order32Little, 3),
+            (.noneSkipFirst, .order32Big, 0),
+            (.noneSkipLast, .order32Little, 0),
+            (.noneSkipLast, .order32Big, 3),
+        ] {
+            func pixel(changing index: Int?) throws -> InAppScreen.Sample {
+                var data = Data([32, 63, 127, 251])
+                if let index { data[index] += 1 }
+                let provider = try XCTUnwrap(CGDataProvider(data: data as CFData))
+                let image = try XCTUnwrap(
+                    CGImage(
+                        width: 1,
+                        height: 1,
+                        bitsPerComponent: 8,
+                        bitsPerPixel: 32,
+                        bytesPerRow: 4,
+                        space: CGColorSpaceCreateDeviceRGB(),
+                        bitmapInfo: CGBitmapInfo(alpha: alpha, byteOrder: order),
+                        provider: provider,
+                        decode: nil,
+                        shouldInterpolate: false,
+                        intent: .defaultIntent
+                    )
+                )
+                return try InAppScreen.Sample(frame, in: UIImage(cgImage: image), scale: 1)
+            }
+            let original = try pixel(changing: nil)
+            for index in 0..<4 {
+                XCTAssertEqual(
+                    try pixel(changing: index).matches(original),
+                    index == padding,
+                    "alpha \(alpha.rawValue), order \(order.rawValue), byte \(index)"
+                )
+            }
+        }
+    }
+}
