@@ -67,6 +67,7 @@ enum InAppScreen {
     static func settledPicture(
         of frame: CGRect,
         on display: UIScreen,
+        clock: ContinuousClock,
         before end: ContinuousClock.Instant
     ) async throws -> (image: UIImage, captures: Int) {
         var previous: Data?
@@ -79,7 +80,7 @@ enum InAppScreen {
                 let image = UIImage(cgImage: next.image, scale: display.scale, orientation: .up)
                 return (image, captures)
             }
-            guard ContinuousClock().now < end else {
+            guard clock.now < end else {
                 throw Missing(description: "The scene kept changing.")
             }
             previous = next.pixels

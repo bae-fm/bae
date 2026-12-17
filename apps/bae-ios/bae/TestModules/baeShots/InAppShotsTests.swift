@@ -119,7 +119,12 @@ final class InAppShotsTests: XCTestCase {
             captures = 0
         }
         else {
-            let picture = try await InAppScreen.settledPicture(of: frame, on: display, before: end)
+            let picture = try await InAppScreen.settledPicture(
+                of: frame,
+                on: display,
+                clock: clock,
+                before: end
+            )
             guard let png = picture.image.pngData() else { throw ShotError.pngEncodingFailed(id) }
             try png.write(to: url)
             captures = picture.captures
