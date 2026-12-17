@@ -12,6 +12,8 @@ enum ImportListInteraction: Hashable {
     case expandGroup
     case collapseAllGroups
     case expandAllGroups
+    case refreshFolder
+    case removeFolder
 }
 
 enum ImportSettingsInteraction: Hashable {
@@ -21,6 +23,26 @@ enum ImportSettingsInteraction: Hashable {
 }
 
 extension WorkBudgets {
+    static let refreshImportFolderTurns = TurnException(
+        interaction: .importList(.refreshFolder),
+        turns: 3,
+        reason:
+            "The window lays out as the menu closes, the refresh starts, and the folder's status arrives."
+    )
+
+    static let refreshImportFolderExceptions = exceptions(
+        of: .importList(.refreshFolder),
+        [
+            (
+                "The controls update when the scan status arrives, and the menu updates when Refresh becomes available again.",
+                [
+                    "CandidateListMenu": [.body: 3],
+                    "ImportListControls": [.body: 2],
+                ]
+            )
+        ]
+    )
+
     static let collapseImportGroupTurns = TurnException(
         interaction: .importList(.collapseGroup),
         turns: 3,

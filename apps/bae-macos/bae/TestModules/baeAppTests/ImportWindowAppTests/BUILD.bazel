@@ -12,6 +12,7 @@ bae_swift_test_library(
         "ImportListViewTests.swift",
         "ImportMetadataSourceTests.swift",
         "ImportStandingRowTests.swift",
+        "ImportWatchedFolderTests.swift",
         "MacImportBulkResizeTests.swift",
         "MacImportBulkTests.swift",
         "ModalFocusTests.swift",

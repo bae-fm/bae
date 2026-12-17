@@ -7,8 +7,28 @@
         /// The import area answers with an empty library until a test supplies
         /// watched folders and list answers.
         public final class FakeImport: BridgeImport, @unchecked Sendable {
+            public enum FolderAction: String, Sendable {
+                case refreshWatchedFolder
+                case removeWatchedFolder
+            }
+
+            public struct FolderCall: Equatable, Sendable {
+                public let action: FolderAction
+                public let path: Data
+
+                public init(action: FolderAction, path: Data) {
+                    self.action = action
+                    self.path = path
+                }
+            }
+
             private let line: OwedAnswers
             public let list: FakeImportList
+            public let folderCalls = CallLog<FolderCall>()
+            private let folderReads = CallLog<FakeFolderScans>()
+            public let folderChange = Recorded<
+                (@Sendable (FolderAction, Data) throws -> BridgeFolderScans)?
+            >(nil)
             public let folders = Recorded(
                 BridgeFolderScans(
                     statuses: [],
@@ -95,8 +115,35 @@
                 -> FolderScansSubscription
             {
                 let read = FakeFolderScans(line: line)
+                folderReads.record(read)
                 read.values.owe(folders.value)
                 return read
+            }
+
+            public override func refreshWatchedFolder(path: Data) async throws {
+                try await changeFolder(.refreshWatchedFolder, path: path)
+            }
+
+            public override func removeWatchedFolder(path: Data) async throws {
+                try await changeFolder(.removeWatchedFolder, path: path)
+            }
+
+            private func changeFolder(_ action: FolderAction, path: Data)
+                async throws
+            {
+                try await line.call("import.\(action.rawValue)", "\(path)") {
+                    folderCalls.record(.init(action: action, path: path))
+                    guard let answer = folderChange.value else {
+                        throw BridgeError.Diagnostic(
+                            category: .internal,
+                            detail:
+                                "The fake has no answer for \(action.rawValue)."
+                        )
+                    }
+                    let scans = try answer(action, path)
+                    folders.change { $0 = scans }
+                    for read in folderReads.all { read.values.owe(scans) }
+                }
             }
 
             public override func subscribeScanningFolders()

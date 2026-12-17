@@ -20,6 +20,7 @@ enum ImportListFixture {
     static func open(
         showingImport: Bool = true,
         answers: FakeImportList.Fixture? = nil,
+        prepare: (FakeImport) -> Void = { _ in },
         _ body: (GridWindow) async throws -> Void
     ) async throws {
         let handle = FakeAppHandle(albumRows: [])
@@ -32,6 +33,7 @@ enum ImportListFixture {
             ]
         }
         handle.fakeImport.list.fixture.change { $0 = answers ?? fixture }
+        prepare(handle.fakeImport)
         try await GridWindow.openFake(
             .landscape,
             handle: handle,
