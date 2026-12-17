@@ -213,6 +213,7 @@ PLIST
 # virtual display and names it in BAE_HOSTED_TESTS_DISPLAY.
 HOSTED_TEST_PROPERTIES = {
     "display": "1",
+    "hosted_iphone": "1",
     "pool": "display",
     "signing": "1",
 }
