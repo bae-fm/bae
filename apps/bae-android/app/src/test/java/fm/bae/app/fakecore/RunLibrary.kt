@@ -113,6 +113,9 @@ internal object RunLibrary {
         return ReleaseFixture(page, tracks)
     }
 
+    private val first by lazy { firstRelease(DISCS) }
+    private val second by lazy { secondRelease(SECOND_RELEASE_TRACKS) }
+
     /**
      * A handle over the run library, whose album answers its page from a model a test changes, with the values an open
      * library's start waits for. Its playlists are the two of the person's own, its player plays the album's tracks
@@ -123,8 +126,7 @@ internal object RunLibrary {
         plays: List<BridgeHistoryPlay> = emptyList(),
         withSecondRelease: Boolean = false,
     ): FakeAppHandle {
-        val first = firstRelease(DISCS)
-        val releases = if (withSecondRelease) listOf(first, secondRelease(SECOND_RELEASE_TRACKS)) else listOf(first)
+        val releases = if (withSecondRelease) listOf(first, second) else listOf(first)
         return opened(line, releases, listOf(longPlaylist(), shortPlaylist()), plays)
     }
 
