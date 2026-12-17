@@ -63,6 +63,9 @@ macos_application(
     app_icons = glob(["bae/AppIcon.icon/**"]),
     bundle_id = "fm.bae.desktop.xcode",
     bundle_name = "bae",
+    # The runner accepts a signed .app. Build it in one step without a ZIP
+    # before signing and another for the runner to unpack.
+    features = ["apple.tree_artifact_outputs"],
     infoplists = ["//bazel/macos:Info.plist"],
     minimum_os_version = "15.0",
     resources = [":app_resources"],
@@ -693,8 +696,7 @@ mac_sh_test(
         # adds as a runpath and the app loads nothing through.
         "--allow-rpath",
         "*/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-*/macosx",
-        # The archive that the app's rule writes beside the app's launcher.
-        "apps/bae-macos/bae/bae.zip",
+        "apps/bae-macos/bae/bae.app",
     ],
     data = [
         ":bae",

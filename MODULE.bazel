@@ -18,6 +18,8 @@ bazel_dep(name = "rules_apple", version = "5.5.0")
 # suite. The runner also omits inherited test variables from the xctestrun.
 # No attribute of its test rules builds a test for a device, which the
 # hosted tests need with no flag on the command line.
+# The directory output setting also changes the configuration of dependencies.
+# A target feature lets the Mac test host share Swift modules with its tests.
 single_version_override(
     module_name = "rules_apple",
     patch_strip = 1,
@@ -30,6 +32,7 @@ single_version_override(
         "//bazel/patches:rules_apple-macos-test-modules.patch",
         "//bazel/patches:rules_apple-ios-device-test.patch",
         "//bazel/patches:rules_apple-macos-test-env-inherit.patch",
+        "//bazel/patches:rules_apple-macos-bundle-directory.patch",
     ],
 )
 
