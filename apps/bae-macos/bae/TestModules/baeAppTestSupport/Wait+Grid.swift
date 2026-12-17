@@ -85,7 +85,8 @@ extension Wait {
     /// that wakes the main run loop, so a frame wakes it. Each hand-off and
     /// each read a view schedules is counted until it is done, so the app has
     /// settled once a reading finds nothing running, and `condition` is read
-    /// then.
+    /// then. A hosted window beyond the displays receives no frames. Read
+    /// its work at each idle instead.
     /// `core` is the open library's service, nil where the window reads
     /// fixtures.
     @MainActor
@@ -156,7 +157,7 @@ extension Wait {
         var busy = "the wait had yet to read the app"
         do {
             while true {
-                if let view = window.contentView {
+                if window.screen != nil, let view = window.contentView {
                     try await frames(
                         1,
                         of: view,

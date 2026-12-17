@@ -1,4 +1,5 @@
 import AppKit
+import BaeKitStore
 import Foundation
 import Testing
 import os
@@ -233,11 +234,15 @@ struct ImageStoreCacheTests {
         let bytes = try PngFixture.bytes(width: 8, height: 8)
         let fetchCount = FetchCount()
         let gate = FetchGate()
-        let store = ImageStore(fetchLibraryImageBytes: { _, _ in
-            await fetchCount.increment()
-            await gate.pass()
-            return bytes
-        })
+        let pending = UnansweredCount(includesInProcessTotal: false)
+        let store = ImageStore(
+            fetchLibraryImageBytes: { _, _ in
+                await fetchCount.increment()
+                await gate.pass()
+                return bytes
+            },
+            unanswered: pending
+        )
         let content = ImageContent.libraryImage(coverRef(version: "1"))
 
         // Both requests and this body share one serial executor. Each request
@@ -257,9 +262,12 @@ struct ImageStoreCacheTests {
                 displayScale: 2
             )
             await Task.yield()
+            #expect(store.unansweredImages == 2)
+            #expect(pending.value == 1)
             await gate.open()
             return try await [first, second]
         }
+        #expect(pending.value == 0)
         #expect(images[0] === images[1])
         #expect(await fetchCount.read() == 1)
     }

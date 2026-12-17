@@ -363,10 +363,11 @@ extension ImageStore {
     ) async -> ImageResult {
         #if DEBUG
             asked.change(by: 1)
-            unanswered?.change(by: 1)
+            var pending = unanswered
+            pending?.change(by: 1)
             defer {
                 asked.change(by: -1)
-                unanswered?.change(by: -1)
+                pending?.change(by: -1)
             }
         #endif
         let key = cacheKey(
@@ -387,7 +388,7 @@ extension ImageStore {
 
         let waiter = InFlightImageWaiter(key: key)
         return await withTaskCancellationHandler {
-            let load = inFlightLoads.join(
+            let request = inFlightLoads.join(
                 waiter,
                 asking: turn,
                 present: present
@@ -404,8 +405,17 @@ extension ImageStore {
                     control: control
                 )
             }
-            guard let load else { return .failure(CancellationError()) }
-            let result = await load.task.value
+            guard let request else { return .failure(CancellationError()) }
+            #if DEBUG
+                // Slots share one answer from the fake. The first request
+                // waits for the task through decode and delivery, even if
+                // its slot disappears while another still wants the image.
+                if !request.started {
+                    pending?.change(by: -1)
+                    pending = nil
+                }
+            #endif
+            let result = await request.load.task.value
             inFlightLoads.finish(waiter)
             return result
         } onCancel: {
@@ -775,7 +785,7 @@ private final class InFlightImageLoads: @unchecked Sendable {
         operation:
             @escaping @Sendable (LoadControl, LoadTurn) async throws ->
             DecodedImage?
-    ) -> InFlightImageLoad? {
+    ) -> (load: InFlightImageLoad, started: Bool)? {
         lock.lock()
         defer { lock.unlock() }
         guard case .unregistered = waiter.state else { return nil }
@@ -795,7 +805,7 @@ private final class InFlightImageLoads: @unchecked Sendable {
                 await ended(load, forKey: key, result: result)
             }
         }
-        return load
+        return (load, existing == nil)
     }
 
     /// The waiter's request has its answer.
