@@ -474,8 +474,9 @@ public class UiStore: @unchecked Sendable {
 
     @MainActor
     public func closeLightbox() {
-        lightbox?.close()
-        lightbox = nil
+        guard let lightbox else { return }
+        lightbox.close()
+        self.lightbox = nil
     }
 
     public func setImportFolderPickerPresented(_ presented: Bool) {
