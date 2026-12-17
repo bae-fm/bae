@@ -1,4 +1,5 @@
 import MenuActivation
+import Testing
 import UIKit
 import XCTest
 
@@ -316,44 +317,45 @@ private final class InAppKeyboard {
 }
 
 @MainActor
-final class InAppScreenTests: XCTestCase {
-    func testScreenColorChanges() throws {
+struct InAppScreenTests {
+    @Test(
+        arguments: [
+            (CGBitmapInfo(alpha: .noneSkipFirst, byteOrder: .order32Little), 3),
+            (CGBitmapInfo(alpha: .noneSkipFirst, byteOrder: .order32Big), 0),
+            (CGBitmapInfo(alpha: .noneSkipLast, byteOrder: .order32Little), 0),
+            (CGBitmapInfo(alpha: .noneSkipLast, byteOrder: .order32Big), 3),
+        ],
+        0..<4
+    )
+    func screenColorChanges(
+        layout: (CGBitmapInfo, Int),
+        byte: Int
+    ) throws {
+        let (format, padding) = layout
         let frame = CGRect(x: 0, y: 0, width: 1, height: 1)
-        for (alpha, order, padding) in [
-            (CGImageAlphaInfo.noneSkipFirst, CGImageByteOrderInfo.order32Little, 3),
-            (.noneSkipFirst, .order32Big, 0),
-            (.noneSkipLast, .order32Little, 0),
-            (.noneSkipLast, .order32Big, 3),
-        ] {
-            func pixel(changing index: Int?) throws -> InAppScreen.Sample {
-                var data = Data([32, 63, 127, 251])
-                if let index { data[index] += 1 }
-                let provider = try XCTUnwrap(CGDataProvider(data: data as CFData))
-                let image = try XCTUnwrap(
-                    CGImage(
-                        width: 1,
-                        height: 1,
-                        bitsPerComponent: 8,
-                        bitsPerPixel: 32,
-                        bytesPerRow: 4,
-                        space: CGColorSpaceCreateDeviceRGB(),
-                        bitmapInfo: CGBitmapInfo(alpha: alpha, byteOrder: order),
-                        provider: provider,
-                        decode: nil,
-                        shouldInterpolate: false,
-                        intent: .defaultIntent
-                    )
+        func pixel(_ data: Data) throws -> InAppScreen.Sample {
+            let provider = try #require(CGDataProvider(data: data as CFData))
+            let image = try #require(
+                CGImage(
+                    width: 1,
+                    height: 1,
+                    bitsPerComponent: 8,
+                    bitsPerPixel: 32,
+                    bytesPerRow: 4,
+                    space: CGColorSpaceCreateDeviceRGB(),
+                    bitmapInfo: format,
+                    provider: provider,
+                    decode: nil,
+                    shouldInterpolate: false,
+                    intent: .defaultIntent
                 )
-                return try InAppScreen.Sample(frame, in: UIImage(cgImage: image), scale: 1)
-            }
-            let original = try pixel(changing: nil)
-            for index in 0..<4 {
-                XCTAssertEqual(
-                    try pixel(changing: index).matches(original),
-                    index == padding,
-                    "alpha \(alpha.rawValue), order \(order.rawValue), byte \(index)"
-                )
-            }
+            )
+            return try InAppScreen.Sample(frame, in: UIImage(cgImage: image), scale: 1)
         }
+        var bytes = Data([32, 63, 127, 251])
+        let original = try pixel(bytes)
+        bytes[byte] += 1
+        let changed = try pixel(bytes)
+        #expect(changed.matches(original) == (byte == padding))
     }
 }
