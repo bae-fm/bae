@@ -1,5 +1,6 @@
 #if DEBUG
     import BaeKit
+    import BaeKitServices
     import BaeKitStore
     import Foundation
 
@@ -118,7 +119,7 @@
             ) async throws -> BridgeImportListViewChange {
                 try await line.call(
                     "importList.viewChange",
-                    "\(before), \(after), \(selected)"
+                    "\(before), \(after), \(selected.map { $0.base64EncodedString() })"
                 ) {
                     guard let fixture = fixture.value else {
                         throw BridgeError.Diagnostic(
@@ -137,16 +138,13 @@
             ) async throws -> UInt64? {
                 try await line.call(
                     "importList.candidatePosition",
-                    "\(request), \(candidateKey)"
+                    "\(request), \(candidateKey.base64EncodedString())"
                 ) {
-                    let rows = try answer(request).rows
-                    let position = rows.firstIndex { item in
-                        guard case .candidate(_, let row, _) = item else {
-                            return false
-                        }
-                        return row.candidateKey == candidateKey
-                    }
-                    return position.map(UInt64.init)
+                    ImportListHandle.position(
+                        of: candidateKey,
+                        in: try answer(request).rows
+                    )
+                    .map(UInt64.init)
                 }
             }
 

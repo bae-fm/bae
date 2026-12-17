@@ -74,6 +74,7 @@ final class AppService: BaeKitServices.AppService, @unchecked Sendable {
         seed: LibrarySessionSeed,
         host: BridgeHost,
         unanswered: UnansweredCount?,
+        importListDefaults: UserDefaults = .standard,
         searchClock: any Clock<Duration> = ContinuousClock()
     ) {
         appHandle.tellDeviceTimeZone()
@@ -169,6 +170,7 @@ final class AppService: BaeKitServices.AppService, @unchecked Sendable {
             outboxStore: outboxStore,
             downloadStore: downloadStore,
             subsonicStore: desktop.subsonicStore,
+            importListDefaults: importListDefaults,
             uiStore: uiStore,
             bugReporter: bugReports
         )

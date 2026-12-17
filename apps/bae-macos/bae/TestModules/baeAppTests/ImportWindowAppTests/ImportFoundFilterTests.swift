@@ -41,10 +41,7 @@ struct ImportFoundFilterTests {
     @Test("Choosing Needs you narrows Found and keeps its tab count")
     func filterNarrowsFoundRows() async throws {
         try await ImportListFixture.open { run in
-            try run.openImportMenu(run.importMenu())
-            try await run.settled("the Needs you menu entry to appear") {
-                OpenMenu.line("Needs you (1)") != nil
-            }
+            try await run.openImportMenu(showing: "Needs you (1)")
 
             let order = try run.checkedImportOrder()
             let original = ImportListFixture.request(.all, order: order)

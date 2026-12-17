@@ -546,6 +546,7 @@ public final class DesktopSubscriptions {
         outboxStore: OutboxStore,
         downloadStore: DownloadStore,
         subsonicStore: SubsonicStore,
+        importListDefaults: UserDefaults,
         uiStore: UiStore,
         bugReporter: any BridgeBugReporter
     ) {
@@ -592,6 +593,7 @@ public final class DesktopSubscriptions {
             importStore: importStore,
             uiStore: uiStore,
             selection: importSelection,
+            defaults: importListDefaults,
             onSelection: applySelection,
             makeHandle: { ImportListHandle(list: list, unanswered: unanswered) }
         )

@@ -35,7 +35,7 @@ struct ImportWatchedFolderTests {
     ) async throws {
         let prepare = { (fake: FakeImport) in configure(fake, for: action) }
         try await ImportListFixture.open(prepare: prepare) { run in
-            try await openFolderMenu(in: run)
+            try await run.openImportMenu(showing: "Imports")
             try OpenMenu.press(Self.folder.name)
             try await run.settled("the watched folder commands to show") {
                 OpenMenu.line(command) != nil
@@ -57,8 +57,7 @@ struct ImportWatchedFolderTests {
             )
             #expect(try run.lists("Release 01"))
 
-            try await openFolderMenu(in: run)
-            #expect(OpenMenu.line("Imports") != nil)
+            try await run.openImportMenu(showing: "Imports")
             if action == .refreshWatchedFolder {
                 try OpenMenu.press(Self.folder.name)
                 try await run.settled("Refresh to be available again") {
@@ -73,14 +72,6 @@ struct ImportWatchedFolderTests {
                 OpenMenu.lines() == nil
             }
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
-        }
-    }
-
-    private func openFolderMenu(in run: GridWindow) async throws {
-        let menu = try run.importMenu()
-        try #require(menu.accessibilityPerformPress())
-        try await run.settled("the watched folders to show") {
-            OpenMenu.line("Imports") != nil
         }
     }
 

@@ -40,13 +40,13 @@ extension ImportFoundFilterTests {
     ) async throws {
         try await ImportListFixture.open(answers: Self.entriesFixture) { run in
             let entry = try #require(Self.entries.first { $0.filter == filter })
-            try await openEntries(in: run)
+            try await run.openImportMenu(showing: "All (7)")
             if filter == .all {
                 try OpenMenu.press("Needs you (4)")
                 try await run.settled("Needs you to apply") {
                     OpenMenu.lines() == nil
                 }
-                try await openEntries(in: run)
+                try await run.openImportMenu(showing: "All (7)")
             }
             for entry in Self.entries {
                 #expect(
@@ -95,14 +95,6 @@ extension ImportFoundFilterTests {
                 "\(name): \(work.sizes) sizes, \(work.placements) placements, \(work.count(of: .alignment)) alignments"
             }
         Issue.record("\((over + layout).joined(separator: "\n"))")
-    }
-
-    private func openEntries(in run: GridWindow) async throws {
-        let menu = try run.importMenu()
-        try #require(menu.accessibilityPerformPress())
-        try await run.settled("the Found filter menu to open") {
-            OpenMenu.line("All (7)") != nil
-        }
     }
 
     private struct Entry: Sendable {
@@ -197,7 +189,16 @@ extension ImportFoundFilterTests {
                 let titles =
                     request.view.order == .pathDescending
                     ? Array(entry.titles.reversed()) : entry.titles
-                let rows = titles.compactMap { byTitle[$0] }
+                let rows = try titles.map { title in
+                    guard let row = byTitle[title] else {
+                        throw BridgeError.Diagnostic(
+                            category: .internal,
+                            detail:
+                                "The Found fixture has no row titled \(title)."
+                        )
+                    }
+                    return row
+                }
                 return .init(
                     rows: rows,
                     count: .init(

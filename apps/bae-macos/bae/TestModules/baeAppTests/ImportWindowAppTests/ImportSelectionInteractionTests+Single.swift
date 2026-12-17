@@ -4,7 +4,9 @@ import FakeCore
 import Foundation
 import Testing
 
+@testable import Fixtures
 @testable import ImportWindow
+@testable import MacServices
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
 @testable import baeWorkBudgets
@@ -23,14 +25,14 @@ extension ImportSelectionInteractionTests {
     @Test("Command-click adds a row to the selection")
     func commandClicksRow() async throws {
         try await selectSeveral(.commandClickRow, through: 1) { _, table in
-            try Self.press(row: 1, in: table, modifiers: .command)
+            try HostedInput.click(row: 1, in: table, modifiers: .command)
         }
     }
 
     @Test("Shift-click asks core for the range from the anchor to the click")
     func shiftClicksRow() async throws {
         try await selectSeveral(.shiftClickRow, through: 2) { _, table in
-            try Self.press(row: 2, in: table, modifiers: .shift)
+            try HostedInput.click(row: 2, in: table, modifiers: .shift)
         }
     }
 
@@ -65,8 +67,8 @@ extension ImportSelectionInteractionTests {
                 #expect(range.isEmpty)
             }
             else {
-                let from = try #require(keys.first).base64EncodedString()
-                let to = try #require(keys.last).base64EncodedString()
+                let from = keys[0].base64EncodedString()
+                let to = keys[row].base64EncodedString()
                 #expect(range == ["\(request), \(from), \(to)"])
             }
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
@@ -93,7 +95,7 @@ extension ImportSelectionInteractionTests {
                     try run.key(.downArrow)
                 }
                 else {
-                    try Self.press(row: row, in: table)
+                    try HostedInput.click(row: row, in: table)
                 }
             }
             let folder = folders[row]
@@ -101,6 +103,11 @@ extension ImportSelectionInteractionTests {
             #expect(
                 Array(writes.all.dropFirst(before)) == [[folder.candidateKey]]
             )
+            for part in ["Head", "Images", "Files"] {
+                #expect(
+                    run.calls("import.subscribeInvalidCandidate\(part)") == [""]
+                )
+            }
             #expect(run.calls("invalidCandidateHead.setId").last == encodedKey)
             #expect(
                 run.calls("invalidCandidateImages.setId").last == encodedKey
@@ -142,43 +149,17 @@ extension ImportSelectionInteractionTests {
         try #require(try run.lists(Self.invalidFolders[0].sourceFolderName))
     }
 
-    private static func press(
-        row: Int,
-        in table: ImportCandidateTableView,
-        modifiers: NSEvent.ModifierFlags = []
-    ) throws {
-        let rect = table.rect(ofRow: row)
-        try HostedInput.track(
-            table,
-            at: table.convert(NSPoint(x: rect.midX, y: rect.midY), to: nil),
-            modifiers: modifiers
-        )
-    }
-
     private static let invalidFolders: [BridgeInvalidCandidate] =
         (1...3)
         .map { index in
-            let name = "Folder 0\(index)"
-            let key = ImportListFixture.key(for: name)
-            return .init(
-                candidateKey: key,
-                folderPath: key,
-                sourceFolderName: name,
-                watchedFolderPath: Data("/imports".utf8),
-                separable: false,
-                reason: .noValidAudio,
-                tags: .init(albumTitle: "Release 0\(index)", artist: nil),
-                cover: nil
+            ImportListFixture.invalidCandidate(
+                "Folder 0\(index)",
+                tags: .init(albumTitle: "Release 0\(index)", artist: nil)
             )
         }
 
     private static let skippedFixture: FakeImportList.Fixture = {
-        let rows = invalidFolders.map {
-            BridgeImportListItem.invalid(
-                stableKey: $0.sourceFolderName,
-                invalidCandidate: $0
-            )
-        }
+        let rows = invalidFolders.map { PreviewData.invalidItem($0) }
         return .init(
             summary: .init(hasWatchedFolders: true, hasGroups: false),
             entries: [],

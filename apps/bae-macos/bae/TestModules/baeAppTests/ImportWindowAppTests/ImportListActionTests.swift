@@ -1,11 +1,12 @@
 import AppKit
-import ApplicationServices
 import BaeKit
 import BaeKitStore
 import FakeCore
 import Foundation
 import Testing
 
+@testable import Fixtures
+@testable import MacServices
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
 @testable import baeWorkBudgets
@@ -36,7 +37,7 @@ struct ImportListActionTests {
         try await ImportListFixture.open(answers: fixture, prepare: prepare) {
             run in
             try await selectBothRows(in: run)
-            let button = try run.importAccessibilityButton("Skip selected 2")
+            let click = try run.middle(of: "Skip selected 2")
             let request = try #require(
                 run.handle.fakeImport.list.countRequests.all.last
             )
@@ -45,9 +46,9 @@ struct ImportListActionTests {
                 settling: "Skip selected to move both rows",
                 until: { current.value.count.rows == 0 }
             ) {
-                try #require(
-                    AXUIElementPerformAction(button, kAXPressAction as CFString)
-                        == .success
+                try HostedInput.click(
+                    at: run.inWindow(click),
+                    in: run.window
                 )
             }
             #expect(try run.lists("Nothing here yet"))
@@ -239,19 +240,8 @@ struct ImportListActionTests {
     private func broken(_ title: String, separable: Bool = false)
         -> BridgeImportListItem
     {
-        let key = ImportListFixture.key(for: title)
-        return .invalid(
-            stableKey: title,
-            invalidCandidate: .init(
-                candidateKey: key,
-                folderPath: key,
-                sourceFolderName: title,
-                watchedFolderPath: Data("/imports".utf8),
-                separable: separable,
-                reason: .noValidAudio,
-                tags: nil,
-                cover: nil
-            )
+        PreviewData.invalidItem(
+            ImportListFixture.invalidCandidate(title, separable: separable)
         )
     }
 

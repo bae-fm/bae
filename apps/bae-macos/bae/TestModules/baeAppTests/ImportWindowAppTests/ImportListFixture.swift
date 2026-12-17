@@ -1,11 +1,9 @@
 import AppKit
-import ApplicationServices
 import BaeKit
 import FakeCore
 import Foundation
 import Testing
 
-@testable import ShotsHarness
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
 @testable import baeTestSupport
@@ -21,7 +19,7 @@ enum ImportListFixture {
 
     static func open(
         showingImport: Bool = true,
-        answers: FakeImportList.Fixture? = nil,
+        answers: FakeImportList.Fixture = fixture,
         prepare: (FakeImport) -> Void = { _ in },
         _ body: (GridWindow) async throws -> Void
     ) async throws {
@@ -34,7 +32,7 @@ enum ImportListFixture {
                 )
             ]
         }
-        handle.fakeImport.list.fixture.change { $0 = answers ?? fixture }
+        handle.fakeImport.list.fixture.change { $0 = answers }
         prepare(handle.fakeImport)
         try await GridWindow.openFake(
             .landscape,
@@ -130,6 +128,24 @@ enum ImportListFixture {
         Data("\(path)/\(title)".utf8)
     }
 
+    static func invalidCandidate(
+        _ name: String,
+        tags: BridgeSkippedTags? = nil,
+        separable: Bool = false
+    ) -> BridgeInvalidCandidate {
+        let key = key(for: name)
+        return .init(
+            candidateKey: key,
+            folderPath: key,
+            sourceFolderName: name,
+            watchedFolderPath: watched.path,
+            separable: separable,
+            reason: .noValidAudio,
+            tags: tags,
+            cover: nil
+        )
+    }
+
     static func item(
         _ title: String,
         badge: BridgeRowBadge? = nil,
@@ -163,20 +179,15 @@ enum ImportListFixture {
 }
 
 extension GridWindow {
-    func importAccessibilityButton(_ title: String) throws -> AXUIElement {
-        let buttons = try AccessibilityTree.elements(
-            of: window,
-            roles: [kAXButtonRole],
-            subject: "the import window"
-        )
-        return try #require(
-            try buttons.first { button in
-                try [kAXDescriptionAttribute, kAXTitleAttribute]
-                    .contains {
-                        try AccessibilityTree.Reader.string(button, $0) == title
-                    }
-            }
-        )
+    func importRequest() throws -> BridgeImportListRequest {
+        try #require(handle.fakeImport.list.countRequests.all.last)
+    }
+
+    func openImportMenu(showing title: String) async throws {
+        try openImportMenu(importMenu())
+        try await settled("the import menu to show \(title)") {
+            OpenMenu.line(title) != nil
+        }
     }
 
     func checkedImportOrder() throws -> BridgeImportListOrder {

@@ -94,34 +94,24 @@ struct ImportListViewTests {
                 OpenMenu.lines() != nil
             }
             let order = try run.checkedImportOrder()
-            let checked = try #require(
-                OpenMenu.lines()?
-                    .first {
-                        ($0.accessibilityValue() as? Int) == 1
-                    }?
-                    .accessibilityLabel()
-            )
-            let descending = order != .pathDescending
-            let next: BridgeImportListOrder =
-                descending ? .pathDescending : .pathAscending
-            let name = descending ? "Folder name (Z–A)" : "Folder name (A–Z)"
+            let next = BridgeImportListOrder.pathDescending
             let over = try await run.overBudget(
                 .importList(.changeOrder),
                 settling: "the folder order to change",
                 until: { OpenMenu.lines() == nil }
             ) {
-                try OpenMenu.press(name)
+                try OpenMenu.press("Folder name (Z–A)")
             }
 
             let rows = try run.texts()
             let first = try #require(rows.first { $0.text == "Release 01" })
             let last = try #require(rows.first { $0.text == "Release 03" })
-            #expect((last.frame.minY < first.frame.minY) == descending)
+            #expect(last.frame.minY < first.frame.minY)
+            #expect(try run.element(named: "Found, 3", as: .tab) != nil)
             let request = ImportListFixture.request(order: next)
             let previous = ImportListFixture.request(order: order)
-            let top = ImportListFixture.key(
-                for: descending ? "Release 01" : "Release 03"
-            )
+            let top = ImportListFixture.key(for: "Release 01")
+                .base64EncodedString()
             run.expectImportReads(request)
             #expect(
                 run.calls("importList.viewChange") == [
@@ -135,17 +125,13 @@ struct ImportListViewTests {
                     )
             )
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
-
-            try run.openImportMenu(menu)
-            try await OpenMenu.choose(checked)
-            try await run.settled()
         }
     }
 
     @Test("Typing in the filter narrows Found by text")
     func filtersByText() async throws {
         try await ImportListFixture.open { run in
-            let order = try await readOrder(in: run)
+            let order = try run.importRequest().view.order
             let field = try run.middle(of: "Filter", as: .textField)
             try run.click(at: field)
             try await run.settled()
@@ -173,7 +159,7 @@ struct ImportListViewTests {
         interaction: ImportListInteraction
     ) async throws {
         try await ImportListFixture.open { run in
-            let order = try await readOrder(in: run)
+            let order = try run.importRequest().view.order
             let over = try await run.overBudget(
                 .importList(interaction),
                 settling: "\(name) to open",
@@ -189,20 +175,5 @@ struct ImportListViewTests {
             )
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
-    }
-
-    private func readOrder(in run: GridWindow) async throws
-        -> BridgeImportListOrder
-    {
-        try run.openImportMenu(run.importMenu())
-        try await run.settled("the import menu to open") {
-            OpenMenu.lines() != nil
-        }
-        let order = try run.checkedImportOrder()
-        try run.key(.escape)
-        try await run.settled("the import menu to close") {
-            OpenMenu.lines() == nil
-        }
-        return order
     }
 }

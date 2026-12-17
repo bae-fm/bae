@@ -132,7 +132,8 @@
             public override func subscribeInvalidCandidateHead()
                 -> InvalidCandidateHeadSubscription
             {
-                FakeInvalidCandidateHeadRead(line: line) { [self] key in
+                line.record("import.subscribeInvalidCandidateHead")
+                return FakeInvalidCandidateHeadRead(line: line) { [self] key in
                     invalidCandidates.value[key]
                 }
             }
@@ -140,7 +141,9 @@
             public override func subscribeInvalidCandidateImages()
                 -> InvalidCandidateImagesSubscription
             {
-                FakeInvalidCandidateImagesRead(line: line) { [self] key in
+                line.record("import.subscribeInvalidCandidateImages")
+                return FakeInvalidCandidateImagesRead(line: line) {
+                    [self] key in
                     invalidCandidates.value[key].map { _ in .init(images: []) }
                 }
             }
@@ -148,7 +151,8 @@
             public override func subscribeInvalidCandidateFiles()
                 -> InvalidCandidateFilesSubscription
             {
-                FakeInvalidCandidateFilesRead(line: line) { [self] key in
+                line.record("import.subscribeInvalidCandidateFiles")
+                return FakeInvalidCandidateFilesRead(line: line) { [self] key in
                     invalidCandidates.value[key].map { _ in .init(files: []) }
                 }
             }
@@ -177,7 +181,10 @@
             private func changeFolder(_ action: FolderAction, path: Data)
                 async throws
             {
-                try await line.call("import.\(action.rawValue)", "\(path)") {
+                try await line.call(
+                    "import.\(action.rawValue)",
+                    path.base64EncodedString()
+                ) {
                     folderCalls.record(.init(action: action, path: path))
                     guard let answer = folderChange.value else {
                         throw BridgeError.Diagnostic(

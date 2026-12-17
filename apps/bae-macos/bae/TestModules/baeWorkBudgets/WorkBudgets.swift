@@ -553,6 +553,7 @@ enum WorkBudgets: WorkBudgetTableWithTurns {
             importSortTurns,
             collapseImportGroupsTurns,
             collapseImportGroupTurns,
+            expandImportGroupTurns,
             refreshImportFolderTurns,
             selectAllImportsTurns,
             selectImportRowTurns,

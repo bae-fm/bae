@@ -1,9 +1,11 @@
-import ApplicationServices
+import AppKit
 import BaeKit
 import FakeCore
 import Foundation
 import Testing
 
+@testable import Fixtures
+@testable import MacServices
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
 @testable import baeTestSupport
@@ -32,69 +34,36 @@ struct ImportListGroupTests {
         try await changeFold(.expandAllGroups)
     }
 
-    private enum Fold {
-        case collapseGroup
-        case expandGroup
-        case collapseAllGroups
-        case expandAllGroups
-
-        var interaction: ImportListInteraction {
-            switch self {
-            case .collapseGroup: .collapseGroup
-            case .expandGroup: .expandGroup
-            case .collapseAllGroups: .collapseAllGroups
-            case .expandAllGroups: .expandAllGroups
-            }
-        }
-
-        var menuCommand: String? {
-            switch self {
-            case .collapseAllGroups: "Collapse all"
-            case .expandAllGroups: "Expand all"
-            case .collapseGroup, .expandGroup: nil
-            }
-        }
-
-        @MainActor
-        var result: BridgeImportListFolds {
-            switch self {
-            case .collapseGroup: .only(groups: [ImportListGroupTests.key])
-            case .collapseAllGroups: .allBut(groups: [])
-            case .expandGroup: .allBut(groups: [ImportListGroupTests.key])
-            case .expandAllGroups: .only(groups: [])
-            }
-        }
-
-        var opensMembers: Bool {
-            self == .expandGroup || self == .expandAllGroups
-        }
-    }
-
-    private func changeFold(_ fold: Fold) async throws {
+    private func changeFold(_ fold: ImportListFold) async throws {
         try await ImportListFixture.open(answers: Self.fixture) { run in
             let counts = run.handle.fakeImport.list.countRequests
             let initial = try #require(counts.all.last)
             let from = try await startingFolds(for: fold, in: run)
-            let command = fold.menuCommand
-            let header =
-                try command == nil
-                ? run.importAccessibilityButton(Self.group.name) : nil
-            if let command { try await showMenuCommand(command, in: run) }
+            let perform: @MainActor () throws -> Void
+            if let command = fold.menuCommand {
+                try await run.openImportMenu(showing: command)
+                perform = { try OpenMenu.press(command) }
+            }
+            else {
+                let point = try run.middle(of: Self.name)
+                perform = {
+                    try HostedInput.click(
+                        at: run.inWindow(point),
+                        in: run.window
+                    )
+                }
+            }
             let before = run.calls("importList.viewChange").count
+            let selection = run.handle.fakeImport.list.selectionWrites.all
             let over = try await run.overBudget(
-                .importList(fold.interaction),
+                .importList(.fold(fold)),
                 settling: "the group change to settle",
                 until: { OpenMenu.lines() == nil }
             ) {
-                if let command {
-                    try OpenMenu.press(command)
-                }
-                else {
-                    try Self.pressHeader(try #require(header))
-                }
+                try perform()
             }
 
-            #expect(try run.element(named: Self.group.name, as: .button) != nil)
+            #expect(try run.element(named: Self.name, as: .button) != nil)
             #expect(try run.lists("Release 01"))
             #expect(try run.lists("Release 02") == fold.opensMembers)
             #expect(try run.lists("Release 03") == fold.opensMembers)
@@ -111,28 +80,19 @@ struct ImportListGroupTests {
                     == ["\(original), \(requested), []"]
             )
             #expect(run.calls("importList.candidatePosition").isEmpty)
+            #expect(run.handle.fakeImport.list.selectionWrites.all == selection)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
-    private func showMenuCommand(_ title: String, in run: GridWindow)
-        async throws
-    {
-        let menu = try run.importMenu()
-        try #require(menu.accessibilityPerformPress())
-        try await run.settled("the menu to show \(title)") {
-            OpenMenu.line(title) != nil
-        }
-    }
-
-    private func startingFolds(for fold: Fold, in run: GridWindow)
+    private func startingFolds(for fold: ImportListFold, in run: GridWindow)
         async throws -> BridgeImportListFolds
     {
         switch fold {
         case .collapseGroup, .collapseAllGroups:
             return .only(groups: [])
         case .expandGroup, .expandAllGroups:
-            try await showMenuCommand("Collapse all", in: run)
+            try await run.openImportMenu(showing: "Collapse all")
             try OpenMenu.press("Collapse all")
         }
         try await run.settled("the menu to close and the group to fold") {
@@ -143,22 +103,11 @@ struct ImportListGroupTests {
         return .allBut(groups: [])
     }
 
-    private static func pressHeader(_ header: AXUIElement) throws {
-        try #require(
-            AXUIElementPerformAction(header, kAXPressAction as CFString)
-                == .success
-        )
-    }
-
-    private static let key = BridgeFolderReleaseDecisionKey(
+    fileprivate static let key = BridgeFolderReleaseDecisionKey(
         watchedFolderPath: Data("/imports".utf8),
         relativeFolder: Data("Folder group".utf8)
     )
-    private static let group = BridgeTriageGroup(
-        key: key,
-        name: "Folder group",
-        combinable: false
-    )
+    private static let name = "Folder group"
 
     private static let fixture: FakeImportList.Fixture = {
         let open = header(expanded: true)
@@ -206,13 +155,36 @@ struct ImportListGroupTests {
     }()
 
     private static func header(expanded: Bool) -> BridgeImportGroupHeader {
-        .init(
-            stableKey: "folder-group",
-            group: group,
-            watchedFolderPath: key.watchedFolderPath,
+        PreviewData.groupHeader(
+            key: key,
+            name: name,
             expanded: expanded,
             entryCount: 2,
             showsNoMember: !expanded
         )
+    }
+}
+
+extension ImportListFold {
+    fileprivate var menuCommand: String? {
+        switch self {
+        case .collapseAllGroups: "Collapse all"
+        case .expandAllGroups: "Expand all"
+        case .collapseGroup, .expandGroup: nil
+        }
+    }
+
+    @MainActor
+    fileprivate var result: BridgeImportListFolds {
+        switch self {
+        case .collapseGroup: .only(groups: [ImportListGroupTests.key])
+        case .collapseAllGroups: .allBut(groups: [])
+        case .expandGroup: .allBut(groups: [ImportListGroupTests.key])
+        case .expandAllGroups: .only(groups: [])
+        }
+    }
+
+    fileprivate var opensMembers: Bool {
+        self == .expandGroup || self == .expandAllGroups
     }
 }

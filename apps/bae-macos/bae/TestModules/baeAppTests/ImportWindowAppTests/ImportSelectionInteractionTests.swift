@@ -63,8 +63,7 @@ struct ImportSelectionInteractionTests {
     static func table(in run: GridWindow) throws -> ImportCandidateTableView {
         let content = try #require(run.window.contentView)
         return try #require(
-            SnapshotTestSupport.descendants(of: content)
-                .compactMap { $0 as? ImportCandidateTableView }.first
+            content.firstDescendant(ofType: ImportCandidateTableView.self)
         )
     }
 }

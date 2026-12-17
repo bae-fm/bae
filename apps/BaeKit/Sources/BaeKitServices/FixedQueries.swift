@@ -350,7 +350,7 @@ import BaeKitStore
             }
 
             /// Where the candidate `key` sits in the fixed `items`.
-            private static func position(
+            public static func position(
                 of key: Data,
                 in items: [BridgeImportListItem]
             ) -> Int? {

@@ -474,7 +474,10 @@ public class UiStore: @unchecked Sendable {
 
     @MainActor
     public func closeLightbox() {
-        guard let lightbox else { return }
+        guard let lightbox else {
+            logger.debug("No lightbox is open")
+            return
+        }
         lightbox.close()
         self.lightbox = nil
     }

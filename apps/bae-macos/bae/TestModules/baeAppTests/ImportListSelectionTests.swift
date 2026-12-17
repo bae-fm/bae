@@ -12,173 +12,6 @@ import Testing
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 
-/// The list's rows selected through its table: each press and key changes
-/// the keys the screen keeps, and the table highlights the rows they name.
-@MainActor
-@Suite("Import list selection")
-struct ImportListSelectionTests {
-    @Test("a click on a row selects it")
-    func candidateCanBeSelected() async throws {
-        try await withSelectionTable(items: Self.candidates) { slot, table in
-            try ImportListHosting.press(row: 0, in: table)
-            try await Wait.until(notices: [.selection(of: table)]) {
-                table.selectedRowIndexes == [0]
-                    && slot.selection.keys == [Self.first]
-            }
-        }
-    }
-
-    @Test("a click on a group member selects it")
-    func groupedCandidateCanBeSelected() async throws {
-        let header = Self.groupHeader
-        try await withSelectionTable(
-            items: [
-                .groupHeader(header: header),
-                PreviewData.candidateItem(
-                    Self.secondRow,
-                    group: BridgeImportGroupMember(header: header, last: true)
-                ),
-            ]
-        ) { slot, table in
-            try ImportListHosting.press(row: 1, in: table)
-            try await Wait.until(notices: [.selection(of: table)]) {
-                table.selectedRowIndexes == [1]
-                    && slot.selection.keys == [Self.second]
-            }
-        }
-    }
-
-    @Test("the highlight follows the kept keys")
-    func theHighlightFollowsTheKeptKeys() async throws {
-        try await withSelectionTable(
-            items: Self.candidates,
-            selected: [Self.first]
-        ) { slot, table in
-            try #require(table.selectedRowIndexes == [0])
-            try ImportListHosting.press(row: 1, in: table)
-            try await Wait.until(notices: [.selection(of: table)]) {
-                table.selectedRowIndexes == [1]
-                    && slot.selection.keys == [Self.second]
-            }
-        }
-    }
-
-    @Test("a Command-click keeps a selected key whose row is hidden")
-    func commandClickToggles() async throws {
-        let hidden = Data("/library/hidden".utf8)
-        try await withSelectionTable(
-            items: Self.candidates,
-            selected: [Self.first, hidden]
-        ) { slot, table in
-            try #require(table.selectedRowIndexes == [0])
-            try ImportListHosting.press(row: 1, in: table, modifiers: .command)
-
-            try await Wait.until(notices: [.selection(of: table)]) {
-                table.selectedRowIndexes == [0, 1]
-            }
-            #expect(slot.selection.keys == [Self.first, Self.second, hidden])
-        }
-    }
-
-    @Test("headers are skipped by clicks and the arrow keys")
-    func headersAreNotSelected() async throws {
-        let header = Self.groupHeader
-        try await withSelectionTable(
-            items: [
-                Self.candidates[0],
-                .groupHeader(header: header),
-                PreviewData.candidateItem(
-                    Self.secondRow,
-                    group: BridgeImportGroupMember(header: header, last: true)
-                ),
-            ],
-            selected: [Self.first]
-        ) { slot, table in
-            let window = try #require(table.window)
-            try ImportListHosting.press(row: 1, in: table)
-            #expect(slot.selection.keys == [Self.first])
-            #expect(table.selectedRowIndexes == [0])
-
-            #expect(HostedInput.focus(table, in: window))
-            try HostedInput.keyDown(.downArrow, in: window)
-            try await Wait.until(notices: [.selection(of: table)]) {
-                table.selectedRowIndexes == [2]
-            }
-            #expect(slot.selection.keys == [Self.second])
-        }
-    }
-
-    private func withSelectionTable(
-        items: [BridgeImportListItem],
-        selected: Set<Data> = [],
-        _ body:
-            @MainActor (ImportListSlot, ImportCandidateTableView) async throws
-            -> Void
-    ) async throws {
-        let uiStore = UiStore()
-        let store = PreviewData.importTabScene().store
-        let source = MutableImportList(items: items)
-        let slot = ImportListSlot(
-            importStore: store,
-            uiStore: uiStore,
-            selection: ImportSelection(),
-            makeHandle: { source.handle }
-        )
-        slot.startLoad()
-        try await Wait.until {
-            slot.list?.row(at: items.count - 1) != nil
-        }
-        slot.selection.select(selected)
-
-        let size = NSSize(width: 400, height: 320)
-        try await GridHost.inForeground {
-            try await FakeApp.with(albums: []) { app in
-                let view =
-                    ImportListHosting.list(
-                        store: store,
-                        slot: slot,
-                        uiStore: uiStore
-                    )
-                    .frame(width: size.width, height: size.height)
-                try await SnapshotTestSupport.withHostedWindow(
-                    AppHost.installed(view, in: .mainWindow, over: app.service),
-                    size: size
-                ) { window, host in
-                    try await AppHostedWindow.putOnDisplay(window)
-                    try await ForegroundTest.activate()
-                    try await Wait.untilSettled(
-                        "the selection table to settle",
-                        window: window,
-                        fake: app.line
-                    )
-                    try await body(slot, ImportListHosting.table(in: host))
-                }
-            }
-        }
-    }
-
-    private static let first = PreviewData.triageRowIdentified.candidateKey
-    private static let secondRow: BridgeTriageRow = {
-        var row = PreviewData.triageRowUnidentified
-        row.cover = nil
-        return row
-    }()
-    private static let second = secondRow.candidateKey
-    private static let candidates = [
-        PreviewData.candidateItem(PreviewData.triageRowIdentified),
-        PreviewData.candidateItem(secondRow),
-    ]
-
-    private static let groupHeader = PreviewData.groupHeader(
-        key: BridgeFolderReleaseDecisionKey(
-            watchedFolderPath: Data("/library".utf8),
-            relativeFolder: Data("Group".utf8)
-        ),
-        name: "Group",
-        entryCount: 1
-    )
-}
-
 /// The import list hosted the way the import view hosts it, for tests that
 /// drive its table.
 @MainActor
@@ -221,12 +54,6 @@ enum ImportListHosting {
 
     /// How many candidates the run's fixture library watches.
     static let fixtureCandidateCount = 200
-
-    /// The key of a candidate's row.
-    static func candidateKey(_ item: BridgeImportListItem?) -> Data? {
-        guard case .candidate(_, let row, _) = item else { return nil }
-        return row.candidateKey
-    }
 
     /// The first of the list's first twenty rows that reads a draft, which a
     /// typed title changes, and its position.
@@ -317,26 +144,10 @@ enum ImportListHosting {
         }
     }
 
-    /// A press on `row`, through the table's own mouse handling.
-    static func press(
-        row: Int,
-        in table: NSTableView,
-        modifiers: NSEvent.ModifierFlags = []
-    ) throws {
-        let rect = table.rect(ofRow: row)
-        try HostedInput.track(
-            table,
-            at: table.convert(NSPoint(x: rect.midX, y: rect.midY), to: nil),
-            modifiers: modifiers
-        )
-    }
-
     /// The list's table.
     static func table(in host: NSView) throws -> ImportCandidateTableView {
         try #require(
-            SnapshotTestSupport.descendants(of: host)
-                .compactMap { $0 as? ImportCandidateTableView }
-                .first
+            host.firstDescendant(ofType: ImportCandidateTableView.self)
         )
     }
 }

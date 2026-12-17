@@ -126,7 +126,7 @@ struct StorageManagerLayoutTests {
         )
         // A click, as the person selects: the table tells the window of a
         // selection it proposes, not of one set in code.
-        try ImportListHosting.press(row: row, in: tableView)
+        try HostedInput.click(row: row, in: tableView)
         try await Wait.untilLaidOut(host) {
             coordinator.storageManagerStore.soleRelease != nil
         }

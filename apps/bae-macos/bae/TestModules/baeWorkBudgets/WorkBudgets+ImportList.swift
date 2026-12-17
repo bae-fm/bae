@@ -1,5 +1,12 @@
 import BaeKitViews
 
+enum ImportListFold: Hashable {
+    case collapseGroup
+    case expandGroup
+    case collapseAllGroups
+    case expandAllGroups
+}
+
 enum ImportListInteraction: Hashable {
     case open
     case openMenu
@@ -9,10 +16,7 @@ enum ImportListInteraction: Hashable {
     case showFound
     case changeOrder
     case search
-    case collapseGroup
-    case expandGroup
-    case collapseAllGroups
-    case expandAllGroups
+    case fold(ImportListFold)
     case refreshFolder
     case removeFolder
     case selectAll
@@ -218,15 +222,24 @@ extension WorkBudgets {
     )
 
     static let collapseImportGroupTurns = TurnException(
-        interaction: .importList(.collapseGroup),
+        interaction: .importList(.fold(.collapseGroup)),
         turns: 3,
         reason:
             "The window lays out the folded header and the rows that remain."
     )
 
-    static let expandImportGroupExceptions = importGroupExpansion(.expandGroup)
+    static let expandImportGroupTurns = TurnException(
+        interaction: .importList(.fold(.expandGroup)),
+        turns: 3,
+        reason:
+            "The window lays out the pressed header, then the open header and its members as the list answers."
+    )
+
+    static let expandImportGroupExceptions = importGroupExpansion(
+        .fold(.expandGroup)
+    )
     static let expandImportGroupsExceptions = importGroupExpansion(
-        .expandAllGroups
+        .fold(.expandAllGroups)
     )
 
     private static func importGroupExpansion(
@@ -249,7 +262,7 @@ extension WorkBudgets {
     }
 
     static let collapseImportGroupsTurns = TurnException(
-        interaction: .importList(.collapseAllGroups),
+        interaction: .importList(.fold(.collapseAllGroups)),
         turns: 3,
         reason:
             "The window lays out as the menu closes and as the folded rows arrive."
