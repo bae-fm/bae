@@ -8548,7 +8548,12 @@ layout turns in its trace. The fake stops the test and names the call when the
 test supplies no answer for it. The harness tests
 its settle wait on the fake core, and the device reset confirmation shot uses a
 fake host. The playback, scroll and Settings cases run in the fake interaction
-bundle. The simulator run turns on the
+bundle. The playlist and queue tests locate the tracks on screen, check
+that the list permits a move, and exercise the list's drop handler. They
+check the library request and the order on screen. The queue test counts
+the work through the answer that supplies the new order.
+
+The simulator run turns on the
 simulator's accessibility default that SwiftUI reads before it builds the
 elements the tests read. The run on a Mac
 moves the iPhone app's window onto a virtual display that the test script adds,

@@ -20,8 +20,8 @@ public enum IosTrackRowLead {
 /// the row shows (`lead`, `cover`, `line`, `who`, `current`); its menu is the
 /// same everywhere (`IosTrackMenuActions`) and opens with a long press over
 /// the screen's dimmed scrim, with the row on a rounded highlight set in from
-/// its edges, and VoiceOver offers its actions on the row. On a row that
-/// `moves`, moving the finger while it still holds the row closes the menu,
+/// its edges, and VoiceOver offers its actions on the row. When the list permits reordering,
+/// moving the finger while it still holds the row closes the menu,
 /// and the list's own move takes the row. `tap` plays the track
 /// or opens its album, as the list says. The title is in the accent on the
 /// `current` track. No line divides the rows. `dragging` draws the row a move
@@ -39,7 +39,6 @@ public struct IosTrackRow: View {
     private let isCurrent: Bool
     private let isPlaying: Bool
     private let isDragging: Bool
-    private let moves: Bool
     private let menu: IosTrackMenuActions?
     private let tap: () -> Void
 
@@ -55,8 +54,6 @@ public struct IosTrackRow: View {
     ///   - line: The words under the title.
     ///   - duration: The track's length; empty draws none.
     ///   - who: The person who played the track, drawn before the length.
-    ///   - moves: Whether the person can move the row, which the list does:
-    ///     moving the finger on a held row closes its menu.
     ///   - menu: What a long press opens; nil opens none, for a track the
     ///     library no longer holds.
     public init(
@@ -69,7 +66,6 @@ public struct IosTrackRow: View {
         current: Bool = false,
         playing: Bool = false,
         dragging: Bool = false,
-        moves: Bool = false,
         menu: IosTrackMenuActions?,
         tap: @escaping () -> Void
     ) {
@@ -82,7 +78,6 @@ public struct IosTrackRow: View {
         self.isCurrent = current
         self.isPlaying = playing
         self.isDragging = dragging
-        self.moves = moves
         self.menu = menu
         self.tap = tap
     }
@@ -121,7 +116,7 @@ public struct IosTrackRow: View {
                 IosRowLongPress { frame in
                     presenter?.show(row: rowId, actions: menu, frame: frame)
                 } moved: {
-                    if moves { presenter?.close(row: rowId) }
+                    presenter?.close(row: rowId)
                 }
             }
         }

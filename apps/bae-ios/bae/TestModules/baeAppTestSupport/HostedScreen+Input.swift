@@ -1,5 +1,4 @@
 import UIKit
-import XCTest
 
 @testable import IosComponents
 @testable import ShotsHarness
@@ -174,9 +173,58 @@ extension HostedScreen {
         }
     }
 
-    /// The action the list runs when the person drops a row.
-    func listDropAction() throws -> (IndexSet, Int) -> Void {
-        try XCTUnwrap(views(of: IosListDropInput.Target.self).first?.move)
+    /// UIKit exposes no touch for a long press. Ask the list whether the row
+    /// moves and send the layout's destination to its drop handler. This
+    /// exercises SwiftUI's move handling without simulating a finger.
+    func moveRow(_ row: HostedElement, to destination: HostedElement) throws {
+        guard let list = view(of: UICollectionView.self, at: row.frame) else {
+            throw NothingToDrive(description: "No list shows \(row.label).")
+        }
+        func centre(_ item: HostedElement) -> CGPoint {
+            list.convert(CGPoint(x: item.frame.midX, y: item.frame.midY), from: nil)
+        }
+        let target = centre(destination)
+        guard let start = list.indexPathForItem(at: centre(row)),
+            let end = list.indexPathForItem(at: target), start != end
+        else {
+            throw NothingToDrive(description: "The list needs two visible rows for this move.")
+        }
+        guard list.dragInteractionEnabled, list.dragDelegate != nil, list.dropDelegate != nil,
+            let source = list.dataSource,
+            source.collectionView?(list, canMoveItemAt: start) == true
+        else {
+            throw NothingToDrive(description: "The list refused to lift \(row.label).")
+        }
+        let drop = list.collectionViewLayout.targetIndexPath(
+            forInteractivelyMovingItem: start,
+            withPosition: target
+        )
+        guard drop == end, start.section == drop.section,
+            let press = view(of: IosRowLongPress.RowView.self, at: row.frame),
+            let move = press.move
+        else {
+            throw NothingToDrive(
+                description: "The list cannot move this row to \(destination.label)."
+            )
+        }
+        // A playlist's scrolling header occupies a cell before its tracks.
+        // SwiftUI numbers the tracks from zero and inserts before an index.
+        let section = list.indexPathsForVisibleItems.filter { $0.section == start.section }.sorted()
+        guard section.first?.item == 0,
+            let first = section.first(where: {
+                source.collectionView?(list, canMoveItemAt: $0) == true
+            })
+        else {
+            throw NothingToDrive(
+                description: "The move needs the start of the track list on screen."
+            )
+        }
+        let from = start.item - first.item
+        let to = drop.item - first.item
+        guard from >= 0, to >= 0 else {
+            throw NothingToDrive(description: "A move needs two track rows.")
+        }
+        move(IndexSet(integer: from), to > from ? to + 1 : to)
     }
 
     /// Returns at the next idle of the main run loop, once it has run

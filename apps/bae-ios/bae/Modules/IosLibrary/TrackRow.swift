@@ -89,8 +89,6 @@ public struct TrackRow: View {
     /// Whether the row is the one a move is writing: the track draws raised
     /// over the rows, as the boards draw the row being moved.
     var dragging = false
-    /// Whether the list lets the person move the row.
-    var moves = false
     var onAlbumPage = false
     var remove: IosTrackRemoval?
     let tap: TrackRowTap
@@ -106,7 +104,6 @@ public struct TrackRow: View {
         who: BridgeMemberRef? = nil,
         current: TrackRowCurrent = .byPlayback,
         dragging: Bool = false,
-        moves: Bool = false,
         onAlbumPage: Bool = false,
         remove: IosTrackRemoval? = nil,
         tap: TrackRowTap
@@ -121,7 +118,6 @@ public struct TrackRow: View {
         self.who = who
         self.current = current
         self.dragging = dragging
-        self.moves = moves
         self.onAlbumPage = onAlbumPage
         self.remove = remove
         self.tap = tap
@@ -146,7 +142,7 @@ public struct TrackRow: View {
             opener: opener,
             open: { open($0) }
         )
-        TrackRowIndicators(trackId: track.trackId, current: current) { current, playing in
+        let row = { (current: Bool, playing: Bool) in
             IosTrackRow(
                 lead: lead,
                 cover: cover,
@@ -157,10 +153,16 @@ public struct TrackRow: View {
                 current: current,
                 playing: playing,
                 dragging: dragging,
-                moves: moves,
                 menu: menu,
                 tap: run
             )
+        }
+        switch current {
+        case .never: row(false, false)
+        case .byPlayback:
+            TrackRowIndicators(read: { $0.trackIndicators(for: track.trackId) }, row: row)
+        case .always:
+            TrackRowIndicators(read: { (true, $0.nowPlaying.isPlaying) }, row: row)
         }
     }
 
@@ -184,20 +186,14 @@ private struct TrackRowIndicators: View {
     @CountsBody(TrackRowIndicators.self)
     private var countsBody
 
-    let trackId: String
-    let current: TrackRowCurrent
+    let read: (PlaybackStore) -> (current: Bool, playing: Bool)
     let row: (Bool, Bool) -> IosTrackRow
 
     @Environment(PlaybackStore.self)
     private var playback
 
     var body: some View {
-        let indicators =
-            switch current {
-            case .byPlayback: playback.trackIndicators(for: trackId)
-            case .never: (current: false, playing: false)
-            case .always: (current: true, playing: playback.nowPlaying.isPlaying)
-            }
+        let indicators = read(playback)
         row(indicators.current, indicators.playing)
             .countsLayout(countsBody)
     }
@@ -213,7 +209,6 @@ extension TrackRow {
         who: BridgeMemberRef? = nil,
         current: TrackRowCurrent = .byPlayback,
         dragging: Bool = false,
-        moves: Bool = false,
         remove: IosTrackRemoval? = nil,
         tap: TrackRowTap
     ) {
@@ -233,7 +228,6 @@ extension TrackRow {
             who: who,
             current: current,
             dragging: dragging,
-            moves: moves,
             remove: remove,
             tap: tap
         )

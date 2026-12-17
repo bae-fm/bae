@@ -177,10 +177,10 @@ final class PlayerInteractionTests: HostedTestCase {
             settling: "the full player to close",
             until: { player.screen.find(HostedScreen.fullPlayerQueue) == nil }
         ) {
-            try await player.screen.pullFullPlayer(400)
+            try await player.screen.pullFullPlayer(player.screen.window.bounds.height * 0.65)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
-        _ = try await player.screen.element(HostedScreen.miniPlayer)
+        XCTAssertNotNil(player.screen.find(HostedScreen.miniPlayer))
     }
 
     func testTappingMoreOpensTheTrackMenu() async throws {
@@ -348,11 +348,13 @@ final class QueueInteractionTests: HostedTestCase {
             [RecordedCall("subscribeUpcomingView", "false, 0, 6")]
         )
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
-        _ = try await player.screen.element(.text("Up next"))
-        _ = try await player.screen.element(.text("Playing from · \(FakePlaybackState.album)"))
-        _ = try await player.screen.element(queueRow("Second Song"))
+        XCTAssertNotNil(player.screen.find(.text("Up next")))
+        XCTAssertNotNil(player.screen.find(.text("Playing from · \(FakePlaybackState.album)")))
+        XCTAssertNotNil(player.screen.find(queueRow("Second Song")))
         try expandQueue(player.screen)
-        _ = try await player.screen.element(queueRow("Fifth Song"))
+        try await player.screen.untilSettled("the expanded queue to show Fifth Song") {
+            player.screen.find(queueRow("Fifth Song")) != nil
+        }
     }
 
     func testTappingAQueueRowSkipsToItsTrack() async throws {
@@ -407,30 +409,31 @@ final class QueueInteractionTests: HostedTestCase {
         let player = try await openQueue(upNext: [])
         let fifth = queueRow("Fifth Song")
         let third = queueRow("Third Song")
-        let fifthBefore = try await player.screen.element(fifth).frame.minY
-        let thirdBefore = try await player.screen.element(third).frame.minY
-        XCTAssertGreaterThan(fifthBefore, thirdBefore)
-        let drop = try player.screen.listDropAction()
+        try await player.screen.untilSettled("the queue to expand")
+        let source = try XCTUnwrap(player.screen.find(fifth))
+        let target = try XCTUnwrap(player.screen.find(third))
+        XCTAssertGreaterThan(source.frame.minY, target.frame.minY)
+        let reorder = "reorderEntry"
+        player.library.line.hold(call: reorder)
         let over = try await player.screen.performing(
             .moveQueueRow,
-            settling: "the call to reach the core",
-            until: { player.calls.contains { $0.hasPrefix("reorderEntry") } }
+            settling: "the queue to show Fifth Song above Third Song"
         ) {
-            drop(IndexSet(integer: 2), 0)
+            try player.screen.moveRow(source, to: target)
+            try await player.untilCalled(reorder)
+            player.library.handle.deliverUpcoming(
+                ["Fifth Song", "Third Song", "Fourth Song"].map { FakePlaybackState.entry($0) }
+            )
+            XCTAssertTrue(player.library.line.handOnHeld(call: reorder))
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         let entry = FakePlaybackState.entry("Fifth Song")
         XCTAssertEqual(
-            player.library.calls(startingWith: "reorderEntry"),
-            [RecordedCall("reorderEntry", "\(entry.entryId), context, 0")]
+            player.library.calls(startingWith: reorder),
+            [RecordedCall(reorder, "\(entry.entryId), context, 0")]
         )
-        player.library.handle.deliverUpcoming(
-            ["Fifth Song", "Third Song", "Fourth Song"].map { FakePlaybackState.entry($0) }
-        )
-        try await player.screen.untilSettled("Fifth Song to move above Third Song") {
-            guard let moved = player.screen.find(fifth), let other = player.screen.find(third)
-            else { return false }
-            return moved.frame.minY < other.frame.minY
-        }
+        let moved = try XCTUnwrap(player.screen.find(fifth))
+        let other = try XCTUnwrap(player.screen.find(third))
+        XCTAssertLessThan(moved.frame.minY, other.frame.minY)
     }
 }

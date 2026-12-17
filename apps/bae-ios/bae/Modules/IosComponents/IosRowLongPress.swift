@@ -5,6 +5,18 @@ import os.log
 
 private let logger = Logger.bae("IosRowLongPress")
 
+extension DynamicViewContent {
+    /// A list's move also tells the track's long press when to yield to a drag.
+    public func onTrackMove(perform move: ((IndexSet, Int) -> Void)?) -> some View {
+        onMove(perform: move).environment(\.trackMove, move)
+    }
+}
+
+extension EnvironmentValues {
+    @Entry
+    var trackMove: ((IndexSet, Int) -> Void)?
+}
+
 /// A long press on the row this view is the background of. The press
 /// recognizer sits on the row's scroll view, not on the row, and recognizes
 /// beside the scroll view's other gestures, so a list that lifts a row to move
@@ -33,6 +45,7 @@ struct IosRowLongPress: UIViewRepresentable {
 
     func updateUIView(_ view: RowView, context: Context) {
         view.opened = opened
+        view.move = context.environment.trackMove
         context.coordinator.update(self)
     }
 
@@ -51,6 +64,7 @@ struct IosRowLongPress: UIViewRepresentable {
         /// What opening the row's menu runs, with the row's frame on the
         /// screen.
         var opened: (CGRect) -> Void
+        var move: ((IndexSet, Int) -> Void)?
 
         init(opened: @escaping (CGRect) -> Void) {
             self.opened = opened
@@ -156,7 +170,9 @@ struct IosRowLongPress: UIViewRepresentable {
                 view.open()
             case .changed:
                 let point = press.location(in: nil)
-                if hypot(point.x - start.x, point.y - start.y) > IosRowLongPress.moveDistance {
+                if view.move != nil,
+                    hypot(point.x - start.x, point.y - start.y) > IosRowLongPress.moveDistance
+                {
                     if !moving {
                         moving = true
                         logger.debug("The long press moves the row, at \(point)")

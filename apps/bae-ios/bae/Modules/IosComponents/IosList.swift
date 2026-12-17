@@ -1,7 +1,6 @@
 import BaeKit
 import BaeKitViews
 import SwiftUI
-import UIKit
 
 /// An inset list of `IosRow`s and `IosTextField`s on the grouped background,
 /// its corners rounded, with no line between its rows.
@@ -29,29 +28,3 @@ public struct IosList<Content: View>: View {
         .countsLayout(countsBody)
     }
 }
-
-#if DEBUG
-/// Gives hosted tests the drop action that a list registers with SwiftUI.
-public struct IosListDropInput: UIViewRepresentable {
-    private let move: ((IndexSet, Int) -> Void)?
-
-    public init(move: ((IndexSet, Int) -> Void)?) {
-        self.move = move
-    }
-
-    public func makeUIView(context: Context) -> Target {
-        let target = Target()
-        target.isUserInteractionEnabled = false
-        target.accessibilityElementsHidden = true
-        return target
-    }
-
-    public func updateUIView(_ target: Target, context: Context) {
-        target.move = move
-    }
-
-    public final class Target: UIView {
-        public fileprivate(set) var move: ((IndexSet, Int) -> Void)?
-    }
-}
-#endif

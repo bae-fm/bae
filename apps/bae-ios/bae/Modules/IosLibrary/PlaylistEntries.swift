@@ -58,14 +58,11 @@ struct PlaylistEntries: View, Equatable {
                 .playlistListRow()
                 .moveDisabled(!yours)
             }
-            .onMove(perform: onMove)
+            .onTrackMove(perform: onMove)
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .environment(\.defaultMinListRowHeight, 0)
-        #if DEBUG
-        .background { IosListDropInput(move: onMove).accessibilityHidden(true) }
-        #endif
         .countsLayout(countsBody)
     }
 
@@ -106,7 +103,6 @@ struct PlaylistEntries: View, Equatable {
         return TrackRow(
             listed: entry.track,
             opener: opener,
-            moves: yours,
             remove: yours
                 ? IosTrackRemoval(label: Text("Remove from playlist")) { remove(positionId) } : nil,
             tap: .plays {

@@ -16,13 +16,7 @@ extension WorkBudgets {
                     "IosTrackRow": [.body: 6],
                     "TrackRow": [.body: 6],
                 ]
-            ),
-            (
-                "the queue read fills the rows and their playback indicators",
-                [
-                    "TrackRowIndicators": [.body: 6]
-                ]
-            ),
+            )
         ]
     )
 }

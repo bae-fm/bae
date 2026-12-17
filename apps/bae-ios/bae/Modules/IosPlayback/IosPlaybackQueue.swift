@@ -152,7 +152,7 @@ private struct IosQueueSheet: View {
                 ForEach(manualRows, id: \.entryId) { entry in
                     row(entry)
                 }
-                .onMove { from, to in move(in: .manual, from: from, to: to) }
+                .onTrackMove { from, to in move(in: .manual, from: from, to: to) }
             } header: {
                 IosQueueSection(
                     Text("Up next"),
@@ -169,7 +169,6 @@ private struct IosQueueSheet: View {
     @ViewBuilder
     private var playingFrom: some View {
         if let context = playbackStore.queueContext, playbackStore.upcomingTotal > 0 {
-            let onMove: (IndexSet, Int) -> Void = { move(in: .context, from: $0, to: $1) }
             Section {
                 ForEach(0..<playbackStore.upcomingTotal, id: \.self) { index in
                     let source = upcomingSource(of: index)
@@ -188,7 +187,7 @@ private struct IosQueueSheet: View {
                         await playbackStore.holdUpcoming(at: source)
                     }
                 }
-                .onMove(perform: onMove)
+                .onTrackMove { from, to in move(in: .context, from: from, to: to) }
                 if let readFailure = playbackStore.upcomingFailure {
                     UpcomingFailureNotice(error: readFailure) {
                         retryRead.replace {
@@ -206,9 +205,6 @@ private struct IosQueueSheet: View {
                     ),
                     shuffle: (playbackStore.shuffled, { queue.setShuffle($0) })
                 )
-                #if DEBUG
-                .background { IosListDropInput(move: onMove).accessibilityHidden(true) }
-                #endif
                 .queueListRow()
             }
         }
@@ -228,7 +224,6 @@ private struct IosQueueSheet: View {
             opener: opener,
             current: .never,
             dragging: moves.values.contains { $0.entryId == entry.entryId },
-            moves: true,
             remove: IosTrackRemoval(label: Text("Remove from queue")) {
                 send("Remove \(entry.entryId)") { try await queue.removeEntry(entry.entryId) }
             },
