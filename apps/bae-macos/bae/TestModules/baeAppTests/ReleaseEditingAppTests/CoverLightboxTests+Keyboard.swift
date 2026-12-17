@@ -1,13 +1,12 @@
 import AppKit
-import BaeKit
+import FakeCore
 import SwiftUI
 import Testing
 
-@testable import ImportConfirmation
 @testable import MacComponents
-@testable import MacServices
 @testable import ShotsHarness
 @testable import baeAppTestSupport
+@testable import baeGalleryTestSupport
 @testable import baeTestSupport
 
 extension CoverLightboxTests {
@@ -42,44 +41,24 @@ extension CoverLightboxTests {
     /// Hosts the gallery with two remote covers, its images read, and runs
     /// `body` on its window.
     func withGallery(
-        _ body: (NSWindow, NSView, GalleryPicture, LightboxImageLoad)
-            async throws
-            -> Void
+        _ gallery: CoverGalleryFixture,
+        _ body: (NSWindow, NSView) async throws -> Void
     ) async throws {
-        let front = remote("Front")
-        let booklet = remote("Booklet")
-        let bytes = try Data(
-            contentsOf: URL(
-                fileURLWithPath: PreviewData.previewArtPath("Lightbox fixture")
-            )
-        )
-        let recorder = Reads()
-        let images = imageStore(serving: bytes, recording: recorder)
-        let lightbox = LightboxImageLoad()
+        let recorder = CallLog<String>()
+        let images = CoverGalleryFixture.imageStore(recording: recorder)
         let size = NSSize(width: 960, height: 700)
         try await SnapshotTestSupport.withHostedWindow(
-            FocusedGallery(
-                content: gallery(remote: [front, booklet], files: [])
-            ) { content, onFocus in
-                MacCoverGallery(
-                    content: content,
-                    onFocus: onFocus,
-                    selectedCover: front.selection,
-                    lightboxLoad: lightbox,
-                    onSelect: { _ in },
-                    onDone: {}
-                )
-            }
-            .lightboxLayerEnvironment(images)
-            .modalWindows(modals)
-            .frame(width: size.width, height: size.height),
+            gallery
+                .lightboxLayerEnvironment(images)
+                .modalWindows(modals)
+                .frame(width: size.width, height: size.height),
             size: size
         ) { window, host in
             try await Wait.until {
-                Set(recorder.reads.map(\.url)).count >= 2
+                Set(recorder.all).count >= 2
             }
             try await SnapshotTestSupport.settle(host)
-            try await body(window, host, front, lightbox)
+            try await body(window, host)
         }
     }
 
@@ -108,7 +87,7 @@ extension CoverLightboxTests {
 
     @Test("With the lightbox closed, Tab stops only at named controls")
     func closedTabStopsAreNamed() async throws {
-        try await withGallery { window, host, _, _ in
+        try await withGallery(CoverGalleryFixture()) { window, host in
             let walk = try await tabWalk(in: window, host: host, steps: 24)
             // Every stop is a named button; none is the gallery itself, which
             // the tree lists as no focused element.
@@ -125,14 +104,17 @@ extension CoverLightboxTests {
         "With the lightbox open, the keyboard and VoiceOver reach only the lightbox"
     )
     func lightboxTakesTheKeyboard() async throws {
-        try await withGallery { window, host, front, lightbox in
+        let gallery = CoverGalleryFixture()
+        try await withGallery(gallery) { window, host in
             // Closed, the gallery's controls are in the tree.
             #expect(
                 try galleryControls(in: window)
                     .isSuperset(of: ["Use as cover", "Done"])
             )
             try open(.space, window: window, host: host)
-            try await Wait.until { lightbox.ended(loading: front.image) }
+            try await Wait.until {
+                gallery.lightbox.ended(loading: CoverGalleryFixture.front.image)
+            }
             // The lightbox is a window over the gallery, which holds the
             // keyboard and VoiceOver.
             let panel = try await LayerPanels.top(modals)

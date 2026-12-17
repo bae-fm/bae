@@ -6,12 +6,11 @@ import SwiftUI
 import Testing
 
 @testable import DocumentViewer
-@testable import ImportConfirmation
 @testable import MacComponents
 @testable import MacServices
-@testable import ReleaseEditingAppTests
 @testable import ShotsHarness
 @testable import baeAppTestSupport
+@testable import baeGalleryTestSupport
 @testable import baeTestSupport
 
 /// While a sheet, the document viewer or a lightbox is open, Tab and
@@ -77,19 +76,6 @@ struct ModalFocusTests {
         }
     }
 
-    private func images() throws -> ImageStore {
-        let bytes = try Data(
-            contentsOf: URL(
-                fileURLWithPath: PreviewData.previewArtPath("Lightbox fixture")
-            )
-        )
-        return CoverLightboxTests()
-            .imageStore(
-                serving: bytes,
-                recording: CoverLightboxTests.Reads()
-            )
-    }
-
     /// Hosts the two buttons and runs `body` with the window and what it
     /// shows.
     func withHost(
@@ -98,7 +84,11 @@ struct ModalFocusTests {
         let presented = Presented()
         let size = NSSize(width: 600, height: 400)
         try await SnapshotTestSupport.withHostedWindow(
-            Host(presented: presented, images: try images(), modals: modals),
+            Host(
+                presented: presented,
+                images: CoverGalleryFixture.imageStore(),
+                modals: modals
+            ),
             size: size
         ) { window, host in
             // A failed test closes what it opened too, since the next test
@@ -186,9 +176,8 @@ struct ModalFocusTests {
     }
 
     private func folderLightboxLayer() -> MacLayer {
-        let tests = CoverLightboxTests()
-        let front = tests.remote("Front")
-        let back = tests.remote("Back")
+        let front = CoverGalleryFixture.front
+        let back = CoverGalleryFixture.remote("Back")
         return MacLayer(id: "lightbox", fades: true) {
             MacLightbox(
                 place: LightboxPlace(
@@ -208,27 +197,9 @@ struct ModalFocusTests {
 
     /// The Change cover sheet, open on its lightbox.
     private func changeCoverOnLightbox() -> AnyView {
-        let tests = CoverLightboxTests()
-        let front = tests.remote("Front")
-        let booklet = tests.remote("Booklet")
-        return AnyView(
-            FocusedGallery(
-                content: tests.gallery(
-                    remote: [front, booklet],
-                    files: []
-                )
-            ) { content, onFocus in
-                MacCoverGallery(
-                    content: content,
-                    onFocus: onFocus,
-                    selectedCover: front.selection,
-                    lightboxLoad: LightboxImageLoad(),
-                    opensOnLightbox: true,
-                    onSelect: { _ in },
-                    onDone: {}
-                )
-            }
-            .frame(width: 960, height: 600)
+        AnyView(
+            CoverGalleryFixture(opensOnLightbox: true)
+                .frame(width: 960, height: 600)
         )
     }
 

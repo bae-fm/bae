@@ -42,6 +42,7 @@ bae_swift_test_library(
         "//apps/bae-macos/bae/TestModules/Fixtures",
         "//apps/bae-macos/bae/TestModules/baeAppHost",
         "//apps/bae-macos/bae/TestModules/baeAppTestSupport",
+        "//apps/bae-macos/bae/TestModules/baeGalleryTestSupport",
         "//apps/bae-macos/bae/TestModules/baeTestSupport",
         "//apps/bae-macos/bae/TestModules/baeWorkBudgets",
     ],

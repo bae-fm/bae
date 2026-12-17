@@ -1,0 +1,119 @@
+import BaeKit
+import BaeKitServices
+import FakeCore
+import MacComponents
+import SwiftUI
+
+@testable import Fixtures
+@testable import ImportConfirmation
+@testable import MacServices
+
+/// The pictures and image store used by the gallery and modal focus tests.
+@MainActor
+struct CoverGalleryFixture: View {
+    static let front = remote("Front")
+    static let booklet = remote("Booklet")
+    private static let picture = BoardArtwork.gradient(
+        named: "Lightbox fixture"
+    )
+
+    var files: [GalleryPicture] = []
+    var lightbox = LightboxImageLoad()
+    var opensOnLightbox = false
+    var onSelect: (BridgeCoverSelection) -> Void = { _ in }
+    var onDone: () -> Void = {}
+
+    @State
+    private var focused: BridgeCoverKey?
+
+    var body: some View {
+        MacCoverGallery(
+            content: content,
+            onFocus: { focused = $0 },
+            selectedCover: Self.front.selection,
+            lightboxLoad: lightbox,
+            opensOnLightbox: opensOnLightbox,
+            onSelect: onSelect,
+            onDone: onDone
+        )
+    }
+
+    static func imageStore(
+        recording reads: CallLog<String>? = nil
+    ) -> ImageStore {
+        let bytes = picture
+        return ImageStore(
+            fetchRemoteImage: { image, _ in
+                reads?.record(image.url)
+                return bytes
+            },
+            fetchPicture: { _, _, _ in bytes }
+        )
+    }
+
+    private var content: GalleryContent {
+        let remote = [Self.front, Self.booklet]
+        let groups = [
+            GallerySection(
+                title: "Discogs",
+                items: remote,
+                count: remote.count
+            ),
+            GallerySection(
+                title: "Your files",
+                items: files,
+                count: files.count
+            ),
+        ]
+        .filter { !$0.items.isEmpty }
+        let pictures = groups.flatMap(\.items)
+        return GalleryContent(
+            groups: groups,
+            catalogLinked: true,
+            isWaiting: false,
+            showsStrip: true,
+            shown:
+                FocusedPicture.of(
+                    pictures,
+                    key: \.id,
+                    focus: focused,
+                    initial: nil
+                )
+                .map {
+                    GalleryShown(
+                        picture: $0.picture,
+                        position: Int($0.position),
+                        total: Int($0.total),
+                        neighbors: $0.neighbours.map {
+                            LightboxNeighbors(
+                                previous: $0.previous,
+                                next: $0.next
+                            )
+                        }
+                    )
+                }
+        )
+    }
+
+    static func remote(_ name: String) -> GalleryPicture {
+        let image = BridgeRemoteImageSet(
+            url: "https://images.example/\(name)-original.png",
+            downscaled: [
+                BridgeDownscaledCopy(
+                    url: "https://images.example/\(name)-thumb.png",
+                    maxEdge: 150
+                )
+            ]
+        )
+        let choice = PreviewData.catalogCoverChoice(image, source: .discogs)
+        return GalleryPicture(
+            id: .remote(url: image.url),
+            image: ImageContent(bridge: choice.image),
+            label: name,
+            countLine: nil,
+            selection: choice.selection,
+            isCover: false,
+            sourceLabel: "Discogs"
+        )
+    }
+}

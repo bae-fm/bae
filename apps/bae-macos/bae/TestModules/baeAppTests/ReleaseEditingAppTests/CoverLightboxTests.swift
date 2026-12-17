@@ -7,11 +7,11 @@ import SwiftUI
 import Testing
 
 @testable import Fixtures
-@testable import ImportConfirmation
 @testable import MacComponents
 @testable import MacServices
 @testable import ShotsHarness
 @testable import baeAppTestSupport
+@testable import baeGalleryTestSupport
 @testable import baeTestSupport
 
 @MainActor
@@ -28,15 +28,9 @@ struct CoverLightboxTests {
         arguments: Opening.allCases
     )
     func browseWithoutSaving(_ opening: Opening) async throws {
-        let front = remote("Front")
-        let booklet = remote("Booklet")
-        let path = PreviewData.previewArtPath("Lightbox fixture")
-        let file = releaseFile(
-            PreviewData.previewArtFile("Lightbox fixture")
-        )
-        let bytes = try Data(contentsOf: URL(fileURLWithPath: path))
-        let recorder = Reads()
-        let images = imageStore(serving: bytes, recording: recorder)
+        let front = CoverGalleryFixture.front
+        let booklet = CoverGalleryFixture.booklet
+        let file = releaseFile(PreviewData.previewArtFile("Lightbox fixture"))
         var selected: BridgeCoverSelection?
         var dismissed = false
         let lightbox = LightboxImageLoad()
@@ -44,31 +38,13 @@ struct CoverLightboxTests {
         // thumbnail clicked; the right arrow moves it to the image after.
         let opened = opening == .thumbnail ? booklet : front
         let moved = opening == .thumbnail ? file : booklet
-        let size = NSSize(width: 960, height: 700)
-        try await SnapshotTestSupport.withHostedWindow(
-            FocusedGallery(
-                content: gallery(remote: [front, booklet], files: [file])
-            ) { content, onFocus in
-                MacCoverGallery(
-                    content: content,
-                    onFocus: onFocus,
-                    selectedCover: front.selection,
-                    lightboxLoad: lightbox,
-                    onSelect: { selected = $0 },
-                    onDone: { dismissed = true }
-                )
-            }
-            .lightboxLayerEnvironment(images)
-            .modalWindows(modals)
-            .frame(width: size.width, height: size.height),
-            size: size
-        ) { window, host in
-            // The covers load after the first layout; the click is aimed at
-            // them, so it waits until both remote ones are read and laid out.
-            try await Wait.until {
-                Set(recorder.reads.map(\.url)).count >= 2
-            }
-            try await SnapshotTestSupport.settle(host)
+        let gallery = CoverGalleryFixture(
+            files: [file],
+            lightbox: lightbox,
+            onSelect: { selected = $0 },
+            onDone: { dismissed = true }
+        )
+        try await withGallery(gallery) { window, host in
             try open(opening, window: window, host: host)
             // The keys below are for the lightbox, so they wait until it has
             // its image and is laid out.
@@ -125,48 +101,15 @@ struct CoverLightboxTests {
 
     @Test("Arrow keys browse the grid as soon as the sheet opens on it")
     func gridTakesKeysOnOpen() async throws {
-        let front = remote("Front")
-        let booklet = remote("Booklet")
-        let bytes = try Data(
-            contentsOf: URL(
-                fileURLWithPath: PreviewData.previewArtPath("Booklet")
-            )
-        )
-        let recorder = Reads()
-        let images = ImageStore(fetchRemoteImage: { image, _ in
-            recorder.read(Read(url: image.url))
-            return bytes
-        })
         var selected: BridgeCoverSelection?
-        let size = NSSize(width: 960, height: 700)
-        try await SnapshotTestSupport.withHostedWindow(
-            FocusedGallery(
-                content: gallery(remote: [front, booklet], files: [])
-            ) { content, onFocus in
-                MacCoverGallery(
-                    content: content,
-                    onFocus: onFocus,
-                    selectedCover: front.selection,
-                    lightboxLoad: LightboxImageLoad(),
-                    onSelect: { selected = $0 },
-                    onDone: {}
-                )
-            }
-            .lightboxLayerEnvironment(images)
-            .modalWindows(modals)
-            .frame(width: size.width, height: size.height),
-            size: size
-        ) { window, host in
-            try await Wait.until {
-                Set(recorder.reads.map(\.url)).count >= 2
-            }
-            try await SnapshotTestSupport.settle(host)
+        let gallery = CoverGalleryFixture(onSelect: { selected = $0 })
+        try await withGallery(gallery) { window, host in
             // Nothing clicked or opened first: the grid has the keys.
             try HostedInput.keyDown(.rightArrow, in: window)
             try await SnapshotTestSupport.settle(host)
             try HostedInput.keyEquivalent(.return, in: host)
             try await SnapshotTestSupport.settle(host)
-            #expect(selected == booklet.selection)
+            #expect(selected == CoverGalleryFixture.booklet.selection)
         }
     }
 
@@ -208,24 +151,21 @@ struct CoverLightboxTests {
         "Opening the lightbox reads each image's copy and cuts no tiles until a zoom"
     )
     func originalImageSource() async throws {
-        let item = remote("Booklet")
-        let bytes = try Data(
-            contentsOf: URL(
-                fileURLWithPath: PreviewData.previewArtPath("Booklet")
-            )
-        )
-        let recorder = Reads()
+        let item = CoverGalleryFixture.booklet
+        let bytes = BoardArtwork.gradient(named: "Booklet")
+        let reads = CallLog<String>()
+        let cuts = CallLog<BridgeCoverImageSource>()
         let images = ImageStore(
             fetchRemoteImage: { image, _ in
-                recorder.read(Read(url: image.url))
+                reads.record(image.url)
                 return bytes
             },
             fetchPictureTiles: { source in
-                recorder.cut(source)
+                cuts.record(source)
                 throw ImageStoreUnavailable()
             }
         )
-        let back = remote("Back")
+        let back = CoverGalleryFixture.remote("Back")
         let size = NSSize(width: 800, height: 600)
         try await SnapshotTestSupport.withHostedWindow(
             MacLightbox(
@@ -246,101 +186,15 @@ struct CoverLightboxTests {
             .frame(width: size.width, height: size.height),
             size: size
         ) { _, _ in
-            try await Wait.until { recorder.reads.count >= 3 }
-            let reads = recorder.reads
+            try await Wait.until { reads.all.count >= 3 }
             let booklet = "https://images.example/Booklet-original.png"
             let back = "https://images.example/Back-original.png"
             // The stage decodes the current image to fit the screen, through
             // the image store, and core cuts tiles only for a zoom. Each
             // slot names its pixel size and core picks the copy.
-            #expect(reads.contains { $0.url == booklet })
-            #expect(reads.contains { $0.url == back })
-            #expect(recorder.cuts.isEmpty)
-        }
-    }
-
-    struct Read: Equatable {
-        let url: String
-    }
-
-    /// What an image store asked for: each provider image read, and each
-    /// image it asked to be cut into tiles.
-    final class Reads: Sendable {
-        private let readLog = CallLog<Read>()
-        private let cutLog = CallLog<BridgeCoverImageSource>()
-
-        var reads: [Read] { readLog.all }
-        var cuts: [BridgeCoverImageSource] { cutLog.all }
-
-        func read(_ read: Read) { readLog.record(read) }
-
-        func cut(_ source: BridgeCoverImageSource) { cutLog.record(source) }
-    }
-}
-
-extension CoverLightboxTests {
-    /// An image store that serves `bytes` for every picture, and records each
-    /// provider image it is asked for.
-    func imageStore(serving bytes: Data, recording recorder: Reads)
-        -> ImageStore
-    {
-        ImageStore(
-            fetchRemoteImage: { image, _ in
-                recorder.read(Read(url: image.url))
-                return bytes
-            },
-            fetchPicture: { _, _, _ in bytes }
-        )
-    }
-
-    /// The gallery that core returns for each focus: a Discogs section
-    /// holding `remote` and a release files section holding `files`, shown on
-    /// the focused picture, else the first.
-    func gallery(
-        remote: [GalleryPicture],
-        files: [GalleryPicture]
-    ) -> (BridgeCoverKey?) -> GalleryContent {
-        let groups = [
-            GallerySection(
-                title: "Discogs",
-                items: remote,
-                count: remote.count
-            ),
-            GallerySection(
-                title: "Your files",
-                items: files,
-                count: files.count
-            ),
-        ]
-        .filter { !$0.items.isEmpty }
-        let pictures = groups.flatMap(\.items)
-        return { focus in
-            GalleryContent(
-                groups: groups,
-                catalogLinked: true,
-                isWaiting: false,
-                showsStrip: true,
-                shown:
-                    FocusedPicture.of(
-                        pictures,
-                        key: \.id,
-                        focus: focus,
-                        initial: nil
-                    )
-                    .map {
-                        GalleryShown(
-                            picture: $0.picture,
-                            position: Int($0.position),
-                            total: Int($0.total),
-                            neighbors: $0.neighbours.map {
-                                LightboxNeighbors(
-                                    previous: $0.previous,
-                                    next: $0.next
-                                )
-                            }
-                        )
-                    }
-            )
+            #expect(reads.all.contains(booklet))
+            #expect(reads.all.contains(back))
+            #expect(cuts.all.isEmpty)
         }
     }
 
@@ -354,44 +208,5 @@ extension CoverLightboxTests {
             isCover: false,
             sourceLabel: "Your files"
         )
-    }
-
-    func remote(_ name: String) -> GalleryPicture {
-        let image = BridgeRemoteImageSet(
-            url: "https://images.example/\(name)-original.png",
-            downscaled: [
-                BridgeDownscaledCopy(
-                    url: "https://images.example/\(name)-thumb.png",
-                    maxEdge: 150
-                )
-            ]
-        )
-        let choice = PreviewData.catalogCoverChoice(image, source: .discogs)
-        return GalleryPicture(
-            id: .remote(url: image.url),
-            image: ImageContent(bridge: choice.image),
-            label: name,
-            countLine: nil,
-            selection: choice.selection,
-            isCover: false,
-            sourceLabel: "Discogs"
-        )
-    }
-}
-
-/// A gallery view that keeps the picture the person focuses, as the sheet's
-/// state does, and answers each focus with `content`: the view `gallery`
-/// builds over the content and the call that focuses a picture.
-struct FocusedGallery: View {
-    let content: (BridgeCoverKey?) -> GalleryContent
-    let gallery:
-        (GalleryContent, @escaping (BridgeCoverKey) -> Void) ->
-            MacCoverGallery
-
-    @State
-    private var focused: BridgeCoverKey?
-
-    var body: some View {
-        gallery(content(focused)) { focused = $0 }
     }
 }
