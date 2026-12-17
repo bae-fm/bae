@@ -44,6 +44,8 @@ import uniffi.bae_bridge_settings.BridgeRecordedStorage
 import uniffi.bae_bridge_settings.NoHandle
 import uniffi.bae_bridge_settings.RatingSystemsSubscription
 import uniffi.bae_bridge_shared.BridgeCastTranscodeFormat
+import uniffi.bae_bridge_shared.BridgeErrorCategory
+import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeFormerDeviceState
 import uniffi.bae_bridge_shared.BridgeSidePauseCountdown
 import uniffi.bae_bridge_shared.BridgeSyncStatusWord
@@ -347,7 +349,12 @@ internal class SettingsLibraryReads(
 
     override suspend fun acknowledgeAdminChange(operation: Long) =
         write(SettingsCall.Acknowledge(operation)) {
-            val changes = checkNotNull(changePlaceByOperation.remove(operation)) { "Unknown admin change operation $operation" }
+            val changes =
+                changePlaceByOperation.remove(operation)
+                    ?: throw BridgeException.Diagnostic(
+                        BridgeErrorCategory.Internal,
+                        "The device has no admin change with operation ID $operation.",
+                    )
             changes.completed.remove(operation)
             changes.publish()
         }
