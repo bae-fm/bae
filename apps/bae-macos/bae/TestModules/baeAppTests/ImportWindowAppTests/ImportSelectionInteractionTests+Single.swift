@@ -92,7 +92,7 @@ extension ImportSelectionInteractionTests {
                 until: { table.selectedRowIndexes == [row] }
             ) {
                 if interaction == .selectNextRow {
-                    try run.key(.downArrow)
+                    try HostedInput.keyDown(.downArrow, in: run.window)
                 }
                 else {
                     try HostedInput.click(row: row, in: table)
