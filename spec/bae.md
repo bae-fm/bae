@@ -8630,6 +8630,10 @@ for its result on the screen and counts no work. The Mac's test bundles are
 `baeTests`, `baeAppTests`, `baeAppSmokeTests` and `baeUITests`, and the
 per-library bundles that the screen tests use.
 
+Mac tests that open a fixture library use a separate home, library and log
+for the duration of each run. If the library fails to open, the tests show
+the end of their own log.
+
 The Mac shots launch the app with the multicolour accent of macOS, so that the
 controls macOS colours draw bae's own accent colour, whatever accent the Mac
 that draws the shots is set to. When the Mac moves or shrinks a window during

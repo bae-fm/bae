@@ -1,11 +1,11 @@
 import AppKit
-import BaeKit
 import BaeKitServices
 import BaeKitViews
 import HostForeground
 import SwiftUI
 import XCTest
 
+@testable import BaeKit
 @testable import ShotsHarness
 @testable import bae
 @testable import baeAppTestSupport
@@ -22,11 +22,15 @@ enum AppHost {
     /// Gives the test support what it reads of the app. A bundle's principal
     /// class calls it before the first test.
     static func register(foreground: HostForeground) {
-        RunningApp.registeredHost = Host(foreground: foreground)
+        RunningApp.registeredHost = Host(
+            foreground: foreground,
+            launchLogPath: BaeLogger.launchLogPath
+        )
     }
 
     private struct Host: RunningAppHost {
         let foreground: HostForeground
+        let launchLogPath: String?
 
         var libraryIsOpen: Bool {
             guard case .home = AppHost.delegate.screen else { return false }

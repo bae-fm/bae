@@ -277,16 +277,15 @@ bae_mac_test(
     deps = UNIT_TESTS,
 )
 
-# The host of the tests that open or use a window: a bae started as a UI
-# test's launch starts it, with real services, the library that the bundle's
-# pre-action writes under /tmp/bae-app-tests, and no window of its own.
+# The host opens the real library that its pre-action writes. The Mac runner
+# expands TEST_TMPDIR for this action before it starts Xcode.
 APP_TESTS_ENV = {
     "BAE_UI_TESTING": "1",
     "BAE_UI_TESTING_CREATE_LIBRARY": "1",
-    "BAE_UI_TESTING_LIBRARY_FIXTURE": "/tmp/bae-app-tests/library.json",
-    "BAE_UI_TESTING_LOG": "/tmp/bae-app-tests/app.log",
+    "BAE_UI_TESTING_LIBRARY_FIXTURE": "${TEST_TMPDIR}/library.json",
+    "BAE_UI_TESTING_LOG": "${TEST_TMPDIR}/app.log",
     "BAE_UI_TESTING_NO_MAIN_WINDOW": "1",
-    "HOME": "/tmp/bae-app-tests/home",
+    "HOME": "${TEST_TMPDIR}/home",
 }
 
 # The album list's sort as the app starts with it: newest added first. The
@@ -329,10 +328,7 @@ APP_TESTS = ["//apps/bae-macos/bae/TestModules/baeAppTests"] + [
 # Before each bundle's run, the library its bae opens.
 [python_step(
     name = bundle + "_library",
-    arguments = [
-        "/tmp/bae-app-tests",
-        bundle,
-    ],
+    arguments = [bundle],
     script = "//apps/bae-macos:app-tests-library.py",
 ) for bundle in [
     "baeAppTests",

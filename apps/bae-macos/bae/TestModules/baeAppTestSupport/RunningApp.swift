@@ -29,6 +29,9 @@ protocol RunningAppHost {
     /// failure shows.
     var state: String { get }
 
+    /// The file that the logger opened for this launch.
+    var launchLogPath: String? { get }
+
     /// The service over the open library, nil while none is open.
     var core: BaeKitServices.AppService? { get }
 

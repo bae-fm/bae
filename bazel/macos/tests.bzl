@@ -120,6 +120,7 @@ def bae_mac_test(
     )
     apple_test_runner(
         name = name + "_runner",
+        host_environment = env,
         hosted_app = "mac" if opens_windows and not shots else "",
         runner = name + "_xcode_runner",
     )
@@ -148,7 +149,6 @@ def bae_mac_test(
         macos_unit_test(
             name = name,
             args = host_args + ["--xcodebuild_args=-only-testing:%s/%s" % (_XCTESTRUN_TARGET, shots)],
-            env = env,
             env_inherit = shots_env_inherit("mac"),
             exec_properties = shots_properties("mac", _display(opens_windows)),
             infoplists = infoplists,
@@ -163,7 +163,6 @@ def bae_mac_test(
     macos_unit_test(
         name = name + "Tests" if shots else name,
         args = args,
-        env = env,
         exec_properties = _display(opens_windows),
         infoplists = infoplists,
         minimum_os_version = "15.0",
@@ -184,7 +183,6 @@ def bae_mac_test(
         macos_unit_test_rule(
             name = "%s_%d" % (name, number),
             args = args,
-            env = env,
             exec_properties = _display(opens_windows),
             minimum_os_version = "15.0",
             runner = name + "_runner",

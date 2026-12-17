@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Writes the library that a bundle of the started bae's tests opens.
 
-The test targets start the host app with a fresh home at <root>/home and
+The test targets start the host app with a fresh home at TEST_TMPDIR/home and
 the library this script writes. The library has 40 albums of 8 tracks, the
 oldest of 60, each with a cover of one flat colour. In the baeAppTests and
 library-change bundles two of them perform a work each. The playing bundle
@@ -24,24 +24,22 @@ baeAppTests looks catalogs up, so for it the script also writes the address its
 tests answer the lookups on (TestCatalogs) to the run's bae folder, and the app
 sends every outbound request there.
 
-Bazel runs this script before each hosted test bundle (apps/bae-macos/bae/BUILD.bazel).
-The script removes <root> first, so each run starts from the same library.
+Bazel gives the test action its own temporary directory and removes it
+after the run. The host reads the fixture from the same directory.
 
-Usage: app-tests-library.py <root> <bundle>
+Usage: app-tests-library.py <bundle>
 """
 import json
 import os
-import shutil
 import socket
 import struct
 import sys
 import wave
 import zlib
 
-root, bundle = sys.argv[1], sys.argv[2]
-shutil.rmtree(root, ignore_errors=True)
-os.makedirs(f"{root}/home")
-folder = root
+root = os.environ["TEST_TMPDIR"]
+bundle, = sys.argv[1:]
+os.mkdir(f"{root}/home")
 
 if bundle == "baeAppTests":
     # A port that is free now, for the tests' server to listen on.
@@ -71,7 +69,7 @@ def flat_png(path, red, green, blue):
 
 def cover(index):
     # Distinct colours, none near the page, the panel or the text.
-    path = f"{folder}/cover-{index:02d}.png"
+    path = f"{root}/cover-{index:02d}.png"
     flat_png(path, 40 + index * 53 % 190, 60 + index * 97 % 170, 90 + index * 29 % 150)
     return path
 

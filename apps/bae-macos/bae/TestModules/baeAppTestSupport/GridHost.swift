@@ -1,4 +1,5 @@
 import AppKit
+import BaeKit
 import BaeKitServices
 
 @testable import ShotsHarness
@@ -82,18 +83,17 @@ enum GridHost {
     }
 
     /// The last `count` characters of the log the app writes for the run.
-    static func appLogEnd(_ count: Int) -> String {
+    private static func appLogEnd(_ count: Int) -> String {
+        guard let path = RunningApp.host.launchLogPath else {
+            return "The test host has no log path."
+        }
+        BaeLogger.flushLaunchLog()
         do {
-            return String(
-                try String(
-                    contentsOfFile: "/tmp/bae-app-tests/app.log",
-                    encoding: .utf8
-                )
-                .suffix(count)
-            )
+            let log = try String(contentsOfFile: path, encoding: .utf8)
+            return String(log.suffix(count))
         }
         catch {
-            return "no log: \(error)"
+            return "The test host could not read its log at \(path). \(error)"
         }
     }
 }

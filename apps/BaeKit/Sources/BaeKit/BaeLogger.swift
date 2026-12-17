@@ -60,6 +60,7 @@ private let launchLogFile: LogFile? = {
 
 /// A file that the loggers append every message to.
 private final class LogFile: Sendable {
+    let path: String
     private let handle: FileHandle
     private let queue = DispatchQueue(label: "fm.bae.log-file")
 
@@ -69,6 +70,7 @@ private final class LogFile: Sendable {
         guard FileManager.default.createFile(atPath: path, contents: nil),
             let handle = FileHandle(forWritingAtPath: path)
         else { return nil }
+        self.path = path
         self.handle = handle
     }
 
@@ -87,6 +89,9 @@ private final class LogFile: Sendable {
 }
 
 extension BaeLogger {
+    /// The file the test host can read when it reports a launch failure.
+    static var launchLogPath: String? { launchLogFile?.path }
+
     /// Returns once every message logged so far is in the UI test's log
     /// file, for a message logged just before the process ends.
     public static func flushLaunchLog() {

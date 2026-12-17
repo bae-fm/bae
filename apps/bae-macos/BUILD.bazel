@@ -1,5 +1,6 @@
 load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("//bazel:check_srcs.bzl", "check_srcs")
+load("//bazel:mac.bzl", "mac_sh_test")
 
 # The app that the person's copy installs: the signed app, bundle id
 # fm.bae.desktop, signed with the person's team.
@@ -7,6 +8,20 @@ APP = "//apps/bae-macos/bae:bae_signed"
 
 # The fixture writer that the window test bundles run before their tests.
 exports_files(["app-tests-library.py"])
+
+mac_sh_test(
+    name = "app_tests_library_test",
+    srcs = ["//scripts:run-check.sh"],
+    args = [
+        "python3",
+        "$(rootpath app-tests-library-test.py)",
+    ],
+    data = [
+        "app-tests-library-test.py",
+        "app-tests-library.py",
+    ],
+    timeout = "short",
+)
 
 # The Mac app the person runs: `bazel run //apps/bae-macos:person-app` installs it
 # into ~/Applications/bae-test (install-person-app.sh).

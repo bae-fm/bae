@@ -20,11 +20,15 @@ def _apple_test_runner_impl(ctx):
     if ctx.attr.hosted_app:
         environment["BAE_HOSTED_APP"] = ctx.attr.hosted_app
         runfiles = runfiles.merge(ctx.runfiles(files = [ctx.file._focus]))
+    # The Mac runner expands TEST_TMPDIR when it writes the host environment
+    # in the xctestrun file. Leave the home of Bazel's tools and Xcode alone.
+    host_environment = dict(getattr(runner, "test_environment", {}))
+    host_environment.update(ctx.attr.host_environment)
     providers = [
         apple_provider.make_apple_test_runner_info(
             execution_environment = environment,
             execution_requirements = runner.execution_requirements,
-            test_environment = getattr(runner, "test_environment", {}),
+            test_environment = host_environment,
             test_runner_template = template,
         ),
         DefaultInfo(runfiles = runfiles),
@@ -36,6 +40,7 @@ def _apple_test_runner_impl(ctx):
 apple_test_runner = rule(
     implementation = _apple_test_runner_impl,
     attrs = {
+        "host_environment": attr.string_dict(),
         "hosted_app": attr.string(values = ["", "mac", "iphone"]),
         "_focus": attr.label(default = Label("//bazel:apple_test_focus.py"), allow_single_file = True),
         "runner": attr.label(mandatory = True, providers = [AppleTestRunnerInfo]),
