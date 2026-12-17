@@ -8387,8 +8387,10 @@ interaction. They check the rows and counts that appear when the person opens
 Import, changes tabs or sort order, narrows Found with the menu or text
 filter, or folds and unfolds the list's folder groups. They check that the
 folder menu sends Refresh and Remove folder for the chosen watched folder
-and shows the resulting folder state. They check the list requests and
-count the window's work at the first settled reading.
+and shows the resulting folder state. They check that Select All asks core
+for the keys of rows beyond the loaded window and shows the selection count.
+They check the list requests and count the window's work at the first
+settled reading.
 
 ### 11.7 When the Mac and iOS apps have settled
 

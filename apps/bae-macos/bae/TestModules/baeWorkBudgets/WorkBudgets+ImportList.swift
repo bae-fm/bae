@@ -14,6 +14,7 @@ enum ImportListInteraction: Hashable {
     case expandAllGroups
     case refreshFolder
     case removeFolder
+    case selectAll
 }
 
 enum ImportSettingsInteraction: Hashable {
@@ -23,6 +24,27 @@ enum ImportSettingsInteraction: Hashable {
 }
 
 extension WorkBudgets {
+    static let selectAllImportsTurns = TurnException(
+        interaction: .importList(.selectAll),
+        turns: 3,
+        reason:
+            "The table highlights the loaded rows and the window lays out the bulk pane when the selection summary arrives."
+    )
+
+    static let selectAllImportsExceptions = exceptions(
+        of: .importList(.selectAll),
+        [
+            (
+                "The split pane changes content and lays out the bulk card for the selected rows.",
+                [
+                    "ImportCandidateBulkSelectionCard": [.body: 2],
+                    "MacImportBulk": [.body: 2],
+                    "SplitPart": [.body: 2],
+                ]
+            )
+        ]
+    )
+
     static let refreshImportFolderTurns = TurnException(
         interaction: .importList(.refreshFolder),
         turns: 3,

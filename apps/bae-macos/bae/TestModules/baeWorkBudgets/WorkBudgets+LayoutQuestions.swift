@@ -250,6 +250,7 @@ extension WorkBudgets {
         .importList(.expandAllGroups): 322,
         .importList(.refreshFolder): 96,
         .importList(.removeFolder): 32,
+        .importList(.selectAll): 275,
         .openSearchTrack: 2552,
         .openSearchArtist: 1845,
         .openSearchComposer: 1719,

@@ -11,6 +11,7 @@ bae_swift_test_library(
         "ImportListSplitResizeTests.swift",
         "ImportListViewTests.swift",
         "ImportMetadataSourceTests.swift",
+        "ImportSelectionInteractionTests.swift",
         "ImportStandingRowTests.swift",
         "ImportWatchedFolderTests.swift",
         "MacImportBulkResizeTests.swift",

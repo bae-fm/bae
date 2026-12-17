@@ -51,6 +51,13 @@
 
             public let fixture = Recorded<Fixture?>(nil)
             public let countRequests = CallLog<BridgeImportListRequest>()
+            public let selectionWrites = CallLog<[Data]>()
+            public let allKeys = Recorded<
+                (@Sendable (BridgeImportListRequest) throws -> [Data])?
+            >(nil)
+            public let selectionSummary = Recorded<
+                (@Sendable ([Data]) throws -> BridgeSelectionSummary)?
+            >(nil)
 
             private func answer(_ request: BridgeImportListRequest) throws
                 -> Answer
@@ -175,11 +182,40 @@
             public override func subscribeSelection()
                 -> ImportSelectionSubscription
             {
-                let read = FakeImportSelection(line: line)
-                read.values.owe(
-                    BridgeSelectionSummary(count: 0, single: nil, offers: [])
+                let empty = BridgeSelectionSummary(
+                    count: 0,
+                    single: nil,
+                    offers: []
                 )
+                let read = FakeImportSelection(line: line) { [self] selected in
+                    selectionWrites.record(selected)
+                    guard !selected.isEmpty else { return empty }
+                    guard let answer = selectionSummary.value else {
+                        throw BridgeError.Diagnostic(
+                            category: .internal,
+                            detail:
+                                "The fake import list has no selection summary."
+                        )
+                    }
+                    return try answer(selected)
+                }
+                read.values.owe(empty)
                 return read
+            }
+
+            public override func keys(request: BridgeImportListRequest)
+                async throws -> [Data]
+            {
+                try await line.call("importList.keys", "\(request)") {
+                    guard let answer = allKeys.value else {
+                        throw BridgeError.Diagnostic(
+                            category: .internal,
+                            detail:
+                                "The fake import list has no answer for Select All."
+                        )
+                    }
+                    return try answer(request)
+                }
             }
         }
     #endif

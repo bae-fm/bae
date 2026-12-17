@@ -9,8 +9,16 @@
             @unchecked Sendable
         {
             let values: PullQueue<BridgeSelectionSummary>
+            private let select:
+                @Sendable ([Data]) throws -> BridgeSelectionSummary
 
-            public init(line: OwedAnswers) {
+            init(
+                line: OwedAnswers,
+                select:
+                    @escaping @Sendable ([Data]) throws ->
+                    BridgeSelectionSummary
+            ) {
+                self.select = select
                 values = PullQueue(
                     line: line,
                     name: "ImportSelectionSubscription"
@@ -28,8 +36,9 @@
 
             public override func cancel() async throws { values.cancel() }
 
-            /// The app names the selected rows: the fake's answer stays as it is.
-            public override func setSelected(selected: [Data]) throws {}
+            public override func setSelected(selected: [Data]) throws {
+                values.owe(try select(selected))
+            }
         }
     #endif
 #endif

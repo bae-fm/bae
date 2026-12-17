@@ -13,8 +13,7 @@ import Testing
 @testable import baeTestSupport
 
 /// The list's rows selected through its table: each press and key changes
-/// the keys the screen keeps, the table highlights the rows they name, and
-/// Select All asks core for every row the list shows.
+/// the keys the screen keeps, and the table highlights the rows they name.
 @Suite("Import list selection")
 struct ImportListSelectionTests {
     @MainActor
@@ -181,36 +180,6 @@ struct ImportListSelectionTests {
                     PreviewData.triageRowUnidentified.candidateKey
                 ]
             )
-        }
-    }
-
-    /// Edit ▸ Select All and Command-A go up the responder chain to the
-    /// table, which asks core for every row the list's view shows rather
-    /// than selecting the rows it has loaded.
-    @MainActor
-    @Test("Select All asks core for every shown row")
-    func selectAllAsksCore() async throws {
-        try await ImportListHosting.withApp { app in
-            try await app.hosting { table in
-                let window = try #require(table.window)
-                #expect(HostedInput.focus(table, in: window))
-                let responder = try #require(window.firstResponder)
-                #expect(
-                    responder.tryToPerform(
-                        #selector(NSResponder.selectAll(_:)),
-                        with: nil
-                    )
-                )
-
-                try await Wait.until(notices: [.selection(of: table)]) {
-                    app.slot.selection.keys.count
-                        == ImportListHosting.fixtureCandidateCount
-                }
-                // The window loaded a few rows of the 200 the selection holds.
-                try await Wait.until {
-                    table.selectedRowIndexes.contains(0)
-                }
-            }
         }
     }
 
