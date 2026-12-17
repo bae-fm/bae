@@ -78,15 +78,22 @@
                 list
             }
 
+            public static func remoteImageArguments(
+                image: BridgeRemoteImageSet,
+                pixels: UInt32
+            ) -> String {
+                let copies = image.downscaled.map { "\($0.url)@\($0.maxEdge)" }
+                    .joined(separator: ", ")
+                return "\(image.url), [\(copies)], \(pixels)"
+            }
+
             public override func fetchRemoteImageBytes(
                 image: BridgeRemoteImageSet,
                 pixels: UInt32
             ) async throws -> Data? {
-                let copies = image.downscaled.map { "\($0.url)@\($0.maxEdge)" }
-                    .joined(separator: ", ")
-                return try await line.call(
+                try await line.call(
                     OwedAnswers.ImageFetch.fetchRemoteImageBytes.rawValue,
-                    "\(image.url), [\(copies)], \(pixels)"
+                    Self.remoteImageArguments(image: image, pixels: pixels)
                 ) {
                     try pictureData(for: image.url)
                 }

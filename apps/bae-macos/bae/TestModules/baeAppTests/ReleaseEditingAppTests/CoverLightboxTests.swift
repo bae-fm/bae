@@ -168,6 +168,12 @@ struct CoverLightboxTests {
         let images = CoverGalleryFixture.imageStore(line: answers)
         let lightbox = LightboxImageLoad()
         let back = CoverGalleryFixture.remote("Back")
+        guard case .remote(let booklet) = item.image,
+            case .remote(let reverse) = back.image
+        else {
+            Issue.record("The gallery fixture needs two remote images")
+            return
+        }
         let size = NSSize(width: 800, height: 600)
         try await SnapshotTestSupport.withHostedWindow(
             MacLightbox(
@@ -193,21 +199,24 @@ struct CoverLightboxTests {
             let calls = answers.calls.all
             let reads = calls.filter { $0.name == "fetchRemoteImageBytes" }
                 .map(\.arguments).sorted()
-            func request(_ name: String, width: CGFloat) -> String {
+            func request(_ image: BridgeRemoteImageSet, width: CGFloat)
+                -> String
+            {
                 let pixels = ImageStore.pixelWidth(
                     pointSize: width,
                     displayScale: window.backingScaleFactor
                 )
-                let base = "https://images.example/\(name)"
-                return
-                    "\(base)-original.png, [\(base)-thumb.png@150], \(pixels)"
+                return FakeImport.remoteImageArguments(
+                    image: image,
+                    pixels: UInt32(clamping: pixels)
+                )
             }
             // The selected page needs its full display width as well as
             // the strip's thumbnail. The strip asks for both thumbnails.
             let expected = [
-                request("Booklet", width: size.width),
-                request("Booklet", width: 112),
-                request("Back", width: 112),
+                request(booklet, width: size.width),
+                request(booklet, width: 112),
+                request(reverse, width: 112),
             ]
             .sorted()
             #expect(reads == expected)
