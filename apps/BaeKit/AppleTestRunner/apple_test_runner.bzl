@@ -35,6 +35,10 @@ def _apple_test_runner_impl(ctx):
     # bundle before calling Xcode. Wrap that command at template creation, so
     # a change to the upstream entry point fails the build instead of losing
     # foreground turns.
+    # The hosted runs skip Xcode's system log archive on a failure. Collecting
+    # the archive delays the verdict after the test has already reported its
+    # assertion. Xcode still writes the test results and the runner sends the
+    # case timings, assertions and output to Bazel.
     ctx.actions.run_shell(
         inputs = [ctx.file._template, runner.test_runner_template],
         outputs = [template],

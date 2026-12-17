@@ -8504,9 +8504,7 @@ test output. A replacement host cannot register and replay the cases. If the
 host had the foreground, the runner keeps it through shutdown. Other tests
 can run while a test uses the foreground. The runner also reserves the
 iPhone app for one launch at a time on that Mac. Several tests can share
-that launch. For these hosted runs, Xcode keeps the test results and the
-runner reports timings, assertions and test output to Bazel. Xcode skips
-the system log archive on failure.
+that launch.
 
 A debug build of the Mac app tells a hosted test when the app has settled after
 an interaction: no view of the test's window waits to lay out, no motion with
