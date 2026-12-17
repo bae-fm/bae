@@ -1,4 +1,4 @@
-use super::{NamePattern, NamePiece, PreferencesError};
+use super::{NamePattern, NamePatternError, NamePiece, NamePreviewPart, PreferencesError};
 use std::num::NonZeroU32;
 
 use serde::{Deserialize, Serialize};
@@ -21,6 +21,44 @@ pub enum SaveFilenameValue {
 
 /// The pattern every save names its files by.
 pub type SaveFilenamePattern = NamePattern<SaveFilenameValue>;
+
+impl SaveFilenamePattern {
+    /// Unused values in Add order, or no Add row when the pattern uses them all.
+    pub fn add_values(&self) -> Option<Vec<SaveFilenameValue>> {
+        use SaveFilenameValue::*;
+        self.unused_values(&[
+            TrackNumber,
+            Title,
+            Artist,
+            Album,
+            AlbumYear,
+            ReleaseYear,
+            DiscNumber,
+            TrackTotal,
+        ])
+    }
+
+    /// The sample file name in the starting format, or the stored pattern error.
+    pub fn preview(
+        &self,
+        error: Option<NamePatternError>,
+        codec: &SaveCodec,
+    ) -> Result<Vec<NamePreviewPart>, NamePatternError> {
+        use NamePreviewPart::*;
+        let mut parts = self.preview_parts(error, |value| match value {
+            SaveFilenameValue::Title => TrackTitle,
+            SaveFilenameValue::Artist => ArtistName,
+            SaveFilenameValue::Album => AlbumTitle,
+            SaveFilenameValue::AlbumYear => Text("1992".into()),
+            SaveFilenameValue::ReleaseYear => Text("2020".into()),
+            SaveFilenameValue::TrackNumber => Text("04".into()),
+            SaveFilenameValue::DiscNumber => Text("1".into()),
+            SaveFilenameValue::TrackTotal => Text("12".into()),
+        })?;
+        parts.push(Text(format!(".{}", codec.extension())));
+        Ok(parts)
+    }
+}
 
 /// The pattern a library starts with: the zero-padded track number, a space,
 /// then the title.
@@ -50,6 +88,30 @@ pub enum SaveFolderValue {
 
 /// The pattern a release save names its folder by.
 pub type SaveFolderPattern = NamePattern<SaveFolderValue>;
+
+impl SaveFolderPattern {
+    /// Unused values in Add order, or no Add row when the pattern uses them all.
+    pub fn add_values(&self) -> Option<Vec<SaveFolderValue>> {
+        use SaveFolderValue::*;
+        self.unused_values(&[Artist, Album, AlbumYear, ReleaseYear, Label, CatalogNumber])
+    }
+
+    /// The sample folder name, or the stored pattern error.
+    pub fn preview(
+        &self,
+        error: Option<NamePatternError>,
+    ) -> Result<Vec<NamePreviewPart>, NamePatternError> {
+        use NamePreviewPart::*;
+        self.preview_parts(error, |value| match value {
+            SaveFolderValue::Artist => ArtistName,
+            SaveFolderValue::Album => AlbumTitle,
+            SaveFolderValue::AlbumYear => Text("1992".into()),
+            SaveFolderValue::ReleaseYear => Text("2020".into()),
+            SaveFolderValue::Label => LabelName,
+            SaveFolderValue::CatalogNumber => Text("HR-1042".into()),
+        })
+    }
+}
 
 /// The pattern a library starts with: the artist, " - ", then the album.
 impl Default for SaveFolderPattern {

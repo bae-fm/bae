@@ -6,7 +6,8 @@ use crate::types::{
     BridgeSaveFolderPiece, BridgeSaveFolderValue, BridgeSaveNameNote, BridgeSaveNamePreviewPart,
 };
 use bae_preferences::{
-    NamePattern, NamePiece, PreferencesRow, SaveCodec, SaveFolderValue, SavePreset, SaveSettings,
+    NamePattern, NamePiece, PreferencesError, PreferencesRow, SaveCodec, SaveFolderValue,
+    SavePreset, SaveSettings,
 };
 use bae_store::test_fixtures::temp_db;
 use bae_util::test_channels::HANG_GUARD;
@@ -91,6 +92,11 @@ async fn a_new_library_saves_at_the_defaults() {
             ],
         }
     );
+    use BridgeSaveFolderValue as Folder;
+    assert_eq!(
+        saving.folder_pattern.add_values,
+        Some(vec![Folder::AlbumYear, Folder::ReleaseYear, Folder::Label, Folder::CatalogNumber])
+    );
     assert!(saving.can_delete_save_preset);
     assert_eq!(saving.last_save_preset.id, "flac");
 }
@@ -114,6 +120,20 @@ async fn a_pattern_that_cant_make_a_name_shows_why() {
         saving.filename_pattern.note,
         BridgeSaveNameNote::Invalid { error: BridgeNamePatternError::Empty }
     );
+    use BridgeSaveFilenameValue::*;
+    assert_eq!(
+        saving.filename_pattern.add_values,
+        Some(vec![
+            TrackNumber,
+            Title,
+            Artist,
+            Album,
+            AlbumYear,
+            ReleaseYear,
+            DiscNumber,
+            TrackTotal
+        ])
+    );
     assert_eq!(
         saving.folder_pattern.pieces,
         [
@@ -134,7 +154,9 @@ async fn a_pattern_that_cant_make_a_name_shows_why() {
 async fn the_saving_follows_the_save_settings() {
     let (store, _tmp) = library().await;
     let mut values = subscribe_saving(&store);
-    assert_eq!(next(&mut values).await.last_save_preset.id, "flac");
+    let initial = next(&mut values).await;
+    assert_eq!(initial.last_save_preset.id, "flac");
+    assert!(initial.can_delete_save_preset);
 
     set_saving(&store, |saving| {
         saving.delete_save_preset("flac").unwrap();
@@ -151,10 +173,29 @@ async fn the_saving_follows_the_save_settings() {
     assert_eq!(changed.last_save_preset.codec, BridgeSaveCodec::Mp3 { bitrate_kbps: 320 });
     assert!(!changed.can_delete_save_preset);
     assert_eq!(changed.folder_pattern.add_values, None);
-    let BridgeSaveNameNote::Preview { parts } = changed.filename_pattern.note else {
+    let BridgeSaveNameNote::Preview { parts } = &changed.filename_pattern.note else {
         panic!("the default file name pattern has a preview");
     };
     assert_eq!(parts.last(), Some(&BridgeSaveNamePreviewPart::Text { text: ".mp3".into() }));
+    use BridgeSaveNamePreviewPart::*;
+    assert_eq!(
+        changed.folder_pattern.note,
+        BridgeSaveNameNote::Preview {
+            parts: vec![
+                ArtistName,
+                AlbumTitle,
+                Text { text: "1992".into() },
+                Text { text: "2020".into() },
+                LabelName,
+                Text { text: "HR-1042".into() },
+            ],
+        }
+    );
+    let refused = PreferencesRow::new(store.clone())
+        .delete_save_preset(changed.last_save_preset.id.clone())
+        .await;
+    assert!(matches!(refused, Err(PreferencesError::Invalid(_))), "{refused:?}");
+    assert_eq!(saving(&store).await.unwrap(), changed);
 }
 
 /// The format editor reads its preset by id, sees each edit to it, and gets no

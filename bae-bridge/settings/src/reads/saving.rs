@@ -4,7 +4,7 @@
 use crate::types::{
     BridgeSaveCodec, BridgeSaveFilenamePattern, BridgeSaveFolderPattern, BridgeSaving,
 };
-use bae_preferences::fragments::SavePresetColumns;
+use bae_preferences::SavePreset;
 use bae_store::{DbError, Store};
 
 // A save preset as the settings list it.
@@ -27,13 +27,11 @@ coven::fragment!(
 coven::read!(
     SavingShown {
         save_presets: json<Vec<bae_preferences::fragments::SavePresetColumns>>,
-        can_delete_save_preset: bool,
         filename_tokens: json<Vec<bae_preferences::fragments::NameTokenColumns>>,
         folder_tokens: json<Vec<bae_preferences::fragments::NameTokenColumns>>,
     },
     r#"
-    SELECT presets.save_presets, presets.preset_count > 1 AS can_delete_save_preset,
-        patterns.filename_tokens, patterns.folder_tokens,
+    SELECT presets.save_presets, patterns.filename_tokens, patterns.folder_tokens,
         stored.filename_pattern_error, stored.filename_pattern_character,
         stored.folder_pattern_error, stored.folder_pattern_character, last_used.*
     FROM @bae_preferences::fragments::StoredSavePresets AS presets
@@ -88,29 +86,35 @@ pub(crate) fn codec(
     Ok(BridgeSaveCodec::from_core(&codec))
 }
 
-fn presets(columns: Vec<SavePresetColumns>) -> Result<Vec<BridgeSavePreset>, DbError> {
-    columns.into_iter().map(|columns| Ok(BridgeSavePreset::from_core(&columns.preset()?))).collect()
-}
-
 /// The one row of how this device saves.
 fn saving_of(rows: Vec<SavingShownRow>) -> Result<BridgeSaving, DbError> {
     let row = bae_store::exactly_one::<SavingShownParams, _>(rows)?;
     let last_save_preset = row.last_used.record()?;
+    let presets = row
+        .save_presets
+        .into_iter()
+        .map(bae_preferences::fragments::SavePresetColumns::preset)
+        .collect::<Result<Vec<_>, _>>()?;
+    #[expect(
+        clippy::read_length_branch,
+        reason = "applies the preferences deletion rule to the complete preset value in the single saving row"
+    )]
+    let can_delete_save_preset = SavePreset::can_delete(&presets);
     let filename = bae_preferences::stored_filename_pattern(row.filename_tokens)?;
     let folder = bae_preferences::stored_folder_pattern(row.folder_tokens)?;
     Ok(BridgeSaving {
-        save_presets: presets(row.save_presets)?,
-        can_delete_save_preset: row.can_delete_save_preset,
-        filename_pattern: BridgeSaveFilenamePattern::shown(
-            filename.pieces(),
+        save_presets: presets.iter().map(BridgeSavePreset::from_core).collect(),
+        can_delete_save_preset,
+        filename_pattern: BridgeSaveFilenamePattern::from_core(
+            &filename,
             bae_preferences::NamePatternError::from_stored(
                 row.filename_pattern_error.as_deref(),
                 row.filename_pattern_character.as_deref(),
             )?,
-            last_save_preset.codec.clone().into_core().extension(),
+            &last_save_preset.codec.clone().into_core(),
         ),
-        folder_pattern: BridgeSaveFolderPattern::shown(
-            folder.pieces(),
+        folder_pattern: BridgeSaveFolderPattern::from_core(
+            &folder,
             bae_preferences::NamePatternError::from_stored(
                 row.folder_pattern_error.as_deref(),
                 row.folder_pattern_character.as_deref(),

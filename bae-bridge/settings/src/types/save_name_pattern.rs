@@ -2,7 +2,9 @@ use super::{
     BridgeNamePatternError, BridgeSaveFilenamePiece, BridgeSaveFilenameValue,
     BridgeSaveFolderPiece, BridgeSaveFolderValue,
 };
-use bae_preferences::{NamePatternError, NamePiece, SaveFilenameValue, SaveFolderValue};
+use bae_preferences::{
+    NamePatternError, NamePreviewPart, SaveCodec, SaveFilenamePattern, SaveFolderPattern,
+};
 
 /// The file name field's saved pattern, helper line and Add options.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
@@ -37,96 +39,52 @@ pub enum BridgeSaveNamePreviewPart {
 }
 
 impl BridgeSaveFilenamePattern {
-    pub(crate) fn shown(
-        pieces: &[NamePiece<SaveFilenameValue>],
+    pub(crate) fn from_core(
+        pattern: &SaveFilenamePattern,
         error: Option<NamePatternError>,
-        extension: &str,
+        codec: &SaveCodec,
     ) -> Self {
-        use SaveFilenameValue::*;
-        let values =
-            [TrackNumber, Title, Artist, Album, AlbumYear, ReleaseYear, DiscNumber, TrackTotal];
         Self {
-            pieces: pieces.iter().map(BridgeSaveFilenamePiece::from_core).collect(),
-            note: note(pieces, error, filename_sample, Some(extension)),
-            add_values: add_values(pieces, values, BridgeSaveFilenameValue::from_core),
+            pieces: pattern.pieces().iter().map(BridgeSaveFilenamePiece::from_core).collect(),
+            note: BridgeSaveNameNote::from_core(pattern.preview(error, codec)),
+            add_values: pattern
+                .add_values()
+                .map(|values| values.into_iter().map(BridgeSaveFilenameValue::from_core).collect()),
         }
     }
 }
 
 impl BridgeSaveFolderPattern {
-    pub(crate) fn shown(
-        pieces: &[NamePiece<SaveFolderValue>],
-        error: Option<NamePatternError>,
-    ) -> Self {
-        use SaveFolderValue::*;
-        let values = [Artist, Album, AlbumYear, ReleaseYear, Label, CatalogNumber];
+    pub(crate) fn from_core(pattern: &SaveFolderPattern, error: Option<NamePatternError>) -> Self {
         Self {
-            pieces: pieces.iter().map(BridgeSaveFolderPiece::from_core).collect(),
-            note: note(pieces, error, folder_sample, None),
-            add_values: add_values(pieces, values, BridgeSaveFolderValue::from_core),
+            pieces: pattern.pieces().iter().map(BridgeSaveFolderPiece::from_core).collect(),
+            note: BridgeSaveNameNote::from_core(pattern.preview(error)),
+            add_values: pattern
+                .add_values()
+                .map(|values| values.into_iter().map(BridgeSaveFolderValue::from_core).collect()),
         }
     }
 }
 
-fn add_values<Value: Copy + PartialEq, BridgeValue, const N: usize>(
-    pieces: &[NamePiece<Value>],
-    values: [Value; N],
-    to_bridge: impl Fn(Value) -> BridgeValue,
-) -> Option<Vec<BridgeValue>> {
-    let choices: Vec<_> = values
-        .into_iter()
-        .filter(|value| {
-            !pieces.iter().any(|piece| matches!(piece, NamePiece::Value(used) if used == value))
-        })
-        .map(to_bridge)
-        .collect();
-    (!choices.is_empty()).then_some(choices)
-}
-
-fn note<Value: Copy>(
-    pieces: &[NamePiece<Value>],
-    error: Option<NamePatternError>,
-    sample: impl Fn(Value) -> BridgeSaveNamePreviewPart,
-    extension: Option<&str>,
-) -> BridgeSaveNameNote {
-    if let Some(error) = error {
-        return BridgeSaveNameNote::Invalid { error: BridgeNamePatternError::from_core(error) };
-    }
-    let mut parts: Vec<_> = pieces
-        .iter()
-        .map(|piece| match piece {
-            NamePiece::Value(value) => sample(*value),
-            NamePiece::Text(text) => BridgeSaveNamePreviewPart::Text { text: text.clone() },
-        })
-        .collect();
-    if let Some(extension) = extension {
-        parts.push(BridgeSaveNamePreviewPart::Text { text: format!(".{extension}") });
-    }
-    BridgeSaveNameNote::Preview { parts }
-}
-
-fn filename_sample(value: SaveFilenameValue) -> BridgeSaveNamePreviewPart {
-    use BridgeSaveNamePreviewPart::*;
-    match value {
-        SaveFilenameValue::Title => TrackTitle,
-        SaveFilenameValue::Artist => ArtistName,
-        SaveFilenameValue::Album => AlbumTitle,
-        SaveFilenameValue::AlbumYear => Text { text: "1992".into() },
-        SaveFilenameValue::ReleaseYear => Text { text: "2020".into() },
-        SaveFilenameValue::TrackNumber => Text { text: "04".into() },
-        SaveFilenameValue::DiscNumber => Text { text: "1".into() },
-        SaveFilenameValue::TrackTotal => Text { text: "12".into() },
+impl BridgeSaveNameNote {
+    fn from_core(preview: Result<Vec<NamePreviewPart>, NamePatternError>) -> Self {
+        match preview {
+            Ok(parts) => Self::Preview {
+                parts: parts.into_iter().map(BridgeSaveNamePreviewPart::from_core).collect(),
+            },
+            Err(error) => Self::Invalid { error: BridgeNamePatternError::from_core(error) },
+        }
     }
 }
 
-fn folder_sample(value: SaveFolderValue) -> BridgeSaveNamePreviewPart {
-    use BridgeSaveNamePreviewPart::*;
-    match value {
-        SaveFolderValue::Artist => ArtistName,
-        SaveFolderValue::Album => AlbumTitle,
-        SaveFolderValue::AlbumYear => Text { text: "1992".into() },
-        SaveFolderValue::ReleaseYear => Text { text: "2020".into() },
-        SaveFolderValue::Label => LabelName,
-        SaveFolderValue::CatalogNumber => Text { text: "HR-1042".into() },
+impl BridgeSaveNamePreviewPart {
+    fn from_core(part: NamePreviewPart) -> Self {
+        match part {
+            NamePreviewPart::Text(text) => Self::Text { text },
+            NamePreviewPart::TrackTitle => Self::TrackTitle,
+            NamePreviewPart::ArtistName => Self::ArtistName,
+            NamePreviewPart::AlbumTitle => Self::AlbumTitle,
+            NamePreviewPart::LabelName => Self::LabelName,
+        }
     }
 }

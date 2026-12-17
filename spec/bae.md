@@ -4395,9 +4395,17 @@ Two ways put a release back on disk, from desktop:
   pattern combines typed text and values. The person can type between values
   (`Artist - Album`), delete a whole value with Delete after it or Forward
   Delete before it, and drag it to move it. VoiceOver reads each value by name.
-  A value the track or release does not state comes out empty and the text
-  around it stays. The field explains why bae refuses a pattern that
-  starts the name with `.`, contains any of `\ : ? * " < > | /`, or is empty.
+  The file name field offers Track №, Title, Artist, Album, Album year,
+  Release year, Disc № and Track total in that order. The folder name field
+  offers Artist, Album, Album year, Release year, Label and Catalog number
+  in that order. Each field omits values its pattern already uses and hides
+  Add when no choices remain. The app translates sample names for the track,
+  artist, album and label in the preview. The preview shows typed text, numeric
+  samples, the sample catalog number and the file extension as supplied.
+  If the pattern is empty, starts with `.`, or contains a forbidden character
+  (`\ : ? * " < > | /`), the field keeps the pattern as typed and shows the
+  error in place of the preview. A value the track or release does not state
+  comes out empty and the text around it stays.
   bae refuses a save and gives the reason until the person fixes the pattern. A file's name is its pattern's
   text as typed, spaces and all, with each value filled in and no leading
   `.`, written as a copy-out writes a name (§4.4), so a title

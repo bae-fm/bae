@@ -68,15 +68,13 @@ coven::fragment!(
             bit_depth: Option<String>,
             bitrate_kbps: Option<u32>
         }
-        save_presets: json<Vec<SavePresetColumns>>,
-        preset_count: sql
+        save_presets: json<Vec<SavePresetColumns>>
     },
     r#"
     SELECT json_group_array(json_object(
                'id', preset.id, 'name', preset.name, 'codec', preset.codec,
                'bit_depth', preset.bit_depth, 'bitrate_kbps', preset.bitrate_kbps)
-               ORDER BY preset.position) AS save_presets,
-        COUNT(*) AS preset_count
+               ORDER BY preset.position) AS save_presets
     FROM wanted
     JOIN save_preset AS preset ON preset.id = wanted.id
 "#
