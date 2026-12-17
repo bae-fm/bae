@@ -256,6 +256,8 @@ targets:
     dependencies:
       - target: IosComponents
       - target: IosServices
+      - target: IosAddDevice
+      - target: IosSettings
   IosSync:
     templates: [AppModule]
     sources:
@@ -300,6 +302,9 @@ targets:
   baeAppTestSupport:
     templates: [SwiftModule]
     sources: [TestModules/baeAppTestSupport]
+    settings:
+      base:
+        ENABLE_TESTING_SEARCH_PATHS: YES
     dependencies:
       - target: bae
         link: false
@@ -546,20 +551,52 @@ schemes:
       config: Debug
     archive:
       config: Release
+  # The release builds the selected bundles together for each destination.
+  # The run uses each bundle's scheme to launch the app with its own settings.
+  baeSimulatorTests:
+    build:
+      targets:
+        bae: [test]
+        baeAppTests: [test]
+        baeAppSmokeTests: [test]
+    test:
+      config: Debug
+      targets:
+        - baeUITests
+        - baeKitTests
   baeHostedTests:
+    build:
+      targets:
+        bae: [test]
+        baeAppSmokeTests: [test]
+    test: &fakeTests
+      config: Debug
+      targets:
+        - name: baeAppTests
+          parallelizable: false
+      environmentVariables:
+        BAE_UI_TESTING: "1"
+        BAE_UI_TESTING_LOG: hosted-tests.log
+        BAE_HOSTED_FAKE_INTERACTIONS: "1"
+  baeAppTests:
+    build:
+      targets:
+        bae: [test]
+    test: *fakeTests
+  baeAppSmokeTests:
     build:
       targets:
         bae: [test]
     test:
       config: Debug
       targets:
-        - name: baeAppTests
-          parallelizable: false
         - name: baeAppSmokeTests
           parallelizable: false
       environmentVariables:
         BAE_UI_TESTING: "1"
         BAE_UI_TESTING_LOG: hosted-tests.log
+        BAE_UI_TESTING_CREATE_LIBRARY: "1"
+        BAE_UI_TESTING_LIBRARY_FIXTURE: PlugIns/baeAppSmokeTests.xctest/Library/library.json
   # The shots' scheme, which runs with the shots checker's variables; run
   # without them, the capture fails loud.
   baeShots:

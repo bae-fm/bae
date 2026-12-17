@@ -18,6 +18,12 @@ private let logger = Logger.bae("AppSessionHolder")
 public final class AppSessionHolder {
     private(set) var screen: AppScreen
 
+    /// The library on screen, once the app has finished opening it.
+    var displayedLibrary: IosServices.AppService? {
+        guard case .libraryOpen(let service) = screen else { return nil }
+        return service
+    }
+
     /// The open library; a session stops being current before it starts
     /// closing.
     @ObservationIgnored

@@ -20,17 +20,16 @@
 # `--hosted-in-simulator` (the first flag, or after `--bridge-built`) runs the
 # hosted tests in the simulator instead, with no signing and no registered
 # device: the iOS release on GitHub (test-ios.yml) uses it, since a GitHub Mac
-# is on no development profile. Both builds of one run take the flag.
+# is on no development profile. Pass the flag at build and run.
 #
 # `--build-only` compiles the app and its tests and runs nothing: with no
 # `--bundle`, the hosted tests for this Mac and the other bundles for the generic
-# simulator destination. Selecting a hosted bundle builds both hosted bundles.
+# simulator destination. A named run builds its selected bundle.
 #
 # `--run-only` runs the tests a `--build-only` run already built, without
-# compiling anything, from the test plan in the products folder alone
-# (scripts/xcode-trees.sh): the hosted tests on this Mac, and the others on the
-# booted simulator whose id is in BUILDS_SIMULATOR. A run with no flag builds
-# and then runs the same way.
+# using the schemes in the generated project. The hosted tests use this Mac
+# by default. The other tests use the simulator that BUILDS_SIMULATOR names.
+# A run with no action flag builds and then runs the same way.
 #
 # The test runner sets a minute per test (`-test-timeouts-enabled`) for bundles
 # other than baeShots.
@@ -88,15 +87,25 @@ if [[ "$ACTION" == build-for-testing && $# -ne 0 ]]; then
     exit 2
 fi
 
-# The hosted scheme builds both bundles for the same app and destination.
+# Build the bundles for a destination together. A scheme's test action
+# supplies the launch settings for its own bundle.
+RUNS_HOSTED=false
 case "$BUNDLE_NAME" in
-"") BUILD_SCHEMES=(bae baeHostedTests) ;;
-baeAppTests | baeAppSmokeTests) BUILD_SCHEMES=(baeHostedTests) ;;
+"")
+    RUNS_HOSTED=true
+    if [[ "$HOSTED_IN_SIMULATOR" == true ]]; then
+        BUILD_SCHEMES=(baeSimulatorTests)
+    else
+        BUILD_SCHEMES=(bae baeHostedTests)
+    fi
+    ;;
+baeAppTests | baeAppSmokeTests)
+    RUNS_HOSTED=true
+    BUILD_SCHEMES=("$BUNDLE_NAME")
+    ;;
 baeShots) BUILD_SCHEMES=(baeShots) ;;
 *) BUILD_SCHEMES=(bae) ;;
 esac
-RUNS_HOSTED=false
-[[ " ${BUILD_SCHEMES[*]} " == *" baeHostedTests "* ]] && RUNS_HOSTED=true
 ON_MAC=false
 [[ "$RUNS_HOSTED" == true && "$HOSTED_IN_SIMULATOR" == false ]] && ON_MAC=true
 ON_SIMULATOR=false
@@ -174,7 +183,7 @@ if [[ "$ACTION" != test-without-building ]]; then
     (cd apps/bae-ios/bae && xcodegen)
     xcode_resolve_packages apps/bae-ios/bae/bae.xcodeproj "$XCODE_IOS_PACKAGES"
     for scheme in "${BUILD_SCHEMES[@]}"; do
-        if [[ "$scheme" == baeHostedTests && "$ON_MAC" == true ]]; then
+        if [[ "$ON_MAC" == true && "$scheme" != bae ]]; then
             build_args=("${MAC_BUILD_ARGS[@]}")
         else
             build_args=("${SIMULATOR_BUILD_ARGS[@]}")
@@ -226,47 +235,25 @@ if [[ "$ACTION" != build-for-testing ]]; then
     *) RUNS=(bae) ;;
     esac
     for run in "${RUNS[@]}"; do
-        # Both hosted runs read the same plan from build-for-testing.
-        scheme="$run"
-        launch_environment=()
-        case "$run" in
-        baeAppTests)
-            scheme=baeHostedTests
-            launch_environment=(TEST_RUNNER_BAE_HOSTED_FAKE_INTERACTIONS=1)
-            ;;
-        baeAppSmokeTests)
-            scheme=baeHostedTests
-            launch_environment=(
-                TEST_RUNNER_BAE_UI_TESTING_CREATE_LIBRARY=1
-                TEST_RUNNER_BAE_UI_TESTING_LIBRARY_FIXTURE=PlugIns/baeAppSmokeTests.xctest/Library/library.json
-            )
-            ;;
-        esac
-
         bundle="$RESULTS/$run.xcresult"
         runner=(xcodebuild)
-        if [[ "$scheme" == baeHostedTests && "$ON_MAC" == true ]]; then
-            plan="$(xcode_ios_test_plan "$scheme" mac)"
+        if [[ "$ON_MAC" == true && "$run" != bae ]]; then
             destination="$MAC_DESTINATION"
             runner=(python3 apps/BaeKit/AppleTestRunner/apple_test_focus.py iphone xcodebuild)
         else
-            plan="$(xcode_ios_test_plan "$scheme")"
             destination="id=$BUILDS_SIMULATOR"
         fi
         # baeShots draws each requested scene inside one test.
         limit=(-test-timeouts-enabled YES -default-test-execution-time-allowance 60)
-        [[ "$scheme" == baeShots ]] && limit=()
-        selection=("${ONLY_TESTING[@]+"${ONLY_TESTING[@]}"}")
-        if [[ "$scheme" == baeHostedTests ]]; then
+        [[ "$run" == baeShots ]] && limit=()
+        if [[ "$run" == baeAppTests || "$run" == baeAppSmokeTests ]]; then
             limit+=(-parallel-testing-enabled NO)
-            if [[ ${#selection[@]} -eq 0 ]]; then
-                selection=("-only-testing:$run")
-            fi
         fi
-        env ${launch_environment[@]+"${launch_environment[@]}"} \
-            "${runner[@]}" -xctestrun "$plan" -destination "$destination" -resultBundlePath "$bundle" \
+        "${runner[@]}" -project apps/bae-ios/bae/bae.xcodeproj -scheme "$run" -configuration Debug \
+            "${XCODE_IOS_ARGS[@]}" "${XCODE_IOS_PACKAGES_ARGS[@]}" \
+            -destination "$destination" -resultBundlePath "$bundle" \
             ${limit[@]+"${limit[@]}"} \
-            ${selection[@]+"${selection[@]}"} test-without-building || status=$?
+            ${ONLY_TESTING[@]+"${ONLY_TESTING[@]}"} test-without-building || status=$?
         # xcodebuild reports a failed launch before it writes a result bundle.
         checked="$BUNDLE_NAME"
         if [[ -z "$checked" ]]; then

@@ -27,7 +27,7 @@ public struct ContentView: View {
     public var body: some View {
         services {
             VStack(spacing: 0) {
-                if !isLibraryOpen {
+                if holder.displayedLibrary == nil {
                     let problems = holder.launchProblems.problems
                     if !problems.isEmpty {
                         IosWelcome.LaunchProblemNotices(problems: problems) {
@@ -53,11 +53,6 @@ public struct ContentView: View {
             get: { holder.closeFailure },
             set: { holder.closeFailure = $0 }
         )
-    }
-
-    private var isLibraryOpen: Bool {
-        if case .libraryOpen = holder.screen { return true }
-        return false
     }
 
     /// `content` with what the welcome and the Libraries screen read, once

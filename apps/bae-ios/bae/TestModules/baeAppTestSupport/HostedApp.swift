@@ -14,91 +14,52 @@ import XCTest
 /// launch opened on the run's fixture (apps/bae-ios/hosted-tests-library.py), and
 /// what the app's root view installs for the screens it shows.
 @MainActor
-enum HostedApp {
-    /// What the started app shows, which its delegate made as it launched.
-    static var launchedSession: AppSessionHolder? {
-        // The application's delegate is SwiftUI's, which passes on the
-        // messages the app's own delegate answers.
+struct HostedApp {
+    private let holder: AppSessionHolder
+    private let ready: ReadyLaunch
+
+    init() throws {
+        // SwiftUI's delegate forwards this selector to the app's delegate.
         let selector = #selector(AppDelegate.sessionHolder)
-        guard let delegate = UIApplication.shared.delegate as? NSObject,
+        let delegate = try XCTUnwrap(UIApplication.shared.delegate as? NSObject)
+        let session =
             delegate.responds(to: selector)
-        else {
-            preconditionFailure("The app delegate must provide its launch session.")
-        }
-        guard let answer = delegate.perform(selector) else { return nil }
-        guard let holder = answer.takeUnretainedValue() as? AppSessionHolder else {
-            preconditionFailure("The app delegate returned an invalid launch session.")
-        }
-        return holder
+            ? delegate.perform(selector)?.takeUnretainedValue() as? AppSessionHolder : nil
+        holder = try XCTUnwrap(session, "The smoke tests need a launch with a fixture library.")
+        ready = try XCTUnwrap(holder.ready, "The app could not start the library host.")
     }
 
-    private static var holder: AppSessionHolder {
-        guard let holder = launchedSession else {
-            preconditionFailure("The smoke tests require a fixture-backed app session.")
+    func library(id: String? = nil) async throws -> IosServices.AppService {
+        try await Wait.until {
+            guard let service = holder.displayedLibrary else { return false }
+            return id == nil || service.libraryId == id
         }
-        return holder
-    }
-
-    /// Whether the launch has opened its library.
-    static func isLibraryOpen(_ holder: AppSessionHolder) -> Bool {
-        if case .libraryOpen = holder.screen { return true }
-        return false
-    }
-
-    /// Whether the library `libraryId` is the one the app shows open.
-    private static func isOpen(_ libraryId: String) -> Bool {
-        if case .libraryOpen(let service) = holder.screen {
-            return service.libraryId == libraryId
-        }
-        return false
-    }
-
-    /// The open library, once the launch has opened it.
-    static func library() async throws -> IosServices.AppService {
-        let holder = holder
-        try await Wait.until { isLibraryOpen(holder) }
-        guard case .libraryOpen(let service) = holder.screen else {
-            preconditionFailure("the library closed while a test began")
-        }
-        return service
+        return try XCTUnwrap(holder.displayedLibrary)
     }
 
     /// Creates a library through the host's setup, as the welcome's form does
     /// (`LibrarySetup.createLibrary`), and opens it in place of the open one,
     /// as the app does with a library that setup produced. When `test` ends
     /// the library that was open opens again.
-    static func openNewLibrary(for test: XCTestCase) async throws -> IosServices.AppService {
+    func openNewLibrary(for test: XCTestCase) async throws -> IosServices.AppService {
         let before = try await library()
-        guard let ready = holder.ready else {
-            preconditionFailure("a launch that opened its library brought the host up")
-        }
-        guard
-            let original = try await ready.setup.listLibraries()
-                .first(where: { $0.id == before.libraryId })
-        else {
-            preconditionFailure("the open library is one the host lists")
-        }
+        let libraries = try await ready.setup.listLibraries()
+        let original = try XCTUnwrap(libraries.first { $0.id == before.libraryId })
         test.addTeardownBlock { @MainActor in
-            holder.switchLibrary(original)
-            try await Wait.until { isOpen(original.id) }
+            self.holder.switchLibrary(original)
+            _ = try await self.library(id: original.id)
         }
         let created = try await ready.setup.createLibrary(
             "Smoke",
             ready.setup.setupSteps().setup
         )
         holder.openBootstrapped(created, warning: nil, notice: nil)
-        let id = created.libraryId()
-        try await Wait.until { isOpen(id) }
-        return try await library()
+        return try await library(id: created.libraryId())
     }
 
     /// `view` with what the app's root view installs over every screen.
-    static func installed(_ view: some View) -> some View {
-        guard let ready = holder.ready else {
-            preconditionFailure("a launch that opened its library brought the host up")
-        }
-        return
-            view
+    func installed(_ view: some View) -> some View {
+        view
             .launchEnvironment(.init(ready: ready, bugReports: holder.bugReports))
             .environment(\.launchProblems, holder.launchProblems)
             .appAppearance()

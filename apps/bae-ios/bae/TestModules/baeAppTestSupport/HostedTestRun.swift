@@ -1,5 +1,4 @@
 import HostForeground
-import Observation
 import Synchronization
 import UIKit
 import XCTest
@@ -7,24 +6,17 @@ import XCTest
 /// Readies the started bae for the run as the test bundle loads: it turns
 /// UIKit's animations off, on a Mac it moves the app's window onto the run's
 /// virtual display (`MacTestDisplay`), so the run never shows on the person's
-/// displays. Fixture-backed runs wait for the app to open the library before
-/// the first case. Fake interaction runs start on an empty app window.
+/// displays.
 @objc(HostedTestRun)
 @MainActor
 final class HostedTestRun: NSObject, XCTestObservation {
-    /// How long the app has to open its library.
+    /// How long the host may take to move the window to the test display.
     private static let seconds = 60.0
     private nonisolated let foreground = Mutex<HostForeground?>(nil)
 
     override init() {
         super.init()
         XCTestObservationCenter.shared.addTestObserver(self)
-    }
-
-    /// A flag the app's change of screen and the deadline set on the main
-    /// queue, which wakes the run loop that waits on it.
-    private final class Wake: @unchecked Sendable {
-        var woken = false
     }
 
     nonisolated func testBundleWillStart(_ testBundle: Bundle) {
@@ -42,30 +34,6 @@ final class HostedTestRun: NSObject, XCTestObservation {
                 }
             }
             foreground.withLock { $0 = session }
-            guard let holder = HostedApp.launchedSession else { return }
-            let deadline = Wake()
-            DispatchQueue.main.asyncAfter(deadline: .now() + Self.seconds) {
-                deadline.woken = true
-            }
-            while !HostedApp.isLibraryOpen(holder) {
-                // The holder is observable: wait for a change of its screen.
-                let changed = Wake()
-                withObservationTracking {
-                    _ = HostedApp.isLibraryOpen(holder)
-                } onChange: {
-                    DispatchQueue.main.async { changed.woken = true }
-                }
-                while !changed.woken {
-                    // A library that does not open leaves each test to fail
-                    // in its own wait (`HostedApp.library`); the run's log
-                    // says here how long this one waited.
-                    guard !deadline.woken else {
-                        NSLog("bae did not open its library in %d s", Int(Self.seconds))
-                        return
-                    }
-                    RunLoop.current.run(mode: .default, before: .distantFuture)
-                }
-            }
         }
     }
 

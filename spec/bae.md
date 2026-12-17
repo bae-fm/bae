@@ -8581,6 +8581,8 @@ A tap waits for the screen's pushes, pops and presentations to end, since
 UIKit presents nothing over a presentation that has not ended. The run turns
 UIKit's animations off, so each of them ends at once.
 
+The release checks build the simulator bundles together. The interaction
+and smoke schemes supply separate launch settings.
 Four smoke tests run the real core in a separate app launch. Their
 `baeAppSmokeTests` bundle carries the fixture library. The app opens the
 fixture at the start of that launch. The smoke tests count no work. The startup UI tests launch the app separately. Each hosted smoke

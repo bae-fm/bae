@@ -61,11 +61,9 @@ final class HostedScreen {
     /// open, with its full player opening at once, once its grid shows;
     /// closed when `test` ends.
     static func library(for test: HostedTestCase) async throws -> HostedScreen {
-        let service = try await HostedApp.library()
-        let screen = try await shown(
-            LibraryOpenScreen(service: service, animatesFullPlayer: false),
-            for: test
-        )
+        let app = try HostedApp()
+        let service = try await app.library()
+        let screen = try await library(service, in: app, for: test)
         // The grid's newest tile, the playing album's, shows once the
         // screen's reads have answered, which run its views' bodies again.
         _ = try await screen.element(.button(starting: FixturePlaying.album))
@@ -166,18 +164,23 @@ final class HostedScreen {
         return screen
     }
 
-    /// `root` alone, with what the app's root view installs over every
-    /// screen; closed when `test` ends.
-    static func view(_ root: some View, for test: HostedTestCase) async throws -> HostedScreen {
-        _ = try await HostedApp.library()
-        return try await shown(root, for: test)
+    static func library(
+        _ service: IosServices.AppService,
+        in app: HostedApp,
+        for test: HostedTestCase
+    ) async throws -> HostedScreen {
+        try await shown(
+            LibraryOpenScreen(service: service, animatesFullPlayer: false),
+            installed: { AnyView(app.installed($0)) },
+            for: test
+        )
     }
 
     static func shown(
         _ root: some View,
         fake: OwedAnswers? = nil,
         defaults: UserDefaults? = nil,
-        installed: @escaping (AnyView) -> AnyView = { AnyView(HostedApp.installed($0)) },
+        installed: @escaping (AnyView) -> AnyView,
         for test: HostedTestCase
     ) async throws -> HostedScreen {
         // XCTest closes the screen before running the turn's release block.
