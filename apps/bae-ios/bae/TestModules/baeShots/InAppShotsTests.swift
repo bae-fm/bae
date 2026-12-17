@@ -11,7 +11,7 @@ import XCTest
 /// `<board>@ios.json` that the harness's `ShotElementList` reads from the
 /// accessibility tree. `builds shots take` runs it through the
 /// `//apps/bae-ios/bae:baeShots` target, and the run's `report.txt` has each
-/// scene's time.
+/// scene's time and display capture count.
 @MainActor
 final class InAppShotsTests: XCTestCase {
     private var report: [String] = []
@@ -52,8 +52,8 @@ final class InAppShotsTests: XCTestCase {
             let began = clock.now
             do {
                 try Data(id.utf8).write(to: progress)
-                try await shoot(id, on: scene, into: out)
-                note("\(id): \(milliseconds(clock.now - began)) ms")
+                let captures = try await shoot(id, on: scene, into: out)
+                note("\(id): \(milliseconds(clock.now - began)) ms, \(captures) display captures")
             }
             catch {
                 failures.append("\(id): \(error)")
@@ -77,7 +77,7 @@ final class InAppShotsTests: XCTestCase {
         report.append(line)
     }
 
-    private func shoot(_ id: String, on scene: UIWindowScene, into out: URL) async throws {
+    private func shoot(_ id: String, on scene: UIWindowScene, into out: URL) async throws -> Int {
         var mark = try await mark(ShotLaunch.ready(id), ShotLaunch.failed(id), on: scene)
         var number = 0
         while let label = mark.accessibilityValue, !label.isEmpty {
@@ -108,40 +108,32 @@ final class InAppShotsTests: XCTestCase {
             await InAppScreen.displayed(frames: 1)
         }
         let frame = mark.convert(mark.bounds, to: nil)
-        // A menu or the keyboard moves in the system's own process, where no
-        // check of this process's layers sees it: take the screen until two
-        // takes, a frame apart, draw the same.
-        await InAppScreen.displayed()
-        var screen = try InAppScreen.capture()
-        while true {
-            await InAppScreen.displayed(frames: 2)
-            let next = try InAppScreen.capture()
-            let still = try InAppScreen.drawSame(screen, next)
-            screen = next
-            if still { break }
-            guard clock.now < end else { throw Failed(description: "the screen kept changing") }
-        }
+        let display = scene.screen
         let url = ShotRequest.picture(of: id, in: out)
-        if frame.height > scene.screen.bounds.height {
-            // The host draws the picture of a frame taller than the screen.
+        let captures: Int
+        if frame.height > display.bounds.height {
+            // The host writes the whole window before sending its final mark.
             guard FileManager.default.fileExists(atPath: url.path) else {
                 throw ShotError.noHostPicture(id)
             }
+            captures = 0
         }
         else {
-            let cut = try XCTUnwrap(ShotRunner.crop(screen, to: frame, scale: screen.scale))
-            try XCTUnwrap(UIImage(cgImage: cut, scale: screen.scale, orientation: .up).pngData())
-                .write(to: url)
+            let picture = try await InAppScreen.settledPicture(of: frame, on: display, before: end)
+            guard let png = picture.image.pngData() else { throw ShotError.pngEncodingFailed(id) }
+            try png.write(to: url)
+            captures = picture.captures
         }
         let elements = try ShotElementList.read(
             board: id,
             host: try InAppTree.app(of: window),
             frame: frame,
             marked: try ShotLaunch.frames(from: mark.accessibilityLabel ?? ""),
-            scale: Int(screen.scale)
+            scale: Int(display.scale)
         )
         try elements.json()
             .write(to: url.deletingPathExtension().appendingPathExtension("json"))
+        return captures
     }
 
     /// Activates the one element of the scene's element list labelled

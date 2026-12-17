@@ -8703,12 +8703,17 @@ entry and the list of
 every scene. Its subfolder `ShotScenes` contains the scenes of the screens
 and the boards' data and staging that every scene uses, and
 `ShotScenes/Components` contains the scenes of the components. `baeShots`
-contains the test that takes the scenes. It runs inside the shots host app in
-the simulator, with no UI-test driver: it reads each scene's texts and buttons
-from the app's own accessibility tree, activates what a scene taps, and takes
-the picture of the screen, the keyboard and the status bar included. It reaches
-the accessibility switches and the screen's picture through Apple's private
-functions, which two wrappers in `InAppScreen` call.
+contains the test that runs inside the shots host app in the simulator. The
+test reads the scene's texts and buttons from the app's accessibility tree
+and activates the controls that the scene requests. The host marks the
+settled scene's frame. For a frame taller than the display, the host draws
+the window and saves its picture before it signals readiness. For a frame
+that fits, the test reads the simulator display, including the system menus,
+keyboard and status bar inside that frame. The test saves the picture when
+two successive samples agree inside the frame. Changes outside the frame do
+not delay the picture. The test reports the elapsed time and display capture
+count for each completed scene. The wrappers in `InAppScreen` call Apple's
+private functions to enable accessibility and read the display.
 
 ### 11.10 Releases
 

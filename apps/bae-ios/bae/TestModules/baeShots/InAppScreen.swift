@@ -53,7 +53,7 @@ enum InAppScreen {
     /// app's, the keyboard's and the status bar. It calls UIKit's private
     /// `_UICreateScreenUIImage`, which returns the render server's picture
     /// of the whole screen as a retained image.
-    static func capture() throws -> UIImage {
+    private static func capture() throws -> UIImage {
         let every = UnsafeMutableRawPointer(bitPattern: -2)
         guard let symbol = dlsym(every, "_UICreateScreenUIImage") else {
             throw Missing(description: "UIKit has no _UICreateScreenUIImage any more")
@@ -62,12 +62,68 @@ enum InAppScreen {
         return unsafeBitCast(symbol, to: Create.self)().takeRetainedValue()
     }
 
-    /// Whether two captures of the screen draw the same pixels.
-    static func drawSame(_ first: UIImage, _ second: UIImage) throws -> Bool {
-        guard let one = first.cgImage?.dataProvider?.data,
-            let two = second.cgImage?.dataProvider?.data
-        else { throw Missing(description: "a capture of the screen has no pixel data") }
-        return CFEqual(one, two)
+    /// The system draws menus and keyboards outside the app. Wait for
+    /// successive samples of the scene's pixels to agree.
+    static func settledPicture(
+        of frame: CGRect,
+        on display: UIScreen,
+        before end: ContinuousClock.Instant
+    ) async throws -> (image: UIImage, captures: Int) {
+        var previous: Data?
+        var captures = 0
+        while true {
+            await displayed()
+            let next = try sample(frame, on: display)
+            captures += 1
+            if previous == next.pixels {
+                let image = UIImage(cgImage: next.image, scale: display.scale, orientation: .up)
+                return (image, captures)
+            }
+            guard ContinuousClock().now < end else {
+                throw Missing(description: "The scene kept changing.")
+            }
+            previous = next.pixels
+        }
+    }
+
+    /// The exact crop to save and its pixels for the next display comparison.
+    /// A cropped CGImage can keep the source buffer, including pixels beyond
+    /// the scene. Use sRGB for comparison and encode the original crop.
+    private static func sample(_ frame: CGRect, on display: UIScreen) throws -> (
+        image: CGImage, pixels: Data
+    ) {
+        let screen = try capture()
+        guard screen.scale == display.scale,
+            CGRect(origin: .zero, size: screen.size).contains(frame),
+            let cut = ShotRunner.crop(screen, to: frame, scale: screen.scale)
+        else {
+            throw Missing(
+                description: "The simulator did not capture the scene's frame at display scale."
+            )
+        }
+        if frame.size == screen.size {
+            guard let pixels = cut.dataProvider?.data else {
+                throw Missing(description: "The simulator returned no screen pixels.")
+            }
+            return (cut, pixels as Data)
+        }
+        let stride = cut.width * 4
+        var pixels = Data(count: cut.height * stride)
+        try pixels.withUnsafeMutableBytes { bytes in
+            guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+                let context = CGContext(
+                    data: bytes.baseAddress,
+                    width: cut.width,
+                    height: cut.height,
+                    bitsPerComponent: 8,
+                    bytesPerRow: stride,
+                    space: space,
+                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+                )
+            else { throw Missing(description: "Core Graphics could not read the scene's pixels.") }
+            context.draw(cut, in: CGRect(x: 0, y: 0, width: cut.width, height: cut.height))
+        }
+        return (cut, pixels)
     }
 
     /// Returns once the render server has had what the app drew for
