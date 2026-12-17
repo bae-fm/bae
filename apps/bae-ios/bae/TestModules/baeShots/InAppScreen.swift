@@ -12,32 +12,11 @@ enum InAppScreen {
         let description: String
     }
 
-    /// Turns the accessibility runtime on, as a UI test's driver does, so
-    /// that SwiftUI and UIKit build the accessibility tree that the shots
-    /// list. It calls the private `_AXSSetAutomationEnabled` and
-    /// `_AXSApplicationAccessibilitySetEnabled` of libAccessibility, which
-    /// set the system's two switches for it.
-    static func enableAccessibility(clock: ContinuousClock, before end: ContinuousClock.Instant)
-        async throws
-    {
-        guard let library = dlopen("/usr/lib/libAccessibility.dylib", RTLD_NOW) else {
-            throw Missing(description: "libAccessibility.dylib did not load")
-        }
-        for name in ["_AXSApplicationAccessibilitySetEnabled", "_AXSSetAutomationEnabled"] {
-            guard let symbol = dlsym(library, name) else {
-                throw Missing(description: "libAccessibility has no \(name) any more")
-            }
-            typealias Set = @convention(c) (Bool) -> Void
-            unsafeBitCast(symbol, to: Set.self)(true)
-        }
-        // On a fresh simulator UIKit loads its accessibility support on a
-        // later run loop turn, after the two setters return.
-        let selector = NSSelectorFromString(automationTypeName)
-        while !NSObject().responds(to: selector) {
-            guard clock.now < end else {
-                throw Missing(description: "UIKit did not load \(automationTypeName) on NSObject.")
-            }
-            await DisplayFrames.wait()
+    /// The runner enables accessibility before launching the host. Fail here if
+    /// UIKit cannot give the control types the test reads from the tree.
+    static func requireAccessibility() throws {
+        guard NSObject().responds(to: NSSelectorFromString(automationTypeName)) else {
+            throw Missing(description: "UIKit did not load \(automationTypeName) on NSObject.")
         }
     }
 

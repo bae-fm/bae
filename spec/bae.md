@@ -8706,19 +8706,18 @@ and the boards' data and staging that every scene uses, and
 contains the test that runs inside the shots host app in the simulator.
 The host starts in dark mode and keeps the status bar in that appearance
 as it replaces one scene's window with the next.
-The test enables accessibility and waits for UIKit to report control types
-before it asks the host for a scene. The test fails if the service remains
-unavailable at the harness's time limit. The test reads the scene's texts
-and buttons from the app's accessibility tree
-and activates the controls that the scene requests. The host marks the
-settled scene's frame. For a frame taller than the display, the host draws
+The runner enables accessibility on the assigned simulator before it
+launches the host. The test fails at startup if UIKit cannot report control
+types. The test reads the scene's texts and buttons from the app's
+accessibility tree and activates the controls the scene requests. The host
+marks the settled scene's frame. For a frame taller than the display, the host draws
 the window and saves its picture before it signals readiness. For a frame
 that fits, the test reads the simulator display, including the system menus,
 keyboard and status bar inside that frame. The test saves the picture when
 two successive samples agree inside the frame. Changes outside the frame do
 not delay the picture. The test reports the elapsed time and display capture
 count for each completed scene. The wrappers in `InAppScreen` call Apple's
-private functions to enable accessibility and read the display.
+private functions to read control types and the display.
 
 ### 11.10 Releases
 

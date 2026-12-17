@@ -350,7 +350,7 @@ parallel_swift_library(
 # no `bazel test` of a package runs it.
 ios_unit_test(
     name = "baeShots",
-    env = SIMULATOR_ENV,
+    env = SIMULATOR_ENV | {"BAE_SIMULATOR_ACCESSIBILITY": "1"},
     env_inherit = shots_env_inherit("ios"),
     exec_properties = shots_properties("ios", SIMULATOR),
     features = TEST_BUNDLE_FEATURES,

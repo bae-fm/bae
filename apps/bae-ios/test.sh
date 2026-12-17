@@ -194,16 +194,11 @@ if [[ "$ACTION" != test-without-building ]]; then
             "$HARNESS/Wait.swift" "$HARNESS/HangGuard.swift"
     fi
 fi
-# SwiftUI builds a screen's accessibility elements, which baeAppTests read the
-# screens through, only while the device asks apps for them, as it does while
-# an assistive technology runs. No XCUITest drives the hosted run, so turn on
-# the simulator's setting for it first. Apple documents no such setting; the
-# rule against undocumented defaults (no-swizzling-or-monkeypatching) names
-# this one as its exception.
-if [[ "$ACTION" != build-for-testing && "$HOSTED_IN_SIMULATOR" == true && "$RUNS_HOSTED" == true ]]; then
+# The hosted tests and screenshots use the simulator's accessibility tree.
+if [[ "$ACTION" != build-for-testing && ( "$BUNDLE_NAME" == baeShots ||
+    ( "$HOSTED_IN_SIMULATOR" == true && "$RUNS_HOSTED" == true ) ) ]]; then
     xcrun simctl bootstatus "$BUILDS_SIMULATOR" -b
-    xcrun simctl spawn "$BUILDS_SIMULATOR" defaults write com.apple.Accessibility \
-        ApplicationAccessibilityEnabled -bool true
+    BAE_SIMULATOR_ACCESSIBILITY=1 bazel/ios/builds-simulator.sh >/dev/null
 fi
 # The iPhone app on this Mac moves its window onto a virtual display that
 # apps/bae-ios/hosted-tests-display.swift, built above, adds and keeps until this
