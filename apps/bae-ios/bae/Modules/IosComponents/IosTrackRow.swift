@@ -62,7 +62,7 @@ public struct IosTrackRow: View {
         line: String?,
         duration: String,
         who: BridgeMemberRef? = nil,
-        indicators: @escaping () -> (current: Bool, playing: Bool) = { (false, false) },
+        indicators: @escaping () -> (current: Bool, playing: Bool),
         dragging: Bool = false,
         menu: IosTrackMenuActions?,
         tap: @escaping () -> Void
