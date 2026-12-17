@@ -50,20 +50,20 @@ extension SnapshotTestSupport {
                 )
             }
             released = window
+            defer {
+                // AppKit's double-click timer can reach a view after its
+                // test ends, including when the test throws. Keep the tree
+                // with its hidden window until the run ends.
+                if HostedInput.wasPressed(window) {
+                    retired = true
+                    autoreleasepool { hide(window) }
+                    HostedInput.keep(window)
+                }
+                else {
+                    closing = autoreleasepool { close(window) }
+                }
+            }
             result = try await body(window, host)
-            // A click on a view with a double-tap gesture leaves a timer
-            // that settles the gesture once a second click can no longer
-            // come, and it reaches the view without owning it: a window and
-            // tree let go before it fires take the process down with it.
-            // Such a window is hidden and kept, tree included.
-            if HostedInput.wasPressed(window) {
-                retired = true
-                autoreleasepool { hide(window) }
-                HostedInput.keep(window)
-            }
-            else {
-                closing = autoreleasepool { close(window) }
-            }
         }
         // Closed is not gone: a window something still holds lives on in
         // the process. XCTest drains an autorelease pool after each test,

@@ -13,6 +13,26 @@ import Testing
 @MainActor
 @Suite("Hosted window release")
 struct HostedWindowReleaseTests {
+    @Test("The host closes the window when the test throws")
+    func closesOnFailure() async throws {
+        struct Failure: Error {}
+        var opened: NSWindow?
+        do {
+            try await SnapshotTestSupport.withHostedWindow(
+                Color.clear,
+                size: NSSize(width: 200, height: 100)
+            ) { window, _ in
+                opened = window
+                throw Failure()
+            }
+            Issue.record("The window host discarded the test failure.")
+        }
+        catch is Failure {}
+        let window = try #require(opened)
+        #expect(!window.isVisible)
+        #expect(window.contentView == nil)
+    }
+
     @Test(
         "a window whose move notice the run loop handles is let go after its test"
     )
