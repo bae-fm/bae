@@ -247,7 +247,9 @@ ios_unit_test(
     minimum_os_version = MINIMUM_OS,
     provisioning_profile = "//bazel/ios:team_provisioning_profile",
     runner = "//bazel/ios:hosted_tests_runner",
+    # A whole run is CI's (`ci`): a change's check runs the cases it touches.
     tags = [
+        "ci",
         "display",
         "manual",
     ],
@@ -273,7 +275,9 @@ ios_unit_test(
     minimum_os_version = MINIMUM_OS,
     provisioning_profile = "//bazel/ios:team_provisioning_profile",
     runner = "//bazel/ios:hosted_tests_runner",
+    # A whole run is CI's (`ci`): a change's check runs the cases it touches.
     tags = [
+        "ci",
         "display",
         "manual",
     ],
