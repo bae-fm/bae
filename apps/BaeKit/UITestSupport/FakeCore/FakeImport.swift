@@ -25,6 +25,12 @@
             private let line: OwedAnswers
             public let list: FakeImportList
             public let folderCalls = CallLog<FolderCall>()
+            public let separate = Recorded<(@Sendable (Data) throws -> Void)?>(
+                nil
+            )
+            public let invalidCandidates = Recorded<
+                [Data: BridgeInvalidCandidate]
+            >([:])
             private let folderReads = CallLog<FakeFolderScans>()
             public let folderChange = Recorded<
                 (@Sendable (FolderAction, Data) throws -> BridgeFolderScans)?
@@ -104,6 +110,46 @@
                         )
                     }
                     return pictureBytes
+                }
+            }
+
+            public override func separateCandidate(key: Data) async throws {
+                try await line.call(
+                    "import.separateCandidate",
+                    key.base64EncodedString()
+                ) {
+                    guard let answer = separate.value else {
+                        throw BridgeError.Diagnostic(
+                            category: .internal,
+                            detail:
+                                "The fake has no answer for separating the candidate."
+                        )
+                    }
+                    try answer(key)
+                }
+            }
+
+            public override func subscribeInvalidCandidateHead()
+                -> InvalidCandidateHeadSubscription
+            {
+                FakeInvalidCandidateHeadRead(line: line) { [self] key in
+                    invalidCandidates.value[key]
+                }
+            }
+
+            public override func subscribeInvalidCandidateImages()
+                -> InvalidCandidateImagesSubscription
+            {
+                FakeInvalidCandidateImagesRead(line: line) { [self] key in
+                    invalidCandidates.value[key].map { _ in .init(images: []) }
+                }
+            }
+
+            public override func subscribeInvalidCandidateFiles()
+                -> InvalidCandidateFilesSubscription
+            {
+                FakeInvalidCandidateFilesRead(line: line) { [self] key in
+                    invalidCandidates.value[key].map { _ in .init(files: []) }
                 }
             }
 

@@ -5,7 +5,6 @@ bae_swift_test_library(
     srcs = [
         "EditMenuClipboardTests.swift",
         "EditMenuSelectAllTests.swift",
-        "ImportListFilterTests.swift",
         "MainMenuTests.swift",
         "SearchFixture.swift",
         "SearchInteractionTests.swift",

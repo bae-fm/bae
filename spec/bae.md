@@ -8385,11 +8385,17 @@ writes the cover while the release form remains open.
 The Mac import list tests open a fresh window over the fake core for each
 interaction. They check the rows and counts that appear when the person opens
 Import, changes tabs or sort order, narrows Found with the menu or text
-filter, or folds and unfolds the list's folder groups. They check that the
-folder menu sends Refresh and Remove folder for the chosen watched folder
-and shows the resulting folder state. They check that Select All asks core
-for the keys of rows beyond the loaded window and shows the selection count.
-They check the list requests and count the window's work at the first
+filter, or folds and unfolds the list's folder groups. They check the rows,
+tab count and list request for All, Needs you, Identified, Unmatched and Not
+looked up. They check that In progress is disabled when its count is zero.
+They check that the folder menu sends Refresh and Remove folder for
+the chosen watched folder and shows the resulting folder state. They check
+that Select All asks core for keys beyond the loaded window and shows the
+selection count.
+They check the highlighted rows and folder detail after a click or arrow
+key and the selection and range requests from Command and Shift gestures.
+They check the rows and tab counts after Skip selected and after separating a
+broken combined folder. Each test counts the window's work at the first
 settled reading.
 
 ### 11.7 When the Mac and iOS apps have settled

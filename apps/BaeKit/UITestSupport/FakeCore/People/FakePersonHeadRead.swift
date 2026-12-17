@@ -4,7 +4,7 @@
     final class FakePersonHeadRead: PersonHeadSubscription,
         @unchecked Sendable
     {
-        private let read: SelectedRead<BridgePersonHeadSnapshot>
+        private let read: SelectedRead<String, BridgePersonHeadSnapshot>
 
         init(
             line: OwedAnswers,

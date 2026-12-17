@@ -6,6 +6,7 @@ enum ImportListInteraction: Hashable {
     case chooseFoundFilter
     case showImported
     case showSkipped
+    case showFound
     case changeOrder
     case search
     case collapseGroup
@@ -15,6 +16,18 @@ enum ImportListInteraction: Hashable {
     case refreshFolder
     case removeFolder
     case selectAll
+    case selectRow
+    case selectNextRow
+    case commandClickRow
+    case shiftClickRow
+    case shiftArrowRow
+    case skipSelection
+    case separateRow
+    case showAllFound
+    case showNeedsYouFound
+    case showIdentifiedFound
+    case showUnmatchedFound
+    case showNotLookedUpFound
 }
 
 enum ImportSettingsInteraction: Hashable {
@@ -24,6 +37,145 @@ enum ImportSettingsInteraction: Hashable {
 }
 
 extension WorkBudgets {
+    static let showFoundImportTurns = TurnException(
+        interaction: .importList(.showFound),
+        turns: 3,
+        reason:
+            "The window lays out the selected tab, then the candidate rows and their count as the reads arrive."
+    )
+
+    static let showFoundImportExceptions = exceptions(
+        of: .importList(.showFound),
+        [
+            (
+                "The tabs and filter field update with the selected tab and the count that arrives with its rows.",
+                [
+                    "ImportListFilterField": [.body: 2],
+                    "MacImportTabs": [.body: 2],
+                ]
+            )
+        ]
+    )
+
+    static let skipImportSelectionTurns = TurnException(
+        interaction: .importList(.skipSelection),
+        turns: 10,
+        reason:
+            "The click starts the bulk action, then the window lays out the progress controls, the empty list, the tab counts and the replacement offer as their answers arrive."
+    )
+
+    static let skipImportSelectionExceptions = exceptions(
+        of: .importList(.skipSelection),
+        [
+            (
+                "The pane updates as the action starts and finishes, and Restore replaces Skip after the selection read answers.",
+                [
+                    "ImportCandidateBulkSelectionCard": [.body: 3],
+                    "MacBulkActionRow": [.body: 6],
+                    "MacBulkActionRowButtonStyle.Row": [.body: 3],
+                    "MacImportBulk": [.body: 3],
+                ]
+            )
+        ]
+    )
+
+    static let separateImportRowTurns = TurnException(
+        interaction: .importList(.separateRow),
+        turns: 6,
+        reason:
+            "The window closes the context menu, then lays out the new rows and the updated Skipped count as the list reads arrive."
+    )
+
+    static let commandClickImportTurns = importRangeTurns(.commandClickRow)
+    static let shiftClickImportTurns = importRangeTurns(.shiftClickRow)
+    static let shiftArrowImportTurns = importRangeTurns(.shiftArrowRow)
+
+    private static func importRangeTurns(_ interaction: ImportListInteraction)
+        -> TurnException
+    {
+        TurnException(
+            interaction: .importList(interaction),
+            turns: 3,
+            reason:
+                "The table highlights the added rows and the bulk pane replaces the selected folder's detail."
+        )
+    }
+
+    static let commandClickImportExceptions = importRangeExceptions(
+        .commandClickRow
+    )
+    static let shiftClickImportExceptions = importRangeExceptions(
+        .shiftClickRow
+    )
+    static let shiftArrowImportExceptions = importRangeExceptions(
+        .shiftArrowRow
+    )
+
+    private static func importRangeExceptions(
+        _ interaction: ImportListInteraction
+    ) -> [Exception] {
+        exceptions(
+            of: .importList(interaction),
+            [
+                (
+                    "The import window updates its selection and clears the previous folder's detail.",
+                    ["MacImportWindow": [.body: 2]]
+                )
+            ]
+        )
+    }
+
+    static let selectImportRowTurns = TurnException(
+        interaction: .importList(.selectRow),
+        turns: 5,
+        reason:
+            "The click moves focus and highlights the row, then the split pane replaces its placeholder and lays out the folder detail."
+    )
+
+    static let selectNextImportRowTurns = TurnException(
+        interaction: .importList(.selectNextRow),
+        turns: 3,
+        reason:
+            "The table moves the highlight and the split pane lays out as the next folder's reads arrive."
+    )
+
+    static let selectImportRowExceptions = exceptions(
+        of: .importList(.selectRow),
+        [
+            (
+                "The sidebar and its controls update as the table takes the click and the window changes from the empty pane to the folder detail.",
+                [
+                    "CandidateListMenu": [.body: 2],
+                    "IdentificationProgressSlot": [.body: 2],
+                    "ImportListControls": [.body: 2],
+                    "ImportListFilterField": [.body: 2],
+                    "MacImportFilterRow": [.body: 2],
+                    "MacImportSidebar": [.body: 2],
+                    "MacImportTabs": [.body: 2],
+                    "MacImportWindow": [.body: 2],
+                    "MacSearchField": [.body: 3],
+                    "ModalHosted": [.body: 9],
+                    "SplitPart": [.body: 5],
+                ]
+            )
+        ]
+    )
+
+    static let selectNextImportRowExceptions = exceptions(
+        of: .importList(.selectNextRow),
+        [
+            (
+                "The folder pane refreshes its folder line and card when the next folder's detail arrives.",
+                [
+                    "InvalidCandidatePane": [.body: 2],
+                    "MacImportFolderLine": [.body: 2],
+                    "MacInvalidCandidateCard": [.body: 2],
+                    "SplitPart": [.body: 2],
+                ]
+            )
+        ]
+    )
+
     static let selectAllImportsTurns = TurnException(
         interaction: .importList(.selectAll),
         turns: 3,
@@ -219,20 +371,29 @@ extension WorkBudgets {
         ]
     )
 
-    static let filterFoundImportsTurns = TurnException(
-        interaction: .importList(.chooseFoundFilter),
-        turns: 3,
-        reason:
-            "The window lays out as the menu closes, the filter changes and the narrowed list appears."
-    )
+    private static let foundEntryInteractions: [ImportListInteraction] = [
+        .chooseFoundFilter, .showAllFound, .showNeedsYouFound,
+        .showIdentifiedFound, .showUnmatchedFound, .showNotLookedUpFound,
+    ]
 
-    static let filterFoundImportsExceptions = exceptions(
-        of: .importList(.chooseFoundFilter),
-        [
-            (
-                "The filter field updates when the filter changes and when the new count arrives.",
-                ["ImportListFilterField": [.body: 2]]
-            )
-        ]
-    )
+    static let filterFoundImportsTurns = foundEntryInteractions.map {
+        TurnException(
+            interaction: .importList($0),
+            turns: 3,
+            reason:
+                "The window lays out as the menu closes, the filter changes and the replacement list appears."
+        )
+    }
+
+    static let filterFoundImportsExceptions = foundEntryInteractions.flatMap {
+        exceptions(
+            of: .importList($0),
+            [
+                (
+                    "The filter field updates when the filter changes and when the new count arrives.",
+                    ["ImportListFilterField": [.body: 2]]
+                )
+            ]
+        )
+    }
 }

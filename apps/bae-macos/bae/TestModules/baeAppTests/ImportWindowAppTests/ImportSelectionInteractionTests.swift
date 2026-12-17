@@ -41,11 +41,7 @@ struct ImportSelectionInteractionTests {
         }
         try await ImportListFixture.open(answers: fixture, prepare: prepare) {
             run in
-            let content = try #require(run.window.contentView)
-            let table = try #require(
-                SnapshotTestSupport.descendants(of: content)
-                    .compactMap { $0 as? ImportCandidateTableView }.first
-            )
+            let table = try Self.table(in: run)
             let list = run.handle.fakeImport.list
             let request = try #require(list.countRequests.all.last)
             try #require(HostedInput.focus(table, in: run.window))
@@ -62,5 +58,13 @@ struct ImportSelectionInteractionTests {
             #expect(!table.selectedRowIndexes.contains(199))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
+    }
+
+    static func table(in run: GridWindow) throws -> ImportCandidateTableView {
+        let content = try #require(run.window.contentView)
+        return try #require(
+            SnapshotTestSupport.descendants(of: content)
+                .compactMap { $0 as? ImportCandidateTableView }.first
+        )
     }
 }

@@ -8,56 +8,47 @@
         public final class FakeImportList: ImportList, @unchecked Sendable {
             private let line: OwedAnswers
 
-            public struct Fixture: Sendable {
-                let summary: BridgeImportQueueSummary
-                let entries: [BridgePendingFilterEntry]
-                let list: @Sendable (BridgeImportListRequest) throws -> Answer
-                let change:
-                    @Sendable (
-                        BridgeImportListRequest, BridgeImportListRequest, [Data]
-                    ) throws -> BridgeImportListViewChange
-
-                public init(
-                    summary: BridgeImportQueueSummary,
-                    entries: [BridgePendingFilterEntry],
-                    list:
-                        @escaping @Sendable (BridgeImportListRequest) throws ->
-                        Answer,
-                    change:
-                        @escaping @Sendable (
-                            BridgeImportListRequest, BridgeImportListRequest,
-                            [Data]
-                        ) throws -> BridgeImportListViewChange
-                ) {
-                    self.summary = summary
-                    self.entries = entries
-                    self.list = list
-                    self.change = change
-                }
-            }
-
-            public struct Answer: Sendable {
-                let rows: [BridgeImportListItem]
-                let count: BridgeImportListCount
-
-                public init(
-                    rows: [BridgeImportListItem],
-                    count: BridgeImportListCount
-                ) {
-                    self.rows = rows
-                    self.count = count
-                }
-            }
-
             public let fixture = Recorded<Fixture?>(nil)
             public let countRequests = CallLog<BridgeImportListRequest>()
             public let selectionWrites = CallLog<[Data]>()
             public let allKeys = Recorded<
                 (@Sendable (BridgeImportListRequest) throws -> [Data])?
             >(nil)
+            public typealias RangeKeysAnswer =
+                @Sendable (BridgeImportListRequest, Data, Data) throws -> [Data]
+            public let rangeKeys = Recorded<RangeKeysAnswer?>(nil)
             public let selectionSummary = Recorded<
                 (@Sendable ([Data]) throws -> BridgeSelectionSummary)?
             >(nil)
+            public typealias SelectionActionAnswer =
+                @Sendable (
+                    BridgeImportListRequest, BridgeCandidateAction, [Data]
+                )
+                throws -> [BridgeSelectionActionFailure]
+            public let selectionAction = Recorded<SelectionActionAnswer?>(nil)
+            private let rowReads =
+                CallLog<(BridgeImportListRequest, FakeImportListView)>()
+            private let countReads =
+                CallLog<(BridgeImportListRequest, FakeImportListCount)>()
+            private let selectionReads = CallLog<FakeImportSelection>()
+
+            public func publishSelection(_ summary: BridgeSelectionSummary) {
+                for read in selectionReads.all { read.values.owe(summary) }
+            }
+
+            public func publish(
+                _ answer: Answer,
+                for request: BridgeImportListRequest
+            ) {
+                for (readRequest, read) in rowReads.all
+                where readRequest == request {
+                    read.values.owe(.init(start: 0, rows: answer.rows))
+                }
+                for (readRequest, read) in countReads.all
+                where readRequest == request {
+                    read.values.owe(answer.count)
+                }
+            }
 
             private func answer(_ request: BridgeImportListRequest) throws
                 -> Answer
@@ -99,6 +90,7 @@
                 )
                 let answer = try answer(request)
                 let read = FakeImportListView(line: line)
+                rowReads.record((request, read))
                 read.values.owe(
                     BridgeImportListWindow(start: 0, rows: answer.rows)
                 )
@@ -114,6 +106,7 @@
                 countRequests.record(request)
                 let answer = try answer(request)
                 let read = FakeImportListCount(line: line)
+                countReads.record((request, read))
                 read.values.owe(answer.count)
                 return read
             }
@@ -187,7 +180,8 @@
                     single: nil,
                     offers: []
                 )
-                let read = FakeImportSelection(line: line) { [self] selected in
+                let read = FakeImportSelection(line: line) {
+                    [selectionWrites, selectionSummary] selected in
                     selectionWrites.record(selected)
                     guard !selected.isEmpty else { return empty }
                     guard let answer = selectionSummary.value else {
@@ -199,6 +193,7 @@
                     }
                     return try answer(selected)
                 }
+                selectionReads.record(read)
                 read.values.owe(empty)
                 return read
             }
@@ -215,6 +210,101 @@
                         )
                     }
                     return try answer(request)
+                }
+            }
+
+            public override func keysBetween(
+                request: BridgeImportListRequest,
+                from: Data,
+                to: Data
+            ) async throws -> [Data] {
+                let endpoints = [from, to].map { $0.base64EncodedString() }
+                let arguments =
+                    "\(request), \(endpoints.joined(separator: ", "))"
+                return try await line.call("importList.keysBetween", arguments)
+                {
+                    guard let answer = rangeKeys.value else {
+                        throw BridgeError.Diagnostic(
+                            category: .internal,
+                            detail:
+                                "The fake import list has no answer for selecting a range."
+                        )
+                    }
+                    return try answer(request, from, to)
+                }
+            }
+
+            public override func selectionActionProgress()
+                -> ImportFastValueStream
+            {
+                line.record("importList.selectionActionProgress")
+                // The action opens this stream off the main thread. Its pull
+                // waits for cancellation and owes no turn on the answer line.
+                return NoopImportFastValueStream(line: line, registered: false)
+            }
+
+            public override func runSelectionAction(
+                request: BridgeImportListRequest,
+                action: BridgeCandidateAction,
+                selected: [Data]
+            ) async throws -> [BridgeSelectionActionFailure] {
+                let paths = selected.map { $0.base64EncodedString() }
+                let arguments = "\(request), \(action), \(paths)"
+                return try await line.call(
+                    "importList.runSelectionAction",
+                    arguments
+                ) {
+                    guard let answer = selectionAction.value else {
+                        throw BridgeError.Diagnostic(
+                            category: .internal,
+                            detail:
+                                "The fake import list has no selection action answer."
+                        )
+                    }
+                    return try answer(request, action, selected)
+                }
+            }
+        }
+
+        extension FakeImportList {
+            public struct Fixture: Sendable {
+                let summary: BridgeImportQueueSummary
+                let entries: [BridgePendingFilterEntry]
+                let list: @Sendable (BridgeImportListRequest) throws -> Answer
+                let change:
+                    @Sendable (
+                        BridgeImportListRequest, BridgeImportListRequest, [Data]
+                    ) throws -> BridgeImportListViewChange
+
+                public init(
+                    summary: BridgeImportQueueSummary,
+                    entries: [BridgePendingFilterEntry],
+                    list:
+                        @escaping @Sendable (BridgeImportListRequest) throws ->
+                        Answer,
+                    change:
+                        @escaping @Sendable (
+                            BridgeImportListRequest, BridgeImportListRequest,
+                            [Data]
+                        ) throws -> BridgeImportListViewChange
+                ) {
+                    self.summary = summary
+                    self.entries = entries
+                    self.list = list
+                    self.change = change
+                }
+            }
+
+            public struct Answer: Sendable {
+                let rows: [BridgeImportListItem]
+                public let count: BridgeImportListCount
+
+                public init(
+                    rows: [BridgeImportListItem],
+                    count: BridgeImportListCount
+                ) {
+                    self.rows = rows
+                    self.count = count
                 }
             }
         }

@@ -1,9 +1,11 @@
 import AppKit
+import ApplicationServices
 import BaeKit
 import FakeCore
 import Foundation
 import Testing
 
+@testable import ShotsHarness
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
 @testable import baeTestSupport
@@ -39,7 +41,6 @@ enum ImportListFixture {
             handle: handle,
             minimumCardRows: 0
         ) { run in
-            try await ForegroundTest.activate()
             try await run.focus()
             if showingImport { try await run.showImport() }
             try await body(run)
@@ -132,7 +133,8 @@ enum ImportListFixture {
     static func item(
         _ title: String,
         badge: BridgeRowBadge? = nil,
-        group: BridgeImportGroupMember? = nil
+        group: BridgeImportGroupMember? = nil,
+        reading: BridgeTriageReading = .unidentified
     )
         -> BridgeImportListItem
     {
@@ -153,7 +155,7 @@ enum ImportListFixture {
                 cover: nil,
                 importStatus: nil,
                 metadataProvenance: nil,
-                reading: .unidentified
+                reading: reading
             ),
             group: group
         )
@@ -161,6 +163,22 @@ enum ImportListFixture {
 }
 
 extension GridWindow {
+    func importAccessibilityButton(_ title: String) throws -> AXUIElement {
+        let buttons = try AccessibilityTree.elements(
+            of: window,
+            roles: [kAXButtonRole],
+            subject: "the import window"
+        )
+        return try #require(
+            try buttons.first { button in
+                try [kAXDescriptionAttribute, kAXTitleAttribute]
+                    .contains {
+                        try AccessibilityTree.Reader.string(button, $0) == title
+                    }
+            }
+        )
+    }
+
     func checkedImportOrder() throws -> BridgeImportListOrder {
         let choices: [(String, BridgeImportListOrder)] = [
             ("Newest first", .newestFirst),

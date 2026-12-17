@@ -7,7 +7,7 @@
     final class FakeReleaseStorageBandRead: ReleaseStorageBandSubscription,
         @unchecked Sendable
     {
-        private let read: SelectedRead<BridgeReleaseStorageBandSnapshot>
+        private let read: SelectedRead<String, BridgeReleaseStorageBandSnapshot>
 
         init(
             line: OwedAnswers,

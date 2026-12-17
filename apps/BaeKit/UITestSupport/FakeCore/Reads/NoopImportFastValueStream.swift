@@ -9,10 +9,14 @@
         public final class NoopImportFastValueStream: ImportFastValueStream,
             @unchecked Sendable
         {
-            let keys: PullQueue<[BridgeImportFastValueChange]>
+            private let keys: PullQueue<[BridgeImportFastValueChange]>
 
-            public init(line: OwedAnswers) {
-                keys = PullQueue(line: line, name: "ImportFastValueStream")
+            public init(line: OwedAnswers, registered: Bool = true) {
+                keys = PullQueue(
+                    line: line,
+                    name: "ImportFastValueStream",
+                    registered: registered
+                )
                 super.init(noHandle: ImportFastValueStream.NoHandle())
             }
 

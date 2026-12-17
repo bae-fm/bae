@@ -5,7 +5,7 @@
     /// owes the value the test gave for that id, and then each value its
     /// test owes it.
     final class FakeAlbumHeadRead: AlbumHeadSubscription, @unchecked Sendable {
-        private let read: SelectedRead<BridgeAlbumHeadSnapshot>
+        private let read: SelectedRead<String, BridgeAlbumHeadSnapshot>
 
         init(
             line: OwedAnswers,

@@ -4,7 +4,6 @@ import FakeCore
 import Foundation
 import Testing
 
-@testable import ShotsHarness
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
 @testable import baeTestSupport
@@ -77,7 +76,9 @@ struct ImportListGroupTests {
             let initial = try #require(counts.all.last)
             let from = try await startingFolds(for: fold, in: run)
             let command = fold.menuCommand
-            let header = try command == nil ? Self.headerButton(in: run) : nil
+            let header =
+                try command == nil
+                ? run.importAccessibilityButton(Self.group.name) : nil
             if let command { try await showMenuCommand(command, in: run) }
             let before = run.calls("importList.viewChange").count
             let over = try await run.overBudget(
@@ -140,23 +141,6 @@ struct ImportListGroupTests {
                     == .allBut(groups: [])
         }
         return .allBut(groups: [])
-    }
-
-    private static func headerButton(in run: GridWindow) throws -> AXUIElement {
-        let buttons = try AccessibilityTree.elements(
-            of: run.window,
-            roles: [kAXButtonRole],
-            subject: "the import list"
-        )
-        return try #require(
-            try buttons.first { button in
-                try [kAXDescriptionAttribute, kAXTitleAttribute]
-                    .contains {
-                        try AccessibilityTree.Reader.string(button, $0)
-                            == group.name
-                    }
-            }
-        )
     }
 
     private static func pressHeader(_ header: AXUIElement) throws {

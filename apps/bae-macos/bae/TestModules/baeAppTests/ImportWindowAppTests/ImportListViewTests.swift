@@ -49,6 +49,42 @@ struct ImportListViewTests {
         )
     }
 
+    @Test("Returning to Found restores the candidate rows")
+    func showsFoundAgain() async throws {
+        try await ImportListFixture.open { run in
+            try run.press("Skipped, 0", as: .tab)
+            try await run.settled("Skipped to show") {
+                run.handle.fakeImport.list.countRequests.all.last?.view.tab
+                    == .skipped
+            }
+            try #require(try run.lists("Nothing here yet"))
+            let before = try #require(
+                run.handle.fakeImport.list.countRequests.all.last
+            )
+            let found = ImportListFixture.request(order: before.view.order)
+            let over = try await run.overBudget(
+                .importList(.showFound),
+                settling: "Found to restore the candidate rows",
+                until: {
+                    run.handle.fakeImport.list.countRequests.all.last == found
+                }
+            ) {
+                try run.press("Found, 3", as: .tab)
+            }
+            for title in ["Release 01", "Release 02", "Release 03"] {
+                #expect(try run.lists(title))
+            }
+            #expect(try !run.lists("Nothing here yet"))
+            #expect(try run.element(named: "Found, 3", as: .tab) != nil)
+            run.expectImportReads(found)
+            #expect(
+                run.calls("importList.viewChange").last
+                    == "\(before), \(found), []"
+            )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
     @Test("The folder order changes the order of visible rows")
     func changesOrder() async throws {
         try await ImportListFixture.open { run in

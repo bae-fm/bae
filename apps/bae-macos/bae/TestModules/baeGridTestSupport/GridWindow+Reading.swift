@@ -68,16 +68,36 @@ extension GridWindow {
     /// reach.
     func focus(_ sheet: NSWindow? = nil) async throws {
         let window = sheet ?? self.window
+        try await ForegroundTest.activate()
         if window.isKeyWindow { return }
-        NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
-        try await Wait.until(
-            notices: [
-                Wait.Notice(NSWindow.didBecomeKeyNotification, of: window)
-            ],
-            by: ContinuousClock.now.advanced(by: .seconds(5))
-        ) {
-            window.isKeyWindow
+        do {
+            try await Wait.until(
+                notices: [
+                    Wait.Notice(NSWindow.didBecomeKeyNotification, of: window)
+                ],
+                by: ContinuousClock.now.advanced(by: .seconds(5))
+            ) {
+                window.isKeyWindow
+            }
+        }
+        catch is Wait.TimedOut {
+            let key =
+                NSApp.keyWindow.map {
+                    "\($0.className) \($0.windowNumber) \($0.identifier?.rawValue ?? "")"
+                } ?? "no key window"
+            let state = [
+                "app active \(NSApp.isActive)",
+                "window visible \(window.isVisible)",
+                "window can become key \(window.canBecomeKey)",
+                "test window \(window.windowNumber)",
+                "key window \(key)",
+            ]
+            .joined(separator: ", ")
+            throw Wait.Unsettled(
+                what: "the test window to become key",
+                busy: state
+            )
         }
     }
 
@@ -189,7 +209,11 @@ extension GridWindow {
             quartz.flags = CGEventFlags(rawValue: UInt64(modifiers.rawValue))
             return try #require(NSEvent(cgEvent: quartz))
         }
-        return try characterEvent(key.characters, keyCode: key.code)
+        return try characterEvent(
+            key.characters,
+            keyCode: key.code,
+            modifiers: modifiers
+        )
     }
 
     /// The text typed one key at a time.
@@ -201,14 +225,18 @@ extension GridWindow {
         }
     }
 
-    private func characterEvent(_ characters: String, keyCode: UInt16 = 0)
+    private func characterEvent(
+        _ characters: String,
+        keyCode: UInt16 = 0,
+        modifiers: NSEvent.ModifierFlags = []
+    )
         throws -> NSEvent
     {
         try #require(
             NSEvent.keyEvent(
                 with: .keyDown,
                 location: .zero,
-                modifierFlags: [],
+                modifierFlags: modifiers,
                 timestamp: ProcessInfo.processInfo.systemUptime,
                 windowNumber: window.windowNumber,
                 context: nil,

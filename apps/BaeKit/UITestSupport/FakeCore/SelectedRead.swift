@@ -2,34 +2,41 @@
     import BaeKitStore
 
     /// A fake read that owes a snapshot when its selection or selected record changes.
-    final class SelectedRead<Snapshot: Sendable>: Sendable {
+    final class SelectedRead<ID: Equatable & Sendable, Snapshot: Sendable>:
+        Sendable
+    {
         private let line: OwedAnswers
         private let setIdCall: String
-        private let snapshot: @Sendable (String) throws -> Snapshot
+        private let snapshot: @Sendable (ID) throws -> Snapshot
+        private let describeId: @Sendable (ID) -> String
         private let values: PullQueue<Snapshot>
-        private let selected = Recorded<String?>(nil)
+        private let selected = Recorded<ID?>(nil)
 
         init(
             line: OwedAnswers,
             name: String,
             setIdCall: String,
-            snapshot: @escaping @Sendable (String) throws -> Snapshot
+            describeId: @escaping @Sendable (ID) -> String = {
+                String(describing: $0)
+            },
+            snapshot: @escaping @Sendable (ID) throws -> Snapshot
         ) {
             self.line = line
             self.setIdCall = setIdCall
             self.snapshot = snapshot
+            self.describeId = describeId
             values = PullQueue(line: line, name: name)
         }
 
-        func setId(_ id: String) {
-            line.record(setIdCall, id)
+        func setId(_ id: ID) {
+            line.record(setIdCall, describeId(id))
             selected.change { selection in
                 selection = id
                 values.owe(Result { try snapshot(id) })
             }
         }
 
-        func changed(id: String) {
+        func changed(id: ID) {
             selected.change { selection in
                 if selection == id { values.owe(Result { try snapshot(id) }) }
             }
