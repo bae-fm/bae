@@ -8380,9 +8380,14 @@ app launch until the app registers. On a Mac, the iPhone test host moves its
 window to the test display before it finishes registering. If that move
 fails, the host ends the run before XCTest starts a case. A Mac test that
 activates its window and an iPhone test that opens a screen on the Mac take
-turns in the foreground.
-Each takes its turn before it opens the window and releases it after closing
-the window. The host reports when its test bundle finishes. If the host exits
+turns in the foreground. A test takes its turn before it opens the window and
+releases it after closing the window. The runner grants launch and test
+requests in the order they enter the queue. A host that asks for another turn
+waits behind earlier requests. If a waiting host disconnects, the runner
+removes its request. The runner reports how long a launch or test waited
+and used the foreground, including interrupted turns.
+
+The host reports when its test bundle finishes. If the host exits
 before then, the runner stops Xcode and fails the command with the original
 test output. A replacement host cannot register and replay the cases. If the
 host had the foreground, the runner keeps it through shutdown. Other tests

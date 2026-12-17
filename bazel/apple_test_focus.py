@@ -1,6 +1,6 @@
 """Give hosted Apple tests turns in the foreground of this Mac."""
 
-from contextlib import contextmanager
+from contextlib import contextmanager, ExitStack
 import fcntl
 import os
 from pathlib import Path
@@ -11,6 +11,7 @@ import socket
 import subprocess
 import sys
 import threading
+from time import monotonic
 
 
 def lock(file):
@@ -19,6 +20,99 @@ def lock(file):
 
 class HostExited(Exception):
     """The host did not finish the test bundle."""
+
+
+@contextmanager
+def earlier_requests(folder):
+    """Register in order. A request keeps a pipe writer open until it leaves.
+
+    Readers see EOF when the writer exits, even on a crash. Keep a reader
+    for each predecessor so a cancelled waiter cannot let its successors
+    pass a request that preceded it. The directory lock protects membership,
+    not the wait or foreground use.
+    """
+    folder.mkdir(mode=0o700, exist_ok=True)
+    with ExitStack() as handles, (folder / "entry").open("a") as gate:
+        def keep(path, mode):
+            fd = os.open(path, mode | os.O_NONBLOCK)
+            handles.callback(os.close, fd)
+            return fd
+
+        lock(gate)
+        earlier = set()
+        for name in os.listdir(folder):
+            if not name.endswith(".turn"):
+                continue
+            path = folder / name
+            fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
+            reader = handles.enter_context(os.fdopen(fd, "rb", buffering=0))
+            data = reader.read(1)
+            if data is None:  # Would block: the request still has a writer.
+                earlier.add(fd)
+            elif data:
+                raise RuntimeError(f"The foreground pipe {path} contained data.")
+            else:
+                # An exited runner left its name behind.
+                reader.close()
+                path.unlink()
+
+        ticket = folder / (secrets.token_hex(16) + ".turn")
+        os.mkfifo(ticket, 0o600)
+        try:
+            keep(ticket, os.O_RDONLY)
+            keep(ticket, os.O_WRONLY)
+            fcntl.flock(gate, fcntl.LOCK_UN)
+            yield earlier
+        finally:
+            lock(gate)
+            ticket.unlink()
+
+
+class Turn:
+    """One launch or test request, from joining the queue through release."""
+
+    def __init__(self, file, kind):
+        self.file = file
+        self.kind = kind
+        self.started = monotonic()
+        self.acquired = None
+        self.resources = ExitStack()
+
+    def acquire(self, watch):
+        folder = Path(self.file.name).parent / "bae-foreground"
+        ahead = self.resources.enter_context(earlier_requests(folder))
+        if ahead:
+            print(f"Foreground {self.kind} queued behind {len(ahead)}", flush=True)
+        while ahead:
+            ready, _, _ = select([*ahead, *watch], [], [])
+            if not ahead.issuperset(ready):
+                raise HostExited("The hosted app exited while waiting for the foreground.")
+            ahead.difference_update(ready)
+        # A runner from another checkout can hold the foreground lock
+        # directly. Keep listening for an existing host's disconnect.
+        if not watch:
+            lock(self.file)
+        else:
+            while True:
+                try:
+                    fcntl.flock(self.file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except BlockingIOError:
+                    if select(watch, [], [], 0.05)[0]:
+                        raise HostExited("The hosted app exited while waiting for the foreground.")
+        self.resources.callback(fcntl.flock, self.file, fcntl.LOCK_UN)
+        self.acquired = monotonic()
+
+    def release(self, interrupted):
+        end = monotonic()
+        self.resources.close()
+        acquired = self.acquired or end
+        note = " interrupted" if interrupted else ""
+        print(
+            f"Foreground {self.kind} waited {acquired - self.started:.3f}s, "
+            f"held {end - acquired:.3f}s{note}",
+            flush=True,
+        )
 
 
 def signal_group(process, sig):
@@ -44,6 +138,7 @@ class Foreground:
         self.listener = listener
         self.file = file
         self.token = secrets.token_hex(16)
+        self.turn = None
 
     def accept(self, exited):
         token = (self.token + "\n").encode()
@@ -61,16 +156,18 @@ class Foreground:
             client.close()
         return None
 
-    def take_turn(self, client, exited):
-        while True:
-            try:
-                fcntl.flock(self.file, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                return
-            except BlockingIOError:
-                # flock has no readiness descriptor. Check the connection
-                # while a peer has the lock so a crash can still end the run.
-                if select([client, exited], [], [], 0.05)[0]:
-                    raise HostExited("The hosted app exited while waiting for the foreground.")
+    def take_turn(self, kind, *watch):
+        self.turn = Turn(self.file, kind)
+        try:
+            self.turn.acquire(watch)
+        except BaseException:
+            self.release(interrupted=True)
+            raise
+
+    def release(self, interrupted=False):
+        turn, self.turn = self.turn, None
+        if turn is not None:
+            turn.release(interrupted)
 
     @staticmethod
     def read(client, exited):
@@ -92,7 +189,7 @@ class Foreground:
             client.sendall(b"L")
             if self.read(client, exited) != b"P":
                 raise HostExited("The app sent an invalid foreground registration.")
-            fcntl.flock(self.file, fcntl.LOCK_UN)
+            self.release()
             client.sendall(b"R")
             while True:
                 request = self.read(client, exited)
@@ -101,16 +198,22 @@ class Foreground:
                     return True
                 if request != b"A":
                     raise HostExited("The app sent an invalid foreground request.")
-                self.take_turn(client, exited)
+                self.take_turn("case", client, exited)
                 client.sendall(b"F")
                 # Keep this lock if the process dies or the protocol fails.
                 if self.read(client, exited) != b"D":
                     raise HostExited("The app sent an invalid foreground release.")
-                fcntl.flock(self.file, fcntl.LOCK_UN)
+                self.release()
                 client.sendall(b"D")
 
     def run(self, command):
-        lock(self.file)
+        try:
+            self.take_turn("launch")
+            return self.run_command(command)
+        finally:
+            self.release(interrupted=True)
+
+    def run_command(self, command):
         self.listener.bind(("127.0.0.1", 0))
         self.listener.listen()
         port = self.listener.getsockname()[1]
