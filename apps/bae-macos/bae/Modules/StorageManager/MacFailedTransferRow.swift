@@ -71,7 +71,7 @@ struct MacFailedTransferRow: View {
                     .lineLimit(1)
 
                 Text(detail)
-                    .themeText(.detail)
+                    .themeText(.cell)
                     .monospacedDigit()
                     .foregroundStyle(Theme.textSecondary)
             }
