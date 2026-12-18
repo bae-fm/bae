@@ -153,19 +153,25 @@ def bae_mac_test(
             most = most_cases,
         )
 
-    # XCTest stops a test that runs past a minute, the least it allows,
-    # reports it failed and goes on with the rest. Swift Testing starts every
-    # suite at once unless xcodebuild turns parallel testing off. The window
-    # tests share one screen and main
-    # actor, and run together they pass their minute.
+    # Swift Testing starts every suite at once unless xcodebuild turns
+    # parallel testing off. The window tests share one screen and main actor.
     args = [
         "--xcodebuild_args=-parallel-testing-enabled",
         "--xcodebuild_args=NO",
-        "--xcodebuild_args=-test-timeouts-enabled",
-        "--xcodebuild_args=YES",
-        "--xcodebuild_args=-default-test-execution-time-allowance",
-        "--xcodebuild_args=60",
     ] + host_args
+
+    # XCTest stops a test that runs past a minute, the least it allows,
+    # reports it failed and goes on with the rest. A hosted case's minute
+    # would count its waits for other runs' foreground turns, so a hosted
+    # run's own-time limit and its hold limit on each turn stop it instead
+    # (apple_test_focus.py).
+    if not hosted:
+        args += [
+            "--xcodebuild_args=-test-timeouts-enabled",
+            "--xcodebuild_args=YES",
+            "--xcodebuild_args=-default-test-execution-time-allowance",
+            "--xcodebuild_args=60",
+        ]
 
     if shots:
         args.append("--xcodebuild_args=-skip-testing:%s/%s" % (_XCTESTRUN_TARGET, shots))
