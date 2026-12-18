@@ -77,11 +77,11 @@ extension ShotScene {
                 AnyView(
                     OverWindow.attachedSheet(
                         EditPlaylistSheet(
-                            state: .constant(
-                                EditPlaylistSheetState(boardPlaylistListing[0])
+                            state: EditPlaylistSheetState(
+                                boardPlaylistListing[0]
                             ),
                             onCancel: {},
-                            onSave: { _ in }
+                            onSave: { _, _ in }
                         ),
                         over: window
                     )
@@ -133,18 +133,11 @@ extension ShotScene {
             AnyView(
                 OverWindow.attachedSheet(
                     NewPlaylistSheet(
-                        state: .constant(
-                            NewPlaylistSheetState(
-                                name: "Sunday morning",
-                                sharing: sharing,
-                                picked: DraggedTracks(
-                                    list: .release,
-                                    trackIds: []
-                                )
-                            )
-                        ),
+                        name: "Sunday morning",
+                        sharing: sharing,
+                        error: nil,
                         onCancel: {},
-                        onCreate: { _ in }
+                        onCreate: { _, _ in }
                     ),
                     over: window
                 )

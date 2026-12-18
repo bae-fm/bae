@@ -263,8 +263,8 @@ struct UiStoreImportQueueInteractionTests {
 
 @Suite("UiStore new playlist sheet")
 struct UiStoreNewPlaylistSheetTests {
-    @Test("the New playlist sheet opens on Only me, holding the tracks given")
-    func opensOnOnlyMeWithItsTracks() {
+    @Test("the New playlist sheet opens holding the tracks given")
+    func opensWithItsTracks() {
         let store = UiStore()
         #expect(store.newPlaylistSheet == nil)
 
@@ -277,8 +277,6 @@ struct UiStoreNewPlaylistSheetTests {
             )
         )
 
-        #expect(store.newPlaylistSheet?.sharing == .private)
-        #expect(store.newPlaylistSheet?.name == "")
         #expect(
             store.newPlaylistSheet?.picked.trackIds == ["track-a", "track-b"]
         )

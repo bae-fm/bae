@@ -351,7 +351,9 @@ extension WorkBudgets {
         .exportRelease: 2360,
         // a ceiling: the highest of the runs, whose counts differ
         .manageStorage: 5010,
-        .newPlaylistWithTrack: 5459,
+        // The sheet's fields lay out once as it opens: at most 480 questions
+        // in three repeats in one launch.
+        .newPlaylistWithTrack: 480,
         // a ceiling: the highest of the runs, whose counts differ
         .openArtistFromAlbum: 2502,
         // a ceiling: the highest of the runs, whose counts differ

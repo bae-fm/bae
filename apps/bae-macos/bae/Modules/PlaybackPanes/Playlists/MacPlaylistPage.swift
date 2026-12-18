@@ -77,15 +77,11 @@ struct MacPlaylistPage: View {
         .clearsPicksWhenShown()
         .sheet(item: $editing) { sheet in
             EditPlaylistSheet(
-                // While the sheet closes, it shows the state it had before
-                // `editing` became nil, and writes nothing back: its name
-                // field ends editing after Cancel.
-                state: Binding(
-                    get: { editing ?? sheet },
-                    set: { editing? = $0 }
-                ),
+                // While the sheet closes, it shows the error it had before
+                // `editing` became nil.
+                state: editing ?? sheet,
                 onCancel: { editing = nil },
-                onSave: { save($0) }
+                onSave: { save(sheet.playlistId, name: $0, sharing: $1) }
             )
         }
         .macAlert(item: $deleting) { playlist in
@@ -96,16 +92,21 @@ struct MacPlaylistPage: View {
         .countsLayout(countsBody)
     }
 
-    /// Save the name and who sees `sheet`'s playlist in one write; when the
-    /// write fails, the sheet stays open and shows the error.
-    private func save(_ sheet: EditPlaylistSheetState) {
+    /// Save `name` and `sharing`, who sees it, as the playlist `playlistId`'s
+    /// in one write; when the write fails, the sheet stays open and shows the
+    /// error.
+    private func save(
+        _ playlistId: String,
+        name: String,
+        sharing: BridgeSharing
+    ) {
         let library = library
         Task {
             do {
                 try await library.playlistWrites.edit(
-                    sheet.playlistId,
-                    sheet.name,
-                    sheet.sharing
+                    playlistId,
+                    name,
+                    sharing
                 )
                 editing = nil
             }

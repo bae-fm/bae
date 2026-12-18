@@ -232,13 +232,6 @@ public class UiStore: @unchecked Sendable {
         newPlaylistSheet = sheet
     }
 
-    /// Take the open New playlist sheet's changed state. A closed sheet stays
-    /// closed.
-    public func changeOpenNewPlaylist(_ changed: NewPlaylistSheetState) {
-        guard newPlaylistSheet != nil else { return }
-        newPlaylistSheet = changed
-    }
-
     public func setLibraryBrowserMode(_ mode: LibraryBrowserMode) {
         libraryPages = []
         libraryBrowserMode = mode

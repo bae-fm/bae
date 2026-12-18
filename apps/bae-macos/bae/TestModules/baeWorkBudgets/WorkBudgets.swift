@@ -602,7 +602,6 @@ enum WorkBudgets: WorkBudgetTableWithTurns {
             heartAlbumTurns,
             heartTrackTurns,
             manageStorageTurns,
-            newPlaylistWithTrackTurns,
             openArtistFromAlbumTurns,
             openArtistFromDetailsTurns,
             openDetailsTurns,

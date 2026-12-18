@@ -32,35 +32,36 @@ private struct NewPlaylistSheetPresenter: ViewModifier {
             )
         ) { sheet in
             NewPlaylistSheet(
-                // While the sheet closes, it shows the state it had before
-                // `newPlaylistSheet` became nil, and writes nothing back: its
-                // name field ends editing after Cancel.
-                state: Binding(
-                    get: { uiStore.newPlaylistSheet ?? sheet },
-                    set: { uiStore.changeOpenNewPlaylist($0) }
-                ),
+                // While the sheet closes, it shows the error it had before
+                // `newPlaylistSheet` became nil.
+                error: (uiStore.newPlaylistSheet ?? sheet).error,
                 onCancel: {
                     creating.cancel()
                     uiStore.newPlaylistSheet = nil
                 },
-                onCreate: create
+                onCreate: { create(sheet.picked, name: $0, sharing: $1) }
             )
         }
     }
 
-    /// Make the playlist `sheet` describes and open its page in the side
-    /// pane; a failure stays in the sheet, which stays open.
-    private func create(_ sheet: NewPlaylistSheetState) {
+    /// Make the playlist named `name`, which `sharing` says who sees, holding
+    /// the `picked` tracks, and open its page in the side pane; a failure
+    /// stays in the sheet, which stays open.
+    private func create(
+        _ picked: DraggedTracks,
+        name: String,
+        sharing: BridgeSharing
+    ) {
         let library = library
         let uiStore = uiStore
         creating.replace {
             do {
                 let playlistId = try await library.playlistWrites
                     .createOfPicked(
-                        sheet.picked.list,
-                        sheet.name,
-                        sheet.sharing,
-                        sheet.picked.trackIds
+                        picked.list,
+                        name,
+                        sharing,
+                        picked.trackIds
                     )
                 // Cancel, while the write ran, leaves the screen as it was.
                 guard !Task.isCancelled else { return }

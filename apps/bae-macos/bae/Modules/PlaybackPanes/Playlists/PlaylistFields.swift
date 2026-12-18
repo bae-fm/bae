@@ -15,7 +15,7 @@ struct PlaylistFields: View {
     @Binding
     var sharing: BridgeSharing
 
-    private static let choices: [BridgeSharing] = [.private, .household]
+    fileprivate static let choices: [BridgeSharing] = [.private, .household]
 
     var body: some View {
         VStack(
@@ -27,10 +27,7 @@ struct PlaylistFields: View {
             }
             MacFormField("Who sees it", note: Text(sharing.note)) {
                 MacSegmentedControl(
-                    selectedIndex: Binding(
-                        get: { Self.choices.firstIndex(of: sharing) ?? 0 },
-                        set: { sharing = Self.choices[$0] }
-                    ),
+                    selectedIndex: $sharing.playlistSegment,
                     segments: Self.choices.map {
                         .init(label: $0.label, systemImage: nil)
                     }
@@ -38,5 +35,15 @@ struct PlaylistFields: View {
             }
         }
         .countsLayout(countsBody)
+    }
+}
+
+extension BridgeSharing {
+    /// The segment of the playlist sheets' sharing control that shows this
+    /// choice. A binding projected through it stays equal while the sharing
+    /// stays the same, so the control runs its body only when it changes.
+    fileprivate var playlistSegment: Int {
+        get { PlaylistFields.choices.firstIndex(of: self) ?? 0 }
+        set { self = PlaylistFields.choices[newValue] }
     }
 }
