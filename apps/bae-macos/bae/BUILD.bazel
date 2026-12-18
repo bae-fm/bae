@@ -60,10 +60,12 @@ apple_resource_group(
 #
 # - `bae`, bundle id fm.bae.desktop.xcode, is the test host of the window tests
 #   and shots.
-# - `bae_ui_tested`, bundle id fm.bae.desktop.uitests, is the app that the UI
-#   tests launch. XCUIApplication finds its app by bundle id and ends a running
-#   copy before it launches one, and other runs' window tests run the test host
-#   on the same Mac.
+# - `bae_ui_tested`, bundle id fm.bae.desktop.uitests and executable
+#   bae_ui_tested, is the app that the UI tests launch. Other runs' window tests
+#   run the test host on the same Mac, and XCUIApplication would end it: it
+#   finds its app by bundle id and ends a running copy before it launches one.
+#   XCTest also fails a UI test when any process with its app's executable name
+#   crashes, so a test host that crashes as it closes would fail the UI test.
 [
     macos_application(
         name = name,
@@ -71,6 +73,7 @@ apple_resource_group(
         app_icons = glob(["bae/AppIcon.icon/**"]),
         bundle_id = bundle_id,
         bundle_name = "bae",
+        executable_name = name,
         # The runner accepts a signed .app. Build it in one step without a ZIP
         # before signing and another for the runner to unpack.
         features = ["apple.tree_artifact_outputs"],
