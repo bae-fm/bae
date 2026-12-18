@@ -102,6 +102,8 @@ struct ImportCandidateBulkSelectionCard: View {
                     .themeText(.body)
                     .foregroundStyle(Theme.textSecondary)
             }
+            // At the card's leading edge when no action list widens it.
+            .frame(maxWidth: .infinity, alignment: .leading)
             groupedList
         }
         .padding(Self.padding)
