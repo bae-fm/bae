@@ -187,17 +187,27 @@ class ForegroundTests(unittest.TestCase):
         client.sendall(request)
         self.assertEqual(client.recv(1), reply)
 
+    def finish(self, runs):
+        """Ends each run of `runs`, a list of (runner, host) pairs, in turn:
+        its host reports the bundle's finish, and its command then ends,
+        which releases the exit's turn to the next run."""
+        for process, client in runs:
+            self.exchange(client, b"E", b"E")
+            process.stdin.close()
+            self.assertEqual(process.wait(timeout=5), 0)
+
     def waiting_case(self):
-        owner = self.register(self.runner())
+        first = self.runner()
+        owner = self.register(first)
         process = self.runner()
         waiting = self.register(process)
         self.exchange(owner, b"A", b"F")
         waiting.sendall(b"A")
         self.notice(process, "Foreground case queued")
-        return owner, process, waiting
+        return (first, owner), process, waiting
 
     def test_waiting_case_precedes_a_later_launch(self):
-        owner, process, waiting = self.waiting_case()
+        (first, owner), process, waiting = self.waiting_case()
         later = self.runner()
         self.notice(later, "Foreground launch queued")
         self.exchange(owner, b"D", b"D")
@@ -205,21 +215,19 @@ class ForegroundTests(unittest.TestCase):
         self.exchange(waiting, b"D", b"D")
         self.assertIn("held", self.notice(process, "Foreground case waited"))
         last = self.register(later)
-        for client in (owner, waiting, last):
-            self.exchange(client, b"E", b"E")
+        self.finish([(first, owner), (process, waiting), (later, last)])
 
     def test_waiting_case_precedes_an_immediate_reacquisition(self):
-        owner, _, waiting = self.waiting_case()
+        (first, owner), process, waiting = self.waiting_case()
         self.exchange(owner, b"DA", b"D")
         self.assertEqual(waiting.recv(1), b"F")
         self.exchange(waiting, b"D", b"D")
         self.assertEqual(owner.recv(1), b"F")
         self.exchange(owner, b"D", b"D")
-        for client in (owner, waiting):
-            self.exchange(client, b"E", b"E")
+        self.finish([(first, owner), (process, waiting)])
 
     def test_a_disconnected_waiter_leaves_before_the_owner_releases(self):
-        owner, process, waiting = self.waiting_case()
+        (first, owner), process, waiting = self.waiting_case()
         later = self.runner()
         self.notice(later, "Foreground launch queued")
         waiting.close()
@@ -227,11 +235,27 @@ class ForegroundTests(unittest.TestCase):
         self.assertNotEqual(process.wait(timeout=5), 0)
         self.exchange(owner, b"D", b"D")
         last = self.register(later)
-        for client in (owner, last):
-            self.exchange(client, b"E", b"E")
+        self.finish([(first, owner), (later, last)])
+
+    def test_an_exit_holds_its_turn_until_its_command_ends(self):
+        first = self.runner()
+        owner = self.register(first)
+        process = self.runner()
+        other = self.register(process)
+        self.exchange(owner, b"E", b"E")
+        other.sendall(b"A")
+        self.assertIn(
+            "exit", self.notice(process, "Foreground case queued behind 1:")
+        )
+        first.stdin.close()
+        self.assertEqual(first.wait(timeout=5), 0)
+        self.assertEqual(other.recv(1), b"F")
+        self.exchange(other, b"D", b"D")
+        self.finish([(process, other)])
 
     def test_a_killed_waiter_leaves_no_turn(self):
-        owner = self.register(self.runner())
+        first = self.runner()
+        owner = self.register(first)
         self.exchange(owner, b"A", b"F")
         killed = self.runner()
         self.notice(killed, "Foreground launch queued")
@@ -244,8 +268,7 @@ class ForegroundTests(unittest.TestCase):
         )
         self.exchange(owner, b"D", b"D")
         last = self.register(later)
-        for client in (owner, last):
-            self.exchange(client, b"E", b"E")
+        self.finish([(first, owner), (later, last)])
         self.assertEqual(list((self.path / "bae-foreground").glob("*.turn")), [])
 
     def test_a_wait_for_another_runs_turn_does_not_count_against_the_limit(self):
