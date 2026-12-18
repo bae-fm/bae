@@ -33,10 +33,7 @@ struct SiteMark: View {
             GlobeMark()
         }
         else {
-            Image("SiteMarks/\(kind.rawValue)")
-                .resizable()
-                .renderingMode(.template)
-                .scaledToFit()
+            SiteMarkImage(kind)
         }
     }
 }

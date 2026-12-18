@@ -70,6 +70,7 @@ baekit_swift_library(
         "SecondaryButtonStyle.swift",
         "ShadowedFace.swift",
         "SidePauseCountdownPicker.swift",
+        "SiteMarkImage.swift",
         "Stars.swift",
         "StatusChip.swift",
         "StorageUsageBar.swift",

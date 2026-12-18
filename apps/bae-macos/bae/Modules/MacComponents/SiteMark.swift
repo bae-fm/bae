@@ -34,10 +34,7 @@ struct SiteMark: View {
                 .scaledToFit()
                 .padding(Self.size / 16)
         default:
-            Image("SiteMarks/\(kind.rawValue)")
-                .resizable()
-                .renderingMode(.template)
-                .scaledToFit()
+            SiteMarkImage(kind)
         }
     }
 }
