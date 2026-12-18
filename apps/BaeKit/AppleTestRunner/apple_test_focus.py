@@ -23,13 +23,13 @@ import threading
 from time import monotonic
 
 
-# How long one turn may hold the foreground. XCTest ends a Mac case after 60 s
-# and a hosted wait fails after 45 s, so a case's turn held longer has hung. A
-# launch's turn lasts from Xcode's start until the app registers, at most 14 s
-# in CI's runs, so a launch's turn held longer has hung too. A UI test run's
-# turn lasts its whole run: the Mac's UI test target has one case, and the
-# whole target, its waits included, took 18.5 s in CI's run 114. A run whose
-# turn hangs fails itself, and the runs waiting behind it go on.
+# How long a hosted run's launch or case turn may hold the foreground. XCTest
+# ends a Mac case after 60 s and a hosted wait fails after 45 s, so a case's
+# turn held longer has hung. A launch's turn lasts from Xcode's start until the
+# app registers, at most 14 s in CI's runs, so a launch's turn held longer has
+# hung too. A run whose turn hangs fails itself, and the runs waiting behind it
+# go on. A UI test run's turn lasts its whole run, so the run's own-time limit
+# bounds that turn instead.
 HOLD_LIMIT = 90.0
 
 # The variable that gives a run its own-time limit in seconds
@@ -240,7 +240,7 @@ class Foreground:
     UI test run holds one turn throughout.
 
     The run fails itself when its own time passes `own.limit`, and when one of
-    its turns holds the foreground past `hold_limit`.
+    its turns holds the foreground past `hold_limit`, if it has one.
     """
 
     def __init__(self, listener, file, own, target, hold_limit=HOLD_LIMIT):
@@ -263,14 +263,19 @@ class Foreground:
         remaining = self.own.remaining()
         if remaining is not None:
             limits.append(remaining)
-        if self.turn is not None and self.turn.acquired is not None:
+        if self.hold_limit is not None and self.turn is not None and self.turn.acquired is not None:
             limits.append(self.hold_limit - self.turn.held())
         return max(min(limits), 0.0) if limits else None
 
     def over_limit(self):
         doing = f" during {self.case}" if self.case else ""
         turn = self.turn
-        if turn is not None and turn.acquired is not None and turn.held() >= self.hold_limit:
+        if (
+            self.hold_limit is not None
+            and turn is not None
+            and turn.acquired is not None
+            and turn.held() >= self.hold_limit
+        ):
             return OverLimit(
                 f"The {turn.kind} turn{doing} held the foreground for {turn.held():.0f}s, "
                 f"more than a turn may take ({self.hold_limit:g}s), so the runner ends "
@@ -465,12 +470,18 @@ def launch(folder, platform, own):
 def run(folder, platform, command, target, own_limit=None, hold_limit=HOLD_LIMIT, clock=monotonic):
     """Runs `command` with foreground turns, naming the run `target` to the
     runs that wait behind its turns. `platform` is the hosted app, "mac" or
-    "iphone", or "ui" for a UI test run, which holds one turn throughout."""
+    "iphone", whose launch and case turns `hold_limit` bounds, or "ui" for a UI
+    test run, which holds one turn throughout, so `own_limit` bounds the turn."""
+    hosted = platform != "ui"
+    if not hosted:
+        if own_limit is None:
+            raise ValueError("A UI test run holds its turn for its whole run, so it needs an own-time limit.")
+        hold_limit = None
     own = OwnTime(own_limit, clock)
     try:
         with launch(folder, platform, own):
             with (folder / "bae-foreground.lock").open("a") as file, socket.socket() as listener:
-                return Foreground(listener, file, own, target, hold_limit).run(command, platform != "ui")
+                return Foreground(listener, file, own, target, hold_limit).run(command, hosted)
     finally:
         limit = f" of its limit of {own.limit:g}s" if own.limit is not None else ""
         print(

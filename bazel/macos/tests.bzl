@@ -217,7 +217,9 @@ def bae_mac_ui_test(name, test_host, deps, timeout, kind, ci = False):
         deps: the Swift modules of its tests, which the bundle links.
         timeout: the run's own-time limit, which leaves out its wait for
             other runs' foreground turns (apple_test_runner.bzl,
-            `foreground_limit`).
+            `foreground_limit`). The run holds its one turn for its whole
+            run, so the limit also bounds how long the run keeps other
+            runs out of the foreground.
         kind: what kind of test the bundle's tests are (bazel/test_kind.bzl).
         ci: whether a whole run of the bundle is for CI alone.
     """

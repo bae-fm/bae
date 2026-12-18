@@ -520,7 +520,7 @@ bae_mac_ui_test(
     kind = "xcuitest",
     ci = True,
     test_host = ":bae_ui_tested",
-    timeout = "moderate",
+    timeout = "short",
     deps = ["//apps/bae-macos/bae/TestModules/baeUITests"],
 )
 

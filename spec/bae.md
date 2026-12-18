@@ -8450,13 +8450,15 @@ request. The runner reports how long a launch, test or UI run waited and used
 the foreground, including interrupted turns, and a waiting run names the run
 and case that hold the foreground.
 
-A turn may last 90 seconds, longer than a launch takes, longer than XCTest lets
-a Mac case run, longer than a hosted wait lasts and longer than the Mac's UI
-launch test runs. A run whose turn lasts longer fails and names the case, so a
-hung run ends itself and the runs behind it go on. A window test target's
-limit, and the Mac UI launch test's, counts its own work and not its waits for
-other runs' turns: the runner ends a run whose own time passes its target's
-limit, names the case it was in, and reports the time it spent and waited.
+A launch or test turn may last 90 seconds, longer than a launch takes, longer
+than XCTest lets a Mac case run and longer than a hosted wait lasts. A run
+whose turn lasts longer fails and names the case, so a hung run ends itself and
+the runs behind it go on. A window test target's limit, and the Mac UI launch
+test's, counts its own work and not its waits for other runs' turns: the
+runner ends a run whose own time passes its target's limit, names the case it
+was in, and reports the time it spent and waited. The UI launch test's run
+holds its turn for its whole run, so its limit of 60 seconds also bounds that
+turn.
 
 The host reports when its test bundle finishes. If the host exits
 before then, the runner stops Xcode and fails the command with the original

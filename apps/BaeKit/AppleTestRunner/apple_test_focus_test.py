@@ -14,7 +14,7 @@ import tempfile
 import threading
 import unittest
 
-from apple_test_focus import Foreground, OverLimit, OwnTime, Turn, run
+from apple_test_focus import HOLD_LIMIT, Foreground, OverLimit, OwnTime, Turn, run
 
 
 # The name each run of these tests gives the runs that wait behind its turns.
@@ -133,11 +133,10 @@ class ForegroundTests(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.path = Path(folder.name)
 
-    def launch(self, case, platform="mac", hold_limit=None):
+    def launch(self, case, platform="mac", own_limit=None, hold_limit=HOLD_LIMIT):
         command = [sys.executable, __file__, "child", str(self.path), case]
-        limits = {"hold_limit": hold_limit} if hold_limit else {}
         with (self.path / "command.log").open("w+") as log, redirect_stdout(log), redirect_stderr(log):
-            status = run(self.path, platform, command, RUN_NAME, **limits)
+            status = run(self.path, platform, command, RUN_NAME, own_limit, hold_limit)
             log.seek(0)
             return status, log.read()
 
@@ -309,7 +308,7 @@ class ForegroundTests(unittest.TestCase):
         self.assert_available("bae-foreground.lock")
 
     def test_a_ui_run_holds_one_turn_until_its_command_ends(self):
-        status, output = self.launch("ui", "ui")
+        status, output = self.launch("ui", "ui", own_limit=60.0)
         self.assertEqual(status, 0, output)
         self.assertIn("The UI run held the foreground.", output)
         self.assertEqual(output.count("Foreground run waited"), 1, output)
@@ -317,12 +316,19 @@ class ForegroundTests(unittest.TestCase):
         self.assertNotIn("interrupted", output)
         self.assert_available("bae-foreground.lock")
 
-    def test_a_ui_run_that_holds_its_turn_too_long_ends_itself(self):
-        status, output = self.launch("hang", "ui", hold_limit=0.5)
+    def test_a_ui_runs_own_limit_bounds_its_turn(self):
+        # The hold limit of a hosted run's turns, set below the run's own
+        # limit, does not end a UI run's turn.
+        status, output = self.launch("hang", "ui", own_limit=1.0, hold_limit=0.2)
         self.assertNotEqual(status, 0, output)
-        self.assertIn("The run turn held the foreground", output)
+        self.assertIn("its limit of 1s, and ended", output)
+        self.assertNotIn("more than a turn may take", output)
         self.assertRegex(output, r"Foreground run waited .* held .* interrupted")
         self.assert_available("bae-foreground.lock")
+
+    def test_a_ui_run_needs_an_own_limit(self):
+        with self.assertRaisesRegex(ValueError, "needs an own-time limit"):
+            self.launch("ui", "ui")
 
     def test_crash_stops_the_command_and_refuses_replay(self):
         status, output = self.launch("crash", "iphone")
