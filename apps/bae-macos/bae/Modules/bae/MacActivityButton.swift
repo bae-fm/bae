@@ -144,7 +144,7 @@ private struct ActivityGlyph: View {
     var body: some View {
         HStack(spacing: ThemeSpace.inline) {
             if moving {
-                MacSpinner()
+                MacSpinner.sized(14)
             }
             if held {
                 Image(systemName: "pause.fill")
