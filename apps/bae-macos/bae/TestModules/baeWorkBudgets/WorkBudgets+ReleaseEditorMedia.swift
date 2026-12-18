@@ -76,6 +76,13 @@ extension WorkBudgets {
             "The next picture, its caption and the selected thumbnail update as the gallery read and image arrive."
     )
 
+    static let closeEditorLightboxTurns = TurnException(
+        interaction: .releaseEditor(.closeEditorLightbox),
+        turns: 3,
+        reason:
+            "The lightbox closes and the cover picker lays out again, which AppKit splits over two or three turns with the same questions."
+    )
+
     static let advanceEditorLightboxExceptions = exceptions(
         of: .releaseEditor(.advanceEditorLightbox),
         [

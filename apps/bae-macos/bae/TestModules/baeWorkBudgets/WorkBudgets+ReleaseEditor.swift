@@ -109,6 +109,7 @@ extension WorkBudgets {
         openEditorCoverPickerTurns,
         openImageInEditorTurns,
         advanceEditorLightboxTurns,
+        closeEditorLightboxTurns,
         readEditorDocumentTurns,
         resetReleaseToFileMetadataTurns,
         clearReleaseMetadataTurns,

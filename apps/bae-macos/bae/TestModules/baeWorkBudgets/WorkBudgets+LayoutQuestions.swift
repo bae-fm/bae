@@ -249,7 +249,9 @@ extension WorkBudgets {
         .focusSearchByClick: 92,
         // SwiftUI repeats layout as the results card measures its content.
         .typeSearch: 1261,
-        .typeSearchWithNoMatches: 894,
+        // Typing asked 944 questions in nine of ten runs. The tenth, the
+        // first of its process to draw the results card, asked 1116.
+        .typeSearchWithNoMatches: 944,
         .openSearchAlbum: 2566,
         // SwiftUI repeats layout as the grid replaces Import.
         .openSearchAlbumFromImport: 1604,
