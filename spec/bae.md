@@ -8821,7 +8821,9 @@ whether the test passes or fails, so the tests after it, and its own next
 run, find the library open. The create test then removes each closed library
 but the one it opened again. The Mac's test bundles are
 `baeTests`, `baeAppTests`, `baeAppSmokeTests` and `baeUITests`, and the
-per-library bundles that the screen tests use.
+per-library bundles that the screen tests use. A test that opens no window
+runs in `baeTests`, and a test that opens one runs in one of the other
+bundles.
 
 Mac tests that open a fixture library use a separate home, library and log
 for the duration of each run. If the library fails to open, the tests show
