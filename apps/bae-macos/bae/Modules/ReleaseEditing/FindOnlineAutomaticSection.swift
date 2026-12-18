@@ -124,7 +124,7 @@ struct FindOnlineAutomaticSection: View {
                     VStack(alignment: .leading, spacing: 0) {
                         if let sentence = headerSentence {
                             NeedsYouSentence(text: sentence)
-                            Divider()
+                            MacHairline()
                                 .padding(.horizontal, ThemeSpace.group)
                         }
                         if let run = state.run {
@@ -148,7 +148,7 @@ struct FindOnlineAutomaticSection: View {
                             )
                             .padding(.bottom, ThemeSpace.group)
                             .padding(.horizontal, ThemeSpace.group)
-                            Divider()
+                            MacHairline()
                                 .padding(.horizontal, ThemeSpace.group)
                         }
                         belowBand

@@ -43,7 +43,7 @@ struct ReleaseStorageSheet: View {
                 onExport: onExport,
                 onSaveAs: onSaveAs
             )
-            Divider()
+            MacHairline()
             HStack {
                 MacEyebrow("Files")
                 Spacer()

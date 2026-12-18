@@ -114,7 +114,7 @@ struct MacFindOnline: View {
     var body: some View {
         VStack(spacing: 0) {
             FindOnlineHeader(onBack: onBack)
-            Divider()
+            MacHairline()
             discogsBar
             errorLine
             FindOnlineSectionHeader(
@@ -154,7 +154,7 @@ struct MacFindOnline: View {
                     alignment: .top
                 )
             }
-            Divider()
+            MacHairline()
             FindOnlineSectionHeader(
                 section: .search,
                 isOpen: openSection == .search,
@@ -200,7 +200,7 @@ struct MacFindOnline: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, ThemeSpace.group)
                 .padding(.vertical, ThemeSpace.compact)
-            Divider()
+            MacHairline()
         }
     }
 

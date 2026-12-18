@@ -108,7 +108,7 @@ struct MacCastPopover: View {
             if let endedFailure {
                 MacNotice(error: endedFailure, tone: .warning)
                     .padding(.vertical, ThemeSpace.line)
-                Divider()
+                MacHairline()
             }
             if listsNothing {
                 Text("No receivers found")

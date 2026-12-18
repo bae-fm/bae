@@ -35,7 +35,7 @@ struct MacImportSidebar<Trailing: View, Content: View>: View {
                     .padding(ThemeSpace.related)
 
                 // Separates choosing the tab from filtering it.
-                Divider()
+                MacHairline()
 
                 MacImportFilterRow(
                     filterText: $filterText,

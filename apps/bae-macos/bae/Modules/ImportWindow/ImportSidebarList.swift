@@ -17,7 +17,7 @@ struct ImportSidebarList<Header: View, Content: View>: View {
         VStack(spacing: 0) {
             header()
                 .background(Theme.surface)
-            Divider()
+            MacHairline()
             content()
         }
         .countsLayout(countsBody)

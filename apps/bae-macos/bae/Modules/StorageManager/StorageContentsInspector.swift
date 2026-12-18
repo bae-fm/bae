@@ -62,7 +62,7 @@ struct StorageContentsInspector: View {
                     StorageTransferControls(items: inspector.transfers)
                     fileList(inspector)
                     if let selectedFile {
-                        Divider()
+                        MacHairline()
                         MacFileDetails(file: selectedFile) {
                             selectedFileId = nil
                         }

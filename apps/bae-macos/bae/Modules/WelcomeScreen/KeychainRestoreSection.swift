@@ -32,9 +32,8 @@ struct KeychainRestoreSection: View {
                     id: \.element.libraryId
                 ) { index, entry in
                     if index > 0 {
-                        Divider()
+                        MacHairline(faint: true)
                             .padding(.horizontal, ThemeSpace.group)
-                            .opacity(0.6)
                     }
                     SavedCodeRow(
                         entry: entry,
