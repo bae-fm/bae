@@ -55,39 +55,13 @@
                 fail("the window is not in the capturable windows")
                 return
             }
-            // The window's frame as AppKit has it, in the display
-            // coordinates ScreenCaptureKit uses (origin at the top left of the
-            // primary display): the window system lists a window's own frame
-            // as empty until it has drawn the window once.
-            let primary = NSScreen.screens.first?.frame.height ?? 0
-            let frame = CGRect(
-                x: window.frame.minX,
-                y: primary - window.frame.maxY,
-                width: window.frame.width,
-                height: window.frame.height
-            )
-            // The display that shows most of the window, and the part of the
-            // window on it.
-            func shown(on display: SCDisplay) -> CGRect {
-                let part = frame.intersection(display.frame)
-                return part.isNull ? .zero : part
-            }
-            guard
-                let display = content.displays.max(by: {
-                    shown(on: $0).width * shown(on: $0).height
-                        < shown(on: $1).width * shown(on: $1).height
-                }),
-                case let shown = shown(on: display), !shown.isEmpty
-            else {
-                fail(
-                    "the window \(frame) is on none of the displays \(content.displays.map(\.frame))"
-                )
-                return
-            }
-            let configuration = Self.configuration(showing: shown, on: display)
+            // The stream follows the window itself, wherever it stands: a
+            // stream of a part of a display shows what stands there, so once
+            // the window leaves that part, it delivers no new picture however
+            // the window draws.
             let stream = SCStream(
-                filter: SCContentFilter(display: display, including: [target]),
-                configuration: configuration,
+                filter: SCContentFilter(desktopIndependentWindow: target),
+                configuration: Self.configuration(size: window.frame.size),
                 delegate: self
             )
             try stream.addStreamOutput(
@@ -119,21 +93,15 @@
             }
         }
 
-        /// The stream's settings for the part `shown` of a window on
-        /// `display`.
-        private static func configuration(
-            showing shown: CGRect,
-            on display: SCDisplay
-        ) -> SCStreamConfiguration {
+        /// The stream's settings for a window of `size` in points: a picture
+        /// has one pixel for each point of the window, with no shadow.
+        private static func configuration(size: CGSize) -> SCStreamConfiguration
+        {
             let configuration = SCStreamConfiguration()
-            configuration.sourceRect = CGRect(
-                x: shown.minX - display.frame.minX,
-                y: shown.minY - display.frame.minY,
-                width: shown.width,
-                height: shown.height
-            )
-            configuration.width = Int(shown.width)
-            configuration.height = Int(shown.height)
+            configuration.width = Int(size.width)
+            configuration.height = Int(size.height)
+            configuration.scalesToFit = true
+            configuration.ignoreShadowsSingleWindow = true
             configuration.minimumFrameInterval = CMTime(
                 value: 1,
                 timescale: 120
