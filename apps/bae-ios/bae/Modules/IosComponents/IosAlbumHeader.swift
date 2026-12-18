@@ -140,7 +140,7 @@ public struct IosAlbumHeader<Actions: View>: View {
 
     /// Not on this device, and the button that says where it is.
     private func notOnThisDevice(_ show: @escaping () -> Void) -> some View {
-        HStack(spacing: 0) {
+        HStack(spacing: ThemeSpace.related) {
             Text("Not on this device")
                 .themeText(.body)
                 .foregroundStyle(Theme.textSecondary)
