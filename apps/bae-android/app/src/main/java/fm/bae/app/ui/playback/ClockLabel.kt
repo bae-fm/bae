@@ -42,7 +42,7 @@ internal fun clockShape(clock: BridgeDurationClock): Int {
     return digits * SHAPE_HOURS + LONG_MINUTES
 }
 
-/** The widest clock of [shape], with the minus sign of a remaining time if [negative]. */
+/** The widest clock of [shape], with a minus sign if [negative]. */
 private fun widestOf(
     shape: Int,
     negative: Boolean,
@@ -55,19 +55,20 @@ private fun widestOf(
 
 /**
  * A time label in the body face, its digits all one width, on one line that hugs the line it labels. Its
- * width fits the widest clock of the [clockShape] it is given, so it changes when a clock gains a digit
- * (a new track, or a position that reaches ten minutes or an hour) and not with each tick. Its height is its
+ * width fits the widest clock of the [clockShape] it is given, with a minus sign only when the clock it shows has
+ * one. So the width changes when a clock gains a digit (a new track, or a position that reaches ten minutes or an
+ * hour) or a minus sign (the person switches to the remaining time), and not with each tick. Its height is its
  * text's own line, as the board draws it, with no padding for taller glyphs, so new words draw the label
- * again and lay nothing out. [negative] makes room for the minus sign of a remaining time.
+ * again and lay nothing out.
  */
 class ClockLabel(
     context: Context,
-    private val negative: Boolean,
     gravity: Int,
 ) : TextView(context) {
     private val clock = ClockText()
     private var fitted: Locale? = null
     private var fittedShape = NO_CLOCK
+    private var fittedNegative = false
     private var shownWords = ""
 
     init {
@@ -110,7 +111,8 @@ class ClockLabel(
     ): Boolean {
         val locale = context.currentLocale()
         val words = clock.text(shown, locale)
-        if (fitted != locale || fittedShape != shape) fit(locale, shape)
+        val negative = shown?.negative == true
+        if (fitted != locale || fittedShape != shape || fittedNegative != negative) fit(locale, shape, negative)
         if (words == shownWords) return false
         shownWords = words
         text = words
@@ -120,9 +122,11 @@ class ClockLabel(
     private fun fit(
         locale: Locale,
         shape: Int,
+        negative: Boolean,
     ) {
         fitted = locale
         fittedShape = shape
+        fittedNegative = negative
         val width =
             if (shape == NO_CLOCK) 0 else ceil(paint.measureText(clockText(widestOf(shape, negative), locale))).toInt()
         layoutParams = layoutParams.apply { this.width = width }

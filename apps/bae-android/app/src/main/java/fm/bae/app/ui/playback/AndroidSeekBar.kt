@@ -192,8 +192,8 @@ class PlaybackProgressView(
     /** The wall clock, which each of core's lines names its moment on. */
     private val wallNow: () -> Long = System::currentTimeMillis,
 ) : LinearLayout(context) {
-    val leadingTextView = ClockLabel(context, negative = true, Gravity.END or Gravity.CENTER_VERTICAL)
-    val trailingTextView = ClockLabel(context, negative = false, Gravity.START or Gravity.CENTER_VERTICAL)
+    val leadingTextView = ClockLabel(context, Gravity.END or Gravity.CENTER_VERTICAL)
+    val trailingTextView = ClockLabel(context, Gravity.START or Gravity.CENTER_VERTICAL)
     val seekLine: SeekLineView =
         SeekLineView(context, look).apply {
             contentDescription = context.getString(R.string.seek_position)
@@ -269,7 +269,8 @@ class PlaybackProgressView(
 
     /** Shows [state]: each label renders only when its clock changes, and the line moves. */
     fun setPosition(state: SeekBarState) {
-        // Both labels fit the widest clock either shows, which grows at a digit boundary and not as it ticks.
+        // Both labels fit the digits of the widest clock either shows, which grow at a digit boundary and not as it
+        // ticks.
         val trailing = state.trailing
         val leading = state.leading
         val shape = maxOf(leading?.let(::clockShape) ?: NO_CLOCK, trailing?.let(::clockShape) ?: NO_CLOCK)

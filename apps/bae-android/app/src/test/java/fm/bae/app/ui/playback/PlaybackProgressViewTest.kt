@@ -113,7 +113,7 @@ class PlaybackProgressViewTest {
         assertFalse(view.leadingTextView.isLayoutRequested)
     }
 
-    /** The labels fit the track's length, so the line never shifts as the position ticks or the time toggles. */
+    /** The labels fit the track's length, so the line never shifts as the position ticks. */
     @Test
     fun theLabelsKeepTheirWidthsWhileATrackPlays() {
         val view = laidOutView()
@@ -125,9 +125,26 @@ class PlaybackProgressViewTest {
         layOut(view)
         assertEquals(lineStart, view.seekLine.left)
 
-        view.setPosition(SeekBarState(0.5, BridgeDurationClock(true, null, 2u, 29u), clock(299_000), seekable = true))
+        view.setPosition(SeekBarState(0.5, remaining(2u, 29u), clock(299_000), seekable = true))
         layOut(view)
-        assertEquals(lineStart, view.seekLine.left)
+        val remainingStart = view.seekLine.left
+
+        view.setPosition(SeekBarState(0.9, remaining(0u, 5u), clock(299_000), seekable = true))
+        layOut(view)
+        assertEquals(remainingStart, view.seekLine.left)
+    }
+
+    /** Only a label that shows a remaining time makes room for a minus sign. */
+    @Test
+    fun onlyARemainingTimeGetsRoomForAMinusSign() {
+        val view = laidOutView()
+        view.setPosition(SeekBarState(0.0, clock(5_000), clock(299_000), seekable = true))
+        layOut(view)
+        assertEquals(view.trailingTextView.width, view.leadingTextView.width)
+
+        view.setPosition(SeekBarState(0.0, remaining(4u, 54u), clock(299_000), seekable = true))
+        layOut(view)
+        assertTrue(view.leadingTextView.width > view.trailingTextView.width)
     }
 
     /** A track with hours gets labels wide enough for them. */
@@ -371,6 +388,11 @@ class PlaybackProgressViewTest {
 
     /** The clock of [ms]. */
     private fun clock(ms: Long) = BridgeDurationClock(false, null, (ms / 60_000).toUInt(), (ms / 1_000 % 60).toUInt())
+
+    private fun remaining(
+        minutes: UInt,
+        seconds: UInt,
+    ) = BridgeDurationClock(true, null, minutes, seconds)
 
     /** The bar's clocks for a position without the bridge: its own time. */
     private fun labels(
