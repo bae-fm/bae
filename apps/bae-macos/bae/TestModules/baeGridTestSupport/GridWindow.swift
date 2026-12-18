@@ -226,12 +226,30 @@ final class GridWindow: HarnessWindow {
         session.startGridFromNothing()
         uiStore.navigateToLibraryRoot()
         try await settled(
-            "the grid to draw \(minimumCardRows) card rows",
+            "the grid to draw \(minimumCardRows) card rows; \(drawnState())",
             within: 20
         ) {
             uiStore.activeSection == .library
                 && recording.cardRows().count >= minimumCardRows
         }
+    }
+
+    /// What the window and the grid's last pass show, for a failed wait on
+    /// the grid's first rows: the window's frame and its screen's free area,
+    /// the section, and the last pass's visible area, scroll and slots.
+    private func drawnState() -> String {
+        let screen = window.screen.map { "\($0.visibleFrame)" } ?? "none"
+        let passes = recording.passes()
+        let section = "\(target.uiStore.activeSection)"
+        let head =
+            "the window's frame is \(window.frame) on a screen whose free area is \(screen), the section is \(section), "
+        guard let pass = passes.last else {
+            return head + "and the grid ran no pass"
+        }
+        let albums = pass.slots.filter { $0.key.hasPrefix("album(") }
+        let inView = albums.values.filter { pass.visible.contains($0) }
+        return head
+            + "the last of \(passes.count) passes sees \(pass.visible) at offset \(pass.offset) of content \(pass.content) and draws \(albums.count) cards, \(inView.count) wholly in view, \(recorder.titles.count) titled, and \(recording.cardRows().count) card rows"
     }
 
     struct RecordingFailed: Error, CustomStringConvertible {
