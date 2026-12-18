@@ -116,8 +116,9 @@ extension GridHost {
     }
 }
 
-/// The bundle's principal class registers its Mac app with the runner and
-/// drops the person's input while the bundle runs.
+/// The bundle's principal class registers its Mac app with the runner, turns
+/// on the app's accessibility elements and drops the person's input while the
+/// bundle runs.
 @objc(AppHostRegistered)
 class AppHostRegistered: NSObject, XCTestObservation {
     private let foreground: HostForeground
@@ -140,6 +141,7 @@ class AppHostRegistered: NSObject, XCTestObservation {
 
     func testBundleWillStart(_ testBundle: Bundle) {
         MainActor.assumeIsolated { [foreground] in
+            AccessibilityElements.turnOn()
             AppHost.register(foreground: foreground)
         }
     }

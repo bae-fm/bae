@@ -3,6 +3,7 @@ load("//bazel/macos:swift.bzl", "bae_swift_test_library")
 bae_swift_test_library(
     name = "baeAppTestSupport",
     srcs = [
+        "AccessibilityElements.swift",
         "ActivationLoss.swift",
         "ActivationLost.swift",
         "AppHostedWindow.swift",

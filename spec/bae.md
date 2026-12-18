@@ -8604,7 +8604,11 @@ the error. The settle wait can hand on fake answers while these tasks run.
 
 An iOS hosted test on the real core waits for its result on screen. A Mac hosted test that counts an
 interaction fails when the app loses activation while it counts, since the
-person's input lands in the active app. A hosted test performs an interaction
+person's input lands in the active app. Each Mac hosted test bundle asks the
+app for its accessibility role as the bundle starts, since SwiftUI builds a
+window's accessibility elements only after an assistive client first asks the
+app for one: each test's window then has its elements from the bundle's first
+test on. A hosted test performs an interaction
 and waits for the first settled reading, then checks what the interaction did
 once. An optimized build counts nothing.
 
