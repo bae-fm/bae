@@ -65,12 +65,10 @@ extension GridWindow {
     /// Runs `change`, which closes the open album, and waits until the app
     /// has settled with no detail drawn.
     func closingDetail(
-        pictures: Bool = false,
         _ change: () throws -> Void
     ) async throws -> RecordedChange {
         try await self.change(
             settling: "the detail to close; \(detailState())",
-            pictures: pictures,
             until: { showsDetail(of: nil) },
             change
         )
