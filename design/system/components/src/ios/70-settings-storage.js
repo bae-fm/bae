@@ -11,7 +11,7 @@
     var trailing = h(React.Fragment, null,
       h(IosButton, { kind: 'plain', off: !props.failed }, 'Retry'),
       h(IosButton, { kind: 'plain', off: !!props.idle }, props.paused ? 'Resume' : 'Pause'));
-    return h(IosScreen, { title: 'Pinning', back: props.back || 'Albums', trailing: trailing }, props.children);
+    return h(IosScreen, { title: 'Pinning', back: props.back || 'Albums', trailing: trailing, width: props.width, height: props.height }, props.children);
   }
 
   // The Pinning screen's choice of how many releases pin at once: Pins at once over a wide IosSegmentedControl of each number up to `limit` (8 unless given), `selected` raised.
