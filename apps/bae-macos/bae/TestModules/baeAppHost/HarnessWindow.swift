@@ -263,11 +263,16 @@ class HarnessWindow {
         )
     }
 
-    /// Returns once the sheet of `shown`, when it has one, takes the keys.
+    /// Returns once the top sheet over `shown`, when it has one, takes the
+    /// keys: a sheet opened over another sheet takes them from the one below.
     func waitForKeys(
         of shown: NSWindow,
         before deadline: ContinuousClock.Instant
     ) async throws {
+        var shown = shown
+        while let sheet = shown.attachedSheet, sheet.attachedSheet != nil {
+            shown = sheet
+        }
         guard let sheet = shown.attachedSheet, !sheet.isKeyWindow else {
             return
         }
