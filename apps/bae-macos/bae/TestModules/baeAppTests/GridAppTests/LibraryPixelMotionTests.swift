@@ -167,7 +167,10 @@ struct LibraryPixelMotionTests {
         // points from where that pass puts them, as the end of the grid's
         // scroll does.
         try await run.recording.picturesCatchUp()
-        try await run.settled("the cards in view to show their covers") {
+        try await run.settled()
+        // A picture follows the app's last frame, so the wait reads each
+        // new one as it comes.
+        try await Wait.until("the cards in view to show their covers") {
             guard let pass = run.recording.passes().last,
                 let pixels = run.recording.frames().last?.pixels()
             else { return false }
