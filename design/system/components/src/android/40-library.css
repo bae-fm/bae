@@ -69,8 +69,6 @@
 .bae-a-albumhead > .bae-art { margin-bottom: var(--space-group); }
 .bae-a-albumhead-title { font: var(--type-android-hero-weight) var(--type-android-hero-size)/var(--type-android-hero-line-height) var(--font-android); letter-spacing: -0.5px; text-wrap: balance; }
 .bae-a-albumhead-byline { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-inline) var(--space-related); text-wrap: balance; }
-/* The release's button keeps no margin of its own here: the byline's gap alone spaces it from the title. */
-.bae-a-albumhead-byline .bae-a-btn-small { margin-block: 0; }
 .bae-a-albumhead-artist { font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); color: var(--text-secondary); }
 /* The rating sits centred on the line, as AndroidAlbumHeader.kt's Row centres it. */
 .bae-a-albumhead-mark { display: inline-flex; vertical-align: middle; margin-left: var(--space-related); }

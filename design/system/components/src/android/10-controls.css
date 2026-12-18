@@ -56,7 +56,8 @@
 .bae-a-btn::before { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: inherit; }
 .bae-a-btn-icon { display: inline-flex; align-items: center; gap: var(--space-related); fill: currentColor; }
 .bae-a-btn-large { height: 48px; margin-block: 0; border-radius: 999px; font-size: var(--type-android-label-size); font-weight: var(--type-android-label-weight); line-height: var(--type-android-label-line-height); }
-.bae-a-btn-small { height: 32px; padding: 0 var(--space-group); }
+/* A small button's box is its 32px shape: Android gives it no room above or below. */
+.bae-a-btn-small { height: 32px; margin-block: 0; padding: 0 var(--space-group); }
 .bae-a-btn-menu { padding-right: var(--space-related); gap: var(--space-inline); }
 .bae-a-btn-filled { color: var(--on-fill); }
 .bae-a-btn-filled::before { background: var(--accent-selection); }
