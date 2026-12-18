@@ -23,6 +23,10 @@
 /* The field covers the whole pill, under the prompt and Clear search, and draws only what was typed; its text keeps the pill's inset and stops short of Clear search. */
 .bae-a-searchinput { position: absolute; inset: 0; z-index: -1; box-sizing: border-box; padding: 0 var(--space-edge); border: 0; border-radius: inherit; outline: none; background: none; color: var(--text-primary); font: inherit; text-overflow: ellipsis; }
 .bae-a-searchinput-clearable { padding-right: calc(2 * var(--space-edge) + var(--icon-android-medium)); }
+/* The focused field's cursor, after the hidden copy of what was typed. */
+.bae-a-searchcaret { position: absolute; left: var(--space-edge); top: 50%; transform: translateY(-50%); display: flex; white-space: pre; }
+.bae-a-searchcaret > span { visibility: hidden; }
+.bae-a-searchcaret::after { content: ''; width: 2px; height: var(--type-android-body-large-line-height); background: var(--accent); }
 .bae-a-libbody { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
 .bae-a-albumcontent { padding: var(--space-edge); display: flex; flex-direction: column; gap: var(--space-related); }
 .bae-a-npbar { flex: none; display: flex; flex-direction: column; padding: var(--space-related) var(--space-group); background: var(--surface); box-shadow: inset 0 1px 0 var(--hairline); }
