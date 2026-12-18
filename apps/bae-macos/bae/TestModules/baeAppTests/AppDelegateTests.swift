@@ -180,7 +180,7 @@ struct AppDelegateTests {
         "leaving a finishing screen with no library open returns to the welcome"
     )
     func leavingFinishingReturnsToWelcome() {
-        let delegate = AppDelegate()
+        let delegate = AppDelegate(runtime: .testHost)
 
         delegate.presentFinishing(libraryId: "lib-01", by: .restore)
         guard case .restoreUnfinished("lib-01") = delegate.screen else {
