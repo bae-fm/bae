@@ -10,6 +10,7 @@ compiles with the tests.
 """
 
 load("@rules_kotlin//kotlin:android.bzl", "kt_android_local_test")
+load("//bazel:test_kind.bzl", "kind_tag")
 load(":robolectric.bzl", "android_class_test")
 
 _SUITE_PACKAGE = "bazel.suites"
@@ -60,8 +61,8 @@ def android_unit_tests(
         libraries, such as the app, has none, and its tests see only what
         the libraries make public.
       deps: The test libraries the tests compile against.
-      test_classes: (name, path, qualified names joined with spaces) of each
-        test file (test_classes.bzl).
+      test_classes: (name, path, qualified names joined with spaces, kind) of
+        each test file (test_classes.bzl). Its target takes the kind's tag.
       custom_package: The Java package of the tests' R class.
       resources: Java resources the tests read from their classpath.
       plugins: Compiler plugins, such as Compose's.
@@ -73,8 +74,12 @@ def android_unit_tests(
         with `classes`, the qualified names of the classes it runs.
     """
     tests = {}
-    for test, _path, qualified_names in test_classes:
-        tests[test] = dict(class_attrs.get(test, {}), classes = qualified_names.split(" "))
+    for test, _path, qualified_names, kind in test_classes:
+        tests[test] = dict(
+            class_attrs.get(test, {}),
+            classes = qualified_names.split(" "),
+            tags = [kind_tag(kind)],
+        )
     for test, attrs in suites.items():
         if test in tests:
             fail("%s is both a test file and a suite" % test)

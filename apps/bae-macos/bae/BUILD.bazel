@@ -270,6 +270,7 @@ UNIT_TESTS = ["//apps/bae-macos/bae/TestModules/baeTests"] + [
 # The unit tests, which open no window.
 bae_mac_test(
     name = "baeTests",
+    kind = "unit",
     data = TEST_RESOURCES,
     # A whole run is CI's: a change's check runs the types it touches.
     ci = True,
@@ -370,6 +371,7 @@ APP_TESTS_GROUPS = [
 # time on the display workers' slots.
 bae_mac_test(
     name = "baeAppTests",
+    kind = "interaction",
     groups = APP_TESTS_GROUPS,
     command_line_args = NEWEST_FIRST,
     data = TEST_RESOURCES,
@@ -389,6 +391,7 @@ bae_mac_test(
 # library and arguments of baeAppTests.
 [bae_mac_test(
     name = module,
+    kind = "interaction",
     by_name = True,
     command_line_args = NEWEST_FIRST,
     data = TEST_RESOURCES,
@@ -408,6 +411,7 @@ bae_mac_test(
 # library. The host opens no library of its own.
 bae_mac_test(
     name = "baeWorkPageAppTests",
+    kind = "interaction",
     command_line_args = NEWEST_FIRST,
     data = TEST_RESOURCES,
     opens_windows = True,
@@ -424,6 +428,7 @@ bae_mac_test(
 # grid tests' library must not.
 bae_mac_test(
     name = "baeAppPlayingTests",
+    kind = "smoke",
     # The "Restore on launch" preference, which a library that is playing an
     # album needs to open on it.
     command_line_args = [
@@ -446,6 +451,7 @@ bae_mac_test(
 # The test that closes the library, which no other test can share.
 bae_mac_test(
     name = "baeAppClosingTests",
+    kind = "smoke",
     command_line_args = NEWEST_FIRST,
     data = TEST_RESOURCES,
     env = APP_TESTS_ENV,
@@ -464,6 +470,7 @@ bae_mac_test(
 # read albums and releases prepared for a particular test.
 bae_mac_test(
     name = "baeAppLibraryChangeTests",
+    kind = "smoke",
     command_line_args = NEWEST_FIRST,
     data = TEST_RESOURCES,
     env = APP_TESTS_ENV,
@@ -481,6 +488,7 @@ bae_mac_test(
 # The tests of a library with storage, which the app keeps in memory.
 bae_mac_test(
     name = "baeAppStorageTests",
+    kind = "interaction",
     command_line_args = NEWEST_FIRST,
     data = TEST_RESOURCES,
     env = APP_TESTS_ENV,
@@ -499,6 +507,7 @@ bae_mac_test(
 # library (spec §11.9). They count no work and wait for what they show.
 bae_mac_test(
     name = "baeAppSmokeTests",
+    kind = "smoke",
     command_line_args = NEWEST_FIRST,
     data = TEST_RESOURCES,
     env = APP_TESTS_ENV,
@@ -516,6 +525,7 @@ bae_mac_test(
 # The UI tests, which launch the app and drive its windows.
 bae_mac_ui_test(
     name = "baeUITests",
+    kind = "xcuitest",
     ci = True,
     test_host = ":bae",
     timeout = "moderate",
@@ -541,6 +551,7 @@ test_suite(
 # board sizes and capture settings that the runner passes to the test host.
 bae_mac_test(
     name = "baeShots",
+    kind = "shots-harness",
     # The multicolour accent (-2), in which the controls AppKit colours take
     # bae's own AccentColor, whatever accent the drawing Mac is set to. AppKit
     # reads the accent only as the process starts. The value is a property list

@@ -282,7 +282,7 @@ android_unit_tests(
     ]) + ["@shots//shots:android_harness"],
     class_attrs = {
         test_class: {"native_libs": ["//bazel/android:host_bridge"]}
-        for test_class, path, _ in APP_TEST_CLASSES
+        for test_class, path, _, _ in APP_TEST_CLASSES
         if path.startswith("src/test/java/fm/bae/app/core/")
     } | {
         "AndroidTextField": {"native_libs": ["//bazel/android:host_bridge"]},
@@ -304,7 +304,7 @@ android_unit_tests(
         "shots": {
             "classes": [
                 qualified_name
-                for _, _, qualified_names in APP_TEST_CLASSES
+                for _, _, qualified_names, _ in APP_TEST_CLASSES
                 for qualified_name in qualified_names.split(" ")
                 if qualified_name.startswith("fm.bae.app.shots.")
             ],

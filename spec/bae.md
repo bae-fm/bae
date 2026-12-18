@@ -8731,7 +8731,26 @@ not delay the picture. The test reports the elapsed time and display capture
 count for each completed scene. The wrappers in `InAppScreen` call Apple's
 private functions to read control types and the display.
 
-### 11.10 Releases
+### 11.10 Test kinds
+
+Each test target of the Mac, iPhone and Android apps has a Bazel tag
+`kind:<kind>`, by which CI's report counts results. The tag selects no test.
+
+| Kind | What its tests do |
+| --- | --- |
+| `interaction` | run in the app and check behavior and counted work, against a fake core or, for some of the Mac's `baeAppTests`, a fixture library |
+| `smoke` | run the app on the real core and a sample library |
+| `xcuitest` | launch the app as a process of its own |
+| `unit` | test code without driving a screen of the app |
+| `shots-harness` | test the code that takes the shots |
+
+An Android test file's target takes its kind from the file. A file of a
+`shots` package is `shots-harness`, the capture files among them, whose boards
+are skipped outside a shots run. For another file, the application that its
+tests run decides between `smoke`, `interaction` and `unit`. The targets that
+only a shots run names, which take the shots, have no kind.
+
+### 11.11 Releases
 
 bae publishes each release of the Mac, iPhone, Android and Windows apps on
 GitHub, which builds it there from source. bae publishes a release only once

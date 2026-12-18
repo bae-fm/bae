@@ -1,4 +1,5 @@
 load("//bazel:shots.bzl", "shots_env_inherit", "shots_properties", "shots_tags")
+load("//bazel:test_kind.bzl", "kind_tag")
 load("@rules_apple//apple:ios.bzl", "ios_application", "ios_ui_test", "ios_unit_test")
 load("@rules_apple//apple:resources.bzl", "apple_resource_group")
 load("@rules_cc//cc:objc_library.bzl", "objc_library")
@@ -144,7 +145,10 @@ ios_unit_test(
     exec_properties = SIMULATOR,
     minimum_os_version = MINIMUM_OS,
     runner = "//bazel/ios:unhosted_simulator_runner",
-    tags = ["simulator"],
+    tags = [
+        "simulator",
+        kind_tag("unit"),
+    ],
     timeout = "moderate",
     deps = ["//apps/bae-ios/bae/TestModules/baeKitTests"],
     target_compatible_with = ON_SIMULATOR,
@@ -159,7 +163,10 @@ ios_ui_test(
     exec_properties = SIMULATOR,
     minimum_os_version = MINIMUM_OS,
     runner = SIMULATOR_RUNNER,
-    tags = ["simulator"],
+    tags = [
+        "simulator",
+        kind_tag("xcuitest"),
+    ],
     timeout = "moderate",
     test_host = ":bae",
     deps = ["//apps/bae-ios/bae/TestModules/baeUITests"],
@@ -252,6 +259,7 @@ ios_unit_test(
         "ci",
         "display",
         "manual",
+        kind_tag("interaction"),
     ],
     test_host = ":bae_on_mac",
     timeout = "moderate",
@@ -280,6 +288,7 @@ ios_unit_test(
         "ci",
         "display",
         "manual",
+        kind_tag("smoke"),
     ],
     test_host = ":bae_on_mac",
     timeout = "moderate",

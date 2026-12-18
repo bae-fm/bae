@@ -7,6 +7,7 @@ load("@rules_apple//apple/testing/default_runner:macos_test_runner.bzl", "macos_
 load("@rules_cc//cc:objc_library.bzl", "objc_library")
 load("//apps/BaeKit/AppleTestRunner:apple_test_runner.bzl", "apple_test_runner")
 load("//bazel:shots.bzl", "shots_env_inherit", "shots_properties", "shots_tags")
+load("//bazel:test_kind.bzl", "kind_tag")
 load(":ui_test_runner.bzl", "macos_ui_test_runner")
 
 # The name rules_apple's macOS test run gives the bundle it runs
@@ -37,6 +38,7 @@ def bae_mac_test(
         test_host,
         deps,
         timeout,
+        kind,
         data = [],
         principal_class = None,
         env = {},
@@ -67,6 +69,7 @@ def bae_mac_test(
         deps: the Swift modules of its tests, which the bundle links, each
             label named for its module (bae_swift_test_library).
         timeout: Bazel's limit of a whole run.
+        kind: what kind of test the bundle's tests are (bazel/test_kind.bzl).
         data: what the bundle carries in its resources.
         principal_class: the class XCTest makes before the first test.
         env: the environment of the host app.
@@ -167,7 +170,7 @@ def bae_mac_test(
         infoplists = infoplists,
         minimum_os_version = "15.0",
         runner = name + "_runner",
-        tags = _tags(opens_windows, by_name = by_name or bool(groups), ci = ci),
+        tags = _tags(opens_windows, by_name = by_name or bool(groups), ci = ci) + [kind_tag(kind)],
         test_host = test_host,
         timeout = timeout,
         deps = deps + [name + "_resources"],
@@ -186,14 +189,14 @@ def bae_mac_test(
             exec_properties = _display(opens_windows),
             minimum_os_version = "15.0",
             runner = name + "_runner",
-            tags = _tags(opens_windows, by_name = ci),
+            tags = _tags(opens_windows, by_name = ci) + [kind_tag(kind)],
             test_filter = ",".join(classes),
             test_host = test_host,
             timeout = timeout,
             deps = [":%s.__internal__.__test_bundle" % name],
         )
 
-def bae_mac_ui_test(name, test_host, deps, timeout, ci = False):
+def bae_mac_ui_test(name, test_host, deps, timeout, kind, ci = False):
     """A Mac UI test bundle, which drives `test_host` as a person would.
 
     `bazel test` runs it in a copy of Xcode's XCTRunner app
@@ -204,6 +207,7 @@ def bae_mac_ui_test(name, test_host, deps, timeout, ci = False):
         test_host: the app the tests launch.
         deps: the Swift modules of its tests, which the bundle links.
         timeout: Bazel's limit of a whole run.
+        kind: what kind of test the bundle's tests are (bazel/test_kind.bzl).
         ci: whether a whole run of the bundle is for CI alone.
     """
     macos_ui_test_runner(name = name + "_xcode_runner")
@@ -220,7 +224,7 @@ def bae_mac_ui_test(name, test_host, deps, timeout, ci = False):
         exec_properties = _display(True),
         minimum_os_version = "15.0",
         runner = name + "_runner",
-        tags = _tags(True, ci = ci),
+        tags = _tags(True, ci = ci) + [kind_tag(kind)],
         test_host = test_host,
         timeout = timeout,
         deps = deps,
