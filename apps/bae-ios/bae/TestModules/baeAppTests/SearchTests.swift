@@ -34,7 +34,7 @@ final class SearchTests: HostedTestCase {
         let search = try await screen.element(Self.searchButton)
 
         try await screen.checkWork(.openSearch) {
-            try search.activate(menus: screen.menus)
+            try await screen.activate(search)
         }
 
         let field = try XCTUnwrap(screen.find(Self.searchField))
@@ -167,7 +167,7 @@ final class SearchTests: HostedTestCase {
         let result = try await screen.element(Self.albumResult)
 
         try await screen.checkWork(.openAlbumFromSearch) {
-            try result.activate(menus: screen.menus)
+            try await screen.activate(result)
         }
 
         XCTAssertNotNil(screen.find(.button(containing: "Track 1-01")))
@@ -244,7 +244,7 @@ final class SearchTests: HostedTestCase {
         let result = try await screen.element(.button(starting: name), file: file, line: line)
 
         try await screen.checkWork(interaction, file: file, line: line) {
-            try result.activate(menus: screen.menus)
+            try await screen.activate(result)
         }
 
         XCTAssertNotNil(screen.find(.text(name)), file: file, line: line)
@@ -262,7 +262,7 @@ final class SearchTests: HostedTestCase {
         let result = try await screen.element(.button(starting: Self.work.title))
 
         try await screen.checkWork(.openWorkFromSearch) {
-            try result.activate(menus: screen.menus)
+            try await screen.activate(result)
         }
 
         XCTAssertNotNil(screen.find(HostedQuery(kind: .text, label: .starting(Self.work.title))))

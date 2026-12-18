@@ -118,7 +118,7 @@ final class HistoryScreenTests: HostedTestCase {
         try await shows(screen, .button(containing: "Track 2-03"))
         let row = try await screen.element(.button(containing: "Track 2-03"))
         let over = try await screen.counting("opening a play's album") {
-            try row.activate(menus: screen.menus)
+            try await screen.activate(row)
             try await screen.untilSettled("the album to list its tracks") {
                 screen.work.work(of: "AlbumTrackRow") != nil
             }

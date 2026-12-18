@@ -14,7 +14,7 @@ final class ActivitySheetTests: HostedTestCase {
         let screen = try await TransferTestLibrary.show(library, for: self)
         let activity = try await screen.element(.button("Activity"))
         try await screen.checkWork(.openTransferActivity) {
-            try activity.activate(menus: screen.menus)
+            try await screen.activate(activity)
         }
 
         XCTAssertNotNil(screen.find(.text("Syncing changes")))
@@ -28,7 +28,7 @@ final class ActivitySheetTests: HostedTestCase {
         let screen = try await openActivity(library)
         let done = try await screen.element(.button("Done"))
         try await screen.checkWork(.closeTransferActivity) {
-            try done.activate(menus: screen.menus)
+            try await screen.activate(done)
         }
 
         XCTAssertNil(screen.find(.button("Done")))
@@ -67,7 +67,7 @@ final class ActivitySheetTests: HostedTestCase {
         let screen = try await openActivity(library)
         let pinning = try await screen.element(.button("Pinning 1 of 3 releases"))
         try await screen.checkWork(.openPinningFromActivity) {
-            try pinning.activate(menus: screen.menus)
+            try await screen.activate(pinning)
         }
 
         XCTAssertNil(screen.find(.button("Done")))
@@ -84,7 +84,7 @@ final class ActivitySheetTests: HostedTestCase {
         let screen = try await openActivity(library)
         let pause = try await screen.element(.button("Pause"))
         try await screen.checkWork(.pausePinningFromActivity) {
-            try pause.activate(menus: screen.menus)
+            try await screen.activate(pause)
             try await screen.untilSettled()
             library.handle.fakeSync.pinningLine.values.owe(
                 TransferTestLibrary.pinningLine(paused: true)
@@ -102,7 +102,7 @@ final class ActivitySheetTests: HostedTestCase {
         let screen = try await openActivity(library)
         let resume = try await screen.element(.button("Resume"))
         try await screen.checkWork(.resumePinningFromActivity) {
-            try resume.activate(menus: screen.menus)
+            try await screen.activate(resume)
             try await screen.untilSettled()
             library.handle.fakeSync.pinningLine.values.owe(TransferTestLibrary.pinningLine())
         }
@@ -133,7 +133,7 @@ final class ActivitySheetTests: HostedTestCase {
         let screen = try await openActivity(library)
         let settings = try await screen.element(.button("Open sync settings"))
         try await screen.checkWork(.openSyncFromActivity) {
-            try settings.activate(menus: screen.menus)
+            try await screen.activate(settings)
         }
 
         XCTAssertNil(screen.find(.button("Done")))
@@ -148,7 +148,7 @@ final class ActivitySheetTests: HostedTestCase {
         let screen = try await openActivity(library)
         let problem = try await screen.element(.any(starting: "Could not reach the cloud"))
         try await screen.checkWork(.showActivityProblem) {
-            try problem.activate(menus: screen.menus)
+            try await screen.activate(problem)
         }
 
         XCTAssertNil(screen.find(.button("Done")))
@@ -165,7 +165,7 @@ final class ActivitySheetTests: HostedTestCase {
         let screen = try await openActivity(library)
         let dismiss = try await screen.element(.button("Dismiss"))
         try await screen.checkWork(.dismissActivityProblem) {
-            try dismiss.activate(menus: screen.menus)
+            try await screen.activate(dismiss)
         }
 
         XCTAssertNil(screen.find(.any(starting: "Could not reach the cloud")))

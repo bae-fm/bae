@@ -78,7 +78,7 @@ final class LibrariesScreenTests: HostedTestCase {
             settling: "the library's screen to show",
             until: { screen.find(.button("More")) != nil }
         ) {
-            try back.activate(menus: screen.menus)
+            try await screen.activate(back)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
     }

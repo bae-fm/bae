@@ -40,7 +40,7 @@ final class RecoveryInteractionTests: HostedTestCase {
             settling: "the question to show",
             until: { screen.find(.button("Reset")) != nil }
         ) {
-            try offer.activate(menus: screen.menus)
+            try await screen.activate(offer)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         let confirmed = try await screen.performing(
@@ -66,7 +66,7 @@ final class RecoveryInteractionTests: HostedTestCase {
             settling: "the finish to run",
             until: { finishes == 1 }
         ) {
-            try finish.activate(menus: screen.menus)
+            try await screen.activate(finish)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
     }
@@ -88,7 +88,7 @@ final class RecoveryInteractionTests: HostedTestCase {
             settling: "the finish to run",
             until: { finishes == 1 }
         ) {
-            try finish.activate(menus: screen.menus)
+            try await screen.activate(finish)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         let cancel = try await screen.element(.button("Cancel"))
@@ -97,7 +97,7 @@ final class RecoveryInteractionTests: HostedTestCase {
             settling: "the screen to leave the library waiting",
             until: { leaves == 1 }
         ) {
-            try cancel.activate(menus: screen.menus)
+            try await screen.activate(cancel)
         }
         XCTAssertTrue(left.isEmpty, left.joined(separator: "\n"))
     }
@@ -114,7 +114,7 @@ final class RecoveryInteractionTests: HostedTestCase {
             settling: "the retry to run",
             until: { retries == 1 }
         ) {
-            try retry.activate(menus: screen.menus)
+            try await screen.activate(retry)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
     }
@@ -134,7 +134,7 @@ final class RecoveryInteractionTests: HostedTestCase {
             settling: "the retry to run",
             until: { retries == 1 }
         ) {
-            try retry.activate(menus: screen.menus)
+            try await screen.activate(retry)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
     }
@@ -153,7 +153,7 @@ final class RecoveryInteractionTests: HostedTestCase {
             settling: "the cause to show",
             until: { screen.find(.any(containing: "the cause")) != nil }
         ) {
-            try details.activate(menus: screen.menus)
+            try await screen.activate(details)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
     }

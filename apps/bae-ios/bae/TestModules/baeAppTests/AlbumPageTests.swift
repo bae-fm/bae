@@ -194,7 +194,7 @@ final class AlbumPageTests: HostedTestCase {
         try await screen.tap(.button("Delete album…"))
         let confirm = try await screen.element(.button("Delete"))
         try await screen.checkWork(.deleteAlbumOnIphone) {
-            try confirm.activate(menus: screen.menus)
+            try await screen.activate(confirm)
         }
         XCTAssertNotNil(screen.find(.text("No albums yet")))
         XCTAssertNil(screen.find(Self.tile))
@@ -211,7 +211,7 @@ final class AlbumPageTests: HostedTestCase {
         try await screen.tap(.button("Delete album…"))
         let confirm = try await screen.element(.button("Delete"))
         try await screen.checkWork(.reportAlbumDeleteFailure) {
-            try confirm.activate(menus: screen.menus)
+            try await screen.activate(confirm)
         }
         XCTAssertNotNil(screen.find(.any(starting: "Album not deleted")))
         XCTAssertNotNil(screen.find(.button("Retry")))

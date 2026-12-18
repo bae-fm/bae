@@ -1,4 +1,3 @@
-import MenuActivation
 import UIKit
 
 /// One element VoiceOver reaches on a hosted screen: what it reads, and
@@ -34,34 +33,5 @@ struct HostedElement {
             let action = object.accessibilityCustomActions?.first(where: { $0.name == name }),
             action.actionHandler?(action) == true
         else { throw Refused(label: "\(label): \(name)") }
-    }
-
-    /// Activates the element, as VoiceOver's double tap does: its own
-    /// activation, or, for a row of a menu that `menus` shows, which takes
-    /// none and which VoiceOver taps, what a tap on the row runs: its
-    /// action, or the opening of its submenu.
-    func activate(menus: [UIContextMenuInteraction]) throws {
-        if object.accessibilityActivate() { return }
-        // Only a row of an open menu takes a tap through its menu: asking an
-        // interaction with no menu open to change its menu fails.
-        guard isMenuRow else { throw Refused(label: label) }
-        switch MenuActivation.activate(titled: label, in: menus) {
-        case .activated:
-            return
-        case .missingRow, .unsupportedRow:
-            throw Refused(label: label)
-        }
-    }
-
-    /// Whether the element is a row of an open menu, which UIKit draws in
-    /// views of its own context menu's classes, which it makes public under
-    /// no name.
-    private var isMenuRow: Bool {
-        var view = object as? UIView
-        while let current = view {
-            if NSStringFromClass(type(of: current)).contains("ContextMenu") { return true }
-            view = current.superview
-        }
-        return false
     }
 }

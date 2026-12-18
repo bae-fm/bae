@@ -69,7 +69,7 @@ final class SettingsInteractionTests: HostedTestCase {
                     && screen.find(.button("Settings")) != nil
             }
         ) {
-            try about.activate(menus: screen.menus)
+            try await screen.activate(about)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
     }
@@ -85,7 +85,7 @@ final class SettingsInteractionTests: HostedTestCase {
             settling: "\(chosen) to be checked",
             until: { screen.find(.button(chosen))?.isSelected == true }
         ) {
-            try tone.activate(menus: screen.menus)
+            try await screen.activate(tone)
             try await screen.tap(.button(chosen))
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
@@ -107,7 +107,7 @@ final class SettingsInteractionTests: HostedTestCase {
                     && screen.find(.button(starting: "Name")) != nil
             }
         ) {
-            try library.activate(menus: screen.menus)
+            try await screen.activate(library)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         _ = try await screen.element(.button(starting: "Name, \(SettingsFixture.libraryName)"))
@@ -131,7 +131,7 @@ final class SettingsInteractionTests: HostedTestCase {
             settling: "the Rename library sheet to show",
             until: { screen.find(.text("Rename library")) != nil }
         ) {
-            try name.activate(menus: screen.menus)
+            try await screen.activate(name)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         _ = try await screen.element(.button("Rename"))
@@ -218,7 +218,7 @@ final class SettingsInteractionTests: HostedTestCase {
             settling: "Per track to be checked",
             until: { screen.find(.button("Per track"))?.isSelected == true }
         ) {
-            try perTrack.activate(menus: screen.menus)
+            try await screen.activate(perTrack)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         XCTAssertTrue(settings.calls.contains("setLoudness(track)"), "\(settings.calls)")
@@ -265,7 +265,7 @@ final class SettingsInteractionTests: HostedTestCase {
             settling: "5 to be checked",
             until: { screen.find(.button("5"))?.isSelected == true }
         ) {
-            try row.activate(menus: screen.menus)
+            try await screen.activate(row)
             try await screen.tap(.button("5"))
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
@@ -308,7 +308,7 @@ extension SettingsInteractionTests {
             settling: "the call to reach the core",
             until: { settings.calls.contains("clearCache") }
         ) {
-            try clear.activate(menus: screen.menus)
+            try await screen.activate(clear)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
     }

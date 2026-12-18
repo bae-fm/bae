@@ -26,7 +26,7 @@ final class LibraryScreenTests: HostedTestCase {
         let screen = try await openAlbum()
         let back = try await screen.element(.button("Albums"))
         try await screen.checkWork(.closeAlbumByBackButton) {
-            try back.activate(menus: screen.menus)
+            try await screen.activate(back)
         }
         XCTAssertNotNil(screen.find(Self.twelveDiscsTile))
         XCTAssertNil(screen.find(Self.firstTrack))

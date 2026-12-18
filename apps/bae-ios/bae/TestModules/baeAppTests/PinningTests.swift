@@ -13,7 +13,7 @@ final class PinningTests: HostedTestCase {
         let (library, screen) = try await openPinning()
         let pause = try await screen.element(.button("Pause"))
         try await screen.checkWork(.pausePinQueue) {
-            try pause.activate(menus: screen.menus)
+            try await screen.activate(pause)
             try await screen.untilSettled()
             library.handle.fakeTransfers.oweDownloadCounts(counts(wait: .paused))
         }
@@ -27,7 +27,7 @@ final class PinningTests: HostedTestCase {
         let (library, screen) = try await openPinning(wait: .paused)
         let resume = try await screen.element(.button("Resume"))
         try await screen.checkWork(.resumePinQueue) {
-            try resume.activate(menus: screen.menus)
+            try await screen.activate(resume)
             try await screen.untilSettled()
             library.handle.fakeTransfers.oweDownloadCounts(counts())
         }
@@ -42,7 +42,7 @@ final class PinningTests: HostedTestCase {
         let retry = try XCTUnwrap(screen.all(.button("Retry")).first)
         XCTAssertTrue(retry.isEnabled)
         try await screen.checkWork(.retryPinQueue) {
-            try retry.activate(menus: screen.menus)
+            try await screen.activate(retry)
             try await screen.untilSettled()
             oweQueuedPin(in: library)
         }
@@ -60,7 +60,7 @@ final class PinningTests: HostedTestCase {
             screen.all(.button("Retry")).first { abs($0.frame.midY - details.frame.midY) < 1 }
         )
         try await screen.checkWork(.retryPin) {
-            try retry.activate(menus: screen.menus)
+            try await screen.activate(retry)
             try await screen.untilSettled()
             oweQueuedPin(in: library)
         }
@@ -75,7 +75,7 @@ final class PinningTests: HostedTestCase {
         let (_, screen) = try await openPinning(failed: true)
         let details = try await screen.element(.button("Details"))
         try await screen.checkWork(.showPinFailure) {
-            try details.activate(menus: screen.menus)
+            try await screen.activate(details)
         }
 
         XCTAssertNotNil(screen.find(.button("OK")))
@@ -89,7 +89,7 @@ final class PinningTests: HostedTestCase {
         let (library, screen) = try await openPinning()
         let cancel = try await screen.element(.button("Cancel"))
         try await screen.checkWork(.cancelPin) {
-            try cancel.activate(menus: screen.menus)
+            try await screen.activate(cancel)
             try await screen.untilSettled()
             library.handle.fakeTransfers.oweDownloadCounts(counts(empty: true))
             library.handle.fakeTransfers.oweDownloadRows([])
@@ -105,7 +105,7 @@ final class PinningTests: HostedTestCase {
         XCTAssertTrue(try XCTUnwrap(screen.find(.button("3"))).isSelected)
         let choice = try await screen.element(.button("5"))
         try await screen.checkWork(.choosePinsAtOnce) {
-            try choice.activate(menus: screen.menus)
+            try await screen.activate(choice)
             try await screen.untilSettled()
             var config = BridgeConfig.fake()
             config.maxConcurrentDownloads = 5
@@ -127,7 +127,7 @@ final class PinningTests: HostedTestCase {
         let back = try await screen.element(.button("Albums"))
         let callsBeforeBack = library.line.calls.all.count
         try await screen.checkWork(.leavePinning) {
-            try back.activate(menus: screen.menus)
+            try await screen.activate(back)
         }
 
         XCTAssertNotNil(screen.find(.button(starting: "Twelve Discs")))

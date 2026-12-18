@@ -25,7 +25,7 @@ final class PlayerInteractionTests: HostedTestCase {
             settling: "the full player to show",
             until: { player.screen.find(HostedScreen.fullPlayerQueue) != nil }
         ) {
-            try track.activate(menus: player.screen.menus)
+            try await player.screen.activate(track)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         _ = try await player.screen.element(.any(starting: PlayerFixture.title))
@@ -43,7 +43,7 @@ final class PlayerInteractionTests: HostedTestCase {
             settling: "the bar to show Pause",
             until: { player.screen.find(.button("Pause")) != nil }
         ) {
-            try play.activate(menus: player.screen.menus)
+            try await player.screen.activate(play)
             try await player.untilCalled("resume")
             player.library.handle.deliverPlayback(.fakePlaying(PlayerFixture.track))
         }
@@ -63,7 +63,7 @@ final class PlayerInteractionTests: HostedTestCase {
                 player.screen.find(.button(starting: "Now playing, \(title)")) != nil
             }
         ) {
-            try next.activate(menus: player.screen.menus)
+            try await player.screen.activate(next)
             try await player.untilCalled("nextTrack")
             player.library.handle.deliverPlayback(.fakePaused(following))
         }
@@ -79,7 +79,7 @@ final class PlayerInteractionTests: HostedTestCase {
             settling: "the player to show Play",
             until: { player.screen.find(.button("Play")) != nil }
         ) {
-            try pause.activate(menus: player.screen.menus)
+            try await player.screen.activate(pause)
             try await player.untilCalled("pause")
             player.library.handle.deliverPlayback(.fakePaused(PlayerFixture.track))
         }
@@ -96,7 +96,7 @@ final class PlayerInteractionTests: HostedTestCase {
             settling: "the full player to show \(title)",
             until: { player.screen.find(.any(starting: title)) != nil }
         ) {
-            try next.activate(menus: player.screen.menus)
+            try await player.screen.activate(next)
             try await player.untilCalled("nextTrack")
             player.library.handle.deliverPlayback(.fakePaused(following))
         }
@@ -114,7 +114,7 @@ final class PlayerInteractionTests: HostedTestCase {
             settling: "the full player to show \(title)",
             until: { player.screen.find(.any(starting: title)) != nil }
         ) {
-            try previous.activate(menus: player.screen.menus)
+            try await player.screen.activate(previous)
             try await player.untilCalled("previousTrack")
             player.library.handle.deliverPlayback(.fakePaused(earlier))
         }
@@ -162,7 +162,7 @@ final class PlayerInteractionTests: HostedTestCase {
             settling: "Repeat to read All",
             until: { player.screen.find(.button("Repeat"))?.value == "All" }
         ) {
-            try button.activate(menus: player.screen.menus)
+            try await player.screen.activate(button)
             try await player.untilCalled("setRepeatMode")
             player.library.handle.deliverQueueStatus(.fake(repeatMode: .context))
         }
@@ -193,7 +193,7 @@ final class PlayerInteractionTests: HostedTestCase {
             settling: "the menu to show its lines",
             until: { player.screen.find(.button("Add to queue")) != nil }
         ) {
-            try more.activate(menus: player.screen.menus)
+            try await player.screen.activate(more)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         try await player.screen.closeMenu()
@@ -207,7 +207,7 @@ final class PlayerInteractionTests: HostedTestCase {
             settling: "the sheet to show",
             until: { player.screen.find(.any(containing: "Kitchen")) != nil }
         ) {
-            try playOn.activate(menus: player.screen.menus)
+            try await player.screen.activate(playOn)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         XCTAssertTrue(

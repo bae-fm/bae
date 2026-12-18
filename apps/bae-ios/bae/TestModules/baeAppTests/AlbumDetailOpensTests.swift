@@ -24,7 +24,7 @@ final class AlbumDetailOpensTests: HostedTestCase {
         )
         let tile = try await screen.element(.button("Twelve Discs, Wilder Fenn"))
         try await screen.checkWork(.openAlbumDetail) {
-            try tile.activate(menus: screen.menus)
+            try await screen.activate(tile)
         }
         XCTAssertNotNil(
             screen.find(.button(containing: "Track 1-01")),

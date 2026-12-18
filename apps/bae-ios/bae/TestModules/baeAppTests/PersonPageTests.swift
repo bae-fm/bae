@@ -196,7 +196,7 @@ final class PersonPageTests: HostedTestCase {
         let more = try XCTUnwrap(screen.all(Self.options).max { $0.frame.minY < $1.frame.minY })
         let shortHeight = try XCTUnwrap(screen.find(.text(Fixture.bio.text))).frame.height
         try await screen.checkWork(.expandPersonBio) {
-            try more.activate(menus: screen.menus)
+            try await screen.activate(more)
         }
         let fullHeight = try XCTUnwrap(screen.find(.text(Fixture.bio.text))).frame.height
         XCTAssertGreaterThan(fullHeight, shortHeight)
@@ -250,7 +250,7 @@ extension PersonPageTests {
         try await openPictures(on: screen)
         let kept = try XCTUnwrap(screen.all(.button("Kept in your library")).last)
         try await screen.checkWork(.viewKeptPersonPicture) {
-            try kept.activate(menus: screen.menus)
+            try await screen.activate(kept)
         }
         XCTAssertEqual(screen.find(.button("Use as main"))?.isEnabled, true)
         XCTAssertNotNil(screen.find(.button("Remove")))
@@ -317,7 +317,7 @@ extension PersonPageTests {
 
     private func openSecondKeptPicture(on screen: HostedScreen) async throws {
         let kept = try XCTUnwrap(screen.all(.button("Kept in your library")).last)
-        try kept.activate(menus: screen.menus)
+        try await screen.activate(kept)
         try await screen.untilSettled()
     }
 }
@@ -702,7 +702,7 @@ extension PersonPageTests {
         let (library, screen) = try await editor()
         let buttons = screen.all(.button("Source"))
         let source = try XCTUnwrap(buttons.indices.contains(field) ? buttons[field] : nil)
-        try await screen.checkWork(action) { try source.activate(menus: screen.menus) }
+        try await screen.checkWork(action) { try await screen.activate(source) }
         XCTAssertNotNil(screen.find(.button(containing: value)))
         assertCall("subscribePersonSourceMenus", Fixture.artistId + ", en", in: library)
     }
@@ -716,7 +716,7 @@ extension PersonPageTests {
         let (_, screen) = try await editor()
         let buttons = screen.all(.button("Source"))
         let source = try XCTUnwrap(buttons.indices.contains(field) ? buttons[field] : nil)
-        try source.activate(menus: screen.menus)
+        try await screen.activate(source)
         try await screen.checkWork(action) { try await screen.tap(choice) }
         XCTAssertNotNil(screen.find(result))
         XCTAssertEqual(screen.find(.button("Save"))?.isEnabled, true)
@@ -734,7 +734,7 @@ extension PersonPageTests {
 
     private func openNameSources(on screen: HostedScreen) async throws {
         let source = try XCTUnwrap(screen.all(.button("Source")).first)
-        try source.activate(menus: screen.menus)
+        try await screen.activate(source)
         try await screen.untilSettled()
     }
 }

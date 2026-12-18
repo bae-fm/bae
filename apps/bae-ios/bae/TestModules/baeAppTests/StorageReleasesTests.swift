@@ -16,7 +16,7 @@ final class StorageReleasesTests: HostedTestCase {
         let releases = try await screen.element(.button("Releases"))
         let callsBeforeTap = library.line.calls.all.count
         try await screen.checkWork(.openStorageReleases) {
-            try releases.activate(menus: screen.menus)
+            try await screen.activate(releases)
         }
 
         assertRows(on: screen, summary: "2 releases · 150 MB", pinned: true, unpinned: true)
@@ -28,7 +28,7 @@ final class StorageReleasesTests: HostedTestCase {
         let pinned = try await screen.element(.button("Pinned"))
         let callsBeforeTap = library.line.calls.all.count
         try await screen.checkWork(.filterStoragePinned) {
-            try pinned.activate(menus: screen.menus)
+            try await screen.activate(pinned)
         }
 
         assertRows(on: screen, summary: "1 release · 100 MB", pinned: true, unpinned: false)
@@ -40,7 +40,7 @@ final class StorageReleasesTests: HostedTestCase {
         let unpinned = try await screen.element(.button("Not pinned"))
         let callsBeforeTap = library.line.calls.all.count
         try await screen.checkWork(.filterStorageNotPinned) {
-            try unpinned.activate(menus: screen.menus)
+            try await screen.activate(unpinned)
         }
 
         assertRows(on: screen, summary: "1 release · 50 MB", pinned: false, unpinned: true)
@@ -56,7 +56,7 @@ final class StorageReleasesTests: HostedTestCase {
         let all = try await screen.element(.button("All"))
         let callsBeforeTap = library.line.calls.all.count
         try await screen.checkWork(.filterStorageAll) {
-            try all.activate(menus: screen.menus)
+            try await screen.activate(all)
         }
 
         assertRows(on: screen, summary: "2 releases · 150 MB", pinned: true, unpinned: true)
@@ -69,7 +69,7 @@ final class StorageReleasesTests: HostedTestCase {
         try await screen.untilSettled()
         let back = try await screen.element(.button("Storage"))
         try await screen.checkWork(.leaveStorageReleases) {
-            try back.activate(menus: screen.menus)
+            try await screen.activate(back)
         }
 
         XCTAssertNotNil(screen.find(.button("Releases")))
@@ -235,7 +235,7 @@ final class AlbumPinActionsTests: HostedTestCase {
         try await screen.untilSettled()
         let unpin = try await screen.element(.button("Unpin"))
         try await screen.checkWork(.unpinAlbumRelease) {
-            try unpin.activate(menus: screen.menus)
+            try await screen.activate(unpin)
         }
 
         XCTAssertNil(screen.find(.any(starting: "Unpin this release?")))

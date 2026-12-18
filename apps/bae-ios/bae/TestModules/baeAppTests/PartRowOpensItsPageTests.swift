@@ -25,7 +25,7 @@ final class PartRowOpensItsPageTests: HostedTestCase {
         )
         let row = try await screen.element(.button(starting: "Tidewater: Ebb"))
         let over = try await screen.counting("opening the part's page") {
-            try row.activate(menus: screen.menus)
+            try await screen.activate(row)
             try await screen.untilSettled("the part's page to open") {
                 library.line.calls.all.contains(
                     RecordedCall("workHead.setId", FakeWorkPage.ebbId)

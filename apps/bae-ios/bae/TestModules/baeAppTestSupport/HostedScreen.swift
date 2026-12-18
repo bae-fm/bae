@@ -2,6 +2,7 @@ import BaeKit
 import BaeKitViews
 import FakeCore
 import HostForeground
+import MenuActivation
 import SwiftUI
 import UIKit
 import XCTest
@@ -366,5 +367,38 @@ extension HostedScreen {
             pending.append(contentsOf: view.subviews)
         }
         return found
+    }
+}
+
+// Only `HostedScreen.activate` activates an element, so that on a Mac an
+// element that opens a menu opens it in a foreground turn.
+private extension HostedElement {
+    /// Activates the element, as VoiceOver's double tap does: its own
+    /// activation, or, for a row of a menu that `menus` shows, which takes
+    /// none and which VoiceOver taps, what a tap on the row runs: its
+    /// action, or the opening of its submenu.
+    func activate(menus: [UIContextMenuInteraction]) throws {
+        if object.accessibilityActivate() { return }
+        // Only a row of an open menu takes a tap through its menu: asking an
+        // interaction with no menu open to change its menu fails.
+        guard isMenuRow else { throw Refused(label: label) }
+        switch MenuActivation.activate(titled: label, in: menus) {
+        case .activated:
+            return
+        case .missingRow, .unsupportedRow:
+            throw Refused(label: label)
+        }
+    }
+
+    /// Whether the element is a row of an open menu, which UIKit draws in
+    /// views of its own context menu's classes, which it makes public under
+    /// no name.
+    var isMenuRow: Bool {
+        var view = object as? UIView
+        while let current = view {
+            if NSStringFromClass(type(of: current)).contains("ContextMenu") { return true }
+            view = current.superview
+        }
+        return false
     }
 }

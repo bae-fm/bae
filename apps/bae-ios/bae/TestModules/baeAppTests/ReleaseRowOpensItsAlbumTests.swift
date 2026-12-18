@@ -27,7 +27,7 @@ final class ReleaseRowOpensItsAlbumTests: HostedTestCase {
         )
         let row = try await screen.element(.button(starting: "Paper Lanterns"))
         let over = try await screen.counting("opening the release's album") {
-            try row.activate(menus: screen.menus)
+            try await screen.activate(row)
             try await screen.untilSettled("the album's page to show its track") {
                 screen.work.work(of: "AlbumTrackRow") != nil
             }

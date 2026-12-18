@@ -28,7 +28,7 @@ final class SyncInteractionTests: HostedTestCase {
                     && screen.find(.button("Show code")) != nil
             }
         ) {
-            try row.activate(menus: screen.menus)
+            try await screen.activate(row)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         _ = try await screen.element(.any(starting: "Synced"))
@@ -46,7 +46,7 @@ final class SyncInteractionTests: HostedTestCase {
             settling: "the call to reach the core",
             until: { sync.calls.contains("retryNow") }
         ) {
-            try fix.activate(menus: screen.menus)
+            try await screen.activate(fix)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
     }
@@ -63,7 +63,7 @@ final class SyncInteractionTests: HostedTestCase {
             settling: "the S3 key sheet to show",
             until: { screen.find(.text("S3 key")) != nil }
         ) {
-            try fix.activate(menus: screen.menus)
+            try await screen.activate(fix)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         let save = try await screen.element(.button("Save"))
@@ -79,7 +79,7 @@ final class SyncInteractionTests: HostedTestCase {
             settling: "the S3 key sheet to show",
             until: { screen.find(.text("S3 key")) != nil }
         ) {
-            try replace.activate(menus: screen.menus)
+            try await screen.activate(replace)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         let save = try await screen.element(.button("Save"))
@@ -122,7 +122,7 @@ final class SyncInteractionTests: HostedTestCase {
             settling: "the restore code to show",
             until: { screen.find(.button("Hide")) != nil }
         ) {
-            try show.activate(menus: screen.menus)
+            try await screen.activate(show)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         _ = try await screen.element(.any(containing: BridgeRestoreCodeShare.fake.code))
