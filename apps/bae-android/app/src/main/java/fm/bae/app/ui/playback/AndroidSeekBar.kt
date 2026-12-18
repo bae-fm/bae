@@ -112,8 +112,7 @@ fun AndroidSeekBarContainer(
     val line by player.line.collectAsState()
     AndroidSeekBar(
         line = line,
-        // The large line shows no held parts, so it follows none.
-        buffered = if (look == SeekLineLook.BAR) nowPlaying?.let { player.trackBuffered.source(it.trackId) } else null,
+        buffered = nowPlaying?.let { player.trackBuffered.source(it.trackId) },
         words = seekBarWords(showRemaining),
         // Core seeks, and starts a line at the seek's target once it accepts it.
         onSeekRatio = { ratio -> session.appHandle.playbackArea.seekByRatio(ratio) },
@@ -188,7 +187,7 @@ private fun Modifier.seekRowLayout(look: SeekLineLook): Modifier =
  */
 class PlaybackProgressView(
     context: Context,
-    look: SeekLineLook = SeekLineLook.BAR,
+    private val look: SeekLineLook = SeekLineLook.BAR,
     /** The wall clock, which each of core's lines names its moment on. */
     private val wallNow: () -> Long = System::currentTimeMillis,
 ) : LinearLayout(context) {
@@ -304,7 +303,8 @@ class PlaybackProgressView(
         // A drop never outlives its track, and goes once playback takes its seek.
         if (line == null || dropped?.holds(line) == false) dropped = null
         showLine()
-        if (buffered == null) {
+        // The large line shows no held parts, so it follows none.
+        if (buffered == null || look == SeekLineLook.LARGE) {
             bufferedFollowing.stop()
             seekLine.showHeld(emptyList())
         } else {

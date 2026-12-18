@@ -66,7 +66,7 @@ class SeekLineView(
     /** What is left of the line after the thumb, which the large line draws apart from the played part. */
     private val rest = part()
     private val endDot = part(shape = GradientDrawable.OVAL)
-    private val thumb = part(shape = GradientDrawable.OVAL)
+    private val thumb = part()
     private var heldRanges: List<BridgeTrackSpan> = emptyList()
     private var trackingTouch = false
 
