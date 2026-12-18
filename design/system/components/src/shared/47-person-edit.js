@@ -11,7 +11,7 @@
   function sourceFieldPhone(p, props) {
     var sources = String(props.sources || '').split('|').filter(Boolean).map(function (s) { var at = s.indexOf(':'); return { name: at < 0 ? s : s.slice(0, at), value: at < 0 ? '' : s.slice(at + 1) }; });
     var menu = null;
-    if (props.menu === 'offline') menu = h('div', { className: 'bae-pp-srcmenu' }, h('div', { className: 'bae-pp-srcmenu-off' }, props.offline));
+    if (props.menu === 'offline') menu = h('div', { className: 'bae-pp-srcmenu', role: p.named ? null : 'menu' }, h('div', { className: 'bae-pp-srcmenu-off' }, props.offline));
     else if (props.menu) menu = h('div', { className: 'bae-pp-srcmenu', role: 'menu' }, sources.map(function (s) {
       var on = props.menu === 'loaded' && s.name === props.source;
       // Where rows are buttons (`named`, on iOS), a source that gives a value is one button whose label joins the source's name and its text.
