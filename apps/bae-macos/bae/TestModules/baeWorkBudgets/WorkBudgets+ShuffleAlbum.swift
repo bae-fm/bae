@@ -42,7 +42,6 @@ extension WorkBudgets {
                     "MacTrackColumns": [.body: 3],
                     "MacTransport": [.body: 2],
                     "PlaybackProgressView": [.body: 2],
-                    "QueueAddBadge": [.body: 4],
                 ]
             ),
         ]

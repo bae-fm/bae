@@ -85,17 +85,22 @@ public class PlaybackStore {
     /// The count of tracks each add puts in the queue; drives the queue
     /// button's "+N" badge.
     @ObservationIgnored
-    private let queueItemsAddedSubject = PassthroughSubject<Int, Never>()
+    private let queueItemsAddedSubject: PassthroughSubject<Int, Never>
 
-    public var queueItemsAddedPublisher: AnyPublisher<Int, Never> {
-        queueItemsAddedSubject.eraseToAnyPublisher()
-    }
+    /// The badge's events, one publisher for the store's life: a view that
+    /// takes it gets the same value on each of its parent's body runs, so
+    /// SwiftUI does not run the view's body again for it.
+    @ObservationIgnored
+    public let queueItemsAddedPublisher: AnyPublisher<Int, Never>
 
     /// A store whose held parts the subscription fills, or, for a shot,
     /// fixed ones.
     public init(
         trackBuffered: LatestStream<BridgeTrackBuffered> = .trackBuffered()
     ) {
+        let added = PassthroughSubject<Int, Never>()
+        queueItemsAddedSubject = added
+        queueItemsAddedPublisher = added.eraseToAnyPublisher()
         self.trackBuffered = trackBuffered
     }
 

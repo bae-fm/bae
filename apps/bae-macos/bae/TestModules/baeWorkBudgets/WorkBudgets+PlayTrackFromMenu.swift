@@ -41,7 +41,6 @@ extension WorkBudgets {
                     "MacNowPlayingBarContainer": [.body: 3],
                     "MacTrackColumns": [.body: 3],
                     "PlaybackProgressView": [.body: 2],
-                    "QueueAddBadge": [.body: 3],
                 ]
             ),
         ]

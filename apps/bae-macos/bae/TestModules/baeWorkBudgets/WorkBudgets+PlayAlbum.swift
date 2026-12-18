@@ -35,7 +35,6 @@ extension WorkBudgets {
                     // a ceiling: the highest of the runs, whose counts differ
                     "PlaybackProgressView": [.body: 3],
                     "PrimaryButtonStyle.Face": [.body: 2],
-                    "QueueAddBadge": [.body: 3],
                     "ShadowedFace": [.body: 3],
                 ]
             )
