@@ -83,6 +83,7 @@ public struct IosActivityButton: View {
             case .paused:
                 Image(systemName: "pause.fill")
                     .themeIcon(.large)
+                    .foregroundStyle(Theme.accent)
                     .accessibilityHidden(true)
             case nil:
                 EmptyView()
