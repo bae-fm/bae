@@ -93,7 +93,8 @@ struct ShotElementListTests {
             "text",
             "Could not reach the cloud. Check your connection."
         )
-        #expect(title.text?.weight == 600, "\(json)")
+        // NSAlert draws its title bold, as the MacAlert board does.
+        #expect(title.text?.weight == 700, "\(json)")
         let cancel = try element("button", "Cancel")
         let retry = try element("button", "Retry")
         // The buttons sit side by side below the message, inside the shot.
