@@ -12,8 +12,7 @@ extension ShotScene {
     public static let macImportSheetCaptionScenes: [ShotScene] = [
         component(
             "mac.component.import-sheet-caption.default",
-            page: true,
-            width: 580,
+            width: 842,
             height: 110
         ) {
             VStack(alignment: .leading, spacing: 0) {
@@ -36,7 +35,7 @@ extension ShotScene {
                     actions: captionActions
                 )
             }
-            .frame(width: 580, alignment: .leading)
+            .frame(width: 842, alignment: .leading)
         },
         longNameScene(
             "mac.component.import-sheet-caption.long-name-bound",
