@@ -107,7 +107,7 @@ public struct IosTrackRow: View {
                 .opacity(isOpen ? 1 : 0)
         }
         .background(isDragging ? Theme.surfaceElevated : Theme.background)
-        .shadow(color: isDragging ? Theme.shadow : .clear, radius: 12, y: 4)
+        .shadow(color: isDragging ? Theme.shadow : .clear, radius: 12, y: 8)
         .background {
             if let menu {
                 IosRowLongPress { frame in
@@ -126,6 +126,8 @@ public struct IosTrackRow: View {
                 row
             }
         }
+        // A lifted row's shadow draws over the rows after it in the stack.
+        .zIndex(isDragging ? 1 : 0)
     }
 
     private var content: some View {
