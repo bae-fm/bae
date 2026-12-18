@@ -144,6 +144,7 @@ extension ShotScene {
             )
         }
         .awaitingSheet()
+        .awaitingTypedText()
     }
 
     /// The window with the side pane on Playlists, the first playlist open

@@ -204,6 +204,7 @@ extension ShotScene {
             peopleStage(sheet: {
                 inviteForm(.dropbox)
             })
+            .awaitingTypedText()
         },
         ShotScene(
             id: "mac.settings.invite.onedrive",
@@ -213,6 +214,7 @@ extension ShotScene {
             peopleStage(sheet: {
                 inviteForm(.oneDrive)
             })
+            .awaitingTypedText()
         },
         ShotScene(
             id: "mac.settings.invite.icloud",
@@ -222,6 +224,7 @@ extension ShotScene {
             peopleStage(sheet: {
                 inviteForm(.iCloud)
             })
+            .awaitingTypedText()
         },
         ShotScene(
             id: "mac.settings.invite.s3",

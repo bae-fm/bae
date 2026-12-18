@@ -155,6 +155,7 @@ extension ShotScene {
                 frame: .window(title: "Settings", titleBar: .hidden)
             ) {
                 choosing(.dropbox, oauthBrowser(.dropbox, .taken))
+                    .awaitingTypedText()
             },
             ShotScene(
                 id: "mac.settings.sync-setup.dropbox-folder-made",

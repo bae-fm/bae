@@ -234,6 +234,34 @@ extension ShotStage {
 }
 
 extension ShotStage {
+    /// Whether the sheet's field has the keyboard, with the caret after its
+    /// text. A field that takes the keyboard selects its text, where a person
+    /// who just typed it has the caret after it, so this moves the caret
+    /// there.
+    @MainActor
+    static func caretAfterTypedText(in host: NSView) -> Bool {
+        guard
+            let editor = host.window?.attachedSheet?.firstResponder
+                as? NSTextView,
+            !editor.string.isEmpty
+        else { return false }
+        editor.selectedRange = NSRange(
+            location: editor.string.utf16.count,
+            length: 0
+        )
+        return true
+    }
+
+    /// This stage, drawn once its sheet's focused field holds the caret after
+    /// the text the board has the person type there.
+    func awaitingTypedText() -> ShotStage {
+        ShotStage(view, isReady: isReady) { host in
+            isDrawn(host) && Self.caretAfterTypedText(in: host)
+        }
+    }
+}
+
+extension ShotStage {
     /// This stage, drawn once an alert is up on the window or on a layer's
     /// panel over it.
     func awaitingAlert() -> ShotStage {
