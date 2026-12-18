@@ -73,7 +73,15 @@ fun AndroidButton(
 ) {
     val sized = modifier.sizedFor(alignTo, large, small)
     val labelled = withMenuArrow(menu, withIcon(icon, content))
-    val padding = if (small) PaddingValues(horizontal = ThemeSpace.group) else ButtonDefaults.ContentPadding
+    val padding =
+        when {
+            // The down arrow has room of its own, so it sits nearer the edge than words do.
+            small && menu -> PaddingValues(start = ThemeSpace.group, end = ThemeSpace.related)
+
+            small -> PaddingValues(horizontal = ThemeSpace.group)
+
+            else -> ButtonDefaults.ContentPadding
+        }
     val toneColor = tone.color(MaterialTheme.colorScheme)
     when (kind) {
         ButtonKind.FILLED -> {
@@ -162,6 +170,7 @@ private fun withMenuArrow(
     } else {
         {
             content()
+            Spacer(modifier = Modifier.width(ThemeSpace.inline))
             Icon(SymbolIcons.ExpandMore, contentDescription = null, modifier = Modifier.size(ThemeIcon.medium))
         }
     }
