@@ -206,7 +206,7 @@ public struct MacTrackRow: View {
             if let who = listed?.who {
                 MacPersonTag(person: who)
                     .accessibilityElement(children: .contain)
-                    .accessibilitySortPriority(0)
+                    .accessibilitySortPriority(1.5)
             }
             Text(duration)
                 .themeText(.detail)
