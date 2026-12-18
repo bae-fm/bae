@@ -16,13 +16,7 @@ extension WorkBudgets {
                 [
                     "IconHoverButtonStyle.Hovering": [.body: 3]
                 ]
-            ),
-            (
-                "The segments re-evaluate with their measured frames for accessibility.",
-                [
-                    "MacSegmentedControl": [.body: 1]
-                ]
-            ),
+            )
         ]
     )
 }

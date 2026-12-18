@@ -3,9 +3,9 @@ import BaeKitViews
 extension WorkBudgets {
     static let openArtistFromDetailsTurns = TurnException(
         interaction: .openArtistFromDetails,
-        turns: 10,
+        turns: 11,
         reason:
-            "the window lays out again at each step as the sheet closes and the artist's page opens and reads; some runs split the steps over two turns more; a ceiling: the highest of the runs, whose counts differ"
+            "the window lays out again at each step as the sheet closes and the artist's page opens and reads; some runs split the steps over two turns more; repeats count from 8 to 11 turns"
     )
 
     static let openArtistFromDetailsExceptions = exceptions(
@@ -14,36 +14,22 @@ extension WorkBudgets {
             (
                 "the window's controls run their bodies again as a menu, sheet, popover, panel or picture viewer opens or closes over the window, though most show what they showed before",
                 [
-                    "MacButton": [.body: 4],
-                    "MacIconButton": [.body: 1],
-                    "MacMenuOpener": [.body: 2],
-                    "ModalHosted": [.body: 8],
+                    "ModalHosted": [.body: 8]
                 ]
             ),
             (
                 "these views run their bodies again at each step as the sheet closes and the artist's page opens and reads",
                 [
-                    "MacArtistAlbumTile": [.body: 12],
                     "MacBackButton": [.body: 2],
-                    "MacHeadingCount": [.body: 1],
                     "MacLibraryBack": [.body: 2],
-                    // a ceiling: the highest of the runs, whose counts differ
                     "MacPersonPage": [.body: 4],
-                    "MacSegmentedControl": [.body: 1],
-                    "MacSiteLinks": [.body: 1],
                 ]
             ),
             (
                 "each cover shows its placeholder until its picture decodes, and the page shows many covers",
                 [
-                    // a ceiling: the highest of the runs, whose counts differ
+                    // Repeats count from 28 to 29.
                     "Artwork": [.body: 29]
-                ]
-            ),
-            (
-                "these views run their bodies again at each step as the page's answers arrive one at a time; a ceiling: the highest of the runs, whose counts differ",
-                [
-                    "StableOptionalText": [.body: 12]
                 ]
             ),
         ]

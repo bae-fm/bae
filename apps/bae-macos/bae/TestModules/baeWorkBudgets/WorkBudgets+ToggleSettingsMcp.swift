@@ -15,10 +15,13 @@ extension WorkBudgets {
                 [
                     "AutomationSettingsContent": [.body: 4],
                     "MacBoxRows": [.body: 8],
-                    "MacButton": [.body: 12],
+                    // Repeats count from 12 to 16.
+                    "MacButton": [.body: 16],
                     "MacFieldRow": [.body: 4],
-                    "MacRow": [.body: 7],
-                    "MacSection": [.body: 7],
+                    // Repeats count 7 or 8.
+                    "MacRow": [.body: 8],
+                    // Repeats count 7 or 8.
+                    "MacSection": [.body: 8],
                     "MacSwitch": [.body: 4],
                     "SettingsFormSection": [.body: 8],
                     "SettingsPane": [.body: 4],

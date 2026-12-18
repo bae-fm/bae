@@ -24,7 +24,6 @@ extension WorkBudgets {
                     "LibraryView": [.body: 3],
                     "MacBackButton": [.body: 2],
                     "MacLibraryBack": [.body: 2],
-                    "MacSegmentedControl": [.body: 1],
                     "MacWorkPage": [.body: 3],
                 ]
             ),

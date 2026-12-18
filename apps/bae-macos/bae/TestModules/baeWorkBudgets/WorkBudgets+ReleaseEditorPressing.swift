@@ -17,7 +17,6 @@ extension WorkBudgets {
                     "CardHeader": [.body: 2],
                     "MacButton": [.body: 13],
                     "ReleaseEditControls": [.body: 4],
-                    "ReleaseMetadataHeader": [.body: 1],
                     "SaveRowControls": [.body: 4],
                 ]
             )
@@ -40,13 +39,11 @@ extension WorkBudgets {
                     "CardHeader": [.body: 2],
                     "CommittedTextField": [.body: 14],
                     "IconHoverButtonStyle.Hovering": [.body: 2],
-                    "MacAlbumArtistField": [.body: 1],
                     "MacButton": [.body: 14],
                     "MacIconButton": [.body: 7],
                     "MacInlineField": [.body: 14],
                     "MacMenuOpener": [.body: 4],
                     "MacReleaseFields": [.body: 2],
-                    "MacReleaseIdentity": [.body: 1],
                     "MacStepper": [.body: 2],
                     "MediaCountsEditor": [.body: 2],
                     "ReleaseMetadataHeader": [.body: 2],
@@ -253,15 +250,7 @@ extension WorkBudgets {
             (
                 "The fields receive the replacement form after Return commits the pressing year.",
                 [
-                    "CardHeader": [.body: 2],
-                    "CommittedTextField": [.body: 8],
-                    "MacAlbumArtistField": [.body: 1],
-                    "MacButton": [.body: 2],
-                    "MacIconButton": [.body: 3],
-                    "MacInlineField": [.body: 8],
-                    "MacReleaseFields": [.body: 1],
-                    "MacReleaseIdentity": [.body: 1],
-                    "ReleaseMetadataHeader": [.body: 1],
+                    "CardHeader": [.body: 2]
                 ]
             )
         ]
@@ -280,12 +269,7 @@ extension WorkBudgets {
             (
                 "The menu closes and the inline fields receive the form with the selected status.",
                 [
-                    "CardHeader": [.body: 2],
-                    "CommittedTextField": [.body: 8],
-                    "MacAlbumArtistField": [.body: 1],
-                    "MacInlineField": [.body: 8],
-                    "MacReleaseIdentity": [.body: 1],
-                    "ReleaseMetadataHeader": [.body: 1],
+                    "CardHeader": [.body: 2]
                 ]
             )
         ]
@@ -306,13 +290,11 @@ extension WorkBudgets {
                 [
                     "CardHeader": [.body: 2],
                     "CommittedTextField": [.body: 14],
-                    "MacAlbumArtistField": [.body: 1],
                     "MacButton": [.body: 19],
                     "MacIconButton": [.body: 9],
                     "MacInlineField": [.body: 14],
                     "MacMenuOpener": [.body: 5],
                     "MacReleaseFields": [.body: 2],
-                    "MacReleaseIdentity": [.body: 1],
                     "MacStepper": [.body: 3],
                     "MediaCountsEditor": [.body: 2],
                     "MediumCountRow": [.body: 3],

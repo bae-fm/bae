@@ -42,8 +42,7 @@ extension WorkBudgets {
         .releaseEditor(.editReleaseTrackTitle): 1,
         .releaseEditor(.addReleaseTrackArtist): 1352,
         .releaseEditor(.playTrackInReleaseEditor): 72,
-        // Repeats count 1865 or 1866.
-        .releaseEditor(.moveReleaseCueSheet): 1866,
+        .releaseEditor(.moveReleaseCueSheet): 1865,
         .releaseEditor(.rebindReleaseCueFile): 2404,
         .releaseEditor(.ignoreReleaseCueSheet): 2678,
         .releaseEditor(.refuseCueAudioFile): 0,
@@ -97,8 +96,6 @@ extension WorkBudgets {
         .openPlayOn: 81,
         // Repeats count from 385 to 425 as the pane's tabs measure in one turn or two.
         .openQueuePane: 425,
-        // Closing the pane asked 80 questions in each of ten runs, 12
-        // of them the albums view's.
         .closeQueuePane: 78,
         // Repeats count from 80 to 94.
         .closeSidePane: 94,
@@ -119,8 +116,7 @@ extension WorkBudgets {
         .turnOffQueueShuffle: 261,
         .openSyncSettings: 1157,
         .showRestoreCode: 971,
-        // In the Library alone, opening the detail asked 3657 questions in
-        // each of seven runs on both Macs, 20 of them the albums view's.
+        // In the Library alone, 20 of the questions are the albums view's.
         .openAlbumDetail: 3657,
         // Settings interaction totals.
         .addSettingsFilenameValue: 97,
@@ -194,7 +190,7 @@ extension WorkBudgets {
         .toggleSettingsUploads: 102,
         .typeSettingsFilename: 132,
         .typeSettingsFolderName: 132,
-        // a ceiling: the highest of the runs, whose counts differ
+        // Repeats count from 463 to 2735.
         .searchCatalog: 2528,
         .closeAlbumDetailByButton: 80,
         .closeAlbumDetailByCard: 64,
@@ -205,16 +201,12 @@ extension WorkBudgets {
         // The Library alone asked 254 questions in each of five runs.
         .showAlbums: 254,
         .showAlbumsAfterArtistScroll: 318,
-        // Returning from Albums asked 1784 or 1788 questions in five runs.
         .returnToArtistsFromAlbums: 1609,
         .returnToArtistsFromComposers: 1379,
         .showComposersAfterArtistScroll: 966,
         .showEmptyComposers: 128,
         .showUnreadableComposers: 394,
-        // The empty albums view asked 804 questions in each of five runs.
         .showEmptyAlbums: 804,
-        // The unreadable albums view asked 1286 questions in each of five
-        // runs.
         .showUnreadableAlbums: 1286,
         // The Library alone asked 80 questions in each of five runs.
         .reverseAlbumSort: 80,
@@ -231,11 +223,9 @@ extension WorkBudgets {
         .groupAlbumsByArtist: 126,
         // The Library alone asked 96 or 112 questions in five runs.
         .ungroupAlbums: 112,
-        // The scroll asked 28 questions in each of three runs. The albums
-        // view, now a child view whose layout counts on its own, asked 4.
+        // The albums view, a child view whose layout counts on its own, asks 4.
         .scrollAlbumGrid: 28,
-        // The scroll asked 59 questions in each of five runs, 8 of them the
-        // albums view's.
+        // 8 of the questions are the albums view's.
         .scrollGroupedAlbumGrid: 59,
         // The Library alone asked 2158 questions in each of five runs.
         .openArtistFromGridHeading: 2158,
@@ -248,8 +238,7 @@ extension WorkBudgets {
         .pickAlbumCardRange: 0,
         .playAlbumFromCardMenu: 262,
         // The add badge's overlay asks the queue button for its alignment
-        // guides as the window lays out once: 32 questions in each of twelve
-        // repeats in one launch.
+        // guides as the window lays out once.
         .addAlbumToQueueFromCardMenu: 32,
         .addAlbumNextFromCardMenu: 32,
         // AppKit can lay out the controls again as the sheet takes focus.
@@ -264,8 +253,6 @@ extension WorkBudgets {
         .focusSearchByClick: 104,
         // SwiftUI repeats layout as the results card measures its content.
         .typeSearch: 414,
-        // Typing asked 944 questions in nine of ten runs. The tenth, the
-        // first of its process to draw the results card, asked 1116.
         .typeSearchWithNoMatches: 302,
         .openSearchAlbum: 1842,
         // SwiftUI repeats layout as the grid replaces Import.
@@ -286,7 +273,8 @@ extension WorkBudgets {
         .importList(.refreshFolder): 24,
         .importList(.removeFolder): 8,
         .importList(.selectAll): 116,
-        .importList(.selectRow): 172,
+        // Repeats count 172 or 180.
+        .importList(.selectRow): 180,
         .importList(.selectNextRow): 69,
         .importList(.commandClickRow): 80,
         // Extending a range lays out the table's keyboard selection and the bulk pane.
@@ -345,42 +333,34 @@ extension WorkBudgets {
         // a ceiling: the highest of the runs, whose counts differ
         .unheartTrack: 2470,
         .browseImages: 336,
-        // a ceiling: the highest of the runs, whose counts differ
-        .openRenameLibrary: 1298,
-        // a ceiling: the highest of the runs, whose counts differ
+        // Repeats count from 1298 to 1339.
+        .openRenameLibrary: 1339,
+        // Repeats count from 665 to 727.
         .renameLibrary: 727,
-        // a ceiling: the highest of the runs, whose counts differ
         .openCloudHomeSetup: 394,
-        // a ceiling: the highest of the runs, whose counts differ
         .chooseAlbumRatingSystem: 105,
-        // a ceiling: the highest of the runs, whose counts differ
         .chooseTrackRatingSystem: 105,
-        // a ceiling: the highest of the runs, whose counts differ
+        // Repeats count from 404 to 456.
         .cancelNewPlaylist: 456,
         .chooseRelease: 98,
         .clearPickedTracks: 0,
         .closeDetails: 116,
-        // a ceiling: the highest of the runs, whose counts differ
         .exportRelease: 0,
-        // a ceiling: the highest of the runs, whose counts differ
         .manageStorage: 318,
-        // The sheet's fields lay out once as it opens: at most 480 questions
-        // in three repeats in one launch.
+        // The sheet's fields lay out once as it opens.
         .newPlaylistWithTrack: 406,
-        // a ceiling: the highest of the runs, whose counts differ
-        .openArtistFromAlbum: 1923,
-        // a ceiling: the highest of the runs, whose counts differ
-        .openArtistFromDetails: 2747,
+        // Repeats count from 1923 to 2107.
+        .openArtistFromAlbum: 2107,
+        // Repeats count from 2285 to 2817.
+        .openArtistFromDetails: 2817,
         .openDetails: 328,
         // The popover closes as the work page lays out and takes its reads.
         .openFromTrackCredits: 908,
-        // a ceiling: the highest of the runs, whose counts differ
+        // Repeats count from 1098 to 1463.
         .openWorkFromDetails: 1463,
         .pickTrack: 0,
         .pickTrackRange: 0,
-        // a ceiling: the highest of the runs, whose counts differ
         .saveAlbumAs: 0,
-        // a ceiling: the highest of the runs, whose counts differ
         .saveTrackAs: 0,
         .showTrackCredits: 158,
         // Repeats count from 484 to 496.
@@ -391,12 +371,11 @@ extension WorkBudgets {
         .playFromHistoryMenu: 202,
         // The add badge's count shows on the queue button: the window lays
         // out its title bar once, and the button and its hover style each
-        // answer one alignment question.
-        // Repeats count from 18 to 20.
+        // answer one alignment question. Repeats count 18, and CI's runs on
+        // main counted up to 20.
         .playNextFromHistoryMenu: 20,
         .addToQueueFromHistoryMenu: 18,
         .scrollMenuToHighlight: 21,
-        // a ceiling: the highest of the runs, whose counts differ
         .pickArtistInList: 2121,
         .pickComposerInList: 685,
         .goBackToArtistList: 77,
@@ -404,9 +383,7 @@ extension WorkBudgets {
         .goBackFromSeeAll: 1125,
         // In the Library alone, Back asked 273 or 289 questions in five runs.
         .goBackFromPersonPage: 289,
-        // Opening the album asked 630 questions in each of three runs. The
-        // albums view, now a child view whose layout counts on its own, asked
-        // 36.
+        // The albums view, a child view whose layout counts on its own, asks 36.
         .openAlbumFromPersonPage: 630,
         .editPerson: 485,
         .cancelPersonEdit: 52,
@@ -414,7 +391,6 @@ extension WorkBudgets {
         .savePerson: 74,
         .browsePersonSources: 927,
         .openLinkCatalogSheet: 817,
-        // a ceiling: the highest of the runs, whose counts differ
         .openMergeSheet: 681,
         .findMergePerson: 117,
         .pickMergePerson: 59,
@@ -424,8 +400,7 @@ extension WorkBudgets {
         .openPartFromComposerPage: 864,
         .openPartFromWorkPage: 194,
         .openReleaseFromWorkPage: 752,
-        // The double click asked at most 764 questions in seven runs, 36 of
-        // them the albums view's.
+        // 36 of the questions are the albums view's.
         .openAlbumFromRecording: 752,
         .showRecordingCredits: 278,
         .backFromWorkPage: 791,

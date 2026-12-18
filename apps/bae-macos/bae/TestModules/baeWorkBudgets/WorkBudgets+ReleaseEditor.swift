@@ -143,7 +143,6 @@ extension WorkBudgets {
         unlinkReleaseRecordsExceptions,
         pickNewAlbumForReleaseExceptions,
         addReleaseMediumExceptions,
-        editReleaseTrackTitleExceptions,
         changeReleaseMediumCountExceptions,
         removeReleaseMediumExceptions,
         removeReleaseDiscogsDetailExceptions,
@@ -166,7 +165,6 @@ extension WorkBudgets {
         setReleasePackagingExceptions,
         addReleaseDiscogsDetailExceptions,
         addReleaseTrackArtistExceptions,
-        playTrackInReleaseEditorExceptions,
         moveReleaseCueSheetExceptions,
         rebindReleaseCueFileExceptions,
         ignoreReleaseCueSheetExceptions,
@@ -257,7 +255,6 @@ extension WorkBudgets {
                     "MacAlbumArtistField": [.body: 6],
                     "MacAlbumPicker": [.body: 2],
                     "MacButton": [.body: 34],
-                    "MacHairline": [.body: 1],
                     "MacIdentifyBar": [.body: 2],
                     "MacImportSheetCaption": [.body: 3],
                     "MacImportTable": [.body: 3],
@@ -280,7 +277,6 @@ extension WorkBudgets {
                     "ReleaseMetadataTrackRow": [.body: 4],
                     "SaveRowControls": [.body: 8],
                     "SaveRowNotices": [.body: 3],
-                    "SecondaryButtonStyle.Face": [.body: 8],
                     "SheetPlaceMenu": [.body: 3],
                     "TrackTableSection": [.body: 3],
                 ]
@@ -352,30 +348,10 @@ extension WorkBudgets {
             (
                 "The picker closes, Cancel becomes enabled, and the track row lays out its explicit credit.",
                 [
-                    "CardHeader": [.body: 1],
                     "CommittedTextField": [.body: 21],
-                    "MacAlbumArtistField": [.body: 1],
                     "MacAlbumPicker": [.body: 2],
-                    "MacButton": [.body: 7],
-                    "MacInlineField": [.body: 1],
-                    "MacMenuOpener": [.body: 1],
                     "MacPopUpButton": [.body: 2],
                     "MacStepper": [.body: 2],
-                    "ReleaseEditControls": [.body: 3],
-                    "SaveRowControls": [.body: 3],
-                    "SaveRowNotices": [.body: 1],
-                ]
-            )
-        ]
-    )
-
-    static let playTrackInReleaseEditorExceptions = exceptions(
-        of: .releaseEditor(.playTrackInReleaseEditor),
-        [
-            (
-                "The playback read updates the main window's now-playing controls behind the editor.",
-                [
-                    "Artwork": [.body: 1]
                 ]
             )
         ]
@@ -387,15 +363,7 @@ extension WorkBudgets {
             (
                 "The new year changes the identity's inline field and refreshes the release fields alongside it.",
                 [
-                    "CardHeader": [.body: 2],
-                    "CommittedTextField": [.body: 8],
-                    "MacAlbumArtistField": [.body: 1],
-                    "MacButton": [.body: 2],
-                    "MacIconButton": [.body: 3],
-                    "MacInlineField": [.body: 8],
-                    "MacReleaseFields": [.body: 1],
-                    "MacReleaseIdentity": [.body: 1],
-                    "ReleaseMetadataHeader": [.body: 1],
+                    "CardHeader": [.body: 2]
                 ]
             )
         ]
@@ -493,24 +461,7 @@ extension WorkBudgets {
                     "ReleaseMetadataTrackRow": [.body: 4],
                     "SaveRowControls": [.body: 7],
                     "SaveRowNotices": [.body: 3],
-                    "SecondaryButtonStyle.Face": [.body: 4],
                     "TrackTableSection": [.body: 2],
-                ]
-            )
-        ]
-    )
-
-    static let editReleaseTrackTitleExceptions = exceptions(
-        of: .releaseEditor(.editReleaseTrackTitle),
-        [
-            (
-                "The form's changed state enables Cancel after the new track title is committed.",
-                [
-                    "CardHeader": [.body: 1],
-                    "MacButton": [.body: 2],
-                    "ReleaseEditControls": [.body: 2],
-                    "SaveRowControls": [.body: 2],
-                    "SaveRowNotices": [.body: 1],
                 ]
             )
         ]
@@ -533,15 +484,11 @@ extension WorkBudgets {
                     "CommittedTextField": [.body: 30],
                     "MacAlbumArtistField": [.body: 2],
                     "MacAlbumPicker": [.body: 2],
-                    "MacButton": [.body: 7],
                     "MacInlineField": [.body: 10],
                     "MacPopUpButton": [.body: 2],
                     "MacReleaseIdentity": [.body: 2],
                     "MacStepper": [.body: 2],
-                    "ReleaseEditControls": [.body: 3],
                     "ReleaseMetadataHeader": [.body: 2],
-                    "SaveRowControls": [.body: 3],
-                    "SaveRowNotices": [.body: 1],
                 ]
             )
         ]
@@ -590,7 +537,6 @@ extension WorkBudgets {
                     "ReleaseMetadataTrackRow": [.body: 4],
                     "SaveRowControls": [.body: 7],
                     "SaveRowNotices": [.body: 3],
-                    "SecondaryButtonStyle.Face": [.body: 4],
                     "TrackTableSection": [.body: 2],
                 ]
             )
@@ -603,12 +549,7 @@ extension WorkBudgets {
             (
                 "The fields receive the replacement form after Return ends editing.",
                 [
-                    "CardHeader": [.body: 2],
-                    "CommittedTextField": [.body: 8],
-                    "MacAlbumArtistField": [.body: 1],
-                    "MacInlineField": [.body: 8],
-                    "MacReleaseIdentity": [.body: 1],
-                    "ReleaseMetadataHeader": [.body: 1],
+                    "CardHeader": [.body: 2]
                 ]
             )
         ]
@@ -660,15 +601,9 @@ extension WorkBudgets {
                 [
                     "CardHeader": [.body: 3],
                     "CommittedTextField": [.body: 10],
-                    "MacButton": [.body: 7],
                     "MacInlineField": [.body: 10],
-                    "MacMenuOpener": [.body: 1],
-                    "MacReleaseFields": [.body: 1],
                     "MacReleaseIdentity": [.body: 2],
-                    "ReleaseEditControls": [.body: 3],
                     "ReleaseMetadataHeader": [.body: 2],
-                    "SaveRowControls": [.body: 3],
-                    "SaveRowNotices": [.body: 1],
                 ]
             ),
         ]

@@ -16,13 +16,7 @@ extension WorkBudgets {
                 [
                     "HistoryContent": [.body: 2]
                 ]
-            ),
-            (
-                "the cover shows its placeholder until its picture decodes",
-                [
-                    "Artwork": [.body: 3]
-                ]
-            ),
+            )
         ]
     )
 }

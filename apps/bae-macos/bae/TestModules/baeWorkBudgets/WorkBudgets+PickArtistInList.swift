@@ -18,24 +18,9 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "the page's heading and site links run their bodies again as the page's answers arrive one at a time; a ceiling: the highest of the runs, whose counts differ",
-                [
-                    "MacHeadingCount": [.body: 1],
-                    "MacSiteLinks": [.body: 1],
-                ]
-            ),
-            (
                 "each cover or picture shows its placeholder until its picture decodes",
                 [
                     "Artwork": [.body: 29]
-                ]
-            ),
-            (
-                "the window's controls run their bodies again as a menu, sheet, popover, panel or picture viewer opens or closes over the window, though most show what they showed before",
-                [
-                    "MacButton": [.body: 1],
-                    "MacIconButton": [.body: 1],
-                    "MacMenuOpener": [.body: 1],
                 ]
             ),
         ]

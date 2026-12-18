@@ -5,7 +5,7 @@ extension WorkBudgets {
         interaction: .openFromTrackCredits,
         turns: 5,
         reason:
-            "the window lays out again at each step as the popover closes and the work's page opens and reads; some runs split the steps over two turns more; a ceiling: the highest of the runs, whose counts differ"
+            "the window lays out again at each step as the popover closes and the work's page opens and reads; some runs split the steps over two turns more; repeats count from 4 to 5 turns"
     )
 
     static let openFromTrackCreditsExceptions = exceptions(
@@ -18,7 +18,6 @@ extension WorkBudgets {
                     "LibraryView": [.body: 3],
                     "MacBackButton": [.body: 2],
                     "MacLibraryBack": [.body: 2],
-                    "MacSegmentedControl": [.body: 1],
                     "MacWorkPage": [.body: 3],
                 ]
             )

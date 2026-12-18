@@ -30,12 +30,6 @@ extension WorkBudgets {
                     "MacTitleBar": [.body: 2],
                 ]
             ),
-            (
-                "the failed-open notice's secondary button redraws for the Retry press and release",
-                [
-                    "SecondaryButtonStyle.Face": [.body: 2]
-                ]
-            ),
         ]
     )
 }

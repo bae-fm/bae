@@ -13,7 +13,8 @@ extension WorkBudgets {
             (
                 "the search field and title bar draw for the text, the result and the open card",
                 [
-                    "MacSearchField": [.body: 2],
+                    // Repeats count 2 or 3.
+                    "MacSearchField": [.body: 3],
                     "MacTitleBar": [.body: 5],
                 ]
             ),
@@ -28,18 +29,10 @@ extension WorkBudgets {
             (
                 "the card draws its rows and headings while it measures and shows the results",
                 [
-                    "Artwork": [.body: 2],
                     "ContentSizedScrollView": [.body: 3],
-                    "MacEyebrow": [.body: 2],
-                    "MacLibraryRow": [.body: 1],
                     "MacLibraryRowButton": [.body: 3],
                     "MacSearchCard": [.body: 3],
-                    "MacSearchSection": [.body: 2],
-                    "MacTrackRow": [.body: 1],
                     "SearchTrackRow": [.body: 3],
-                    "ShadowedFace": [.body: 2],
-                    "StableOptionalText": [.body: 1],
-                    "Stars": [.body: 1],
                 ]
             ),
         ]

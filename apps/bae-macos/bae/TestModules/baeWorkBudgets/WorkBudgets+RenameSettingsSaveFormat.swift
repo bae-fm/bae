@@ -23,9 +23,7 @@ extension WorkBudgets {
                     "MacSheet": [.body: 3],
                     "MacSheetFooter": [.body: 3],
                     "MacTextField": [.body: 3],
-                    "PresetBitDepthRow": [.body: 1],
                     "SavePresetEditor": [.body: 3],
-                    "SavePresetSheet": [.body: 1],
                 ]
             )
         ]

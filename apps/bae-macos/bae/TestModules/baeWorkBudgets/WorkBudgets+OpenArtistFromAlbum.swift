@@ -3,9 +3,9 @@ import BaeKitViews
 extension WorkBudgets {
     static let openArtistFromAlbumTurns = TurnException(
         interaction: .openArtistFromAlbum,
-        turns: 9,
+        turns: 10,
         reason:
-            "the window lays out again at each step as the artist's page opens and reads; some runs split the steps over two turns more; a ceiling: the highest of the runs, whose counts differ"
+            "the window lays out again at each step as the artist's page opens and reads; some runs split the steps over two turns more; repeats count from 9 to 10 turns"
     )
 
     static let openArtistFromAlbumExceptions = exceptions(
@@ -15,19 +15,15 @@ extension WorkBudgets {
                 "these views run their bodies again at each step as the artist's page opens and reads",
                 [
                     "MacBackButton": [.body: 2],
-                    "MacButton": [.body: 4],
-                    "MacIconButton": [.body: 1],
                     "MacLibraryBack": [.body: 2],
-                    "MacMenuOpener": [.body: 2],
                     "MacPersonPage": [.body: 4],
-                    "MacSegmentedControl": [.body: 1],
                 ]
             ),
             (
                 "each cover shows its placeholder until its picture decodes, and the page shows many covers",
                 [
-                    // a ceiling: the highest of the runs, whose counts differ
-                    "Artwork": [.body: 28]
+                    // Repeats count from 28 to 29.
+                    "Artwork": [.body: 29]
                 ]
             ),
         ]

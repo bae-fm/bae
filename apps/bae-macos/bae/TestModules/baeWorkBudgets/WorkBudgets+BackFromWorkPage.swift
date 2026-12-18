@@ -20,8 +20,7 @@ extension WorkBudgets {
             (
                 "the composer's page draws as it takes its place and as its sections and rows answer",
                 [
-                    "MacPersonPage": [.body: 5],
-                    "MacPersonWorkRow": [.body: 2],
+                    "MacPersonPage": [.body: 5]
                 ]
             ),
             (

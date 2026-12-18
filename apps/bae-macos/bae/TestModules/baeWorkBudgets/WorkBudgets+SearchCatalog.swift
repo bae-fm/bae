@@ -7,7 +7,7 @@ extension WorkBudgets {
         interaction: .searchCatalog,
         turns: 8,
         reason:
-            "SwiftUI lays the Find online pane out as the running search shows, as its release lists and as that release's cover fails to load; a ceiling: the highest of the runs, whose counts differ"
+            "SwiftUI lays the Find online pane out as the running search shows, as its release lists and as that release's cover fails to load; repeats count from 3 to 9 turns"
     )
     static let searchCatalogExceptions = exceptions(
         of: .searchCatalog,
@@ -15,42 +15,39 @@ extension WorkBudgets {
             (
                 "the pane's read answers several times as the search starts and finishes, and each time the Find online pane's views run their bodies again, in some runs down to the search form's fields and buttons",
                 [
-                    // a ceiling: the highest of the runs, whose counts differ
+                    // Repeats count from 3 to 7.
                     "CandidateRuntimeReader": [.body: 6],
-                    // a ceiling: the highest of the runs, whose counts differ
+                    // Repeats count from 3 to 7.
                     "FindOnlineDiscogsBar": [.body: 6],
-                    "FindOnlineSectionGlyphView": [.body: 10],
-                    // a ceiling: the highest of the runs, whose counts differ
+                    // Repeats count from 6 to 14.
                     "FindOnlineSectionHeader": [.body: 12],
-                    "MacEyebrow": [.body: 10],
-                    // a ceiling: the highest of the runs, whose counts differ
+                    // Repeats count from 3 to 7.
                     "MacFindOnline": [.body: 6],
-                    // a ceiling: the highest of the runs, whose counts differ
+                    // Repeats count from 3 to 7.
                     "MacFindOnlineContainer": [.body: 6],
                     "MacHairline": [.body: 3],
-                    // a ceiling: the highest of the runs, whose counts differ
+                    // Repeats count from 3 to 7.
                     "MacItem": [.body: 6],
-                    // a ceiling: the highest of the runs, whose counts differ
+                    // Repeats count from 3 to 7.
                     "MacNotice": [.body: 6],
                     "MacProgress": [.body: 2],
-                    "StatusGlyph": [.body: 5],
                     "SubscriptionReader": [.body: 2],
                 ]
             ),
             (
                 "the results draw the running search and then the release it found, down to each cell of its row",
                 [
-                    // a ceiling: the highest of the runs, whose counts differ
+                    // Repeats count from 2 to 6.
                     "FindOnlineSearchResults": [.body: 5],
-                    // a ceiling: the highest of the runs, whose counts differ
+                    // Repeats count from 2 to 8.
                     "MacPressingTable": [.body: 6],
                     "MacReleaseCard": [.body: 3],
                     "MacSourcedValue": [.body: 15],
                     "PressingCell": [.body: 10],
                     "PressingTableRow": [.body: 2],
-                    // a ceiling: the highest of the runs, whose counts differ
+                    // Repeats count from 2 to 6.
                     "ReleaseGroupListContent": [.body: 5],
-                    // a ceiling: the highest of the runs, whose counts differ
+                    // Repeats count from 2 to 6.
                     "ReleaseGroupListView": [.body: 5],
                 ]
             ),

@@ -13,8 +13,7 @@ extension WorkBudgets {
             (
                 "The Library redraws as the artist list arrives, and each row redraws its artwork placeholder.",
                 [
-                    "Artwork": [.body: 5],
-                    "LibraryView": [.body: 2],
+                    "LibraryView": [.body: 2]
                 ]
             )
         ]

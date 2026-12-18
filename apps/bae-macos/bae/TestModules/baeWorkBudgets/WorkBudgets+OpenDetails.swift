@@ -20,10 +20,8 @@ extension WorkBudgets {
             (
                 "these views run their bodies again at each step as the Details sheet opens and reads",
                 [
-                    "Artwork": [.body: 1],
                     "MacReleaseDetails": [.body: 2],
                     "MacReleaseDetailsContainer": [.body: 2],
-                    "SecondaryButtonStyle.Face": [.body: 1],
                 ]
             ),
         ]

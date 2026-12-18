@@ -11,18 +11,12 @@ extension WorkBudgets {
         of: .openSearchTrack,
         [
             (
-                "the grid draws as it scrolls to the album and opens its detail at the track",
-                [
-                    "MacAlbumGrid": [.body: 1]
-                ]
-            ),
-            (
                 "picking a result empties the field, closes the card and gives up the keyboard, and the title bar draws as they change",
                 [
                     "MacSearchField": [.body: 3],
                     "MacTitleBar": [.body: 5],
                 ]
-            ),
+            )
         ]
     )
 }

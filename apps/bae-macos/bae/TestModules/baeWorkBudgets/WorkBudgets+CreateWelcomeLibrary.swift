@@ -36,11 +36,7 @@ extension WorkBudgets {
             (
                 "the newly opened library first shows its chrome and then lays out the title-bar controls as the fake's first reads answer",
                 [
-                    "MacActivityButton": [.body: 1],
-                    "MacAvatarButton": [.body: 1],
-                    "MacHairline": [.body: 2],
                     "MacSearchField": [.body: 2],
-                    "MacSectionTabs": [.body: 1],
                     "MacTitleBar": [.body: 2],
                 ]
             ),
@@ -48,13 +44,6 @@ extension WorkBudgets {
                 "the albums view shows nothing while the album list's first read runs, then the empty library's notice when it answers",
                 [
                     "LibraryAlbumsContent": [.body: 2]
-                ]
-            ),
-            (
-                "the native tab strip replaces its hosted drawing when the title bar updates after measuring the search field",
-                [
-                    "SectionPills": [.body: 1],
-                    "ShadowedFace": [.body: 2],
                 ]
             ),
         ]

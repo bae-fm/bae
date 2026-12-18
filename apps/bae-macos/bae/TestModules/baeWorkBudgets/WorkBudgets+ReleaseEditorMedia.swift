@@ -135,13 +135,10 @@ extension WorkBudgets {
                     "MacButton": [.body: 4],
                     "MacCoverGallery": [.body: 3],
                     "MacCoverPreview": [.body: 3],
-                    "MacCoverSectionHeading": [.body: 1],
                     "MacCoverTile": [.body: 4],
-                    "MacHairline": [.body: 2],
                     "MacModalHeader": [.body: 3],
                     "MacPopUpButton": [.body: 4],
                     "MacStepper": [.body: 4],
-                    "PrimaryButtonStyle.Face": [.body: 1],
                 ]
             )
         ]
@@ -149,9 +146,9 @@ extension WorkBudgets {
 
     static let openImageInEditorTurns = TurnException(
         interaction: .releaseEditor(.openImageInEditor),
-        turns: 15,
+        turns: 16,
         reason:
-            "AppKit attaches the cover picker and opens its lightbox. The picture, caption and thumbnails lay out as their reads land."
+            "AppKit attaches the cover picker and opens its lightbox. The picture, caption and thumbnails lay out as their reads land. Repeats count from 14 to 16 turns."
     )
 
     static let openImageInEditorExceptions = exceptions(

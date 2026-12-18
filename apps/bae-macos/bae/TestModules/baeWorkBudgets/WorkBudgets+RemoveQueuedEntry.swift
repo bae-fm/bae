@@ -18,12 +18,6 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "The window updates the controls behind the menu or popover when its modal environment changes.",
-                [
-                    "ModalHosted": [.body: 1]
-                ]
-            ),
-            (
                 "The queue container re-evaluates when the status and the rows or playing track arrive separately.",
                 [
                     "QueueTabContainer": [.body: 2]

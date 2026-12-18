@@ -115,30 +115,6 @@ extension WorkBudgets {
         )
     }
 
-    static let commandClickImportExceptions = importRangeExceptions(
-        .commandClickRow
-    )
-    static let shiftClickImportExceptions = importRangeExceptions(
-        .shiftClickRow
-    )
-    static let shiftArrowImportExceptions = importRangeExceptions(
-        .shiftArrowRow
-    )
-
-    private static func importRangeExceptions(
-        _ interaction: ImportListInteraction
-    ) -> [Exception] {
-        exceptions(
-            of: .importList(interaction),
-            [
-                (
-                    "The import window updates its selection and clears the previous folder's detail.",
-                    ["MacImportWindow": [.body: 1]]
-                )
-            ]
-        )
-    }
-
     static let selectImportRowTurns = TurnException(
         interaction: .importList(.selectRow),
         turns: 4,
@@ -159,8 +135,7 @@ extension WorkBudgets {
             (
                 "The sidebar and its controls update as the table takes the click and the window changes from the empty pane to the folder detail.",
                 [
-                    "MacImportWindow": [.body: 1],
-                    "SplitPart": [.body: 2],
+                    "SplitPart": [.body: 2]
                 ]
             )
         ]
@@ -172,10 +147,7 @@ extension WorkBudgets {
             (
                 "The folder pane refreshes its folder line and card when the next folder's detail arrives.",
                 [
-                    "InvalidCandidatePane": [.body: 1],
-                    "MacImportFolderLine": [.body: 1],
-                    "MacInvalidCandidateCard": [.body: 1],
-                    "SplitPart": [.body: 2],
+                    "SplitPart": [.body: 2]
                 ]
             )
         ]
@@ -186,20 +158,6 @@ extension WorkBudgets {
         turns: 3,
         reason:
             "The table highlights the loaded rows and the window lays out the bulk pane when the selection summary arrives."
-    )
-
-    static let selectAllImportsExceptions = exceptions(
-        of: .importList(.selectAll),
-        [
-            (
-                "The split pane changes content and lays out the bulk card for the selected rows.",
-                [
-                    "ImportCandidateBulkSelectionCard": [.body: 1],
-                    "MacImportBulk": [.body: 1],
-                    "SplitPart": [.body: 1],
-                ]
-            )
-        ]
     )
 
     static let refreshImportFolderTurns = TurnException(
@@ -243,31 +201,29 @@ extension WorkBudgets {
             "The window lays out as the menu closes and as the members arrive. The screen can then lay out its root once more, alone, in a turn of its own."
     )
 
-    static let expandImportGroupExceptions = importGroupExpansion(
-        .fold(.expandGroup)
+    static let expandImportGroupExceptions = exceptions(
+        of: .importList(.fold(.expandGroup)),
+        [
+            (
+                "The filter controls update as the folder's members return to the list.",
+                [
+                    "CandidateListMenu": [.body: 2],
+                    "IdentificationProgressSlot": [.body: 2],
+                    "ImportListControls": [.body: 2],
+                    "MacImportFilterRow": [.body: 2],
+                ]
+            )
+        ]
     )
-    static let expandImportGroupsExceptions = importGroupExpansion(
-        .fold(.expandAllGroups)
+    static let expandImportGroupsExceptions = exceptions(
+        of: .importList(.fold(.expandAllGroups)),
+        [
+            (
+                "The filter row updates as the folders' members return to the list.",
+                ["MacImportFilterRow": [.body: 2]]
+            )
+        ]
     )
-
-    private static func importGroupExpansion(
-        _ interaction: ImportListInteraction
-    ) -> [Exception] {
-        exceptions(
-            of: .importList(interaction),
-            [
-                (
-                    "The filter controls update as the folder's members return to the list.",
-                    [
-                        "CandidateListMenu": [.body: 2],
-                        "IdentificationProgressSlot": [.body: 2],
-                        "ImportListControls": [.body: 2],
-                        "MacImportFilterRow": [.body: 2],
-                    ]
-                )
-            ]
-        )
-    }
 
     static let collapseImportGroupsTurns = TurnException(
         interaction: .importList(.fold(.collapseAllGroups)),
@@ -287,12 +243,6 @@ extension WorkBudgets {
         listBodies: Int
     ) -> (turns: TurnException, views: [Exception]) {
         let interaction = Interaction.importList(tab)
-        var listViews: [String: [ViewWork: Int]] = [
-            "ImportCandidateListSwitch": [.body: listBodies]
-        ]
-        if tab == .showImported {
-            listViews["ImportSidebarList"] = [.body: 1]
-        }
         return (
             TurnException(
                 interaction: interaction,
@@ -305,7 +255,7 @@ extension WorkBudgets {
                 [
                     (
                         "The sidebar replaces Found's table with the empty list.",
-                        listViews
+                        ["ImportCandidateListSwitch": [.body: listBodies]]
                     ),
                     (
                         "The tabs, filter field and menu controls update as the chosen tab changes and the replacement reads answer.",
@@ -332,11 +282,8 @@ extension WorkBudgets {
                 "The title bar and filter controls update as Import replaces the library and the window places its controls.",
                 [
                     "CandidateListMenu": [.body: 2],
-                    "FolderScanActivitySlot": [.body: 1],
                     "IdentificationProgressSlot": [.body: 2],
-                    "ImportActivitySlot": [.body: 1],
                     "ImportListControls": [.body: 2],
-                    "ImportListFilterField": [.body: 1],
                     "MacImportFilterRow": [.body: 2],
                     "MacSearchField": [.body: 3],
                     "MacTitleBar": [.body: 2],
@@ -392,15 +339,18 @@ extension WorkBudgets {
         ]
     )
 
-    private static let foundEntryInteractions: [ImportListInteraction] = [
-        .chooseFoundFilter, .showAllFound, .showNeedsYouFound,
-        .showIdentifiedFound, .showUnmatchedFound, .showNotLookedUpFound,
-    ]
+    /// Each Found filter, with the turns its repeats lay the window out in.
+    private static let foundEntryInteractions:
+        [(interaction: ImportListInteraction, turns: Int)] = [
+            (.chooseFoundFilter, 4), (.showAllFound, 4),
+            (.showNeedsYouFound, 3), (.showIdentifiedFound, 4),
+            (.showUnmatchedFound, 4), (.showNotLookedUpFound, 3),
+        ]
 
     static let filterFoundImportsTurns = foundEntryInteractions.map {
         TurnException(
-            interaction: .importList($0),
-            turns: 4,
+            interaction: .importList($0.interaction),
+            turns: $0.turns,
             reason:
                 "The window lays out as the menu closes, the filter changes and the replacement list appears. The screen can then lay out its root once more, alone, in a turn of its own."
         )
@@ -408,7 +358,7 @@ extension WorkBudgets {
 
     static let filterFoundImportsExceptions = foundEntryInteractions.flatMap {
         exceptions(
-            of: .importList($0),
+            of: .importList($0.interaction),
             [
                 (
                     "The filter field updates when the filter changes and when the new count arrives.",
