@@ -12,7 +12,7 @@
 .bae-a-welcome-tagline { position: relative; font-size: var(--type-android-body-large-size); font-weight: var(--type-android-body-large-weight); line-height: var(--type-android-body-large-line-height); color: var(--text-secondary); }
 .bae-a-welcome-tagline-centred { padding: calc(var(--space-group) + var(--space-line)) var(--space-page) var(--space-edge); text-align: center; }
 .bae-a-restore { font-family: var(--font-android); }
-.bae-a-restore-code { padding: var(--space-edge); font: var(--type-android-mono-weight) var(--type-android-mono-size)/var(--type-android-mono-line-height) var(--font-mono); word-spacing: 4px; color: var(--text-secondary); overflow-wrap: anywhere; }
+.bae-a-restore-code { padding: var(--space-edge); font: var(--type-android-mono-weight) var(--type-android-mono-size)/var(--type-android-mono-line-height) var(--font-android-mono); word-spacing: 4px; color: var(--text-secondary); overflow-wrap: anywhere; }
 .bae-a-restore-actions { display: flex; flex-wrap: wrap; gap: var(--space-related); padding: var(--space-group) var(--space-edge) 0; }
 .bae-a-cloudhome { width: 100%; display: flex; flex-direction: column; font-family: var(--font-android); }
 .bae-a-cloudhome-notice { padding: var(--space-related) var(--space-edge) 0; }

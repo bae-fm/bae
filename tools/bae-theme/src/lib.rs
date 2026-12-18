@@ -322,8 +322,9 @@ struct RawTextStyle {
 
 /// The family whose text styles are Android's sizes.
 const ANDROID_FAMILY: &str = "android";
-/// The family whose text styles draw in the platform's monospaced face.
-const MONO_FAMILY: &str = "mono";
+/// The families whose text styles draw in the platform's monospaced face: Apple's,
+/// and Android's, whose boards draw Android's own face.
+const MONO_FAMILIES: [&str; 2] = ["mono", "android-mono"];
 
 /// Whether <family> is one of the website's font families, whose text styles
 /// the website draws and no app does.
@@ -537,7 +538,8 @@ fn read_text(raw: &RawType, problems: &mut Vec<String>) -> BTreeMap<String, Text
                     .letter_spacing
                     .as_ref()
                     .map_or(0.0, |spacing| pixels(name, "letter spacing", spacing, problems)),
-                monospaced: style.family.as_ref().unwrap_or(&group.family) == MONO_FAMILY,
+                monospaced: MONO_FAMILIES
+                    .contains(&style.family.as_ref().unwrap_or(&group.family).as_str()),
                 size: pixels(name, "size", &style.font_size, problems),
                 line: style
                     .line_height
