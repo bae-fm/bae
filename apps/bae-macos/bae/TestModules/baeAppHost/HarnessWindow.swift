@@ -301,8 +301,9 @@ class HarnessWindow {
         )
     }
 
-    /// Returns once the top sheet over `shown`, when it has one, takes the
-    /// keys: a sheet opened over another sheet takes them from the one below.
+    /// Returns once the top sheet over `shown`, when it has one, or a layer
+    /// over that sheet, such as a popover, takes the keys: a sheet opened
+    /// over another sheet takes them from the one below.
     func waitForKeys(
         of shown: NSWindow,
         before deadline: ContinuousClock.Instant
@@ -311,17 +312,24 @@ class HarnessWindow {
         while let sheet = shown.attachedSheet, sheet.attachedSheet != nil {
             shown = sheet
         }
-        guard let sheet = shown.attachedSheet, !sheet.isKeyWindow else {
+        guard let sheet = shown.attachedSheet, !takesKeys(sheet) else {
             return
         }
         try await Wait.until(
             notices: [
-                Wait.Notice(NSWindow.didBecomeKeyNotification, of: sheet),
+                Wait.Notice(NSWindow.didBecomeKeyNotification, of: nil),
                 Wait.Notice(NSWindow.didEndSheetNotification, of: shown),
             ],
             by: deadline
         ) {
-            sheet.isKeyWindow || shown.attachedSheet !== sheet
+            takesKeys(sheet) || shown.attachedSheet !== sheet
         }
+    }
+
+    /// Whether `layer` or a layer over it is the key window.
+    private func takesKeys(_ layer: NSWindow) -> Bool {
+        var over = layer.childWindows ?? []
+        if let sheet = layer.attachedSheet { over.append(sheet) }
+        return layer.isKeyWindow || over.contains { takesKeys($0) }
     }
 }
