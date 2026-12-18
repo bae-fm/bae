@@ -6,7 +6,8 @@
 
 /* The gallery: the image centred on the backdrop in the stage's text colours, Close at the top end on the scrim, the caption at the foot. */
 .bae-i-lightbox { align-items: center; justify-content: center; background: var(--image-viewer); color: var(--on-fill); }
-.bae-i-lightbox-under-bar { box-sizing: border-box; padding: 62px 0 34px; }
+/* A whole screen's picture is centred between the status bar and the home indicator. */
+.bae-i-lightbox-stage { position: absolute; top: 62px; bottom: 34px; left: 0; right: 0; display: flex; align-items: center; justify-content: center; }
 .bae-i-lightbox-under-bar .bae-i-statusbar { position: absolute; top: 0; left: 0; right: 0; }
 .bae-i-lightbox-under-bar .bae-i-lightbox-close { top: 62px; }
 .bae-i-lightbox-close { position: absolute; z-index: 1; top: 0; right: var(--space-edge); width: var(--size-hit-target-ios); height: var(--size-hit-target-ios); display: flex; align-items: center; justify-content: center; border: 0; padding: 0; border-radius: 999px; background: var(--scrim); color: var(--on-fill); cursor: pointer; }

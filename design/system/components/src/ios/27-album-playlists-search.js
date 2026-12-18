@@ -44,7 +44,7 @@
     return h('div', { className: cx('bae-i-screen bae-i-lightbox', props.statusBar && 'bae-i-lightbox-under-bar'), role: 'dialog', 'aria-label': shown.name, style: { width: width, height: Number(props.height || 874) } },
       props.statusBar ? iosStatusBar() : null,
       h('button', { type: 'button', className: 'bae-i-lightbox-close', 'aria-label': 'Close' }, iosGlyph('close', 'icon-medium')),
-      body,
+      props.statusBar ? h('div', { className: 'bae-i-lightbox-stage' }, body) : body,
       h('div', { className: 'bae-i-lightbox-foot' }, h('div', { className: 'bae-i-lightbox-caption' }, shown.name), model.count < 2 ? null : h(GalleryStrip, { platform: 'ios', model: model, height: 44 })));
   }
 
