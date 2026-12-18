@@ -5,8 +5,9 @@ import Testing
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
 
-/// File ▸ Close Library closes the library the window shows. It runs in a
-/// bae of its own: the other tests share the one library this closes.
+/// File ▸ Close Library closes the library the window shows, and the test
+/// opens it again after. It runs in a bae of its own: the other tests share
+/// the one library this closes.
 @MainActor
 @Suite("Close Library")
 struct CloseLibraryTests {
@@ -23,16 +24,20 @@ struct CloseLibraryTests {
                     == ["Close Library": true]
             )
 
-            try run.choose("Close Library", in: "File")
+            try await run.reopeningTheLibrary {
+                try run.choose("Close Library", in: "File")
 
-            try await run.settled(
-                "the welcome chooser to show",
-                within: 15
-            ) {
-                try run.lists("Your music, everywhere")
-            }
-            try await run.settled("the window to take the chooser's width") {
-                abs(run.window.frame.width - 690) <= 2
+                try await run.settled(
+                    "the welcome chooser to show",
+                    within: 15
+                ) {
+                    try run.lists("Your music, everywhere")
+                }
+                try await run.settled(
+                    "the window to take the chooser's width"
+                ) {
+                    abs(run.window.frame.width - 690) <= 2
+                }
             }
         }
     }

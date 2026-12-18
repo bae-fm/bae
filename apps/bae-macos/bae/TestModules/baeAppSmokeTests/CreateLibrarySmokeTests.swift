@@ -7,7 +7,9 @@ import Testing
 
 /// The welcome creates a library through the real host, and the app opens
 /// it. The bundle's other tests share the app's one open library, so the
-/// test opens that library again once it has seen the new one's screen.
+/// test opens that library again once it has seen the new one's screen, or
+/// has failed, and then removes the library it created, so that its next run
+/// finds the welcome as this one did.
 ///
 /// Spec, §11.9: the Mac's four smoke tests run the real core.
 @MainActor
@@ -17,18 +19,35 @@ struct CreateLibrarySmokeTests {
         "The welcome's Create new library makes a library and the app opens it"
     )
     func theWelcomeCreatesALibraryAndTheAppOpensIt() async throws {
-        let delegate = AppHost.delegate
         let first = try await GridHost.core().libraryId
         try await GridWindow.open(.landscape) { run in
+            do {
+                try await createAndOpen(in: run, first: first)
+            }
+            catch {
+                do { try await Self.removeLibraries(but: first) }
+                catch let removing { Issue.record(removing) }
+                throw error
+            }
+            try await Self.removeLibraries(but: first)
+        }
+    }
+
+    private func createAndOpen(in run: GridWindow, first: String) async throws {
+        let delegate = AppHost.delegate
+        try await run.reopeningTheLibrary {
             try await run.focus()
             try run.choose("Close Library", in: "File")
-            try await run.settled("the welcome to list the library", within: 15)
-            {
+            try await run.settled(
+                "the welcome to list the library",
+                within: 15
+            ) {
                 try run.lists("Your music, everywhere")
             }
 
             try await run.settled("the welcome to offer Add library…") {
-                try run.element(named: "Add library…", as: .popUpButton) != nil
+                try run.element(named: "Add library…", as: .popUpButton)
+                    != nil
             }
             try run.press("Add library…", as: .popUpButton)
             try await run.chooseInMenu("Create new library…")
@@ -57,15 +76,22 @@ struct CreateLibrarySmokeTests {
             try await run.settled("the new library's grid to show") {
                 try run.lists("No albums")
             }
+        }
+    }
 
-            // Back to the library the other tests read; opening a library
-            // closes the one it replaces.
-            delegate.openLocalLibrary(id: first)
-            try await run.settled("the first library to open again", within: 30)
-            {
-                GridHost.libraryIsOpen
-                    && delegate.appService?.libraryId == first
-            }
+    /// Removes each library of this Mac but `kept`, as the welcome's Delete
+    /// does once the person confirms what it loses.
+    private static func removeLibraries(but kept: String) async throws {
+        let services = AppHost.delegate.requiredApplicationServices
+        let removals = services.libraryRemovals
+        for library in try await services.host.listLibraries().libraries
+        where library.id != kept {
+            let loss = try #require(
+                await removals.loss(closedLibrary: library),
+                "what removing \(library.id) loses: \(String(describing: removals.failed))"
+            )
+            await removals.remove(closedLibrary: library, losing: loss).value
+            #expect(removals.failed == nil, "removing \(library.id)")
         }
     }
 }

@@ -13,12 +13,13 @@ of cards at each window size of the grid tests. The library-change bundle
 credits one album to three artists and four albums to a fourth. The bundle adds
 an album of twelve discs and 147 tracks, older than the 40, and the albums and
 playlists of the album page's tests. The window tests' bundle gives one album a second
-release and a work. Every bundle but the playing and smoke ones
+release and a work. Every bundle but the playing, closing and smoke ones
 adds a watched folder of 200 import candidates, each stored state in turn.
 The storage bundle's library has storage. The smoke bundle's library is the
-short library's six albums, with tracks of half a minute and no watched
-folder, since the app scans a watched folder again when it opens a library a
-second time.
+short library's six albums, with tracks of half a minute. The closing and
+smoke bundles' libraries have no watched folder: their tests close the library
+and open it again, and the app scans a watched folder again when it opens a
+library a second time.
 
 baeAppTests looks catalogs up, so for it the script also writes the address its
 tests answer the lookups on (TestCatalogs) to the run's bae folder, and the app
@@ -202,7 +203,7 @@ if bundle == "baeAppPlayingTests":
         "track": 38,
         "position_ms": 7000,
     }
-elif bundle != "baeAppSmokeTests":
+elif bundle not in ("baeAppSmokeTests", "baeAppClosingTests"):
     # The import list tests read one watched folder of 200 candidates, each
     # state of Found's in turn, with no files on disk: enough rows to page, scroll
     # and select all.

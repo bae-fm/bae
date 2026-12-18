@@ -8621,6 +8621,9 @@ Play on the fixture's playing album puts its first track in the now playing
 bar. The fourth test uses the host to create and open a library because
 the iPhone welcome offers Scan code and Enter code. The test checks for
 an empty grid, reopens the fixture and removes the library it created.
+A Mac test that closes the open library, this one and the Close Library
+test, opens that library again after it, whether the test passes or fails,
+so the tests after it, and its own next run, find the library open.
 
 ### 11.9 The Swift modules of the Mac and iPhone apps
 
