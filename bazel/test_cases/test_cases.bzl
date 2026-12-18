@@ -112,7 +112,7 @@ _test_case_lists = rule(
         ),
         "outs": attr.output_list(mandatory = True),
         "platform": attr.string(values = ["", "macOS", "iOS"], doc = "What a Swift `#if os(...)` holds for."),
-        "srcs": attr.label_list(allow_files = [".kt"], doc = "The Kotlin files that declare the classes."),
+        "srcs": attr.label_list(allow_files = [".kt"], doc = "The Kotlin files that declare the classes and the classes they descend from."),
         "_tool": attr.label(
             default = Label("//bazel/test_cases:list_test_cases"),
             executable = True,
@@ -164,6 +164,6 @@ def kotlin_test_case_lists(name, srcs, lists):
         language = "kotlin",
         lists = lists,
         outs = [test + ".test_cases" for test in lists],
-        srcs = [src for src in srcs if src.endswith(".kt")],
+        srcs = srcs,
     )
     return {test: ":%s.test_cases" % test for test in lists}

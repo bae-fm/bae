@@ -13,15 +13,18 @@ own file, one case on each line, named as the target's test.xml names it:
     marked `@Test` and each `test` method with no parameters of a class that
     descends from XCTestCase, its inherited methods among them.
   - Kotlin, as JUnit names them: each method marked `@Test` of the classes
-    that the target runs, after its class's qualified name and a `.`.
+    that the target runs and of the classes they descend from, after the
+    run class's qualified name and a `.`. A superclass's name resolves as
+    Kotlin resolves it: through the file's imports, then its package, then
+    its `*` imports.
 
 A Swift manifest names the platform, the compilation conditions, each test
 module's files, the files of the modules they use (`context`, read only for
 the classes that descend from XCTestCase) and, for each list, the types it
 takes (`only`) and leaves out (`skip`), each as `Type` or `Module.Type`. A
-Kotlin manifest names the files and, for each list, the classes it runs. A
-source this reader cannot follow fails the action instead of giving a wrong
-list.
+Kotlin manifest names the files and, for each list, the classes it runs; the
+files declare each class those classes descend from. A source this reader
+cannot follow fails the action instead of giving a wrong list.
 """
 
 import json
@@ -495,16 +498,29 @@ def swift_lists(manifest):
     return lists
 
 
+_KOTLIN_IMPORT = re.compile(r"^\s*import\s+([\w.]+?)(\.\*)?(?:\s+as\s+(\w+))?\s*;?\s*$", re.MULTILINE)
+
+
 class KotlinFile:
-    """What one Kotlin file declares: its package, each top-level class's
-    superclass, and each class's methods marked `@Test`."""
+    """What one Kotlin file declares: its package and imports, each top-level
+    class's superclass as the file writes it, and each class's methods marked
+    `@Test`."""
 
     def __init__(self, text):
         code = strip_literals(text, "kotlin")
         tokens = _tokens(code)
-        # A newline ends Kotlin's package header, which the tokens lose.
+        # A newline ends Kotlin's package and import headers, which the tokens
+        # lose.
         package = re.search(r"^\s*package\s+([\w.]+)", code, re.MULTILINE)
         self.package = package.group(1) if package else ""
+        self.imports = {}
+        self.star_imports = []
+        for match in _KOTLIN_IMPORT.finditer(code):
+            path, star, alias = match.groups()
+            if star:
+                self.star_imports.append(path)
+            else:
+                self.imports[alias or path.rsplit(".", 1)[-1]] = path
         self.supers = {}
         self.tests = {}
         depth = 0
@@ -530,7 +546,9 @@ class KotlinFile:
                     else:
                         end += 1
                 if end < len(tokens) and tokens[end] == ":":
-                    self.supers[current] = _name(tokens[end + 1])
+                    superclass, end = _kotlin_superclass(tokens, end + 1)
+                    if superclass:
+                        self.supers[current] = superclass
                 self.tests.setdefault(current, [])
                 annotations = set()
                 index = end
@@ -554,32 +572,79 @@ class KotlinFile:
             index += 1
 
 
+    def qualified(self, name):
+        return f"{self.package}.{name}" if self.package else name
+
+    def candidates(self, written):
+        """The qualified names that the class name `written` may mean here, in
+        the order Kotlin tries them."""
+        first, _, rest = written.partition(".")
+        if first in self.imports:
+            return [self.imports[first] + ("." + rest if rest else "")]
+        if rest:
+            return [written, self.qualified(written)]
+        return [self.qualified(written)] + [f"{package}.{written}" for package in self.star_imports]
+
+
+def _kotlin_superclass(tokens, start):
+    """The superclass in the supertype list at `start`, as the file writes it,
+    or None when each supertype is an interface; and the index past the list.
+    The superclass is the supertype that calls a constructor."""
+    superclass = None
+    index = start
+    while index < len(tokens) and _is_name(tokens[index]):
+        parts = [_name(tokens[index])]
+        index += 1
+        while index + 1 < len(tokens) and tokens[index] == "." and _is_name(tokens[index + 1]):
+            parts.append(_name(tokens[index + 1]))
+            index += 2
+        if index < len(tokens) and tokens[index] == "<":
+            index = _matching(tokens, index, "<", ">")
+        if index < len(tokens) and tokens[index] == "(":
+            superclass = ".".join(parts)
+            index = _matching(tokens, index, "(", ")")
+        if index < len(tokens) and tokens[index] == ",":
+            index += 1
+            continue
+        break
+    return superclass, index
+
+
 def kotlin_lists(manifest):
     classes = {}
     supers = {}
     for path in manifest["files"]:
         source = KotlinFile(Path(path).read_text(encoding="utf-8"))
         for name, tests in source.tests.items():
-            classes[f"{source.package}.{name}"] = tests
-            classes.setdefault(name, tests)
-        for name, superclass in source.supers.items():
-            supers[f"{source.package}.{name}"] = superclass
+            classes[source.qualified(name)] = tests
+        for name, written in source.supers.items():
+            supers[source.qualified(name)] = (written, source.candidates(written))
+
+    def superclass(qualified):
+        if qualified not in supers:
+            return None
+        written, candidates = supers[qualified]
+        for candidate in candidates:
+            if candidate in classes:
+                return candidate
+        raise SourceError(f"no file declares {written}, the superclass of {qualified}")
+
     lists = {}
     for output, wanted in manifest["targets"].items():
         found = set()
         for qualified in wanted:
             if qualified not in classes:
                 raise SourceError(f"no file declares the class {qualified}")
-            if not classes[qualified]:
-                raise SourceError(f"the class {qualified} declares no test")
-            name = supers.get(qualified)
-            inherited = []
-            seen = set()
-            while name and name in classes and name not in seen:
+            tests = list(classes[qualified])
+            seen = {qualified}
+            name = superclass(qualified)
+            while name and name not in seen:
                 seen.add(name)
-                inherited += classes[name]
-                name = supers.get(name)
-            found.update(f"{qualified}.{test}" for test in classes[qualified] + inherited)
+                tests += classes[name]
+                name = superclass(name)
+            if not tests:
+                raise SourceError(f"the class {qualified} declares no test")
+            found.update(f"{qualified}.{test}" for test in tests)
         lists[output] = sorted(found)
     return lists
 

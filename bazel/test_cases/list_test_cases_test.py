@@ -73,10 +73,11 @@ final class NotATest: NSObject {
 KOTLIN = '''
 package fm.example
 
+import fm.example.base.RootBase
 import org.junit.Test
 
 @RunWith(Runner::class)
-class PageTest : PageBase() {
+class PageTest : Openable, PageBase() {
     @Test
     fun opens() {
         val text = "@Test fun notOne() ${value { "}" }}"
@@ -91,9 +92,20 @@ class PageTest : PageBase() {
     fun helper() {}
 }
 
-abstract class PageBase {
+abstract class PageBase : RootBase(1) {
     @Test
     fun inherited() {}
+}
+
+class FromRoot : fm.example.base.RootBase(2)
+'''
+
+KOTLIN_BASE = '''
+package fm.example.base
+
+abstract class RootBase(val size: Int) {
+    @Test
+    fun fromRoot() {}
 }
 '''
 
@@ -168,25 +180,34 @@ class SwiftTests(unittest.TestCase):
         self.assertIsNone(swift({"all": []}, sources={"Suite.swift": 'let a = "open\n', "Page.swift": ""}))
 
 
+def kotlin(lists, base=KOTLIN_BASE):
+    return run(
+        {
+            "language": "kotlin",
+            "files": ["FOLDER/PageTest.kt", "FOLDER/RootBase.kt"],
+            "sources": {"PageTest.kt": KOTLIN, "RootBase.kt": base},
+            "targets": {f"FOLDER/{name}.test_cases": classes for name, classes in lists.items()},
+        }
+    )
+
+
 class KotlinTests(unittest.TestCase):
     def test_names_each_case_as_junit_does(self):
-        lists = run(
-            {
-                "language": "kotlin",
-                "files": ["FOLDER/PageTest.kt"],
-                "sources": {"PageTest.kt": KOTLIN},
-                "targets": {"FOLDER/PageTest.test_cases": ["fm.example.PageTest"]},
-            }
-        )
+        lists = kotlin({"PageTest": ["fm.example.PageTest"], "FromRoot": ["fm.example.FromRoot"]})
         self.assertEqual(
             lists["PageTest.test_cases"],
             [
                 "fm.example.PageTest.configured",
+                "fm.example.PageTest.fromRoot",
                 "fm.example.PageTest.inherited",
                 "fm.example.PageTest.opens",
                 "fm.example.PageTest.reads a name",
             ],
         )
+        self.assertEqual(lists["FromRoot.test_cases"], ["fm.example.FromRoot.fromRoot"])
+
+    def test_fails_on_a_superclass_no_file_declares(self):
+        self.assertIsNone(kotlin({"PageTest": ["fm.example.PageTest"]}, base="package fm.example.other\n"))
 
 
 if __name__ == "__main__":
