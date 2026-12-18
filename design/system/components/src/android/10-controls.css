@@ -48,8 +48,8 @@
 .bae-a-step-top { justify-content: flex-start; }
 .bae-a-step-top .bae-a-step-head { text-align: start; }
 .bae-a-code { display: flex; flex-direction: column; align-items: center; gap: var(--space-edge); text-align: center; }
-.bae-a-code-digits { font: var(--type-android-figure-weight) var(--type-android-figure-size)/var(--type-android-figure-line-height) var(--font-android); letter-spacing: 3px; color: var(--text-primary); }
-.bae-a-code-dialog .bae-a-code-digits { letter-spacing: 2px; }
+.bae-a-code-digits { font: var(--type-android-figure-weight) var(--type-android-figure-size)/var(--type-android-figure-line-height) var(--font-android); letter-spacing: 3px; padding-left: calc(var(--space-line) + var(--space-hairline)); color: var(--text-primary); }
+.bae-a-code-dialog .bae-a-code-digits { letter-spacing: 2px; padding-left: var(--space-line); }
 /* Every button takes Material's 48dp touch target as its height; its 40dp shape (fill or outline) sits inside it, drawn by ::before. */
 /* A button draws its 40 px pill, as Material's buttons do; the 4 px above and below make the 48 px touch target. */
 .bae-a-btn { position: relative; isolation: isolate; height: 40px; margin-block: var(--space-inline); padding: 0 var(--space-section); border-radius: 999px; border: 0; background: none; font: var(--type-android-label-weight) var(--type-android-label-size)/var(--type-android-label-line-height) var(--font-android); cursor: pointer; white-space: nowrap; }
