@@ -124,7 +124,7 @@ def bae_mac_test(
     apple_test_runner(
         name = name + "_runner",
         host_environment = env,
-        hosted_app = "mac" if hosted else "",
+        foreground = "mac" if hosted else "",
         runner = name + "_xcode_runner",
     )
 
@@ -206,13 +206,18 @@ def bae_mac_ui_test(name, test_host, deps, timeout, kind, ci = False):
     """A Mac UI test bundle, which drives `test_host` as a person would.
 
     `bazel test` runs it in a copy of Xcode's XCTRunner app
-    (ui_test_runner.template.sh), on a Mac whose screen is free.
+    (ui_test_runner.template.sh), on a Mac whose screen is free. XCUIApplication
+    takes the Mac's own focus, mouse and keyboard, which the window tests of
+    the display worker take in turns, so the run holds one foreground turn
+    from Xcode's start to its end (apple_test_focus.py).
 
     Args:
         name: the bundle's name.
         test_host: the app the tests launch.
         deps: the Swift modules of its tests, which the bundle links.
-        timeout: Bazel's limit of a whole run.
+        timeout: the run's own-time limit, which leaves out its wait for
+            other runs' foreground turns (apple_test_runner.bzl,
+            `foreground_limit`).
         kind: what kind of test the bundle's tests are (bazel/test_kind.bzl).
         ci: whether a whole run of the bundle is for CI alone.
     """
@@ -225,20 +230,18 @@ def bae_mac_ui_test(name, test_host, deps, timeout, kind, ci = False):
     macos_ui_test_runner(name = name + "_xcode_runner")
     apple_test_runner(
         name = name + "_runner",
+        foreground = "ui",
         runner = name + "_xcode_runner",
     )
     macos_ui_test(
         name = name,
-        # XCUIApplication takes the Mac's own focus, mouse and keyboard, which
-        # the other window tests of the display worker share, so the worker
-        # runs this test alone (builds' worker-action).
-        env = {"BUILDS_DRIVES_INPUT": "1"},
+        env = foreground_limit(timeout),
         exec_properties = _display(True),
         minimum_os_version = "15.0",
         runner = name + "_runner",
         tags = _tags(True, ci = ci) + [kind_tag(kind)],
         test_cases = [test_cases[name]],
         test_host = test_host,
-        timeout = timeout,
+        timeout = FOREGROUND_TEST_TIMEOUT,
         deps = deps,
     )

@@ -1,9 +1,11 @@
-"""Give hosted Apple tests turns in the foreground of this Mac.
+"""Give Apple tests turns in the foreground of this Mac.
 
-A run's time limit counts its own work: its launch and its cases, while they
-hold a turn or need none. The time a launch or a case waits for another run's
-turn does not count. Bazel's timeout of these targets is a ceiling above that
-limit (`apple_test_runner.bzl`).
+A hosted run takes a turn for its launch and for each case that asks. A UI test
+run, whose runner drives the Mac's mouse and keyboard from outside the app,
+holds one turn for its whole run. A run's time limit counts its own work: its
+launch and its cases, while they hold a turn or need none. The time a run waits
+for another run's turn does not count. Bazel's timeout of these targets is a
+ceiling above that limit (`apple_test_runner.bzl`).
 """
 
 from contextlib import contextmanager, ExitStack
@@ -24,8 +26,10 @@ from time import monotonic
 # How long one turn may hold the foreground. XCTest ends a Mac case after 60 s
 # and a hosted wait fails after 45 s, so a case's turn held longer has hung. A
 # launch's turn lasts from Xcode's start until the app registers, at most 14 s
-# in CI's runs, so a launch's turn held longer has hung too. A run whose turn
-# hangs fails itself, and the runs waiting behind it go on.
+# in CI's runs, so a launch's turn held longer has hung too. A UI test run's
+# turn lasts its whole run: the Mac's UI test target has one case, and the
+# whole target, its waits included, took 18.5 s in CI's run 114. A run whose
+# turn hangs fails itself, and the runs waiting behind it go on.
 HOLD_LIMIT = 90.0
 
 # The variable that gives a run its own-time limit in seconds
@@ -88,7 +92,8 @@ def earlier_requests(folder):
 
 
 class Turn:
-    """One launch or test request, from joining the queue through release.
+    """One launch, case or UI test run's request, from joining the queue
+    through release.
 
     While it holds the foreground, the turn names its holder in the queue's
     folder, so that a run waiting behind it can say what it waited for.
@@ -231,7 +236,8 @@ CASE_STARTED = re.compile(
 
 
 class Foreground:
-    """The host registers once and asks for a turn for each window test.
+    """The host registers once and asks for a turn for each window test, or a
+    UI test run holds one turn throughout.
 
     The run fails itself when its own time passes `own.limit`, and when one of
     its turns holds the foreground past `hold_limit`.
@@ -354,10 +360,13 @@ class Foreground:
                 self.release()
                 client.sendall(b"D")
 
-    def run(self, command):
+    def run(self, command, hosted=True):
+        """Runs `command`: a hosted app's run, whose launch takes a turn and
+        whose host asks for a turn for each case, or, with `hosted` false, a
+        UI test run, which holds one turn until its command ends."""
         try:
-            self.take_turn("launch")
-            return self.run_command(command)
+            self.take_turn("launch" if hosted else "run")
+            return self.run_command(command, hosted)
         finally:
             self.release(interrupted=True)
 
@@ -377,14 +386,17 @@ class Foreground:
             except subprocess.TimeoutExpired:
                 continue
 
-    def run_command(self, command):
-        self.listener.bind(("127.0.0.1", 0))
-        self.listener.listen()
-        port = self.listener.getsockname()[1]
+    def run_command(self, command, hosted):
+        env = dict(os.environ)
+        if hosted:
+            self.listener.bind(("127.0.0.1", 0))
+            self.listener.listen()
+            port = self.listener.getsockname()[1]
+            env["TEST_RUNNER_BAE_FOREGROUND"] = f"{port}:{self.token}"
         exited, notify = socket.socketpair()
         with exited, notify, subprocess.Popen(
             command,
-            env=dict(os.environ, TEST_RUNNER_BAE_FOREGROUND=f"{port}:{self.token}"),
+            env=env,
             start_new_session=True,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
@@ -413,6 +425,10 @@ class Foreground:
             waiter.start()
             output.start()
             try:
+                if not hosted:
+                    status = self.wait_for_exit(process)
+                    self.release()
+                    return status
                 finished = self.serve(exited)
                 status = self.wait_for_exit(process)
                 if not finished and not status:
@@ -434,7 +450,7 @@ class Foreground:
 def launch(folder, platform, own):
     # Take the identity lock first so another iPhone launch waits without
     # keeping a Mac test out of the foreground.
-    if platform == "mac":
+    if platform in ("mac", "ui"):
         yield
     elif platform == "iphone":
         with (folder / "bae-iphone.lock").open("a") as iphone:
@@ -443,17 +459,18 @@ def launch(folder, platform, own):
             own.waited += own.clock() - started
             yield
     else:
-        raise ValueError(f"The runner does not recognize the hosted app {platform}")
+        raise ValueError(f"The runner runs a mac, iphone or ui run, not {platform}")
 
 
 def run(folder, platform, command, target, own_limit=None, hold_limit=HOLD_LIMIT, clock=monotonic):
     """Runs `command` with foreground turns, naming the run `target` to the
-    runs that wait behind its turns."""
+    runs that wait behind its turns. `platform` is the hosted app, "mac" or
+    "iphone", or "ui" for a UI test run, which holds one turn throughout."""
     own = OwnTime(own_limit, clock)
     try:
         with launch(folder, platform, own):
             with (folder / "bae-foreground.lock").open("a") as file, socket.socket() as listener:
-                return Foreground(listener, file, own, target, hold_limit).run(command)
+                return Foreground(listener, file, own, target, hold_limit).run(command, platform != "ui")
     finally:
         limit = f" of its limit of {own.limit:g}s" if own.limit is not None else ""
         print(

@@ -167,7 +167,7 @@ mac_runner(
 
 apple_test_runner(
     name = "hosted_tests_runner",
-    hosted_app = "iphone",
+    foreground = "iphone",
     runner = ":mac_device_runner",
     visibility = ["//apps/bae-ios/bae:__pkg__"],
 )

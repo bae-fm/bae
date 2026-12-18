@@ -133,10 +133,11 @@ class ForegroundTests(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.path = Path(folder.name)
 
-    def launch(self, case, platform="mac"):
+    def launch(self, case, platform="mac", hold_limit=None):
         command = [sys.executable, __file__, "child", str(self.path), case]
+        limits = {"hold_limit": hold_limit} if hold_limit else {}
         with (self.path / "command.log").open("w+") as log, redirect_stdout(log), redirect_stderr(log):
-            status = run(self.path, platform, command, RUN_NAME)
+            status = run(self.path, platform, command, RUN_NAME, **limits)
             log.seek(0)
             return status, log.read()
 
@@ -307,6 +308,22 @@ class ForegroundTests(unittest.TestCase):
         self.assertNotIn("interrupted", output)
         self.assert_available("bae-foreground.lock")
 
+    def test_a_ui_run_holds_one_turn_until_its_command_ends(self):
+        status, output = self.launch("ui", "ui")
+        self.assertEqual(status, 0, output)
+        self.assertIn("The UI run held the foreground.", output)
+        self.assertEqual(output.count("Foreground run waited"), 1, output)
+        self.assertNotIn("Foreground launch", output)
+        self.assertNotIn("interrupted", output)
+        self.assert_available("bae-foreground.lock")
+
+    def test_a_ui_run_that_holds_its_turn_too_long_ends_itself(self):
+        status, output = self.launch("hang", "ui", hold_limit=0.5)
+        self.assertNotEqual(status, 0, output)
+        self.assertIn("The run turn held the foreground", output)
+        self.assertRegex(output, r"Foreground run waited .* held .* interrupted")
+        self.assert_available("bae-foreground.lock")
+
     def test_crash_stops_the_command_and_refuses_replay(self):
         status, output = self.launch("crash", "iphone")
         self.assertNotEqual(status, 0)
@@ -334,6 +351,20 @@ if __name__ == "__main__":
     elif sys.argv[1:2] == ["address"]:
         print("host " + os.environ["TEST_RUNNER_BAE_FOREGROUND"], flush=True)
         sys.stdin.buffer.read(1)
+    elif sys.argv[1:2] == ["child"] and sys.argv[3] == "ui":
+        # A UI run's command finds the foreground held for it and no host
+        # address to register at.
+        with (Path(sys.argv[2]) / "bae-foreground.lock").open("a") as peer:
+            try:
+                take(peer)
+                sys.exit("The UI run's command found the foreground free.")
+            except BlockingIOError:
+                pass
+        if "TEST_RUNNER_BAE_FOREGROUND" in os.environ:
+            sys.exit("The UI run's command got a host address.")
+        print("The UI run held the foreground.", flush=True)
+    elif sys.argv[1:2] == ["child"] and sys.argv[3] == "hang":
+        signal.pause()
     elif sys.argv[1:2] == ["child"]:
         host = ControlledHost(Path(sys.argv[2]))
         if sys.argv[3] == "cases":

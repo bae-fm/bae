@@ -5,15 +5,17 @@ load("@rules_apple//apple:providers.bzl", "AppleDeviceTestRunnerInfo", "AppleTes
 # Bazel's seconds for each test size.
 _SIZE_SECONDS = {"short": 60, "moderate": 300}
 
-# Bazel's timeout of a hosted test whose cases take the Mac's foreground turns.
+# Bazel's timeout of a test that takes the Mac's foreground turns: a hosted
+# test, whose launch and cases take turns, or a UI test, whose run holds one.
 # The runner holds the run to its own-time limit (`foreground_limit`), which
-# leaves out the time its launch and cases wait for other runs' turns, so
-# Bazel's timeout is only a ceiling over that wait. NativeLink's workers end an
+# leaves out the time the run waits for other runs' turns, so Bazel's timeout
+# is only a ceiling over that wait. NativeLink's workers end an
 # action after 30 minutes, so the ceiling stays below Bazel's "eternal".
 FOREGROUND_TEST_TIMEOUT = "long"
 
 def foreground_limit(timeout):
-    """The environment that gives a hosted test the own-time limit `timeout`.
+    """The environment that gives a test that takes foreground turns the
+    own-time limit `timeout`.
 
     Args:
         timeout: the size whose seconds the run may spend on its own work,
@@ -23,15 +25,16 @@ def foreground_limit(timeout):
         The variable that apple_test_focus.py reads.
     """
     if timeout not in _SIZE_SECONDS:
-        fail("A hosted test's own-time limit stays below its ceiling, %s: %s" % (FOREGROUND_TEST_TIMEOUT, timeout))
+        fail("A foreground test's own-time limit stays below its ceiling, %s: %s" % (FOREGROUND_TEST_TIMEOUT, timeout))
     return {"BAE_OWN_TIME_LIMIT_SECONDS": str(_SIZE_SECONDS[timeout])}
 
 def _apple_test_runner_impl(ctx):
     runner = ctx.attr.runner[AppleTestRunnerInfo]
     template = ctx.actions.declare_file(ctx.label.name + ".template.sh")
-    # Both hosted runners prepare the app and test bundle before calling
-    # Xcode. Wrap that command at template creation, so a change to the
-    # upstream entry point fails the build instead of losing foreground turns.
+    # The hosted runners and the Mac UI test runner prepare the app and test
+    # bundle before calling Xcode. Wrap that command at template creation, so
+    # a change to the upstream entry point fails the build instead of losing
+    # foreground turns.
     ctx.actions.run_shell(
         inputs = [ctx.file._template, runner.test_runner_template],
         outputs = [template],
@@ -39,15 +42,15 @@ def _apple_test_runner_impl(ctx):
             ctx.file._template.path,
             runner.test_runner_template.path,
             template.path,
-            ctx.attr.hosted_app,
+            ctx.attr.foreground,
             ctx.file._focus.short_path,
         ],
-        command = """awk -v runner="$2" -v app="$4" -v focus="$5" '
+        command = """awk -v runner="$2" -v foreground="$4" -v focus="$5" '
             /^# APPLE_RUNNER$/ {
                 while ((read_line = (getline line < runner)) > 0) {
-                    if (app != "" && line ~ /^[[:space:]]*xcodebuild test-without-building /) {
+                    if (foreground != "" && line ~ /^[[:space:]]*xcodebuild test-without-building /) {
                         launches++
-                        sub(/xcodebuild /, "python3 " focus " " app " xcodebuild ", line)
+                        sub(/xcodebuild /, "python3 " focus " " foreground " xcodebuild ", line)
                     }
                     print line
                 }
@@ -59,7 +62,7 @@ def _apple_test_runner_impl(ctx):
             }
             { print }
             END {
-                if (app != "" && launches != 1) {
+                if (foreground != "" && launches != 1) {
                     print runner " must call xcodebuild test-without-building once" > "/dev/stderr"
                     exit 1
                 }
@@ -70,7 +73,7 @@ def _apple_test_runner_impl(ctx):
     runfiles = ctx.attr.runner[DefaultInfo].default_runfiles.merge(
         ctx.runfiles(files = [ctx.file._report]),
     )
-    if ctx.attr.hosted_app:
+    if ctx.attr.foreground:
         runfiles = runfiles.merge(ctx.runfiles(files = [ctx.file._focus]))
     # The Mac runner expands TEST_TMPDIR when it writes the host environment
     # in the xctestrun file. Leave the home of Bazel's tools and Xcode alone.
@@ -93,7 +96,10 @@ apple_test_runner = rule(
     implementation = _apple_test_runner_impl,
     attrs = {
         "host_environment": attr.string_dict(),
-        "hosted_app": attr.string(values = ["", "mac", "iphone"]),
+        # How the run takes the Mac's foreground (apple_test_focus.py): as
+        # the hosted "mac" or "iphone" app, whose launch and cases take turns,
+        # as a "ui" test run, which holds one turn throughout, or not at all.
+        "foreground": attr.string(values = ["", "mac", "iphone", "ui"]),
         "_focus": attr.label(default = Label("//apps/BaeKit/AppleTestRunner:apple_test_focus.py"), allow_single_file = True),
         "runner": attr.label(mandatory = True, providers = [AppleTestRunnerInfo]),
         "_report": attr.label(default = Label("//apps/BaeKit/AppleTestRunner:apple_test_results.py"), allow_single_file = True),

@@ -8421,35 +8421,37 @@ settled reading.
 
 ### 11.7 When the Mac and iOS apps have settled
 
-The Mac and iPhone interaction runners prepare the app, bundle and test
-library while other tests can use the foreground. A runner reserves the
-Mac's foreground before it calls Xcode to launch the app and releases it
-when the app registers. On a Mac, the iPhone test host moves its
-window to the test display before it finishes registering. If that move
-fails, the host ends the run before XCTest starts a case. A Mac test that
-activates its window and an iPhone test that opens a menu on the Mac take
-turns in the foreground. A Mac test takes its turn before it opens the window
-and releases it after closing the window. The iPhone app never becomes the
-Mac's active app, and its scene stays active while other apps take the
-foreground, so an iPhone test takes no turn for its screen. An AppKit menu
-tracks the mouse and keys through the Mac's key focus, which a Mac test takes
-for its window during its turn, so an iPhone test takes a turn before it opens
-an AppKit menu and releases it once AppKit has ended tracking every menu. A
-test whose AppKit menu opens outside a turn fails. A track row's menu is a
-layer of the app's own window and takes no turn. The runner grants launch and
-test requests in the order they enter the queue. A host that asks for another
-turn waits behind earlier requests. If a waiting host disconnects, the runner
-removes its request. The runner reports how long a launch or test waited and
-used the foreground, including interrupted turns, and a waiting run names the
-run and case that hold the foreground.
+The Mac and iPhone interaction runners prepare the app, bundle and test library
+while other tests can use the foreground. A runner reserves the Mac's
+foreground before it calls Xcode to launch the app and releases it when the app
+registers. On a Mac, the iPhone test host moves its window to the test display
+before it finishes registering. If that move fails, the host ends the run
+before XCTest starts a case. A Mac test that activates its window and an iPhone
+test that opens a menu on the Mac take turns in the foreground. A Mac test
+takes its turn before it opens the window and releases it after closing the
+window. The iPhone app never becomes the Mac's active app, and its scene stays
+active while other apps take the foreground, so an iPhone test takes no turn
+for its screen. An AppKit menu tracks the mouse and keys through the Mac's key
+focus, which a Mac test takes for its window during its turn, so an iPhone test
+takes a turn before it opens an AppKit menu and releases it once AppKit has
+ended tracking every menu. A test whose AppKit menu opens outside a turn fails.
+A track row's menu is a layer of the app's own window and takes no turn. The
+Mac's UI launch test drives the Mac's mouse and keyboard from XCTest's UI
+runner, outside the app, so its runner takes one turn before it calls Xcode and
+holds it until the run ends. The runner grants launch, test and UI run requests
+in the order they enter the queue. A host that asks for another turn waits
+behind earlier requests. If a waiting host disconnects, the runner removes its
+request. The runner reports how long a launch, test or UI run waited and used
+the foreground, including interrupted turns, and a waiting run names the run
+and case that hold the foreground.
 
-A turn may last 90 seconds, longer than a launch takes, longer than XCTest
-lets a Mac case run and longer than a hosted wait lasts. A run whose turn
-lasts longer fails and names the case, so a hung run ends itself and the runs
-behind it go on. A window test target's limit counts its own work and not its
-waits for other runs' turns: the runner ends a run whose own time passes its
-target's limit, names the case it was in, and reports the time it spent and
-waited.
+A turn may last 90 seconds, longer than a launch takes, longer than XCTest lets
+a Mac case run, longer than a hosted wait lasts and longer than the Mac's UI
+launch test runs. A run whose turn lasts longer fails and names the case, so a
+hung run ends itself and the runs behind it go on. A window test target's
+limit, and the Mac UI launch test's, counts its own work and not its waits for
+other runs' turns: the runner ends a run whose own time passes its target's
+limit, names the case it was in, and reports the time it spent and waited.
 
 The host reports when its test bundle finishes. If the host exits
 before then, the runner stops Xcode and fails the command with the original
