@@ -21,6 +21,7 @@ struct FakeWelcomeApp {
     private let delegate: AppDelegate
 
     var libraryIsOpen: Bool { delegate.hasShell }
+    var libraryChange: String? { delegate.libraryChange }
 
     static func with<Result>(
         host: FakeBridgeHost,

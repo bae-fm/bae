@@ -8480,7 +8480,10 @@ reading, so after a change of library it counts the new library's work. A hosted
 fake core (§11.8) takes the signal from the fake in place of core's counts, as
 the iOS paragraph below says: the app has settled once the fake owes nothing
 and every answer it handed on has been taken, and the app's reads that wait
-for a first value and its images that wait for a picture all wait in the fake. A Mac screen test on the fake core
+for a first value and its images that wait for a picture all wait in the fake.
+A Mac test on the fake core whose window opens, closes or resets a library
+also waits until the next screen replaces the loading screen, and hands on
+the fake's answers while the loading screen shows. A Mac screen test on the fake core
 builds the app's `AppService` over the fake in a window of its own, and the
 test's wait for the app to settle hands on the fake's answers. A fake screen
 test leaves the host's library as it found it. The host for the Mac work-page

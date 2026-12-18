@@ -43,15 +43,7 @@ enum AppHost {
 
         var core: BaeKitServices.AppService? { AppHost.delegate.appService }
 
-        var libraryChange: String? {
-            // The delegate shows the loading screen from the moment it
-            // starts an open, close or reset until the screen that follows
-            // it replaces it.
-            guard case .loading(let work) = AppHost.delegate.screen else {
-                return nil
-            }
-            return "the app's loading screen waits on \(work)"
-        }
+        var libraryChange: String? { AppHost.delegate.libraryChange }
 
         func runInForeground<Result>(
             _ body: @MainActor () async throws -> Result
@@ -155,5 +147,16 @@ class AppHostRegistered: NSObject, XCTestObservation {
             foreground.finish()
             RunningApp.registeredHost = nil
         }
+    }
+}
+
+extension AppDelegate {
+    /// The open, close or reset of a library that the delegate runs, in words
+    /// a test's failure shows; nil while it runs none. The delegate shows the
+    /// loading screen from the moment it starts one until the screen that
+    /// follows it replaces it.
+    var libraryChange: String? {
+        guard case .loading(let work) = screen else { return nil }
+        return "the app's loading screen waits on \(work)"
     }
 }

@@ -602,7 +602,13 @@ private final class WelcomeWindow {
     func settle(_ condition: @MainActor () throws -> Bool = { true })
         async throws
     {
-        try await Wait.untilSettled(window: window, fake: host.line, condition)
+        let app = app
+        try await Wait.untilSettled(
+            window: window,
+            fake: host.line,
+            condition,
+            libraryChange: { app.libraryChange }
+        )
     }
 
     func count(

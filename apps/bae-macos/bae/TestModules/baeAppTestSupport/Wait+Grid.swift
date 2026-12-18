@@ -153,7 +153,8 @@ extension Wait {
     }
 
     /// Hands on the fake's answers until the app settles, then checks
-    /// `condition` once.
+    /// `condition` once. `libraryChange` names the open, close or reset of a
+    /// library that the app runs, nil while it runs none.
     @MainActor
     static func untilSettled(
         _ what: @autoclosure () -> String = "the app to settle",
@@ -167,7 +168,8 @@ extension Wait {
         _ condition: @MainActor () throws -> Bool = { true },
         waitForWindow: (
             @MainActor (ContinuousClock.Instant) async throws -> Void
-        )? = nil
+        )? = nil,
+        libraryChange: (@MainActor () -> String?)? = nil
     ) async throws {
         try await waitForSettlement(
             what,
@@ -176,10 +178,16 @@ extension Wait {
             source: (file, line)
         ) {
             try await waitForWindow?(end)
-            return try FakeSettling.unsettled(
+            // A library change may wait on the fake's answers, so the wait
+            // hands them on first and reads the change once the fake owes
+            // nothing.
+            if let unsettled = try FakeSettling.unsettled(
                 line: lineOfAnswers,
                 windowWork: Settled.windowWork(window)
-            )
+            ) {
+                return unsettled
+            }
+            return libraryChange?()
         }
         guard try autoreleasepool(invoking: condition) else {
             throw SettledWithoutResult(what: what())
