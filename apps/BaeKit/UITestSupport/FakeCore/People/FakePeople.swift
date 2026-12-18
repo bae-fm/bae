@@ -45,6 +45,7 @@
             personId: String,
             tilesPerRow: UInt64
         ) -> PersonSectionsSubscription {
+            line.nextRead(of: "\(personId), \(tilesPerRow)")
             line.record(
                 "subscribePersonSections",
                 "\(personId), \(tilesPerRow)"
@@ -57,6 +58,7 @@
             personId: String,
             deviceLanguage: String
         ) throws -> PersonShownTextSubscription {
+            line.nextRead(of: "\(personId), \(deviceLanguage)")
             line.record(
                 "subscribePersonShownText",
                 "\(personId), \(deviceLanguage)"
@@ -92,7 +94,10 @@
             personId: String,
             url: String
         ) -> SourcePictureKeptSubscription {
-            pictures.subscribeSourcePictureKept(personId: personId, url: url)
+            pictures.subscribeSourcePictureKept(
+                personId: personId,
+                url: url
+            )
         }
 
         public override func keepPersonSourcePicture(
@@ -129,7 +134,7 @@
             personId: String,
             language: String?
         ) async throws -> PersonSourceMenusSubscription {
-            return try await line.callOnMainActor(
+            try await line.callOnMainActor(
                 "subscribePersonSourceMenus",
                 "\(personId), \(language ?? "")"
             ) {
@@ -306,9 +311,11 @@
             }
         }
 
+        /// The rows of `list`, which the next read is made of.
         private func rows(of list: BridgePeopleList) throws
             -> BridgePeopleListRows
         {
+            line.nextRead(of: "\(list)")
             switch list {
             case .personSection(let personId, let section):
                 let person = try person(personId, read: "personSection")
@@ -429,6 +436,7 @@
             firstId: String,
             secondId: String
         ) throws -> BridgeMergePreview? {
+            line.nextRead(of: "\(firstId), \(secondId)")
             func matches(_ preview: BridgeMergePreview) -> Bool {
                 preview.first.head.personId == firstId
                     && preview.second.head.personId == secondId

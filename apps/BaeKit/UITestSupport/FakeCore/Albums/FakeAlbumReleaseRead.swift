@@ -31,6 +31,7 @@
 
         override func setId(id: BridgeAlbumDetailRequest) throws {
             line.record("albumRelease.setId", "\(id)")
+            values.reads("\(id)")
             values.owe(BridgeAlbumReleaseSnapshot(id: id, value: answer(id)))
         }
 

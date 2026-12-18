@@ -33,6 +33,7 @@
         func subscribePersonPictures(personId: String)
             -> PersonPicturesSubscription
         {
+            line.nextRead(of: "\(personId)")
             line.record("subscribePersonPictures", personId)
             let read = FakePersonPicturesRead(
                 line: line,
@@ -48,6 +49,7 @@
         )
             -> PersonPictureSubscription
         {
+            line.nextRead(of: "\(personId), \(pictureId)")
             line.record("subscribePersonPicture", "\(personId), \(pictureId)")
             return FakePersonPictureRead(
                 line: line,
@@ -64,6 +66,7 @@
         )
             -> SourcePictureKeptSubscription
         {
+            line.nextRead(of: "\(personId), \(url)")
             line.record("subscribeSourcePictureKept", "\(personId), \(url)")
             let read = FakeSourcePictureKeptRead(
                 line: line,

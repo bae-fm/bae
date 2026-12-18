@@ -28,6 +28,7 @@
 
         func setId(_ id: String) {
             lock.withLock { self.id = id }
+            values.reads(id)
             values.owe(snapshot(id))
         }
 

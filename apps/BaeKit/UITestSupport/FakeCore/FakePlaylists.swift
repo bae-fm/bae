@@ -51,7 +51,8 @@
         public override func subscribePlaylistCount(own: Bool)
             -> PlaylistCountSubscription
         {
-            state.map { FakePlaylistCountRead(line: line, state: $0) }
+            line.nextRead(of: "\(own)")
+            return state.map { FakePlaylistCountRead(line: line, state: $0) }
                 ?? SilentPlaylistCount(line: line)
         }
 

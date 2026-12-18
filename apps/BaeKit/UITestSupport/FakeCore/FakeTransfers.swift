@@ -101,6 +101,7 @@
             first: UInt64,
             last: UInt64
         ) -> TransfersListViewSubscription {
+            line.nextRead(of: "\(list)")
             line.record(
                 "transfers.subscribeListView",
                 "\(list), \(first), \(last)"
@@ -134,6 +135,7 @@
         public override func subscribeListCount(list: BridgeTransfersList)
             -> TransfersListCountSubscription
         {
+            line.nextRead(of: "\(list)")
             line.record("transfers.subscribeListCount", "\(list)")
             switch list {
             case .downloads:

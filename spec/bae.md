@@ -8553,7 +8553,9 @@ hundreds of milliseconds and the run boots no device, or in the simulator.
 Selected cases in `baeAppTests` run in one app launch. The app starts with an
 empty window scene. Each fake library case starts its own window with fresh
 navigation, library state, device preferences and work counters. The fake
-core records each call the screen makes. The test hands the fake's answers on
+core records each call the screen makes, and keeps the set of subscriptions
+open, each by name and arguments, from its subscribe until its cancel. The test
+hands the fake's answers on
 one at a time as it waits for the app to settle (§11.7). A hosted test
 counts the same body runs and layout questions when it repeats an interaction
 on the same fixture, give or take the work that lands in a different run-loop
@@ -8590,6 +8592,17 @@ AppKit alert, outside the UIKit windows. The tests read menu rows through
 UIKit and read and activate confirmation elements through AppKit accessibility.
 A menu closes before its row's action runs. A test that chooses nothing from
 a menu closes it.
+
+Each time the app settles, the iPhone harness compares the navigation stack
+with the one it saw before. After a push, the reads of the covered screen have
+ended. The reads that the app's stores keep open while the library is open stay
+open, as does the read of what the device keeps, which Settings and its Storage
+page share. After Back, the uncovered screen reads again what it read, by name
+and arguments. Before the fake hands on the new answers, the screen's
+accessibility tree is the one it showed when covered, or the one it shows once
+they arrive, such as with a setting chosen on the pushed screen. The harness
+treats a sheet as covering nothing, and checks no full-screen cover.
+
 A tap waits for the screen's pushes, pops and presentations to end, since
 UIKit presents nothing over a presentation that has not ended. The run turns
 UIKit's animations off, so each of them ends at once.

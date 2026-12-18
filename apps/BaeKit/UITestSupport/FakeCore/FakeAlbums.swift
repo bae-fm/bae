@@ -353,6 +353,7 @@
             first: UInt64,
             last: UInt64
         ) -> AlbumsListViewSubscription {
+            line.nextRead(of: "\(list)")
             line.record("subscribeListView", "\(list), \(first), \(last)")
             let read = FakeAlbumsListView(line: line)
             if let failure = browseFailure?(list) {
@@ -368,6 +369,7 @@
         public override func subscribeListCount(list: BridgeAlbumsList)
             -> AlbumsListCountSubscription
         {
+            line.nextRead(of: "\(list)")
             line.record("subscribeListCount", "\(list)")
             let read = FakeAlbumsListCount(
                 line: line,
@@ -382,6 +384,7 @@
         )
             -> AlbumSectionsSubscription
         {
+            line.nextRead(of: "\(sortCriteria)")
             line.record("subscribeAlbumSections", "\(sortCriteria)")
             return FakeAlbumSectionsRead(
                 line: line,
@@ -396,6 +399,10 @@
             groupByArtist: Bool,
             sectionId: String?
         ) -> AlbumPlaceSubscription {
+            line.nextRead(
+                of:
+                    "\(sortCriteria), \(albumId), \(groupByArtist), \(String(describing: sectionId))"
+            )
             line.record(
                 "subscribeAlbumPlace",
                 "\(sortCriteria), \(albumId), \(groupByArtist), \(String(describing: sectionId))"
@@ -616,6 +623,7 @@
 
         override func setId(id: String) throws {
             line.record("trackCredits.setId", id)
+            values.reads(id)
             values.owe(BridgeTrackCreditsSnapshot(id: id, value: answer(id)))
         }
 
@@ -667,6 +675,7 @@
                 focus: focus
             )
             line.record("releaseGallery.setRelease", "\(request)")
+            values.reads("\(request)")
             values.owe(
                 BridgeReleaseGallerySnapshot(
                     request: request,

@@ -30,6 +30,7 @@
 
         func setId(_ id: ID) {
             line.record(setIdCall, describeId(id))
+            values.reads(describeId(id))
             selected.change { selection in
                 selection = id
                 values.owe(Result { try snapshot(id) })

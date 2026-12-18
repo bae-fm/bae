@@ -10,6 +10,7 @@ bae_ios_swift_test_library(
         "HostedElement.swift",
         "HostedQuery.swift",
         "HostedScreen.swift",
+        "HostedScreen+Covered.swift",
         "HostedScreen+FakeLibrary.swift",
         "HostedScreen+Input.swift",
         "HostedScreen+Playback.swift",

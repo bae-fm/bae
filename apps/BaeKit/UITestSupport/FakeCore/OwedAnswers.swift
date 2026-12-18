@@ -5,7 +5,7 @@
 
     /// A call the screen made on the fake core: its name and its arguments, as
     /// text.
-    public struct RecordedCall: Equatable, Sendable, CustomStringConvertible {
+    public struct RecordedCall: Hashable, Sendable, CustomStringConvertible {
         public let name: String
         public let arguments: String
 
@@ -19,6 +19,16 @@
         }
     }
 
+    /// A subscription of the fake core that is open: subscribed and not yet
+    /// cancelled.
+    public struct OpenFakeRead: Hashable, Sendable {
+        /// The one subscription, which two of the same name and arguments
+        /// tell apart.
+        public let read: ObjectIdentifier
+        /// Its name and what it reads.
+        public let subscription: RecordedCall
+    }
+
     /// A read of the fake core that waits in the line for its turn.
     protocol OwingRead: AnyObject {
         var number: Int { get set }
@@ -28,6 +38,11 @@
         /// Whether the reader waits for its next answer, whether or not one is
         /// owed. Called under the line's lock.
         var isWaiting: Bool { get }
+        /// What the line was given as the read's arguments. Changed under the
+        /// line's lock.
+        var arguments: String { get set }
+        /// The read while it is open. Called under the line's lock.
+        var openRead: OpenFakeRead? { get }
         /// Takes the owed answer and returns what hands it to the reader. Called
         /// under the line's lock.
         func takeOwed() -> (() -> Void)?
@@ -82,6 +97,8 @@
         private(set) var isClosed = false
         private var reportLateRead: (@Sendable (String) -> Void)?
         private var reads: [any OwingRead] = []
+        /// The arguments the next read is made with.
+        private var nextArguments: String?
         private var parked: [ParkedCall] = []
         private var held: Set<String> = []
         private var arrivals = 0
@@ -112,6 +129,17 @@
         }
 
         public init() {}
+
+        /// Every subscription open now, in the order the app first made each.
+        public var openReads: [OpenFakeRead] {
+            lock.withLock { reads.compactMap(\.openRead) }
+        }
+
+        /// The next read the app makes is of `arguments`, so that the open
+        /// subscription names what it reads.
+        func nextRead(of arguments: String) {
+            lock.withLock { nextArguments = arguments }
+        }
 
         /// How many answers wait in the line, held calls apart.
         public var owed: Int { counts.value.owed }
@@ -254,6 +282,7 @@
         ) async throws -> Value {
             try await waitForCall(name, arguments)
             defer { locking { onTheirWayNow -= 1 } }
+            nextRead(of: arguments)
             return try answer()
         }
 
@@ -340,6 +369,8 @@
                     answeringCall || Thread.isMainThread,
                     "the fake core read \(name) was made off the main thread, where the order of its answers would differ between runs"
                 )
+                if let nextArguments { slot.arguments = nextArguments }
+                nextArguments = nil
                 guard !reads.contains(where: { $0 === slot }) else {
                     return nil
                 }

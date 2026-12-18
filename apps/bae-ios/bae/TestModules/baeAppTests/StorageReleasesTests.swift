@@ -68,14 +68,17 @@ final class StorageReleasesTests: HostedTestCase {
         try await screen.tap(.button("Releases"))
         try await screen.untilSettled()
         let back = try await screen.element(.button("Storage"))
-        let callsBeforeBack = library.line.calls.all.count
         try await screen.checkWork(.leaveStorageReleases) {
             try back.activate(menus: screen.menus)
         }
 
         XCTAssertNotNil(screen.find(.button("Releases")))
         XCTAssertNil(screen.find(.button("Not pinned")))
-        library.expectCall("subscribeDeviceStorage", since: callsBeforeBack)
+        XCTAssertTrue(
+            library.line.openReads.contains {
+                $0.subscription.name == "DeviceStorageSubscription"
+            }
+        )
     }
 
     private static let pinnedTitle = "A Lantern Behind the Kiln"

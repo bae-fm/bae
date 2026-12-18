@@ -47,6 +47,7 @@
         public override func subscribeSavePreset(id: String)
             -> SavePresetSubscription
         {
+            line.nextRead(of: "\(id)")
             line.record("subscribeSavePreset", id)
             let read = FakeSavePreset(line: line)
             saving.change { state in

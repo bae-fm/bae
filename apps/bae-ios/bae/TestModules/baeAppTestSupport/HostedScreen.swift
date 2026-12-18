@@ -21,6 +21,8 @@ final class HostedScreen {
     /// What the screen's views count of their SwiftUI work.
     let work = ViewWorkCounter()
     let pendingWork = WindowPendingWork()
+    /// What the screens under the top one read and showed.
+    var covered = CoveredScreens()
     /// The windows the app had before this one, which show its own screens.
     private let appWindows: [UIWindow]
     /// What AppKit shows of the screen, when the iPhone app runs on a Mac.
@@ -321,6 +323,7 @@ extension HostedScreen {
     /// Activates `shown`, which an earlier read found, as `tap` does: a
     /// test that counts the activation alone finds the element first.
     func activate(_ shown: HostedElement) async throws {
+        noteScreen()
         if let row = shown.object as? MacMenuRow, let appKit {
             try await row.choose(closingWith: appKit)
         }

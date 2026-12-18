@@ -13,6 +13,9 @@
         let line: OwedAnswers
         var number = -1
         let name: String
+        /// What the read is of, such as the id a detail read shows. Changed
+        /// under the line's lock.
+        var arguments = ""
         /// The reader that waits for its next answer.
         var puller: CheckedContinuation<Value, any Error>?
         enum State {
@@ -73,6 +76,14 @@
         }
 
         var isWaiting: Bool { number >= 0 && puller != nil }
+
+        var openRead: OpenFakeRead? {
+            guard open != nil else { return nil }
+            return OpenFakeRead(
+                read: ObjectIdentifier(self),
+                subscription: RecordedCall(name, arguments)
+            )
+        }
 
         var isOwed: Bool { owed != nil }
 
@@ -139,6 +150,11 @@
         /// the read at the same place on every run.
         public func madeByCallsAnswer() {
             slot.line.register(slot, named: slot.name, answeringCall: true)
+        }
+
+        /// The read now reads `arguments`: the id or query it moved to.
+        public func reads(_ arguments: String) {
+            slot.line.locked { slot.arguments = arguments }
         }
 
         /// The next pull answers `value`, once the test hands it on.

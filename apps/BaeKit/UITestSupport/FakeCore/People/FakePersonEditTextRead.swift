@@ -35,6 +35,7 @@
                 "personEditText.setId",
                 "\(id.personId), \(id.language ?? "nil")"
             )
+            values.reads("\(id.personId), \(id.language ?? "nil")")
             values.owe(
                 BridgePersonEditTextSnapshot(id: id, value: try answer(id))
             )

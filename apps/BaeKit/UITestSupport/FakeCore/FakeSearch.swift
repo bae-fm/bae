@@ -74,6 +74,7 @@
         override func setQuery(query: String?) throws -> UInt64 {
             lock.withLock {
                 line.record("librarySearch.setQuery", query ?? "")
+                values.reads(query ?? "")
                 let result =
                     query.map { query in
                         guard let result = results[query] else {

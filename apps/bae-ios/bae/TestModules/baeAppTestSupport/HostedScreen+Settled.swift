@@ -36,6 +36,7 @@ extension HostedScreen {
                 await DisplayFrames.wait()
                 try await Wait.nextIdle(before: end, file: file, line: line)
                 try fake.checkForFailure()
+                noteUncoveredContent()
                 let windowWork =
                     isTransitioning
                     ? "a view controller is in transition"
@@ -49,6 +50,7 @@ extension HostedScreen {
                     busy = running
                     continue
                 }
+                checkCoveredReads(file: file, line: line)
                 return
             }
         }
@@ -119,6 +121,9 @@ extension HostedScreen {
         if !setupIsSettled {
             try await untilSettled("the screen to settle before \(interaction)")
         }
+        noteScreen()
+        covered.counting = true
+        defer { covered.counting = false }
         return try await FakeCountedInteraction.run(
             interaction,
             watching: { try await ActivationLoss.whenActive() },

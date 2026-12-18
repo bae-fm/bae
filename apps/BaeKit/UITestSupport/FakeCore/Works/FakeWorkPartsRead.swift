@@ -27,6 +27,7 @@
 
         override func setId(id: String) throws {
             line.record("workParts.setId", id)
+            values.reads(id)
             values.owe(BridgeWorkPartsSnapshot(id: id, value: try answer(id)))
         }
 

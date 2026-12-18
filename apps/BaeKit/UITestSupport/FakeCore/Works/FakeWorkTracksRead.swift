@@ -28,6 +28,7 @@
 
         override func setId(id: String) throws {
             line.record("workTracks.setId", id)
+            values.reads(id)
             values.owe(BridgeWorkTracksSnapshot(id: id, value: try answer(id)))
         }
 

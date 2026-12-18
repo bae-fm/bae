@@ -85,6 +85,7 @@
                 first: UInt64,
                 last: UInt64
             ) throws -> ImportListViewSubscription {
+                line.nextRead(of: "\(request)")
                 line.record(
                     "importList.subscribeListView",
                     "\(request), \(first), \(last)"
@@ -103,6 +104,7 @@
             )
                 throws -> ImportListCountSubscription
             {
+                line.nextRead(of: "\(request)")
                 line.record("importList.subscribeListCount", "\(request)")
                 countRequests.record(request)
                 let answer = try answer(request)

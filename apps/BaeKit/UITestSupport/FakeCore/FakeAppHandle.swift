@@ -207,7 +207,8 @@
                 offset: UInt64,
                 limit: UInt64
             ) -> ListPageSubscription {
-                albumSearchRead(list, offset: offset, limit: limit)
+                line.nextRead(of: "\(list), \(offset), \(limit)")
+                return albumSearchRead(list, offset: offset, limit: limit)
             }
 
             public override func `import`() -> BridgeImport {
