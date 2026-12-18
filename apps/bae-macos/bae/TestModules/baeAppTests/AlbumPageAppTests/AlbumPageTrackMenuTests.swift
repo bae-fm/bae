@@ -46,9 +46,9 @@ struct AlbumPageTrackMenuTests {
     @Test("A work's title in a track's Credits opens the work's page")
     func workInCreditsOpensItsPage() async throws {
         try await GridWindow.open(.landscape) { run in
-            try await run.focus()
             try await run.openPage(of: PageAlbum.title)
             let row = try await run.pageText(PageAlbum.track)
+            try await run.focus()
             try await run.openCredits(at: row.center)
             let work = try await run.layerElement(PageAlbum.work)
             let over = try await run.overBudget(.openFromTrackCredits) {
@@ -96,9 +96,9 @@ struct AlbumPageTrackMenuTests {
     @Test("Cancel closes the New playlist sheet, which stays closed")
     func cancellingTheNewPlaylist() async throws {
         try await GridWindow.open(.landscape) { run in
-            try await run.focus()
             try await run.openPage(of: PageAlbum.title)
             let row = try await run.pageText(PageAlbum.track)
+            try await run.focus()
             try run.rightClick(at: row.center)
             try await run.chooseInMenu("Add to playlist")
             try await run.chooseInMenu("New playlist…")

@@ -30,8 +30,8 @@ struct LibrarySmokeTests {
     @Test("A rating chosen on an album's page shows there from core's read")
     func aRatingShowsOnThePage() async throws {
         try await GridWindow.open(.landscape) { run in
-            try await run.focus()
             try await run.openPage(of: Self.rated)
+            try await run.focus()
             try run.click(centerOf: try run.pageControl("Album options"))
             try await run.chooseInMenu("Rate")
             try await run.chooseInMenu("4 of 5 stars")

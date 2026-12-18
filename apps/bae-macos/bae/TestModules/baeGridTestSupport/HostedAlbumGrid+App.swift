@@ -19,6 +19,7 @@ extension HostedAlbumGrid {
     ) async throws -> HostedAlbumGrid {
         let target = app.service.mainAppMenuTarget
         let session = target.libraryBrowseSession
+        try await ForegroundTest.giveUpLaunchKeyFocus()
         let placeholder = Self.show(
             AnyView(Color.clear),
             uiStore: target.uiStore

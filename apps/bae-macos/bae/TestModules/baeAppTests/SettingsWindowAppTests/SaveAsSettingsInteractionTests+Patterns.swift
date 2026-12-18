@@ -95,7 +95,6 @@ extension SaveAsSettingsInteractionTests {
     func editingFolderNameUpdatesItsPreview() async throws {
         try await SettingsInteractionWindow.open(.formats, seed: namePatterns) {
             settings in
-            try await settings.focus()
             try await settings.reveal("Folder name", role: kAXTextAreaRole)
             let field = try settings.control(
                 "Folder name",
@@ -106,6 +105,7 @@ extension SaveAsSettingsInteractionTests {
             let fake = settings.app.handle.fakeSettings
             fake.answerFolderWrite(with: folderText("Copy L"))
             fake.answerFolderWrite(with: folderText("Copy LP"))
+            try await settings.focus()
             try await settings.interact(
                 .typeSettingsFolderName,
                 calls: [

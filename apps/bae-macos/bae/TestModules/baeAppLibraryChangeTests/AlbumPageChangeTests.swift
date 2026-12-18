@@ -24,10 +24,10 @@ struct AlbumPageChangeTests {
     @Test("A playlist in a track menu's Add to playlist gets the track")
     func addingATrackToAPlaylist() async throws {
         try await GridWindow.open(.landscape) { run in
-            try await run.focus()
             try await run.openPage(of: PageAlbum.played)
             let track = run.tracks(of: PageAlbum.played)[1]
             let row = try await run.pageText(track)
+            try await run.focus()
             let over = try await run.overBudget(.addTrackToPlaylist) {
                 try run.rightClick(at: row.center)
                 try await run.chooseInMenu("Add to playlist")
@@ -42,11 +42,11 @@ struct AlbumPageChangeTests {
     @Test("A playlist in the picked tracks' Add to playlist gets them")
     func addingPickedTracksToAPlaylist() async throws {
         try await GridWindow.open(.landscape) { run in
-            try await run.focus()
             try await run.openPage(of: PageAlbum.played)
             let tracks = run.tracks(of: PageAlbum.played)
             try await run.pick([tracks[2], tracks[1]])
             let row = try await run.pageText(tracks[2])
+            try await run.focus()
             let over = try await run.overBudget(.addPickedToPlaylist) {
                 try run.rightClick(at: row.center)
                 try await run.chooseInMenu("Add to playlist")
@@ -62,10 +62,10 @@ struct AlbumPageChangeTests {
     @Test("Set as primary release makes the shown release the primary one")
     func settingThePrimaryRelease() async throws {
         try await GridWindow.open(.landscape) { run in
-            try await run.focus()
             try await run.openPage(of: PageAlbum.primaryChanged)
             try await run.showSecondRelease(of: PageAlbum.primaryChanged)
             let options = try run.pageControl("Album options")
+            try await run.focus()
             let over = try await run.overBudget(.setPrimaryRelease) {
                 try run.click(centerOf: options)
                 try await run.chooseInMenu("Set as primary release")
@@ -84,9 +84,9 @@ struct AlbumPageChangeTests {
     @Test("Delete release, then Delete, takes the release off the album")
     func deletingARelease() async throws {
         try await GridWindow.open(.landscape) { run in
-            try await run.focus()
             try await run.openPage(of: PageAlbum.releaseDeleted)
             let options = try run.pageControl("Album options")
+            try await run.focus()
             let over = try await run.overBudget(.deleteRelease) {
                 try run.click(centerOf: options)
                 try await run.chooseInMenu("Delete release")
@@ -105,9 +105,9 @@ struct AlbumPageChangeTests {
     @Test("Delete album…, then Delete, takes the album off the grid")
     func deletingTheAlbum() async throws {
         try await GridWindow.open(.landscape) { run in
-            try await run.focus()
             try await run.openPage(of: PageAlbum.deleted)
             let options = try run.pageControl("Album options")
+            try await run.focus()
             let over = try await run.overBudget(.deleteAlbumFromPage) {
                 try run.click(centerOf: options)
                 try await run.chooseInMenu("Delete album…")

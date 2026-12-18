@@ -460,14 +460,14 @@ private struct MainWindowOverDelegate {
         )
         let window = try #require(controller.window)
         defer {
+            // The window keeps no reference to its controller.
+            withExtendedLifetime(controller) {}
             delegate.prepareForLibraryShutdown()
             if let sheet = window.attachedSheet { window.endSheet(sheet) }
             window.close()
             window.contentViewController = nil
         }
-        try AppHostedWindow.putOnDisplay(window)
-        window.animationBehavior = .none
-        controller.showWindow(nil)
+        try await HarnessWindow.show(window)
         return try await body(
             MainWindowOverDelegate(
                 delegate: delegate,

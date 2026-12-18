@@ -112,9 +112,9 @@ struct AlbumPageReleaseTests {
     @Test("The artist's name on the page opens the artist's page")
     func artistOnThePageOpensTheirPage() async throws {
         try await GridWindow.open(.landscape) { run in
-            try await run.focus()
             try await run.openPage(of: PageAlbum.title)
             let artist = try run.pageControl(PageAlbum.artist)
+            try await run.focus()
             let over = try await run.overBudget(.openArtistFromAlbum) {
                 try run.clickWords(of: artist)
             }
@@ -128,11 +128,11 @@ struct AlbumPageReleaseTests {
     @Test("A click on the cover opens the release's pictures on it")
     func coverOpensThePictures() async throws {
         try await GridWindow.open(.landscape) { run in
-            try await run.focus()
             try await run.openPage(of: PageAlbum.title)
             // The cover, 340 points wide, is left of the header's column,
             // whose Play button stands level with its lower half.
             let play = run.frame(of: try run.pageControl("Play"))
+            try await run.focus()
             let over = try await run.overBudget(.browseImages) {
                 try run.click(
                     at: CGPoint(x: play.minX - 150, y: play.midY)

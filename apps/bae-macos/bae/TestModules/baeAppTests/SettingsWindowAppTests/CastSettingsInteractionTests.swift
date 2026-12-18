@@ -25,7 +25,6 @@ struct CastSettingsInteractionTests {
     @Test("Clicking a receiver shows Playing on its row")
     func playingOnAReceiverUpdatesItsRow() async throws {
         try await withReceiver(playing: false) { settings in
-            try await settings.focus()
             let name = try #require(
                 settings.nodes().first { $0.textWords == Self.receiver.name }
             )
@@ -33,6 +32,7 @@ struct CastSettingsInteractionTests {
             let row = try #require(
                 settings.nodes().first { $0.textWords == Self.receiver.name }
             )
+            try await settings.focus()
             try await settings.interactHolding(
                 .playOnSettingsReceiver,
                 call: RecordedCall("castTo", Self.receiver.id)
@@ -47,9 +47,9 @@ struct CastSettingsInteractionTests {
     @Test("Disconnect in the receiver menu restores the receiver kind")
     func disconnectingShowsTheReceiverKind() async throws {
         try await withReceiver(playing: true) { settings in
-            try await settings.focus()
             try await settings.reveal("More", role: kAXPopUpButtonRole)
             let more = try settings.control("More", role: kAXPopUpButtonRole)
+            try await settings.focus()
             try await settings.interact(
                 .disconnectSettingsReceiver,
                 calls: [RecordedCall("stopCasting")]
@@ -65,9 +65,9 @@ struct CastSettingsInteractionTests {
     @Test("Details opens the receiver popover")
     func openingDetailsShowsTheReceiverPopover() async throws {
         try await withReceiver(playing: false) { settings in
-            try await settings.focus()
             try await settings.reveal("More", role: kAXPopUpButtonRole)
             let more = try settings.control("More", role: kAXPopUpButtonRole)
+            try await settings.focus()
             try await settings.interact(.showSettingsReceiverDetails) {
                 try settings.click(more)
                 try settings.pressMenuItem("Details…")

@@ -48,45 +48,58 @@ struct ForegroundTest: TestTrait, TestScoping {
         using session: HostForeground,
         _ body: @MainActor () async throws -> Result
     ) async throws -> Result {
-        let turn = try await ForegroundTurn.take(using: session)
+        try await ForegroundTurn.take(using: session)
         let result: Result
         do {
             result = try await body()
         }
         catch {
-            await turn.endRecordingFailure()
+            await ForegroundTurn.endRecordingFailure(using: session)
             throw error
         }
-        try await turn.end()
+        try await ForegroundTurn.end(using: session)
         return result
+    }
+
+    /// The run's one giving up of the key focus that macOS gave the app as it
+    /// launched.
+    @MainActor
+    private static var launchKeyFocus: Task<Void, any Error>?
+
+    /// macOS activates the app as it launches, and an active app holds the
+    /// Mac's key focus. Gives it up once for the run, in a turn of its own:
+    /// each opener of a window calls this before it opens one. A case that
+    /// already holds a turn gives the key focus up as its turn ends.
+    @MainActor
+    static func giveUpLaunchKeyFocus() async throws {
+        if let launchKeyFocus { return try await launchKeyFocus.value }
+        guard !KeyFocusCheck.turnHeld else { return }
+        let givingUp = Task { @MainActor in
+            guard NSApp.isActive else { return }
+            try await run(using: RunningApp.host.foreground) {}
+        }
+        launchKeyFocus = givingUp
+        try await givingUp.value
     }
 }
 
-/// One turn of the Mac's foreground, from the runner's grant until `end`. While
-/// it lasts, the case may activate the app and make its windows key; its end
-/// gives the key focus up, so that outside a turn the app is never active
-/// and its windows take none of the keys typed at the Mac or of the menus
-/// other runs' cases open.
+/// The steps that begin and end a turn of the Mac's foreground, from the
+/// runner's grant until `end`; `KeyFocusCheck.turnHeld` says whether one
+/// lasts. While it does, the case may activate the app and make its windows
+/// key; its end gives the key focus up, so that outside a turn the app is
+/// never active and its windows take none of the keys typed at the Mac or of
+/// the menus other runs' cases open.
 @MainActor
-final class ForegroundTurn {
-    private let session: HostForeground
-
-    private init(session: HostForeground) {
-        self.session = session
-    }
-
+enum ForegroundTurn {
     /// Waits for the runner to grant a turn and takes it.
-    static func take(using session: HostForeground) async throws
-        -> ForegroundTurn
-    {
+    static func take(using session: HostForeground) async throws {
         try await session.acquire()
         KeyFocusCheck.turnBegan()
-        return ForegroundTurn(session: session)
     }
 
     /// Gives the key focus up and releases the turn. Throws when the app
     /// stayed active, after releasing the turn all the same.
-    func end() async throws {
+    static func end(using session: HostForeground) async throws {
         var kept: (any Error)?
         do {
             try await ForegroundTest.leaveKeyFocus()
@@ -101,9 +114,9 @@ final class ForegroundTurn {
 
     /// `end`, for a case that already failed: records each failure of the
     /// end as an issue of its own.
-    func endRecordingFailure() async {
+    static func endRecordingFailure(using session: HostForeground) async {
         do {
-            try await end()
+            try await end(using: session)
         }
         catch {
             Issue.record(

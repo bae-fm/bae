@@ -40,9 +40,9 @@ class HarnessWindow {
     private let beside: [NSWindow]
     /// What the test asked to put back once the window has closed.
     private var cleanups: [@MainActor () -> Void] = []
-    /// The foreground turn the case took at its first step that needs the
-    /// Mac's key focus (`focus`), which lasts until the window closes.
-    private var turn: ForegroundTurn?
+    /// Whether this window took the case's foreground turn, which its close
+    /// then ends.
+    private var tookTurn = false
 
     var app: FakeApp {
         guard let fake else {
@@ -210,9 +210,11 @@ class HarnessWindow {
         for restore in cleanups.reversed() { restore() }
         windowClosed()
         await Self.letViewsGo()
-        if let turn {
-            self.turn = nil
-            await turn.endRecordingFailure()
+        if tookTurn {
+            tookTurn = false
+            await ForegroundTurn.endRecordingFailure(
+                using: RunningApp.host.foreground
+            )
         }
     }
 
@@ -222,7 +224,8 @@ class HarnessWindow {
     /// becomes until it closes.
     func holdTurn() async throws {
         guard !KeyFocusCheck.turnHeld else { return }
-        turn = try await ForegroundTurn.take(using: RunningApp.host.foreground)
+        try await ForegroundTurn.take(using: RunningApp.host.foreground)
+        tookTurn = true
     }
 
     /// Runs `restore` once the window has closed, to put back what the test
@@ -358,13 +361,8 @@ extension HarnessWindow {
     static func show(_ window: NSWindow) async throws {
         window.animationBehavior = .none
         try AppHostedWindow.putOnDisplay(window)
+        try await ForegroundTest.giveUpLaunchKeyFocus()
         guard KeyFocusCheck.turnHeld else {
-            // macOS activates the app as it launches, and the app keeps the
-            // key focus until a turn gives it up.
-            if NSApp.isActive {
-                try await ForegroundTurn.take(using: RunningApp.host.foreground)
-                    .end()
-            }
             window.orderFront(nil)
             return
         }

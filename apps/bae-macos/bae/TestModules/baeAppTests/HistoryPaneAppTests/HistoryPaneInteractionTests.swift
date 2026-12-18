@@ -63,7 +63,6 @@ struct HistoryPaneInteractionTests {
     @Test("A person's name in the choice shows that person's plays")
     func aPersonsNameInTheChoiceShowsTheirPlays() async throws {
         try await Self.open { app, run in
-            try await run.focus()
             try await run.showHistory()
             let choice = try run.middle(
                 of: HistoryWords.everyone,
@@ -71,6 +70,7 @@ struct HistoryPaneInteractionTests {
             )
             let guest = FakeHistory.runGuest
 
+            try await run.focus()
             let over = try await run.overBudget(.showHistoryOfPerson) {
                 try await run.choose(guest.name, fromMenuAt: choice)
             }
@@ -110,12 +110,12 @@ struct HistoryPaneInteractionTests {
     @Test("Go to album in a play's menu opens the track's album")
     func goToAlbumInTheMenuOpensTheTracksAlbum() async throws {
         try await Self.open { _, run in
-            try await run.focus()
             try await run.showHistory()
             let title = Self.titles[0]
             let row = try run.playRow(title)
             let reveals = RecordedReveals(of: run.target.uiStore)
 
+            try await run.focus()
             let over = try await run.overBudget(
                 .openAlbumFromHistoryMenu,
                 settling: "the album of \(title) to open",

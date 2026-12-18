@@ -41,9 +41,9 @@ struct AlbumPagePlaybackTests {
     @Test("Shuffle in the album's menu plays the album with shuffle on")
     func shufflePlaysTheAlbumShuffled() async throws {
         try await PlaybackWindow.open { run in
-            try await run.focus()
             try await run.openPage(of: Self.album)
             let options = try run.pageControl("Album options")
+            try await run.focus()
             let over = try await run.overBudget(.shuffleAlbum) {
                 try run.click(centerOf: options)
                 try await run.chooseInMenu("Shuffle")
@@ -60,10 +60,10 @@ struct AlbumPagePlaybackTests {
     @Test("Play next in the album's menu puts its tracks first in Up next")
     func playNextPutsTheAlbumFirst() async throws {
         try await PlaybackWindow.open { run in
-            try await run.focus()
             try await run.openQueue()
             try await run.openPage(of: Self.album)
             let tracks = run.tracks(of: Self.album)
+            try await run.focus()
             // A track already queued, which the album goes before.
             try await run.queueFromRow(tracks[3])
             let options = try run.pageControl("Album options")
@@ -79,10 +79,10 @@ struct AlbumPagePlaybackTests {
     @Test("Add to queue in the album's menu puts its tracks last in Up next")
     func addToQueuePutsTheAlbumLast() async throws {
         try await PlaybackWindow.open { run in
-            try await run.focus()
             try await run.openQueue()
             try await run.openPage(of: Self.album)
             let tracks = run.tracks(of: Self.album)
+            try await run.focus()
             try await run.queueFromRow(tracks[3])
             let options = try run.pageControl("Album options")
             let over = try await run.overBudget(.addAlbumToQueue) {
@@ -112,10 +112,10 @@ struct AlbumPagePlaybackTests {
     @Test("Play in a track's menu plays the album from that track")
     func playInTheMenuPlaysFromTheTrack() async throws {
         try await PlaybackWindow.open { run in
-            try await run.focus()
             try await run.openPage(of: Self.album)
             let track = run.tracks(of: Self.album)[1]
             let row = try await run.pageText(track)
+            try await run.focus()
             let over = try await run.overBudget(.playTrackFromMenu) {
                 try run.rightClick(at: row.center)
                 try await run.chooseInMenu("Play")
@@ -129,10 +129,10 @@ struct AlbumPagePlaybackTests {
     @Test("Play next in a track's menu puts the track first in Up next")
     func playNextInTheMenuPutsTheTrackFirst() async throws {
         try await PlaybackWindow.open { run in
-            try await run.focus()
             try await run.openQueue()
             try await run.openPage(of: Self.album)
             let tracks = run.tracks(of: Self.album)
+            try await run.focus()
             try await run.queueFromRow(tracks[3])
             let row = try await run.pageText(tracks[1])
             let over = try await run.overBudget(.playTrackNext) {
@@ -147,10 +147,10 @@ struct AlbumPagePlaybackTests {
     @Test("Add to queue in a track's menu puts the track last in Up next")
     func addToQueueInTheMenuPutsTheTrackLast() async throws {
         try await PlaybackWindow.open { run in
-            try await run.focus()
             try await run.openQueue()
             try await run.openPage(of: Self.album)
             let tracks = run.tracks(of: Self.album)
+            try await run.focus()
             try await run.queueFromRow(tracks[3])
             let row = try await run.pageText(tracks[1])
             let over = try await run.overBudget(.addTrackToQueue) {
@@ -165,12 +165,12 @@ struct AlbumPagePlaybackTests {
     @Test("Play in the menu of picked tracks plays them in the album's order")
     func playPickedPlaysThem() async throws {
         try await PlaybackWindow.open { run in
-            try await run.focus()
             try await run.openQueue()
             try await run.openPage(of: Self.album)
             let tracks = run.tracks(of: Self.album)
             try await run.pick([tracks[2], tracks[1]])
             let row = try await run.pageText(tracks[2])
+            try await run.focus()
             let over = try await run.overBudget(.playPickedTracks) {
                 try run.rightClick(at: row.center)
                 try await run.chooseInMenu("Play 2 tracks")
@@ -184,10 +184,10 @@ struct AlbumPagePlaybackTests {
     @Test("Play next in the menu of picked tracks puts them first in Up next")
     func playPickedNextPutsThemFirst() async throws {
         try await PlaybackWindow.open { run in
-            try await run.focus()
             try await run.openQueue()
             try await run.openPage(of: Self.album)
             let tracks = run.tracks(of: Self.album)
+            try await run.focus()
             try await run.queueFromRow(tracks[3])
             try await run.pick([tracks[2], tracks[1]])
             let row = try await run.pageText(tracks[2])
@@ -203,10 +203,10 @@ struct AlbumPagePlaybackTests {
     @Test("Add to queue in the menu of picked tracks puts them last in Up next")
     func addPickedToQueuePutsThemLast() async throws {
         try await PlaybackWindow.open { run in
-            try await run.focus()
             try await run.openQueue()
             try await run.openPage(of: Self.album)
             let tracks = run.tracks(of: Self.album)
+            try await run.focus()
             try await run.queueFromRow(tracks[3])
             try await run.pick([tracks[2], tracks[1]])
             let row = try await run.pageText(tracks[2])

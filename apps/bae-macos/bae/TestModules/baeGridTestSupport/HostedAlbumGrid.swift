@@ -128,6 +128,7 @@ struct HostedAlbumGrid {
             uiStore: uiStore,
             library: library
         )
+        try await ForegroundTest.giveUpLaunchKeyFocus()
         let hosted = Self.show(view, uiStore: uiStore)
         try await hosted.settle()
         return hosted

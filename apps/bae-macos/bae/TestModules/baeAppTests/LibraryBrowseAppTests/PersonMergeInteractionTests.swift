@@ -27,10 +27,10 @@ struct PersonMergeInteractionTests {
     )
     func mergeOpensTheFinder() async throws {
         try await PeopleWindow.open(.artists, listing: "Artist") { run in
-            try await run.focus()
             try await run.pickPerson("Artist", showing: "Albums")
             let more = try run.moreMenuPoint()
 
+            try await run.focus()
             let over = try await run.overBudget(
                 .openMergeSheet,
                 settling: "the merge sheet to open and the menu to close",

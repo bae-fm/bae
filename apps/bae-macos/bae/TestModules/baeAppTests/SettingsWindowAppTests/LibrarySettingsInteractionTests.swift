@@ -194,9 +194,9 @@ struct LibrarySettingsInteractionTests {
                 )
             },
             body: { settings in
-                try await settings.focus()
                 try await settings.reveal(popUp, role: kAXPopUpButtonRole)
                 try settings.expectChoice("Stars", in: popUp)
+                try await settings.focus()
                 try await settings.choose(
                     "Heart",
                     in: popUp,
