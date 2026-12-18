@@ -10,7 +10,6 @@ extension ShotScene {
     public static let macSectionHeaderScenes: [ShotScene] = [
         component(
             "mac.component.section-header.default",
-            page: true,
             height: 70
         ) {
             MacSectionHeader(title: "Works")
@@ -18,7 +17,6 @@ extension ShotScene {
         },
         component(
             "mac.component.section-header.count",
-            page: true,
             height: 70
         ) {
             MacSectionHeader(title: "Works", count: 2)
@@ -26,7 +24,6 @@ extension ShotScene {
         },
         component(
             "mac.component.section-header.see-all",
-            page: true,
             height: 70
         ) {
             MacSectionHeader(title: "Albums", count: 24, onSeeAll: {})
