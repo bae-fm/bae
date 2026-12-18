@@ -45,57 +45,61 @@ extension ShotScenes {
         let slot =
             importListSlot
             ?? importScene.slot(uiStore: uiStore, selection: importSelection)
-        // The window's layers draw with the same stores.
+        // The window's layers draw with the same stores, which are made here
+        // once: SwiftUI runs the closure below each time it installs the
+        // environment, and a store made there would be a new one each time,
+        // without the reads its views opened.
+        let projections =
+            projections ?? LibraryProjectionStore(library: backing.library)
+        let history =
+            history ?? HistoryStore(library: backing.library, onError: { _ in })
+        let settingsNavigation = SettingsNavigation()
+        let audio = PreviewAudio.stub()
+        let cast = Cast.stub()
+        let castStart = CastStart.stub()
+        let syncActivity = SyncActivityStore()
+        let subsonic = SubsonicStore()
+        // The boards draw the Cast button, which the app shows once casting
+        // is on.
+        let config =
+            configStore
+            ?? PreviewData.makeConfigStore(
+                libraryFullWidth: false,
+                castEnabled: true
+            )
+        // Ana, an admin, whose picture ends the title bar.
+        let membership = MembershipStore.stub(
+            people: PreviewData.members(
+                reaching: PreviewData.previewDropboxStorage
+            ),
+            selfIsAdmin: true
+        )
         return
             window
             .layerEnvironment { content in
                 content
                     .libraryEnvironment(backing)
-                    .environment(
-                        projections
-                            ?? LibraryProjectionStore(library: backing.library)
-                    )
+                    .environment(projections)
                     .environment(uiStore)
                     .importSectionEnvironment(
                         store: importScene.store,
                         slot: slot,
                         runtimes: candidateRuntimes
                     )
-                    .environment(SettingsNavigation())
-                    .environment(PreviewAudio.stub())
-                    .environment(Cast.stub())
-                    .environment(CastStart.stub())
+                    .environment(settingsNavigation)
+                    .environment(audio)
+                    .environment(cast)
+                    .environment(castStart)
                     .environment(castStore)
-                    .environment(SyncActivityStore())
-                    .environment(SubsonicStore())
+                    .environment(syncActivity)
+                    .environment(subsonic)
                     .environment(\.libraryLoadError, nil)
                     .environment(playbackStore)
-                    // The boards draw the Cast button, which the app shows once
-                    // casting is on. Set before the album preview's own default,
-                    // since the environment nearest the content wins.
-                    .environment(
-                        configStore
-                            ?? PreviewData.makeConfigStore(
-                                libraryFullWidth: false,
-                                castEnabled: true
-                            )
-                    )
-                    .environment(
-                        history
-                            ?? HistoryStore(
-                                library: backing.library,
-                                onError: { _ in }
-                            )
-                    )
-                    // Ana, an admin, whose picture ends the title bar.
-                    .environment(
-                        MembershipStore.stub(
-                            people: PreviewData.members(
-                                reaching: PreviewData.previewDropboxStorage
-                            ),
-                            selfIsAdmin: true
-                        )
-                    )
+                    // Set before the album preview's own default, since the
+                    // environment nearest the content wins.
+                    .environment(config)
+                    .environment(history)
+                    .environment(membership)
                     .environment(syncStatus)
                     .environmentIfGiven(images)
                     .environmentIfGiven(releaseEditor)
