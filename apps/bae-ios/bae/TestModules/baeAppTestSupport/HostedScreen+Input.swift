@@ -22,8 +22,9 @@ extension HostedScreen {
             return
         }
         let shown = KeyboardShown()
+        defer { shown.stop() }
         _ = try await textField(query)
-        await shown.wait()
+        try await wait(for: "the keyboard to show") { shown.hasShown }
     }
 
     /// Types `text` into the field `query` matches, as the keyboard does,
@@ -269,12 +270,11 @@ extension HostedScreen {
     }
 }
 
-/// The keyboard's next arrival, observed from when this is made, so an
-/// arrival that comes before `wait()` still counts.
+/// Whether the keyboard has shown since this was made, so an arrival that
+/// comes before the test reads it still counts.
 @MainActor
 private final class KeyboardShown {
-    private var hasShown = false
-    private var waiting: CheckedContinuation<Void, Never>?
+    private(set) var hasShown = false
     private var observer: (any NSObjectProtocol)?
 
     init() {
@@ -283,20 +283,12 @@ private final class KeyboardShown {
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.show() }
+            MainActor.assumeIsolated { self?.hasShown = true }
         }
     }
 
-    func wait() async {
-        if !hasShown {
-            await withCheckedContinuation { waiting = $0 }
-        }
+    func stop() {
         if let observer { NotificationCenter.default.removeObserver(observer) }
-    }
-
-    private func show() {
-        hasShown = true
-        waiting?.resume()
-        waiting = nil
+        observer = nil
     }
 }
