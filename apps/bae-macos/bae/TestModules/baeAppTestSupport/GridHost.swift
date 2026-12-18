@@ -11,12 +11,49 @@ import BaeKitServices
 enum GridHost {
     private static var shotDisplay: ShotDisplay?
 
-    /// The virtual display, added when the first test needs it.
+    /// The virtual display, which the first test that needs it adds. A
+    /// change of the Mac's displays can move a window to another display and
+    /// shrink it there, a window of another run's case among them, so the
+    /// host adds and removes its display only while it holds the foreground,
+    /// and a test shows a window on the display only during its turn.
     static func display() async throws -> ShotDisplay {
+        guard KeyFocusCheck.turnHeld else { throw DisplayOutsideTurn() }
         if let shotDisplay { return shotDisplay }
         let added = try await ShotDisplay.add(size: ShotDisplay.size)
         shotDisplay = added
         return added
+    }
+
+    /// Whether a test added the virtual display.
+    static var hasDisplay: Bool { shotDisplay != nil }
+
+    /// Removes the virtual display and returns once AppKit no longer lists
+    /// it. The bundle's end calls it in a turn of its own, where XCTest gives
+    /// no async context, so it runs the main run loop while it waits.
+    static func removeDisplay() throws {
+        guard let id = shotDisplay?.id else { return }
+        // The display goes with its last reference.
+        shotDisplay = nil
+        let deadline = Date.now.addingTimeInterval(20)
+        while ShotDisplay.screen(for: id) != nil {
+            guard Date.now < deadline else {
+                throw DisplayNotRemoved(id: id)
+            }
+            RunLoop.current.run(mode: .default, before: deadline)
+        }
+    }
+
+    struct DisplayOutsideTurn: Error, CustomStringConvertible {
+        var description: String {
+            "The test asks for the virtual display while it holds no foreground turn. Give the case a turn (AppHost.foreground) for the time it shows a window on the display."
+        }
+    }
+
+    struct DisplayNotRemoved: Error, CustomStringConvertible {
+        let id: CGDirectDisplayID
+        var description: String {
+            "AppKit still lists the virtual display \(id) 20 seconds after the host let it go."
+        }
     }
 
     /// Whether the app has opened its library and started its services.

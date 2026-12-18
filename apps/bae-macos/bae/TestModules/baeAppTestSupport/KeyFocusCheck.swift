@@ -33,7 +33,7 @@ enum KeyFocusCheck {
     }
 
     /// Whether a case of the run holds the foreground now.
-    private static var turnHeld = false
+    private(set) static var turnHeld = false
     /// How many hosted windows are open now, each of which reports the
     /// changes made while it was open.
     private static var reporters = 0

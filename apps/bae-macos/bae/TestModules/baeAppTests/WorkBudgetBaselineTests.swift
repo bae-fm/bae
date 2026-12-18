@@ -7,6 +7,7 @@ import WorkBudgetTable
 
 @testable import ShotsHarness
 @testable import bae
+@testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 @testable import baeWorkBudgets
@@ -54,6 +55,7 @@ struct WorkBudgetBaselineTests {
 
     @Test(
         "An empty view stays within the default budget",
+        AppHost.foreground,
         arguments: Container.allCases
     )
     func emptyViewStaysWithinTheDefaultBudget(container: Container) async throws
