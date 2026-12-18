@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -181,7 +182,8 @@ private fun <M> ColumnScope.MenuFrame(
             Text(
                 text = stringResource(field.unreachableLine(), names.map { it.siteName() }.orLine()),
                 style = ThemeText.detail.style,
-                modifier = Modifier.padding(ThemeSpace.group),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = ThemeSpace.fieldInset, vertical = ThemeSpace.related),
             )
         }
     }
