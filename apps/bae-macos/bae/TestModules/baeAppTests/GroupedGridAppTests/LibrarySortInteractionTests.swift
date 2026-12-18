@@ -11,9 +11,9 @@ import Testing
 @testable import baeWorkBudgets
 
 /// The person sorts the albums and artists views of a fake library,
-/// where several artists have albums, in a window of the running app: the
-/// main window for the albums, whose order the grid's cards show, and the
-/// Library screen alone for the artists.
+/// where several artists have albums, in a window of the running app that
+/// shows the Library alone: with the grid's recording for the albums, whose
+/// order the grid's cards show, and without it for the artists.
 ///
 /// Spec, §2.1: the grid sorts by title, artist, year or date added, either
 /// way; the artist list is sorted by name or album count.
@@ -27,7 +27,7 @@ struct LibrarySortInteractionTests {
 
     @Test("Artist in a criterion's menu sorts the albums by artist")
     func fieldMenuSortsByArtist() async throws {
-        try await GridWindow.openFake(.landscape) { run in
+        try await GridWindow.openFake(.landscape, hosting: .library) { run in
             let albums = run.session.albums
             run.restoreSort(of: albums)
             let field = try run.middle(of: "Date added", as: .popUpButton)
@@ -57,7 +57,7 @@ struct LibrarySortInteractionTests {
 
     @Test("Remove sort criterion leaves the albums sorted by the others")
     func removeDropsTheCriterion() async throws {
-        try await GridWindow.openFake(.landscape) { run in
+        try await GridWindow.openFake(.landscape, hosting: .library) { run in
             let albums = run.session.albums
             run.restoreSort(of: albums)
             try GridWindow.setUpSort(

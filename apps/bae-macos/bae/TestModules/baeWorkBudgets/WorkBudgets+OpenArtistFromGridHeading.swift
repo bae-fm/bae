@@ -3,7 +3,7 @@ import BaeKitViews
 extension WorkBudgets {
     static let openArtistFromGridHeadingTurns = TurnException(
         interaction: .openArtistFromGridHeading,
-        turns: 20,
+        turns: 18,
         reason:
             "The window lays out as the grid gives way to the page and as the page receives its content and covers."
     )
@@ -17,14 +17,9 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "The page redraws as its reads answer and the controls redraw as focus changes when the page replaces the grid.",
+                "The artist page redraws as its head, sections, and text arrive.",
                 [
-                    "MacButton": [.body: 3],
-                    "MacIconButton": [.body: 3],
-                    "MacMenuOpener": [.body: 3],
-                    "MacMoreMenu": [.body: 4],
-                    "MacPersonPage": [.body: 5],
-                    "MacSiteLinks": [.body: 4],
+                    "MacPersonPage": [.body: 5]
                 ]
             ),
         ]

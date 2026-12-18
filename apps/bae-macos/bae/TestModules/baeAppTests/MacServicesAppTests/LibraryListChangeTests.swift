@@ -82,7 +82,7 @@ struct LibraryListChangeTests {
         open: Bool,
         in size: GridWindowSize
     ) async throws {
-        try await GridWindow.openFake(size) { run in
+        try await GridWindow.openFake(size, hosting: .library) { run in
             try await prepared(run, at: place, open: open)
             var found: [String] = []
             for grouped in [true, false].prefix(open ? 1 : 2) {
@@ -112,7 +112,7 @@ struct LibraryListChangeTests {
         open: Bool,
         in size: GridWindowSize
     ) async throws {
-        try await GridWindow.openFake(size) { run in
+        try await GridWindow.openFake(size, hosting: .library) { run in
             // The list keeps the sort the person picks, and the app saves it
             // in the user defaults of whoever runs the test: leave the sort
             // as it started, whatever the test did.

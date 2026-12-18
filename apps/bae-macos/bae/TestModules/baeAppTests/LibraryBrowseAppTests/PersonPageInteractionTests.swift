@@ -68,7 +68,7 @@ struct PersonPageInteractionTests {
 
     @Test("Back over a page opened in place shows the grid again")
     func backFromOpenedPageShowsTheGrid() async throws {
-        try await PeopleWindow.openMainWindow { run in
+        try await PeopleWindow.openGrid { run in
             let uiStore = run.target.uiStore
             // The page opens in place, as it does from an album, a credit or
             // search.

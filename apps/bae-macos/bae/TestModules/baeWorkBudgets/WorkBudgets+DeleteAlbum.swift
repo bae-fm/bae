@@ -5,7 +5,7 @@ extension WorkBudgets {
         interaction: .deleteAlbum,
         turns: 5,
         reason:
-            "The window lays out as the confirmation sheet closes and as the album list and its count change."
+            "The window lays out as the confirmation sheet closes and as the album list and its count change; repeats lay out in 4 or 5 turns."
     )
     static let deleteAlbumExceptions = exceptions(
         of: .deleteAlbum,
@@ -15,13 +15,7 @@ extension WorkBudgets {
                 [
                     "MacAlbumGrid": [.body: 2]
                 ]
-            ),
-            (
-                "The modal content redraws when the confirmation sheet changes.",
-                [
-                    "ModalHosted": [.body: 6]
-                ]
-            ),
+            )
         ]
     )
 }

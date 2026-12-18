@@ -40,12 +40,17 @@ enum PeopleWindow {
         )
     }
 
-    /// Opens the main window on the album grid over the same fake core, for a
-    /// test that reads what the grid draws, and runs `body` in it.
-    static func openMainWindow(
+    /// Opens the Library alone on the album grid over the same fake core,
+    /// for a test that reads what the grid draws, and runs `body` in it.
+    static func openGrid(
         _ body: (GridWindow) async throws -> Void
     ) async throws {
-        try await GridWindow.openFake(.landscape, handle: handle(), body)
+        try await GridWindow.openFake(
+            .landscape,
+            hosting: .library,
+            handle: handle(),
+            body
+        )
     }
 
     private static func handle() -> FakeAppHandle {

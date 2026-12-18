@@ -22,7 +22,7 @@ import Testing
 struct GroupedGridInteractionTests {
     @Test("Group by artist gives each artist a heading over their albums")
     func groupByArtistGivesEachArtistAHeading() async throws {
-        try await GridWindow.openFake(.landscape) { run in
+        try await GridWindow.openFake(.landscape, hosting: .library) { run in
             let box = try run.middle(of: "Group by artist", as: .checkBox)
 
             let over = try await run.overBudget(
@@ -50,7 +50,7 @@ struct GroupedGridInteractionTests {
 
     @Test("Group by artist again shows the flat grid")
     func groupByArtistAgainShowsTheFlatGrid() async throws {
-        try await GridWindow.openFake(.landscape) { run in
+        try await GridWindow.openFake(.landscape, hosting: .library) { run in
             try await run.groupByArtist()
             let box = try run.middle(of: "Group by artist", as: .checkBox)
 
@@ -98,7 +98,7 @@ struct GroupedGridInteractionTests {
 
     @Test("A click on an artist's heading opens the artist")
     func headingOpensTheArtist() async throws {
-        try await GridWindow.openFake(.landscape) { run in
+        try await GridWindow.openFake(.landscape, hosting: .library) { run in
             let uiStore = run.target.uiStore
             try await run.groupByArtist()
             // The first artist has more albums than their page shows.
@@ -120,7 +120,7 @@ struct GroupedGridInteractionTests {
 
     @Test("A click on the pinned strip opens its artist")
     func pinnedStripOpensTheArtist() async throws {
-        try await GridWindow.openFake(.landscape) { run in
+        try await GridWindow.openFake(.landscape, hosting: .library) { run in
             let uiStore = run.target.uiStore
             try await run.groupByArtist()
             // The first artist's heading scrolls off and their strip pins.

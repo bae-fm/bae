@@ -134,7 +134,7 @@ struct AlbumCardInteractionTests {
 
     @Test("Delete album on a card's menu asks first")
     func deleteAlbumOnACardsMenuAsksFirst() async throws {
-        try await GridWindow.openFake(.landscape) { run in
+        try await GridWindow.openFake(.landscape, hosting: .library) { run in
             let title = try Self.topRow(run)[0]
 
             let over = try await run.overBudget(

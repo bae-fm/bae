@@ -11,9 +11,10 @@ import Testing
 @testable import baeWorkBudgets
 
 /// The person switches the Library's view with the view name's menu, sorts
-/// the views and scrolls the album grid, in a window of the running app: the
-/// main window for what the grid's cards show, and the Library screen alone
-/// for the switches to a list and the lists' sorts.
+/// the views and scrolls the album grid, in a window of the running app that
+/// shows the Library alone: with the grid's recording for what the grid's
+/// cards show, and without it for the switches to a list and the lists'
+/// sorts.
 ///
 /// Spec, §2.1: "The library shows one view at a time: albums, artists or
 /// composers. The view's name identifies its page, and its menu switches
@@ -47,7 +48,7 @@ struct LibraryViewInteractionTests {
 
     @Test("Albums in the view's menu shows the album grid")
     func albumsShowsTheAlbumGrid() async throws {
-        try await GridWindow.openFake(.landscape) { run in
+        try await GridWindow.openFake(.landscape, hosting: .library) { run in
             let uiStore = run.target.uiStore
             uiStore.setLibraryBrowserMode(.artists)
             try await run.settled("the artists to show") {
@@ -75,7 +76,7 @@ struct LibraryViewInteractionTests {
 
     @Test("The sort's direction button puts the oldest album first")
     func directionReversesTheAlbums() async throws {
-        try await GridWindow.openFake(.landscape) { run in
+        try await GridWindow.openFake(.landscape, hosting: .library) { run in
             run.restoreSort(of: run.session.albums)
             let direction = try run.middle(of: "Descending")
 
@@ -102,7 +103,7 @@ struct LibraryViewInteractionTests {
 
     @Test("Add sort criterion adds a pill for the field chosen")
     func addingACriterionAddsItsPill() async throws {
-        try await GridWindow.openFake(.landscape) { run in
+        try await GridWindow.openFake(.landscape, hosting: .library) { run in
             let albums = run.session.albums
             run.restoreSort(of: albums)
             let add = try run.middle(

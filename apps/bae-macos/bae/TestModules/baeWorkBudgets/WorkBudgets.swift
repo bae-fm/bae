@@ -682,7 +682,6 @@ extension WorkBudgets {
     private static let libraryExceptions: [[Exception]] = [
         playAlbumFromCardMenuExceptions,
         addAlbumSortCriterionExceptions,
-        askToDeleteAlbumFromCardMenuExceptions,
         changeAlbumSortFieldExceptions,
         closeAlbumDetailByButtonExceptions,
         closeAlbumDetailByCardExceptions,

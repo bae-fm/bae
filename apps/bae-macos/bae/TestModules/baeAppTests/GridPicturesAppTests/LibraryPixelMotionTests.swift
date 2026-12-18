@@ -30,7 +30,11 @@ struct LibraryPixelMotionTests {
         arguments: GridWindowSize.allCases
     )
     func detail(size: GridWindowSize) async throws {
-        try await GridWindow.openFake(size, pictures: true) { run in
+        try await GridWindow.openFake(
+            size,
+            hosting: .library,
+            pictures: true
+        ) { run in
             let recording = run.recording
             try await run.scroll(to: .middle)
             try await run.waitForCovers()

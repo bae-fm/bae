@@ -199,7 +199,8 @@ extension WorkBudgets {
         .switchAlbumDetailToAnotherRow: 526,
         .showArtists: 752,
         .showComposers: 192,
-        .showAlbums: 475,
+        // The Library alone asked 254 questions in each of five runs.
+        .showAlbums: 254,
         .showAlbumsAfterArtistScroll: 471,
         // Returning from Albums asked 1784 or 1788 questions in five runs.
         .returnToArtistsFromAlbums: 1788,
@@ -212,25 +213,31 @@ extension WorkBudgets {
         // The unreadable albums view asked 1286 questions in each of five
         // runs.
         .showUnreadableAlbums: 1286,
-        .reverseAlbumSort: 255,
-        .addAlbumSortCriterion: 415,
-        // Changing the sort field asked 417, 443 or 469 questions in five runs.
-        .changeAlbumSortField: 469,
-        .removeAlbumSortCriterion: 366,
+        // The Library alone asked 80 questions in each of five runs.
+        .reverseAlbumSort: 80,
+        // The Library alone asked 284 questions in each of five runs.
+        .addAlbumSortCriterion: 284,
+        // The Library alone asked 281 or 297 questions in six runs.
+        .changeAlbumSortField: 297,
+        // The Library alone asked 240 questions in each of five runs.
+        .removeAlbumSortCriterion: 240,
         .reverseArtistSort: 199,
         .changeArtistSortField: 306,
         .reverseComposerSort: 60,
-        .groupAlbumsByArtist: 328,
-        // Ungrouping asked 238 questions in each of five runs.
-        .ungroupAlbums: 238,
+        // The Library alone asked 110 or 126 questions in five runs.
+        .groupAlbumsByArtist: 126,
+        // The Library alone asked 96 or 112 questions in five runs.
+        .ungroupAlbums: 112,
         // The scroll asked 28 questions in each of three runs. The albums
         // view, now a child view whose layout counts on its own, asked 4.
         .scrollAlbumGrid: 28,
         // The scroll asked 59 questions in each of five runs, 8 of them the
         // albums view's.
         .scrollGroupedAlbumGrid: 59,
-        .openArtistFromGridHeading: 2798,
-        .openArtistFromPinnedStrip: 2719,
+        // The Library alone asked 2158 questions in each of five runs.
+        .openArtistFromGridHeading: 2158,
+        // The Library alone asked 2173 questions in each of five runs.
+        .openArtistFromPinnedStrip: 2173,
         // In the Library alone, a pick changes only the tints of AppKit's
         // cards, which asks SwiftUI no layout question.
         .pickAlbumCard: 0,
@@ -243,12 +250,12 @@ extension WorkBudgets {
         .addAlbumToQueueFromCardMenu: 32,
         .addAlbumNextFromCardMenu: 32,
         // AppKit can lay out the controls again as the sheet takes focus.
-        // Delete album on the menu asked 1477 questions in each of five runs,
-        // 16 of them the albums view's.
-        .askToDeleteAlbumFromCardMenu: 1477,
-        // Deleting asked 1612 questions in each of five runs, 32 of them the
-        // albums view's.
-        .deleteAlbum: 1612,
+        // In the Library alone, Delete album on the menu asked 32 questions in
+        // each of five runs.
+        .askToDeleteAlbumFromCardMenu: 32,
+        // In the Library alone, deleting asked 80 questions in each of five
+        // runs.
+        .deleteAlbum: 80,
         .focusSearchFromViewMenu: 106,
         .focusSearchByClick: 92,
         // SwiftUI repeats layout as the results card measures its content.
@@ -389,9 +396,8 @@ extension WorkBudgets {
         .goBackToArtistList: 77,
         .openSeeAll: 5106,
         .goBackFromSeeAll: 1125,
-        // Back asked 1046 questions in each of three runs, 8 of them the
-        // albums view's.
-        .goBackFromPersonPage: 1046,
+        // In the Library alone, Back asked 273 or 289 questions in five runs.
+        .goBackFromPersonPage: 289,
         // Opening the album asked 630 questions in each of three runs. The
         // albums view, now a child view whose layout counts on its own, asked
         // 36.

@@ -8783,11 +8783,19 @@ The tests and the shots are split the same way, into the folders in
 `apps/bae-macos/bae/TestModules`, all of which are test-only code. A folder of
 `baeTests` and `baeAppTests` contains the tests of one folder of the app or of
 BaeKit, such as `baeTests/AlbumGridTests`, or, in `baeAppTests`, the tests
-that use the whole library window: `GridAppTests`, of its motion,
+of the library window: `GridAppTests`, of its motion,
 `GridPicturesAppTests`, of its pictures through a change,
 `GridSidePaneAppTests`, of its side pane, `GridInputAppTests`, of the clicks,
 switches, scrolls and resizes it takes, and `EventsAppTests`, of the menus,
 keys and clicks that reach several screens.
+A test of the library window opens the window with the fewest parts that show
+what the test checks. A test that reads only the Library opens the Library
+alone over the fake core, in a window that shows the Library's heading, the
+album grid, the album detail, the Library's pages and the window's sheets, and
+no other part of the main window. A test that uses the title bar, the sidebar,
+the now playing bar or the side pane, or that counts the main window's hosting
+views, opens the whole main window, over the fake core or over the started
+bae's library.
 The bundle's own folder contains the tests of the app's own folder. The test
 bundles and the shots import ShotsHarness, the shots harness; Fixtures and
 baeTestSupport, the fixtures and the tests' waits and readers; and, in the

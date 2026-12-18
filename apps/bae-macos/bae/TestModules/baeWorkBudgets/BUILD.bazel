@@ -13,7 +13,6 @@ bae_swift_test_library(
         "WorkBudgets+AddToQueueFromHistoryMenu.swift",
         "WorkBudgets+AddTrackToPlaylist.swift",
         "WorkBudgets+AddTrackToQueue.swift",
-        "WorkBudgets+AskToDeleteAlbumFromCardMenu.swift",
         "WorkBudgets+AskToDeleteSettingsSaveFormat.swift",
         "WorkBudgets+AskToDeleteWelcomeLibrary.swift",
         "WorkBudgets+AskToDisableSettingsCast.swift",

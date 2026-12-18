@@ -3,7 +3,7 @@ import BaeKitViews
 extension WorkBudgets {
     static let openArtistFromPinnedStripTurns = TurnException(
         interaction: .openArtistFromPinnedStrip,
-        turns: 20,
+        turns: 18,
         reason:
             "The window lays out as the grid gives way to the page and as the page receives its content and covers."
     )
