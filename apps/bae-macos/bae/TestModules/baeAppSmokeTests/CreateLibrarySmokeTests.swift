@@ -79,13 +79,16 @@ struct CreateLibrarySmokeTests {
         }
     }
 
-    /// Removes each library of this Mac but `kept`, as the welcome's Delete
-    /// does once the person confirms what it loses.
+    /// Removes each closed library of this Mac but `kept`, as the welcome's
+    /// Delete does once the person confirms what it loses. A failed test may
+    /// leave the app with the created library open, since opening `kept`
+    /// again can fail too, and a removal takes only a closed library.
     private static func removeLibraries(but kept: String) async throws {
         let services = AppHost.delegate.requiredApplicationServices
         let removals = services.libraryRemovals
+        let open = AppHost.delegate.appService?.libraryId
         for library in try await services.host.listLibraries().libraries
-        where library.id != kept {
+        where library.id != kept && library.id != open {
             let loss = try #require(
                 await removals.loss(closedLibrary: library),
                 "what removing \(library.id) loses: \(String(describing: removals.failed))"

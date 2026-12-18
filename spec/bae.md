@@ -8621,9 +8621,6 @@ Play on the fixture's playing album puts its first track in the now playing
 bar. The fourth test uses the host to create and open a library because
 the iPhone welcome offers Scan code and Enter code. The test checks for
 an empty grid, reopens the fixture and removes the library it created.
-A Mac test that closes the open library, this one and the Close Library
-test, opens that library again after it, whether the test passes or fails,
-so the tests after it, and its own next run, find the library open.
 
 ### 11.9 The Swift modules of the Mac and iPhone apps
 
@@ -8706,7 +8703,11 @@ real core and a fixture library of six albums: the grid shows the albums that
 core reads, a rating chosen on an album's page shows there from core's live
 read, Play on an album's page starts playback and the now playing bar shows its
 track, and the welcome creates a library and the app opens it. Each test waits
-for its result on the screen and counts no work. The Mac's test bundles are
+for its result on the screen and counts no work. The create test and the
+Close Library test each close the open library and open it again after,
+whether the test passes or fails, so the tests after it, and its own next
+run, find the library open. The create test then removes each closed library
+but the one it opened again. The Mac's test bundles are
 `baeTests`, `baeAppTests`, `baeAppSmokeTests` and `baeUITests`, and the
 per-library bundles that the screen tests use.
 
