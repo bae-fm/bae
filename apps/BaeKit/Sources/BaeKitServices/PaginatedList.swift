@@ -31,28 +31,6 @@ where Row.ID: Sendable {
     /// first value arrives.
     public private(set) var count: LibraryListCount?
 
-    /// How many positions a screen lays out: the count's rows once the count
-    /// answers, and none before.
-    public var positionCount: Int {
-        count.map { Int($0.rows) } ?? 0
-    }
-
-    /// How many distinct items the list's rows show, as its count says;
-    /// `nil` until the count has answered.
-    public var itemCount: Int? {
-        count.map { Int($0.items) }
-    }
-
-    /// Whether the library holds a track to shuffle, as the album grid's
-    /// count says; `nil` until it has answered, and for a list that is not
-    /// the album grid.
-    public var canShuffle: Bool? {
-        guard case .albumGrid(let canShuffle, _, _)? = count?.albumExtra else {
-            return nil
-        }
-        return canShuffle
-    }
-
     /// The artist headings of the album grid grouped by artist, from their own
     /// read.
     public private(set) var sections: [BridgeLibraryBrowseSection] = []
@@ -406,6 +384,32 @@ where Row.ID: Sendable {
             self[keyPath: holds].removeValue(forKey: position)
             report()
         }
+    }
+}
+
+extension PaginatedList {
+    // MARK: - What the count says
+
+    /// How many positions a screen lays out: the count's rows once the count
+    /// answers, and none before.
+    public var positionCount: Int {
+        count.map { Int($0.rows) } ?? 0
+    }
+
+    /// How many distinct items the list's rows show, as its count says;
+    /// `nil` until the count has answered.
+    public var itemCount: Int? {
+        count.map { Int($0.items) }
+    }
+
+    /// Whether the library holds a track to shuffle, as the album grid's
+    /// count says; `nil` until it has answered, and for a list that is not
+    /// the album grid.
+    public var canShuffle: Bool? {
+        guard case .albumGrid(let canShuffle, _, _)? = count?.albumExtra else {
+            return nil
+        }
+        return canShuffle
     }
 }
 
