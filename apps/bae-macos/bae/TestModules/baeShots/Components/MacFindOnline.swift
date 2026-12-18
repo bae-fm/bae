@@ -120,7 +120,7 @@ extension ShotScene {
         },
         findOnlineScene(
             "mac.component.find-online.found",
-            height: 310,
+            height: 395,
             state: PreviewData.searchStateFoundBoard,
             showsDiscogsBar: true
         ),
@@ -203,13 +203,13 @@ extension ShotScene {
         ),
         findOnlineScene(
             "mac.component.find-online.collapsed-nothing-found",
-            height: 166,
+            height: 260,
             state: PreviewData.searchStateNotFound,
             openSection: .search
         ),
         findOnlineScene(
             "mac.component.find-online.collapsed-no-signals",
-            height: 166,
+            height: 260,
             state: PreviewData.searchStateNoSignals,
             openSection: .search
         ),
