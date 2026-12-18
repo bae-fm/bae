@@ -3,7 +3,8 @@ import Foundation
 @testable import ShotsHarness
 
 extension ShotRenderer {
-    /// `scene` captured in bae's look on `display`, for a test, which has no
+    /// `scene` captured in bae's look on `display`, during a turn of the
+    /// runner's when it draws in a key window, for a test, which has no
     /// boards' sizes: it renders no component scene as one.
     static func renderInBaeLook(
         _ scene: ShotScene,
@@ -13,7 +14,8 @@ extension ShotRenderer {
             scene,
             in: BaeShotLook(),
             boardSizes: ShotBoardSizes(""),
-            on: display
+            on: display,
+            foreground: ShotsHostRegistered.foreground
         )
     }
 }
