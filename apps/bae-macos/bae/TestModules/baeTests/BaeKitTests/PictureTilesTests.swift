@@ -178,6 +178,47 @@ struct PictureTilesTests {
         source.keepOnly([key])
         #expect(reads.started == [key])
     }
+
+    @Test("A tile on screen stays drawn when memory keeps no tile off screen")
+    @MainActor
+    func tilesOnScreenOutlastMemoryPressure() async throws {
+        let png = try PngFixture.bytes(width: 512, height: 512)
+        let reads = TileReads()
+        let images = ImageStore(fetchPictureTile: { _, level, x, y in
+            reads.started(
+                PictureTileKey(level: Int(level), x: Int(x), y: Int(y))
+            )
+            return png
+        })
+        let arrived = ArrivedTiles()
+        // Memory pressure empties the cache of tiles off screen, as a budget
+        // smaller than one tile does.
+        let source = PictureTileSource(
+            picture: .remote(
+                image: BridgeRemoteImageSet(
+                    url: "https://images.example/front.png",
+                    downscaled: []
+                )
+            ),
+            images: images,
+            bugReporter: RecordingBugReporter(),
+            levelsArrived: { _ in },
+            tileArrived: { arrived.keys.append($0) },
+            failed: { _ in },
+            offScreenBytes: 1
+        )
+        let shown = PictureTileKey(level: 2, x: 1, y: 1)
+        let left = PictureTileKey(level: 2, x: 2, y: 1)
+        source.request(shown)
+        source.request(left)
+        try await Wait.until { Set(arrived.keys) == [shown, left] }
+
+        source.keepOnly([shown])
+        #expect(source.tile(shown)?.width == 512)
+        #expect(source.tile(left) == nil)
+        source.request(shown)
+        #expect(reads.started.filter { $0 == shown } == [shown])
+    }
 }
 
 final class TileReads: Sendable {

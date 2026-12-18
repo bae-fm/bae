@@ -103,13 +103,17 @@ public struct PictureTileGrid: Equatable {
 }
 
 /// The tiles of one picture a viewer zooms: core's levels once a zoom asks
-/// for them, and the decoded tiles the viewer draws, a few screens' worth,
-/// fetched as they come on screen. Drawing threads read it, so a lock
-/// guards its state.
+/// for them, and the decoded tiles the viewer draws, fetched as they come on
+/// screen. It holds the tiles the viewer shows and those that arrived since
+/// the viewer last moved, so a tile on screen draws once it arrived, and a
+/// cache that memory pressure may empty keeps a few screens' worth of the
+/// tiles that left the screen. Drawing threads read it, so a lock guards its
+/// state.
 public final class PictureTileSource: @unchecked Sendable {
-    /// What the decoded tiles take in memory at most: about four screens of
-    /// a large display.
-    private static let tileByteBudget = 64 * 1024 * 1024
+    /// What the decoded tiles off screen take in memory at most: about four
+    /// screens of a large display.
+    @usableFromInline
+    static let offScreenByteBudget = 64 * 1024 * 1024
 
     /// One read of a tile, which only the read that still holds its place in
     /// `reads` may change state for.
@@ -132,6 +136,8 @@ public final class PictureTileSource: @unchecked Sendable {
     private var levels: BridgePictureTiles?
     public private(set) var levelsRead: Task<Void, Never>?
     private var reads: [PictureTileKey: TileRead] = [:]
+    /// The tiles the viewer shows and those that arrived since it last moved.
+    private var held: [PictureTileKey: CGImage] = [:]
     /// Whether the picture's levels or a tile failed, which the viewer shows
     /// and asks again by making a source of its own.
     private var hasFailed = false
@@ -146,7 +152,8 @@ public final class PictureTileSource: @unchecked Sendable {
             Void,
         tileArrived: @escaping @MainActor @Sendable (PictureTileKey) -> Void,
         failed:
-            @escaping @MainActor @Sendable (_ failure: LightboxFailure) -> Void
+            @escaping @MainActor @Sendable (_ failure: LightboxFailure) -> Void,
+        offScreenBytes: Int = offScreenByteBudget
     ) {
         self.picture = picture
         self.images = images
@@ -154,7 +161,7 @@ public final class PictureTileSource: @unchecked Sendable {
         self.levelsArrived = levelsArrived
         self.tileArrived = tileArrived
         self.failed = failed
-        decoded.totalCostLimit = Self.tileByteBudget
+        decoded.totalCostLimit = offScreenBytes
     }
 
     /// Whether tiles are on their way.
@@ -192,9 +199,10 @@ public final class PictureTileSource: @unchecked Sendable {
         }
     }
 
-    /// The tile `key`, once it arrived and while memory keeps it.
+    /// The tile `key`, once it arrived, while the viewer shows it or memory
+    /// keeps it.
     public func tile(_ key: PictureTileKey) -> CGImage? {
-        decoded.object(forKey: Self.name(key))
+        lock.withLock { held[key] } ?? decoded.object(forKey: Self.name(key))
     }
 
     /// Fetch the tile `key` unless it is here or on its way, or a failure
@@ -211,13 +219,27 @@ public final class PictureTileSource: @unchecked Sendable {
         }
     }
 
-    /// Keep fetching only the tiles in `wanted`, and fetch those of them
-    /// that are missing: the viewer moved, so the rest no longer show.
+    /// Keep fetching and holding only the tiles in `wanted`, and fetch those
+    /// of them that are missing: the viewer moved, so the rest no longer
+    /// show, and their tiles go to the cache memory pressure may empty.
     public func keepOnly(_ wanted: Set<PictureTileKey>) {
         lock.withLock {
             for (key, read) in reads where !wanted.contains(key) {
                 read.task?.cancel()
                 reads.removeValue(forKey: key)
+            }
+            for (key, tile) in held where !wanted.contains(key) {
+                held.removeValue(forKey: key)
+                decoded.setObject(
+                    tile,
+                    forKey: Self.name(key),
+                    cost: Self.cost(of: tile)
+                )
+            }
+            for key in wanted where held[key] == nil {
+                if let tile = decoded.object(forKey: Self.name(key)) {
+                    held[key] = tile
+                }
             }
         }
         for key in wanted {
@@ -235,6 +257,7 @@ public final class PictureTileSource: @unchecked Sendable {
                 read.task?.cancel()
             }
             reads.removeAll()
+            held.removeAll()
         }
     }
 
@@ -247,12 +270,21 @@ public final class PictureTileSource: @unchecked Sendable {
                 y: UInt32(key.y)
             )
             try Task.checkCancellation()
-            decoded.setObject(
-                tile,
-                forKey: Self.name(key),
-                cost: tile.width * tile.height * 4
-            )
-            lock.withLock { endRead(of: key, read) }
+            lock.withLock {
+                // A read the viewer stopped as the tile arrived fetched a
+                // tile off screen.
+                if reads[key] === read {
+                    held[key] = tile
+                }
+                else {
+                    decoded.setObject(
+                        tile,
+                        forKey: Self.name(key),
+                        cost: Self.cost(of: tile)
+                    )
+                }
+                endRead(of: key, read)
+            }
             await tileArrived(key)
         }
         catch is CancellationError {
@@ -294,6 +326,11 @@ public final class PictureTileSource: @unchecked Sendable {
                 bugReporter: bugReporter
             )
         )
+    }
+
+    /// What a decoded tile takes in memory.
+    private static func cost(of tile: CGImage) -> Int {
+        tile.width * tile.height * 4
     }
 
     private static func name(_ key: PictureTileKey) -> NSString {

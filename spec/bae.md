@@ -4168,8 +4168,10 @@ upright by the picture's orientation flag and converts their colours to sRGB.
 A cut stops between two chunks when no viewer wants the picture any more. The
 viewer asks core for the tiles that come on screen, at the level whose pixels
 match the screen's at its zoom, shows the coarser level's tile, or the copy,
-until each arrives, stops asking for the tiles that leave the screen, and
-holds at most 64 MiB of them in memory. When core cannot give the levels or a
+until each arrives, and stops asking for the tiles that leave the screen. It
+keeps each tile on screen in memory once it arrives, and up to 64 MiB of the
+tiles that left the screen, which it lets go when the device runs short of
+memory. When core cannot give the levels or a
 tile, because the picture's file cannot be read or the network is down, the
 viewer asks for no more
 tiles of that picture and shows the failure as it shows a picture that did
