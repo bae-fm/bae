@@ -44,8 +44,15 @@ struct MotionRecording {
             to a: [UInt8],
             than b: [UInt8]
         ) -> Bool {
+            precondition(
+                colour.count == 3 && a.count == 3 && b.count == 3,
+                "a colour has three channels"
+            )
             func difference(_ other: [UInt8]) -> Int {
-                zip(colour, other).map { abs(Int($0) - Int($1)) }.max() ?? 0
+                zip(colour, other)
+                    .reduce(0) { largest, channels in
+                        max(largest, abs(Int(channels.0) - Int(channels.1)))
+                    }
             }
             return difference(a) < difference(b)
         }
