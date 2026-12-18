@@ -29,7 +29,18 @@ where Row.ID: Sendable {
     /// never uses the number of rows its view holds as the count, so a
     /// screen decides whether to show an empty list only after the count's
     /// first value arrives.
-    public private(set) var count: LibraryListCount?
+    public private(set) var count: LibraryListCount? {
+        didSet {
+            let empty = count?.rows == 0
+            if empty != isEmpty { isEmpty = empty }
+        }
+    }
+
+    /// Whether the count answered that the list has no rows; false until it
+    /// answers. A screen that shows only whether the list is empty reads
+    /// this, so a count that changes and stays above zero, or a reopen that
+    /// reads the count again, runs none of its body.
+    public private(set) var isEmpty = false
 
     /// The artist headings of the album grid grouped by artist, from their own
     /// read.
@@ -448,7 +459,7 @@ extension PaginatedList {
     }
 
     private func openReads(at rows: ClosedRange<Int>) {
-        initialLoadError = nil
+        if initialLoadError != nil { initialLoadError = nil }
         // The count read before is not this read's: the list holds none until
         // the new one answers.
         count = nil

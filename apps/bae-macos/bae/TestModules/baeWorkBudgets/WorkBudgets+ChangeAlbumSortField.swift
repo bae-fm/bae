@@ -11,11 +11,8 @@ extension WorkBudgets {
         of: .changeAlbumSortField,
         [
             (
-                "The library redraws when the sort changes and as the replacement list answers.",
-                [
-                    "LibraryView": [.body: 3],
-                    "MacAlbumGrid": [.body: 4],
-                ]
+                "the grid draws as the new list shows, and again as it draws the new list in the old one's place",
+                ["MacAlbumGrid": [.body: 2]]
             )
         ]
     )

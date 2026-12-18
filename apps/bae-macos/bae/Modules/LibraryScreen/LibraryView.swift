@@ -1,7 +1,6 @@
 import AlbumGrid
 import AlbumPage
 import BaeKit
-import BaeKitConcurrency
 import BaeKitServices
 import BaeKitViews
 import LibraryBrowse
@@ -39,15 +38,12 @@ public struct LibraryView: View {
     /// shows.
     @State
     private var albumIdPendingDelete: String?
-    /// The read Retry started on the failed albums view.
-    @State
-    private var retryRead = CancellableTaskSlot()
 
     public init() {}
 
     public var body: some View {
         VStack(spacing: 0) {
-            if !showsAlbumGrid {
+            if !showsAlbums {
                 libraryHeader
             }
             Group {
@@ -57,7 +53,9 @@ public struct LibraryView: View {
                 else {
                     switch uiStore.libraryBrowserMode {
                     case .albums:
-                        albumContent
+                        LibraryAlbumsContent(heading: libraryHeader) {
+                            albumGrid($0)
+                        }
                     case .composers:
                         composerContent
                     case .artists:
@@ -82,7 +80,6 @@ public struct LibraryView: View {
             }
         }
         .readTask { libraryProjections.activatePlaylists() }
-        .onDisappear { retryRead.cancel() }
         // A work page with nothing to show says why in its own place; a
         // failure over the page it shows takes the alert.
         .onChange(of: libraryProjections.work.error?.line) { _, line in
@@ -138,14 +135,10 @@ extension LibraryView {
         configStore.config.libraryFullWidth
     }
 
-    /// Whether the Library shows the album grid, which places the heading
-    /// above its cards itself.
-    private var showsAlbumGrid: Bool {
-        guard uiStore.libraryPages.isEmpty,
-            uiStore.libraryBrowserMode == .albums,
-            case .grid = albumsShown
-        else { return false }
-        return true
+    /// Whether the Library shows the albums view, which places the heading
+    /// itself.
+    private var showsAlbums: Bool {
+        uiStore.libraryPages.isEmpty && uiStore.libraryBrowserMode == .albums
     }
 
     /// The header above every page but the album grid, in the library's
@@ -181,88 +174,46 @@ extension LibraryView {
         }
     }
 
-    /// What the albums view shows of the album list.
-    private enum AlbumsShown {
-        /// The first page is a local read; nothing shows until it lands.
-        case reading
-        case failed(AlbumList, DisplayError)
-        case empty
-        case grid(AlbumGridSource)
-    }
-
-    private var albumsShown: AlbumsShown {
-        guard let albums = session.albums.shown else { return .reading }
-        if let error = albums.list.initialLoadError {
-            return .failed(albums.list, error)
-        }
-        if albums.list.count?.rows == 0 { return .empty }
-        return .grid(albums)
-    }
-
-    private var albumContent: some View {
-        Group {
-            switch albumsShown {
-            case .reading:
-                Color.clear
-            case .failed(let albumList, let error):
-                MacNotice(
-                    title: String(localized: "Could not read your library"),
-                    advice: nil,
-                    error: error,
-                    look: .centered,
-                    action: error.retryAction {
-                        retryRead.replace { await albumList.loadInitial() }
-                    }
+    /// The grid of the album list `albums`.
+    private func albumGrid(_ albums: AlbumGridSource) -> some View {
+        MacAlbumGrid(
+            source: albums,
+            fullWidth: fullWidth,
+            selection: session.albumSelection,
+            onPlay: { albumIds in playAlbums(albumIds) },
+            onAddToQueue: { albumIds in
+                queueActions.addAlbumsToQueue(
+                    albumIds,
+                    order: AlbumGridOrder(session: session)
                 )
-            case .empty:
-                LibraryEmptyState(title: "No albums")
-                    // The last album left the list with no grid to see it
-                    // go, so no album stays open.
-                    .onAppear {
-                        uiStore.closeAlbumDetail()
-                        session.albumGrid.closeDetail()
-                    }
-            case .grid(let albums):
-                MacAlbumGrid(
-                    source: albums,
-                    fullWidth: fullWidth,
-                    selection: session.albumSelection,
-                    onPlay: { albumIds in playAlbums(albumIds) },
-                    onAddToQueue: { albumIds in
-                        queueActions.addAlbumsToQueue(
-                            albumIds,
-                            order: AlbumGridOrder(session: session)
-                        )
-                    },
-                    onAddNext: { albumIds in
-                        queueActions.addAlbumsNext(
-                            albumIds,
-                            order: AlbumGridOrder(session: session)
-                        )
-                    },
-                    onDeleteAlbum: { albumId in
-                        albumIdPendingDelete = albumId
-                    },
-                    state: session.albumGrid,
-                    heading: .full(
-                        back: nil,
-                        controls: AnyView(headingControls)
-                    ),
-                    expansionContent: { albumId, reader in
-                        AlbumDetailView(
-                            albumId: albumId,
-                            library: library,
-                            pageReader: reader
-                        )
-                        .equatable()
-                    }
+            },
+            onAddNext: { albumIds in
+                queueActions.addAlbumsNext(
+                    albumIds,
+                    order: AlbumGridOrder(session: session)
                 )
-                .deleteAlbumConfirmation(
-                    albumId: $albumIdPendingDelete,
-                    onDelete: deleteAlbum
+            },
+            onDeleteAlbum: { albumId in
+                albumIdPendingDelete = albumId
+            },
+            state: session.albumGrid,
+            heading: .full(
+                back: nil,
+                controls: AnyView(headingControls)
+            ),
+            expansionContent: { albumId, reader in
+                AlbumDetailView(
+                    albumId: albumId,
+                    library: library,
+                    pageReader: reader
                 )
+                .equatable()
             }
-        }
+        )
+        .deleteAlbumConfirmation(
+            albumId: $albumIdPendingDelete,
+            onDelete: deleteAlbum
+        )
     }
 
     /// The page that fills the Library, in place of what it showed.
@@ -292,7 +243,7 @@ extension LibraryView {
                         }
                     )
                 }
-                else if composerList.count?.rows == 0 {
+                else if composerList.isEmpty {
                     LibraryEmptyState(
                         title: "No composers",
                         nothingCredited: "No composer credits in your library"
@@ -333,7 +284,7 @@ extension LibraryView {
                         }
                     )
                 }
-                else if artistList.count?.rows == 0 {
+                else if artistList.isEmpty {
                     LibraryEmptyState(
                         title: "No artists",
                         nothingCredited: "No artist credits in your library"

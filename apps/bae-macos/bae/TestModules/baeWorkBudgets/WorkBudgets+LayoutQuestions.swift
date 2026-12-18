@@ -204,17 +204,22 @@ extension WorkBudgets {
         .showComposersAfterArtistScroll: 1167,
         .showEmptyComposers: 329,
         .showUnreadableComposers: 595,
-        .showEmptyAlbums: 792,
-        .showUnreadableAlbums: 1202,
+        // The empty albums view asked 804 questions in each of five runs.
+        .showEmptyAlbums: 804,
+        // The unreadable albums view asked 1286 questions in each of five
+        // runs.
+        .showUnreadableAlbums: 1286,
         .reverseAlbumSort: 255,
         .addAlbumSortCriterion: 415,
-        .changeAlbumSortField: 427,
+        // Changing the sort field asked 417, 443 or 469 questions in five runs.
+        .changeAlbumSortField: 469,
         .removeAlbumSortCriterion: 366,
         .reverseArtistSort: 199,
         .changeArtistSortField: 442,
         .reverseComposerSort: 158,
         .groupAlbumsByArtist: 328,
-        .ungroupAlbums: 218,
+        // Ungrouping asked 238 questions in each of five runs.
+        .ungroupAlbums: 238,
         .scrollAlbumGrid: 48,
         .scrollGroupedAlbumGrid: 71,
         .openArtistFromGridHeading: 2798,

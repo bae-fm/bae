@@ -11,10 +11,10 @@ extension WorkBudgets {
         of: .ungroupAlbums,
         [
             (
-                "the library draws as the person's choice changes, and again as the new list's count, groups and first page answer",
+                "the albums view and the grid draw as the heading shows the person's choice and as the new list shows, and the grid again as it draws the new list in the old one's place",
                 [
-                    "LibraryView": [.body: 3],
-                    "MacAlbumGrid": [.body: 4],
+                    "LibraryAlbumsContent": [.body: 2],
+                    "MacAlbumGrid": [.body: 3],
                 ]
             )
         ]

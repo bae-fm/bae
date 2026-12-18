@@ -11,11 +11,8 @@ extension WorkBudgets {
         of: .removeAlbumSortCriterion,
         [
             (
-                "the library draws as the person's choice changes, and again as the new list's count, groups and first page answer",
-                [
-                    "LibraryView": [.body: 3],
-                    "MacAlbumGrid": [.body: 4],
-                ]
+                "the grid draws as the new list shows, and again as it draws the new list in the old one's place",
+                ["MacAlbumGrid": [.body: 2]]
             )
         ]
     )
