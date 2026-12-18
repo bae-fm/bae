@@ -129,8 +129,10 @@ private struct IosGalleryThumbnailButton: View {
                 tile
                     .clipShape(RoundedRectangle(cornerRadius: ThemeRadius.artwork))
                     .overlay {
-                        RoundedRectangle(cornerRadius: ThemeRadius.artwork)
+                        // The ring is outside the picture, as the board's is.
+                        RoundedRectangle(cornerRadius: ThemeRadius.artwork + 1)
                             .strokeBorder(Theme.onFillSecondary, lineWidth: isShown ? 0 : 1)
+                            .padding(-1)
                     }
             }
             .buttonStyle(.plain)
