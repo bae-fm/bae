@@ -14,15 +14,16 @@ struct ShotWindowPlacementTests {
         case sameSize, changedSize, missingDisplayAndAppKitFrame
     }
 
+    /// The window opens, moves and reopens on the display that builds
+    /// leases to the run, the one display a test's windows show on. A
+    /// reopening whose display is gone finds the display under another
+    /// identifier.
     @Test(
         "a content-sized window centers on first open and restores after a move",
         arguments: Reopen.allCases
     )
     func restoresMovedWindow(reopen: Reopen) async throws {
-        let movedScreen = try ShotDisplay.leased().screen()
-        let screens = NSScreen.screens
-        let firstScreen = try #require(screens.first)
-        try #require(movedScreen.displayNumber != firstScreen.displayNumber)
+        let screen = try ShotDisplay.leased().screen()
         let name = "ShotWindowPlacementTests.\(UUID())"
         let defaults = try #require(UserDefaults(suiteName: name))
         defer {
@@ -30,6 +31,8 @@ struct ShotWindowPlacementTests {
             defaults.removePersistentDomain(forName: name)
         }
         let initialSize = CGSize(width: 500, height: 320)
+        let display = UUID()
+        var displayGone = false
         let autosave = WindowFrameAutosave(
             name: name,
             defaults: defaults,
@@ -38,26 +41,23 @@ struct ShotWindowPlacementTests {
                 Issue.record(
                     "Unexpected placement error \(String(reflecting: $0))"
                 )
-            }
+            },
+            identifyDisplay: { _ in displayGone ? UUID() : display }
         )
-        func makeController(
-            size: CGSize,
-            on screens: [NSScreen]
-        ) -> HostingWindowController {
+        func makeController(size: CGSize) -> HostingWindowController {
             let placement = WindowFrameAutosave.Opening(
                 autosave: autosave,
-                preferredScreen: firstScreen,
-                screens: screens
+                preferredScreen: screen,
+                screens: [screen]
             )
             return Self.controller(size: size, placement: placement)
         }
 
         let moved = try autoreleasepool {
             try Self.move(
-                makeController(size: initialSize, on: screens),
+                makeController(size: initialSize),
                 size: initialSize,
-                from: firstScreen,
-                to: movedScreen
+                on: screen
             )
         }
 
@@ -65,20 +65,22 @@ struct ShotWindowPlacementTests {
             reopen == .changedSize
             ? CGSize(width: 570, height: 380) : initialSize
         let disconnected = reopen == .missingDisplayAndAppKitFrame
-        if disconnected { NSWindow.removeFrame(usingName: name) }
-        let connected = disconnected ? [firstScreen] : screens
-        let reopened = makeController(size: reopenedSize, on: connected)
+        if disconnected {
+            NSWindow.removeFrame(usingName: name)
+            displayGone = true
+        }
+        let reopened = makeController(size: reopenedSize)
         let window = try #require(reopened.window)
         defer { window.close() }
         reopened.showWindow(nil)
         #expect(window.frame.size == reopenedSize)
         if disconnected {
-            Self.expectCentered(window.frame, on: firstScreen)
+            Self.expectCentered(window.frame, on: screen)
         }
         else {
             #expect(window.frame.minX == moved.minX)
             #expect(window.frame.maxY == moved.maxY)
-            #expect(window.screen == movedScreen)
+            #expect(window.screen == screen)
         }
     }
 
@@ -86,7 +88,7 @@ struct ShotWindowPlacementTests {
         "a move that cannot save its display reports the failure and keeps the saved frame"
     )
     func reportsAnUnidentifiedDisplayWithoutLosingTheSavedFrame() throws {
-        let screen = try #require(NSScreen.screens.first)
+        let screen = try ShotDisplay.leased().screen()
         let name = "ShotWindowPlacementTests.\(UUID())"
         let defaults = try #require(UserDefaults(suiteName: name))
         defer {
@@ -176,18 +178,17 @@ struct ShotWindowPlacementTests {
     private static func move(
         _ controller: HostingWindowController,
         size: CGSize,
-        from firstScreen: NSScreen,
-        to movedScreen: NSScreen
+        on screen: NSScreen
     ) throws -> CGRect {
         let window = try #require(controller.window)
         defer { window.close() }
         controller.showWindow(nil)
         #expect(window.frame.size == size)
-        expectCentered(window.frame, on: firstScreen)
+        expectCentered(window.frame, on: screen)
         window.setFrameOrigin(
             CGPoint(
-                x: movedScreen.visibleFrame.minX + 40,
-                y: movedScreen.visibleFrame.minY + 110
+                x: screen.visibleFrame.minX + 40,
+                y: screen.visibleFrame.minY + 110
             )
         )
         return window.frame

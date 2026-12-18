@@ -50,12 +50,13 @@ struct ShotRendererTests {
         )
     }
 
+    /// The window moves past the right edge of every display, where it
+    /// shows on none, so that no test window shows on a display other than
+    /// the one builds leases to the run.
     @Test
     func aWindowMovedDuringStagingRendersWhole() async throws {
-        let other = try #require(
-            NSScreen.screens.first { $0.shotDisplayNumber != display.id }
-        )
-        let destination = other.visibleFrame.origin
+        let right = NSScreen.screens.map(\.frame.maxX).max() ?? 0
+        let destination = NSPoint(x: right + 1_000, y: 0)
         let id = "a window moved during staging"
         var moved = false
         let scene = ShotScene(
@@ -76,7 +77,7 @@ struct ShotRendererTests {
                     guard let window = host.window else { return false }
                     if !moved {
                         window.setFrameOrigin(destination)
-                        #expect(window.screen == other)
+                        #expect(window.screen == nil)
                         moved = true
                     }
                     return true
