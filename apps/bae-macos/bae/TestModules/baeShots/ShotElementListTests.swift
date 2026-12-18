@@ -193,7 +193,7 @@ extension ShotElementListTests {
         )
         #expect(title.text?.size == 13, "\(json)")
         #expect(title.text?.weight == 600, "\(json)")
-        #expect(title.text?.color.hasPrefix("#F5F5F6") == true, "\(json)")
+        #expect(title.text?.color?.hasPrefix("#F5F5F6") == true, "\(json)")
         #expect(abs(title.bounds.x - (sheet.bounds.x + 16)) <= 1, "\(json)")
         #expect(abs(title.bounds.y - (sheet.bounds.y + 18)) <= 1, "\(json)")
 
