@@ -8436,12 +8436,8 @@ tracks the mouse and keys through the Mac's key focus, which a Mac test takes
 for its window during its turn, so an iPhone test takes a turn before it opens
 an AppKit menu and releases it once AppKit has ended tracking every menu. A
 test whose AppKit menu opens outside a turn fails. A track row's menu is a
-layer of the app's own window and takes no turn. The Mac shots take a turn for
-each scene drawn in a key window: the scene settles in a window that is not
-key, then takes its turn, makes its window key, settles again, is captured,
-closes its windows and releases the turn. A scene drawn inactive takes no
-turn. The runner grants launch and test requests in the order they enter the
-queue. A host that asks for another
+layer of the app's own window and takes no turn. The runner grants launch and
+test requests in the order they enter the queue. A host that asks for another
 turn waits behind earlier requests. If a waiting host disconnects, the runner
 removes its request. The runner reports how long a launch or test waited and
 used the foreground, including interrupted turns, and a waiting run names the

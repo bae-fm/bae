@@ -48,11 +48,9 @@ bae_swift_test_library(
         "ShotScene+TrackMenus.swift",
         "ShotScene+Welcome.swift",
         "ShotWindowPlacementTests.swift",
-        "ShotsHostRegistered.swift",
     ],
     module_name = "baeShots",
     deps = [
-        "//apps/BaeKit:HostForeground",
         "//apps/BaeKit/Sources/BaeKit",
         "//apps/BaeKit/Sources/BaeKitServices",
         "//apps/BaeKit/Sources/BaeKitStore",

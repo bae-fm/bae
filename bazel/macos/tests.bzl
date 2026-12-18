@@ -68,8 +68,7 @@ def bae_mac_test(
             label named for its module (bae_swift_test_library).
         timeout: Bazel's limit of a whole run. A run of window tests, whose
             cases take the Mac's foreground turns, spends it on its own work
-            alone (apple_test_runner.bzl, `foreground_limit`), except in a
-            shots bundle, whose runs `timeout` alone limits.
+            alone (apple_test_runner.bzl, `foreground_limit`).
         kind: what kind of test the bundle's tests are (bazel/test_kind.bzl).
         data: what the bundle carries in its resources.
         principal_class: the class XCTest makes before the first test.
@@ -77,9 +76,7 @@ def bae_mac_test(
         command_line_args: the host app's arguments.
         pre_action: a step to run before xcodebuild, such as one that writes
             the library the host opens.
-        opens_windows: whether the tests open windows. Their runs take the
-            Mac's foreground in turns, so the bundle's principal class
-            registers with the runner (HostForeground).
+        opens_windows: whether the tests open windows.
         most_cases: the most cases the target may run, if it has a most.
         ci: whether a whole run of the bundle is for CI alone.
         by_name: whether the bundle runs only when a run names it, as a bundle
@@ -123,9 +120,7 @@ def bae_mac_test(
         pre_action = pre_action,
         swift_test_modules = [Label(dep).name for dep in deps],
     )
-    # Each case or shot of a bundle that opens windows takes the Mac's
-    # foreground in turns, which the runner hands out.
-    hosted = opens_windows
+    hosted = opens_windows and not shots
     apple_test_runner(
         name = name + "_runner",
         host_environment = env,
@@ -134,11 +129,9 @@ def bae_mac_test(
     )
 
     # A hosted run's limit leaves out its waits for other runs' foreground
-    # turns, under Bazel's ceiling. A shots bundle's limit is the long size,
-    # which leaves no room for a ceiling above it, so its runs keep it.
-    own_limit = hosted and not shots
-    run_env = foreground_limit(timeout) if own_limit else {}
-    run_timeout = FOREGROUND_TEST_TIMEOUT if own_limit else timeout
+    # turns, under Bazel's ceiling.
+    run_env = foreground_limit(timeout) if hosted else {}
+    run_timeout = FOREGROUND_TEST_TIMEOUT if hosted else timeout
 
     host_args = ["--command_line_args=" + ",".join(command_line_args)] if command_line_args else []
 
