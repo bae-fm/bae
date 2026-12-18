@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 import QuartzCore
 import Testing
 
@@ -91,12 +92,12 @@ struct LibraryClickSequenceTests {
                 recording.key(of: cards[1].title, in: before)
             )
             let time = CACurrentMediaTime()
-            try await playClicks(in: run, endingOn: cards[1].title) {
-                try await run.click(card: cards[0].title)
+            try await playClicks(in: run, endingOn: cards[1].title) { input in
+                try await input.click(card: cards[0].title)
                 try await Wait.until("the first detail's spring to start") {
                     recording.passes().last?.motion == true
                 }
-                try await run.click(card: cards[1].title)
+                try await input.click(card: cards[1].title)
             }
             try await recording.samplesCatchUp()
             let samples = recording.samples().filter { $0.time >= time }
@@ -133,12 +134,12 @@ struct LibraryClickSequenceTests {
             let before = try #require(recording.passes().last)
             let key = try #require(recording.key(of: first.title, in: before))
             let time = CACurrentMediaTime()
-            try await playClicks(in: run, endingOn: first.title) {
-                try await run.click(card: first.title)
+            try await playClicks(in: run, endingOn: first.title) { input in
+                try await input.click(card: first.title)
                 for gap in gaps {
                     // Replay the input at the corresponding interval.
                     try await Task.sleep(for: .seconds(gap))
-                    try await run.click(card: first.title)
+                    try await input.click(card: first.title)
                 }
             }
             try await recording.samplesCatchUp()
@@ -180,37 +181,44 @@ struct LibraryClickSequenceTests {
         }
     }
 
-    /// Hands on the fake's answers while the input sequence is still running.
+    /// Hands on the fake's answers while `input` sends its clicks, then
+    /// waits for the app to settle with the detail of `title` open. A gap
+    /// between two clicks can outlast the spring, so the app may settle
+    /// while clicks are still to come: the wait then waits for the next
+    /// click, and requires the open detail only once the last click is sent.
     private func playClicks(
         in run: GridWindow,
         endingOn title: String,
-        input: @escaping @MainActor () async throws -> Void
+        input: @escaping @MainActor (ClickInput) async throws -> Void
     ) async throws {
         let id = try run.albumId(of: title)
-        var sent: Result<Void, any Error>?
-        let sending = Task { @MainActor in
-            do {
-                try await input()
-                sent = .success(())
-            }
-            catch {
-                sent = .failure(error)
-            }
-        }
+        let clicks = ClickInput(run)
+        let sending = Task { @MainActor in await clicks.send(input) }
         do {
+            while clicks.ended == nil {
+                // The count read at the settled moment: a click after it
+                // starts work that the next settled wait hands answers to.
+                var sent = 0
+                try await run.settled("the app to settle between the clicks") {
+                    sent = clicks.sent
+                    return true
+                }
+                try await Wait.until("the next click") {
+                    clicks.ended != nil || clicks.sent > sent
+                }
+            }
+            try clicks.ended?.get()
             try await run.settled(
                 "the detail of \(title) to open after the clicks"
             ) {
-                guard let sent else { return false }
-                try sent.get()
-                return run.showsDetail(of: id)
+                run.showsDetail(of: id)
             }
         }
         catch {
-            let completed = sent
+            let ended = clicks.ended
             sending.cancel()
             await sending.value
-            try completed?.get()
+            try ended?.get()
             throw error
         }
     }
@@ -244,5 +252,36 @@ struct LibraryClickSequenceTests {
             )
         }
         return found
+    }
+}
+
+/// The clicks of one input sequence, which a wait reads under observation:
+/// how many it has sent, and how it ended.
+@MainActor
+@Observable
+private final class ClickInput {
+    private let run: GridWindow
+    private(set) var sent = 0
+    private(set) var ended: Result<Void, any Error>?
+
+    init(_ run: GridWindow) {
+        self.run = run
+    }
+
+    /// Runs `input` over these clicks and records how it ended.
+    func send(_ input: @MainActor (ClickInput) async throws -> Void) async {
+        do {
+            try await input(self)
+            ended = .success(())
+        }
+        catch {
+            ended = .failure(error)
+        }
+    }
+
+    /// Clicks the card titled `title` and counts the click.
+    func click(card title: String) async throws {
+        try await run.click(card: title)
+        sent += 1
     }
 }
