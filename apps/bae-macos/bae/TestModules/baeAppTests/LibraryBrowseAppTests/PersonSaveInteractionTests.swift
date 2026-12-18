@@ -22,8 +22,7 @@ import Testing
 struct PersonSaveInteractionTests {
     @Test("Save writes the added other name and closes the editor")
     func saveWritesTheAddedName() async throws {
-        try await GridWindow.openOnPeople { run, app in
-            try await run.showPeople(.artists, listing: "Artist")
+        try await PeopleWindow.open(.artists, listing: "Artist") { run in
             try await run.pickPerson("Artist", showing: "Albums")
             let editor = try await run.openPersonEditor()
             try await run.type(
@@ -48,8 +47,10 @@ struct PersonSaveInteractionTests {
                 try run.press(save)
             }
 
-            let saved = app.line.calls.all.filter { $0.name == "editPerson" }
-            #expect(saved.count == 1, "the calls: \(app.line.calls.all)")
+            let saved = run.app.line.calls.all.filter {
+                $0.name == "editPerson"
+            }
+            #expect(saved.count == 1, "the calls: \(run.app.line.calls.all)")
             #expect(saved.first?.arguments.contains("Edited Alias") == true)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
@@ -57,8 +58,7 @@ struct PersonSaveInteractionTests {
 
     @Test("Merge asks core to merge the two people and closes the sheet")
     func mergeAsksCoreToMerge() async throws {
-        try await GridWindow.openOnPeople { run, app in
-            try await run.showPeople(.artists, listing: "Artist")
+        try await PeopleWindow.open(.artists, listing: "Artist") { run in
             try await run.pickPerson("Artist", showing: "Albums")
             try await run.chooseFromPageMenu("Merge…")
             let sheet = try await run.openSheet()
@@ -88,8 +88,10 @@ struct PersonSaveInteractionTests {
                 try run.press(merge)
             }
 
-            let merged = app.line.calls.all.filter { $0.name == "mergePeople" }
-            #expect(merged.count == 1, "the calls: \(app.line.calls.all)")
+            let merged = run.app.line.calls.all.filter {
+                $0.name == "mergePeople"
+            }
+            #expect(merged.count == 1, "the calls: \(run.app.line.calls.all)")
             #expect(
                 merged.first?.arguments
                     == "person-artist, person-composer-01, this"

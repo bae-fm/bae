@@ -216,10 +216,6 @@ final class GridWindow: HarnessWindow {
         }
         session.startGridFromNothing()
     }
-
-    // MARK: Library
-
-    var session: LibraryBrowseSession { target.libraryBrowseSession }
 }
 
 extension GridWindow {

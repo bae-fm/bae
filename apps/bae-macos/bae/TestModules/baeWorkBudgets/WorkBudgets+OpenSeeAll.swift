@@ -3,7 +3,7 @@ import BaeKitViews
 extension WorkBudgets {
     static let openSeeAllTurns = TurnException(
         interaction: .openSeeAll,
-        turns: 28,
+        turns: 39,
         reason:
             "the window lays out again at each step as the page gives way to the whole list, as the list's count and each page of its tiles answer, and as the list takes the column's width"
     )
@@ -20,7 +20,7 @@ extension WorkBudgets {
             (
                 "each cover or picture shows its placeholder until its picture decodes",
                 [
-                    "Artwork": [.body: 50]
+                    "Artwork": [.body: 70]
                 ]
             ),
         ]

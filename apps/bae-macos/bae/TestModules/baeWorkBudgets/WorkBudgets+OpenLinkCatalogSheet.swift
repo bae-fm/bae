@@ -17,8 +17,6 @@ extension WorkBudgets {
                     "MacButton": [.body: 11],
                     "MacMenuOpener": [.body: 6],
                     "MacPopUpButton": [.body: 12],
-                    "MacSortCriteria": [.body: 3],
-                    "MacSortPill": [.body: 3],
                     "MacSourceField": [.body: 12],
                     "PrimaryButtonStyle.Face": [.body: 2],
                 ]

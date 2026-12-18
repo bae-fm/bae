@@ -14,7 +14,7 @@ extension WorkBudgets {
             (
                 "a person's page draws as it opens and again as each of its reads answers, and as it takes the column's width for its tiles",
                 [
-                    "MacAlbumGrid": [.body: 5]
+                    "MacAlbumGrid": [.body: 3]
                 ]
             ),
             (

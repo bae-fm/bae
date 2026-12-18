@@ -26,8 +26,7 @@ struct PersonMergeInteractionTests {
         "Merge… in the page's menu opens the sheet that finds the other person"
     )
     func mergeOpensTheFinder() async throws {
-        try await GridWindow.openOnPeople { run, _ in
-            try await run.showPeople(.artists, listing: "Artist")
+        try await PeopleWindow.open(.artists, listing: "Artist") { run in
             try await run.pickPerson("Artist", showing: "Albums")
             let more = try run.moreMenuPoint()
 
@@ -54,7 +53,7 @@ struct PersonMergeInteractionTests {
 
     @Test("Typing in the sheet's field lists the people it finds")
     func typingListsThePeopleFound() async throws {
-        try await GridWindow.openOnPeople { run, _ in
+        try await PeopleWindow.open(.artists, listing: "Artist") { run in
             let sheet = try await run.openMergeSheet()
             try await run.focusField(of: sheet, named: "Name")
             let typing = try #require(sheet.firstResponder as? NSTextView)
@@ -89,7 +88,7 @@ struct PersonMergeInteractionTests {
 
     @Test("A click on a found person picks them")
     func clickPicksThePerson() async throws {
-        try await GridWindow.openOnPeople { run, _ in
+        try await PeopleWindow.open(.artists, listing: "Artist") { run in
             let sheet = try await run.openMergeSheet()
             try await run.type("Composer 0", intoFieldOf: sheet, named: "Name")
             let found = try await run.layerControl(
@@ -115,7 +114,7 @@ struct PersonMergeInteractionTests {
 
     @Test("Merge… shows both people and asks which name the page keeps")
     func mergeShowsThePreview() async throws {
-        try await GridWindow.openOnPeople { run, _ in
+        try await PeopleWindow.open(.artists, listing: "Artist") { run in
             let sheet = try await run.openMergeSheet()
             try await run.type("Composer 0", intoFieldOf: sheet, named: "Name")
             try run.press(
@@ -151,10 +150,9 @@ struct PersonMergeInteractionTests {
     }
 }
 
-extension GridWindow {
+extension HarnessWindow {
     /// Opens the merge sheet of the artist's page, as setup.
     fileprivate func openMergeSheet() async throws -> NSWindow {
-        try await showPeople(.artists, listing: "Artist")
         try await pickPerson("Artist", showing: "Albums")
         try await chooseFromPageMenu("Merge…")
         let sheet = try await openSheet()

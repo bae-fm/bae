@@ -3,6 +3,7 @@ import BaeKit
 import BaeKitViews
 import Combine
 import FakeCore
+import LibraryKit
 import MacComponents
 import SwiftUI
 import Testing
@@ -47,6 +48,9 @@ class HarnessWindow {
 
     var handle: FakeAppHandle { app.handle }
 
+    /// The open library's session, which keeps what the Library shows.
+    var session: LibraryBrowseSession { target.libraryBrowseSession }
+
     func calls(_ name: String) -> [String] {
         app.line.calls.all.filter { $0.name == name }.map(\.arguments)
     }
@@ -74,15 +78,18 @@ class HarnessWindow {
     }
 
     /// Opens `screen` over a fake core on `handle`, with what the primary
-    /// window gives the content it hosts, and runs `body`. A screen that
-    /// presents sheets adds `.sheetStack()` or `.newPlaylistSheet()` itself.
+    /// window gives the content it hosts, and runs `body`. `prepare` sets up
+    /// the app before the screen first shows, such as the view the screen
+    /// opens on. A screen that presents sheets adds `.sheetStack()` or
+    /// `.newPlaylistSheet()` itself.
     static func open<Screen: View, Result>(
         handle: @autoclosure () throws -> FakeAppHandle,
+        prepare: (FakeApp) -> Void = { _ in },
         screen: @MainActor () -> Screen,
         _ body: (HarnessWindow) async throws -> Result
     ) async throws -> Result {
         try await GridHost.inForeground {
-            try await FakeApp.with(handle: handle()) { app in
+            try await FakeApp.with(handle: handle(), prepare: prepare) { app in
                 // It counts the views' work, and records no pictures.
                 let temporary = try TemporaryRecorder()
                 defer { temporary.removeFolder() }

@@ -3,13 +3,10 @@ import ApplicationServices
 import Testing
 
 @testable import ShotsHarness
-@testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 
-/// The window's sheets and popovers, which a test reads and clicks as it does
-/// the window.
-/// A control in a window over the main window (a system sheet, or a panel
+/// A control in a window over the test's window (a system sheet, or a panel
 /// such as a popover), with that window.
 struct LayerControl {
     let window: NSWindow
@@ -24,7 +21,9 @@ enum LayerSpot {
     case wordsStart
 }
 
-extension GridWindow {
+/// The window's sheets and popovers, which a test reads and clicks as it does
+/// the window.
+extension HarnessWindow {
     /// The window's sheets and popovers, each after the one it opened from.
     /// A child window that is no panel (the title bar's own) is no layer, and
     /// the accessibility tree lists none of it.
@@ -110,6 +109,52 @@ extension GridWindow {
             control.node,
             in: control.window,
             xOffset: xOffset
+        )
+    }
+
+    /// The sheet attached to the window, once one shows.
+    func openSheet() async throws -> NSWindow {
+        try await settled("a sheet to open") { window.attachedSheet != nil }
+        return try #require(window.attachedSheet)
+    }
+
+    /// Gives the text field of `sheet` named `name` the keys.
+    func focusField(of sheet: NSWindow, named name: String) async throws {
+        let nodes = try AccessibilityTree.layerNodes(in: sheet)
+        let field = try #require(
+            nodes.first {
+                $0.role == Role.textField.rawValue && names($0).contains(name)
+            },
+            "the sheet lists no field \(name): \(nodes.flatMap(names))"
+        )
+        try press(LayerControl(window: sheet, node: field))
+        try await focus(sheet)
+        try await settled("the field \(name) to take the keys") {
+            (sheet.firstResponder as? NSTextView)?.isFieldEditor == true
+        }
+    }
+
+    /// Clicks the text field of `sheet` named `name` and types `text` in it,
+    /// as setup.
+    func type(
+        _ text: String,
+        intoFieldOf sheet: NSWindow,
+        named name: String
+    ) async throws {
+        try await focusField(of: sheet, named: name)
+        let editor = try #require(sheet.firstResponder as? NSTextView)
+        editor.insertText(text, replacementRange: editor.selectedRange())
+        try await settled("the field \(name) to show \(text)")
+    }
+
+    /// The enabled button of `sheet` named `name`, when it lists one.
+    func enabledLayerControl(named name: String, in sheet: NSWindow) throws
+        -> AccessibilityTree.Node?
+    {
+        enabledControl(
+            of: .button,
+            among: try AccessibilityTree.layerNodes(in: sheet),
+            named: { $0 == name }
         )
     }
 }

@@ -23,8 +23,7 @@ import Testing
 struct PersonEditorInteractionTests {
     @Test("Edit… in the page's menu opens the editor")
     func editOpensTheEditor() async throws {
-        try await GridWindow.openOnPeople { run, _ in
-            try await run.showPeople(.artists, listing: "Artist")
+        try await PeopleWindow.open(.artists, listing: "Artist") { run in
             try await run.pickPerson("Artist", showing: "Albums")
             let more = try run.moreMenuPoint()
 
@@ -50,8 +49,7 @@ struct PersonEditorInteractionTests {
 
     @Test("Cancel closes the editor")
     func cancelClosesTheEditor() async throws {
-        try await GridWindow.openOnPeople { run, _ in
-            try await run.showPeople(.artists, listing: "Artist")
+        try await PeopleWindow.open(.artists, listing: "Artist") { run in
             try await run.pickPerson("Artist", showing: "Albums")
             _ = try await run.openPersonEditor()
             let cancel = try await run.layerControl(
@@ -74,8 +72,7 @@ struct PersonEditorInteractionTests {
 
     @Test("Browse sources… opens the person's pictures")
     func browseSourcesOpensThePictures() async throws {
-        try await GridWindow.openOnPeople { run, app in
-            try await run.showPeople(.artists, listing: "Artist")
+        try await PeopleWindow.open(.artists, listing: "Artist") { run in
             try await run.pickPerson("Artist", showing: "Albums")
             let editor = try await run.openPersonEditor()
             let browse = try await run.layerControl(
@@ -91,10 +88,10 @@ struct PersonEditorInteractionTests {
                 try run.press(browse)
             }
 
-            let read = app.line.calls.all.filter {
+            let read = run.app.line.calls.all.filter {
                 $0.name == "subscribePersonSourcePictures"
             }
-            #expect(read.count == 1, "the calls: \(app.line.calls.all)")
+            #expect(read.count == 1, "the calls: \(run.app.line.calls.all)")
             #expect(read.first?.arguments == "person-artist")
             let pictures = try #require(editor.attachedSheet)
             let words = try run.layerWords(in: pictures)
@@ -108,8 +105,7 @@ struct PersonEditorInteractionTests {
 
     @Test("Link <catalog>… opens the artists the catalog lists")
     func linkOpensTheCatalogsArtists() async throws {
-        try await GridWindow.openOnPeople { run, app in
-            try await run.showPeople(.artists, listing: "Artist")
+        try await PeopleWindow.open(.artists, listing: "Artist") { run in
             try await run.pickPerson("Artist", showing: "Albums")
             let editor = try await run.openPersonEditor()
             let link = try await run.layerControl(
@@ -125,10 +121,10 @@ struct PersonEditorInteractionTests {
                 try run.press(link)
             }
 
-            let searched = app.line.calls.all.filter {
+            let searched = run.app.line.calls.all.filter {
                 $0.name == "subscribeCatalogArtistSearch"
             }
-            #expect(searched.count == 1, "the calls: \(app.line.calls.all)")
+            #expect(searched.count == 1, "the calls: \(run.app.line.calls.all)")
             #expect(searched.first?.arguments == "musicBrainz, Artist")
             let sheet = try #require(editor.attachedSheet)
             let words = try run.layerWords(in: sheet)
@@ -142,8 +138,7 @@ struct PersonEditorInteractionTests {
 
     @Test("+ Add adds the typed name to the other names")
     func addAddsTheTypedName() async throws {
-        try await GridWindow.openOnPeople { run, _ in
-            try await run.showPeople(.artists, listing: "Artist")
+        try await PeopleWindow.open(.artists, listing: "Artist") { run in
             try await run.pickPerson("Artist", showing: "Albums")
             let editor = try await run.openPersonEditor()
             try await run.type(

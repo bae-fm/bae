@@ -134,6 +134,46 @@ extension HarnessWindow {
         try await OpenMenu.choose(line)
     }
 
+    /// Presses the enabled control of `role` for which `matches` holds of
+    /// its label or title through the accessibility API, in the app's own
+    /// process, as an assistive client does: SwiftUI's native buttons take no
+    /// synthetic click.
+    func pressElement(
+        of role: Role = .button,
+        named matches: @escaping (String) -> Bool
+    ) throws {
+        var seen: [String] = []
+        func find(_ element: Any) -> NSObject? {
+            guard let element = element as? NSObject else { return nil }
+            func read(_ key: String) -> Any? {
+                element.responds(to: NSSelectorFromString(key))
+                    ? element.value(forKey: key) : nil
+            }
+            let names = ["accessibilityLabel", "accessibilityTitle"]
+                .compactMap { read($0) as? String }
+            let found = read("accessibilityRole") as? String
+            if found == role.rawValue {
+                seen += names
+                if read("isAccessibilityEnabled") as? Bool
+                    != false, names.contains(where: matches)
+                {
+                    return element
+                }
+            }
+            let children = read("accessibilityChildren")
+            for child in children as? [Any] ?? [] {
+                if let found = find(child) { return found }
+            }
+            return nil
+        }
+        let element = try #require(
+            window.contentView.flatMap(find),
+            "the window lists no enabled \(role) of that name: \(seen)"
+        )
+        // The element answers whether it pressed; the screen shows the rest.
+        _ = element.perform(NSSelectorFromString("accessibilityPerformPress"))
+    }
+
     /// A double click at `point`, in points from the window's top left,
     /// which the application takes from its queue as `queuedClick` does.
     func doubleClick(at point: CGPoint) throws {
@@ -311,6 +351,19 @@ extension HarnessWindow {
     {
         try elements(of: role)
             .first { node in node.names.contains { $0.hasPrefix(prefix) } }
+    }
+
+    /// What the window's accessibility tree lists, for a failure to say what
+    /// the screen showed, or why the tree could not be read.
+    func shownWords() -> String {
+        do {
+            return try AccessibilityTree.layerNodes(in: window)
+                .map { "\($0.role): \(words($0))" }
+                .joined(separator: "\n")
+        }
+        catch {
+            return "the window's tree could not be read: \(error)"
+        }
     }
 
     // MARK: Keys
