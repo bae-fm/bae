@@ -11,6 +11,7 @@ extension ShotScene {
         component(
             "mac.component.import-folder-line.default",
             page: true,
+            width: 968,
             height: 50
         ) {
             MacImportFolderLine(
@@ -19,7 +20,7 @@ extension ShotScene {
                 folderPaths: [],
                 onNavigateToPlacement: {}
             )
-            .frame(width: 380, alignment: .leading)
+            .frame(width: 968, alignment: .leading)
         }
     ]
 }
