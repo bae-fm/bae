@@ -126,9 +126,10 @@ class ForegroundTests(unittest.TestCase):
         with (self.path / name).open("a") as file:
             take(file)
 
-    def runner(self):
+    def runner(self, own_limit=None, hold_limit=None):
+        limits = [str(own_limit or ""), str(hold_limit or "")]
         process = subprocess.Popen(
-            [sys.executable, __file__, "runner", str(self.path)],
+            [sys.executable, __file__, "runner", str(self.path), *limits],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, bufsize=0,
         )
         self.addCleanup(self.stop, process)
@@ -217,12 +218,54 @@ class ForegroundTests(unittest.TestCase):
         killed.kill()
         killed.wait(timeout=5)
         later = self.runner()
-        self.assertEqual(self.notice(later, "Foreground launch queued"), "Foreground launch queued behind 1")
+        self.assertEqual(
+            self.notice(later, "Foreground launch queued"),
+            f"Foreground launch queued behind 1: {os.environ['TEST_TARGET']} (case) holds the foreground",
+        )
         self.exchange(owner, b"D", b"D")
         last = self.register(later)
         for client in (owner, last):
             self.exchange(client, b"E", b"E")
         self.assertEqual(list((self.path / "bae-foreground").glob("*.turn")), [])
+
+    def test_a_wait_for_another_runs_turn_does_not_count_against_the_limit(self):
+        owner = self.register(self.runner())
+        process = self.runner(own_limit=1.0)
+        waiting = self.register(process)
+        self.exchange(owner, b"A", b"F")
+        waiting.sendall(b"A")
+        self.notice(process, "Foreground case queued")
+        # The owner holds its turn past the waiting run's whole limit.
+        threading.Event().wait(1.5)
+        self.exchange(owner, b"D", b"D")
+        self.assertEqual(waiting.recv(1), b"F")
+        self.exchange(waiting, b"D", b"D")
+        self.assertRegex(self.notice(process, "Foreground case waited"), r"waited 1\.\d+s behind ")
+        self.exchange(waiting, b"E", b"E")
+        process.stdin.close()
+        self.assertEqual(process.wait(timeout=5), 0)
+        self.exchange(owner, b"E", b"E")
+
+    def test_a_run_past_its_own_limit_ends_itself(self):
+        process = self.runner(own_limit=0.5)
+        self.register(process)
+        self.assertIn("its limit of 0.5s", self.notice(process, "The run spent"))
+        self.assertNotEqual(process.wait(timeout=10), 0)
+        self.assert_available("bae-foreground.lock")
+
+    def test_a_turn_held_past_the_hold_limit_fails_its_run_and_the_waiter_goes_on(self):
+        stuck = self.runner(hold_limit=0.5)
+        holder = self.register(stuck)
+        process = self.runner()
+        waiting = self.register(process)
+        self.exchange(holder, b"A", b"F")
+        waiting.sendall(b"A")
+        self.assertIn(os.environ["TEST_TARGET"], self.notice(process, "Foreground case queued"))
+        self.assertIn("more than a turn may take", self.notice(stuck, "The case turn"))
+        self.assertNotEqual(stuck.wait(timeout=10), 0)
+        self.assertEqual(waiting.recv(1), b"F")
+        self.exchange(waiting, b"D", b"D")
+        self.exchange(waiting, b"E", b"E")
 
     def test_healthy_launch_releases_focus_between_cases(self):
         status, output = self.launch("cases")
@@ -253,7 +296,9 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["runner"]:
         # The parent speaks the host protocol while a real child stays
         # alive until the parent closes its input or the runner stops it.
-        sys.exit(run(Path(sys.argv[2]), "mac", [sys.executable, __file__, "address"]))
+        own_limit, hold_limit = (float(value) if value else None for value in sys.argv[3:5])
+        limits = {"hold_limit": hold_limit} if hold_limit else {}
+        sys.exit(run(Path(sys.argv[2]), "mac", [sys.executable, __file__, "address"], own_limit, **limits))
     elif sys.argv[1:2] == ["address"]:
         print("host " + os.environ["TEST_RUNNER_BAE_FOREGROUND"], flush=True)
         sys.stdin.buffer.read(1)

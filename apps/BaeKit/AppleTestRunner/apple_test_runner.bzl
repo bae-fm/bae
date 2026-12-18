@@ -2,6 +2,30 @@
 
 load("@rules_apple//apple:providers.bzl", "AppleDeviceTestRunnerInfo", "AppleTestRunnerInfo", "apple_provider")
 
+# Bazel's seconds for each test size.
+_SIZE_SECONDS = {"short": 60, "moderate": 300}
+
+# Bazel's timeout of a hosted test whose cases take the Mac's foreground turns.
+# The runner holds the run to its own-time limit (`foreground_limit`), which
+# leaves out the time its launch and cases wait for other runs' turns, so
+# Bazel's timeout is only a ceiling over that wait. NativeLink's workers end an
+# action after 30 minutes, so the ceiling stays below Bazel's "eternal".
+FOREGROUND_TEST_TIMEOUT = "long"
+
+def foreground_limit(timeout):
+    """The environment that gives a hosted test the own-time limit `timeout`.
+
+    Args:
+        timeout: the size whose seconds the run may spend on its own work,
+            below `FOREGROUND_TEST_TIMEOUT`.
+
+    Returns:
+        The variable that apple_test_focus.py reads.
+    """
+    if timeout not in _SIZE_SECONDS:
+        fail("A hosted test's own-time limit stays below its ceiling, %s: %s" % (FOREGROUND_TEST_TIMEOUT, timeout))
+    return {"BAE_OWN_TIME_LIMIT_SECONDS": str(_SIZE_SECONDS[timeout])}
+
 def _apple_test_runner_impl(ctx):
     runner = ctx.attr.runner[AppleTestRunnerInfo]
     template = ctx.actions.declare_file(ctx.label.name + ".template.sh")

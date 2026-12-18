@@ -1,9 +1,16 @@
-"""Give hosted Apple tests turns in the foreground of this Mac."""
+"""Give hosted Apple tests turns in the foreground of this Mac.
+
+A run's time limit counts its own work: its launch and its cases, while they
+hold a turn or need none. The time a launch or a case waits for another run's
+turn does not count. Bazel's timeout of these targets is a ceiling above that
+limit (`apple_test_runner.bzl`).
+"""
 
 from contextlib import contextmanager, ExitStack
 import fcntl
 import os
 from pathlib import Path
+import re
 import secrets
 from select import select
 import signal
@@ -12,6 +19,16 @@ import subprocess
 import sys
 import threading
 from time import monotonic
+
+
+# How long one turn may hold the foreground. XCTest ends a Mac case after 60 s
+# and a hosted wait fails after 45 s, so a turn held longer has hung: its run
+# fails itself, and the runs waiting behind it go on.
+HOLD_LIMIT = 90.0
+
+# The variable that gives a run its own-time limit in seconds
+# (`apple_test_runner.bzl`).
+OWN_LIMIT_VARIABLE = "BAE_OWN_TIME_LIMIT_SECONDS"
 
 
 def lock(file):
@@ -69,25 +86,35 @@ def earlier_requests(folder):
 
 
 class Turn:
-    """One launch or test request, from joining the queue through release."""
+    """One launch or test request, from joining the queue through release.
 
-    def __init__(self, file, kind):
+    While it holds the foreground, the turn names its holder in the queue's
+    folder, so that a run waiting behind it can say what it waited for.
+    """
+
+    def __init__(self, file, kind, holder):
         self.file = file
         self.kind = kind
+        self.holder = holder
         self.started = monotonic()
         self.acquired = None
+        self.waited_behind = []
         self.resources = ExitStack()
 
     def acquire(self, watch):
         folder = Path(self.file.name).parent / "bae-foreground"
         ahead = self.resources.enter_context(earlier_requests(folder))
         if ahead:
-            print(f"Foreground {self.kind} queued behind {len(ahead)}", flush=True)
+            holder = read_holder(folder)
+            self.note_holder(holder)
+            held = f": {holder} holds the foreground" if holder else ""
+            print(f"Foreground {self.kind} queued behind {len(ahead)}{held}", flush=True)
         while ahead:
             ready, _, _ = select([*ahead, *watch], [], [])
             if not ahead.issuperset(ready):
                 raise HostExited("The hosted app exited while waiting for the foreground.")
             ahead.difference_update(ready)
+            self.note_holder(read_holder(folder))
         # A runner from another checkout can hold the foreground lock
         # directly. Keep listening for an existing host's disconnect.
         if not watch:
@@ -101,18 +128,76 @@ class Turn:
                     if select(watch, [], [], 0.05)[0]:
                         raise HostExited("The hosted app exited while waiting for the foreground.")
         self.resources.callback(fcntl.flock, self.file, fcntl.LOCK_UN)
+        # Registered after the unlock, so it runs first: the name goes before
+        # the next holder can take the lock and write its own.
+        self.resources.callback(write_holder(folder, f"{self.holder} ({self.kind})"))
         self.acquired = monotonic()
+
+    def note_holder(self, holder):
+        if holder and holder not in self.waited_behind:
+            self.waited_behind.append(holder)
+
+    def waited(self):
+        return (self.acquired or monotonic()) - self.started
+
+    def held(self):
+        return 0.0 if self.acquired is None else monotonic() - self.acquired
 
     def release(self, interrupted):
         end = monotonic()
         self.resources.close()
         acquired = self.acquired or end
         note = " interrupted" if interrupted else ""
+        behind = f" behind {', '.join(self.waited_behind)}" if self.waited_behind else ""
         print(
-            f"Foreground {self.kind} waited {acquired - self.started:.3f}s, "
+            f"Foreground {self.kind} waited {acquired - self.started:.3f}s{behind}, "
             f"held {end - acquired:.3f}s{note}",
             flush=True,
         )
+
+
+def write_holder(folder, holder):
+    """Name the turn's holder in `folder`, and return what removes the name."""
+    path = folder / "holder"
+    pending = folder / f".holder-{secrets.token_hex(8)}"
+    pending.write_text(holder, encoding="utf-8")
+    pending.replace(path)
+
+    def remove():
+        try:
+            if path.read_text(encoding="utf-8") == holder:
+                path.unlink()
+        except FileNotFoundError:
+            pass
+
+    return remove
+
+
+def read_holder(folder):
+    try:
+        return (folder / "holder").read_text(encoding="utf-8") or None
+    except FileNotFoundError:
+        return None
+
+
+class OverLimit(Exception):
+    """The run passed its own-time limit, or a turn held the foreground too long."""
+
+
+class OwnTime:
+    """The time a run spent on its own work: from its start, less the time
+    its launch and its cases waited for another run's foreground turn."""
+
+    def __init__(self, limit):
+        self.limit = limit
+        self.started = monotonic()
+        self.waited = 0.0
+
+    def spent(self):
+        return monotonic() - self.started - self.waited
+
+    def remaining(self):
+        return None if self.limit is None else self.limit - self.spent()
 
 
 def signal_group(process, sig):
@@ -132,18 +217,70 @@ def stop_command(process, output_done):
     process.wait()
 
 
-class Foreground:
-    """The host registers once and asks for a turn for each window test."""
+# What starts a case in Xcode's output: an XCTest case, then a Swift Testing one.
+CASE_STARTED = re.compile(
+    r"Test Case '-\[(?:\w+\.)?(\S+) (\S+)\]' started|\u25c7 Test (.+?) started\."
+)
 
-    def __init__(self, listener, file):
+
+class Foreground:
+    """The host registers once and asks for a turn for each window test.
+
+    The run fails itself when its own time passes `own.limit`, and when one of
+    its turns holds the foreground past `hold_limit`.
+    """
+
+    def __init__(self, listener, file, own, hold_limit=HOLD_LIMIT):
         self.listener = listener
         self.file = file
+        self.own = own
+        self.hold_limit = hold_limit
         self.token = secrets.token_hex(16)
         self.turn = None
+        self.case = None
+        self.target = os.environ.get("TEST_TARGET") or f"a run in {os.getcwd()}"
+
+    def holder(self):
+        return f"{self.target}, {self.case}" if self.case else self.target
+
+    def time_left(self):
+        """Seconds until the run's own time or the held turn passes its limit,
+        or None when neither has one."""
+        limits = []
+        remaining = self.own.remaining()
+        if remaining is not None:
+            limits.append(remaining)
+        if self.turn is not None and self.turn.acquired is not None:
+            limits.append(self.hold_limit - self.turn.held())
+        return max(min(limits), 0.0) if limits else None
+
+    def over_limit(self):
+        doing = f" during {self.case}" if self.case else ""
+        turn = self.turn
+        if turn is not None and turn.acquired is not None and turn.held() >= self.hold_limit:
+            return OverLimit(
+                f"The {turn.kind} turn{doing} held the foreground for {turn.held():.0f}s, "
+                f"more than a turn may take ({self.hold_limit:g}s), so the runner ends "
+                "the run and the runs waiting behind it go on."
+            )
+        return OverLimit(
+            f"The run spent {self.own.spent():.0f}s on its own work, its limit of "
+            f"{self.own.limit:g}s, and ended{doing}. It also waited "
+            f"{self.own.waited:.0f}s for other runs' foreground turns, which the "
+            "limit does not count."
+        )
+
+    def ready(self, readers):
+        """The readers of `readers` that can be read, waiting at most until a
+        limit passes."""
+        ready, _, _ = select(readers, [], [], self.time_left())
+        if not ready:
+            raise self.over_limit()
+        return ready
 
     def accept(self, exited):
         token = (self.token + "\n").encode()
-        while self.listener in select([self.listener, exited], [], [])[0]:
+        while self.listener in self.ready([self.listener, exited]):
             client, _ = self.listener.accept()
             try:
                 client.settimeout(5)
@@ -158,22 +295,22 @@ class Foreground:
         return None
 
     def take_turn(self, kind, *watch):
-        self.turn = Turn(self.file, kind)
+        turn = self.turn = Turn(self.file, kind, self.holder())
         try:
-            self.turn.acquire(watch)
+            turn.acquire(watch)
         except BaseException:
             self.release(interrupted=True)
             raise
+        finally:
+            self.own.waited += turn.waited()
 
     def release(self, interrupted=False):
         turn, self.turn = self.turn, None
         if turn is not None:
             turn.release(interrupted)
 
-    @staticmethod
-    def read(client, exited):
-        ready, _, _ = select([client, exited], [], [])
-        if client in ready:
+    def read(self, client, exited):
+        if client in self.ready([client, exited]):
             byte = client.recv(1)
             if byte:
                 return byte
@@ -214,6 +351,19 @@ class Foreground:
         finally:
             self.release(interrupted=True)
 
+    def note_case(self, line):
+        started = CASE_STARTED.search(line.decode("utf-8", errors="replace"))
+        if started:
+            test_class, test, swift_testing = started.groups()
+            self.case = swift_testing or f"{test_class}/{test}"
+
+    def wait_for_exit(self, process):
+        remaining = self.time_left()
+        try:
+            return process.wait(timeout=remaining)
+        except subprocess.TimeoutExpired:
+            raise self.over_limit() from None
+
     def run_command(self, command):
         self.listener.bind(("127.0.0.1", 0))
         self.listener.listen()
@@ -233,10 +383,15 @@ class Foreground:
                 notify.shutdown(socket.SHUT_WR)
 
             def forward_output():
+                pending = b""
                 try:
                     while data := process.stdout.read1(65536):
                         sys.stdout.buffer.write(data)
                         sys.stdout.buffer.flush()
+                        *lines, pending = (pending + data).split(b"\n")
+                        for line in lines:
+                            self.note_case(line)
+                        pending = pending[-65536:]
                 finally:
                     output_done.set()
 
@@ -246,11 +401,11 @@ class Foreground:
             output.start()
             try:
                 finished = self.serve(exited)
-                status = process.wait()
+                status = self.wait_for_exit(process)
                 if not finished and not status:
                     raise HostExited("The hosted app did not register for foreground access.")
                 return status
-            except (HostExited, OSError) as error:
+            except (HostExited, OverLimit, OSError) as error:
                 print(error, file=sys.stderr, flush=True)
                 stop_command(process, output_done)
                 return process.returncode or 1
@@ -263,23 +418,34 @@ class Foreground:
 
 
 @contextmanager
-def launch(folder, platform):
+def launch(folder, platform, own):
     # Take the identity lock first so another iPhone launch waits without
     # keeping a Mac test out of the foreground.
     if platform == "mac":
         yield
     elif platform == "iphone":
         with (folder / "bae-iphone.lock").open("a") as iphone:
+            started = monotonic()
             lock(iphone)
+            own.waited += monotonic() - started
             yield
     else:
         raise ValueError(f"The runner does not recognize the hosted app {platform}")
 
 
-def run(folder, platform, command):
-    with launch(folder, platform):
-        with (folder / "bae-foreground.lock").open("a") as file, socket.socket() as listener:
-            return Foreground(listener, file).run(command)
+def run(folder, platform, command, own_limit=None, hold_limit=HOLD_LIMIT):
+    own = OwnTime(own_limit)
+    try:
+        with launch(folder, platform, own):
+            with (folder / "bae-foreground.lock").open("a") as file, socket.socket() as listener:
+                return Foreground(listener, file, own, hold_limit).run(command)
+    finally:
+        limit = f" of its limit of {own.limit:g}s" if own.limit is not None else ""
+        print(
+            f"The run spent {own.spent():.1f}s{limit} on its own work and waited "
+            f"{own.waited:.1f}s for other runs' foreground turns.",
+            flush=True,
+        )
 
 
 def terminate(signum, _frame):
@@ -293,7 +459,8 @@ if __name__ == "__main__":
         signal.signal(signal.SIGTERM, terminate)
     # TEST_TMPDIR and TMPDIR belong to one Bazel action.
     user_temp = subprocess.check_output(["/usr/bin/getconf", "DARWIN_USER_TEMP_DIR"], text=True).strip()
+    own_limit = os.environ.get(OWN_LIMIT_VARIABLE)
     try:
-        sys.exit(run(Path(user_temp), sys.argv[1], sys.argv[2:]))
+        sys.exit(run(Path(user_temp), sys.argv[1], sys.argv[2:], float(own_limit) if own_limit else None))
     except KeyboardInterrupt:
         sys.exit(130)

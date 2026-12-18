@@ -1,3 +1,4 @@
+load("//apps/BaeKit/AppleTestRunner:apple_test_runner.bzl", "FOREGROUND_TEST_TIMEOUT", "foreground_limit")
 load("//bazel:shots.bzl", "shots_env_inherit", "shots_properties", "shots_tags")
 load("//bazel:test_kind.bzl", "kind_tag")
 load("@rules_apple//apple:ios.bzl", "ios_application", "ios_ui_test", "ios_unit_test")
@@ -263,7 +264,7 @@ SERIAL_HOSTED_TEST_ARGS = [
 ios_unit_test(
     name = "baeAppTests",
     args = SERIAL_HOSTED_TEST_ARGS,
-    env = HOSTED_TEST_ENV | {"BAE_HOSTED_FAKE_INTERACTIONS": "1"},
+    env = HOSTED_TEST_ENV | foreground_limit("moderate") | {"BAE_HOSTED_FAKE_INTERACTIONS": "1"},
     bundle_exec_group_compatible_with = SIGNING_BUNDLES_ON,
     bundle_exec_properties = SIGNING,
     exec_properties = HOSTED_TEST_PROPERTIES,
@@ -282,7 +283,7 @@ ios_unit_test(
     ],
     test_cases = [TEST_CASES["baeAppTests"]],
     test_host = ":bae_on_mac",
-    timeout = "moderate",
+    timeout = FOREGROUND_TEST_TIMEOUT,
     deps = ["//apps/bae-ios/bae/TestModules/baeAppTests"],
 )
 
@@ -290,7 +291,7 @@ ios_unit_test(
 ios_unit_test(
     name = "baeAppSmokeTests",
     args = SERIAL_HOSTED_TEST_ARGS,
-    env = HOSTED_TEST_ENV | {
+    env = HOSTED_TEST_ENV | foreground_limit("moderate") | {
         "BAE_UI_TESTING_CREATE_LIBRARY": "1",
         "BAE_UI_TESTING_LIBRARY_FIXTURE": "PlugIns/baeAppSmokeTests.xctest/Library/library.json",
     },
@@ -312,7 +313,7 @@ ios_unit_test(
     ],
     test_cases = [TEST_CASES["baeAppSmokeTests"]],
     test_host = ":bae_on_mac",
-    timeout = "moderate",
+    timeout = FOREGROUND_TEST_TIMEOUT,
     deps = [
         ":hosted_tests_resources_lib",
         "//apps/bae-ios/bae/TestModules/baeAppSmokeTests",

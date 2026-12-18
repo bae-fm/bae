@@ -5,7 +5,7 @@ load("@rules_apple//apple:macos.bzl", "macos_ui_test", "macos_unit_test")
 load("@rules_apple//apple/internal/testing:macos_rules.bzl", macos_unit_test_rule = "macos_unit_test")
 load("@rules_apple//apple/testing/default_runner:macos_test_runner.bzl", "macos_test_runner")
 load("@rules_cc//cc:objc_library.bzl", "objc_library")
-load("//apps/BaeKit/AppleTestRunner:apple_test_runner.bzl", "apple_test_runner")
+load("//apps/BaeKit/AppleTestRunner:apple_test_runner.bzl", "FOREGROUND_TEST_TIMEOUT", "apple_test_runner", "foreground_limit")
 load("//bazel:shots.bzl", "shots_env_inherit", "shots_properties", "shots_tags")
 load("//bazel:test_kind.bzl", "kind_tag")
 load("//bazel/test_cases:test_cases.bzl", "swift_test_case_lists")
@@ -69,7 +69,9 @@ def bae_mac_test(
         test_host: the app the bundle runs in.
         deps: the Swift modules of its tests, which the bundle links, each
             label named for its module (bae_swift_test_library).
-        timeout: Bazel's limit of a whole run.
+        timeout: Bazel's limit of a whole run. A run of window tests, whose
+            cases take the Mac's foreground turns, spends it on its own work
+            alone (apple_test_runner.bzl, `foreground_limit`).
         kind: what kind of test the bundle's tests are (bazel/test_kind.bzl).
         data: what the bundle carries in its resources.
         principal_class: the class XCTest makes before the first test.
@@ -122,12 +124,18 @@ def bae_mac_test(
         pre_action = pre_action,
         swift_test_modules = [Label(dep).name for dep in deps],
     )
+    hosted = opens_windows and not shots
     apple_test_runner(
         name = name + "_runner",
         host_environment = env,
-        hosted_app = "mac" if opens_windows and not shots else "",
+        hosted_app = "mac" if hosted else "",
         runner = name + "_xcode_runner",
     )
+
+    # A hosted run's limit leaves out its waits for other runs' foreground
+    # turns, under Bazel's ceiling.
+    run_env = foreground_limit(timeout) if hosted else {}
+    run_timeout = FOREGROUND_TEST_TIMEOUT if hosted else timeout
 
     host_args = ["--command_line_args=" + ",".join(command_line_args)] if command_line_args else []
 
@@ -183,6 +191,7 @@ def bae_mac_test(
     macos_unit_test(
         name = name + "Tests" if shots else name,
         args = args,
+        env = run_env,
         exec_properties = _display(opens_windows),
         infoplists = infoplists,
         minimum_os_version = "15.0",
@@ -190,7 +199,7 @@ def bae_mac_test(
         tags = _tags(opens_windows, by_name = by_name or bool(groups), ci = ci) + [kind_tag(kind)],
         test_cases = [test_cases[name + "Tests" if shots else name]],
         test_host = test_host,
-        timeout = timeout,
+        timeout = run_timeout,
         deps = deps + [name + "_resources"],
     )
 
@@ -203,6 +212,7 @@ def bae_mac_test(
         macos_unit_test_rule(
             name = "%s_%d" % (name, number),
             args = args,
+            env = run_env,
             exec_properties = _display(opens_windows),
             minimum_os_version = "15.0",
             runner = name + "_runner",
@@ -210,7 +220,7 @@ def bae_mac_test(
             test_cases = [test_cases["%s_%d" % (name, number)]],
             test_filter = ",".join(classes),
             test_host = test_host,
-            timeout = timeout,
+            timeout = run_timeout,
             deps = [":%s.__internal__.__test_bundle" % name],
         )
 
