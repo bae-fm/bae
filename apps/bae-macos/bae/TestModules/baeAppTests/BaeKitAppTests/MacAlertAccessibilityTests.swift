@@ -5,6 +5,7 @@ import SwiftUI
 import Testing
 
 @testable import ShotsHarness
+@testable import baeAppHost
 @testable import baeTestSupport
 
 /// VoiceOver reads a Mac alert, macOS's own, with its title, message and
@@ -12,7 +13,10 @@ import Testing
 @MainActor
 @Suite("Mac alert accessibility")
 struct MacAlertAccessibilityTests {
-    @Test("the window's tree holds the alert's title, message and buttons")
+    @Test(
+        "the window's tree holds the alert's title, message and buttons",
+        AppHost.foreground
+    )
     func theAlertHoldsItsWords() async throws {
         try await SnapshotTestSupport.withHostedWindow(
             Color.clear

@@ -4,6 +4,7 @@ import SwiftUI
 import Testing
 
 @testable import ReleaseEditing
+@testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 
@@ -172,6 +173,7 @@ extension ImportMappingTracksLayoutTests {
     @MainActor
     @Test(
         "a fully bound multi-file CUE lists no reference",
+        AppHost.foreground,
         arguments: [true, false]
     )
     func boundCueReferencesAreNotListed(hasOffers: Bool) async throws {

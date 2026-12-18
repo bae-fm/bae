@@ -174,7 +174,10 @@ struct AlertOverSheetTests {
         }
     }
 
-    @Test("raising a macAlert doesn't run the body of the view it is on")
+    @Test(
+        "raising a macAlert doesn't run the body of the view it is on",
+        AppHost.foreground
+    )
     func theCallerDoesNotReadTheBinding() async throws {
         let asked = PassthroughSubject<Bool, Never>()
         let named = PassthroughSubject<String?, Never>()
@@ -221,7 +224,8 @@ struct AlertOverSheetTests {
     }
 
     @Test(
-        "macAlert shows an alert that a view asks for before it has a window, once the view gets one"
+        "macAlert shows an alert that a view asks for before it has a window, once the view gets one",
+        AppHost.foreground
     )
     func anAlertAskedForAtFirstBuildIsRaised() async throws {
         try await SnapshotTestSupport.withHostedWindow(

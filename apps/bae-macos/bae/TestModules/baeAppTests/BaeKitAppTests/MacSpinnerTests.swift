@@ -4,6 +4,7 @@ import Testing
 
 @testable import BaeKit
 @testable import BaeKitViews
+@testable import baeAppHost
 @testable import baeTestSupport
 
 @MainActor
@@ -105,7 +106,7 @@ struct MacSpinnerTests {
         }
     }
 
-    @Test
+    @Test(AppHost.foreground)
     func holdsStillInASheetOfAWindowThatHoldsSpinnersStill() async throws {
         try await SnapshotTestSupport.withHostedWindow(
             Color.clear,

@@ -6,6 +6,7 @@ import Testing
 
 @testable import MacServices
 @testable import ShotsHarness
+@testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 
@@ -30,7 +31,10 @@ struct ErrorAlertWindowTests {
         }
     }
 
-    @Test("a shared error shows only in the front window")
+    @Test(
+        "a shared error shows only in the front window",
+        AppHost.foreground
+    )
     func aSharedErrorShowsOnlyInTheFrontWindow() async throws {
         try await HostedInApp.withUiStore {
             try await aSharedErrorShowsOnlyInTheFrontWindow(in: $0)

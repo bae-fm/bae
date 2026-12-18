@@ -7,6 +7,7 @@ import Testing
 @testable import MacServices
 @testable import PlaybackPanes
 @testable import ShotsHarness
+@testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 
@@ -16,7 +17,10 @@ struct QueueTableTests {
     /// and core is asked to remove it. When the write returns and the lane
     /// still has the entry, the row is back.
     @MainActor
-    @Test("a removed row leaves the table and is sent to core")
+    @Test(
+        "a removed row leaves the table and is sent to core",
+        AppHost.foreground
+    )
     func removeLeavesAtOnce() async throws {
         let calls = Calls()
         let recorder = try HostedResize.counter()
@@ -180,7 +184,10 @@ struct QueueTableTests {
     /// While a removal has not returned, the rows' places are not core's, so
     /// a row does not start a drag: the drag pasteboard stays empty.
     @MainActor
-    @Test("a row does not drag while a removal is pending")
+    @Test(
+        "a row does not drag while a removal is pending",
+        AppHost.foreground
+    )
     func noDragDuringRemoval() async throws {
         let calls = Calls()
         let recorder = try HostedResize.counter()

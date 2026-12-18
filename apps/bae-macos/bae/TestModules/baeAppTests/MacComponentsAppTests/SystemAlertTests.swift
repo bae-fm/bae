@@ -70,7 +70,10 @@ struct SystemAlertTests {
         }
     }
 
-    @Test("an alert is a sheet of macOS's own on its window until it closes")
+    @Test(
+        "an alert is a sheet of macOS's own on its window until it closes",
+        AppHost.foreground
+    )
     func anAlertIsASheetOnItsWindow() async throws {
         let answers = Answers()
         try await SnapshotTestSupport.withHostedWindow(
@@ -107,7 +110,8 @@ struct SystemAlertTests {
     }
 
     @Test(
-        "a button runs its action, the box writes its binding, and the alert closes"
+        "a button runs its action, the box writes its binding, and the alert closes",
+        AppHost.foreground
     )
     func aButtonAnswersTheAlert() async throws {
         let answers = Answers()
@@ -159,7 +163,10 @@ struct SystemAlertTests {
         var isPresented = true
     }
 
-    @Test("an alert on a sheet that closes under it answers as cancelled")
+    @Test(
+        "an alert on a sheet that closes under it answers as cancelled",
+        AppHost.foreground
+    )
     func anAlertGoesWithItsSheet() async throws {
         let answers = Answers()
         answers.isPresented = false

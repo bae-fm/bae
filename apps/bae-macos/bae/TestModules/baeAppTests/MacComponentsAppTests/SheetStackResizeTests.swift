@@ -4,6 +4,7 @@ import Testing
 
 @testable import MacComponents
 @testable import MacServices
+@testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 
@@ -21,7 +22,10 @@ struct SheetStackResizeTests {
         CGSize(width: window.width - 100, height: window.height - 100)
     }
 
-    @Test("Resizing the window resizes the sheet and runs no view code")
+    @Test(
+        "Resizing the window resizes the sheet and runs no view code",
+        AppHost.foreground
+    )
     func resizeBuildsNoContent() async throws {
         let builds = WorkCount()
         let windowBuilds = WorkCount()

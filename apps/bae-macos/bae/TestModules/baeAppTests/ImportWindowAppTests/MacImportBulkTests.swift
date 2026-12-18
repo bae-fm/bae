@@ -7,6 +7,7 @@ import Testing
 @testable import Fixtures
 @testable import ImportWindow
 @testable import MacServices
+@testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 
@@ -20,7 +21,10 @@ struct MacImportBulkTests {
     /// Where imported files go is a question only for a library with a cloud
     /// home, and it belongs to the import row: one pop-up in the card, before
     /// the row's count, which takes the clicks over it and adds no row.
-    @Test("the destination pop-up is drawn only for a library that syncs")
+    @Test(
+        "the destination pop-up is drawn only for a library that syncs",
+        AppHost.foreground
+    )
     func theDestinationFollowsWhetherTheLibrarySyncs() async throws {
         try await Self.withHostedPane(configStore: PreviewData.configStore()) {
             _,

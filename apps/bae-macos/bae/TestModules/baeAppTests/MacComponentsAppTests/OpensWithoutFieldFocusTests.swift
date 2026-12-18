@@ -3,6 +3,7 @@ import SwiftUI
 import Testing
 
 @testable import ShotsHarness
+@testable import baeAppHost
 @testable import baeTestSupport
 
 /// AppKit gives the keyboard to the first field of a window's tree when the
@@ -52,7 +53,10 @@ struct OpensWithoutFieldFocusTests {
         return try #require(panel.firstResponder)
     }
 
-    @Test("a field takes the keyboard when its window becomes key")
+    @Test(
+        "a field takes the keyboard when its window becomes key",
+        AppHost.foreground
+    )
     func fieldTakesTheKeyboard() async throws {
         let holder = try await keyboardHolder(
             TextField("Search", text: .constant(""))
@@ -60,7 +64,10 @@ struct OpensWithoutFieldFocusTests {
         #expect(holder is NSText, "held by \(holder)")
     }
 
-    @Test("a window that opens without field focus leaves the field unfocused")
+    @Test(
+        "a window that opens without field focus leaves the field unfocused",
+        AppHost.foreground
+    )
     func fieldLeftUnfocused() async throws {
         let holder = try await keyboardHolder(
             TextField("Search", text: .constant(""))

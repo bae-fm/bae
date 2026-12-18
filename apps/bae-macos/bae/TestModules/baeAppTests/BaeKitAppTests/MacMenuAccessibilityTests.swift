@@ -113,7 +113,8 @@ struct MacMenuAccessibilityTests {
     }
 
     @Test(
-        "a menu button is a pop-up to VoiceOver, and pressing it opens the menu"
+        "a menu button is a pop-up to VoiceOver, and pressing it opens the menu",
+        AppHost.foreground
     )
     func aMenuButtonIsAPopUpThatPressOpens() async throws {
         let size = NSSize(width: 120, height: 44)
