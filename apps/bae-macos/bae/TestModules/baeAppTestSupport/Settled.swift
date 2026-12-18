@@ -63,7 +63,7 @@ import BaeKitViews
                 return "\(type(of: view)) waits to lay out"
             }
             if RunningAnimations.count > 0 {
-                return "\(RunningAnimations.count) SwiftUI animations run"
+                return "\(RunningAnimations.count) animations run"
             }
             let time = CACurrentMediaTime()
             if let running = windows.lazy

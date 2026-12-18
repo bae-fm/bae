@@ -10,8 +10,15 @@ goes starts through `withRepeatingAnimation`, which no count sees), so a test th
 it moves stand still. The check refuses a call of `withAnimation` and a call
 of `.animation(_:value:)` whose animation is not `nil`, which turns animation
 off and starts none. Core Animation's calls, whose first argument has a
-label, are no SwiftUI animation. The check reads the tracked Swift files
-there, or the files named as arguments.
+label, are no SwiftUI animation.
+
+Every Core Animation transaction there with a completion commits through
+`commitCountedTransaction`, which in debug builds counts it until its
+completion has run, so a test that waits for the app to settle also waits for
+the work the completion does. The check refuses a call of
+`CATransaction.setCompletionBlock` outside the file that defines that helper.
+The check reads the tracked Swift files there, or the files named as
+arguments.
 """
 
 from __future__ import annotations
@@ -23,6 +30,9 @@ from pathlib import Path
 from source_tokens import Token, bracket_pairs, listed_files, tokenize
 
 SOURCES = ("apps/bae-macos/bae/Modules/", "apps/bae-ios/bae/Modules/", "apps/BaeKit/Sources/")
+# The file of `commitCountedTransaction`, the one caller of
+# `CATransaction.setCompletionBlock`.
+COUNTED_TRANSACTION = "apps/BaeKit/Sources/BaeKitViews/RunningAnimations.swift"
 
 
 def is_call(tokens: list[Token], index: int) -> bool:
@@ -65,11 +75,29 @@ def top_level_labels(
     return labels, first_length
 
 
-def problems_in(tokens: list[Token]) -> list[tuple[int, str]]:
+def problems_in(
+    tokens: list[Token], counts_transactions: bool = False
+) -> list[tuple[int, str]]:
+    """The uncounted animations of `tokens`; `counts_transactions` when the
+    tokens are those of `commitCountedTransaction`'s file."""
     pairs = bracket_pairs(tokens)
     problems = []
     for index, token in enumerate(tokens):
-        if token.kind != "id" or not is_call(tokens, index):
+        if token.kind != "id":
+            continue
+        if (
+            token.text == "setCompletionBlock"
+            and not counts_transactions
+            and index > 1
+            and tokens[index - 1].text == "."
+            and tokens[index - 2].text == "CATransaction"
+        ):
+            problems.append(
+                (token.line, "`CATransaction.setCompletionBlock` ends a "
+                 "transaction no count sees; call `commitCountedTransaction`")
+            )
+            continue
+        if not is_call(tokens, index):
             continue
         if token.text == "withAnimation":
             problems.append(
@@ -105,7 +133,10 @@ def check(root: Path, names: list[str] | None = None) -> list[str]:
         path = root / relative
         if not path.is_file():
             continue
-        for line, problem in problems_in(tokenize(path.read_text(), "swift")):
+        tokens = tokenize(path.read_text(), "swift")
+        for line, problem in problems_in(
+            tokens, counts_transactions=relative == COUNTED_TRANSACTION
+        ):
             violations.append(f"{relative}:{line}: {problem}")
     return violations
 

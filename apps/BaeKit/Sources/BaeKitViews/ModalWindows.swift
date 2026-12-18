@@ -371,20 +371,19 @@ import BaeKitServices
                 return
             }
             let from = layer.presentation()?.opacity ?? layer.opacity
-            CATransaction.begin()
-            CATransaction.setCompletionBlock {
-                if let completion {
-                    MainActor.assumeIsolated(completion)
-                }
+            commitCountedTransaction {
+                let fade = CABasicAnimation(keyPath: "opacity")
+                fade.fromValue = from
+                fade.toValue = opacity
+                fade.duration = 0.2
+                fade.timingFunction = CAMediaTimingFunction(
+                    name: .easeInEaseOut
+                )
+                layer.opacity = opacity
+                layer.add(fade, forKey: fadeKey)
+            } completion: {
+                completion?()
             }
-            let fade = CABasicAnimation(keyPath: "opacity")
-            fade.fromValue = from
-            fade.toValue = opacity
-            fade.duration = 0.2
-            fade.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-            layer.opacity = opacity
-            layer.add(fade, forKey: fadeKey)
-            CATransaction.commit()
         }
 
         /// Makes the top layer's panel the one modal element of the

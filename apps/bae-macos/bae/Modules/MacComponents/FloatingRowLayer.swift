@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitViews
 import SwiftUI
 
 /// Places a floating row from the pointer. A reorder drag calls `follow` for
@@ -189,14 +190,11 @@ public final class FloatingRowNSView: NSView {
         spring.fromValue = from
         spring.toValue = layer.position.y
         spring.duration = spring.settlingDuration
-        CATransaction.begin()
-        CATransaction.setCompletionBlock { [weak self] in
-            MainActor.assumeIsolated {
-                guard self?.glide == current else { return }
-                self?.onSettled?()
-            }
+        commitCountedTransaction {
+            layer.add(spring, forKey: "glide")
+        } completion: { [weak self] in
+            guard self?.glide == current else { return }
+            self?.onSettled?()
         }
-        layer.add(spring, forKey: "glide")
-        CATransaction.commit()
     }
 }

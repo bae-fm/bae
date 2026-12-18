@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitViews
 import SwiftUI
 import os.log
 
@@ -272,20 +273,19 @@ extension AlbumGridDocumentView {
         albumGridMotionLogger.debug(
             "motion \(motion.id) begins with \(moves.count) springs, \(motion.leaving.count) slots leaving"
         )
-        CATransaction.begin()
-        CATransaction.setCompletionBlock { [weak self] in
-            MainActor.assumeIsolated { self?.springsEnded(motion.id) }
+        commitCountedTransaction {
+            for move in moves {
+                move.layer.addSpring(
+                    motion.spring,
+                    of: move.keyPath,
+                    by: move.offset,
+                    begin: motion.begin,
+                    key: motion.key(move.keyPath)
+                )
+            }
+        } completion: { [weak self] in
+            self?.springsEnded(motion.id)
         }
-        for move in moves {
-            move.layer.addSpring(
-                motion.spring,
-                of: move.keyPath,
-                by: move.offset,
-                begin: motion.begin,
-                key: motion.key(move.keyPath)
-            )
-        }
-        CATransaction.commit()
     }
 
     /// The place `lookup` finds in the old rows, or nil when they hold

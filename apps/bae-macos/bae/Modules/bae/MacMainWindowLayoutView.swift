@@ -237,19 +237,18 @@ final class MacMainWindowLayoutView: NSView {
     /// views share, in a transaction whose completion ends the spring.
     private func movePane(from wasPaneX: CGFloat, to paneX: CGFloat) {
         let begin = motion.beginTime()
-        CATransaction.begin()
-        CATransaction.setCompletionBlock { [weak self] in
-            MainActor.assumeIsolated { self?.paneSpringEnded() }
+        commitCountedTransaction {
+            paneLayer(for: "slide the side pane")?
+                .addSpring(
+                    QueuePanelMotion.spring,
+                    of: "position",
+                    by: .point(CGPoint(x: wasPaneX - paneX, y: 0)),
+                    begin: begin,
+                    key: "side pane \(motion.serial)"
+                )
+        } completion: { [weak self] in
+            self?.paneSpringEnded()
         }
-        paneLayer(for: "slide the side pane")?
-            .addSpring(
-                QueuePanelMotion.spring,
-                of: "position",
-                by: .point(CGPoint(x: wasPaneX - paneX, y: 0)),
-                begin: begin,
-                key: "side pane \(motion.serial)"
-            )
-        CATransaction.commit()
         #if DEBUG
             recorder?.paneBegan(at: begin)
             UiTestEvent.sidePaneMoved.emit(to: recorder)

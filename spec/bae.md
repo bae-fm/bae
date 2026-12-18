@@ -8495,7 +8495,14 @@ animation of the Mac app, the iOS app and BaeKit starts through one helper, or o
 which a debug build counts until SwiftUI removes the animation, and a commit
 hook refuses an animation that starts any other way, except one that repeats
 until its view goes, which starts through `withRepeatingAnimation`, which no
-count sees. A hosted test performs an
+count sees. A Core Animation motion whose end does work, such as the grid
+removing the slots that left with a spring or the side pane unmounting once
+its spring ends, commits its animations through one helper, which a debug
+build counts until the motion's completion has run: Core Animation runs the
+completion only once it next renders the moved layers, which can come well
+after the animations' end time, so the settled signal waits for the work the
+end does on a fast Mac and a slow one alike. The commit hook refuses a Core
+Animation completion that does not commit through the helper. A hosted test performs an
 interaction, waits until the app has settled, and then reads what the
 interaction did. The Mac release editor test waits for the search results
 read to receive the catalog's release before settling the window and checking

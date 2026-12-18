@@ -86,6 +86,26 @@ class CountedAnimationsTests(unittest.TestCase):
             [],
         )
 
+    def test_refuses_a_bare_transaction_completion(self) -> None:
+        found = self.violations(
+            "func slide() {\n    CATransaction.begin()\n"
+            "    CATransaction.setCompletionBlock { ended() }\n"
+            "    CATransaction.commit()\n}\n"
+        )
+        self.assertEqual(len(found), 1)
+        self.assertIn(f"{VIEW}:3:", found[0])
+        self.assertIn("commitCountedTransaction", found[0])
+
+    def test_allows_the_completion_of_the_counted_transaction(self) -> None:
+        self.assertEqual(
+            self.violations(
+                "func commit() {\n"
+                "    CATransaction.setCompletionBlock { ended() }\n}\n",
+                CHECK.COUNTED_TRANSACTION,
+            ),
+            [],
+        )
+
     def test_reads_no_comment_or_string(self) -> None:
         self.assertEqual(
             self.violations(
