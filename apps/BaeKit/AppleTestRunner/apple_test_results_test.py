@@ -14,13 +14,15 @@ import apple_test_results
 
 
 class AppleTestResults(unittest.TestCase):
-    def report(self, cases, filters="", status=0):
+    def report(self, cases, filters="", status=0, stopped=False):
         # The boundary with xcresulttool is its JSON on stdout.
         nodes = [{"nodeType": "Test Suite", "children": cases}]
         data = json.dumps({"testNodes": nodes}).encode()
         with tempfile.TemporaryDirectory() as directory, patch("subprocess.run") as tool:
             tool.return_value.stdout = data
-            root, code = apple_test_results.report("//app:tests", status, Path(directory), filters, "test log")
+            root, code = apple_test_results.report(
+                "//app:tests", status, Path(directory), filters, "test log", stopped=stopped
+            )
         return root.find("testsuite"), code
 
     def test_named_tests_and_skips(self):
@@ -63,6 +65,14 @@ class AppleTestResults(unittest.TestCase):
         self.assertEqual(suite.get("errors"), "0")
         self.assertEqual(suite.get("failures"), "1")
         self.assertEqual(suite.findtext("testcase/failure"), "Sheet.swift:42: Expected a visible sheet")
+
+    def test_a_stopped_run_reports_the_cases_that_finished(self):
+        cases = [{"nodeType": "Test Case", "nodeIdentifier": "Sheet/open()", "result": "Passed"}]
+        suite, status = self.report(cases, "Sheet,Missing", status=143, stopped=True)
+        self.assertEqual(status, 143)
+        self.assertIsNotNone(suite.find("testcase[@name='Sheet/open()']"))
+        self.assertIsNone(suite.find("testcase[@name='Missing']"))
+        self.assertIn("time limit", suite.find("testcase[@name='runner']/error").get("message"))
 
     def test_empty_bundle_fails_even_if_xcode_succeeded(self):
         suite, status = self.report([])

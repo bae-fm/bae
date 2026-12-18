@@ -74,7 +74,7 @@ def report_error(suite, name, message):
     ET.SubElement(element, "error", message=message)
 
 
-def report(target, status, bundle, filters, log):
+def report(target, status, bundle, filters, log, stopped=False):
     root = ET.Element("testsuites")
     suite = ET.SubElement(root, "testsuite", name=target)
     try:
@@ -83,10 +83,13 @@ def report(target, status, bundle, filters, log):
             report_case(suite, case)
         # Xcode may stop at the first failure. Report a missing selection
         # when the run completed or the runner rejected an empty selection.
-        if not status or not cases:
+        if not stopped and (not status or not cases):
             for name in missed_filters(cases, filters):
                 report_error(suite, name, f"Xcode ran no test for the filter {name}")
-        if status and suite.find("testcase/failure") is None and suite.find("testcase/error") is None:
+        if stopped:
+            # The cases Xcode never reached are in no list here.
+            report_error(suite, "runner", "The run reached its time limit, and its executor stopped Xcode")
+        elif status and suite.find("testcase/failure") is None and suite.find("testcase/error") is None:
             report_error(suite, "runner", f"The test runner exited with code {status}")
         elif len(suite) == 0:
             report_error(suite, "runner", "Xcode ran no tests")
@@ -109,6 +112,7 @@ def main():
         Path(os.environ["TEST_XCRESULT_BUNDLE_PATH"]),
         filters,
         Path(os.environ["TEST_LOG_FILE"]).read_text(encoding="utf-8", errors="replace"),
+        stopped=os.environ.get("TEST_STOPPED") == "1",
     )
     # Xcode logs and assertion messages can contain characters XML 1.0 forbids.
     xml = re.sub(

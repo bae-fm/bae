@@ -13,7 +13,38 @@ export TEST_XCRESULT_BUNDLE_PATH="$TEST_UNDECLARED_OUTPUTS_DIR/tests.xcresult"
 export TEST_TARGET_FILTER="%(test_filter)s"
 export CREATE_XCRESULT_BUNDLE=1 KEEP_XCRESULT_ON_SUCCESS=1
 set -o pipefail
-status=0
-/bin/bash "$runner" "$@" 2>&1 | tee -i "$TEST_LOG_FILE" || status=$?
-export TEST_EXIT_CODE=$status
+
+# When a run reaches its time limit, its executor sends SIGTERM to each of its
+# process groups, and SIGKILL once its grace period ends. Xcode cancels a run
+# on SIGINT and then writes its result bundle, which took it about 40 seconds
+# in a Mac run. So the runner and Xcode ignore SIGTERM, and this script answers
+# it with SIGINT to the pipeline's process group, which job control gives the
+# pipeline, waits for the pipeline, and reports the cases that finished.
+stopped=0
+trap 'stopped=1' TERM
+set -m
+(
+    trap '' TERM
+    /bin/bash "$runner" "$@" 2>&1 | tee -i "$TEST_LOG_FILE"
+) &
+pipeline=$!
+set +m
+# A second SIGINT would end the focus script's wait for Xcode, so this script
+# sends one and ignores later SIGTERMs, as the reporter then does too.
+interrupt() {
+    stopped=1
+    trap '' TERM
+    kill -INT -- "-$pipeline" 2>/dev/null || true
+}
+trap interrupt TERM
+if ((stopped)); then
+    interrupt
+fi
+# A trapped signal ends a wait before the pipeline ends.
+while
+    status=0
+    wait "$pipeline" || status=$?
+    ((stopped)) && kill -0 "$pipeline" 2>/dev/null
+do :; done
+export TEST_EXIT_CODE=$status TEST_STOPPED=$stopped
 exec python3 apps/BaeKit/AppleTestRunner/apple_test_results.py

@@ -124,8 +124,9 @@ def signal_group(process, sig):
 
 def stop_command(process, output_done):
     # Give Xcode time to finish its result bundle and let its runner tear down.
+    # A cancelled Mac run took Xcode about 40 seconds.
     signal_group(process, signal.SIGINT)
-    output_done.wait(5)
+    output_done.wait(60)
     # The shell can exit before a descendant that ignored the interrupt.
     signal_group(process, signal.SIGKILL)
     process.wait()
@@ -286,7 +287,10 @@ def terminate(signum, _frame):
 
 
 if __name__ == "__main__":
-    signal.signal(signal.SIGTERM, terminate)
+    # The Bazel runner's wrapper has the run ignore SIGTERM and stops it with
+    # SIGINT, and Xcode inherits the ignored SIGTERM through this script.
+    if signal.getsignal(signal.SIGTERM) is not signal.SIG_IGN:
+        signal.signal(signal.SIGTERM, terminate)
     # TEST_TMPDIR and TMPDIR belong to one Bazel action.
     user_temp = subprocess.check_output(["/usr/bin/getconf", "DARWIN_USER_TEMP_DIR"], text=True).strip()
     try:
