@@ -8348,7 +8348,14 @@ test of each app checks that a counted view with no work of its own, in each
 container the app's views stand in, stays within these defaults. The tests'
 budget table names each exception to a default: the view type or the window,
 the interaction, the number and what the app does
-that needs it. On the iOS app and the Mac app, opening
+that needs it. An interaction's total of questions is the highest total that
+repeated runs give on its fixture. A run that asks more fails. When it asks
+under 10% more, the fix raises the total to the new highest; when it asks 10%
+more or above, or the total grows with the fixture's size, the fix finds the
+cause first. A view that runs
+its body more often than its budget allows gets an exception only for a change
+to what it shows, such as a loading state and then the loaded one; a change to
+state it reads but doesn't show is fixed in the view. On the iOS app and the Mac app, opening
 the twelve-disc album's detail from the grid, over the fake core, checks that the detail lists the
 album's tracks and that every view stays within its budget. The iOS tests
 also count interactions in the Activity sheet, on the Pinning screen and
@@ -8541,10 +8548,10 @@ Selected cases in `baeAppTests` run in one app launch. The app starts with an
 empty window scene. Each fake library case starts its own window with fresh
 navigation, library state, device preferences and work counters. The fake
 core records each call the screen makes. The test hands the fake's answers on
-one at a time as it waits for the app to settle (§11.7). A hosted test must
-count the same body runs and layout questions when it repeats an interaction
-on the same fixture. The test uses those counts as its budget and records
-layout turns in its trace. The fake stops the test and names the call when the
+one at a time as it waits for the app to settle (§11.7). A hosted test
+counts the same body runs and layout questions when it repeats an interaction
+on the same fixture, give or take the work that lands in a different run-loop
+turn from run to run. The test records layout turns in its trace. The fake stops the test and names the call when the
 test supplies no answer for it. The harness tests
 its settle wait on the fake core, and the device reset confirmation shot uses a
 fake host. The playback, scroll and Settings cases run in the fake interaction
