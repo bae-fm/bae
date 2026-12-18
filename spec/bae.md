@@ -9,8 +9,9 @@ When work that bae's author asked for or decided differs from this text, edit
 this document in the commit that does the work, and ask no one. The same holds
 in these cases:
 
-- An app differs from its board. Change the app to match the board. Only the
-  design session may judge that the app is right and redraw the board.
+- An app differs from its board. Change the app to match the board, unless the
+  agent that finds the difference judges that the app is right: that agent then
+  redraws the board.
 - An app and its board differ on a behavior that neither the board nor this text
   settles. Pick the behavior that makes sense, and make the app and the board
   agree.
