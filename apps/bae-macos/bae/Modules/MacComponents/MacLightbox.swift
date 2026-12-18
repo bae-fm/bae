@@ -122,9 +122,10 @@ public struct MacLightbox<Item: LightboxImage>: View {
                             pulsesWhileLoading: true
                         )
                     }
-                    .padding(.bottom, ThemeSpace.group)
                 }
             }
+            // The foot keeps its inset with or without the strip.
+            .padding(.bottom, ThemeSpace.group)
             .allowsHitTesting(true)
         }
         // VoiceOver reads the top row, the back arrow, what the stage
