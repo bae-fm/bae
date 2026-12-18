@@ -50,6 +50,8 @@
   function AndroidLightbox(props) {
     var model = galleryModel({ groups: props.groups || PHONE_GALLERY_SAMPLE, selected: props.selected, cover: props.cover, album: props.album || 'Low Tide Hours', seeds: props.seeds });
     var shown = model.shown;
+    // A picture that is not loaded or could not be loaded has no thumbnail either: both read its file.
+    if (props.state) shown.missing = true;
     return h('div', { className: 'bae-a-screen bae-a-lightbox', role: 'dialog', 'aria-label': shown.name },
       h('span', { className: 'bae-a-lightbox-close' }, h(AndroidIconButton, { icon: 'close', label: 'Close', tone: 'onfill' })),
       props.state === 'loading' ? h('div', { className: 'bae-a-lightbox-wait' }, h(AndroidSpinner, { onfill: true }), h('span', { className: 'bae-a-lightbox-secondary' }, 'Loading the image…'))

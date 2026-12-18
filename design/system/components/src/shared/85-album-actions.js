@@ -36,8 +36,8 @@
           h('div', { className: 'bae-gs-thumbs', style: { height: height } },
             pictures.map(function (p, i) {
               var on = p === model.shown;
-              // A picture still downloading is a grey tile in the thumbnail's button, which the person can pick as any other. Its shape is unknown until it arrives, so the tile is square.
-              var waiting = g.loading && !on, width = waiting ? height : height * p.ratio;
+              // A picture still downloading, or one that cannot be shown (`missing`), is a grey tile in the thumbnail's button, which the person can pick as any other. Its shape is unknown until it arrives, so the tile is square.
+              var waiting = p.missing || (g.loading && !on), width = waiting ? height : height * p.ratio;
               return h('button', { key: i, type: 'button', 'aria-label': p.name, 'aria-current': on ? 'true' : null, 'data-shown': on ? 'true' : null, className: cx('bae-plainbtn bae-gs-thumb', on && 'bae-gs-on', waiting && 'bae-gs-sk'), style: { width: width, height: height } }, waiting ? null : h(Artwork, { title: p.image, className: 'bae-gs-fill', radius: 'radius-artwork' }));
             }),
             g.unknown ? h('span', { className: 'bae-gs-spin', style: { width: height, height: height } }, props.spinner()) : null));
