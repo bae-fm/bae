@@ -43,10 +43,7 @@ extension MotionRecording {
     /// changes what the window draws, which a picture of the window shows
     /// once the app has drawn it.
     func picturesCatchUp() async throws {
-        precondition(
-            recorder.isRecording,
-            "the window takes pictures only when opened with pictures: true"
-        )
+        guard recorder.isRecording else { throw PicturesNotRecorded() }
         try await Wait.until("a picture of the window after the last pass") {
             guard let time = lastChangingPassTime() else { return true }
             return (frames().last?.time ?? 0) > time
@@ -118,5 +115,13 @@ extension MotionRecording {
     /// The card titled `title` in the last pass.
     func card(_ title: String) -> Card? {
         cardRows().flatMap { $0 }.first { $0.title == title }
+    }
+}
+
+/// A test read the window's pictures, which the window takes only when
+/// the test opens it with `pictures: true`.
+struct PicturesNotRecorded: Error, CustomStringConvertible {
+    var description: String {
+        "the window takes pictures only when opened with pictures: true"
     }
 }
