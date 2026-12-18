@@ -53,7 +53,7 @@ extension ShotScene {
                                 ms: 432_000
                             ),
                             durationMs: 432_000,
-                            rating: .hidden
+                            rating: .stars(mine: nil)
                         )
                     ],
                     sections: BridgeWorkSections(
