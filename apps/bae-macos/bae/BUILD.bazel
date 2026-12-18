@@ -554,6 +554,7 @@ bae_mac_test(
     ],
     data = [":artwork"],
     opens_windows = True,
+    principal_class = "ShotsHostRegistered",
     shots = "baeShots.CaptureSceneTests",
     test_host = ":bae",
     # The capture takes every scene in one test.

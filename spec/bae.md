@@ -8442,6 +8442,13 @@ focus, which a Mac test takes for its window during its turn, so an iPhone test
 takes a turn before it opens an AppKit menu and releases it once AppKit has
 ended tracking every menu. A test whose AppKit menu opens outside a turn fails.
 A track row's menu is a layer of the app's own window and takes no turn. The
+Mac shots draw a scene's windows as key and main without the Mac's key focus,
+and take no turn for them. macOS draws a default button's accent and a system
+alert's glass as in use only for the window that holds the key focus, so a
+scene with a default button or a system alert takes a turn: the scene settles,
+then takes its turn, makes its front window key, settles again, is captured,
+closes its windows and releases the turn. The shots app gives up the key focus
+as it launches and after each such turn. The
 Mac's UI launch test drives the Mac's mouse and keyboard from XCTest's UI
 runner, outside the app, so its runner takes one turn before it calls Xcode and
 holds it until the run ends. The test launches a copy of the app with a bundle

@@ -4,7 +4,8 @@ import Foundation
 
 extension ShotRenderer {
     /// `scene` captured in bae's look on `display`, for a test, which has no
-    /// boards' sizes: it renders no component scene as one.
+    /// boards' sizes: it renders no component scene as one. A scene that
+    /// needs the Mac's key focus takes a turn of the runner's foreground.
     static func renderInBaeLook(
         _ scene: ShotScene,
         on display: ShotDisplay
@@ -13,7 +14,8 @@ extension ShotRenderer {
             scene,
             in: BaeShotLook(),
             boardSizes: ShotBoardSizes(""),
-            on: display
+            on: display,
+            foreground: ShotsHostRegistered.foreground
         )
     }
 }
