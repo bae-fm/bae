@@ -107,8 +107,9 @@ struct CardMenuQueueInteractionTests {
                 albumTrackIds: ids
             )
         ) { run in
-            #expect(try !run.lists("8"))
-
+            // The case reads the accessibility tree only after the count: a
+            // read before it can leave SwiftUI a layout of the whole window
+            // that lands inside the count.
             let over = try await run.overBudget(
                 interaction,
                 settling: "the album to be queued",

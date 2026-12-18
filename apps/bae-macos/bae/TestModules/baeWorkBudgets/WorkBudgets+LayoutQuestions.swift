@@ -237,9 +237,11 @@ extension WorkBudgets {
         .unpickAlbumCard: 0,
         .pickAlbumCardRange: 0,
         .playAlbumFromCardMenu: 282,
-        // Queueing the album asked 64 questions in four verification runs and at most 28 in the fifth.
-        .addAlbumToQueueFromCardMenu: 64,
-        .addAlbumNextFromCardMenu: 28,
+        // The add badge's overlay asks the queue button for its alignment
+        // guides as the window lays out once: 32 questions in each of twelve
+        // repeats in one launch.
+        .addAlbumToQueueFromCardMenu: 32,
+        .addAlbumNextFromCardMenu: 32,
         // AppKit can lay out the controls again as the sheet takes focus.
         // Delete album on the menu asked 1477 questions in each of five runs,
         // 16 of them the albums view's.
