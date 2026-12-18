@@ -242,7 +242,8 @@ private fun TrackTexts(
     data: TrackRowData,
     modifier: Modifier,
 ) {
-    Column(modifier = modifier.countsLayout("TrackTexts")) {
+    // One group: a screen reader reads the title and the line under it before the duration beside them.
+    Column(modifier = modifier.semantics { isTraversalGroup = true }.countsLayout("TrackTexts")) {
         Text(
             text = data.title,
             style = ThemeText.rowTitle.style,
