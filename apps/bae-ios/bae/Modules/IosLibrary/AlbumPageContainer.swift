@@ -209,26 +209,35 @@ private struct AlbumScreen: View {
                 "bae will permanently delete every release of this album from your devices and the cloud, and keep the original files in your folders."
             )
         }
-        .alert(
+        .overlay {
+            if let releaseId = unpinAsked {
+                unpinAlert(releaseId)
+            }
+        }
+        .countsLayout(countsBody)
+    }
+
+    /// Asks before the release's files leave this iPhone.
+    private func unpinAlert(_ releaseId: String) -> some View {
+        IosAlert(
             Text("Unpin this release?"),
+            message: Text(
+                "bae will remove its files from this iPhone now. The release stays in the cloud and streams while you are online."
+            ),
             isPresented: Binding(
                 get: { unpinAsked != nil },
                 set: { if !$0 { unpinAsked = nil } }
             ),
-            presenting: unpinAsked
-        ) { releaseId in
-            Button("Unpin") { unpin(releaseId, after: .unpin(dontShowAgain: false)) }
-                .keyboardShortcut(.defaultAction)
-            Button("Unpin, do not ask again") {
-                unpin(releaseId, after: .unpin(dontShowAgain: true))
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: { _ in
-            Text(
-                "bae will remove its files from this iPhone now. The release stays in the cloud and streams while you are online."
-            )
-        }
-        .countsLayout(countsBody)
+            buttons: [
+                IosAlertButton(Text("Unpin"), preferred: true) {
+                    unpin(releaseId, after: .unpin(dontShowAgain: false))
+                },
+                IosAlertButton(Text("Unpin, do not ask again")) {
+                    unpin(releaseId, after: .unpin(dontShowAgain: true))
+                },
+                IosAlertButton(Text("Cancel")),
+            ]
+        )
     }
 
     /// The notice under the bar when the last delete failed.
