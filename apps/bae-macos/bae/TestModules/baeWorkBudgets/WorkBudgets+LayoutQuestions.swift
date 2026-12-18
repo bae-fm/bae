@@ -367,7 +367,7 @@ extension WorkBudgets {
         .goBackToArtistList: 77,
         .openSeeAll: 5106,
         .goBackFromSeeAll: 1125,
-        .goBackFromPersonPage: 986,
+        .goBackFromPersonPage: 1038,
         .openAlbumFromPersonPage: 594,
         .editPerson: 2578,
         .cancelPersonEdit: 1417,
