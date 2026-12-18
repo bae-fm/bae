@@ -38,14 +38,39 @@ struct LaunchedApp {
         return LaunchedApp(app: app, root: root, log: log)
     }
 
-    /// Return once the library screen shows.
+    /// Return once the library screen shows, or throw as soon as the app
+    /// shows the screen of a launch step that failed.
     func libraryOpened() throws -> XCUIApplication {
         // The library screen's bar shows More once the library is open.
-        guard app.buttons["More"].appears(timeout: 30) else {
-            throw LibraryDidNotOpen()
+        let more = app.buttons["More"]
+        let failures = Self.launchFailureTitles.map { app.staticTexts[$0] }
+        let shown = XCTNSPredicateExpectation(
+            // XCTest reads the predicate on the main thread.
+            predicate: NSPredicate { _, _ in
+                MainActor.assumeIsolated {
+                    more.exists || failures.contains { $0.exists }
+                }
+            },
+            object: nil
+        )
+        guard XCTWaiter().wait(for: [shown], timeout: 30) == .completed else {
+            throw LibraryDidNotOpen(shown: nil)
+        }
+        if let failure = failures.first(where: { $0.exists }) {
+            throw LibraryDidNotOpen(shown: failure.label)
         }
         return app
     }
+
+    /// The titles of the failure screen of each step of a launch into a
+    /// library: starting, opening secure storage, listing the libraries and
+    /// opening one.
+    private static let launchFailureTitles = [
+        "bae could not start",
+        "Could not open secure storage",
+        "Could not list the libraries on this device",
+        "The library did not open",
+    ]
 
     /// End the app and delete its folder.
     func end() throws {
@@ -135,8 +160,16 @@ extension XCUIElementQuery {
     }
 }
 
-/// The launched app never showed its library.
-private struct LibraryDidNotOpen: Error {}
+/// The launched app never showed its library: it showed the failure
+/// screen titled `shown`, or, when nil, neither within the wait.
+private struct LibraryDidNotOpen: Error, CustomStringConvertible {
+    let shown: String?
+
+    var description: String {
+        shown.map { "the app showed \"\($0)\" in place of its library" }
+            ?? "the app showed neither its library nor a failure screen"
+    }
+}
 
 /// The kernel's state of the app's process, whose id the app wrote to its
 /// log as it launched.
