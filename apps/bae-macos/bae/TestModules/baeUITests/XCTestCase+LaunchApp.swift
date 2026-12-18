@@ -17,10 +17,10 @@ extension XCTestCase {
         for process in launched { process.forceTerminate() }
     }
 
-    /// The baes the OS runs now.
+    /// The baes of the UI tests that the OS runs now.
     static func runningBaes() -> [NSRunningApplication] {
         NSRunningApplication.runningApplications(
-            withBundleIdentifier: "fm.bae.desktop.xcode"
+            withBundleIdentifier: "fm.bae.desktop.uitests"
         )
     }
 

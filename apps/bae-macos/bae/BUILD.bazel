@@ -55,23 +55,35 @@ apple_resource_group(
     ] + glob(["bae/Assets.xcassets/**"]),
 )
 
-# The test host has bundle id fm.bae.desktop.xcode. It is an agent
-# app, signed ad hoc, with no entitlements. Its Frameworks folder carries the
-# dylibs the bridge links.
-macos_application(
-    name = "bae",
-    additional_contents = {"//bazel/macos:bridge_native_libraries": "Frameworks"},
-    app_icons = glob(["bae/AppIcon.icon/**"]),
-    bundle_id = "fm.bae.desktop.xcode",
-    bundle_name = "bae",
-    # The runner accepts a signed .app. Build it in one step without a ZIP
-    # before signing and another for the runner to unpack.
-    features = ["apple.tree_artifact_outputs"],
-    infoplists = ["//bazel/macos:Info.plist"],
-    minimum_os_version = "15.0",
-    resources = [":app_resources"],
-    deps = ["//apps/bae-macos/bae/Modules/bae:bae"],
-)
+# The test apps: agent apps, signed ad hoc, with no entitlements. Their
+# Frameworks folders carry the dylibs the bridge links.
+#
+# - `bae`, bundle id fm.bae.desktop.xcode, is the test host of the window tests
+#   and shots.
+# - `bae_ui_tested`, bundle id fm.bae.desktop.uitests, is the app that the UI
+#   tests launch. XCUIApplication finds its app by bundle id and ends a running
+#   copy before it launches one, and other runs' window tests run the test host
+#   on the same Mac.
+[
+    macos_application(
+        name = name,
+        additional_contents = {"//bazel/macos:bridge_native_libraries": "Frameworks"},
+        app_icons = glob(["bae/AppIcon.icon/**"]),
+        bundle_id = bundle_id,
+        bundle_name = "bae",
+        # The runner accepts a signed .app. Build it in one step without a ZIP
+        # before signing and another for the runner to unpack.
+        features = ["apple.tree_artifact_outputs"],
+        infoplists = ["//bazel/macos:Info.plist"],
+        minimum_os_version = "15.0",
+        resources = [":app_resources"],
+        deps = ["//apps/bae-macos/bae/Modules/bae:bae"],
+    )
+    for name, bundle_id in [
+        ("bae", "fm.bae.desktop.xcode"),
+        ("bae_ui_tested", "fm.bae.desktop.uitests"),
+    ]
+]
 
 # The person's app has bundle id fm.bae.desktop. It is a
 # Dock app with the full Info.plist, signed with the person's developer team
@@ -504,7 +516,7 @@ bae_mac_ui_test(
     name = "baeUITests",
     kind = "xcuitest",
     ci = True,
-    test_host = ":bae",
+    test_host = ":bae_ui_tested",
     timeout = "moderate",
     deps = ["//apps/bae-macos/bae/TestModules/baeUITests"],
 )

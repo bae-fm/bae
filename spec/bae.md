@@ -8438,12 +8438,15 @@ ended tracking every menu. A test whose AppKit menu opens outside a turn fails.
 A track row's menu is a layer of the app's own window and takes no turn. The
 Mac's UI launch test drives the Mac's mouse and keyboard from XCTest's UI
 runner, outside the app, so its runner takes one turn before it calls Xcode and
-holds it until the run ends. The runner grants launch, test and UI run requests
-in the order they enter the queue. A host that asks for another turn waits
-behind earlier requests. If a waiting host disconnects, the runner removes its
-request. The runner reports how long a launch, test or UI run waited and used
-the foreground, including interrupted turns, and a waiting run names the run
-and case that hold the foreground.
+holds it until the run ends. The test launches a copy of the app with a bundle
+id of its own, because XCUITest finds the app it launches by bundle id and ends
+a running copy first, and other tests' runs keep the test host running. The
+runner grants launch, test and UI run requests in the order they enter the
+queue. A host that asks for another turn waits behind earlier requests. If a
+waiting host disconnects, the runner removes its request. The runner reports
+how long a launch, test or UI run waited and used the foreground, including
+interrupted turns, and a waiting run names the run and case that hold the
+foreground.
 
 A turn may last 90 seconds, longer than a launch takes, longer than XCTest lets
 a Mac case run, longer than a hosted wait lasts and longer than the Mac's UI
