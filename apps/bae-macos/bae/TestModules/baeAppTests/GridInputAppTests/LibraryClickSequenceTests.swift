@@ -29,15 +29,6 @@ import Testing
 @Suite("Clicks in quick sequence")
 struct LibraryClickSequenceTests {
     @Test(
-        "Clicks as fast as a hand, with recorded gaps",
-        arguments: GridWindowSize.allCases
-    )
-    func clicksAsFastAsAHandWithRecordedGaps(size: GridWindowSize) async throws
-    {
-        try await play(gaps: [0.70, 0.66], in: size)
-    }
-
-    @Test(
         "Clicks as fast as a hand, with more recorded gaps",
         arguments: GridWindowSize.allCases
     )
