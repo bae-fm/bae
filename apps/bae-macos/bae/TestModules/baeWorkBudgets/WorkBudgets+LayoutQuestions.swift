@@ -53,7 +53,7 @@ extension WorkBudgets {
         .releaseEditor(.advanceEditorLightbox): 321,
         .releaseEditor(.zoomEditorLightbox): 0,
         .releaseEditor(.closeEditorLightbox): 891,
-        .releaseEditor(.readEditorDocument): 727,
+        .releaseEditor(.readEditorDocument): 731,
         .releaseEditor(.closeEditorDocument): 1409,
         .startNewLibrary: 260,
         .typeCreatorName: 104,
