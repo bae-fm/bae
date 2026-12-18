@@ -125,8 +125,7 @@
 .bae-a-dialog { padding: var(--space-section); border-radius: var(--radius-android-extra-large); background: var(--elevated); box-sizing: border-box; display: flex; flex-direction: column; gap: var(--space-edge); font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); color: var(--text-secondary); }
 .bae-a-dialog-title { margin: 0; font: var(--type-android-dialog-title-weight) var(--type-android-dialog-title-size)/var(--type-android-dialog-title-line-height) var(--font-android); color: var(--text-primary); }
 .bae-a-dialog-head { display: flex; flex-direction: column; gap: var(--space-related); }
-/* No text-wrap: pretty, which Compose has no counterpart of: Android leaves a last word alone where Chrome would not. */
-.bae-a-dialog-message { margin: 0; }
+.bae-a-dialog-message { margin: 0; text-wrap: balance; }
 .bae-a-dialog-actions { margin-top: var(--space-related); display: flex; justify-content: flex-end; gap: var(--space-related); }
 
 .bae-a-note { padding: var(--space-related) var(--space-page) 0; font: var(--type-android-detail-weight) var(--type-android-detail-size)/var(--type-android-detail-line-height) var(--font-android); color: var(--text-secondary); }

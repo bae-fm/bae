@@ -58,7 +58,7 @@ fun DialogHead(
         message?.let {
             Text(
                 text = it,
-                style = ThemeText.body.style.copy(lineBreak = LineBreak.Paragraph),
+                style = ThemeText.body.style.copy(lineBreak = LineBreak.Heading),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
