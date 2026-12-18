@@ -139,9 +139,11 @@ final class QueueScrollView: NSScrollView {
     }
 }
 
-/// The table, which tells its owner when a drag over it ends.
+/// The table, which tells its owner when a drag over it ends and when its
+/// width changes.
 final class QueueNSTableView: NSTableView {
     var onDragEnd: (() -> Void)?
+    var onWidthChange: (() -> Void)?
     /// Hands off the row's drag to AppKit.
     lazy var startRowDrag:
         (NSDraggingItem, NSEvent, any NSDraggingSource) -> Void = {
@@ -175,6 +177,12 @@ final class QueueNSTableView: NSTableView {
     @available(*, unavailable)
     required init?(coder _: NSCoder) {
         fatalError()
+    }
+
+    override func setFrameSize(_ newSize: NSSize) {
+        let width = frame.width
+        super.setFrameSize(newSize)
+        if frame.width != width { onWidthChange?() }
     }
 
     override func draggingExited(_ sender: NSDraggingInfo?) {

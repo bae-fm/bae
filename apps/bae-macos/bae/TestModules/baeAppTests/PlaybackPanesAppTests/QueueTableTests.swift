@@ -99,6 +99,55 @@ struct QueueTableTests {
         }
     }
 
+    /// A heading wraps in a narrow table and takes one line in a wide one, so
+    /// its row is as tall as the heading at the table's current width.
+    @MainActor
+    @Test("a heading's row is measured again when the table's width changes")
+    func headingsFollowTheWidth() async throws {
+        let calls = Calls()
+        let recorder = try HostedResize.counter()
+        let context = QueueLane(
+            id: .context,
+            title: "Playing from · Blue Room Sessions at the Glass Harbor",
+            shuffled: false,
+            count: 1,
+            itemAt: { _ in nil },
+            loadEpoch: nil,
+            holdRow: nil,
+            onClear: {},
+            onSetShuffle: nil
+        )
+        let width = Width(Self.size.width)
+        try await AppHostedWindow.with(
+            Sized(
+                width: width,
+                content: Self.table(
+                    [],
+                    context: context,
+                    calls: calls,
+                    recorder: recorder
+                )
+            ),
+            in: .stores,
+            size: Self.size
+        ) { _, host in
+            try await SnapshotTestSupport.settle(host)
+            let table = try #require(
+                host.firstDescendant(ofType: QueueNSTableView.self)
+            )
+            // The manual lane's heading.
+            let wide = table.rect(ofRow: 0).height
+
+            width.value = 60
+            try await SnapshotTestSupport.settle(host)
+            #expect(table.rect(ofRow: 0).height > wide)
+
+            width.value = Self.size.width
+            try await SnapshotTestSupport.settle(host)
+            #expect(table.rect(ofRow: 0).height == wide)
+        }
+    }
+
     /// A row dropped below another moves in the table, which holds it there
     /// until core's write returns, and core is asked for the slot it took.
     @MainActor

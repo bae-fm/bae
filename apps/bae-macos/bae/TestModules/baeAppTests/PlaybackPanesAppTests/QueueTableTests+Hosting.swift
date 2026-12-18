@@ -89,6 +89,23 @@ extension QueueTableTests {
         .motionRecorder(recorder)
     }
 
+    /// A width a test changes, as the pane's would.
+    @MainActor
+    @Observable
+    final class Width {
+        var value: CGFloat
+        init(_ value: CGFloat) { self.value = value }
+    }
+
+    struct Sized<Content: View>: View {
+        let width: Width
+        let content: Content
+
+        var body: some View {
+            content.frame(width: width.value)
+        }
+    }
+
     /// The lane's entries, which a test changes as core's answer would.
     @MainActor
     @Observable

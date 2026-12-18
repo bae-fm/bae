@@ -45,6 +45,7 @@ final class QueueTableController: NSObject {
         table.dataSource = self
         table.delegate = self
         table.onDragEnd = { [weak self] in self?.hideLine() }
+        table.onWidthChange = { [weak self] in self?.remeasureHeights() }
         scrollView.documentView = table
     }
 
@@ -160,6 +161,19 @@ final class QueueTableController: NSObject {
         }
         table.endUpdates()
         refreshVisibleRows()
+    }
+
+    /// Asks the heights of the measured rows again, which depend on the
+    /// table's width: a heading wraps in a narrow table.
+    private func remeasureHeights() {
+        let measured = IndexSet(
+            rows.indices.filter { rows[$0].hasMeasuredHeight }
+        )
+        guard !measured.isEmpty else { return }
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0
+            table.noteHeightOfRows(withIndexesChanged: measured)
+        }
     }
 
     /// Draws each shown row again from its row's current value: a row that
