@@ -20,12 +20,8 @@ enum CountedInteraction {
         body: @MainActor () async throws -> Result
     ) async throws -> Result {
         if !NSApp.isActive {
-            let front = NSWorkspace.shared.frontmostApplication
             try await ForegroundTest.activate()
             try await settle()
-            print(
-                "\(front?.localizedName ?? "Another app") (pid \(front?.processIdentifier ?? 0)) was active as the count of \(interaction) began; the count activated bae and waited for it to settle first."
-            )
         }
         let watch = ActivationLoss()
         defer { watch.stop() }
