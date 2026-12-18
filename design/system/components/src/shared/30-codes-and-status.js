@@ -212,7 +212,8 @@
     return function (props) {
       return h('div', { className: cx(prefix + '-code', props.dialog && prefix + '-code-dialog') },
         h('div', { className: prefix + '-code-digits' }, props.code),
-        props.waiting ? h(Spin, { size: 16, label: props.waiting }) : null);
+        // iOS draws its spinner at its one size.
+        props.waiting ? h(Spin, { size: prefix === 'bae-i' ? undefined : 16, label: props.waiting }) : null);
     };
   }
 
