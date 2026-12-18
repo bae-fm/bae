@@ -12,7 +12,8 @@ extension ShotScene {
         libraryRow(
             "mac.component.library-row.search-album",
             title: "Low Tide Hours",
-            subtitle: "Mara Quill (1992)"
+            subtitle: "Mara Quill (1992)",
+            art: "Low Tide Hours"
         ),
         libraryRow(
             "mac.component.library-row.hover",
@@ -67,7 +68,9 @@ extension ShotScene {
         libraryRow(
             "mac.component.library-row.dropping",
             title: "Low Tide Hours",
-            subtitle: "Mara Quill (1992)"
+            subtitle: "Mara Quill (1992)",
+            art: "Low Tide Hours",
+            dropping: true
         ),
     ]
 
@@ -82,6 +85,7 @@ extension ShotScene {
         art: String? = nil,
         hover: Bool = false,
         selected: Bool = false,
+        dropping: Bool = false,
         loading: Bool = false,
         bleed: Bool = false,
         credit: Bool = false,
@@ -106,6 +110,7 @@ extension ShotScene {
                         title: title,
                         subtitle: subtitle,
                         selected: selected,
+                        dropping: dropping,
                         loading: loading,
                         bleed: bleed,
                         part: part,
