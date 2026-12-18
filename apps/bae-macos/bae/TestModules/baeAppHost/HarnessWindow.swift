@@ -213,10 +213,12 @@ class HarnessWindow {
     /// left open, and lets its views go before the next window opens.
     func close() async {
         await closeSheetsAndViewer()
+        let editors = textFieldEditors()
         window.close()
         // The views leave with the content, so that no view of a closed
         // window lays out or reports again.
         window.contentViewController = nil
+        Self.empty(editors)
         for restore in cleanups.reversed() { restore() }
         windowClosed()
         await Self.letViewsGo()
@@ -240,24 +242,6 @@ class HarnessWindow {
         uiStore.newPlaylistSheet = nil
         uiStore.closeLightbox()
         if let sheet = window.attachedSheet { window.endSheet(sheet) }
-    }
-
-    /// Returns once the views of a closed window have gone, so that the next
-    /// window opens without them.
-    private static func letViewsGo() async {
-        do {
-            try await Wait.nextIdle(
-                before: ContinuousClock.now.advanced(by: .seconds(5)),
-                file: #filePath,
-                line: #line
-            )
-        }
-        catch {
-            Issue.record(
-                error,
-                "the closed window's views did not go within 5 s"
-            )
-        }
     }
 
     /// Returns once the app has settled after the test's last interaction
@@ -341,5 +325,25 @@ extension HarnessWindow {
         var over = layer.childWindows ?? []
         if let sheet = layer.attachedSheet { over.append(sheet) }
         return layer.isKeyWindow || over.contains { takesKeys($0) }
+    }
+}
+
+extension HarnessWindow {
+    /// Returns once the views of a closed window have gone, so that the next
+    /// window opens without them.
+    private static func letViewsGo() async {
+        do {
+            try await Wait.nextIdle(
+                before: ContinuousClock.now.advanced(by: .seconds(5)),
+                file: #filePath,
+                line: #line
+            )
+        }
+        catch {
+            Issue.record(
+                error,
+                "the closed window's views did not go within 5 s"
+            )
+        }
     }
 }
