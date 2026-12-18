@@ -5,7 +5,7 @@
 .bae-art-shadow-bar { box-shadow: 0 4px 8px var(--shadow); }
 /* ring: the open tile's accent ring, a gap of the window's background between it and the cover. */
 .bae-art-dimmed::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--background); opacity: calc(1 - var(--opacity-dimmed)); }
-.bae-tile-unplayable .bae-m-tile-title, .bae-tile-unplayable .bae-m-tile-artist, .bae-tile-unplayable .bae-m-tile-year, .bae-tile-unplayable .bae-m-atile-year, .bae-tile-unplayable .bae-a-tile-title, .bae-tile-unplayable .bae-a-tile-line { opacity: var(--opacity-dimmed); }
+.bae-tile-unplayable .bae-m-tile-title, .bae-tile-unplayable .bae-m-tile-artist, .bae-tile-unplayable .bae-m-tile-year, .bae-tile-unplayable .bae-m-atile-year, .bae-tile-unplayable .bae-a-tile-title, .bae-tile-unplayable .bae-a-tile-line, .bae-tile-unplayable .bae-i-tile-title, .bae-tile-unplayable .bae-i-tile-line { opacity: var(--opacity-dimmed); }
 .bae-art.bae-art-ring { overflow: visible; box-shadow: 0 0 0 4.5px var(--background), 0 0 0 7.5px var(--accent); }
 .bae-accent { color: var(--accent); fill: var(--accent); }
 .bae-muted { color: var(--text-secondary); }
