@@ -145,6 +145,16 @@ final class IosBarTrackView: UIProgressView {
         fatalError()
     }
 
+    /// UIKit sizes a progress view to the height this answers, whatever
+    /// height its frame is given.
+    override func sizeThatFits(_ size: CGSize) -> CGSize {
+        CGSize(width: size.width, height: thickness)
+    }
+
+    override var intrinsicContentSize: CGSize {
+        CGSize(width: UIView.noIntrinsicMetric, height: thickness)
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         layOutFill()

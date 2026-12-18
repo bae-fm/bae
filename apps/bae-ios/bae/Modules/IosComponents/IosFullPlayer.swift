@@ -168,9 +168,15 @@ public struct IosFullPlayer: View {
                     .themeIcon(.small)
                     .foregroundStyle(Theme.textSecondary)
                     .accessibilityHidden(true)
+                // The row lays out the line at its thickness, as the board
+                // does, and the line takes touches across a hit target.
                 IosVolumeLine(level: level)
                     .frame(maxWidth: .infinity)
                     .frame(height: ThemeSize.hitTarget)
+                    .padding(
+                        .vertical,
+                        -(ThemeSize.hitTarget - IosVolumeLine.thickness) / 2
+                    )
             }
         case .setOn(let receiver):
             Text("Volume is set on \(receiver)")
@@ -271,6 +277,9 @@ public struct IosFullPlayerActions {
 /// The level read changes on a write. UIKit moves the fill under the
 /// finger between writes, without asking SwiftUI to lay out the player.
 private struct IosVolumeLine: UIViewRepresentable {
+    /// The line's thickness, as the board draws it.
+    static var thickness: CGFloat { 6 }
+
     let level: PlaybackLevel
     @Environment(Playback.self)
     private var playback
@@ -312,7 +321,10 @@ private struct IosVolumeLine: UIViewRepresentable {
 private final class VolumeView: UIView {
     var live: ((Float) -> Void)?
     var commit: ((Float, @escaping (Bool) -> Void) -> Void)?
-    let bar = IosBarTrackView(thickness: 6, track: Theme.hairlineStrong)
+    let bar = IosBarTrackView(
+        thickness: IosVolumeLine.thickness,
+        track: Theme.hairlineStrong
+    )
     private let slider = IosSliderElementView(label: String(localized: "Volume"))
     private var reading: Float?
     private var percent: Int?
@@ -346,7 +358,7 @@ private final class VolumeView: UIView {
             width: bounds.width,
             height: bar.thickness
         )
-        slider.frame = bounds
+        slider.frame = bar.frame
     }
 
     func follow(_ volume: Float) {
