@@ -13,6 +13,7 @@
             values = PullQueue(
                 line: line,
                 name: "MediaControlSubscription",
+                arguments: .nothing,
                 registered: false
             )
             super.init(noHandle: MediaControlSubscription.NoHandle())

@@ -33,10 +33,10 @@
         func subscribePersonPictures(personId: String)
             -> PersonPicturesSubscription
         {
-            line.nextRead(of: "\(personId)")
             line.record("subscribePersonPictures", personId)
             let read = FakePersonPicturesRead(
                 line: line,
+                arguments: .of("\(personId)"),
                 result: Result { try pictures(for: personId) }
             )
             picturesReads.record((personId, read))
@@ -49,10 +49,10 @@
         )
             -> PersonPictureSubscription
         {
-            line.nextRead(of: "\(personId), \(pictureId)")
             line.record("subscribePersonPicture", "\(personId), \(pictureId)")
             return FakePersonPictureRead(
                 line: line,
+                arguments: .of("\(personId), \(pictureId)"),
                 result: Result {
                     try pictures(for: personId).pictures
                         .first { $0.pictureId == pictureId }
@@ -66,10 +66,10 @@
         )
             -> SourcePictureKeptSubscription
         {
-            line.nextRead(of: "\(personId), \(url)")
             line.record("subscribeSourcePictureKept", "\(personId), \(url)")
             let read = FakeSourcePictureKeptRead(
                 line: line,
+                arguments: .of("\(personId), \(url)"),
                 result: Result {
                     try pictures(for: personId).pictures
                         .contains { $0.originUrl == url }
@@ -215,6 +215,7 @@
                 let person = try person(personId, read: "personSourcePictures")
                 return FakePersonSourcePicturesRead(
                     line: line,
+                    arguments: .of("\(personId)"),
                     value: person.sourcePictures
                 )
             }

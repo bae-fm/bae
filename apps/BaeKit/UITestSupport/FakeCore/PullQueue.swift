@@ -15,7 +15,7 @@
         let name: String
         /// What the read is of, such as the id a detail read shows. Changed
         /// under the line's lock.
-        var arguments = ""
+        var arguments: String
         /// The reader that waits for its next answer.
         var puller: CheckedContinuation<Value, any Error>?
         enum State {
@@ -70,9 +70,10 @@
             }
         }
 
-        init(line: OwedAnswers, name: String) {
+        init(line: OwedAnswers, name: String, arguments: ReadArguments) {
             self.line = line
             self.name = name
+            self.arguments = arguments.text
         }
 
         var isWaiting: Bool { number >= 0 && puller != nil }
@@ -131,9 +132,10 @@
         public init(
             line: OwedAnswers,
             name: String = "\(Value.self)",
+            arguments: ReadArguments,
             registered: Bool = true
         ) {
-            slot = ReadSlot(line: line, name: name)
+            slot = ReadSlot(line: line, name: name, arguments: arguments)
             if registered { made() }
         }
 

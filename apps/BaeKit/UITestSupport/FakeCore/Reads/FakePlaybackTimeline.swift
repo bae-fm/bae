@@ -13,6 +13,7 @@
             timelines = PullQueue(
                 line: line,
                 name: "PlaybackTimelineSubscription",
+                arguments: .nothing,
                 registered: false
             )
             super.init(noHandle: PlaybackTimelineSubscription.NoHandle())

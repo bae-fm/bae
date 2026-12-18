@@ -13,7 +13,8 @@
         init(line: OwedAnswers) {
             let values = PullQueue<BridgeCanCreatePlaylist>(
                 line: line,
-                name: "CanCreatePlaylistSubscription"
+                name: "CanCreatePlaylistSubscription",
+                arguments: .nothing
             )
             self.values = values
             values.owe(BridgeCanCreatePlaylist(canCreate: true))

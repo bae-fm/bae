@@ -9,8 +9,12 @@
     {
         private let values: PullQueue<UInt64>
 
-        init(line: OwedAnswers, count: UInt64) {
-            values = PullQueue(line: line, name: "UpcomingCountSubscription")
+        init(line: OwedAnswers, arguments: ReadArguments, count: UInt64) {
+            values = PullQueue(
+                line: line,
+                name: "UpcomingCountSubscription",
+                arguments: arguments
+            )
             values.owe(count)
             super.init(noHandle: UpcomingCountSubscription.NoHandle())
         }

@@ -15,6 +15,7 @@
                 keys = PullQueue(
                     line: line,
                     name: "ImportFastValueStream",
+                    arguments: .nothing,
                     registered: registered
                 )
                 super.init(noHandle: ImportFastValueStream.NoHandle())

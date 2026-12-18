@@ -9,9 +9,16 @@
     {
         private let values: PullQueue<BridgeMergePreview?>
 
-        init(line: OwedAnswers, result: Result<BridgeMergePreview?, any Error>)
-        {
-            values = PullQueue(line: line, name: "MergePreviewSubscription")
+        init(
+            line: OwedAnswers,
+            arguments: ReadArguments,
+            result: Result<BridgeMergePreview?, any Error>
+        ) {
+            values = PullQueue(
+                line: line,
+                name: "MergePreviewSubscription",
+                arguments: arguments
+            )
             values.owe(result)
             super.init(noHandle: MergePreviewSubscription.NoHandle())
         }

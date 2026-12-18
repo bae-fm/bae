@@ -16,6 +16,7 @@
 
         init(
             line: OwedAnswers,
+            arguments: ReadArguments,
             rows: BridgeTransfersListRows,
             first: UInt64,
             last: UInt64
@@ -24,7 +25,8 @@
             self.rows = rows
             values = PullQueue(
                 line: line,
-                name: "TransfersListViewSubscription"
+                name: "TransfersListViewSubscription",
+                arguments: arguments
             )
             let initial = Self.windowRange(first: first, last: last)
             range = initial
@@ -92,10 +94,15 @@
     {
         private let values: PullQueue<BridgeTransfersListCount>
 
-        init(line: OwedAnswers, count: BridgeTransfersListCount) {
+        init(
+            line: OwedAnswers,
+            arguments: ReadArguments,
+            count: BridgeTransfersListCount
+        ) {
             values = PullQueue(
                 line: line,
-                name: "TransfersListCountSubscription"
+                name: "TransfersListCountSubscription",
+                arguments: arguments
             )
             values.owe(count)
             super.init(noHandle: TransfersListCountSubscription.NoHandle())

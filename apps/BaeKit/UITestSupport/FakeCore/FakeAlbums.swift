@@ -353,9 +353,8 @@
             first: UInt64,
             last: UInt64
         ) -> AlbumsListViewSubscription {
-            line.nextRead(of: "\(list)")
             line.record("subscribeListView", "\(list), \(first), \(last)")
-            let read = FakeAlbumsListView(line: line)
+            let read = FakeAlbumsListView(line: line, arguments: .of("\(list)"))
             if let failure = browseFailure?(list) {
                 read.fail(failure)
             }
@@ -369,10 +368,10 @@
         public override func subscribeListCount(list: BridgeAlbumsList)
             -> AlbumsListCountSubscription
         {
-            line.nextRead(of: "\(list)")
             line.record("subscribeListCount", "\(list)")
             let read = FakeAlbumsListCount(
                 line: line,
+                arguments: .of("\(list)"),
                 result: Result { try count(for: list) }
             )
             deletion?.countReads.record((list, read))
@@ -384,10 +383,10 @@
         )
             -> AlbumSectionsSubscription
         {
-            line.nextRead(of: "\(sortCriteria)")
             line.record("subscribeAlbumSections", "\(sortCriteria)")
             return FakeAlbumSectionsRead(
                 line: line,
+                arguments: .of("\(sortCriteria)"),
                 result: Result { try groupedSections }
             )
         }
@@ -399,10 +398,6 @@
             groupByArtist: Bool,
             sectionId: String?
         ) -> AlbumPlaceSubscription {
-            line.nextRead(
-                of:
-                    "\(sortCriteria), \(albumId), \(groupByArtist), \(String(describing: sectionId))"
-            )
             line.record(
                 "subscribeAlbumPlace",
                 "\(sortCriteria), \(albumId), \(groupByArtist), \(String(describing: sectionId))"
@@ -415,6 +410,9 @@
             )
             let read = FakeAlbumPlaceRead(
                 line: line,
+                arguments: .of(
+                    "\(sortCriteria), \(albumId), \(groupByArtist), \(String(describing: sectionId))"
+                ),
                 result: Result { try place(for: request) }
             )
             deletion?.placeReads.record((request, read))
@@ -508,7 +506,11 @@
 
         init(line: OwedAnswers) {
             self.line = line
-            values = PullQueue(line: line, name: "AlbumSelectionSubscription")
+            values = PullQueue(
+                line: line,
+                name: "AlbumSelectionSubscription",
+                arguments: .nothing
+            )
             super.init(noHandle: AlbumSelectionSubscription.NoHandle())
             values.owe(.init(requested: [], gone: []))
         }
@@ -535,11 +537,12 @@
         private let line: OwedAnswers
         private let deliveries: PullQueue<BridgeAlbumsListView>
 
-        init(line: OwedAnswers) {
+        init(line: OwedAnswers, arguments: ReadArguments) {
             self.line = line
             deliveries = PullQueue(
                 line: line,
-                name: "AlbumsListViewSubscription"
+                name: "AlbumsListViewSubscription",
+                arguments: arguments
             )
             super.init(noHandle: AlbumsListViewSubscription.NoHandle())
         }
@@ -578,9 +581,14 @@
 
         init(
             line: OwedAnswers,
+            arguments: ReadArguments,
             result: Result<[BridgeLibraryBrowseSection], any Error>
         ) {
-            values = PullQueue(line: line, name: "AlbumSectionsSubscription")
+            values = PullQueue(
+                line: line,
+                name: "AlbumSectionsSubscription",
+                arguments: arguments
+            )
             values.owe(result)
             super.init(noHandle: AlbumSectionsSubscription.NoHandle())
         }
@@ -611,7 +619,11 @@
         ) {
             self.line = line
             self.answer = answer
-            values = PullQueue(line: line, name: "TrackCreditsSubscription")
+            values = PullQueue(
+                line: line,
+                name: "TrackCreditsSubscription",
+                arguments: .nothing
+            )
             super.init(noHandle: TrackCreditsSubscription.NoHandle())
         }
 
@@ -650,7 +662,11 @@
         ) {
             self.line = line
             self.answer = answer
-            values = PullQueue(line: line, name: "ReleaseGallerySubscription")
+            values = PullQueue(
+                line: line,
+                name: "ReleaseGallerySubscription",
+                arguments: .nothing
+            )
             super.init(noHandle: ReleaseGallerySubscription.NoHandle())
         }
 

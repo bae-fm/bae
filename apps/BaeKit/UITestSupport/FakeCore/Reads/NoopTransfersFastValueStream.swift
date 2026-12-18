@@ -11,7 +11,11 @@
         private let keys: PullQueue<[BridgeTransfersFastValueChange]>
 
         public init(line: OwedAnswers) {
-            keys = PullQueue(line: line, name: "TransfersFastValueStream")
+            keys = PullQueue(
+                line: line,
+                name: "TransfersFastValueStream",
+                arguments: .nothing
+            )
             super.init(noHandle: TransfersFastValueStream.NoHandle())
         }
 

@@ -9,8 +9,16 @@
     {
         private let values: PullQueue<BridgePeopleListCount>
 
-        init(line: OwedAnswers, value: BridgePeopleListCount) {
-            values = PullQueue(line: line, name: "PeopleListCountSubscription")
+        init(
+            line: OwedAnswers,
+            arguments: ReadArguments,
+            value: BridgePeopleListCount
+        ) {
+            values = PullQueue(
+                line: line,
+                name: "PeopleListCountSubscription",
+                arguments: arguments
+            )
             values.owe(value)
             super.init(noHandle: PeopleListCountSubscription.NoHandle())
         }

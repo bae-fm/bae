@@ -10,7 +10,11 @@
         private let values: PullQueue<[BridgePlaylistListRow]>
 
         public init(line: OwedAnswers) {
-            values = PullQueue(line: line, name: "PlaylistsSubscription")
+            values = PullQueue(
+                line: line,
+                name: "PlaylistsSubscription",
+                arguments: .nothing
+            )
             super.init(noHandle: PlaylistsSubscription.NoHandle())
         }
 

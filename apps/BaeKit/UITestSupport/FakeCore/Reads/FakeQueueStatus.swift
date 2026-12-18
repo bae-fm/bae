@@ -13,6 +13,7 @@
             values = PullQueue(
                 line: line,
                 name: "QueueStatusSubscription",
+                arguments: .nothing,
                 registered: false
             )
             super.init(noHandle: QueueStatusSubscription.NoHandle())

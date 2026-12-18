@@ -61,7 +61,11 @@
         init(line: OwedAnswers, results: [String: BridgeSearchResults]) {
             self.line = line
             self.results = results
-            values = PullQueue(line: line, name: "LibrarySearchSubscription")
+            values = PullQueue(
+                line: line,
+                name: "LibrarySearchSubscription",
+                arguments: .nothing
+            )
             super.init(noHandle: LibrarySearchSubscription.NoHandle())
         }
 

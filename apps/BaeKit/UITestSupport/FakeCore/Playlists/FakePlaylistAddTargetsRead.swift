@@ -13,7 +13,8 @@
         init(line: OwedAnswers, state: FakePlaylistState) {
             let values = PullQueue<[BridgePlaylistCard]>(
                 line: line,
-                name: "PlaylistAddTargetsSubscription"
+                name: "PlaylistAddTargetsSubscription",
+                arguments: .nothing
             )
             self.values = values
             values.owe(state.addTargets)

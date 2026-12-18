@@ -10,9 +10,17 @@
         private let line: OwedAnswers
         private let values: PullQueue<BridgeUpcomingView>
 
-        init(line: OwedAnswers, rows: [BridgeQueueEntry]) {
+        init(
+            line: OwedAnswers,
+            arguments: ReadArguments,
+            rows: [BridgeQueueEntry]
+        ) {
             self.line = line
-            values = PullQueue(line: line, name: "UpcomingViewSubscription")
+            values = PullQueue(
+                line: line,
+                name: "UpcomingViewSubscription",
+                arguments: arguments
+            )
             values.owe(BridgeUpcomingView(start: 0, rows: rows))
             super.init(noHandle: UpcomingViewSubscription.NoHandle())
         }

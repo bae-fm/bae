@@ -174,6 +174,7 @@
             let (history, member) = historyRead(of: list, "listView")
             return FakeHistoryView(
                 line: line,
+                arguments: .of("\(list)"),
                 rows: history.plays(of: member)
             )
         }
@@ -184,6 +185,7 @@
             let (history, member) = historyRead(of: list, "listCount")
             return FakeHistoryCount(
                 line: line,
+                arguments: .of("\(list)"),
                 count: history.count(of: member)
             )
         }
@@ -207,7 +209,6 @@
                 offset: UInt64,
                 limit: UInt64
             ) -> ListPageSubscription {
-                line.nextRead(of: "\(list), \(offset), \(limit)")
                 return albumSearchRead(list, offset: offset, limit: limit)
             }
 
@@ -348,7 +349,11 @@
                         return .searchAlbums(rows: rows)
                     }
                 }
-                return FakeAlbumSearchRead(line: line, result: result)
+                return FakeAlbumSearchRead(
+                    line: line,
+                    arguments: .of("\(list), \(offset), \(limit)"),
+                    result: result
+                )
             }
 
             private func requiredReleaseEditing() -> FakeReleaseEditing {

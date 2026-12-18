@@ -17,7 +17,11 @@
             self.line = line
             self.part = part
             self.answer = answer
-            values = PullQueue(line: line, name: "releaseEdit.\(part)")
+            values = PullQueue(
+                line: line,
+                name: "releaseEdit.\(part)",
+                arguments: .nothing
+            )
         }
 
         func set(_ form: BridgeReleaseEditForm) throws {

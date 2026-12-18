@@ -12,9 +12,14 @@
 
         init(
             line: OwedAnswers,
+            arguments: ReadArguments,
             result: Result<BridgeAlbumsListCount, any Error>
         ) {
-            values = PullQueue(line: line, name: "AlbumsListCountSubscription")
+            values = PullQueue(
+                line: line,
+                name: "AlbumsListCountSubscription",
+                arguments: arguments
+            )
             super.init(noHandle: AlbumsListCountSubscription.NoHandle())
             owe(result)
         }

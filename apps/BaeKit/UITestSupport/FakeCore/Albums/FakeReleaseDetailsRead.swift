@@ -17,7 +17,11 @@
         ) {
             self.line = line
             self.answer = answer
-            values = PullQueue(line: line, name: "ReleaseDetailsSubscription")
+            values = PullQueue(
+                line: line,
+                name: "ReleaseDetailsSubscription",
+                arguments: .nothing
+            )
             super.init(noHandle: ReleaseDetailsSubscription.NoHandle())
         }
 

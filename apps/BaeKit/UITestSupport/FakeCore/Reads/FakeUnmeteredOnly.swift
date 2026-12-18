@@ -11,7 +11,11 @@
         public let values: PullQueue<Bool>
 
         public init(line: OwedAnswers, unmeteredOnly: Bool) {
-            values = PullQueue(line: line, name: "UnmeteredOnlySubscription")
+            values = PullQueue(
+                line: line,
+                name: "UnmeteredOnlySubscription",
+                arguments: .nothing
+            )
             values.owe(unmeteredOnly)
             super.init(noHandle: UnmeteredOnlySubscription.NoHandle())
         }

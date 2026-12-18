@@ -13,6 +13,7 @@
             values = PullQueue(
                 line: line,
                 name: "PlaybackValuesSubscription",
+                arguments: .nothing,
                 registered: false
             )
             super.init(noHandle: PlaybackValuesSubscription.NoHandle())

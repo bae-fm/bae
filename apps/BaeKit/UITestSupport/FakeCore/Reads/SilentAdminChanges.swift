@@ -9,8 +9,12 @@
     {
         private let values: PullQueue<BridgeAdminChanges>
 
-        public init(line: OwedAnswers) {
-            values = PullQueue(line: line, name: "AdminChangesSubscription")
+        public init(line: OwedAnswers, arguments: ReadArguments) {
+            values = PullQueue(
+                line: line,
+                name: "AdminChangesSubscription",
+                arguments: arguments
+            )
             super.init(noHandle: AdminChangesSubscription.NoHandle())
         }
 

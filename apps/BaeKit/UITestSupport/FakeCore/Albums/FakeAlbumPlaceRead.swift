@@ -10,9 +10,17 @@
         private let values: PullQueue<BridgeAlbumPlace?>
         private let latest: Recorded<Result<BridgeAlbumPlace?, any Error>>
 
-        init(line: OwedAnswers, result: Result<BridgeAlbumPlace?, any Error>) {
+        init(
+            line: OwedAnswers,
+            arguments: ReadArguments,
+            result: Result<BridgeAlbumPlace?, any Error>
+        ) {
             latest = Recorded(result)
-            values = PullQueue(line: line, name: "AlbumPlaceSubscription")
+            values = PullQueue(
+                line: line,
+                name: "AlbumPlaceSubscription",
+                arguments: arguments
+            )
             values.owe(result)
             super.init(noHandle: AlbumPlaceSubscription.NoHandle())
         }

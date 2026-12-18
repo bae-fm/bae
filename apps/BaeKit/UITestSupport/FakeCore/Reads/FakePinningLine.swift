@@ -13,6 +13,7 @@
             values = PullQueue(
                 line: line,
                 name: "PinningLineSubscription",
+                arguments: .nothing,
                 registered: false
             )
             super.init(noHandle: PinningLineSubscription.NoHandle())

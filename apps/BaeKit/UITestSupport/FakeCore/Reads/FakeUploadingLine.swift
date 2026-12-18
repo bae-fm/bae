@@ -13,6 +13,7 @@
             values = PullQueue(
                 line: line,
                 name: "UploadingLineSubscription",
+                arguments: .nothing,
                 registered: false
             )
             super.init(noHandle: UploadingLineSubscription.NoHandle())

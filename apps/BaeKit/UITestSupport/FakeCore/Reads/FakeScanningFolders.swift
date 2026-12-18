@@ -13,7 +13,8 @@
             public init(line: OwedAnswers) {
                 values = PullQueue(
                     line: line,
-                    name: "ScanningFoldersSubscription"
+                    name: "ScanningFoldersSubscription",
+                    arguments: .nothing
                 )
                 super.init(noHandle: ScanningFoldersSubscription.NoHandle())
             }

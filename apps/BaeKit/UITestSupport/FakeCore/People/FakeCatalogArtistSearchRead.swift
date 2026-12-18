@@ -9,10 +9,15 @@
     {
         private let values: PullQueue<BridgeCatalogSearchState>
 
-        init(line: OwedAnswers, value: BridgeCatalogSearchState) {
+        init(
+            line: OwedAnswers,
+            arguments: ReadArguments,
+            value: BridgeCatalogSearchState
+        ) {
             values = PullQueue(
                 line: line,
-                name: "CatalogArtistSearchSubscription"
+                name: "CatalogArtistSearchSubscription",
+                arguments: arguments
             )
             values.owe(value)
             super.init(noHandle: CatalogArtistSearchSubscription.NoHandle())

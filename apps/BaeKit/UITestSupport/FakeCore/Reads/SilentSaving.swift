@@ -8,7 +8,11 @@
         let values: PullQueue<BridgeSaving>
 
         public init(line: OwedAnswers) {
-            values = PullQueue(line: line, name: "SavingSubscription")
+            values = PullQueue(
+                line: line,
+                name: "SavingSubscription",
+                arguments: .nothing
+            )
             super.init(noHandle: SavingSubscription.NoHandle())
         }
 
@@ -25,8 +29,12 @@
     final class FakeSavePreset: SavePresetSubscription, @unchecked Sendable {
         let values: PullQueue<BridgeSavePreset?>
 
-        init(line: OwedAnswers) {
-            values = PullQueue(line: line, name: "SavePresetSubscription")
+        init(line: OwedAnswers, arguments: ReadArguments) {
+            values = PullQueue(
+                line: line,
+                name: "SavePresetSubscription",
+                arguments: arguments
+            )
             super.init(noHandle: SavePresetSubscription.NoHandle())
         }
 

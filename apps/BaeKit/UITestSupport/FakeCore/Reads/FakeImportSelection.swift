@@ -21,7 +21,8 @@
                 self.select = select
                 values = PullQueue(
                     line: line,
-                    name: "ImportSelectionSubscription"
+                    name: "ImportSelectionSubscription",
+                    arguments: .nothing
                 )
                 super.init(noHandle: ImportSelectionSubscription.NoHandle())
             }

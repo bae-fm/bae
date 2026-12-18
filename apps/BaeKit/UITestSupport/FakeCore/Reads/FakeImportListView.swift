@@ -10,10 +10,11 @@
         {
             let values: PullQueue<BridgeImportListWindow>
 
-            public init(line: OwedAnswers) {
+            public init(line: OwedAnswers, arguments: ReadArguments) {
                 values = PullQueue(
                     line: line,
-                    name: "ImportListViewSubscription"
+                    name: "ImportListViewSubscription",
+                    arguments: arguments
                 )
                 super.init(noHandle: ImportListViewSubscription.NoHandle())
             }

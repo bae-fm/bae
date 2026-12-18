@@ -11,7 +11,11 @@
         public let values: PullQueue<BridgeRatingSystems>
 
         public init(line: OwedAnswers, systems: BridgeRatingSystems?) {
-            values = PullQueue(line: line, name: "RatingSystemsSubscription")
+            values = PullQueue(
+                line: line,
+                name: "RatingSystemsSubscription",
+                arguments: .nothing
+            )
             if let systems { values.owe(systems) }
             super.init(noHandle: RatingSystemsSubscription.NoHandle())
         }

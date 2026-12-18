@@ -45,26 +45,22 @@
             personId: String,
             tilesPerRow: UInt64
         ) -> PersonSectionsSubscription {
-            line.nextRead(of: "\(personId), \(tilesPerRow)")
             line.record(
                 "subscribePersonSections",
                 "\(personId), \(tilesPerRow)"
             )
-            let result = Result { try sections(for: personId) }
-            return FakePersonSectionsRead(line: line, result: result)
+            return sectionsRead(personId, tilesPerRow: tilesPerRow)
         }
 
         public override func subscribePersonShownText(
             personId: String,
             deviceLanguage: String
         ) throws -> PersonShownTextSubscription {
-            line.nextRead(of: "\(personId), \(deviceLanguage)")
             line.record(
                 "subscribePersonShownText",
                 "\(personId), \(deviceLanguage)"
             )
-            let shown = try person(personId, read: "personShownText").shownText
-            return FakePersonShownTextRead(line: line, value: shown)
+            return try shownTextRead(personId, deviceLanguage: deviceLanguage)
         }
 
         public override func subscribePersonEditText()
@@ -138,8 +134,7 @@
                 "subscribePersonSourceMenus",
                 "\(personId), \(language ?? "")"
             ) {
-                let menus = try sourceMenus(for: personId)
-                return FakePersonSourceMenusRead(line: line, value: menus)
+                try sourceMenusRead(personId, language: language)
             }
         }
 
@@ -162,6 +157,7 @@
             line.record("subscribeMergePreview", "\(firstId), \(secondId)")
             return FakeMergePreviewRead(
                 line: line,
+                arguments: .of("\(firstId), \(secondId)"),
                 result: Result {
                     try mergePreview(firstId: firstId, secondId: secondId)
                 }
@@ -227,6 +223,7 @@
             line.record("people.subscribeListView", arguments)
             return FakePeopleListView(
                 line: line,
+                arguments: .of("\(list)"),
                 value: BridgePeopleListView(start: 0, rows: try rows(of: list))
             )
         }
@@ -237,6 +234,7 @@
             line.record("people.subscribeListCount", "\(list)")
             return FakePeopleListCount(
                 line: line,
+                arguments: .of("\(list)"),
                 value: try listCount(of: list)
             )
         }
@@ -288,6 +286,37 @@
     }
 
     extension FakePeople {
+        private func sectionsRead(_ personId: String, tilesPerRow: UInt64)
+            -> FakePersonSectionsRead
+        {
+            FakePersonSectionsRead(
+                line: line,
+                arguments: .of("\(personId), \(tilesPerRow)"),
+                result: Result { try sections(for: personId) }
+            )
+        }
+
+        private func shownTextRead(
+            _ personId: String,
+            deviceLanguage: String
+        ) throws -> FakePersonShownTextRead {
+            FakePersonShownTextRead(
+                line: line,
+                arguments: .of("\(personId), \(deviceLanguage)"),
+                value: try person(personId, read: "personShownText").shownText
+            )
+        }
+
+        private func sourceMenusRead(_ personId: String, language: String?)
+            throws -> FakePersonSourceMenusRead
+        {
+            FakePersonSourceMenusRead(
+                line: line,
+                arguments: .of("\(personId), \(language ?? "")"),
+                value: try sourceMenus(for: personId)
+            )
+        }
+
         private func mergeCandidates(_ personId: String, _ text: String)
             throws -> [BridgeMergeCandidate]
         {
@@ -311,11 +340,9 @@
             }
         }
 
-        /// The rows of `list`, which the next read is made of.
         private func rows(of list: BridgePeopleList) throws
             -> BridgePeopleListRows
         {
-            line.nextRead(of: "\(list)")
             switch list {
             case .personSection(let personId, let section):
                 let person = try person(personId, read: "personSection")
@@ -436,7 +463,6 @@
             firstId: String,
             secondId: String
         ) throws -> BridgeMergePreview? {
-            line.nextRead(of: "\(firstId), \(secondId)")
             func matches(_ preview: BridgeMergePreview) -> Bool {
                 preview.first.head.personId == firstId
                     && preview.second.head.personId == secondId
@@ -455,6 +481,7 @@
             ) {
                 FakeCatalogArtistSearchRead(
                     line: line,
+                    arguments: .of("\(catalog), \(name)"),
                     value: try catalogAnswer(catalog, name: name)
                 )
             }
@@ -472,7 +499,11 @@
                         "The test gave no catalog people answer for \(name)"
                     )
                 }
-                return FakeCatalogPeopleRead(line: line, answer: answer)
+                return FakeCatalogPeopleRead(
+                    line: line,
+                    arguments: .of("\(name)"),
+                    answer: answer
+                )
             }
         }
 

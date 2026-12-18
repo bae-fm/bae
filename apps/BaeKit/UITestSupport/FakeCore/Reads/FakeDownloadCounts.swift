@@ -10,7 +10,11 @@
         public let values: PullQueue<BridgeDownloadCounts>
 
         public init(line: OwedAnswers) {
-            values = PullQueue(line: line, name: "DownloadCountsSubscription")
+            values = PullQueue(
+                line: line,
+                name: "DownloadCountsSubscription",
+                arguments: .nothing
+            )
             super.init(noHandle: DownloadCountsSubscription.NoHandle())
         }
 

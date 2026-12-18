@@ -8,7 +8,11 @@
         public let values: PullQueue<BridgeMembership>
 
         public init(line: OwedAnswers, initial: BridgeMembership? = nil) {
-            values = PullQueue(line: line, name: "MembersSubscription")
+            values = PullQueue(
+                line: line,
+                name: "MembersSubscription",
+                arguments: .nothing
+            )
             if let initial { values.owe(initial) }
             super.init(noHandle: MembersSubscription.NoHandle())
         }

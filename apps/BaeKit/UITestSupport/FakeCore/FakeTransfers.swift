@@ -101,7 +101,6 @@
             first: UInt64,
             last: UInt64
         ) -> TransfersListViewSubscription {
-            line.nextRead(of: "\(list)")
             line.record(
                 "transfers.subscribeListView",
                 "\(list), \(first), \(last)"
@@ -111,6 +110,7 @@
                 return downloads.change { state in
                     let read = FakeTransfersListView(
                         line: line,
+                        arguments: .of("\(list)"),
                         rows: .downloads(rows: state.rows),
                         first: first,
                         last: last
@@ -121,6 +121,7 @@
             case .phoneReleases(let filter):
                 return FakeTransfersListView(
                     line: line,
+                    arguments: .of("\(list)"),
                     rows: releaseRows(filter),
                     first: first,
                     last: last
@@ -135,7 +136,6 @@
         public override func subscribeListCount(list: BridgeTransfersList)
             -> TransfersListCountSubscription
         {
-            line.nextRead(of: "\(list)")
             line.record("transfers.subscribeListCount", "\(list)")
             switch list {
             case .downloads:
@@ -145,6 +145,7 @@
                     )
                     let read = FakeTransfersListCount(
                         line: line,
+                        arguments: .of("\(list)"),
                         count: rows.countValue
                     )
                     state.listCountReaders.append(read)
@@ -153,6 +154,7 @@
             case .phoneReleases(let filter):
                 return FakeTransfersListCount(
                     line: line,
+                    arguments: .of("\(list)"),
                     count: releaseRows(filter).countValue
                 )
             case .storage:

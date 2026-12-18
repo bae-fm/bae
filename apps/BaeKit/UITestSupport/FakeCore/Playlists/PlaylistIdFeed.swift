@@ -18,7 +18,11 @@
             state: FakePlaylistState,
             snapshot: @escaping @Sendable (String) -> Snapshot
         ) {
-            values = PullQueue<Snapshot>(line: line, name: name)
+            values = PullQueue<Snapshot>(
+                line: line,
+                name: name,
+                arguments: .nothing
+            )
             self.snapshot = snapshot
             state.observe { [self] in
                 guard let id = lock.withLock({ self.id }) else { return }

@@ -11,6 +11,7 @@
             values = PullQueue(
                 line: line,
                 name: "SyncingSubscription",
+                arguments: .nothing,
                 registered: false
             )
             super.init(noHandle: SyncingSubscription.NoHandle())

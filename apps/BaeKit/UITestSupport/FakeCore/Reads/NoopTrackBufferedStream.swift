@@ -9,7 +9,11 @@
         private let keys: PullQueue<[BridgeTrackBufferedChange]>
 
         public init(line: OwedAnswers) {
-            keys = PullQueue(line: line, name: "TrackBufferedStream")
+            keys = PullQueue(
+                line: line,
+                name: "TrackBufferedStream",
+                arguments: .nothing
+            )
             super.init(noHandle: TrackBufferedStream.NoHandle())
         }
 

@@ -4,8 +4,16 @@
     final class FakeAlbumSearchRead: ListPageSubscription, @unchecked Sendable {
         private let values: PullQueue<BridgeListRows>
 
-        init(line: OwedAnswers, result: Result<BridgeListRows, any Error>) {
-            values = PullQueue(line: line, name: "ListPageSubscription")
+        init(
+            line: OwedAnswers,
+            arguments: ReadArguments,
+            result: Result<BridgeListRows, any Error>
+        ) {
+            values = PullQueue(
+                line: line,
+                name: "ListPageSubscription",
+                arguments: arguments
+            )
             values.owe(result)
             super.init(noHandle: ListPageSubscription.NoHandle())
         }

@@ -135,9 +135,17 @@
         private let line: OwedAnswers
         private let deliveries: PullQueue<BridgeListView>
 
-        init(line: OwedAnswers, rows: [BridgeHistoryPlay]) {
+        init(
+            line: OwedAnswers,
+            arguments: ReadArguments,
+            rows: [BridgeHistoryPlay]
+        ) {
             self.line = line
-            deliveries = PullQueue(line: line, name: "ListViewSubscription")
+            deliveries = PullQueue(
+                line: line,
+                name: "ListViewSubscription",
+                arguments: arguments
+            )
             deliveries.owe(BridgeListView(start: 0, rows: .history(rows: rows)))
             super.init(noHandle: ListViewSubscription.NoHandle())
         }
@@ -163,8 +171,16 @@
     final class FakeHistoryCount: ListCountSubscription, @unchecked Sendable {
         private let values: PullQueue<BridgeListCount>
 
-        init(line: OwedAnswers, count: BridgeListCount) {
-            values = PullQueue(line: line, name: "ListCountSubscription")
+        init(
+            line: OwedAnswers,
+            arguments: ReadArguments,
+            count: BridgeListCount
+        ) {
+            values = PullQueue(
+                line: line,
+                name: "ListCountSubscription",
+                arguments: arguments
+            )
             values.owe(count)
             super.init(noHandle: ListCountSubscription.NoHandle())
         }

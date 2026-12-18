@@ -11,6 +11,7 @@
             values = PullQueue(
                 line: line,
                 name: "PreviewSubscription",
+                arguments: .nothing,
                 registered: false
             )
             super.init(noHandle: PreviewSubscription.NoHandle())

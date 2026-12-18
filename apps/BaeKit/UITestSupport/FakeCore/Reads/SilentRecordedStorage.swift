@@ -11,7 +11,11 @@
         public let values: PullQueue<BridgeRecordedStorage>
 
         public init(line: OwedAnswers) {
-            values = PullQueue(line: line, name: "RecordedStorageSubscription")
+            values = PullQueue(
+                line: line,
+                name: "RecordedStorageSubscription",
+                arguments: .nothing
+            )
             super.init(noHandle: RecordedStorageSubscription.NoHandle())
         }
 

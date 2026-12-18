@@ -7,10 +7,15 @@
     {
         private let values: PullQueue<BridgePersonSourceMenus>
 
-        init(line: OwedAnswers, value: BridgePersonSourceMenus) {
+        init(
+            line: OwedAnswers,
+            arguments: ReadArguments,
+            value: BridgePersonSourceMenus
+        ) {
             values = PullQueue(
                 line: line,
-                name: "PersonSourceMenusSubscription"
+                name: "PersonSourceMenusSubscription",
+                arguments: arguments
             )
             values.owe(value)
             super.init(noHandle: PersonSourceMenusSubscription.NoHandle())

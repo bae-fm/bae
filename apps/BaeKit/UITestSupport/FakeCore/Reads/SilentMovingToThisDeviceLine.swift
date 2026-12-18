@@ -13,7 +13,8 @@
         public init(line: OwedAnswers) {
             values = PullQueue(
                 line: line,
-                name: "MovingToThisDeviceLineSubscription"
+                name: "MovingToThisDeviceLineSubscription",
+                arguments: .nothing
             )
             super.init(noHandle: MovingToThisDeviceLineSubscription.NoHandle())
         }

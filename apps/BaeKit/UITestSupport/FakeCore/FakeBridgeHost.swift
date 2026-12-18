@@ -312,7 +312,11 @@
         private let values: PullQueue<BridgeBootstrapState>
 
         init(line: OwedAnswers) {
-            values = PullQueue(line: line, name: "SetupStatesSubscription")
+            values = PullQueue(
+                line: line,
+                name: "SetupStatesSubscription",
+                arguments: .nothing
+            )
             super.init(noHandle: SetupStatesSubscription.NoHandle())
         }
 

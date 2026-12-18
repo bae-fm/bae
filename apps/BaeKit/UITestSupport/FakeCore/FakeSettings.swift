@@ -260,16 +260,14 @@
         )
             throws -> AdminChangesSubscription
         {
-            line.nextRead(of: "\(place)")
             record("adminChanges \(place)")
-            return SilentAdminChanges(line: line)
+            return SilentAdminChanges(line: line, arguments: .of("\(place)"))
         }
 
         public override func subscribeInvite(invite: String) throws
             -> OpenInviteSubscription
         {
-            line.nextRead(of: "\(invite)")
-            let read = FakeOpenInvite(line: line)
+            let read = FakeOpenInvite(line: line, arguments: .of("\(invite)"))
             inviteReadList.record((invite, read))
             return read
         }
@@ -278,8 +276,7 @@
             throws
             -> OpenInviteSubscription
         {
-            line.nextRead(of: "\(closed)")
-            let read = FakeOpenInvite(line: line)
+            let read = FakeOpenInvite(line: line, arguments: .of("\(closed)"))
             waitingReads.record((closed.sorted(), read))
             return read
         }

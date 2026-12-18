@@ -24,7 +24,7 @@ struct OwedAnswersTests {
 
     @Test("a read owes nothing until its test gives it a value")
     func aReadOwesNothingWithoutAValue() async throws {
-        let read = PullQueue<String>(line: line)
+        let read = PullQueue<String>(line: line, arguments: .nothing)
         pull(read)
         try await Wait.until { line.readersWaiting == 1 }
 
@@ -37,7 +37,7 @@ struct OwedAnswersTests {
 
     @Test("an owed value waits in the line until the test hands it on")
     func anOwedValueWaitsForItsTurn() async throws {
-        let read = PullQueue<String>(line: line)
+        let read = PullQueue<String>(line: line, arguments: .nothing)
         read.owe("first")
         pull(read)
         try await Wait.until { line.owed == 1 }
@@ -50,7 +50,7 @@ struct OwedAnswersTests {
 
     @Test("a value the reader has not asked for is not owed yet")
     func aValueNobodyAsksForIsNotOwed() async throws {
-        let read = PullQueue<String>(line: line)
+        let read = PullQueue<String>(line: line, arguments: .nothing)
         read.owe("first")
 
         #expect(line.owed == 0)
@@ -62,7 +62,7 @@ struct OwedAnswersTests {
 
     @Test("a read's answer is on its way until its reader pulls again")
     func aReadAnswerIsOnItsWayUntilThePullsAgain() async throws {
-        let read = PullQueue<String>(line: line)
+        let read = PullQueue<String>(line: line, arguments: .nothing)
         read.owe("first")
         pull(read)
         try await Wait.until { line.owed == 1 }
@@ -80,7 +80,7 @@ struct OwedAnswersTests {
 
     @Test("a read's answer is on its way until its read ends")
     func aReadAnswerIsOnItsWayUntilTheReadEnds() async throws {
-        let read = PullQueue<String>(line: line)
+        let read = PullQueue<String>(line: line, arguments: .nothing)
         read.owe("first")
         pull(read)
         try await Wait.until { line.owed == 1 }
@@ -95,7 +95,7 @@ struct OwedAnswersTests {
 
     @Test("cancelling a read answers its waiting pull that it was cancelled")
     func cancellingAnswersTheWaitingPull() async throws {
-        let read = PullQueue<String>(line: line)
+        let read = PullQueue<String>(line: line, arguments: .nothing)
         let outcome = Task { () -> Bool in
             do {
                 _ = try await read.next()
@@ -117,7 +117,7 @@ struct OwedAnswersTests {
 
     @Test("a failed read hands its error on in its turn")
     func aFailedReadHandsItsErrorOn() async throws {
-        let read = PullQueue<String>(line: line)
+        let read = PullQueue<String>(line: line, arguments: .nothing)
         read.owe(failure: BridgeError.Cancelled)
         let failed = Task { () -> Bool in
             do {
@@ -137,7 +137,7 @@ struct OwedAnswersTests {
 
     @Test("delivering a value hands it on as soon as its reader waits")
     func deliveringHandsOnAtOnce() async throws {
-        let read = PullQueue<String>(line: line)
+        let read = PullQueue<String>(line: line, arguments: .nothing)
         read.deliver("first")
         #expect(line.owed == 0)
 
@@ -156,7 +156,8 @@ struct OwedAnswersTests {
             await Task.detached {
                 _ = PullQueue<Int>(
                     line: line,
-                    name: "AlbumsListViewSubscription"
+                    name: "AlbumsListViewSubscription",
+                    arguments: .nothing
                 )
             }
             .value
@@ -186,9 +187,17 @@ extension OwedAnswersTests {
 
     @Test("reads come in the order the app made them, before calls")
     func readsComeInTheOrderTheyWereMade() async throws {
-        let made = PullQueue<String>(line: line, registered: false)
-        let early = PullQueue<String>(line: line)
-        let late = PullQueue<String>(line: line, registered: false)
+        let made = PullQueue<String>(
+            line: line,
+            arguments: .nothing,
+            registered: false
+        )
+        let early = PullQueue<String>(line: line, arguments: .nothing)
+        let late = PullQueue<String>(
+            line: line,
+            arguments: .nothing,
+            registered: false
+        )
         late.made()
         made.made()
         for (read, name) in [
@@ -355,7 +364,11 @@ extension OwedAnswersTests {
     func closingReportsALateRead() async {
         let reported = CallLog<String>()
         line.close { reported.record($0) }
-        let read = PullQueue<String>(line: line, name: "lateCover")
+        let read = PullQueue<String>(
+            line: line,
+            name: "lateCover",
+            arguments: .nothing
+        )
 
         #expect(reported.all.count == 1)
         #expect(reported.all.first?.contains("lateCover") == true)

@@ -191,27 +191,18 @@
             first: UInt64,
             last: UInt64
         ) -> UpcomingViewSubscription {
-            line.nextRead(of: "\(shuffled)")
             line.record(
                 "subscribeUpcomingView",
                 "\(shuffled), \(first), \(last)"
             )
-            let read = FakeUpcomingView(line: line, rows: upcoming)
-            upcomingViews.record(read)
-            return read
+            return upcomingView(shuffled: shuffled)
         }
 
         public override func subscribeUpcomingCount(shuffled: Bool)
             -> UpcomingCountSubscription
         {
-            line.nextRead(of: "\(shuffled)")
             line.record("subscribeUpcomingCount", "\(shuffled)")
-            let read = FakeUpcomingCount(
-                line: line,
-                count: UInt64(upcoming.count)
-            )
-            upcomingCounts.record(read)
-            return read
+            return upcomingCount(shuffled: shuffled)
         }
 
         public override func skipToEntry(entryId: String) async throws {
@@ -327,6 +318,26 @@
             for read in upcomingCounts.all {
                 read.owe(count: UInt64(rows.count))
             }
+        }
+
+        private func upcomingView(shuffled: Bool) -> FakeUpcomingView {
+            let read = FakeUpcomingView(
+                line: line,
+                arguments: .of("\(shuffled)"),
+                rows: upcoming
+            )
+            upcomingViews.record(read)
+            return read
+        }
+
+        private func upcomingCount(shuffled: Bool) -> FakeUpcomingCount {
+            let read = FakeUpcomingCount(
+                line: line,
+                arguments: .of("\(shuffled)"),
+                count: UInt64(upcoming.count)
+            )
+            upcomingCounts.record(read)
+            return read
         }
 
         private func play(call: String) throws -> BridgePlayOutcome {

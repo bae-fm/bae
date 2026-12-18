@@ -11,7 +11,8 @@
         init(line: OwedAnswers, state: FakePlaylistState) {
             let values = PullQueue<[BridgePlaylistListRow]>(
                 line: line,
-                name: "PlaylistsSubscription"
+                name: "PlaylistsSubscription",
+                arguments: .nothing
             )
             self.values = values
             values.owe(state.listRows)

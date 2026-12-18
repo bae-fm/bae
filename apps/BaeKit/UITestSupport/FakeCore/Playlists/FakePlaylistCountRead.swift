@@ -10,10 +10,15 @@
     {
         private let values: PullQueue<UInt64>
 
-        init(line: OwedAnswers, state: FakePlaylistState) {
+        init(
+            line: OwedAnswers,
+            arguments: ReadArguments,
+            state: FakePlaylistState
+        ) {
             let values = PullQueue<UInt64>(
                 line: line,
-                name: "PlaylistCountSubscription"
+                name: "PlaylistCountSubscription",
+                arguments: arguments
             )
             self.values = values
             values.owe(UInt64(state.listRows.count))

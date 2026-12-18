@@ -12,7 +12,6 @@
                     "a fake core's \(read) read asked \(list), which its test gave no history"
                 )
             }
-            line.nextRead(of: "\(list)")
             switch list {
             case .history(let member):
                 line.record("\(read).history", member ?? "everyone")

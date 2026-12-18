@@ -11,7 +11,11 @@
         public let values: PullQueue<BridgeDeviceStorage>
 
         public init(line: OwedAnswers, storage: BridgeDeviceStorage?) {
-            values = PullQueue(line: line, name: "DeviceStorageSubscription")
+            values = PullQueue(
+                line: line,
+                name: "DeviceStorageSubscription",
+                arguments: .nothing
+            )
             if let storage { values.owe(storage) }
             super.init(noHandle: DeviceStorageSubscription.NoHandle())
         }

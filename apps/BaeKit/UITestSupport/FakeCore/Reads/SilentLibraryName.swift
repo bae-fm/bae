@@ -11,7 +11,11 @@
         public let values: PullQueue<String>
 
         public init(line: OwedAnswers) {
-            values = PullQueue(line: line, name: "LibraryNameSubscription")
+            values = PullQueue(
+                line: line,
+                name: "LibraryNameSubscription",
+                arguments: .nothing
+            )
             super.init(noHandle: LibraryNameSubscription.NoHandle())
         }
 

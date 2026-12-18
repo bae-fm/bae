@@ -11,7 +11,11 @@
         public let values: PullQueue<BridgeMembersView>
 
         public init(line: OwedAnswers, people: BridgeMembersView? = nil) {
-            values = PullQueue(line: line, name: "MembersViewSubscription")
+            values = PullQueue(
+                line: line,
+                name: "MembersViewSubscription",
+                arguments: .nothing
+            )
             if let people { values.owe(people) }
             super.init(noHandle: MembersViewSubscription.NoHandle())
         }

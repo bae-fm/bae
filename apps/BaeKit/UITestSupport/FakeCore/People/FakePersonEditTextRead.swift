@@ -22,7 +22,11 @@
         ) {
             self.line = line
             self.answer = answer
-            values = PullQueue(line: line, name: "PersonEditTextSubscription")
+            values = PullQueue(
+                line: line,
+                name: "PersonEditTextSubscription",
+                arguments: .nothing
+            )
             super.init(noHandle: PersonEditTextSubscription.NoHandle())
         }
 

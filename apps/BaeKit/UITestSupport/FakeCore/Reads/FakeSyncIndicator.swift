@@ -13,6 +13,7 @@
             values = PullQueue(
                 line: line,
                 name: "SyncIndicatorSubscription",
+                arguments: .nothing,
                 registered: false
             )
             super.init(noHandle: SyncIndicatorSubscription.NoHandle())

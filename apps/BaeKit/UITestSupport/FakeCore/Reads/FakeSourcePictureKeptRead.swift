@@ -7,10 +7,15 @@
     {
         private let values: PullQueue<Bool>
 
-        init(line: OwedAnswers, result: Result<Bool, any Error>) {
+        init(
+            line: OwedAnswers,
+            arguments: ReadArguments,
+            result: Result<Bool, any Error>
+        ) {
             values = PullQueue(
                 line: line,
-                name: "SourcePictureKeptSubscription"
+                name: "SourcePictureKeptSubscription",
+                arguments: arguments
             )
             super.init(noHandle: SourcePictureKeptSubscription.NoHandle())
             values.owe(result)

@@ -7,8 +7,16 @@
     {
         private let values: PullQueue<BridgeCatalogPeopleState>
 
-        init(line: OwedAnswers, answer: BridgeCatalogPeopleState) {
-            values = PullQueue(line: line, name: "CatalogPeopleSubscription")
+        init(
+            line: OwedAnswers,
+            arguments: ReadArguments,
+            answer: BridgeCatalogPeopleState
+        ) {
+            values = PullQueue(
+                line: line,
+                name: "CatalogPeopleSubscription",
+                arguments: arguments
+            )
             values.owe(answer)
             super.init(noHandle: CatalogPeopleSubscription.NoHandle())
         }

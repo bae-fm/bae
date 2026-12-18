@@ -10,7 +10,11 @@
         let values: PullQueue<Bool>
 
         public init(line: OwedAnswers) {
-            values = PullQueue(line: line, name: "UploadsPausedSubscription")
+            values = PullQueue(
+                line: line,
+                name: "UploadsPausedSubscription",
+                arguments: .nothing
+            )
             super.init(noHandle: UploadsPausedSubscription.NoHandle())
         }
 

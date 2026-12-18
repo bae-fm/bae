@@ -11,7 +11,11 @@
             let values: PullQueue<BridgeFolderScans>
 
             public init(line: OwedAnswers) {
-                values = PullQueue(line: line, name: "FolderScansSubscription")
+                values = PullQueue(
+                    line: line,
+                    name: "FolderScansSubscription",
+                    arguments: .nothing
+                )
                 super.init(noHandle: FolderScansSubscription.NoHandle())
             }
 

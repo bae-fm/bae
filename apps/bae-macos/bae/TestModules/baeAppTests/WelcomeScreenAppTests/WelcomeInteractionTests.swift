@@ -542,7 +542,11 @@ private final class WelcomeRemoval: BridgeLibraryClosing, @unchecked Sendable {
         let values: PullQueue<[BridgeFastValueChange]>
 
         init(line: OwedAnswers) {
-            values = PullQueue(line: line, name: "Removal progress")
+            values = PullQueue(
+                line: line,
+                name: "Removal progress",
+                arguments: .nothing
+            )
             super.init(noHandle: FastValueStream.NoHandle())
         }
 

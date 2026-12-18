@@ -11,6 +11,7 @@
             values = PullQueue(
                 line: line,
                 name: "InvitesSubscription",
+                arguments: .nothing,
                 registered: false
             )
             super.init(noHandle: InvitesSubscription.NoHandle())

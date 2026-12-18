@@ -12,7 +12,11 @@
             let values: PullQueue<BridgeSubsonicView>
 
             public init(line: OwedAnswers) {
-                values = PullQueue(line: line, name: "SubsonicSubscription")
+                values = PullQueue(
+                    line: line,
+                    name: "SubsonicSubscription",
+                    arguments: .nothing
+                )
                 super.init(noHandle: SubsonicSubscription.NoHandle())
             }
 

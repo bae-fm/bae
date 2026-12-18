@@ -12,7 +12,8 @@
         public init(line: OwedAnswers) {
             values = PullQueue(
                 line: line,
-                name: "CanCreatePlaylistSubscription"
+                name: "CanCreatePlaylistSubscription",
+                arguments: .nothing
             )
             super.init(noHandle: CanCreatePlaylistSubscription.NoHandle())
         }

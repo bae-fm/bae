@@ -13,7 +13,8 @@
             public init(line: OwedAnswers) {
                 values = PullQueue(
                     line: line,
-                    name: "ImportFilterEntriesSubscription"
+                    name: "ImportFilterEntriesSubscription",
+                    arguments: .nothing
                 )
                 super.init(noHandle: ImportFilterEntriesSubscription.NoHandle())
             }
