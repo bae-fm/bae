@@ -42,8 +42,14 @@ extension BridgeSharing {
     /// The segment of the playlist sheets' sharing control that shows this
     /// choice. A binding projected through it stays equal while the sharing
     /// stays the same, so the control runs its body only when it changes.
+    /// Each index is the choice's place in `PlaylistFields.choices`.
     fileprivate var playlistSegment: Int {
-        get { PlaylistFields.choices.firstIndex(of: self) ?? 0 }
+        get {
+            switch self {
+            case .private: 0
+            case .household: 1
+            }
+        }
         set { self = PlaylistFields.choices[newValue] }
     }
 }
