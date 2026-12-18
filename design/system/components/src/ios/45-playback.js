@@ -42,7 +42,7 @@
   function IosCastRow(props) {
     if (props.waiting && !props.name) return h('div', { className: 'bae-i-castrow bae-i-castrow-wait' }, h(IosSpinner, { label: props.waiting }));
     var glyph = { cast: 'cast', airplay: 'airplay', upnp: 'tv' }[props.kind || 'cast'];
-    var control = props.menu ? h(IosMoreMenu, props.menuOpen ? { label: 'Options for ' + props.name, open: true, items: props.active ? 'Details…,Disconnect' : 'Details…', place: props.menuPlace } : { label: 'Options for ' + props.name })
+    var control = props.menu ? h(IosMoreMenu, props.menuOpen ? { label: 'Options for ' + props.name, open: true, items: props.active ? 'Details…,Disconnect' : 'Details…', place: { top: -8, right: 11 } } : { label: 'Options for ' + props.name })
       : props.active ? h(IosButton, { kind: 'plain' }, 'Disconnect') : null;
     var words = [h('span', { key: 'i', className: cx('bae-i-castrow-icon', props.active ? 'bae-accent' : 'bae-muted') }, iosGlyph(glyph, 'icon-large')),
       h('span', { key: 't', className: 'bae-i-castrow-text' }, h('span', { className: 'bae-i-castrow-name' }, props.name),

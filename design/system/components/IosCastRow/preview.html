@@ -19,8 +19,8 @@
     W('Looking', h(B.IosList, null, h(B.IosCastRow, { waiting: 'Looking for receivers…' }))),
     W('Owner deciding', h(B.IosList, null, h(B.IosCastRow, { name: 'Kitchen', kind: 'airplay', waiting: 'Accept on Kitchen…' }))),
     W('Menu', h(B.IosList, null, h(B.IosCastRow, { name: 'Kitchen', kind: 'airplay', menu: true }))),
-    W('Menu open', h('div', { style: { height: 170 } }, h(B.IosList, null, h(B.IosCastRow, { name: 'Kitchen', kind: 'airplay', menu: true, menuOpen: true, menuPlace: { top: 48, right: 11 } })))),
-    W('Menu open, playing', h('div', { style: { height: 210 } }, h(B.IosList, null, h(B.IosCastRow, { name: 'Kitchen', kind: 'airplay', active: true, menu: true, menuOpen: true, menuPlace: { top: 68, right: 11 } })))),
+    W('Menu open', h('div', { style: { height: 210, display: 'flex', flexDirection: 'column', justifyContent: 'center' } }, h(B.IosList, null, h(B.IosCastRow, { name: 'Kitchen', kind: 'airplay', menu: true, menuOpen: true })))),
+    W('Menu open, playing', h('div', { style: { height: 210, display: 'flex', flexDirection: 'column', justifyContent: 'center' } }, h(B.IosList, null, h(B.IosCastRow, { name: 'Kitchen', kind: 'airplay', active: true, menu: true, menuOpen: true })))),
     W('Long name', h(B.IosList, null, h(B.IosCastRow, { name: 'Kitchen receiver on the shelf beside the window over the sink', kind: 'airplay' })))));
 </script>
 </body>
