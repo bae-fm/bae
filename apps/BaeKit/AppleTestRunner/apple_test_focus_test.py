@@ -83,6 +83,8 @@ class ControlledHost:
                     self.check.assertEqual(host.recv(1), b"D")
                 host.sendall(b"E")
                 self.check.assertEqual(host.recv(1), b"E")
+                # The exit's turn lasts until the host's connection closes.
+                self.assert_busy(peer)
 
     def crash(self):
         with (self.folder / "bae-foreground.lock").open("a") as peer, (
@@ -304,6 +306,7 @@ class ForegroundTests(unittest.TestCase):
         self.assertEqual(status, 0, output)
         self.assertEqual(output.count("Foreground launch waited"), 1, output)
         self.assertEqual(output.count("Foreground case waited"), 2, output)
+        self.assertEqual(output.count("Foreground exit waited"), 1, output)
         self.assertNotIn("interrupted", output)
         self.assert_available("bae-foreground.lock")
 

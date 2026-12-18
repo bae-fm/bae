@@ -8441,6 +8441,12 @@ for its screen. An AppKit menu tracks the mouse and keys through the Mac's key
 focus, which a Mac test takes for its window during its turn, so an iPhone test
 takes a turn before it opens an AppKit menu and releases it once AppKit has
 ended tracking every menu. A test whose AppKit menu opens outside a turn fails.
+A Mac or iPhone test run shows its windows on a virtual display of its own,
+which goes as the run ends, and macOS then changes the screens of every app on
+the Mac, which lays out their windows again. So once the host reports that its
+test bundle finished, the runner takes a turn and holds it until Xcode's
+command ends, and no other run's test counts its views' work while the display
+goes.
 A track row's menu is a layer of the app's own window and takes no turn. The
 Mac shots draw a scene's windows as key and main without the Mac's key focus,
 and take no turn for them. macOS draws a default button's accent and a system
@@ -8459,9 +8465,9 @@ with its app's executable name crashes, such as a test host that another run
 closes as it crashes. The runner grants launch, test and UI run requests in the
 order they enter the queue. A host that asks for another turn waits behind
 earlier requests. If a waiting host disconnects, the runner removes its
-request. The runner reports how long a launch, test or UI run waited and used
-the foreground, including interrupted turns, and a waiting run names the run
-and case that hold the foreground.
+request. The runner reports how long a launch, test, exit or UI run waited and
+used the foreground, including interrupted turns, and a waiting run names the
+run and case that hold the foreground.
 
 A launch or test turn may last 90 seconds, longer than a launch takes and
 longer than a hosted wait lasts. A run whose turn lasts longer fails and names
