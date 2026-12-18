@@ -112,6 +112,8 @@ class SeekLineView(
     init {
         isFocusable = true
         clipChildren = false
+        // The thumb reaches past either end of the line, into the padding.
+        clipToPadding = false
         val thumbPadding = look.thumbHalfPx(density)
         setPaddingRelative(thumbPadding, 0, thumbPadding, 0)
         line.clipChildren = true
