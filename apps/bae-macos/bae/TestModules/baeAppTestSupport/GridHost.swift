@@ -24,14 +24,14 @@ enum GridHost {
         return added
     }
 
-    /// Whether a test added the virtual display.
-    static var hasDisplay: Bool { shotDisplay != nil }
+    /// The id of the virtual display a test added, or nil while none did.
+    static var addedDisplay: CGDirectDisplayID? { shotDisplay?.id }
 
-    /// Removes the virtual display and returns once AppKit no longer lists
-    /// it. The bundle's end calls it in a turn of its own, where XCTest gives
-    /// no async context, so it runs the main run loop while it waits.
-    static func removeDisplay() throws {
-        guard let id = shotDisplay?.id else { return }
+    /// Removes the virtual display `id`, which `addedDisplay` gave, and
+    /// returns once AppKit no longer lists it. The bundle's end calls it in a
+    /// turn of its own, where XCTest gives no async context, so it runs the
+    /// main run loop while it waits.
+    static func removeDisplay(_ id: CGDirectDisplayID) throws {
         // The display goes with its last reference.
         shotDisplay = nil
         let deadline = Date.now.addingTimeInterval(20)
