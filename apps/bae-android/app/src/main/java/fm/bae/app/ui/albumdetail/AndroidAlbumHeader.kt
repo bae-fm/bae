@@ -194,7 +194,7 @@ private fun ArtistYearAndRating(
             }
         }
     val separator = LocalContext.current.factSeparator()
-    val line = if (year != null) "$artist $separator$year" else artist
+    val line = if (year != null) "$artist$separator$year" else artist
     // The board centres the mark on the text's middle, so its foot passes the line's bottom by a little under a
     // point; the mark hangs that far below the line's top and the line grows to hold it.
     Row(verticalAlignment = Alignment.Top, modifier = Modifier.countsLayout("ArtistYearAndRating")) {
