@@ -1,7 +1,6 @@
 import BaeKit
 import BaeKitViews
 import MacComponents
-import MacServices
 import SwiftUI
 
 /// Modal for making a playlist. It holds the name typed and who sees the
