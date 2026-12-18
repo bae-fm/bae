@@ -102,11 +102,13 @@ public struct IosAlert<Content: View>: View {
 
     private var words: some View {
         VStack(spacing: ThemeSpace.line) {
-            title
-                .themeText(.heading)
-                .accessibilityAddTraits(.isHeader)
+            BalancedLines {
+                title
+                    .themeText(.heading)
+                    .accessibilityAddTraits(.isHeader)
+            }
             if let message {
-                message.themeText(.detail)
+                BalancedLines { message.themeText(.detail) }
             }
             content
         }

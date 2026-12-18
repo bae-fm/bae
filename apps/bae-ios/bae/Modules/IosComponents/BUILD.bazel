@@ -5,6 +5,7 @@ bae_ios_swift_library(
     srcs = [
         "Artwork.swift",
         "Avatar.swift",
+        "BalancedLines.swift",
         "FailureAlert.swift",
         "IosAccentPicker.swift",
         "IosActivity.swift",
