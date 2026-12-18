@@ -30,7 +30,7 @@ struct MacCoverTile: View {
 
     var body: some View {
         Button(action: onFocus) {
-            VStack(alignment: .leading, spacing: ThemeSpace.inline) {
+            PictureWidthColumn(spacing: ThemeSpace.inline) {
                 Artwork(
                     content: picture.image,
                     contentMode: .fit,
@@ -89,5 +89,55 @@ struct MacCoverTile: View {
                 }
         )
         .countsLayout(countsBody)
+    }
+}
+
+/// A column as wide as its first view, the picture: the lines under it take
+/// that width, so a long name truncates and never widens the tile.
+private struct PictureWidthColumn: Layout {
+    let spacing: CGFloat
+
+    func sizeThatFits(
+        proposal: ProposedViewSize,
+        subviews: Subviews,
+        cache: inout ()
+    ) -> CGSize {
+        let sizes = sizes(proposal: proposal, subviews: subviews)
+        return CGSize(
+            width: sizes.first?.width ?? 0,
+            height: sizes.map(\.height).reduce(0, +)
+                + spacing * CGFloat(max(sizes.count - 1, 0))
+        )
+    }
+
+    func placeSubviews(
+        in bounds: CGRect,
+        proposal: ProposedViewSize,
+        subviews: Subviews,
+        cache: inout ()
+    ) {
+        var y = bounds.minY
+        for (subview, size) in zip(
+            subviews,
+            sizes(proposal: proposal, subviews: subviews)
+        ) {
+            subview.place(
+                at: CGPoint(x: bounds.minX, y: y),
+                proposal: ProposedViewSize(size)
+            )
+            y += size.height + spacing
+        }
+    }
+
+    private func sizes(proposal: ProposedViewSize, subviews: Subviews)
+        -> [CGSize]
+    {
+        guard let picture = subviews.first else { return [] }
+        let first = picture.sizeThatFits(
+            ProposedViewSize(width: proposal.width, height: nil)
+        )
+        let under = ProposedViewSize(width: first.width, height: nil)
+        return [first]
+            + subviews.dropFirst().map { $0.sizeThatFits(under) }
     }
 }
