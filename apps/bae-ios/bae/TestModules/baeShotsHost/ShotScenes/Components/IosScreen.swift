@@ -12,7 +12,7 @@ extension ShotScene {
     /// screen draws it.
     static let iosScreenScenes: [ShotScene] = [
         ShotScene(id: "ios.component.screen.large-title", frame: .component) {
-            try ShotStage(
+            ShotStage(
                 asScreen:
                     IosScreen(Text("Storage"), large: true, back: Text("Settings")) {
                         PreviewSlot("The screen’s content")
@@ -20,7 +20,7 @@ extension ShotScene {
             )
         },
         ShotScene(id: "ios.component.screen.inline-title", frame: .component) {
-            try ShotStage(
+            ShotStage(
                 asScreen:
                     IosScreen(Text("Storage"), back: Text("Settings")) {
                         PreviewSlot("The screen’s content")
@@ -28,7 +28,7 @@ extension ShotScene {
             )
         },
         ShotScene(id: "ios.component.screen.alert", frame: .component) {
-            try ShotStage(
+            ShotStage(
                 asScreen:
                     IosScreen(Text("Storage"), back: Text("Settings")) {
                         PreviewSlot("The screen’s content")
@@ -57,7 +57,7 @@ extension ShotScene {
             )
         },
         ShotScene(id: "ios.component.screen.menu", frame: .component) {
-            try ShotStage(
+            ShotStage(
                 asScreen:
                     IosScreen(Text("Storage"), back: Text("Settings")) {
                         IosPullDownButton(Text("Everyone")) {

@@ -12,14 +12,14 @@ extension ShotScene {
     static let iosDetailScreenScenes: [ShotScene] = [
         ShotScene(id: "ios.component.detail-screen.default", frame: .component) {
             let images = BoardArtwork.store()
-            return try ShotStage(
+            return ShotStage(
                 asScreen: detailScreen(menu: false).environment(images),
                 isReady: { images.unansweredImages == 0 }
             )
         },
         ShotScene(id: "ios.component.detail-screen.menu", frame: .component) {
             let images = BoardArtwork.store()
-            return try ShotStage(
+            return ShotStage(
                 asScreen: detailScreen(menu: true).environment(images),
                 isReady: { images.unansweredImages == 0 }
             )

@@ -14,7 +14,7 @@ extension ShotScene {
 
     private static func step(_ id: String, top: Bool) -> ShotScene {
         ShotScene(id: id, frame: .component) {
-            try ShotStage(
+            ShotStage(
                 asScreen: IosScreen(Text("Join"), back: Text("Libraries")) {
                     IosStep(
                         Text("You are invited to Home music"),

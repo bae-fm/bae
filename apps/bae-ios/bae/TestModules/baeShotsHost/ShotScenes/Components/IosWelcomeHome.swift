@@ -13,7 +13,7 @@ extension ShotScene {
     static let iosWelcomeHomeScenes: [ShotScene] = [
         home("ios.component.welcome-home.libraries", .resting),
         ShotScene(id: "ios.component.welcome-home.empty", frame: .component) {
-            try ShotStage(
+            ShotStage(
                 asScreen: IosScreen {
                     IosWelcomeHome(
                         empty: IosWelcomeActions(onScanCode: {}, onEnterCode: {})
@@ -22,7 +22,7 @@ extension ShotScene {
             )
         },
         ShotScene(id: "ios.component.welcome-home.children", frame: .component) {
-            try ShotStage(
+            ShotStage(
                 asScreen: IosScreen {
                     IosWelcomeHome {
                         libraries(.resting)
@@ -58,7 +58,7 @@ extension ShotScene {
         taps: ShotTaps = []
     ) -> ShotScene {
         ShotScene(id: id, frame: .component, taps: taps) {
-            try ShotStage(
+            ShotStage(
                 asScreen: IosScreen {
                     IosWelcomeHome {
                         libraries(state)

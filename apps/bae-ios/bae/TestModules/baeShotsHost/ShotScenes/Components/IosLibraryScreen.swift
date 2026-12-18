@@ -67,7 +67,7 @@ extension ShotScene {
     ) -> ShotScene {
         ShotScene(id: id, frame: .component) {
             let images = BoardArtwork.store()
-            return try ShotStage(
+            return ShotStage(
                 asScreen: libraryScreen(activity: activity, track: track, waiting: waiting)
                     .environment(images),
                 isReady: { images.unansweredImages == 0 }

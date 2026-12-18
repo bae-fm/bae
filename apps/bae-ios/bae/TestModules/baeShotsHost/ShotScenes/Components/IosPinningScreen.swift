@@ -8,17 +8,25 @@ extension ShotScene {
     /// `IosPinningScreen` 420 points tall over a slot: pinning, after a
     /// failed pin, paused, and with nothing to pin.
     static let iosPinningScreenScenes: [ShotScene] = [
-        component("ios.component.pinning-screen.pinning") {
-            pinningScreen(IosPinningState(failed: false, paused: false, idle: false))
+        ShotScene(id: "ios.component.pinning-screen.pinning", frame: .component) {
+            ShotStage(
+                asScreen: pinningScreen(IosPinningState(failed: false, paused: false, idle: false))
+            )
         },
-        component("ios.component.pinning-screen.failed") {
-            pinningScreen(IosPinningState(failed: true, paused: false, idle: false))
+        ShotScene(id: "ios.component.pinning-screen.failed", frame: .component) {
+            ShotStage(
+                asScreen: pinningScreen(IosPinningState(failed: true, paused: false, idle: false))
+            )
         },
-        component("ios.component.pinning-screen.paused") {
-            pinningScreen(IosPinningState(failed: false, paused: true, idle: false))
+        ShotScene(id: "ios.component.pinning-screen.paused", frame: .component) {
+            ShotStage(
+                asScreen: pinningScreen(IosPinningState(failed: false, paused: true, idle: false))
+            )
         },
-        component("ios.component.pinning-screen.nothing-to-pin") {
-            pinningScreen(IosPinningState(failed: false, paused: false, idle: true))
+        ShotScene(id: "ios.component.pinning-screen.nothing-to-pin", frame: .component) {
+            ShotStage(
+                asScreen: pinningScreen(IosPinningState(failed: false, paused: false, idle: true))
+            )
         },
     ]
 
@@ -31,6 +39,5 @@ extension ShotScene {
         ) {
             PreviewSlot("Content")
         }
-        .frame(height: 420)
     }
 }
