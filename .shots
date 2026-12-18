@@ -7,8 +7,10 @@ app-folders mac apps/bae-macos apps/BaeKit
 app-folders ios apps/bae-ios apps/BaeKit
 app-folders android apps/bae-android
 # The files that configure only an app's compiles. Swift builds only in the Mac and iPhone apps.
-app-plumbing mac bazel/swift.bazelrc bazel/swift.MODULE.bazel
+# The macros of the Mac and Android test targets declare only that app's tests.
+app-plumbing mac bazel/swift.bazelrc bazel/swift.MODULE.bazel bazel/macos/tests.bzl
 app-plumbing ios bazel/swift.bazelrc bazel/swift.MODULE.bazel
+app-plumbing android bazel/android/robolectric.bzl bazel/android/unit_test.bzl
 shots-declared mac apps/bae-macos/bae/TestModules/baeShots
 shots-declared android apps/bae-android/app/src/test/java/fm/bae/app/shots
 shots-declared ios apps/bae-ios/bae/TestModules/baeShotsHost/ShotScenes
