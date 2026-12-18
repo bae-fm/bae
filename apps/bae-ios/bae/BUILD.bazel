@@ -103,6 +103,7 @@ apple_resource_group(
     resources = [
         "bae/InfoPlist.xcstrings",
         "bae/Localizable.xcstrings",
+        "//apps/BaeKit:site_marks",
     ],
 )
 
@@ -325,7 +326,10 @@ ios_unit_test(
 # views.
 apple_resource_group(
     name = "shots_host_resources",
-    resources = ["bae/Localizable.xcstrings"],
+    resources = [
+        "bae/Localizable.xcstrings",
+        "//apps/BaeKit:site_marks",
+    ],
     structured_resources = ["//:artwork"],
     strip_structured_resources_prefixes = ["design/system/assets"],
 )

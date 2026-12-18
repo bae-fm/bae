@@ -33,6 +33,7 @@ targets:
       - path: bae
         excludes:
           - "**/*.swift"
+      - ../../BaeKit/SiteMarks.xcassets
     preBuildScripts:
       - name: Build Rust Bridge
         basedOnDependencyAnalysis: false

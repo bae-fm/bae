@@ -15,6 +15,17 @@ load("//bazel:swift_debug.bzl", "SWIFT_DEBUG_COPTS")
 # generates instead (Sources/BaeKit/BUILD.bazel):
 # gazelle:exclude Sources/BaeKit/Generated
 
+# The marks of the sites a link goes to, which both apple apps draw and each
+# compiles into its own main bundle.
+filegroup(
+    name = "site_marks",
+    srcs = glob(["SiteMarks.xcassets/**"]),
+    visibility = [
+        "//apps/bae-ios/bae:__pkg__",
+        "//apps/bae-macos/bae:__pkg__",
+    ],
+)
+
 edition_independent_swift_package(
     name = "Sentry",
     target_compatible_with = APPLE_ONLY,
