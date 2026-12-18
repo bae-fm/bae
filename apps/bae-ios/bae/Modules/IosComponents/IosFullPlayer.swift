@@ -321,6 +321,7 @@ private final class VolumeView: UIView {
     var commit: ((Float, @escaping () -> Void) -> Void)?
     let bar = IosBarTrackView(
         thickness: IosVolumeLine.thickness,
+        squareFill: true,
         track: Theme.hairlineStrong
     )
     private let slider = IosSliderElementView(label: String(localized: "Volume"))

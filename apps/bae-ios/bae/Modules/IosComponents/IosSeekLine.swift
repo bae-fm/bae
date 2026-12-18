@@ -69,7 +69,11 @@ final class IosSeekLineView: UIView {
     /// How far one swipe of VoiceOver's adjust moves the position.
     private static var adjustStep: Double { 0.05 }
 
-    private let bar = IosBarTrackView(thickness: thickness, track: Theme.hairlineStrong)
+    private let bar = IosBarTrackView(
+        thickness: thickness,
+        squareFill: true,
+        track: Theme.hairlineStrong
+    )
     private let slider = IosSliderElementView(label: String(localized: "Position"))
     private let elapsed = TickingUILabel()
     private let left = TickingUILabel()

@@ -115,8 +115,14 @@ final class IosBarTrackView: UIProgressView {
     }
 
     /// A track `thickness` points high in `track`'s colour, its ends rounded
-    /// when `rounded`.
-    init(thickness: CGFloat, rounded: Bool = true, track: Color = Theme.hairline) {
+    /// when `rounded`. The fill's end is rounded with them unless `squareFill`,
+    /// and then only the track's ends clip it.
+    init(
+        thickness: CGFloat,
+        rounded: Bool = true,
+        squareFill: Bool = false,
+        track: Color = Theme.hairline
+    ) {
         self.thickness = thickness
         super.init(frame: .zero)
         trackTintColor = .clear
@@ -125,7 +131,7 @@ final class IosBarTrackView: UIProgressView {
         clipsToBounds = true
         if rounded {
             layer.cornerRadius = ThemeRadius.bar
-            fill.cornerRadius = ThemeRadius.bar
+            fill.cornerRadius = squareFill ? 0 : ThemeRadius.bar
         }
         // A change of the fill's width, animated or not, keeps its start.
         fill.anchorPoint = CGPoint(x: 0, y: 0.5)
