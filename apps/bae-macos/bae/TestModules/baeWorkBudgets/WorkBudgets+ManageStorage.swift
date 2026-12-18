@@ -23,24 +23,10 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "these views run their bodies again at each step as the menu closes and the Storage sheet opens and reads",
+                "the band shows nothing and the file table no rows until each part's read first answers, and then the release's storage and files",
                 [
-                    "MacEyebrow": [.body: 3],
-                    "MacModalHeader": [.body: 3],
-                    "ReleaseStorageSheet": [.body: 3],
-                ]
-            ),
-            (
-                "the first open of the sheet in a launch runs one button face's body again as the sheet's reads answer; an open after the release's reads answered once in the launch counts 3",
-                [
-                    "SecondaryButtonStyle.Face": [.body: 4]
-                ]
-            ),
-            (
-                "these views run their bodies again at each step as the page's answers arrive one at a time; a ceiling: the highest of the runs, whose counts differ",
-                [
-                    "MacStorageBand": [.body: 2],
-                    "MacStorageState": [.body: 2],
+                    "ReleaseStorageSheetBand": [.body: 2],
+                    "ReleaseStorageSheetFiles": [.body: 2],
                 ]
             ),
         ]

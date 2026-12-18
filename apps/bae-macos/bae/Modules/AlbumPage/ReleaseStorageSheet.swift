@@ -6,15 +6,13 @@ import StorageManager
 import SwiftUI
 
 /// A release's Storage sheet: its storage status band over a sortable table of
-/// its files, which core reads in the order the table sorts by. The band
-/// follows its own live read, so a storage action's result shows while the
-/// sheet is open.
+/// its files, which core reads in the order the table sorts by. The band and
+/// the table each follow a live read of their own, so a storage action's
+/// result shows while the sheet is open, and an answer to one read runs the
+/// body of the part that shows it, not the sheet's header or the other part.
 struct ReleaseStorageSheet: View {
     @CountsBody(ReleaseStorageSheet.self)
     private var countsBody
-
-    @Environment(StorageReads.self)
-    private var storageReads
 
     let releaseId: String
     /// The album's title, which Unpin's alert names the release by.
@@ -29,6 +27,55 @@ struct ReleaseStorageSheet: View {
     let onSaveAs: () -> Void
     let onDone: () -> Void
 
+    var body: some View {
+        VStack(spacing: 0) {
+            MacModalHeader(title: "Storage") {
+                MacButton("Done") { onDone() }
+                    .keyboardShortcut(.cancelAction)
+            }
+            ReleaseStorageSheetBand(
+                releaseId: releaseId,
+                albumTitle: albumTitle,
+                asksBeforeUnpinning: asksBeforeUnpinning,
+                onAction: onAction,
+                onUnpinConfirmed: onUnpinConfirmed,
+                onCancelPin: onCancelPin,
+                onExport: onExport,
+                onSaveAs: onSaveAs
+            )
+            Divider()
+            HStack {
+                MacEyebrow("Files")
+                Spacer()
+            }
+            .padding(.horizontal)
+            .padding(.top, ThemeSpace.related)
+            .padding(.bottom, ThemeSpace.inline)
+            ReleaseStorageSheetFiles(releaseId: releaseId)
+        }
+        .countsLayout(countsBody)
+    }
+}
+
+/// The Storage sheet's band, as the band's live read last gave it: the
+/// release's storage, or a notice of why the read gives nothing to show.
+/// Nothing shows until the read first answers.
+private struct ReleaseStorageSheetBand: View {
+    @CountsBody(ReleaseStorageSheetBand.self)
+    private var countsBody
+
+    @Environment(StorageReads.self)
+    private var storageReads
+
+    let releaseId: String
+    let albumTitle: String
+    let asksBeforeUnpinning: Bool
+    let onAction: (BridgeReleaseStorageAction) -> Void
+    let onUnpinConfirmed: (_ dontShowAgain: Bool) -> Void
+    let onCancelPin: () -> Void
+    let onExport: () -> Void
+    let onSaveAs: () -> Void
+
     /// The band's values as its read last gave them; nil until it first
     /// answers.
     @State
@@ -37,29 +84,9 @@ struct ReleaseStorageSheet: View {
     /// no longer in the library.
     @State
     private var storageError: DisplayError?
-    /// The sheet's one read of its band.
+    /// The band's one read.
     @State
     private var storageReader: DetailReader<BridgeReleaseStorageBand>?
-
-    /// The file table's sort, which names the column and direction core
-    /// reads the files in; the Audio column has none, as its value is
-    /// optional.
-    @State
-    private var fileOrder = BridgeReleaseFileOrder(
-        column: .name,
-        descending: false
-    )
-    /// The sheet's one read of the release's files, moved as the sort
-    /// changes.
-    @State
-    private var reader: ReleaseFilesReader?
-    /// The files as last read, in the sort's order; empty until they are.
-    @State
-    private var files: [BridgeFile] = []
-    @State
-    private var error: DisplayError?
-    @State
-    private var tableError: DisplayError?
     /// The release Unpin's alert is asking about, while it shows.
     @State
     private var pendingUnpin: PendingUnpin?
@@ -68,35 +95,8 @@ struct ReleaseStorageSheet: View {
     @State
     private var asksToMoveToCloud = false
 
-    /// The sheet for the release `releaseId` names.
-    init(
-        releaseId: String,
-        albumTitle: String,
-        asksBeforeUnpinning: Bool,
-        onAction: @escaping (BridgeReleaseStorageAction) -> Void,
-        onUnpinConfirmed: @escaping (Bool) -> Void,
-        onCancelPin: @escaping () -> Void,
-        onExport: @escaping () -> Void,
-        onSaveAs: @escaping () -> Void,
-        onDone: @escaping () -> Void
-    ) {
-        self.releaseId = releaseId
-        self.albumTitle = albumTitle
-        self.asksBeforeUnpinning = asksBeforeUnpinning
-        self.onAction = onAction
-        self.onUnpinConfirmed = onUnpinConfirmed
-        self.onCancelPin = onCancelPin
-        self.onExport = onExport
-        self.onSaveAs = onSaveAs
-        self.onDone = onDone
-    }
-
     var body: some View {
         VStack(spacing: 0) {
-            MacModalHeader(title: "Storage") {
-                MacButton("Done") { onDone() }
-                    .keyboardShortcut(.cancelAction)
-            }
             if let storageError {
                 MacNotice(error: storageError)
                     .padding()
@@ -111,10 +111,7 @@ struct ReleaseStorageSheet: View {
                     onSaveAs: onSaveAs
                 )
             }
-            Divider()
-            filesSection
         }
-        .errorAlert("Error", error: $tableError)
         .readOnAppear { showStorage() }
         .onDisappear { storageReader?.close() }
         .unpinConfirmation(pending: $pendingUnpin) { _, answer in
@@ -170,17 +167,40 @@ struct ReleaseStorageSheet: View {
         storageReader = reader
         reader.show(releaseId)
     }
+}
 
-    private var filesSection: some View {
+/// The Storage sheet's table of the release's files, as their live read last
+/// gave them in the table's sort, or a notice of why the read failed.
+private struct ReleaseStorageSheetFiles: View {
+    @CountsBody(ReleaseStorageSheetFiles.self)
+    private var countsBody
+
+    @Environment(StorageReads.self)
+    private var storageReads
+
+    let releaseId: String
+
+    /// The table's sort, which names the column and direction core reads the
+    /// files in; the Audio column has none, as its value is optional.
+    @State
+    private var fileOrder = BridgeReleaseFileOrder(
+        column: .name,
+        descending: false
+    )
+    /// The table's one read of the release's files, moved as the sort
+    /// changes.
+    @State
+    private var reader: ReleaseFilesReader?
+    /// The files as last read, in the sort's order; empty until they are.
+    @State
+    private var files: [BridgeFile] = []
+    @State
+    private var error: DisplayError?
+    @State
+    private var tableError: DisplayError?
+
+    var body: some View {
         VStack(spacing: 0) {
-            HStack {
-                MacEyebrow("Files")
-                Spacer()
-            }
-            .padding(.horizontal)
-            .padding(.top, ThemeSpace.related)
-            .padding(.bottom, ThemeSpace.inline)
-
             if let error {
                 MacNotice(
                     error: error,
@@ -202,9 +222,11 @@ struct ReleaseStorageSheet: View {
                 .padding(.horizontal, ThemeSpace.fieldInset)
             }
         }
+        .errorAlert("Error", error: $tableError)
         .readOnAppear { showFiles() }
         .readOnChange(of: fileOrder) { showFiles() }
         .onDisappear { reader?.close() }
+        .countsLayout(countsBody)
     }
 
     private func showFiles() {
