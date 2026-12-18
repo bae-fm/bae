@@ -225,7 +225,7 @@ extension WorkBudgets {
         .ungroupAlbums: 238,
         .scrollAlbumGrid: 24,
         // The scroll asked 59 questions in each of five runs, 8 of them the
-        // 16 of them the albums view's.
+        // albums view's.
         .scrollGroupedAlbumGrid: 59,
         .openArtistFromGridHeading: 2798,
         .openArtistFromPinnedStrip: 2719,
@@ -381,7 +381,7 @@ extension WorkBudgets {
         .openSeeAll: 5106,
         .goBackFromSeeAll: 1125,
         // Back asked 1046 questions in each of three runs, 8 of them the
-        // 16 of them the albums view's.
+        // albums view's.
         .goBackFromPersonPage: 1046,
         .openAlbumFromPersonPage: 594,
         .editPerson: 2578,
