@@ -2,6 +2,7 @@ import CoreGraphics
 import Testing
 
 @testable import bae
+@testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
 @testable import baeWorkBudgets

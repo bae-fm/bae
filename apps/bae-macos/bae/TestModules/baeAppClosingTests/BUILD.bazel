@@ -5,6 +5,7 @@ bae_swift_test_library(
     srcs = ["CloseLibraryTests.swift"],
     module_name = "baeAppClosingTests",
     deps = [
+        "//apps/bae-macos/bae/TestModules/baeAppHost",
         "//apps/bae-macos/bae/TestModules/baeAppTestSupport",
         "//apps/bae-macos/bae/TestModules/baeGridTestSupport",
     ],

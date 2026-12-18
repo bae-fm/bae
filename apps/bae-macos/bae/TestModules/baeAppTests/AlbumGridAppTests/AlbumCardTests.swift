@@ -3,6 +3,7 @@ import Testing
 
 @testable import AlbumGrid
 @testable import ShotsHarness
+@testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
 @testable import baeTestSupport

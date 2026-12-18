@@ -3,6 +3,7 @@ import QuartzCore
 import Testing
 
 @testable import AlbumGrid
+@testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
 

@@ -1,5 +1,7 @@
 import Testing
 
+@testable import baeAppHost
+
 /// What the now-playing bar says plays.
 extension GridWindow {
     /// What the now-playing bar's name begins with, before the track's title.

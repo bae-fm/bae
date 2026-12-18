@@ -5,6 +5,7 @@ import Testing
 
 @testable import MacComponents
 @testable import ShotsHarness
+@testable import baeAppHost
 @testable import baeAppTestSupport
 
 /// What a grid test reads of its window's `MotionRecorder`: a picture of the

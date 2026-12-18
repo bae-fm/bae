@@ -4,31 +4,12 @@ import Testing
 
 @testable import AlbumGrid
 @testable import ShotsHarness
+@testable import baeAppHost
 @testable import baeAppTestSupport
 
 /// What a test sends to its window: events, which the window routes as it
 /// routes the person's.
 extension GridWindow {
-    /// A click at `point`, in points from the window's top left, with
-    /// `modifiers` held. A point on an AppKit control runs the control's own
-    /// tracking, which an event sent to the window does not
-    /// (`HostedInput.track`).
-    func click(
-        at point: CGPoint,
-        modifiers: NSEvent.ModifierFlags = []
-    ) throws {
-        let inWindow = inWindow(point)
-        var view = window.contentView?.superview?.hitTest(inWindow)
-        while let found = view {
-            if let control = found as? NSControl {
-                try HostedInput.track(control, at: inWindow)
-                return
-            }
-            view = found.superview
-        }
-        try HostedInput.click(at: inWindow, in: window, modifiers: modifiers)
-    }
-
     /// Clicks the card titled `title` where the last pass drew it, with
     /// `modifiers` held, and returns the time of the click.
     @discardableResult
@@ -50,93 +31,6 @@ extension GridWindow {
             modifiers: modifiers
         )
         return time
-    }
-
-    /// The accessibility roles of the controls the tests press.
-    enum Role: String {
-        case button = "AXButton"
-        case popUpButton = "AXPopUpButton"
-        case checkBox = "AXCheckBox"
-        case tab = "AXRadioButton"
-        case textField = "AXTextField"
-        case link = "AXLink"
-        case slider = "AXSlider"
-    }
-
-    /// Clicks the middle of the control of `role` that the accessibility tree
-    /// names `name`: the first, in the tree's order, when several are.
-    func press(_ name: String, as role: Role = .button) throws {
-        try click(centerOf: control(name, as: role))
-    }
-
-    /// The control of `role` that the accessibility tree names `name`: the
-    /// first, in the tree's order, when several are. Reading the tree runs
-    /// the app's pending SwiftUI updates.
-    func control(_ name: String, as role: Role = .button) throws
-        -> AccessibilityTree.Node
-    {
-        if let node = try enabledControl(
-            of: role,
-            in: window,
-            subject: "the grid's window",
-            named: { $0 == name }
-        ) {
-            return node
-        }
-        let tree = try AccessibilityTree.read(
-            of: window,
-            subject: "the grid's window"
-        )
-        let named = tree.nodes.filter { names($0).contains(name) }
-            .map {
-                "\($0.role) at \(CGRect(x: $0.x, y: $0.y, width: $0.width, height: $0.height))"
-            }
-        throw ControlMissing(name: name, role: role, named: named)
-    }
-
-    /// The first enabled control of `role` in `window`'s accessibility tree,
-    /// in the tree's order, for which `matches` holds of one of its names.
-    func enabledControl(
-        of role: Role,
-        in window: NSWindow,
-        subject: String,
-        named matches: (String) -> Bool
-    ) throws -> AccessibilityTree.Node? {
-        enabledControl(
-            of: role,
-            among: try AccessibilityTree.read(of: window, subject: subject)
-                .nodes,
-            named: matches
-        )
-    }
-
-    /// The first enabled control of `role` among `nodes`, for which `matches`
-    /// holds of one of its names.
-    func enabledControl(
-        of role: Role,
-        among nodes: [AccessibilityTree.Node],
-        named matches: (String) -> Bool
-    ) -> AccessibilityTree.Node? {
-        nodes.first {
-            $0.role == role.rawValue && $0.enabled
-                && names($0).contains(where: matches)
-        }
-    }
-
-    /// Clicks the middle of `node`.
-    func click(centerOf node: AccessibilityTree.Node) throws {
-        let middle = frame(of: node)
-        try click(at: CGPoint(x: middle.midX, y: middle.midY))
-    }
-
-    struct ControlMissing: Error, CustomStringConvertible {
-        let name: String
-        let role: Role
-        let named: [String]
-
-        var description: String {
-            "the window lists no enabled \(role) named \(name); elements of that name: \(named)"
-        }
     }
 
     /// The wheel turns the grid's scroll by `delta` points, down when

@@ -31,37 +31,16 @@ enum GridWindowSize: CaseIterable, CustomTestStringConvertible {
     }
 }
 
-/// A window of the app's own library, or of a library on a fake core, which a
-/// grid test drives with events sent to it, and reads from the recorder of the grid's passes
-/// (`MotionRecording`): it opens a window on the virtual display, waits for
-/// the grid's first rows, and clicks a card where the app's last pass drew
-/// it.
+/// The harness over the app's main window, of the app's own library or of a
+/// library on a fake core, with the recorder of the grid's passes
+/// (`MotionRecording`): it opens the window, waits for the grid's first rows,
+/// and clicks a card where the app's last pass drew it.
 @MainActor
-final class GridWindow {
-    let window: NSWindow
+final class GridWindow: HarnessWindow {
     let recorder: MotionRecorder
     let recording: MotionRecording
-    /// The window's file panels, which each test of a panel reads and which
-    /// cancel at once, so that the person's screen shows none.
-    let panels: SystemPanel.Asked
-    private let controller: HostingWindowController
     private let folder: URL
-    let target: MainAppMenuTarget
-    /// The fake core the window's library is on, or nil for the started bae's
-    /// own library.
-    let fake: FakeApp?
     private var cleanups: [@MainActor () -> Void] = []
-
-    var handle: FakeAppHandle {
-        guard let fake else {
-            preconditionFailure("The window needs a fake core.")
-        }
-        return fake.handle
-    }
-
-    func calls(_ name: String) -> [String] {
-        handle.line.calls.all.filter { $0.name == name }.map(\.arguments)
-    }
 
     /// Shows a window of `size` on the virtual display, whose pictures the
     /// recorder records when `pictures` asks for them.
@@ -78,8 +57,7 @@ final class GridWindow {
         else {
             target = try await GridHost.library()
         }
-        let display = try await GridHost.display()
-        let area = try display.visibleFrame()
+        let area = try await GridHost.display().visibleFrame()
         let folder = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString, isDirectory: true)
         let recorder = try MotionRecorder(folder: folder)
@@ -127,15 +105,26 @@ final class GridWindow {
         window.animationBehavior = .none
         controller.showWindow(nil)
         if pictures { recorder.record(window) }
-        self.target = target
-        self.fake = fake
         self.folder = folder
         self.recorder = recorder
-        self.panels = panels
         self.recording = MotionRecording(recorder: recorder)
-        self.controller = controller
-        self.window = window
+        super
+            .init(
+                controller: controller,
+                on: fake,
+                target: target,
+                viewWork: recorder.viewWork,
+                panels: panels,
+                subject: "the grid's window"
+            )
     }
+
+    /// A grid test focuses a sheet itself when it needs the sheet's keys
+    /// (`focus`), so the wait for the app to settle asks for none.
+    override func waitForKeys(
+        of _: NSWindow,
+        before _: ContinuousClock.Instant
+    ) async throws {}
 
     /// Returns once the window's recording runs, when the test asked for its
     /// pictures, and the grid shows its first rows.
@@ -180,26 +169,14 @@ final class GridWindow {
         cleanups.append(restore)
     }
 
-    private func close() async {
+    override func close() async {
         await recorder.stop()
-        await closeSheetsAndViewer()
-        window.close()
-        // The views leave with the content, so that no grid of a closed
-        // window lays out or reports again.
-        window.contentViewController = nil
-        do {
-            try FileManager.default.removeItem(at: folder)
-        }
-        catch {
-            Issue.record(error, "the recording's folder was not removed")
-        }
-        for restore in cleanups.reversed() { restore() }
-        await Self.putBack(target, restoring: fake == nil)
+        await super.close()
     }
 
     /// Closes the sheets and the picture viewer a test left open: the session
     /// keeps them, and the next window would show them.
-    private func closeSheetsAndViewer() async {
+    override func closeSheetsAndViewer() async {
         let uiStore = target.uiStore
         uiStore.dismissAllSheets()
         uiStore.newPlaylistSheet = nil
@@ -220,43 +197,30 @@ final class GridWindow {
         }
     }
 
-    /// Puts back what a test touched of the app's view state that the
-    /// session keeps, and waits for the views of the closed window to go
-    /// before the next window opens. A fake core's app is the test's own and
-    /// goes with it, so `restoring` is false there: putting its state back
-    /// would start reads that nothing answers.
-    static func putBack(
-        _ target: MainAppMenuTarget,
-        restoring: Bool = true
-    ) async {
-        if restoring {
-            let uiStore = target.uiStore
-            let session = target.libraryBrowseSession
-            uiStore.selectAlbum(nil)
-            uiStore.setSidePanePresented(false)
-            uiStore.navigateToLibraryRoot()
-            // The albums view, with no page open over it.
-            uiStore.setLibraryBrowserMode(.albums)
-            session.albumSelection.clear()
-            if session.albumGrouping.byArtist {
-                session.setGroupAlbumsByArtist(false)
-            }
-            session.startGridFromNothing()
-        }
-        // The views of the closed window go before the next window opens.
+    /// Removes the recording, runs what the test asked to run afterwards and,
+    /// on the started bae's own library, puts back the view state that its
+    /// session keeps. A fake core's app is the test's own and goes with it,
+    /// and putting its state back would start reads that nothing answers.
+    override func windowClosed() {
         do {
-            try await Wait.nextIdle(
-                before: ContinuousClock.now.advanced(by: .seconds(5)),
-                file: #filePath,
-                line: #line
-            )
+            try FileManager.default.removeItem(at: folder)
         }
         catch {
-            Issue.record(
-                error,
-                "the closed window's views did not go within 5 s"
-            )
+            Issue.record(error, "the recording's folder was not removed")
         }
+        for restore in cleanups.reversed() { restore() }
+        guard fake == nil else { return }
+        let uiStore = target.uiStore
+        uiStore.selectAlbum(nil)
+        uiStore.setSidePanePresented(false)
+        uiStore.navigateToLibraryRoot()
+        // The albums view, with no page open over it.
+        uiStore.setLibraryBrowserMode(.albums)
+        session.albumSelection.clear()
+        if session.albumGrouping.byArtist {
+            session.setGroupAlbumsByArtist(false)
+        }
+        session.startGridFromNothing()
     }
 
     // MARK: Library

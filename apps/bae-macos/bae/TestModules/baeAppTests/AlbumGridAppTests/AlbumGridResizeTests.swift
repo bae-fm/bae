@@ -9,6 +9,7 @@ import Testing
 @testable import MacComponents
 @testable import MacServices
 @testable import ShotsHarness
+@testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
 @testable import baeTestSupport

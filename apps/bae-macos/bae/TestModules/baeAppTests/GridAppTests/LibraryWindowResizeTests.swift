@@ -5,6 +5,7 @@ import Testing
 
 @testable import MacComponents
 @testable import bae
+@testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
 @testable import baeTestSupport

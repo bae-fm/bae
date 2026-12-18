@@ -6,54 +6,17 @@ import Testing
 @testable import MacServices
 @testable import ShotsHarness
 @testable import bae
+@testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 
-/// How an interaction test performs its interaction, counts the views' work
-/// for it and sends the input that only some of these tests need.
+/// What a test of the grid's window reads of the library beside what the
+/// harness offers (`HarnessWindow`), and the sorts it sets up.
 extension GridWindow {
-    /// Performs `interaction` with `perform`, waits until the app has settled
-    /// and `shows` holds, and returns each view type over its budget, counted
-    /// from the input on. `shows` reads state and the grid's recording, not
-    /// the accessibility tree: reading the tree starts SwiftUI transactions of
-    /// its own.
-    func overBudget(
-        _ interaction: baeWorkBudgets.Interaction,
-        settling what: String,
-        until shows: @MainActor () throws -> Bool,
-        _ perform: @MainActor () async throws -> Void
-    ) async throws -> [String] {
-        // The person's input lands in the window they work in, in the active
-        // app, both drawn as such.
-        // While a question shows, that window is its sheet.
-        try await focus(questionPanel)
-        try await settled("the app to be active") { NSApp.isActive }
-        let counter = recorder.viewWork
-        try await counting("\(interaction)", counter: counter) {
-            try await perform()
-            try await settled(what, shows)
-        }
-        return WorkBudgets.overBudget(interaction, counter: counter)
-    }
-
     func expectBrowse(_ list: BridgeAlbumsList) {
         #expect(calls("subscribeListCount").last == "\(list)")
         #expect(calls("subscribeListView").last?.hasPrefix("\(list), ") == true)
-    }
-
-    /// The middle of the control of `role` named `name`, in points from the
-    /// window's top left.
-    func middle(of name: String, as role: Role = .button) throws -> CGPoint {
-        let box = frame(of: try control(name, as: role))
-        return CGPoint(x: box.midX, y: box.midY)
-    }
-
-    /// Clicks at `point`, which opens one of bae's menus, and presses the
-    /// menu's line titled `line`.
-    func choose(_ line: String, fromMenuAt point: CGPoint) async throws {
-        try click(at: point)
-        try await OpenMenu.choose(line)
     }
 
     /// Chooses the line titled `line` of the menu a right click on the card
@@ -186,25 +149,6 @@ extension GridWindow {
         #expect(
             buttonNames().contains { $0.hasPrefix("Back to") },
             "the window has no Back: \(buttonNames())"
-        )
-    }
-
-    /// The window of the alert that asks a question on this window, its
-    /// attached sheet, while one shows.
-    var questionPanel: NSWindow? {
-        window.attachedSheet
-    }
-
-    /// The enabled button titled `name` of the question `panel` shows. The
-    /// button comes from the alert's views: the accessibility tree lists no
-    /// window for a sheet.
-    func button(_ name: String, of panel: NSWindow) throws -> NSButton {
-        let content = try #require(panel.contentView)
-        return try #require(
-            SnapshotTestSupport.descendants(of: content)
-                .compactMap { $0 as? NSButton }
-                .first { $0.isEnabled && $0.title == name },
-            "the question has no \(name) button"
         )
     }
 

@@ -2,8 +2,8 @@ import BaeKit
 import FakeCore
 import Testing
 
+@testable import baeAppHost
 @testable import baeAppTestSupport
-@testable import baeGridTestSupport
 @testable import baeWorkBudgets
 
 extension ImportFoundFilterTests {
@@ -87,9 +87,9 @@ extension ImportFoundFilterTests {
         }
     }
 
-    private func reportBudget(_ over: [String], in run: GridWindow) {
+    private func reportBudget(_ over: [String], in run: HarnessWindow) {
         guard !over.isEmpty else { return }
-        let layout = run.recorder.viewWork.allWork.sorted { $0.key < $1.key }
+        let layout = run.viewWork.allWork.sorted { $0.key < $1.key }
             .filter { $0.value.laidOut > 0 }
             .map { name, work in
                 "\(name): \(work.sizes) sizes, \(work.placements) placements, \(work.count(of: .alignment)) alignments"

@@ -6,8 +6,8 @@ import Testing
 
 @testable import Fixtures
 @testable import MacServices
+@testable import baeAppHost
 @testable import baeAppTestSupport
-@testable import baeGridTestSupport
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 
@@ -85,7 +85,7 @@ struct ImportListGroupTests {
         }
     }
 
-    private func startingFolds(for fold: ImportListFold, in run: GridWindow)
+    private func startingFolds(for fold: ImportListFold, in run: HarnessWindow)
         async throws -> BridgeImportListFolds
     {
         switch fold {

@@ -1,6 +1,7 @@
 import Testing
 
 @testable import ShotsHarness
+@testable import baeAppHost
 @testable import baeTestSupport
 
 /// The release picker of an open page whose album has several releases.

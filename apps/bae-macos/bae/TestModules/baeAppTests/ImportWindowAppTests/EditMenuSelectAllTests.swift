@@ -1,9 +1,12 @@
 import AppKit
+import BaeKit
+import FakeCore
 import Testing
 
 @testable import ShotsHarness
+@testable import bae
+@testable import baeAppHost
 @testable import baeAppTestSupport
-@testable import baeGridTestSupport
 @testable import baeTestSupport
 
 /// Edit ▸ Select All and Command-A in the running app: in the import list they
@@ -12,18 +15,60 @@ import Testing
 @MainActor
 @Suite("Select All")
 struct EditMenuSelectAllTests {
+    /// The candidates the list holds, past the rows of its first page.
+    private static let total = 200
+
+    /// A list of `titles` whose first page holds 32 of them, and which a
+    /// filter narrows to no row.
+    private static func fixture(titles: [String]) -> FakeImportList.Fixture {
+        let rows = titles.prefix(32).map { ImportListFixture.item($0) }
+        let total = UInt32(titles.count)
+        return .init(
+            summary: .init(hasWatchedFolders: true, hasGroups: false),
+            entries: [.init(filter: .all, count: total, selectable: true)],
+            list: { request in
+                let narrowed = !request.view.filterText.isEmpty
+                return .init(
+                    rows: narrowed ? [] : rows,
+                    count: .init(
+                        rows: narrowed ? 0 : UInt64(total),
+                        narrowed: narrowed
+                            ? .init(shown: 0, total: total) : nil,
+                        tabs: .init(pending: total, done: 0, skipped: 0)
+                    )
+                )
+            },
+            change: { _, _, _ in .init(opening: .top, left: []) }
+        )
+    }
+
     @Test("Select All reaches every listed row and still selects text")
     func selectAllReachesEveryListedRowAndStillSelectsText() async throws {
-        try await GridWindow.open(.landscape) { run in
-            try await run.focus()
-            try await run.showImport()
-            let selectedAll = "\(ImportFixture.total) selected"
+        let titles = (1...Self.total)
+            .map { String(format: "Release %03d", $0) }
+        let keys = titles.map { ImportListFixture.key(for: $0) }
+        let prepare = { (fake: FakeImport) in
+            fake.list.allKeys.change { $0 = { _ in keys } }
+            fake.list.selectionSummary.change {
+                $0 = { selected in
+                    .init(
+                        count: UInt64(selected.count),
+                        single: nil,
+                        offers: []
+                    )
+                }
+            }
+        }
+        try await ImportListFixture.open(
+            answers: Self.fixture(titles: titles),
+            prepare: prepare
+        ) { run in
+            let selectedAll = "\(Self.total) selected"
             // The list draws only the rows on screen, and the count it
             // reaches with Select All is the check that it lists every
             // candidate.
             try await run.settled("the list to show its rows") {
-                try run.texts()
-                    .contains { ImportFixture.state(ofFolder: $0.text) != nil }
+                try run.lists("Release 001")
             }
 
             try run.clickTopRowOfImportList()
@@ -37,7 +82,7 @@ struct EditMenuSelectAllTests {
             try await run.settled("the table to draw the selection") {
                 try run.importTable().selectedRowIndexes.count > 1
             }
-            try run.clickTopRowOfImportList()
+            try await run.clickTopRowOfImportListToSelectItAlone()
             try await run.settled(
                 "\(selectedAll) to go; \(run.selectionState())"
             ) {
@@ -59,21 +104,25 @@ struct EditMenuSelectAllTests {
             try await run.settled("the table to draw the selection") {
                 try run.importTable().selectedRowIndexes.count > 1
             }
-            try run.clickTopRowOfImportList()
+            try await run.clickTopRowOfImportListToSelectItAlone()
             try await run.settled(
                 "\(selectedAll) to go; \(run.selectionState())"
             ) {
                 try !run.lists(selectedAll)
             }
-            try await run.assertCommandAInTheFilterFieldSelectsItsText()
+            try await run.assertCommandAInTheFilterFieldSelectsItsText(
+                total: Self.total
+            )
         }
     }
 }
 
-extension GridWindow {
+extension HarnessWindow {
     /// Command-A in the filter field selects the field's text, which the next
     /// key replaces; the field is emptied after.
-    func assertCommandAInTheFilterFieldSelectsItsText() async throws {
+    func assertCommandAInTheFilterFieldSelectsItsText(total: Int)
+        async throws
+    {
         let field = try await filterField()
         try click(
             at: CGPoint(
@@ -92,12 +141,10 @@ extension GridWindow {
         if held != "Z" {
             Issue.record("the field holds \(held.debugDescription)")
         }
-        // The filter belongs to the library, not to the window: it is
-        // emptied for the tests that follow.
         try await commandA()
         try key(.delete)
         try await settled("the filter to empty") {
-            try lists("0 of \(ImportFixture.total)") == false
+            try !lists("0 of \(total)")
                 && editor.string.isEmpty
         }
     }
@@ -147,6 +194,26 @@ extension GridWindow {
         let top = table.map { $0.convert($0.rect(ofRow: 0), to: nil) }
         return
             "the table has \(String(describing: table?.selectedRowIndexes.count)) rows selected, its top row at \(String(describing: top)) of a window \(window.frame.size); the window lists \(String(describing: try? texts().map(\.text).filter { $0.contains("selected") }))"
+    }
+
+    /// Clicks the top row of a list with several rows selected, and returns
+    /// once that row alone is selected: AppKit narrows the selection to it
+    /// only when no drag or second click follows, some time after the click.
+    func clickTopRowOfImportListToSelectItAlone() async throws {
+        let table = try importTable()
+        try clickTopRowOfImportList()
+        try await Wait.until(
+            "the table to select the top row alone",
+            within: 5,
+            notices: [
+                Wait.Notice(
+                    NSTableView.selectionDidChangeNotification,
+                    of: table
+                )
+            ]
+        ) {
+            table.selectedRowIndexes == [0]
+        }
     }
 
     /// Clicks the import list's top row.

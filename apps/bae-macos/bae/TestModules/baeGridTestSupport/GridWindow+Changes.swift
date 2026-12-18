@@ -5,6 +5,7 @@ import Testing
 @testable import MacComponents
 @testable import ShotsHarness
 @testable import bae
+@testable import baeAppHost
 @testable import baeAppTestSupport
 
 /// What a test waits for after it changed something in its window.

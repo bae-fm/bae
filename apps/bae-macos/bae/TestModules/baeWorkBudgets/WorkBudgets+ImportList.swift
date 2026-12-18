@@ -223,16 +223,23 @@ extension WorkBudgets {
 
     static let collapseImportGroupTurns = TurnException(
         interaction: .importList(.fold(.collapseGroup)),
-        turns: 3,
+        turns: 4,
         reason:
-            "The window lays out the folded header and the rows that remain."
+            "The window lays out the folded header and the rows that remain. The screen can then lay out its root once more, alone, in a turn of its own."
     )
 
     static let expandImportGroupTurns = TurnException(
         interaction: .importList(.fold(.expandGroup)),
+        turns: 4,
+        reason:
+            "The window lays out the pressed header, then the open header and its members as the list answers. The screen can then lay out its root once more, alone, in a turn of its own."
+    )
+
+    static let expandImportGroupsTurns = TurnException(
+        interaction: .importList(.fold(.expandAllGroups)),
         turns: 3,
         reason:
-            "The window lays out the pressed header, then the open header and its members as the list answers."
+            "The window lays out as the menu closes and as the members arrive. The screen can then lay out its root once more, alone, in a turn of its own."
     )
 
     static let expandImportGroupExceptions = importGroupExpansion(
@@ -339,9 +346,9 @@ extension WorkBudgets {
 
     static let importSearchTurns = TurnException(
         interaction: .importList(.search),
-        turns: 4,
+        turns: 5,
         reason:
-            "The window lays out the edited field and clears its placeholder, then lays out the narrowed count and rows."
+            "The window lays out the edited field and clears its placeholder, then lays out the narrowed count and rows. The screen can then lay out its root once more, alone, in a turn of its own."
     )
 
     static let importSearchExceptions = exceptions(
@@ -392,9 +399,9 @@ extension WorkBudgets {
     static let filterFoundImportsTurns = foundEntryInteractions.map {
         TurnException(
             interaction: .importList($0),
-            turns: 3,
+            turns: 4,
             reason:
-                "The window lays out as the menu closes, the filter changes and the replacement list appears."
+                "The window lays out as the menu closes, the filter changes and the replacement list appears. The screen can then lay out its root once more, alone, in a turn of its own."
         )
     }
 

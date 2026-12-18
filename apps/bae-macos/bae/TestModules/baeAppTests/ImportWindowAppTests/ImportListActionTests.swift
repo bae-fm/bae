@@ -7,8 +7,8 @@ import Testing
 
 @testable import Fixtures
 @testable import MacServices
+@testable import baeAppHost
 @testable import baeAppTestSupport
-@testable import baeGridTestSupport
 @testable import baeWorkBudgets
 
 @MainActor
@@ -168,7 +168,7 @@ struct ImportListActionTests {
         }
     }
 
-    private func selectBothRows(in run: GridWindow) async throws {
+    private func selectBothRows(in run: HarnessWindow) async throws {
         let table = try ImportSelectionInteractionTests.table(in: run)
         try #require(HostedInput.focus(table, in: run.window))
         try run.key(.a, modifiers: .command)
@@ -179,7 +179,7 @@ struct ImportListActionTests {
 
     private func openFirstRowMenu(
         containing command: String,
-        in run: GridWindow
+        in run: HarnessWindow
     )
         async throws
     {

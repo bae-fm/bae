@@ -7,8 +7,8 @@ import Testing
 @testable import Fixtures
 @testable import ImportWindow
 @testable import MacServices
+@testable import baeAppHost
 @testable import baeAppTestSupport
-@testable import baeGridTestSupport
 @testable import baeWorkBudgets
 
 extension ImportSelectionInteractionTests {
@@ -46,7 +46,7 @@ extension ImportSelectionInteractionTests {
     private func selectSeveral(
         _ interaction: ImportListInteraction,
         through row: Int,
-        perform: (GridWindow, ImportCandidateTableView) throws -> Void
+        perform: (HarnessWindow, ImportCandidateTableView) throws -> Void
     ) async throws {
         try await withSkippedTable { run, table in
             try await selectFirst(in: run, table: table)
@@ -120,7 +120,7 @@ extension ImportSelectionInteractionTests {
 
     private func withSkippedTable(
         _ body:
-            @MainActor (GridWindow, ImportCandidateTableView) async throws ->
+            @MainActor (HarnessWindow, ImportCandidateTableView) async throws ->
             Void
     ) async throws {
         try await ImportListFixture.open(
@@ -139,7 +139,7 @@ extension ImportSelectionInteractionTests {
     }
 
     private func selectFirst(
-        in run: GridWindow,
+        in run: HarnessWindow,
         table: ImportCandidateTableView
     ) async throws {
         try run.key(.downArrow)

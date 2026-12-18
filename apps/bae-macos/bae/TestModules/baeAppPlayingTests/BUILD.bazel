@@ -9,6 +9,7 @@ bae_swift_test_library(
     ],
     module_name = "baeAppPlayingTests",
     deps = [
+        "//apps/bae-macos/bae/TestModules/baeAppHost",
         "//apps/bae-macos/bae/TestModules/baeAppTestSupport",
         "//apps/bae-macos/bae/TestModules/baeGridTestSupport",
     ],

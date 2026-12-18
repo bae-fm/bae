@@ -20,14 +20,41 @@ extension FakeApp {
         debounceClock: any Clock<Duration>
     ) -> HostingWindowController {
         let service = service
-        let uiStore = service.mainAppMenuTarget.uiStore
         let searchFocusRequests = PassthroughSubject<Void, Never>()
-        let content = MainWindowChrome { MacMainWindowContainer() }
+        return MainWindowController(
+            appDelegate: nil,
+            library: { service.mainAppMenuTarget },
+            libraryIsVisible: { true },
+            searchFocusRequests: searchFocusRequests,
+            limits: .library,
+            content: primaryContent(
+                MainWindowChrome { MacMainWindowContainer() },
+                searchFocusRequests: searchFocusRequests,
+                motionRecorder: motionRecorder,
+                filePanels: filePanels,
+                debounceClock: debounceClock
+            ),
+            onClose: {}
+        )
+    }
+
+    /// `content` over this fake core's library, with what the primary window
+    /// gives the content it hosts.
+    func primaryContent(
+        _ content: some View,
+        searchFocusRequests: PassthroughSubject<Void, Never>,
+        motionRecorder: MotionRecorderHandle?,
+        filePanels: any FilePanelPresenter,
+        debounceClock: any Clock<Duration>
+    ) -> ModalHosted<some View> {
+        let service = service
+        return
+            content
             .layerEnvironment {
                 service.installEnvironment($0)
                     .environment(\.debounceClock, debounceClock)
             }
-            .mainWindowErrorsAndAppearance(uiStore)
+            .mainWindowErrorsAndAppearance(service.mainAppMenuTarget.uiStore)
             .mainWindowPreviewEnvironment(
                 searchFocusRequests: searchFocusRequests
             )
@@ -36,14 +63,5 @@ extension FakeApp {
                 filePanels: filePanels,
                 modalWindows: modalWindows
             )
-        return MainWindowController(
-            appDelegate: nil,
-            library: { service.mainAppMenuTarget },
-            libraryIsVisible: { true },
-            searchFocusRequests: searchFocusRequests,
-            limits: .library,
-            content: content,
-            onClose: {}
-        )
     }
 }

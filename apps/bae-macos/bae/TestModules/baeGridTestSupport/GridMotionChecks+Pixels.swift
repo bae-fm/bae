@@ -3,6 +3,7 @@ import Foundation
 import Testing
 
 @testable import MacComponents
+@testable import baeAppHost
 
 /// The rules the window's pictures keep through one change, read from the
 /// colours of the fixture's covers: each cover is one flat colour, so a

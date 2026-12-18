@@ -2,6 +2,7 @@ import AppKit
 import Testing
 
 @testable import ShotsHarness
+@testable import baeAppHost
 @testable import baeAppTestSupport
 
 extension GridWindow {

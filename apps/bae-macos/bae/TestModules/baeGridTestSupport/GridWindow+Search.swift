@@ -2,15 +2,11 @@ import AppKit
 import Testing
 
 @testable import bae
+@testable import baeAppHost
 @testable import baeAppTestSupport
 
 /// The title bar's search field, driven with keys.
 extension GridWindow {
-    /// Whether the window's keys go to a text field's editor.
-    var isEditingText: Bool {
-        (window.firstResponder as? NSTextView)?.isFieldEditor == true
-    }
-
     /// Focuses the search field with View ▸ Search's key, and returns once
     /// the field takes the keys.
     func focusSearchField() async throws {

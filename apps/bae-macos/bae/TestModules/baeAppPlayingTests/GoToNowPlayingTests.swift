@@ -1,5 +1,6 @@
 import Testing
 
+@testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
 

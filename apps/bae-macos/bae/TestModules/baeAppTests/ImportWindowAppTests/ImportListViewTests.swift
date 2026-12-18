@@ -2,6 +2,7 @@ import AppKit
 import BaeKit
 import Testing
 
+@testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
 @testable import baeWorkBudgets
@@ -11,7 +12,12 @@ import Testing
 struct ImportListViewTests {
     @Test("Opening Import shows Found and its rows")
     func opensImport() async throws {
-        try await ImportListFixture.open(showingImport: false) { run in
+        try await GridWindow.openFake(
+            .landscape,
+            handle: ImportListFixture.handle(),
+            minimumCardRows: 0
+        ) { run in
+            try await run.focus()
             let requests = run.calls("importList.subscribeListCount")
             #expect(requests.count == 1)
             let importTab = try run.control("Import", as: .tab)

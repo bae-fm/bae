@@ -4,8 +4,10 @@ import FakeCore
 import Foundation
 import Testing
 
+@testable import ImportWindow
+@testable import bae
+@testable import baeAppHost
 @testable import baeAppTestSupport
-@testable import baeGridTestSupport
 @testable import baeTestSupport
 
 @MainActor
@@ -18,11 +20,30 @@ enum ImportListFixture {
     )
 
     static func open(
-        showingImport: Bool = true,
         answers: FakeImportList.Fixture = fixture,
         prepare: (FakeImport) -> Void = { _ in },
-        _ body: (GridWindow) async throws -> Void
+        _ body: (HarnessWindow) async throws -> Void
     ) async throws {
+        try await HarnessWindow.open(
+            handle: handle(answers: answers, prepare: prepare)
+        ) {
+            MacImportWindow(endEditing: {
+                NSApp.keyWindow?.makeFirstResponder(nil)
+            })
+        } _: { run in
+            // The main window shows the Import screen on the Import section.
+            run.target.uiStore.navigateToImport()
+            try await run.settled()
+            try await body(run)
+        }
+    }
+
+    /// A fake core whose import list answers `answers`, over one watched
+    /// folder.
+    static func handle(
+        answers: FakeImportList.Fixture = fixture,
+        prepare: (FakeImport) -> Void = { _ in }
+    ) -> FakeAppHandle {
         let handle = FakeAppHandle(albumRows: [])
         handle.fakeImport.folders.change {
             $0.statuses = [
@@ -34,15 +55,7 @@ enum ImportListFixture {
         }
         handle.fakeImport.list.fixture.change { $0 = answers }
         prepare(handle.fakeImport)
-        try await GridWindow.openFake(
-            .landscape,
-            handle: handle,
-            minimumCardRows: 0
-        ) { run in
-            try await run.focus()
-            if showingImport { try await run.showImport() }
-            try await body(run)
-        }
+        return handle
     }
 
     static func request(
@@ -63,7 +76,7 @@ enum ImportListFixture {
         )
     }
 
-    private static let fixture: FakeImportList.Fixture = {
+    static let fixture: FakeImportList.Fixture = {
         let needsYou = item(
             "Release 01",
             badge: .init(
@@ -178,7 +191,7 @@ enum ImportListFixture {
     }
 }
 
-extension GridWindow {
+extension HarnessWindow {
     func importRequest() throws -> BridgeImportListRequest {
         try #require(handle.fakeImport.list.countRequests.all.last)
     }

@@ -3,6 +3,7 @@ import BaeKitServices
 
 @testable import MacServices
 @testable import bae
+@testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
 

@@ -12,6 +12,7 @@ bae_swift_test_library(
         "//apps/BaeKit/Sources/BaeKitViews",
         "//apps/bae-macos/bae:ShotsHarness",
         "//apps/bae-macos/bae/Modules/MacServices",
+        "//apps/bae-macos/bae/TestModules/baeAppHost",
         "//apps/bae-macos/bae/TestModules/baeAppTestSupport",
         "//apps/bae-macos/bae/TestModules/baeGridTestSupport",
         "//apps/bae-macos/bae/TestModules/baeTestSupport",

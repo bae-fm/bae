@@ -20,12 +20,13 @@ import Testing
 
 @MainActor
 struct SettingsInteractionWindow {
-    let window: NSWindow
+    let screen: HarnessWindow
     let host: NSView
-    let app: FakeApp
-    let counter: ViewWorkCounter
     /// The library's own window, when the test opens it beside Settings.
     let main: NSWindow?
+
+    var window: NSWindow { screen.window }
+    var app: FakeApp { screen.app }
 
     static var defaultConfig: BridgeConfig {
         var config = BridgeConfig.fake()
@@ -107,71 +108,63 @@ struct SettingsInteractionWindow {
         if let appearance = choices.appearance {
             defaults.set(appearance.rawValue, forKey: "appearance.mode")
         }
+        let counter = main?.counter ?? ViewWorkCounter()
         let updater = SPUStandardUpdaterController(
             startingUpdater: false,
             updaterDelegate: nil,
             userDriverDelegate: nil
         )
-        let (controller, counter) = makeController(
-            app: app,
-            delegate: main?.delegate,
-            counter: main?.counter ?? ViewWorkCounter(),
-            surroundings: Surroundings(
-                navigation: navigation,
-                defaults: defaults,
-                updates: CheckForUpdatesViewModel(updater: updater.updater)
-            ),
-            copySubsonicAddress: choices.copySubsonicAddress
-        )
-        let window = try #require(controller.window)
-        defer {
-            window.close()
-            window.contentViewController = nil
-        }
-        let host = try #require(window.contentView)
-        try await showOnDisplay(window)
-        let settings = Self(
-            window: window,
-            host: host,
-            app: app,
-            counter: counter,
-            main: main?.window
-        )
-        try await settings.settled()
-        if main != nil {
-            // The app's service keeps the chosen pane.
-            try #require(choices.pane == .library)
-            try settings.click(
-                settings.control("Library", role: kAXButtonRole)
-            )
-            try await settings.settled()
-        }
-        try await body(settings)
-    }
-
-    static func showOnDisplay(_ window: NSWindow) async throws {
-        window.animationBehavior = .none
-        try await AppHostedWindow.putOnDisplay(window)
-        NSApp.activate(ignoringOtherApps: true)
-        window.makeKeyAndOrderFront(nil)
-        try await Wait.until(
-            notices: [
-                Wait.Notice(NSWindow.didBecomeKeyNotification, of: window),
-                Wait.Notice(
-                    NSApplication.didBecomeActiveNotification,
-                    of: NSApp
+        try await HarnessWindow.present(
+            content(
+                app: app,
+                delegate: main?.delegate,
+                counter: counter,
+                surroundings: Surroundings(
+                    navigation: navigation,
+                    defaults: defaults,
+                    updates: CheckForUpdatesViewModel(updater: updater.updater)
                 ),
-            ]
-        ) { window.isKeyWindow && NSApp.isActive }
+                copySubsonicAddress: choices.copySubsonicAddress
+            ),
+            on: app,
+            size: NSSize(width: 690, height: 600),
+            sizing: [.minSize, .maxSize],
+            viewWork: counter,
+            subject: "Settings",
+            beside: main.map { [$0.window] } ?? [],
+            configureWindow: Self.setUp
+        ) { screen in
+            let settings = Self(
+                screen: screen,
+                host: try #require(screen.window.contentView),
+                main: main?.window
+            )
+            if main != nil {
+                // The app's service keeps the chosen pane.
+                try #require(choices.pane == .library)
+                try settings.click(
+                    settings.control("Library", role: kAXButtonRole)
+                )
+                try await settings.settled()
+            }
+            try await body(settings)
+        }
     }
 
-    private static func makeController(
+    /// The window as the app sets up its Settings window.
+    private static func setUp(_ window: NSWindow) {
+        window.showOnlyWindowButtons()
+        window.title = "Settings"
+        window.identifier = ErrorAlertWindow.settings.identifier
+    }
+
+    private static func content(
         app: FakeApp,
         delegate: AppDelegate?,
         counter: ViewWorkCounter,
         surroundings: Surroundings,
         copySubsonicAddress: @escaping @MainActor (String) -> Void
-    ) -> (HostingWindowController, ViewWorkCounter) {
+    ) -> ModalHosted<some View> {
         let settings: AnyView
         if let delegate {
             settings = AnyView(
@@ -197,7 +190,7 @@ struct SettingsInteractionWindow {
                 )
             )
         }
-        let content =
+        return
             settings
             .appAppearance()
             .defaultAppStorage(surroundings.defaults)
@@ -209,20 +202,6 @@ struct SettingsInteractionWindow {
                     bugReporter: BugReports.recording()
                 )
             )
-
-        let controller = HostingWindowController(
-            content: content,
-            contentSize: NSSize(width: 690, height: 600),
-            sizing: [.minSize, .maxSize],
-            bridging: [],
-            configureWindow: { window in
-                window.showOnlyWindowButtons()
-                window.title = "Settings"
-                window.identifier = ErrorAlertWindow.settings.identifier
-            },
-            onClose: {}
-        )
-        return (controller, counter)
     }
 
     func interact(
@@ -231,19 +210,12 @@ struct SettingsInteractionWindow {
         _ input: () async throws -> Void,
         check: () throws -> Void
     ) async throws {
-        // Reading a control’s accessibility frame can schedule work of its
-        // own. Finish the setup before measuring the person’s input.
-        if !NSApp.isActive { NSApp.activate(ignoringOtherApps: true) }
-        try await settled()
-        let before = app.line.calls.all.count
-        try await CountedInteraction.run("\(interaction)", counter: counter) {
-            try await input()
-            try await settled()
-        }
-        let over = WorkBudgets.overBudget(interaction, counter: counter)
-        #expect(over.isEmpty, "\(interaction): \(over.joined(separator: "\n"))")
-        #expect(Array(app.line.calls.all.dropFirst(before)) == expected)
-        try check()
+        try await screen.interact(
+            interaction,
+            calls: expected,
+            input,
+            check: check
+        )
     }
 
     func interactHolding(
@@ -254,22 +226,14 @@ struct SettingsInteractionWindow {
         whileHeld: () throws -> Void = {},
         check: () throws -> Void
     ) async throws {
-        let line = app.line
-        let before = line.calls.all.count
-        line.hold(call: call.name)
-        defer { line.handOnHeld(call: call.name) }
-        try await interact(interaction, calls: [call] + following) {
-            try input()
-            try await Wait.untilSettled(
-                "the \(call.name) call to reach core",
-                window: window,
-                fake: line
-            ) { line.calls.all.dropFirst(before).contains(call) }
-            try whileHeld()
-            try #require(line.handOnHeld(call: call.name))
-        } check: {
-            try check()
-        }
+        try await screen.interactHolding(
+            interaction,
+            call: call,
+            then: following,
+            input: input,
+            whileHeld: whileHeld,
+            check: check
+        )
     }
 
 }
@@ -319,6 +283,10 @@ extension SettingsInteractionWindow {
     /// Bring a control in the right-hand scroll view into view before counting.
     func reveal(_ name: String, role: String) async throws {
         try await reveal(control(name, role: role))
+    }
+
+    func settled() async throws {
+        try await screen.settled()
     }
 
     func reveal(_ node: AccessibilityTree.Node) async throws {
@@ -510,37 +478,5 @@ private struct MainWindowOverDelegate {
                 counter: recorder.viewWork
             )
         )
-    }
-}
-
-extension SettingsInteractionWindow {
-    func settled() async throws {
-        for shown in [window] + (main.map { [$0] } ?? []) {
-            try await Wait.untilSettled(
-                window: shown,
-                fake: app.line,
-                waitForWindow: {
-                    try await waitForSheetFocus(of: shown, before: $0)
-                }
-            )
-        }
-    }
-
-    private func waitForSheetFocus(
-        of shown: NSWindow,
-        before deadline: ContinuousClock.Instant
-    ) async throws {
-        guard let sheet = shown.attachedSheet, !sheet.isKeyWindow else {
-            return
-        }
-        try await Wait.until(
-            notices: [
-                Wait.Notice(NSWindow.didBecomeKeyNotification, of: sheet),
-                Wait.Notice(NSWindow.didEndSheetNotification, of: shown),
-            ],
-            by: deadline
-        ) {
-            sheet.isKeyWindow || shown.attachedSheet !== sheet
-        }
     }
 }

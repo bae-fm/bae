@@ -5,8 +5,8 @@ import Foundation
 import Testing
 
 @testable import ImportWindow
+@testable import baeAppHost
 @testable import baeAppTestSupport
-@testable import baeGridTestSupport
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 
@@ -60,7 +60,8 @@ struct ImportSelectionInteractionTests {
         }
     }
 
-    static func table(in run: GridWindow) throws -> ImportCandidateTableView {
+    static func table(in run: HarnessWindow) throws -> ImportCandidateTableView
+    {
         let content = try #require(run.window.contentView)
         return try #require(
             content.firstDescendant(ofType: ImportCandidateTableView.self)

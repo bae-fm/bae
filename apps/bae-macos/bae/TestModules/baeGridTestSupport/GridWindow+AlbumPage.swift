@@ -2,6 +2,7 @@ import AppKit
 import Testing
 
 @testable import ShotsHarness
+@testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 @testable import baeWorkBudgets
@@ -106,102 +107,6 @@ extension GridWindow {
     func clickWords(of node: AccessibilityTree.Node) throws {
         let box = frame(of: node)
         try click(at: CGPoint(x: box.minX + 8, y: box.midY))
-    }
-
-    /// A double click at `point`, in points from the window's top left,
-    /// which the application takes from its queue as `queuedClick` does.
-    func doubleClick(at point: CGPoint) throws {
-        for count in 1...2 {
-            try take(.leftMouseDown, at: point, count: count)
-            try take(.leftMouseUp, at: point, count: count)
-        }
-    }
-
-    /// A right click at `point`, in points from the window's top left.
-    func rightClick(at point: CGPoint) throws {
-        try take(.rightMouseDown, at: point)
-        try take(.rightMouseUp, at: point)
-    }
-
-    /// A click at `point` with `modifiers` held, which the application takes
-    /// from its queue as it takes the person's, so that the click is the
-    /// app's current event while the views handle it.
-    func queuedClick(at point: CGPoint, modifiers: NSEvent.ModifierFlags)
-        throws
-    {
-        try take(.leftMouseDown, at: point, modifiers: modifiers)
-        try take(.leftMouseUp, at: point, modifiers: modifiers)
-    }
-
-    func inWindow(_ point: CGPoint) -> NSPoint {
-        NSPoint(x: point.x, y: window.frame.height - point.y)
-    }
-
-    private func take(
-        _ type: NSEvent.EventType,
-        at point: CGPoint,
-        modifiers: NSEvent.ModifierFlags = [],
-        count: Int = 1
-    ) throws {
-        try autoreleasepool {
-            let event = try #require(
-                NSEvent.mouseEvent(
-                    with: type,
-                    location: inWindow(point),
-                    modifierFlags: modifiers,
-                    timestamp: ProcessInfo.processInfo.systemUptime,
-                    windowNumber: window.windowNumber,
-                    context: nil,
-                    eventNumber: 0,
-                    clickCount: count,
-                    pressure: 1
-                )
-            )
-            NSApp.postEvent(event, atStart: true)
-            let taken = try #require(
-                NSApp.nextEvent(
-                    matching: NSEvent.EventTypeMask(type: type),
-                    until: nil,
-                    inMode: .default,
-                    dequeue: true
-                )
-            )
-            NSApp.sendEvent(taken)
-        }
-    }
-
-    /// Chooses the line titled `title` of the menu open now, or of its open
-    /// submenu, once the menu lists it.
-    func chooseInMenu(_ title: String) async throws {
-        try await settled(
-            "a menu to list \(title); it lists \(OpenMenu.titles())"
-        ) {
-            OpenMenu.line(title) != nil
-        }
-        let line = try #require(OpenMenu.line(title))
-        #expect(line.accessibilityPerformPress())
-    }
-
-    /// Performs `interaction` with `perform`, waits until the app has
-    /// settled, and returns each view type that did more work than its
-    /// budget from the start to then (`WorkBudgets.overBudget`). Reading the
-    /// accessibility tree starts SwiftUI transactions of its own, so what the
-    /// test reads after this counts for no view.
-    func overBudget(
-        _ interaction: Interaction,
-        performing perform: () async throws -> Void
-    ) async throws -> [String] {
-        // The tree's reads before the interaction turned accessibility on in
-        // SwiftUI's environment, which gives the window new parts: the window
-        // lays them out before the count starts.
-        window.layoutIfNeeded()
-        try await settled()
-        let counter = recorder.viewWork
-        try await counting("\(interaction)", counter: counter) {
-            try await perform()
-            try await settled()
-        }
-        return WorkBudgets.overBudget(interaction, counter: counter)
     }
 }
 
