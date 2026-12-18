@@ -1,3 +1,4 @@
+import AppKit
 import BaeKit
 import BaeKitViews
 import MacComponents
@@ -250,11 +251,17 @@ extension MacCoverGallery {
             VStack(alignment: .leading, spacing: ThemeSpace.related) {
                 Text("No linked release")
                     .themeText(.heading)
-                Text(
-                    "Link a Discogs or MusicBrainz release to browse its artwork."
+                MacBalancedText(
+                    text: String(
+                        localized:
+                            "Link a Discogs or MusicBrainz release to browse its artwork."
+                    ),
+                    role: .body,
+                    color: NSColor(Theme.textSecondary),
+                    alignment: .natural,
+                    maxWidth: .infinity,
+                    balances: true
                 )
-                .foregroundStyle(Theme.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
                 if let onFindRelease {
                     MacButton("Find release…", action: onFindRelease)
                         .disabled(isSaving)

@@ -41,6 +41,7 @@ bae_swift_library(
         "LiveTextReader.swift",
         "MacAlbumSketch.swift",
         "MacBackButton.swift",
+        "MacBalancedText.swift",
         "MacBox.swift",
         "MacCloseButton.swift",
         "MacContentUnavailable.swift",
