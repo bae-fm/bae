@@ -11,7 +11,9 @@ import Testing
 @testable import baeWorkBudgets
 
 /// The person switches the Library's view with the view name's menu, sorts
-/// the views and scrolls the album grid, in a window of the running app.
+/// the views and scrolls the album grid, in a window of the running app: the
+/// main window for what the grid's cards show, and the Library screen alone
+/// for the switches to a list and the lists' sorts.
 ///
 /// Spec, §2.1: "The library shows one view at a time: albums, artists or
 /// composers. The view's name identifies its page, and its menu switches
@@ -137,10 +139,9 @@ struct LibraryViewInteractionTests {
 
     @Test("The composers' direction button reverses the composers")
     func directionReversesTheComposers() async throws {
-        try await GridWindow.openFake(.landscape) { run in
-            let uiStore = run.target.uiStore
-            run.restoreSort(of: run.session.composers)
-            uiStore.setLibraryBrowserMode(.composers)
+        try await GridLibraryFixture.openLibrary(showing: .composers) { run in
+            let composers = run.target.libraryBrowseSession.composers
+            run.restoreSort(of: composers)
             try await run.settled("the composers to show") {
                 try run.element(named: "Composer 02", as: .button) != nil
             }
@@ -151,8 +152,7 @@ struct LibraryViewInteractionTests {
                 .reverseComposerSort,
                 settling: "the composers to reverse",
                 until: {
-                    run.session.composers.sortCriteria.first?.direction
-                        == .descending
+                    composers.sortCriteria.first?.direction == .descending
                 }
             ) {
                 try run.click(at: direction)
@@ -201,9 +201,8 @@ struct LibraryViewInteractionTests {
         mode: LibraryBrowserMode,
         listing name: String
     ) async throws {
-        try await GridWindow.openFake(.landscape) { run in
+        try await GridLibraryFixture.openLibrary(showing: shown) { run in
             let uiStore = run.target.uiStore
-            uiStore.setLibraryBrowserMode(shown)
             try await run.settled("\(shown.displayName) to show") {
                 try run.element(
                     named: shown.displayName,

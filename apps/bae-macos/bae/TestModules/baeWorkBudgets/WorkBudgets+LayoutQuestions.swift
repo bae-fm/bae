@@ -196,7 +196,7 @@ extension WorkBudgets {
         .switchAlbumDetailInRow: 446,
         .switchAlbumDetailToAnotherRow: 526,
         .showArtists: 752,
-        .showComposers: 512,
+        .showComposers: 192,
         .showAlbums: 475,
         .showAlbumsAfterArtistScroll: 471,
         // Returning from Albums asked 1784 or 1788 questions in five runs.
@@ -216,8 +216,8 @@ extension WorkBudgets {
         .changeAlbumSortField: 469,
         .removeAlbumSortCriterion: 366,
         .reverseArtistSort: 199,
-        .changeArtistSortField: 442,
-        .reverseComposerSort: 158,
+        .changeArtistSortField: 306,
+        .reverseComposerSort: 60,
         .groupAlbumsByArtist: 328,
         // Ungrouping asked 238 questions in each of five runs.
         .ungroupAlbums: 238,

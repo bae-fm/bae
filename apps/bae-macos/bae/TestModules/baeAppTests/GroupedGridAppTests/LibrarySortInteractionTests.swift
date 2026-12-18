@@ -11,7 +11,9 @@ import Testing
 @testable import baeWorkBudgets
 
 /// The person sorts the albums and artists views of a fake library,
-/// where several artists have albums, in a window of the running app.
+/// where several artists have albums, in a window of the running app: the
+/// main window for the albums, whose order the grid's cards show, and the
+/// Library screen alone for the artists.
 ///
 /// Spec, §2.1: the grid sorts by title, artist, year or date added, either
 /// way; the artist list is sorted by name or album count.
@@ -94,8 +96,7 @@ struct LibrarySortInteractionTests {
 
     @Test("The artists' direction button reverses the artists")
     func directionReversesTheArtists() async throws {
-        try await GridWindow.openFake(.landscape) { run in
-            try await showArtists(run)
+        try await openArtists { run in
             #expect(try run.stands("Artist", above: "Singer"))
             let direction = try run.middle(of: "Ascending")
 
@@ -103,8 +104,8 @@ struct LibrarySortInteractionTests {
                 .reverseArtistSort,
                 settling: "the artists to reverse",
                 until: {
-                    run.session.artists.sortCriteria.first?.direction
-                        == .descending
+                    run.target.libraryBrowseSession.artists.sortCriteria.first?
+                        .direction == .descending
                 }
             ) {
                 try run.click(at: direction)
@@ -120,15 +121,15 @@ struct LibrarySortInteractionTests {
 
     @Test("Albums in the artists' criterion menu sorts them by album count")
     func fieldMenuSortsArtistsByCount() async throws {
-        try await GridWindow.openFake(.landscape) { run in
-            try await showArtists(run)
+        try await openArtists { run in
             let field = try run.middle(of: "Name", as: .popUpButton)
 
             let over = try await run.overBudget(
                 .changeArtistSortField,
                 settling: "the artists to sort by album count",
                 until: {
-                    run.session.artists.sortCriteria.first?.field == .albumCount
+                    run.target.libraryBrowseSession.artists.sortCriteria.first?
+                        .field == .albumCount
                 }
             ) {
                 try await run.choose("Albums", fromMenuAt: field)
@@ -147,13 +148,17 @@ struct LibrarySortInteractionTests {
         }
     }
 
-    private func showArtists(_ run: GridWindow) async throws {
-        let uiStore = run.target.uiStore
-        let artists = run.session.artists
-        run.restoreSort(of: artists)
-        uiStore.setLibraryBrowserMode(.artists)
-        try await run.settled("the artists to show") {
-            try run.element(named: "Singer", as: .button) != nil
+    /// Opens the Library screen alone on the artists, and runs `body` once
+    /// it lists them.
+    private func openArtists(
+        _ body: (HarnessWindow) async throws -> Void
+    ) async throws {
+        try await GridLibraryFixture.openLibrary(showing: .artists) { run in
+            run.restoreSort(of: run.target.libraryBrowseSession.artists)
+            try await run.settled("the artists to show") {
+                try run.element(named: "Singer", as: .button) != nil
+            }
+            try await body(run)
         }
     }
 
