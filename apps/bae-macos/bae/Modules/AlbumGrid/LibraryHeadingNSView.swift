@@ -93,9 +93,18 @@ public final class LibraryHeadingNSView: NSView {
 
     #if DEBUG
         /// The recording of a UI test, which reads where the row stands on
-        /// each layout pass of the album grid.
+        /// each layout pass of the album grid while the heading is in a
+        /// window.
         public var recorder: MotionRecorderHandle? {
-            didSet { recorder?.heading = row }
+            didSet { recorder?.headingMoved(row) }
+        }
+
+        /// A heading that leaves the window gives the recording up, and the
+        /// one that comes in takes it: as the Library swaps the page's heading
+        /// for the grid's, SwiftUI can update the leaving one last.
+        override public func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            recorder?.headingMoved(row)
         }
     #endif
 

@@ -177,10 +177,10 @@ import BaeKitViews
         /// Why the window is not recorded, when it is not.
         var failure: String?
 
-        /// The view that stands where the library's heading draws its words
-        /// and controls, which each pass reads the place of.
+        /// The view that stands where the library's heading in the window
+        /// draws its words and controls, which each pass reads the place of.
         @ObservationIgnored
-        public weak var heading: NSView?
+        private(set) weak var heading: NSView?
 
         /// How many album grids in the window take samples now: a window
         /// on another section shows none, and takes no samples.
@@ -205,6 +205,18 @@ import BaeKitViews
                 catch {
                     self?.fail("\(error)")
                 }
+            }
+        }
+
+        /// Records that `heading`, the row of a library heading, came into a
+        /// window or left one: the passes read the place of the heading in
+        /// the window, and none once it has left.
+        public func headingMoved(_ heading: NSView) {
+            if heading.window != nil {
+                self.heading = heading
+            }
+            else if self.heading === heading {
+                self.heading = nil
             }
         }
 
