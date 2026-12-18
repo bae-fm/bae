@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import fm.bae.app.R
 import fm.bae.app.ui.PreviewData
+import fm.bae.app.ui.appearance.ThemeSize
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidMenuItemStyle
 import fm.bae.app.ui.components.AndroidTrackRow
@@ -100,8 +101,8 @@ class AndroidTrackRowShots : BaeBoardShot() {
 /** The album page's row is 56dp: its title's line between 16dp above and below. */
 private val ALBUM_ROW_HEIGHT = 56.dp
 
-/** A row with a cover is the cover's 56dp between 8dp above and below. */
-private val LISTED_ROW_HEIGHT = 72.dp
+/** A row with a cover is the cover's 48dp between 8dp above and below. */
+private val LISTED_ROW_HEIGHT = ThemeSize.rowArtwork + ThemeSpace.related * 2
 
 /** The menu's trailing edge is the pressed layer's: 8dp in from a listed row's edge, and 8dp past a page row's contents. */
 private val MENU_TRAILING_GAP = 8.dp

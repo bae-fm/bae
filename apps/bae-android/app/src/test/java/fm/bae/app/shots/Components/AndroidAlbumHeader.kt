@@ -11,6 +11,7 @@ import fm.bae.app.creditLineNamed
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.albumdetail.AlbumPage
 import fm.bae.app.ui.albumdetail.AndroidAlbumHeader
+import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidButton
 import org.junit.Test
 import uniffi.bae_bridge_albums.BridgeAlbumRating
@@ -121,16 +122,18 @@ private fun Header(
     detail: AlbumPage,
     actions: @Composable () -> Unit = {},
 ) = Covers {
-    AndroidAlbumHeader(
-        detail = detail,
-        cover = detail.shownRelease.cover,
-        galleryItemCount = 0u,
-        onShowGallery = {},
-        onShowWhere = {},
-        onSelectRelease = {},
-        shownRating = { detail.rating },
-        actions = actions,
-    )
+    InScreenColumn(ThemeSpace.edge) {
+        AndroidAlbumHeader(
+            detail = detail,
+            cover = detail.shownRelease.cover,
+            galleryItemCount = 0u,
+            onShowGallery = {},
+            onShowWhere = {},
+            onSelectRelease = {},
+            shownRating = { detail.rating },
+            actions = actions,
+        )
+    }
 }
 
 private val us = BridgeFactTerm.Worded(BridgeTermLabel.Localized("core.pressing.country.us"))

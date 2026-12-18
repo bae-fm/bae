@@ -1,19 +1,14 @@
 package fm.bae.app.shots
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import fm.bae.app.data.LiveValue
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidMenuItemStyle
-import fm.bae.app.ui.components.androidMenuColor
 import fm.bae.app.ui.library.AndroidSourceField
 import fm.bae.app.ui.library.EditField
 import fm.bae.app.ui.library.SOURCE_MENU_ELEVATION
@@ -80,6 +75,9 @@ class AndroidSourceFieldShots : BaeBoardShot() {
         }
 }
 
+/** Where the board hangs a field's menu under the field's top. */
+private val MENU_TOP = 24.dp
+
 private const val BIO = "Juno Vale is a singer and pianist who writes slow, close songs for voice and piano."
 
 @Composable
@@ -88,7 +86,7 @@ private fun Field(
     value: String,
     source: String,
 ) {
-    InsideScreenEdges { AndroidSourceField(label, value, source, expanded = false, onExpand = {}) {} }
+    InScreenColumn(ThemeSpace.section) { AndroidSourceField(label, value, source, expanded = false, onExpand = {}) {} }
 }
 
 /** The render harness omits popup windows, so the shot places the real menu rows beside the field. */
@@ -98,15 +96,15 @@ private fun OpenBioMenu(
     bio: BridgeTextMenu,
 ) {
     val data = BridgePersonSourceMenus(BridgeTextMenu(emptyList(), null), bio, BridgeLinksMenu(emptyList(), null))
-    Box(modifier = Modifier.height(height)) {
-        Field("Bio", BIO, "Wikipedia")
-        Surface(
-            modifier = Modifier.align(Alignment.TopEnd).padding(top = 22.dp, end = ThemeSpace.edge),
-            shape = SOURCE_MENU_SHAPE,
-            color = androidMenuColor(),
-            shadowElevation = SOURCE_MENU_ELEVATION,
-        ) {
-            Column(modifier = Modifier.padding(vertical = SOURCE_MENU_PADDING)) {
+    InScreenColumn(ThemeSpace.section) {
+        Box(modifier = Modifier.height(height)) {
+            AndroidSourceField("Bio", BIO, "Wikipedia", expanded = false, onExpand = {}) {}
+            OpenMenu(
+                top = MENU_TOP,
+                shape = SOURCE_MENU_SHAPE,
+                shadowElevation = SOURCE_MENU_ELEVATION,
+                verticalPadding = SOURCE_MENU_PADDING,
+            ) {
                 AndroidMenuItemStyle {
                     TextMenuItems(
                         SourcesShown({ LiveValue.Current(data) }) {},

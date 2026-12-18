@@ -145,6 +145,21 @@ internal fun InsideScreenEdges(
     Box(modifier = Modifier.padding(start = ThemeSpace.edge, top = top, end = ThemeSpace.edge)) { content() }
 }
 
+/**
+ * [content] as wide as a phone's column with [inset] on each side, at the cell's leading edge, as the boards' previews
+ * size a component that a screen puts in such a column.
+ */
+@Composable
+internal fun InScreenColumn(
+    inset: Dp,
+    content: @Composable () -> Unit,
+) {
+    Box(modifier = Modifier.width(PHONE_WIDTH - inset * 2)) { content() }
+}
+
+/** The width of the phone that the boards draw. */
+private val PHONE_WIDTH = 412.dp
+
 /** The page inset around an Android component preview that has no named rows. */
 @Composable
 internal fun InsidePreviewPage(content: @Composable () -> Unit) {
