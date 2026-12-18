@@ -18,7 +18,8 @@ enum LiveReadState<Value> {
 /// draws what the read answered with `content`, which gets Retry for a
 /// failed read: Retry opens the read again. A read that asks for something
 /// else, such as another person's, names it by `key`: a new key opens the
-/// read again. `open` may throw, which ends the read as a failed one.
+/// read again. A view that shows again draws what its read last answered
+/// while the read opens again. `open` may throw, which ends the read as a failed one.
 struct LiveReadContainer<Value: Sendable, Content: View>: View {
     @CountsBody(LiveReadContainer.self)
     private var countsBody
@@ -37,6 +38,9 @@ struct LiveReadContainer<Value: Sendable, Content: View>: View {
     /// view shown again, before the task it ends has stopped its read.
     @State
     private var openings = 0
+    /// The key of the read `state` answers, nil before the first.
+    @State
+    private var answeredKey: AnyHashable?
 
     init(
         key: AnyHashable = 0,
@@ -61,9 +65,14 @@ struct LiveReadContainer<Value: Sendable, Content: View>: View {
             // Retry's asks ends when SwiftUI cancels the task.
             let (asks, retry) = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
             retries = retry
+            if answeredKey != key {
+                answeredKey = key
+                state = .reading
+            }
             var reading = read()
             for await _ in asks {
                 reading?.stop()
+                state = .reading
                 reading = read()
             }
             reading?.stop()
@@ -76,7 +85,6 @@ struct LiveReadContainer<Value: Sendable, Content: View>: View {
     private func read() -> ScreenSubscription<PulledValues<Value>>? {
         openings += 1
         let opening = openings
-        state = .reading
         do {
             return ScreenSubscription(
                 try open(),

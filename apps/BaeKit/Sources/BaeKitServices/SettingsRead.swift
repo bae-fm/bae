@@ -6,9 +6,10 @@ import os.log
 
 private let logger = Logger.bae("SettingsRead")
 
-/// One live read a settings screen shows: loading before its first answer
-/// and while nothing reads it, then the latest value, or why the read
-/// failed. A failure replaces the value, and the next value replaces the
+/// One live read a settings screen shows: loading before its first answer,
+/// then the latest value, or why the read failed, which it keeps while
+/// nothing reads it, so that a screen that shows again shows its last
+/// content while the read starts again. A failure replaces the value, and the next value replaces the
 /// failure, as Android's `SettingsRead` does. `follow` runs the read until
 /// the calling task is cancelled, `start` and `stop` run it for a store
 /// that several screens follow, and `retry` starts the running read again.
@@ -47,11 +48,10 @@ public final class SettingsRead<Value: Sendable> {
         running = Running(subscribe: subscribe, pulls: pull(subscribe))
     }
 
-    /// Stop the read, which then holds nothing.
+    /// Stop the read, which keeps its last answer.
     public func stop() {
         running?.pulls.stop()
         running = nil
-        state = .loading
     }
 
     /// Read again after a failure, while the read runs.

@@ -98,6 +98,7 @@ public struct PlaylistsScreenContainer: View {
                     PlaylistCardRow(playlist: row.playlist) {
                         open(.playlist(id: row.playlist.id))
                     }
+                    .equatable()
                 }
                 if canCreate {
                     newPlaylist
@@ -109,16 +110,38 @@ public struct PlaylistsScreenContainer: View {
     }
 
     private var newPlaylist: some View {
-        IosButton(Text("New playlist"), kind: .tinted) { isCreating = true }
+        NewPlaylistButton { isCreating = true }.equatable()
     }
 }
 
-struct PlaylistCardRow: View {
+/// The New playlist button, which an answer of the list's reads leaves as it
+/// is.
+private struct NewPlaylistButton: View, Equatable {
+    @CountsBody(NewPlaylistButton.self)
+    private var countsBody
+
+    let action: () -> Void
+
+    // The button shows the same whatever its action is.
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool { true }
+
+    var body: some View {
+        IosButton(Text("New playlist"), kind: .tinted, action: action)
+            .countsLayout(countsBody)
+    }
+}
+
+struct PlaylistCardRow: View, Equatable {
     @CountsBody(PlaylistCardRow.self)
     private var countsBody
 
     let playlist: BridgePlaylistCard
     let action: () -> Void
+
+    // The action is the same for the same playlist.
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.playlist == rhs.playlist
+    }
 
     var body: some View {
         IosLibraryRow(

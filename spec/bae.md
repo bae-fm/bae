@@ -7561,6 +7561,12 @@ changes what it shows. A read that fails shows its failure, and the screen
 goes on following the library, unless the library closed or can no longer be
 read or written.
 
+On iOS, a screen reads only while it shows. A screen that a push or a
+full-screen cover hides stops its reads. When Back or a swipe-back uncovers the
+screen, it reads again and shows its last content until the new answers
+arrive, never its loading state. The screen under a sheet stays partly in view,
+so it goes on reading.
+
 On Android, moving progress bars, the logo on the welcome screen and About, a
 downloading picture's pulsing tile in the gallery's strip and the arc that
 turns around play/pause while a track waits on storage hold still when the

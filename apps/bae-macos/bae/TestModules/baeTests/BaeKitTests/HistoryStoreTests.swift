@@ -126,8 +126,17 @@ struct HistoryStoreTests {
         #expect(store.shown?.epoch != everyone)
         #expect(store.shown?.person == "ben")
         #expect(store.count?.rows == 1)
+
+        // History leaving the screen ends the reads and keeps the plays,
+        // which the same list reads again when History shows.
+        let theirs = store.shown?.epoch
         store.cancel()
-        #expect(store.shown == nil)
+        #expect(store.shown?.epoch == theirs)
+        await store.show(person: "ben")
+        #expect(reads.people == [nil, "ben"])
+        #expect(store.shown?.epoch == theirs)
+        #expect(store.count?.rows == 1)
+        store.cancel()
     }
 
     @MainActor

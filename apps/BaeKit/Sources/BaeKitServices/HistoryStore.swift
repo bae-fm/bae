@@ -70,6 +70,13 @@ public final class HistoryStore {
     public func show(person: String?) async {
         guard !Task.isCancelled else { return }
         opening?.cancel()
+        // The person's plays read before are on screen already: read them
+        // again in place.
+        if let active, active.person == person {
+            opening = nil
+            active.list.resume()
+            return
+        }
         let list = HistoryList(
             queries: library.historyList(person),
             onError: onError
@@ -124,12 +131,11 @@ public final class HistoryStore {
     }
 
     /// Stop the pending and displayed reads when History leaves the screen.
+    /// The plays drawn stay, and `show` of the same person reads them again.
     public func cancel() {
         opening?.cancel()
         opening = nil
         active?.list.cancel()
-        active = nil
-        viewport = nil
     }
 
     private func list(for epoch: LoadEpoch) -> HistoryList? {

@@ -227,6 +227,24 @@ where Row.ID: Sendable {
         await rowWaiting.wait(key: position, unless: isSatisfied(position))
     }
 
+    /// Read a cancelled list again, at the rows it last reported. It keeps
+    /// drawing the rows, count and headings it had until the new reads
+    /// answer. A list that reads already, or one that was never cancelled,
+    /// stays as it is.
+    public func resume() {
+        guard cancelled else { return }
+        cancelled = false
+        guard initialLoadError == nil else {
+            startInitialLoad()
+            return
+        }
+        openCount()
+        openSections()
+        openView(at: reported ?? visible)
+    }
+
+    /// End the list's reads. The list keeps what it drew, and `resume` reads
+    /// it again.
     public func cancel() {
         cancelled = true
         view?.deliveries.stop()

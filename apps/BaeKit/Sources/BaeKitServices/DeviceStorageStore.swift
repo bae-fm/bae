@@ -15,7 +15,7 @@ private let logger = Logger.bae("DeviceStorageStore")
 @Observable
 public final class DeviceStorageStore {
     /// What the device keeps, or why it could not be read: loading before
-    /// the first answer and once no screen follows it.
+    /// the first answer.
     public var measurement: SectionLoad<BridgeDeviceStorage> { read.state }
 
     /// What the device keeps, while a measurement is in hand.

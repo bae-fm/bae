@@ -4,8 +4,9 @@ import BaeKitViews
 import SwiftUI
 
 /// Opens the list `open` makes while the view shows, opens it again on each
-/// new `key`, such as a new sort or a new search, and cancels it when the
-/// view goes; draws the list with `content` once it is open. The first list
+/// new `key`, such as a new sort or a new search, and cancels its reads while
+/// the view is covered or gone. A view that shows again draws the rows it had
+/// while the list reads again. Draws the list with `content` once it is open. The first list
 /// draws as it opens. A later one replaces the list drawn only once its rows,
 /// count and artist headings answer, or a read fails, so the screen keeps the
 /// last rows and headings while the new ones load.
@@ -24,6 +25,9 @@ public struct PaginatedListContainer<
     /// The list drawn.
     @State
     private var list: PaginatedList<Row>?
+    /// The key of the list drawn.
+    @State
+    private var drawnKey: Key?
 
     public init(
         key: Key,
@@ -46,14 +50,18 @@ public struct PaginatedListContainer<
             }
         }
         .readTaskOnAppearance(id: key) {
+            if let list, drawnKey == key {
+                list.resume()
+                return
+            }
             let opened = open()
             opened.replace(list)
-            if list == nil { list = opened }
+            if list == nil { draw(opened) }
             await opened.loadInitial()
             await opened.waitForAnswers()
             if !Task.isCancelled, list !== opened {
                 list?.cancel()
-                list = opened
+                draw(opened)
             }
             await Task.untilCancelled()
             // A list a newer key replaced before it answered never drew; the
@@ -61,10 +69,12 @@ public struct PaginatedListContainer<
             // goes.
             if list !== opened { opened.cancel() }
         }
-        .onDisappear {
-            list?.cancel()
-            list = nil
-        }
+        .onDisappear { list?.cancel() }
         .countsLayout(countsBody)
+    }
+
+    private func draw(_ opened: PaginatedList<Row>) {
+        list = opened
+        drawnKey = key
     }
 }
