@@ -1,4 +1,4 @@
-<!-- @dsCard section="iOS" group="Playing and the queue" height=760 -->
+<!-- @dsCard section="iOS" group="Playing and the queue" height=1300 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>IosCastRow</title></head>
@@ -19,8 +19,9 @@
     W('Looking', h(B.IosList, null, h(B.IosCastRow, { waiting: 'Looking for receivers…' }))),
     W('Owner deciding', h(B.IosList, null, h(B.IosCastRow, { name: 'Kitchen', kind: 'airplay', waiting: 'Accept on Kitchen…' }))),
     W('Menu', h(B.IosList, null, h(B.IosCastRow, { name: 'Kitchen', kind: 'airplay', menu: true }))),
-    W('Menu open', h('div', { style: { height: 210, display: 'flex', flexDirection: 'column', justifyContent: 'center' } }, h(B.IosList, null, h(B.IosCastRow, { name: 'Kitchen', kind: 'airplay', menu: true, menuOpen: true, menuPlace: { top: -10, right: 11 } })))),
-    W('Menu open, playing', h('div', { style: { height: 210, display: 'flex', flexDirection: 'column', justifyContent: 'center' } }, h(B.IosList, null, h(B.IosCastRow, { name: 'Kitchen', kind: 'airplay', active: true, menu: true, menuOpen: true, menuPlace: { top: -10, right: 11 } })))),
+    W('Menu open', h('div', { style: { height: 210, display: 'flex', flexDirection: 'column', justifyContent: 'center' } }, h(B.IosList, null, h(B.IosCastRow, { name: 'Kitchen', kind: 'airplay', menu: true, menuOpen: true, menuRight: 11 })))),
+    W('Menu open, playing', h('div', { style: { height: 210, display: 'flex', flexDirection: 'column', justifyContent: 'center' } }, h(B.IosList, null, h(B.IosCastRow, { name: 'Kitchen', kind: 'airplay', active: true, menu: true, menuOpen: true, menuRight: 11 })))),
+    W('Menu open, upward', h('div', { style: { height: 520, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' } }, h(B.IosList, null, h(B.IosCastRow, { name: 'Kitchen', kind: 'airplay', menu: true, menuOpen: true, menuUp: true, menuRight: 11 })))),
     W('Long name', h(B.IosList, null, h(B.IosCastRow, { name: 'Kitchen receiver on the shelf beside the window over the sink', kind: 'airplay' })))));
 </script>
 </body>

@@ -8,7 +8,8 @@ import SwiftUI
 extension ShotScene {
     /// `IosCastRow` alone in an `IosList`: each kind of receiver, the one
     /// playing, the list's wait, a receiver whose owner decides, the row's
-    /// More menu, closed and open, and a name too long for its line.
+    /// More menu, closed and open, the
+    /// menu open upward from a row at the foot, and a name too long for its line.
     static let iosCastRowScenes: [ShotScene] = [
         castRow("ios.component.cast-row.airplay", kind: .airPlay),
         castRow("ios.component.cast-row.cast", kind: .cast),
@@ -38,6 +39,23 @@ extension ShotScene {
             end: menu,
             taps: "Options for Kitchen"
         ),
+        ShotScene(
+            id: "ios.component.cast-row.menu-open-upward",
+            frame: .component,
+            taps: "Options for Kitchen"
+        ) {
+            ShotStage(
+                VStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    IosList {
+                        IosCastRow(
+                            .receiver(name: "Kitchen", kind: .airPlay, active: false, waiting: nil),
+                            end: menu
+                        )
+                    }
+                }
+            )
+        },
         castRow(
             "ios.component.cast-row.long-name",
             name: "Kitchen receiver on the shelf beside the window over the sink",
