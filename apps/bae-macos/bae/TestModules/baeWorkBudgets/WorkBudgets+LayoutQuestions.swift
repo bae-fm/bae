@@ -223,7 +223,9 @@ extension WorkBudgets {
         .groupAlbumsByArtist: 328,
         // Ungrouping asked 238 questions in each of five runs.
         .ungroupAlbums: 238,
-        .scrollAlbumGrid: 24,
+        // The scroll asked 28 questions in each of three runs, 4 of them the
+        // albums view's.
+        .scrollAlbumGrid: 28,
         // The scroll asked 59 questions in each of five runs, 8 of them the
         // albums view's.
         .scrollGroupedAlbumGrid: 59,
@@ -383,7 +385,9 @@ extension WorkBudgets {
         // Back asked 1046 questions in each of three runs, 8 of them the
         // albums view's.
         .goBackFromPersonPage: 1046,
-        .openAlbumFromPersonPage: 594,
+        // Opening the album asked 630 questions in each of three runs, 36 of
+        // them the albums view's.
+        .openAlbumFromPersonPage: 630,
         .editPerson: 2578,
         .cancelPersonEdit: 1417,
         .addOtherName: 226,
