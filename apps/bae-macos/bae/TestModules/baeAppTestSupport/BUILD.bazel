@@ -4,6 +4,7 @@ bae_swift_test_library(
     name = "baeAppTestSupport",
     srcs = [
         "ActivationLoss.swift",
+        "ActivationLost.swift",
         "AppHostedWindow.swift",
         "AppStores.swift",
         "CountedInteraction.swift",

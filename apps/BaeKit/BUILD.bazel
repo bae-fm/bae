@@ -161,8 +161,6 @@ parallel_swift_library(
     target_compatible_with = APPLE_ONLY,
     testonly = True,
     srcs = [
-        "UITestSupport/FakeCore/ActivationLost.swift",
-        "UITestSupport/FakeCore/ActivationWatch.swift",
         "UITestSupport/FakeCore/Albums/BridgeLibraryBrowseSection+Position.swift",
         "UITestSupport/FakeCore/Albums/FakeAlbumChange.swift",
         "UITestSupport/FakeCore/Albums/FakeAlbumHeadRead.swift",
@@ -196,7 +194,6 @@ parallel_swift_library(
         "UITestSupport/FakeCore/FakeBridgeHost.swift",
         "UITestSupport/FakeCore/FakeCastPlayback.swift",
         "UITestSupport/FakeCore/FakeConfigSettings.swift",
-        "UITestSupport/FakeCore/FakeCountedInteraction.swift",
         "UITestSupport/FakeCore/FakeDeviceReset.swift",
         "UITestSupport/FakeCore/FakeHistory.swift",
         "UITestSupport/FakeCore/FakeImport.swift",
