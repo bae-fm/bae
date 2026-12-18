@@ -95,22 +95,27 @@ struct IdentificationProgressIndicator: View {
         .countsLayout(countsBody)
     }
 
+    /// The ring's stroke, and its diameter down the stroke's middle: the
+    /// board's 14-point drawing of a 16-unit ring 12 across and 2 wide.
+    private static let ringStroke: CGFloat = 1.75
+    private static let ringDiameter: CGFloat = 10.5
+
     private var ring: some View {
         ZStack {
             Circle()
-                .stroke(Theme.hairlineStrong, lineWidth: 2)
+                .stroke(Theme.hairlineStrong, lineWidth: Self.ringStroke)
             Circle()
                 .trim(from: 0, to: fraction)
                 .stroke(
                     Theme.accent,
-                    style: StrokeStyle(lineWidth: 2, lineCap: .round)
+                    style: StrokeStyle(
+                        lineWidth: Self.ringStroke,
+                        lineCap: .round
+                    )
                 )
                 .rotationEffect(.degrees(-90))
         }
-        .frame(
-            width: ImportFilterBarLayout.glyph.size,
-            height: ImportFilterBarLayout.glyph.size
-        )
+        .frame(width: Self.ringDiameter, height: Self.ringDiameter)
     }
 }
 
@@ -199,11 +204,8 @@ struct FolderScanProgressIndicator: View {
         Button {
             detailsShown = true
         } label: {
-            MacSpinner()
-                .frame(
-                    width: ImportFilterBarLayout.glyph.size,
-                    height: ImportFilterBarLayout.glyph.size
-                )
+            // The board's 12-point spinner.
+            MacSpinner.sized(12)
                 .foregroundStyle(Theme.textSecondary)
                 .filterBarControl()
         }

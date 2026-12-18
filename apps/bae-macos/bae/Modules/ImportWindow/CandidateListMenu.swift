@@ -55,14 +55,6 @@ struct CandidateListMenu: View {
         Image(systemName: "ellipsis")
             .themeIcon(ImportFilterBarLayout.glyph)
             .overlay(alignment: .topTrailing) {
-                // A filter hiding Found's rows marks the trigger, so a short
-                // list never reads as a short queue.
-                if pendingFilter != .all && !state.hasScanProblem {
-                    Circle()
-                        .fill(Theme.accent)
-                        .frame(width: 6, height: 6)
-                        .offset(x: 2, y: -2)
-                }
                 if state.hasScanProblem {
                     Image(systemName: "exclamationmark.circle")
                         .themeIcon(.badge)
@@ -71,6 +63,17 @@ struct CandidateListMenu: View {
                 }
             }
             .filterBarControl()
+            .overlay(alignment: .topTrailing) {
+                // A filter hiding Found's rows marks the trigger, so a short
+                // list never reads as a short queue. The dot is in the
+                // corner of the button's square, clear of the glyph.
+                if pendingFilter != .all && !state.hasScanProblem {
+                    Circle()
+                        .fill(Theme.accent)
+                        .frame(width: 6, height: 6)
+                        .padding(5)
+                }
+            }
             .foregroundStyle(Theme.textSecondary)
             // The trigger above it is the element a person and VoiceOver
             // press.
