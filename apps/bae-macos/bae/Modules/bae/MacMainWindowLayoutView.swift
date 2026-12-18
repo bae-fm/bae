@@ -287,10 +287,10 @@ final class MacMainWindowLayoutView: NSView {
                     .environment(\.slideFills, fills)
             )
             nowPlayingBar.rootView = root(parts.nowPlayingBar)
-            // New roots are new content: the window measures both bars
-            // again.
-            titleHeight = nil
-            nowPlayingHeight = nil
+            // SwiftUI gives the window its parts again on each change of the
+            // window's environment, such as its key state, mostly with the
+            // same bars. A bar whose new root changes its size says so
+            // (`onResize`), so the window measures a bar again only then.
         }
         let paneShows = sidePaneShown || motion.isMoving
         if opening, appliedPaneMounted != true, paneMountWait == nil {
