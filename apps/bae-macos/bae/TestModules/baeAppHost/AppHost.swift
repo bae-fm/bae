@@ -19,9 +19,11 @@ enum AppHost {
         ForegroundTest()
     }
 
-    /// Gives the test support what it reads of the app. A bundle's principal
-    /// class calls it before the first test.
+    /// Gives the test support what it reads of the app, and starts the check
+    /// that fails a case whose window becomes key outside a turn. A bundle's
+    /// principal class calls it before the first test.
     static func register(foreground: HostForeground) {
+        KeyFocusCheck.install()
         RunningApp.registeredHost = Host(
             foreground: foreground,
             launchLogPath: BaeLogger.launchLogPath

@@ -8429,8 +8429,12 @@ before it finishes registering. If that move fails, the host ends the run
 before XCTest starts a case. A Mac test that activates its window and an iPhone
 test that opens a menu on the Mac take turns in the foreground. A Mac test
 takes its turn before it opens the window and releases it after closing the
-window. A layer's panel takes the Mac's key focus when it shows, even while bae
-is in the background, so a Mac test that shows a layer takes a turn too. The
+window. A Mac test also takes a turn for the time it shows a window that can
+take the Mac's key focus. A layer's panel, one of bae's menus and a popover that
+takes the keyboard take it even while bae is in the background. A sheet, an
+alert among them, takes it while bae is the active app, which bae stays after a
+turn until another app activates. The Mac test host fails a test in which a
+window becomes key or a sheet begins while the test holds no turn. The
 iPhone app never becomes the Mac's active app, and its scene stays
 active while other apps take the foreground, so an iPhone test takes no turn
 for its screen. An AppKit menu tracks the mouse and keys through the Mac's key

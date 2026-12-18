@@ -12,6 +12,7 @@ bae_swift_test_library(
         "ImportListSelectionTests.swift",
         "ImportOnlineBrowserTests.swift",
         "ImportStoreTests.swift",
+        "KeyFocusCheckTests.swift",
         "LibraryMenuCommandsTests.swift",
         "MacImportTabsTests.swift",
         "MacMenuScrollTests.swift",

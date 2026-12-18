@@ -69,66 +69,71 @@ extension SnapshotTestSupport {
         line: UInt = #line,
         _ body: (NSWindow, NSHostingView<V>) async throws -> Value
     ) async throws -> Value {
-        NoticePools.install()
-        weak var released: NSWindow?
-        var retired = false
-        var closing = "never closed"
-        let result: Value
-        do {
-            let (window, host) = autoreleasepool {
-                openWindow(
-                    hosting: view,
-                    size: size,
-                    sizing: sizing,
-                    styleMask: styleMask
-                )
-            }
-            released = window
-            defer {
-                // AppKit's double-click timer can reach a view after its
-                // test ends, including when the test throws. Keep the tree
-                // with its hidden window until the run ends.
-                if HostedInput.wasPressed(window) {
-                    retired = true
-                    autoreleasepool { hide(window) }
-                    HostedInput.keep(window)
-                }
-                else {
-                    closing = autoreleasepool { close(window) }
-                }
-            }
-            result = try await body(window, host)
-        }
-        // Closed is not gone: a window something still holds lives on in
-        // the process. XCTest drains an autorelease pool after each test,
-        // which lets go of whatever that test's own AppKit calls kept;
-        // Swift Testing drains none until the run ends, so under it a window
-        // not let go here would stay for the rest of the run.
-        if Test.current != nil, !retired {
+        // A sheet, alert or layer on the window that becomes key outside a
+        // turn fails the case that hosted it.
+        try await KeyFocusCheck.reporting {
+            NoticePools.install()
+            weak var released: NSWindow?
+            var retired = false
+            var closing = "never closed"
+            let result: Value
             do {
-                try await Wait.untilIdle(
-                    before: ContinuousClock.now.advanced(by: releaseLimit),
-                    file: file,
-                    line: line
-                ) {
-                    released == nil
+                let (window, host) = autoreleasepool {
+                    openWindow(
+                        hosting: view,
+                        size: size,
+                        sizing: sizing,
+                        styleMask: styleMask
+                    )
+                }
+                released = window
+                defer {
+                    // AppKit's double-click timer can reach a view after its
+                    // test ends, including when the test throws. Keep the tree
+                    // with its hidden window until the run ends.
+                    if HostedInput.wasPressed(window) {
+                        retired = true
+                        autoreleasepool { hide(window) }
+                        HostedInput.keep(window)
+                    }
+                    else {
+                        closing = autoreleasepool { close(window) }
+                    }
+                }
+                result = try await body(window, host)
+            }
+            // Closed is not gone: a window something still holds lives on in
+            // the process. XCTest drains an autorelease pool after each test,
+            // which lets go of whatever that test's own AppKit calls kept;
+            // Swift Testing drains none until the run ends, so under it a window
+            // not let go here would stay for the rest of the run.
+            if Test.current != nil, !retired {
+                do {
+                    try await Wait.untilIdle(
+                        before: ContinuousClock.now.advanced(by: releaseLimit),
+                        file: file,
+                        line: line
+                    ) {
+                        released == nil
+                    }
+                }
+                catch {
+                    let failure = WindowNotReleased(
+                        wait: error,
+                        state: autoreleasepool { describe(released) },
+                        closing: closing,
+                        holders: released.map(holders(of:))
+                            ?? "the window is gone"
+                    )
+                    // The trace can take the test past its time limit, whose
+                    // issue then stands in for this error, so the log gets it
+                    // too.
+                    hostedWindowLogger.error(failure.description)
+                    throw failure
                 }
             }
-            catch {
-                let failure = WindowNotReleased(
-                    wait: error,
-                    state: autoreleasepool { describe(released) },
-                    closing: closing,
-                    holders: released.map(holders(of:)) ?? "the window is gone"
-                )
-                // The trace can take the test past its time limit, whose
-                // issue then stands in for this error, so the log gets it
-                // too.
-                hostedWindowLogger.error(failure.description)
-                throw failure
-            }
+            return result
         }
-        return result
     }
 
     /// How long a closed window that nothing holds may take to go: it goes

@@ -42,11 +42,11 @@ struct WindowNoticeWatchTests {
         let count = Count()
         let watch = WindowNoticeWatch(
             of: window,
-            notices: [NSWindow.didBecomeKeyNotification]
+            notices: [NSWindow.didMoveNotification]
         ) { _ in
             count.resizes += 1
         }
-        center.post(name: NSWindow.didBecomeKeyNotification, object: window)
+        center.post(name: NSWindow.didMoveNotification, object: window)
         center.post(name: NSWindow.didResizeNotification, object: window)
         #expect(count.resizes == 1)
         withExtendedLifetime(watch) {}

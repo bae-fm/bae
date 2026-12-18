@@ -47,7 +47,7 @@ struct ForegroundTest: TestTrait, TestScoping {
         try await session.acquire()
         let result: Result
         do {
-            result = try await body()
+            result = try await KeyFocusCheck.inTurn(body)
         }
         catch {
             let testError = error

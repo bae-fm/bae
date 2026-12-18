@@ -17,6 +17,7 @@ bae_swift_test_library(
         "HostedResize.swift",
         "IgnoresThePersonsInput.swift",
         "ImportFixture.swift",
+        "KeyFocusCheck.swift",
         "LayerPanels.swift",
         "MenuLookup.swift",
         "NSView+FirstDescendant.swift",
