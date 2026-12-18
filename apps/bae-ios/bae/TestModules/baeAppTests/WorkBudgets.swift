@@ -556,6 +556,7 @@ enum WorkBudgets: WorkBudgetTable {
             searchWithNoMatchesExceptions,
             seeAllPersonAlbumsExceptions,
             setVolumeExceptions,
+            showAlbumReleaseDetailsExceptions,
             showAlbumTrackCreditsExceptions,
             showAlbumTrackPlaylistsExceptions,
             showAlbumsExceptions,

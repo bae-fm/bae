@@ -19,7 +19,15 @@ extension WorkBudgets {
                     "SavedCodesSection": [.body: 4],
                     "WelcomeHome": [.body: 4],
                 ]
-            )
+            ),
+            (
+                "the welcome's rows draw, dim with progress as the count of the library's unsent changes starts, and return when it ends",
+                ["LibraryActionAvailability": [.body: 9]]
+            ),
+            (
+                "the welcome's removal question draws empty and then shows the question when the count answers",
+                ["LibraryRemovalAlerts": [.body: 4]]
+            ),
         ]
     )
 }

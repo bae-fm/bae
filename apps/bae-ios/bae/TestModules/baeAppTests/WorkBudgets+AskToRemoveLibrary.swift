@@ -10,7 +10,11 @@ extension WorkBudgets {
                 [
                     "IosMoreMenu": [.body: 3]
                 ]
-            )
+            ),
+            (
+                "the rows dim as the count of unsent changes starts and return when it ends",
+                ["LibraryActionAvailability": [.body: 4]]
+            ),
         ]
     )
 }

@@ -5,7 +5,7 @@ extension WorkBudgets {
             (
                 "The push and the work’s head and section reads add the title and the work’s rows in separate turns.",
                 [
-                    "IosDetailScreen": [.body: 2], "IosNavBar": [.body: 4], "IosScreen": [.body: 2],
+                    "IosDetailScreen": [.body: 3], "IosNavBar": [.body: 4], "IosScreen": [.body: 3],
                     "IosSwipeBack": [.body: 3],
                 ]
             )

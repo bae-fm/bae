@@ -18,7 +18,7 @@ extension WorkBudgets {
         .openLibraries: 365,
         .leaveLibraries: 381,
         .openLibraryDetails: 428,
-        .askToRemoveLibrary: 356,
+        .askToRemoveLibrary: 421,
         .removeLibrary: 480,
         .switchLibrary: 430,
         .removeOpenLibrary: 1902,

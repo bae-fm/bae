@@ -10,7 +10,11 @@ extension WorkBudgets {
                 [
                     "IosMoreMenu": [.body: 5]
                 ]
-            )
+            ),
+            (
+                "the rows dim as the removal starts and return when it ends",
+                ["LibraryActionAvailability": [.body: 4]]
+            ),
         ]
     )
 }

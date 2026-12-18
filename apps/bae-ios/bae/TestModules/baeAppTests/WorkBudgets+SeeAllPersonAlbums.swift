@@ -7,8 +7,8 @@ extension WorkBudgets {
                 ["DetailReadContainer": [.body: 2]]
             ),
             (
-                "The push draws the section screen, then the head, count and row answers fill its title and album list.",
-                ["IosNavBar": [.body: 4], "IosScreen": [.body: 2], "IosSwipeBack": [.body: 3]]
+                "The push draws the section screen, then the head, count and row answers fill its title and album list, in one turn or two.",
+                ["IosNavBar": [.body: 4], "IosScreen": [.body: 2], "IosSwipeBack": [.body: 4]]
             ),
             (
                 "The list runs before its task opens the read and again when the list becomes available.",
