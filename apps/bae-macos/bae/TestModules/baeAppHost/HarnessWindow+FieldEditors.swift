@@ -1,4 +1,5 @@
 import AppKit
+import Testing
 
 @testable import baeTestSupport
 
@@ -12,7 +13,12 @@ extension HarnessWindow {
     /// The field editors the window's text fields edit with. Read them before
     /// the window's views go.
     func textFieldEditors() -> [NSTextView] {
-        guard let content = window.contentView else { return [] }
+        guard let content = window.contentView else {
+            Issue.record(
+                "the closing window has no content view, so its text fields' editors keep their text"
+            )
+            return []
+        }
         var editors: [NSTextView] = []
         for case let field as NSTextField in SnapshotTestSupport.descendants(
             of: content
