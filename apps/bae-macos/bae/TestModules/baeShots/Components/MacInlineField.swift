@@ -96,7 +96,7 @@ extension ShotScene {
                 value: value,
                 name: placeholder == "—" ? "Label" : placeholder,
                 fitsValue: fits,
-                font: large ? ThemeText.title.nsFont : ThemeText.body.nsFont,
+                role: large ? .title : .body,
                 textColor: quiet
                     ? NSColor(Theme.textTertiary) : NSColor(Theme.textPrimary),
                 placeholderRole: large || quiet ? .hint : .emptyMark,

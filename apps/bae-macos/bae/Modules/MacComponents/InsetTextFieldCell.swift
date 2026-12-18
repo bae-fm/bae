@@ -72,12 +72,18 @@ extension NSTextField {
         lineBreakMode = .byTruncatingTail
     }
 
-    /// The placeholder in the tertiary colour, in `font`.
-    public func setBoxedPlaceholder(_ placeholder: String, font: NSFont) {
+    /// The placeholder in the tertiary colour, in `font` with its letters
+    /// spaced by `tracking`.
+    public func setBoxedPlaceholder(
+        _ placeholder: String,
+        font: NSFont,
+        tracking: CGFloat = 0
+    ) {
         placeholderAttributedString = NSAttributedString(
             string: placeholder,
             attributes: [
                 .font: font,
+                .kern: tracking,
                 .foregroundColor: NSColor(Theme.textTertiary),
             ]
         )

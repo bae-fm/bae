@@ -64,6 +64,8 @@ public struct CommittedTextField: View {
     /// is something to click into.
     var emptyMinWidth: CGFloat?
     var font: NSFont = ThemeText.body.nsFont
+    /// The letter spacing of the field's text style.
+    var tracking: CGFloat = 0
     /// The typed value's color. The placeholder takes its own, by role.
     var textColor = NSColor(Theme.textPrimary)
     var placeholderRole: PlaceholderRole = .hint
@@ -88,6 +90,7 @@ public struct CommittedTextField: View {
         fillsWidth: Bool = false,
         emptyMinWidth: CGFloat? = nil,
         font: NSFont = ThemeText.body.nsFont,
+        tracking: CGFloat = 0,
         textColor: NSColor = NSColor(Theme.textPrimary),
         placeholderRole: PlaceholderRole = .hint,
         invalid: Bool = false,
@@ -103,6 +106,7 @@ public struct CommittedTextField: View {
         self.fillsWidth = fillsWidth
         self.emptyMinWidth = emptyMinWidth
         self.font = font
+        self.tracking = tracking
         self.textColor = textColor
         self.placeholderRole = placeholderRole
         self.invalid = invalid
@@ -169,6 +173,7 @@ public struct CommittedTextField: View {
                     placeholderRole: placeholderRole,
                     name: name,
                     font: font,
+                    tracking: tracking,
                     textColor: textColor,
                     insets: FieldChrome.padding(of: chrome),
                     onSubmit: { startCommit(draft) }
@@ -208,6 +213,7 @@ public struct CommittedTextField: View {
         WidthUpToProposal {
             Text(verbatim: draft.isEmpty ? placeholder : draft)
                 .font(Font(font))
+                .tracking(tracking)
                 .lineLimit(1)
                 .hidden()
         }
@@ -278,6 +284,7 @@ private struct CommittedTextEditor: NSViewRepresentable {
     let placeholderRole: CommittedTextField.PlaceholderRole
     let name: String?
     let font: NSFont
+    let tracking: CGFloat
     let textColor: NSColor
     /// How far the text sits inside the field's frame.
     let insets: NSSize
@@ -326,6 +333,7 @@ private struct CommittedTextEditor: NSViewRepresentable {
         cell.insets = insets
         field.font = font
         field.textColor = textColor
+        if tracking != 0 { track(field) }
         // A disabled field refuses focus but is not AppKit-disabled, because
         // AppKit would dim its text to 50 percent; the view that disables the
         // field dims it to `ThemeOpacity.off`, as the boards draw every
@@ -342,7 +350,11 @@ private struct CommittedTextEditor: NSViewRepresentable {
         // leading edge.
         let showsPlaceholder = placeholderRole == .hint || !focused
         if showsPlaceholder {
-            field.setBoxedPlaceholder(placeholder, font: font)
+            field.setBoxedPlaceholder(
+                placeholder,
+                font: font,
+                tracking: tracking
+            )
         }
         else {
             field.placeholderAttributedString = nil
@@ -350,6 +362,34 @@ private struct CommittedTextEditor: NSViewRepresentable {
         if !focused, (field as? any EditingField)?.isEditing == true {
             field.window?.makeFirstResponder(nil)
         }
+    }
+
+    /// Space the field's letters by `tracking`, which `NSTextField` has no
+    /// property for: in the field editor while it is in the field, and in
+    /// the field's own string at rest.
+    private func track(_ field: NSTextField) {
+        if let editor = field.currentEditor() as? NSTextView,
+            let storage = editor.textStorage
+        {
+            editor.typingAttributes[.kern] = tracking
+            storage.addAttribute(
+                .kern,
+                value: tracking,
+                range: NSRange(location: 0, length: storage.length)
+            )
+            return
+        }
+        let style = NSMutableParagraphStyle()
+        style.lineBreakMode = .byTruncatingTail
+        field.attributedStringValue = NSAttributedString(
+            string: text,
+            attributes: [
+                .font: font,
+                .foregroundColor: textColor,
+                .kern: tracking,
+                .paragraphStyle: style,
+            ]
+        )
     }
 
     /// Exactly the proposed size: the frame the Text laid out.

@@ -21,7 +21,7 @@ struct MacInlineField: View {
     /// gives it: for a field in a list row or a heading. Any
     /// other field fills the width its column gives it, as the board's does.
     var fitsValue = false
-    var font: NSFont = ThemeText.body.nsFont
+    var role: ThemeText = .body
     var textColor = NSColor(Theme.textPrimary)
     var placeholderRole: CommittedTextField.PlaceholderRole = .hint
     var editingCommands: EditingCommitCommands?
@@ -51,7 +51,8 @@ struct MacInlineField: View {
             chrome: .inline,
             fillsWidth: !fitsValue,
             emptyMinWidth: fitsValue ? Self.emptyWidth : nil,
-            font: font,
+            font: role.nsFont,
+            tracking: role.macOSTracking,
             textColor: textColor,
             placeholderRole: placeholderRole,
             editingCommands: editingCommands,

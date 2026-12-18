@@ -46,7 +46,7 @@ struct MacReleaseIdentity<Cover: View, AudioFacts: View, AlbumRow: View>: View {
                 value: values.albumTitle,
                 name: String(localized: "Album title"),
                 fitsValue: true,
-                font: ThemeText.title.nsFont,
+                role: .title,
                 editingCommands: editingCommands,
                 onCommit: { await writer.setField(.albumTitle, $0) }
             )
@@ -66,7 +66,7 @@ struct MacReleaseIdentity<Cover: View, AudioFacts: View, AlbumRow: View>: View {
                 value: values.albumYear,
                 name: String(localized: "Album year"),
                 fitsValue: true,
-                font: ThemeText.body.nsFont,
+                role: .body,
                 textColor: NSColor(Theme.textTertiary),
                 editingCommands: editingCommands,
                 onCommit: { await writer.setField(.albumYear, $0) }

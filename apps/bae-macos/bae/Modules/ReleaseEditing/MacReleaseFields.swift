@@ -228,7 +228,7 @@ struct MacReleaseFields: View {
             value: text,
             name: name,
             fitsValue: true,
-            font: ThemeText.body.nsFont,
+            role: .body,
             placeholderRole: .emptyMark,
             editingCommands: editingCommands,
             onCommit: onCommit
