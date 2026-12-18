@@ -208,7 +208,9 @@ class OwnTime:
 def signal_group(process, sig):
     try:
         os.killpg(process.pid, sig)
-    except ProcessLookupError:
+    # macOS answers EPERM for a group whose processes have all exited and wait
+    # for their parent to collect them.
+    except (ProcessLookupError, PermissionError):
         pass
 
 
