@@ -2,13 +2,12 @@
 
 load("@bazel_skylib//rules:write_file.bzl", "write_file")
 load("@rules_apple//apple:macos.bzl", "macos_ui_test", "macos_unit_test")
-load("@rules_apple//apple/internal/testing:macos_rules.bzl", macos_unit_test_rule = "macos_unit_test")
 load("@rules_apple//apple/testing/default_runner:macos_test_runner.bzl", "macos_test_runner")
 load("@rules_cc//cc:objc_library.bzl", "objc_library")
 load("//apps/BaeKit/AppleTestRunner:apple_test_runner.bzl", "FOREGROUND_TEST_TIMEOUT", "apple_test_runner", "foreground_limit")
 load("//bazel:shots.bzl", "shots_env_inherit", "shots_properties", "shots_tags")
 load("//bazel:test_kind.bzl", "kind_tag")
-load("//bazel/test_cases:test_cases.bzl", "swift_test_case_lists")
+load("//bazel/test_cases:test_cases.bzl", "swift_test_case_lists", "test_case_limit")
 load(":ui_test_runner.bzl", "macos_ui_test_runner")
 
 # The name rules_apple's macOS test run gives the bundle it runs
@@ -46,7 +45,7 @@ def bae_mac_test(
         command_line_args = [],
         pre_action = None,
         opens_windows = False,
-        groups = [],
+        most_cases = None,
         ci = False,
         by_name = False,
         shots = None):
@@ -58,11 +57,9 @@ def bae_mac_test(
     comma list of them runs each. A name with no module runs the type of that
     name in each of the bundle's modules.
 
-    With `groups`, the bundle's tests run in several targets, each with one
-    launch of the host: `name`_1, `name`_2 and so on run the classes of each
-    group, and the last runs every class that no group lists. `name` still
-    runs the whole bundle, and only when a run names it, such as with
-    `--test_filter`.
+    With `most_cases`, the build of the target's case list fails when the
+    list holds more cases than that, so that a target whose cases no longer
+    fit its time limit fails before CI runs it.
 
     Args:
         name: the bundle's name.
@@ -80,8 +77,7 @@ def bae_mac_test(
         pre_action: a step to run before xcodebuild, such as one that writes
             the library the host opens.
         opens_windows: whether the tests open windows.
-        groups: lists of the bundle's test classes, one list for each target
-            but the last.
+        most_cases: the most cases the target may run, if it has a most.
         ci: whether a whole run of the bundle is for CI alone.
         by_name: whether the bundle runs only when a run names it, as a bundle
             of one module does that a whole bundle also runs.
@@ -141,18 +137,21 @@ def bae_mac_test(
 
     # The cases each target runs, which CI's test report counts
     # (bazel/test_cases/test_cases.bzl): the target `name` runs the shots type
-    # alone when there is one, and each group's target its group's classes.
-    rest = ["-" + test_class for group in groups for test_class in group]
+    # alone when there is one.
     lists = {name + "Tests": ["-" + shots], name: [shots]} if shots else {name: []}
-    if groups:
-        for number, classes in enumerate(groups + [rest], 1):
-            lists["%s_%d" % (name, number)] = classes + (["-" + shots] if shots else [])
     test_cases = swift_test_case_lists(
         name = name + "_test_cases",
         bundle = ":%s.__internal__.__test_bundle" % name,
         lists = lists,
         platform = "macOS",
     )
+    tested = name + "Tests" if shots else name
+    if most_cases != None:
+        test_case_limit(
+            name = tested + "_most_cases",
+            cases = test_cases[tested],
+            most = most_cases,
+        )
 
     # XCTest stops a test that runs past a minute, the least it allows,
     # reports it failed and goes on with the rest. Swift Testing starts every
@@ -189,40 +188,19 @@ def bae_mac_test(
         )
 
     macos_unit_test(
-        name = name + "Tests" if shots else name,
+        name = tested,
         args = args,
         env = run_env,
         exec_properties = _display(opens_windows),
         infoplists = infoplists,
         minimum_os_version = "15.0",
         runner = name + "_runner",
-        tags = _tags(opens_windows, by_name = by_name or bool(groups), ci = ci) + [kind_tag(kind)],
-        test_cases = [test_cases[name + "Tests" if shots else name]],
+        tags = _tags(opens_windows, by_name = by_name, ci = ci) + [kind_tag(kind)],
+        test_cases = [test_cases[tested]],
         test_host = test_host,
         timeout = run_timeout,
         deps = deps + [name + "_resources"],
     )
-
-    if not groups:
-        return
-
-    # Skips what the groups list, so a class no group lists runs here.
-    for number, classes in enumerate(groups + [rest], 1):
-        # The test rule alone, over the bundle that macos_unit_test made.
-        macos_unit_test_rule(
-            name = "%s_%d" % (name, number),
-            args = args,
-            env = run_env,
-            exec_properties = _display(opens_windows),
-            minimum_os_version = "15.0",
-            runner = name + "_runner",
-            tags = _tags(opens_windows, by_name = ci) + [kind_tag(kind)],
-            test_cases = [test_cases["%s_%d" % (name, number)]],
-            test_filter = ",".join(classes),
-            test_host = test_host,
-            timeout = run_timeout,
-            deps = [":%s.__internal__.__test_bundle" % name],
-        )
 
 def bae_mac_ui_test(name, test_host, deps, timeout, kind, ci = False):
     """A Mac UI test bundle, which drives `test_host` as a person would.

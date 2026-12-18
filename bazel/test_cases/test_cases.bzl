@@ -167,3 +167,46 @@ def kotlin_test_case_lists(name, srcs, lists):
         srcs = srcs,
     )
     return {test: ":%s.test_cases" % test for test in lists}
+
+def _limit_impl(ctx):
+    checked = ctx.actions.declare_file(ctx.label.name + ".checked")
+    ctx.actions.run_shell(
+        inputs = [ctx.file.cases],
+        outputs = [checked],
+        arguments = [ctx.file.cases.path, str(ctx.attr.most), checked.path, str(ctx.attr.cases.label)],
+        command = """
+count=$(grep -c . "$1" || true)
+if [ "$count" -gt "$2" ]; then
+    echo "$4 lists $count cases, more than the $2 its test target may run: split the target's tests along their own structure." >&2
+    exit 1
+fi
+echo "$count" > "$3"
+""",
+        mnemonic = "TestCaseLimit",
+        progress_message = "Counting the cases of %{label}",
+    )
+    return [DefaultInfo(files = depset([checked]))]
+
+_test_case_limit = rule(
+    implementation = _limit_impl,
+    attrs = {
+        "cases": attr.label(mandatory = True, allow_single_file = [".test_cases"]),
+        "most": attr.int(mandatory = True),
+    },
+)
+
+def test_case_limit(name, cases, most):
+    """A build check that fails when the case list `cases` holds more than
+    `most` cases.
+
+    Args:
+        name: the target's name.
+        cases: the label of a test target's case list.
+        most: the most cases the list may hold.
+    """
+    _test_case_limit(
+        name = name,
+        testonly = True,
+        cases = cases,
+        most = most,
+    )

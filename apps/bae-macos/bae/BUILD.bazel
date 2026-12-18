@@ -3,6 +3,7 @@ load("@rules_apple//apple:versioning.bzl", "apple_bundle_version")
 load("@rules_apple//apple:macos.bzl", "macos_application")
 load("@rules_apple//apple:resources.bzl", "apple_resource_group")
 load("@rules_python//python:defs.bzl", "py_binary")
+load("//bazel:check_packages.bzl", "PACKAGES")
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel:mac.bzl", "mac_sh_test", "mac_test_tool")
 load("//bazel:swift_package.bzl", "edition_independent_swift_package")
@@ -298,26 +299,17 @@ NEWEST_FIRST = [
     "<5b7b226669656c64223a7b22646174654164646564223a7b7d7d2c22646972656374696f6e223a7b2264657363656e64696e67223a7b7d7d7d5d>",
 ]
 
-# The test modules of baeAppTests: each folder of baeAppTests/, and the
-# folder itself, which holds the tests of the app's own module.
-# The import and editor bundles share baeGalleryTestSupport so neither
-# compiles the other's tests.
-APP_TESTS_FOLDERS = [
-    "AlbumGridAppTests",
-    "AlbumPageAppTests",
-    "BaeKitAppTests",
-    "EventsAppTests",
-    "GridAppTests",
-    "ImportWindowAppTests",
-    "LibraryBrowseAppTests",
-    "LibraryKitAppTests",
-    "MacComponentsAppTests",
-    "MacServicesAppTests",
-    "PlaybackPanesAppTests",
-    "ReleaseEditingAppTests",
-    "SettingsWindowAppTests",
-    "WelcomeScreenAppTests",
-]
+# The test modules of baeAppTests: the module of the folder itself, which holds
+# the tests of the app's own module, and the module of each folder in it, which
+# bazel/check_packages.bzl lists from the tree. A folder's module and target
+# are named as the folder.
+_APP_TESTS_PACKAGE = "apps/bae-macos/bae/TestModules/baeAppTests"
+
+APP_TESTS_FOLDERS = sorted([
+    package[len(_APP_TESTS_PACKAGE) + 1:]
+    for package in PACKAGES
+    if package.startswith(_APP_TESTS_PACKAGE + "/")
+])
 
 # The module that registers the started bae with the tests' support
 # (`RunningApp`): the only one of a bundle's modules that every app edit
@@ -343,36 +335,14 @@ APP_TESTS = ["//apps/bae-macos/bae/TestModules/baeAppTests"] + [
     "baeAppSmokeTests",
 ]]
 
-# The classes of baeAppTests that take seconds, in three groups of about 43 s
-# of tests each. The fourth group is every other class, about 43 s as well.
-APP_TESTS_GROUPS = [
-    [
-        "LibraryDetailMotionTests",
-        "LibraryPanelMotionTests",
-        "LibraryClosePathsTests",
-        "InlineFieldHeightTests",
-    ],
-    [
-        "LibraryClickSequenceTests",
-        "AlbumGridResizeTests",
-        "LibrarySectionSwitchTests",
-        "ModalFocusTests",
-    ],
-    [
-        "LibrarySidePaneTests",
-        "LibraryDetailSwitchTests",
-        "StorageManagerLayoutTests",
-        "LibraryHeadingTests",
-    ],
-]
-
 # The tests that open or use a window, each in a window of its own on a
-# virtual display. The groups' targets (baeAppTests_1 to _4) run at the same
-# time on the display workers' slots.
+# virtual display, in one bundle that runs only when a run names it, such as
+# with `--test_filter=<Type>`. CI runs them in the targets of their modules
+# below.
 bae_mac_test(
     name = "baeAppTests",
     kind = "interaction",
-    groups = APP_TESTS_GROUPS,
+    by_name = True,
     command_line_args = NEWEST_FIRST,
     data = TEST_RESOURCES,
     env = APP_TESTS_ENV,
@@ -384,18 +354,25 @@ bae_mac_test(
     deps = APP_TESTS + [APP_HOST],
 )
 
-# Each test module of baeAppTests in a bundle of its own, so that a run of one
-# class builds that class's module alone: `//apps/bae-macos/bae:<folder>` for the
-# module of a folder of baeAppTests/, and `baeAppTestsRoot` for the module of
-# the folder itself. They run only when a run names them, with the host,
-# library and arguments of baeAppTests.
+# The most cases one module's target of baeAppTests may run, about a seventh
+# of the bundle's. A folder whose cases take more than half its target's limit
+# of 300 s on its own, as CI's logs measure it, or whose cases pass this count,
+# splits into folders along the structure of its tests.
+APP_TESTS_MOST_CASES = 100
+
+# Each test module of baeAppTests in a bundle of its own, which CI runs as one
+# target with one launch of bae, and in which a run of one class builds that
+# class's module alone: `//apps/bae-macos/bae:<folder>` for the module of a
+# folder of baeAppTests/, and `baeAppTestsRoot` for the module of the folder
+# itself. Each has the host, library and arguments of baeAppTests, and their
+# targets run at the same time on the display workers' slots.
 [bae_mac_test(
     name = module,
     kind = "interaction",
-    by_name = True,
     command_line_args = NEWEST_FIRST,
     data = TEST_RESOURCES,
     env = APP_TESTS_ENV,
+    most_cases = APP_TESTS_MOST_CASES,
     opens_windows = True,
     pre_action = ":baeAppTests_library",
     principal_class = "AppOpensItsLibrary",
@@ -403,7 +380,7 @@ bae_mac_test(
     timeout = "moderate",
     deps = [label, APP_HOST],
 ) for module, label in [("baeAppTestsRoot", APP_TESTS[0])] + [
-    (folder, "//apps/bae-macos/bae/TestModules/baeAppTests/" + folder)
+    (folder.rpartition("/")[2], "//apps/bae-macos/bae/TestModules/baeAppTests/" + folder)
     for folder in APP_TESTS_FOLDERS
 ]]
 
@@ -534,8 +511,8 @@ bae_mac_ui_test(
 
 # The whole suites that only a release runs, which the macOS gate names
 # (.github/workflows/test-macos.yml). Each is `manual` and so is no part of
-# `//...`. The shots, and the bundles of one module that baeAppTests already
-# runs, are left out.
+# `//...`. The shots, and the whole baeAppTests, whose tests its modules'
+# targets run, are left out.
 test_suite(
     name = "release_gate",
     tags = ["manual"],
