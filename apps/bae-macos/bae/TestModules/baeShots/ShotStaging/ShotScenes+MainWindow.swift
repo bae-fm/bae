@@ -10,7 +10,7 @@ import SwiftUI
 
 extension ShotScenes {
     /// Builds the full main window against stub services over `backing`'s
-    /// library with idle sync queues. The point of top padding keeps
+    /// library, with idle sync queues unless `syncActivity` states them. The point of top padding keeps
     /// `ignoresSafeArea` from sliding the bar under the canvas's fake chrome.
     ///
     /// The Import section reads `importScene`'s store and lists, with
@@ -36,6 +36,7 @@ extension ShotScenes {
         importPercents: LatestStream<UInt32>? = nil,
         projections: LibraryProjectionStore? = nil,
         history: HistoryStore? = nil,
+        syncActivity: SyncActivityStore = SyncActivityStore(),
         syncStatus: SyncStatusStore = PreviewData.syncStatus(
             hasCloudHome: true
         ),
@@ -57,7 +58,6 @@ extension ShotScenes {
         let audio = PreviewAudio.stub()
         let cast = Cast.stub()
         let castStart = CastStart.stub()
-        let syncActivity = SyncActivityStore()
         let subsonic = SubsonicStore()
         // The boards draw the Cast button, which the app shows once casting
         // is on.

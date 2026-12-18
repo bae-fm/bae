@@ -139,6 +139,7 @@ extension ShotScene {
                     )
                     : nothingPlayed(),
                 images: images,
+                syncActivity: activityStore(activity),
                 size: CGSize(width: 1100, height: 520),
                 window: AnyView(
                     // The board draws the window around the section with no
@@ -159,7 +160,6 @@ extension ShotScene {
                     } nowPlayingBar: {
                         MacNowPlayingBarContainer(onDropToQueue: { _ in })
                     }
-                    .environment(activityStore(activity))
                 )
             ),
             images: images
