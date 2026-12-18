@@ -42,6 +42,8 @@ public struct IosSection<Content: View>: View {
                 note
                     .themeText(.detail)
                     .foregroundStyle(Theme.textSecondary)
+                    // The note wraps whole where the height runs short.
+                    .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, ThemeSpace.edge)
                     .padding(.top, ThemeSpace.compact)
             }

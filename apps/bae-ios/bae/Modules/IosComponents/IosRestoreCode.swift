@@ -60,6 +60,8 @@ public struct IosRestoreCode: View {
             .themeText(.mono)
             .foregroundStyle(Theme.textPrimary)
             .multilineTextAlignment(.leading)
+            // Every group of the code shows, on as many lines as it takes.
+            .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, ThemeSpace.fieldInset)
             .padding(.horizontal, ThemeSpace.edge)

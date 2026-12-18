@@ -48,6 +48,8 @@ func iosPageHead<Picture: View, Byline: View, Actions: View>(
             .themeText(.title)
             .foregroundStyle(Theme.textPrimary)
             .multilineTextAlignment(.center)
+            // The title wraps whole where the height runs short.
+            .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
         byline()
         VStack(spacing: 0) {

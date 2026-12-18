@@ -232,6 +232,9 @@ public struct IosNotice: View {
                     subtitle
                         .themeText(.detail)
                         .foregroundStyle(look.secondaryText)
+                        // The subtitle wraps whole where the height runs
+                        // short.
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
