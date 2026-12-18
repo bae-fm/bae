@@ -158,7 +158,6 @@ bae_swift_test_library(
         "WorkBudgets+ReverseArtistSort.swift",
         "WorkBudgets+ReverseComposerSort.swift",
         "WorkBudgets+SaveAlbumAs.swift",
-        "WorkBudgets+SavePerson.swift",
         "WorkBudgets+SaveSettingsDiscogsKey.swift",
         "WorkBudgets+SaveTrackAs.swift",
         "WorkBudgets+SearchCatalog.swift",

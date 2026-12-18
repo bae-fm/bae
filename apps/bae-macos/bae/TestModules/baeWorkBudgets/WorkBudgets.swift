@@ -803,7 +803,6 @@ extension WorkBudgets {
         pickArtistInListExceptions,
         pickComposerInListExceptions,
         previewMergeExceptions,
-        savePersonExceptions,
     ]
 }
 
