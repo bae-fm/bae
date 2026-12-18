@@ -170,7 +170,7 @@ struct LibraryViewInteractionTests {
     func scrollCollapsesTheHeading() async throws {
         try await GridWindow.openFake(
             .landscape,
-            hosting: .albumGridUnderHeading
+            hosting: .library
         ) { run in
             let before = try #require(run.recording.passes().last)
             let heading = try #require(before.heading)

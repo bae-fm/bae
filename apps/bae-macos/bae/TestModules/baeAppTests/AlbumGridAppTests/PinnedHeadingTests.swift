@@ -122,14 +122,14 @@ struct PinnedHeadingTests {
         _ size: GridWindowSize,
         _ body: @MainActor (GridWindow) async throws -> Void
     ) async throws {
-        try await GridWindow.openFake(size, hosting: .albumGridUnderHeading) {
+        try await GridWindow.openFake(size, hosting: .library) {
             run in
             let before = try #require(run.recording.passes().last)
             _ = try await run.change(
                 until: { [content = before.content] pass in
                     abs(pass.content - content) > 1
                 },
-                perform: { run.session.setGroupAlbumsByArtist(true) }
+                perform: { try run.press("Group by artist", as: .checkBox) }
             )
             try await body(run)
         }

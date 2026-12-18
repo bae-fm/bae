@@ -18,7 +18,7 @@ import Testing
 struct AlbumDetailInteractionTests {
     @Test("The close button closes the detail")
     func closeButtonClosesTheDetail() async throws {
-        try await GridWindow.openFake(.landscape, hosting: .albumGrid) { run in
+        try await GridWindow.openFake(.landscape, hosting: .library) { run in
             let title = try #require(run.recording.cardRows().first?.first)
                 .title
             _ = try await run.click(card: title, then: .open)
@@ -40,7 +40,7 @@ struct AlbumDetailInteractionTests {
 
     @Test("A click on the open album's card closes its detail")
     func openCardClosesItsDetail() async throws {
-        try await GridWindow.openFake(.landscape, hosting: .albumGrid) { run in
+        try await GridWindow.openFake(.landscape, hosting: .library) { run in
             let title = try #require(run.recording.cardRows().first?.first)
                 .title
             _ = try await run.click(card: title, then: .open)
@@ -60,7 +60,7 @@ struct AlbumDetailInteractionTests {
 
     @Test("Another album of the row opens in the detail where it is")
     func anotherAlbumOfTheRowOpensInPlace() async throws {
-        try await GridWindow.openFake(.landscape, hosting: .albumGrid) { run in
+        try await GridWindow.openFake(.landscape, hosting: .library) { run in
             let recording = run.recording
             let row = try #require(recording.cardRows().first)
             try #require(row.count >= 2, "\(row.count) cards in a row")
@@ -96,7 +96,7 @@ struct AlbumDetailInteractionTests {
 
     @Test("An album of the next row moves the detail under its row")
     func anAlbumOfTheNextRowMovesTheDetail() async throws {
-        try await GridWindow.openFake(.landscape, hosting: .albumGrid) { run in
+        try await GridWindow.openFake(.landscape, hosting: .library) { run in
             let recording = run.recording
             let rows = recording.cardRows()
             try #require(rows.count >= 2, "\(rows.count) rows of cards")

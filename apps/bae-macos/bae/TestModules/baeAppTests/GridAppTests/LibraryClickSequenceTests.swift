@@ -85,7 +85,7 @@ struct LibraryClickSequenceTests {
     func clickOnTheCardBesideWhileTheFirstSpringRuns(size: GridWindowSize)
         async throws
     {
-        try await GridWindow.openFake(size, hosting: .albumGrid) { run in
+        try await GridWindow.openFake(size, hosting: .library) { run in
             let recording = run.recording
             let cards = try #require(recording.cardRows().first)
             let before = try #require(recording.passes().last)
@@ -129,7 +129,7 @@ struct LibraryClickSequenceTests {
         comparingWithSlowClicks: Bool = true,
         in size: GridWindowSize
     ) async throws {
-        try await GridWindow.openFake(size, hosting: .albumGrid) { run in
+        try await GridWindow.openFake(size, hosting: .library) { run in
             let recording = run.recording
             let first = try #require(recording.cardRows().first?.first)
             let before = try #require(recording.passes().last)

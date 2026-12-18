@@ -114,8 +114,9 @@ extension WorkBudgets {
         .turnOffQueueShuffle: 359,
         .openSyncSettings: 1210,
         .showRestoreCode: 971,
-        // a ceiling: the highest of the runs, whose counts differ
-        .openAlbumDetail: 3617,
+        // In the Library alone, opening the detail asked 3637 questions in
+        // each of three runs.
+        .openAlbumDetail: 3637,
         // Settings interaction totals.
         .addSettingsFilenameValue: 97,
         .addSettingsFolderValue: 94,
@@ -220,12 +221,12 @@ extension WorkBudgets {
         .groupAlbumsByArtist: 328,
         // Ungrouping asked 238 questions in each of five runs.
         .ungroupAlbums: 238,
-        .scrollAlbumGrid: 20,
-        .scrollGroupedAlbumGrid: 39,
+        .scrollAlbumGrid: 24,
+        .scrollGroupedAlbumGrid: 51,
         .openArtistFromGridHeading: 2798,
         .openArtistFromPinnedStrip: 2719,
-        // A pick changes only the tints of AppKit's cards, which asks
-        // SwiftUI no layout question.
+        // In the Library alone, a pick changes only the tints of AppKit's
+        // cards, which asks SwiftUI no layout question.
         .pickAlbumCard: 0,
         .unpickAlbumCard: 0,
         .pickAlbumCardRange: 0,

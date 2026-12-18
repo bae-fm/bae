@@ -78,7 +78,7 @@ struct GroupedGridInteractionTests {
 
     @Test("A scroll of the grouped grid pins the artist's heading")
     func scrollPinsTheArtistsHeading() async throws {
-        try await GridWindow.openFake(.landscape, hosting: .albumGrid) { run in
+        try await GridWindow.openFake(.landscape, hosting: .library) { run in
             try await run.groupByArtist()
 
             let over = try await run.overBudget(

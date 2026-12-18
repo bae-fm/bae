@@ -25,7 +25,7 @@ struct AlbumLeavesTheListTests {
     ) async throws {
         try await GridWindow.openFake(
             size,
-            hosting: .albumGrid,
+            hosting: .library,
             handle: try GridLibraryFixture.handle(
                 albums: GridLibraryFixture.albums,
                 change: .delete

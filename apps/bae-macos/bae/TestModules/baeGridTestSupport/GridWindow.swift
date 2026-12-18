@@ -1,6 +1,9 @@
 import AppKit
 import Combine
 import FakeCore
+import LibraryScreen
+import MacServices
+import SwiftUI
 import Testing
 
 @testable import AlbumGrid
@@ -36,14 +39,12 @@ enum GridWindowSize: CaseIterable, CustomTestStringConvertible {
 enum GridWindowContent {
     /// The app's main window: the title bar, the sidebar, the Library and its
     /// panes, for a test that reads or drives more of the window than the
-    /// grid.
+    /// Library.
     case mainWindow
-    /// The album grid alone with the app's album detail (`AlbumGridAlone`),
-    /// for a test that reads only the grid's own facts. It needs a fake core.
-    case albumGrid
-    /// The album grid alone under the library's heading, which collapses as
-    /// the grid scrolls.
-    case albumGridUnderHeading
+    /// The Library alone (`LibraryOnly`): the album grid with its heading
+    /// and the app's album detail, for a test that reads only the grid's own
+    /// facts. It needs a fake core.
+    case library
 }
 
 extension GridWindowContent {
@@ -70,7 +71,6 @@ extension GridWindowContent {
                 onClose: {}
             )
         }
-        let heading: Bool
         switch self {
         case .mainWindow:
             return fake.mainWindow(
@@ -78,34 +78,48 @@ extension GridWindowContent {
                 filePanels: panels,
                 debounceClock: debounceClock
             )
-        case .albumGrid: heading = false
-        case .albumGridUnderHeading: heading = true
+        case .library:
+            return HostingWindowController(
+                content: fake.primaryContent(
+                    MainWindowChrome { LibraryOnly() },
+                    searchFocusRequests: PassthroughSubject(),
+                    motionRecorder: recorder,
+                    filePanels: panels,
+                    debounceClock: debounceClock
+                ),
+                contentSize: size.size,
+                sizing: [],
+                bridging: [],
+                configureWindow: { $0.showOnlyWindowButtons() },
+                onClose: {}
+            )
         }
-        return HostingWindowController(
-            content: fake.primaryContent(
-                MainWindowChrome { AlbumGridAlone(heading: heading) },
-                searchFocusRequests: PassthroughSubject(),
-                motionRecorder: recorder,
-                filePanels: panels,
-                debounceClock: debounceClock
-            ),
-            contentSize: size.size,
-            sizing: [],
-            bridging: [],
-            configureWindow: { $0.showOnlyWindowButtons() },
-            onClose: {}
-        )
     }
 
-    struct GridAloneNeedsFakeCore: Error, CustomStringConvertible {
+    struct LibraryAloneNeedsFakeCore: Error, CustomStringConvertible {
         var description: String {
-            "the album grid alone is hosted over a fake core, not the started bae's library"
+            "the Library alone is hosted over a fake core, not the started bae's library"
         }
     }
 }
 
-/// The harness over the album grid, in the app's main window or alone
-/// (`GridWindowContent`), of the app's own library or of a library on a fake
+/// The Library as the main window shows it, with no other part of the
+/// window. As in the main window, the Library shows only while its section
+/// is active, so that the grid's views are first made once the window has
+/// its size.
+private struct LibraryOnly: View {
+    @Environment(UiStore.self)
+    private var uiStore
+
+    var body: some View {
+        if uiStore.activeSection == .library {
+            LibraryView()
+        }
+    }
+}
+
+/// The harness over the album grid, in the app's main window or in the
+/// Library alone (`GridWindowContent`), of the app's own library or of a library on a fake
 /// core, with the recorder of the grid's passes (`MotionRecording`): it opens
 /// the window, waits for the grid's first rows, and clicks a card where the
 /// app's last pass drew it.
@@ -126,7 +140,7 @@ final class GridWindow: HarnessWindow {
         pictures: Bool
     ) async throws {
         guard fake != nil || content == .mainWindow else {
-            throw GridWindowContent.GridAloneNeedsFakeCore()
+            throw GridWindowContent.LibraryAloneNeedsFakeCore()
         }
         let target: MainAppMenuTarget
         if let fake {
