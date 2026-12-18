@@ -94,19 +94,19 @@ extension HostedScreen {
     /// Whether a view controller of the window runs a push, a pop or a
     /// presentation.
     var isTransitioning: Bool {
-        var pending = [window.rootViewController].compactMap { $0 }
-        while let controller = pending.popLast() {
-            if controller.transitionCoordinator != nil || controller.isBeingPresented
-                || controller.isBeingDismissed
-            {
-                return true
+        guard let root = window.rootViewController else { return false }
+        return controllers(under: root, presented: true)
+            .contains {
+                $0.transitionCoordinator != nil || $0.isBeingPresented || $0.isBeingDismissed
             }
-            pending.append(contentsOf: controller.children)
-            if let presented = controller.presentedViewController {
-                pending.append(presented)
-            }
-        }
-        return false
+    }
+
+    /// `root` and the view controllers it contains, a container before its
+    /// children, and those they present when `presented`.
+    func controllers(under root: UIViewController, presented: Bool) -> [UIViewController] {
+        let shown = presented ? [root.presentedViewController].compactMap { $0 } : []
+        return [root]
+            + (root.children + shown).flatMap { controllers(under: $0, presented: presented) }
     }
 
     /// Waits for setup to settle, then counts the views' work while `body`

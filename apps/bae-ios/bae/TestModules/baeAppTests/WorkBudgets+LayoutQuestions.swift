@@ -1,5 +1,10 @@
 /// The size, placement and alignment questions SwiftUI may ask all the views
 /// together in each interaction, as many as it asks on the run's fixture.
+///
+/// The totals of the interactions on a pushed page and its sheets count the
+/// questions SwiftUI asks the list under the page too, such as the album grid:
+/// the list stays in the view tree while covered, so that Back and a
+/// swipe-back show its rows at once.
 extension WorkBudgets {
     static let layoutQuestionTotals: [Interaction: Int] = [
         .openAddLibrary: 233,

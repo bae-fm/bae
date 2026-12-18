@@ -15,22 +15,29 @@ struct CoveredScreens {
     var reads: Set<OpenFakeRead> = []
     /// Those reads in the order the app first made each.
     var order: [OpenFakeRead] = []
-    /// What the top screen showed then, or nil when nothing read it.
+    /// What the top screen showed then, or nil when nothing read it since
+    /// the stack last changed.
     var content: [String]?
-    /// Each covered screen, by its place in `stack`.
+    /// Each screen under the top one, by its place in `stack`.
     var covered: [Screen] = []
     /// Whether the test counts the views' work now, during which the harness
     /// reads no screen: a read of the accessibility tree is work of its own.
     var counting = false
-    /// Whether the content of the screen just uncovered was compared.
-    var comparedContent = false
-    /// What the screen just uncovered showed before its reads answered and
-    /// when it was covered, when the two differ.
-    var changed: (uncovered: [String], covered: [String])?
+    /// What the screen just uncovered showed before its reads answered,
+    /// against what it showed when it was covered.
+    var uncovered = Uncovered.notCompared
 
-    struct Screen {
-        let reads: [RecordedCall]
-        let content: [String]?
+    enum Screen {
+        /// A push put this screen and the one above it on the stack at once,
+        /// so it never showed and never read.
+        case neverShown
+        case shown(reads: [RecordedCall], content: [String])
+    }
+
+    enum Uncovered {
+        case notCompared
+        case same
+        case changed(uncovered: [String], covered: [String])
     }
 
     /// The reads that the app's stores keep open for as long as the library
@@ -75,60 +82,79 @@ extension HostedScreen {
     /// Records the screen as it shows before an interaction.
     func noteScreen() {
         guard let fake, !covered.counting, !isTransitioning else { return }
-        let (stack, top) = pushedScreens()
+        let (stack, top) = shownScreens()
         // A screen that just changed is checked by the next settled wait.
         guard covered.stack.isEmpty || covered.stack == stack else { return }
         covered.stack = stack
+        // Screens already under the first one the harness sees never showed.
+        addNeverShown(upTo: stack.count - 1)
         covered.order = fake.openReads
         covered.reads = Set(covered.order)
         covered.content = content(of: top)
     }
 
-    /// Notes what a screen that Back uncovered shows before the fake hands on
-    /// the answers that its reads wait for.
+    /// Notes what an uncovered screen shows before the fake hands on the
+    /// answers that its reads wait for.
     func noteUncoveredContent() {
-        guard !covered.comparedContent, !isTransitioning else { return }
-        let (stack, top) = pushedScreens()
-        guard isPop(to: stack), let before = covered.covered[safe: stack.count - 1]?.content
+        guard case .notCompared = covered.uncovered, !isTransitioning else { return }
+        let (stack, top) = shownScreens()
+        guard isPop(to: stack),
+            case .shown(_, let before) = covered.covered[stack.count - 1]
         else { return }
-        covered.comparedContent = true
         let now = content(of: top)
-        if now != before { covered.changed = (uncovered: now, covered: before) }
+        covered.uncovered =
+            now == before ? .same : .changed(uncovered: now, covered: before)
     }
 
-    /// Fails when a screen that a push hid still reads,
-    /// or when a screen that Back uncovered does not read again. Runs once the
-    /// app has settled.
+    /// Fails when a screen that a push hid still reads, or when a screen that
+    /// Back uncovered does not read again. Runs once the app has settled.
     func checkCoveredReads(file: StaticString, line: UInt) {
         guard let fake else { return }
-        let (stack, top) = pushedScreens()
+        let (stack, top) = shownScreens()
         let reads = Set(fake.openReads)
         if covered.stack.isEmpty || stack == covered.stack {
             covered.stack = stack
+            addNeverShown(upTo: stack.count - 1)
             covered.order = fake.openReads
             covered.reads = reads
             return
         }
-        if stack.starts(with: covered.stack) {
-            checkPush(reads, of: fake.openReads, file: file, line: line)
+        let common = zip(stack, covered.stack).prefix { $0 == $1 }.count
+        if common == covered.stack.count {
+            checkPush(to: stack, reads, of: fake.openReads, file: file, line: line)
         }
-        else if isPop(to: stack), covered.covered.indices.contains(stack.count - 1) {
+        else if common == stack.count {
             checkPop(to: stack.count - 1, showing: top, file: file, line: line)
         }
-        else {
+        else if common == 0 {
+            // A new stack, such as another library's: no screen of the old
+            // one can show again.
             covered.covered = []
+            addNeverShown(upTo: stack.count - 1)
+        }
+        else {
+            // Another screen took the place of the top ones. The screens
+            // below both stay covered.
+            covered.covered = Array(covered.covered.prefix(common))
+            addNeverShown(upTo: stack.count - 1)
         }
         covered.stack = stack
         covered.order = fake.openReads
         covered.reads = reads
         covered.content = nil
-        covered.comparedContent = false
-        covered.changed = nil
+        covered.uncovered = .notCompared
     }
 
-    /// Checks that the screen a push hid stopped its reads, and keeps what it
-    /// read and showed.
+    private func addNeverShown(upTo count: Int) {
+        while covered.covered.count < count {
+            covered.covered.append(.neverShown)
+        }
+    }
+
+    /// Checks that the screen now covered stopped its reads, and keeps what
+    /// it read and showed.
     private func checkPush(
+        to stack: [ObjectIdentifier],
         _ reads: Set<OpenFakeRead>,
         of open: [OpenFakeRead],
         file: StaticString,
@@ -142,25 +168,34 @@ extension HostedScreen {
             file: file,
             line: line
         )
-        let screen = CoveredScreens.Screen(
-            reads: screenReads(covered.reads, of: covered.order),
-            content: covered.content
-        )
         covered.covered = Array(covered.covered.prefix(covered.stack.count - 1))
-        // A push of several screens at once shows none of those between.
-        while covered.covered.count < covered.stack.count - 1 {
-            covered.covered.append(.init(reads: [], content: nil))
+        if let content = covered.content {
+            covered.covered.append(
+                .shown(reads: screenReads(covered.reads, of: covered.order), content: content)
+            )
         }
-        covered.covered.append(screen)
+        else {
+            XCTFail(
+                "The harness did not read the screen before it was covered: "
+                    + "call noteScreen before what covers it.",
+                file: file,
+                line: line
+            )
+        }
+        // The screens between the covered one and the top one never showed.
+        addNeverShown(upTo: stack.count - 1)
     }
 
-    /// Checks that the screen that Back uncovered at `depth` reads what it read and shows what it showed.
+    /// Checks that the screen uncovered at `depth` reads what it read and
+    /// shows what it showed.
     private func checkPop(to depth: Int, showing top: UIView, file: StaticString, line: UInt) {
         guard let fake else { return }
         let screen = covered.covered[depth]
+        covered.covered.removeSubrange(depth...)
+        guard case .shown(let before, _) = screen else { return }
         let reads = screenReads(Set(fake.openReads), of: fake.openReads)
         var open = reads
-        let missing = screen.reads.filter { read in
+        let missing = before.filter { read in
             guard let found = open.firstIndex(of: read) else { return true }
             open.remove(at: found)
             return false
@@ -171,16 +206,23 @@ extension HostedScreen {
             file: file,
             line: line
         )
-        covered.covered.removeSubrange((depth)...)
         // A change that the covered screen made, such as a setting,
         // shows at once on the uncovered one. Anything else it showed
         // that it does not keep showing, such as a loading state, fails.
-        if let changed = covered.changed {
+        switch covered.uncovered {
+        case .same: break
+        case .changed(let uncovered, let last):
             XCTAssertEqual(
-                changed.uncovered,
+                uncovered,
                 content(of: top),
-                "The uncovered screen shows neither its last content \(changed.covered) "
+                "The uncovered screen shows neither its last content \(last) "
                     + "nor what its reads answer.",
+                file: file,
+                line: line
+            )
+        case .notCompared:
+            XCTFail(
+                "The harness did not compare the uncovered screen before its reads answered.",
                 file: file,
                 line: line
             )
@@ -220,24 +262,14 @@ extension HostedScreen {
     /// and the view of the top one. A new stack, such as another library's,
     /// has a root screen of its own, so it uncovers nothing. A sheet covers
     /// nothing, since the screen under it stays partly in view.
-    private func pushedScreens() -> ([ObjectIdentifier], UIView) {
+    private func shownScreens() -> ([ObjectIdentifier], UIView) {
         guard let root = window.rootViewController else { return ([], window) }
-        var pending = [root]
-        while let controller = pending.popLast() {
-            guard let navigation = controller as? UINavigationController else {
-                pending.append(contentsOf: controller.children)
-                continue
-            }
-            if let shown = navigation.topViewController {
-                return (navigation.viewControllers.map(ObjectIdentifier.init), shown.view)
-            }
+        let navigation = controllers(under: root, presented: false)
+            .compactMap { $0 as? UINavigationController }
+            .first { $0.topViewController != nil }
+        guard let navigation, let top = navigation.topViewController else {
+            return ([ObjectIdentifier(root)], root.view)
         }
-        return ([ObjectIdentifier(root)], root.view)
-    }
-}
-
-extension Array {
-    fileprivate subscript(safe index: Int) -> Element? {
-        indices.contains(index) ? self[index] : nil
+        return (navigation.viewControllers.map(ObjectIdentifier.init), top.view)
     }
 }
