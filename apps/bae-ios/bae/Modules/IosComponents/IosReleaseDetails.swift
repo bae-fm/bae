@@ -81,7 +81,7 @@ public struct IosReleaseDetails: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if !lines.isEmpty {
-                VStack(alignment: .leading, spacing: ThemeSpace.inline) {
+                VStack(alignment: .leading, spacing: ThemeSpace.line) {
                     ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
                         Text(verbatim: line)
                             .themeText(.detail)
