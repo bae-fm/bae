@@ -54,11 +54,11 @@ struct ImportSearchFormView: View {
         onSearch(draft)
     }
 
-    /// Store the form as it stands, when it differs from what is stored.
+    /// Store the form as it stands; the store keeps a form equal to the one it
+    /// holds as it is. Reads only the form's state, so a field that keeps
+    /// this as its callback from an earlier draw stores what is typed now.
     private func commit() {
-        if draft != form {
-            onCommit(draft)
-        }
+        onCommit(draft)
     }
 
     private func text(_ field: WritableKeyPath<CandidateSearchState, String>)
@@ -70,18 +70,14 @@ struct ImportSearchFormView: View {
         )
     }
 
-    /// A field's text: typing into it marks the form as being edited, so a
-    /// value landing from core waits until the field is left.
-    private func editing(_ field: WritableKeyPath<CandidateSearchState, String>)
-        -> Binding<String>
-    {
-        Binding(
-            get: { draft[keyPath: field] },
-            set: {
-                isEditing = true
-                draft[keyPath: field] = $0
-            }
-        )
+    /// Take what the person typed into `field`: typing marks the form as being
+    /// edited, so a value landing from core waits until the field is left.
+    private func typed(
+        _ field: WritableKeyPath<CandidateSearchState, String>,
+        _ text: String
+    ) {
+        isEditing = true
+        draft[keyPath: field] = text
     }
 
     private func editingEnded() {
@@ -184,35 +180,41 @@ struct ImportSearchFormView: View {
             FieldColumn {
                 MacTextField("Artist", labelHidden: true) {
                     AutocompleteTextField(
-                        text: editing(\.searchArtist),
+                        text: draft.searchArtist,
+                        onTextChange: { typed(\.searchArtist, $0) },
                         placeholder: String(localized: "Artist"),
                         suggestions: generalSuggestions,
                         focusRequest: focusRequest,
                         onSubmit: submitSearch,
                         onEditingEnded: editingEnded,
                     )
+                    .equatable()
                 }
                 MacTextField("Album", labelHidden: true) {
                     AutocompleteTextField(
-                        text: editing(\.searchAlbum),
+                        text: draft.searchAlbum,
+                        onTextChange: { typed(\.searchAlbum, $0) },
                         placeholder: String(localized: "Album"),
                         suggestions: generalSuggestions,
                         onSubmit: submitSearch,
                         onEditingEnded: editingEnded,
                     )
+                    .equatable()
                 }
             }
         case .catalogNumber:
             FieldColumn {
                 MacTextField("Catalog #", labelHidden: true) {
                     AutocompleteTextField(
-                        text: editing(\.searchCatalog),
+                        text: draft.searchCatalog,
+                        onTextChange: { typed(\.searchCatalog, $0) },
                         placeholder: String(localized: "e.g. WPCR-80001"),
                         suggestions: catalogSuggestions,
                         focusRequest: focusRequest,
                         onSubmit: submitSearch,
                         onEditingEnded: editingEnded,
                     )
+                    .equatable()
                 }
             }
         case .barcode:

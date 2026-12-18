@@ -57,7 +57,8 @@ struct AutocompleteTextFieldTests {
     ) async throws {
         try await SnapshotTestSupport.withHostedWindow(
             AutocompleteTextField(
-                text: harness.textBinding,
+                text: harness.text,
+                onTextChange: harness.take,
                 placeholder: "Album Title",
                 suggestions: harness.suggestions
             ),
@@ -91,11 +92,11 @@ private struct AutocompleteHarness {
     private let holder = TextHolder()
 
     @MainActor
-    var textBinding: Binding<String> {
-        Binding(
-            get: { holder.text },
-            set: { holder.text = $0 }
-        )
+    var text: String { holder.text }
+
+    @MainActor
+    func take(_ text: String) {
+        holder.text = text
     }
 }
 

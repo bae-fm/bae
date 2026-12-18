@@ -11,12 +11,16 @@ import SwiftUI
 /// auto-filled tail selected. Tab / Enter / losing focus commits the
 /// field value as-is (the selection just deselects — the text is
 /// already there). Deleting never re-triggers completion.
-struct AutocompleteTextField: View {
+struct AutocompleteTextField: View, @MainActor Equatable {
     @CountsBody(AutocompleteTextField.self)
     private var countsBody
 
-    @Binding
-    var text: String
+    /// What the field shows. The field shows what the person types at once,
+    /// and hands each change to `onTextChange`.
+    let text: String
+    /// Takes the field's text each time the person changes it, and each time
+    /// a completion fills it.
+    let onTextChange: (String) -> Void
     let placeholder: String
     let suggestions: [String]
     /// A request for the field to take the keyboard. A pending request
@@ -48,7 +52,8 @@ struct AutocompleteTextField: View {
             .modifier(FieldChrome(focused: focused, style: .boxed))
             .overlay {
                 InlineCompletionTextFieldNS(
-                    text: $text,
+                    text: text,
+                    onTextChange: onTextChange,
                     placeholder: placeholder,
                     suggestions: suggestions,
                     focus: focus,
@@ -68,6 +73,18 @@ struct AutocompleteTextField: View {
             .countsLayout(countsBody)
     }
 
+    /// Whether the field shows what `other` shows: the same text,
+    /// placeholder, suggestions and keyboard request. The callbacks are left
+    /// out, so SwiftUI runs no body for a field whose values stay when its
+    /// form runs its own; a caller gives a field whose callbacks would act
+    /// differently a new identity instead, as the search pane does for each
+    /// candidate.
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.text == rhs.text && lhs.placeholder == rhs.placeholder
+            && lhs.suggestions == rhs.suggestions
+            && lhs.focusRequest == rhs.focusRequest
+    }
+
     nonisolated static func completionSelectionRange(
         currentText: String,
         match: String
@@ -82,8 +99,8 @@ struct AutocompleteTextField: View {
 }
 
 private struct InlineCompletionTextFieldNS: NSViewRepresentable {
-    @Binding
-    var text: String
+    let text: String
+    let onTextChange: (String) -> Void
     let placeholder: String
     let suggestions: [String]
     let focus: FieldFocus
@@ -160,7 +177,7 @@ private struct InlineCompletionTextFieldNS: NSViewRepresentable {
             }
 
             let currentText = field.stringValue
-            parent.text = currentText
+            parent.onTextChange(currentText)
 
             let extended =
                 currentText.hasPrefixIgnoringCase(userTypedPrefix)
@@ -182,7 +199,7 @@ private struct InlineCompletionTextFieldNS: NSViewRepresentable {
             }
 
             field.stringValue = match
-            parent.text = match
+            parent.onTextChange(match)
             editor.selectedRange =
                 AutocompleteTextField
                 .completionSelectionRange(

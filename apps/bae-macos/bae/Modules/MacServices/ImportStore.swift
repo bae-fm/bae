@@ -474,9 +474,12 @@ extension ImportStore {
         mutateCandidate(forKey: key) { $0.pane.apply(paneMove) }
     }
 
-    /// The typed-search form as the person left it.
+    /// The typed-search form as the person left it. A form equal to the one
+    /// the candidate holds writes nothing, so the pane's readers draw nothing
+    /// again when the person leaves a field they did not change.
     public func commitSearchForm(_ form: CandidateSearchState, forKey key: Data)
     {
+        guard candidate(forKey: key)?.search != form else { return }
         mutateCandidate(forKey: key) { $0.pane.search = form }
     }
 
