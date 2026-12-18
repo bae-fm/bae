@@ -1,6 +1,7 @@
 package fm.bae.app.ui.albumdetail
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,6 +31,7 @@ fun AndroidGalleryCaption(
         overflow = TextOverflow.Ellipsis,
         modifier =
             modifier
+                .fillMaxWidth()
                 .padding(
                     PaddingValues(
                         start = ThemeSpace.edge,
