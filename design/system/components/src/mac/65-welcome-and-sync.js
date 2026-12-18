@@ -53,7 +53,7 @@
     var masked = groups.map(function (g, i) { return i < 2 || i === groups.length - 1 ? g : '••••'; });
     return h('div', { className: 'bae-m-restore' },
       h('div', { className: 'bae-m-restore-code' },
-        shown ? h('span', { 'aria-label': 'Restore code', className: 'bae-m-restore-text' }, groups.join(' '))
+        shown ? h('span', { className: 'bae-m-restore-text' }, groups.join(' '))
           : h('span', { role: 'img', 'aria-label': 'Restore code, partly hidden', className: 'bae-m-restore-masked' },
             h('span', { 'aria-hidden': true, className: 'bae-m-restore-masked-head' }, masked.slice(0, -1).join(' ')),
             h('span', { 'aria-hidden': true, className: 'bae-m-restore-masked-tail' }, masked[masked.length - 1])),
