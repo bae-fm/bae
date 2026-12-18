@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 
 /// What this process is running as: the installed app, an Xcode preview, or a
 /// unit-test host, which starts none of the app's services.
@@ -21,6 +21,17 @@ enum AppRuntime: Equatable {
 
     var startsApplicationServices: Bool {
         self == .application
+    }
+
+    /// The activation policy the process adopts as it launches: the
+    /// installed app is a regular app, a test host an accessory app with no
+    /// Dock icon or menu bar, and a preview adopts none.
+    var activationPolicy: NSApplication.ActivationPolicy? {
+        switch self {
+        case .application: .regular
+        case .testHost: .accessory
+        case .preview: nil
+        }
     }
 
     private static func isPreview(environment: [String: String]) -> Bool {

@@ -82,17 +82,11 @@ struct AppDelegateTests {
         #expect(application.requestedPolicies == [.accessory])
     }
 
+    /// The installed app's delegate starts the app's services, which a test
+    /// host already runs, so the test reads the runtime's policy alone.
     @Test("the installed application adopts the regular activation policy")
     func applicationAdoptsRegularPolicy() {
-        let application = FakeActivationPolicyApplication(
-            policy: .accessory,
-            transitionResult: true
-        )
-        let delegate = AppDelegate(runtime: .application)
-
-        delegate.prepareApplicationForLaunch(application)
-
-        #expect(application.requestedPolicies == [.regular])
+        #expect(AppRuntime.application.activationPolicy == .regular)
     }
 
     /// An open that stopped on a reset or restore left partway lands on the

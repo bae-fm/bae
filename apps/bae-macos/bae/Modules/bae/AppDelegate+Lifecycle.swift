@@ -28,14 +28,8 @@ extension AppDelegate {
     func prepareApplicationForLaunch(
         _ application: any ApplicationActivationPolicy
     ) {
-        switch runtime {
-        case .preview:
-            return
-        case .testHost:
-            Self.adoptActivationPolicyIfNeeded(.accessory, application)
-        case .application:
-            Self.adoptActivationPolicyIfNeeded(.regular, application)
-        }
+        guard let policy = runtime.activationPolicy else { return }
+        Self.adoptActivationPolicyIfNeeded(policy, application)
     }
 
     /// A test host is an accessory app, with no Dock icon or menu bar, so the
