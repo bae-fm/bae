@@ -27,6 +27,15 @@ final class FullPlayerSliderDragTests: XCTestCase {
                     launch = .opened(launched, player: player)
                 }
                 catch {
+                    // No test runs on this launch to attach its log, so the
+                    // run's log prints why the app showed no library.
+                    do {
+                        let text = try String(contentsOf: launched.log, encoding: .utf8)
+                        print("---- app log of the slider drags' launch ----\n\(text)---- end ----")
+                    }
+                    catch let read {
+                        print("---- the slider drags' app log did not read: \(read) ----")
+                    }
                     end(launched)
                     launch = .failed(error)
                 }
