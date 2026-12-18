@@ -5,6 +5,7 @@ import Testing
 
 @testable import MacComponents
 @testable import ShotsHarness
+@testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGalleryTestSupport
 @testable import baeTestSupport
@@ -81,7 +82,10 @@ extension CoverLightboxTests {
         return walk
     }
 
-    @Test("With the lightbox closed, Tab stops only at named controls")
+    @Test(
+        "With the lightbox closed, Tab stops only at named controls",
+        AppHost.foreground
+    )
     func closedTabStopsAreNamed() async throws {
         try await withGallery(CoverGalleryFixture()) { window, host in
             let walk = try await tabWalk(in: window, host: host, steps: 24)
@@ -97,7 +101,8 @@ extension CoverLightboxTests {
     }
 
     @Test(
-        "With the lightbox open, the keyboard and VoiceOver reach only the lightbox"
+        "With the lightbox open, the keyboard and VoiceOver reach only the lightbox",
+        AppHost.foreground
     )
     func lightboxTakesTheKeyboard() async throws {
         let gallery = CoverGalleryFixture()

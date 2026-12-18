@@ -9,6 +9,7 @@ import Testing
 @testable import MacComponents
 @testable import MacServices
 @testable import ShotsHarness
+@testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGalleryTestSupport
 @testable import baeTestSupport
@@ -26,6 +27,7 @@ struct CoverLightboxTests {
 
     @Test(
         "Browsing artwork does not apply a cover or dismiss its picker",
+        AppHost.foreground,
         arguments: Opening.allCases
     )
     func browseWithoutSaving(_ opening: Opening) async throws {
@@ -111,7 +113,10 @@ struct CoverLightboxTests {
         #expect(try focusedTitle(in: window) == title)
     }
 
-    @Test("Arrow keys browse the grid as soon as the sheet opens on it")
+    @Test(
+        "Arrow keys browse the grid as soon as the sheet opens on it",
+        AppHost.foreground
+    )
     func gridTakesKeysOnOpen() async throws {
         var selected: BridgeCoverSelection?
         let gallery = CoverGalleryFixture(onSelect: { selected = $0 })
@@ -160,7 +165,8 @@ struct CoverLightboxTests {
     }
 
     @Test(
-        "Opening the lightbox reads each image's copy and cuts no tiles until a zoom"
+        "Opening the lightbox reads each image's copy and cuts no tiles until a zoom",
+        AppHost.foreground
     )
     func originalImageSource() async throws {
         let item = CoverGalleryFixture.booklet

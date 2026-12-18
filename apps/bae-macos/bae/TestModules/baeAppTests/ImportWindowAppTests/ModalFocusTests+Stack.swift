@@ -13,8 +13,7 @@ import Testing
 
 extension ModalFocusTests {
     @Test(
-        "A layer's panel covers the window, follows it and holds the key",
-        AppHost.foreground
+        "A layer's panel covers the window, follows it and holds the key"
     )
     func panelFollowsAndKeepsKey() async throws {
         try await withHost { window, _, presented in
@@ -79,8 +78,7 @@ extension ModalFocusTests {
     }
 
     @Test(
-        "An alert over a layer is a sheet on its panel, and closing the layers withdraws them top-down",
-        AppHost.foreground
+        "An alert over a layer is a sheet on its panel, and closing the layers withdraws them top-down"
     )
     func stackWithdrawsTopDown() async throws {
         try await withHost { window, _, presented in
@@ -176,7 +174,8 @@ extension ModalFocusTests {
     }
 
     @Test(
-        "A layer reads the stores its window's host installs and the window's scheme"
+        "A layer reads the stores its window's host installs and the window's scheme",
+        AppHost.foreground
     )
     func layerReadsTheEnvironment() async throws {
         let uiStore = UiStore()
@@ -257,8 +256,7 @@ extension ModalFocusTests {
     }
 
     @Test(
-        "A paste through the main menu lands in a text field of a layer",
-        AppHost.foreground
+        "A paste through the main menu lands in a text field of a layer"
     )
     func pasteReachesTheLayer() async throws {
         try await withHost { _, _, presented in

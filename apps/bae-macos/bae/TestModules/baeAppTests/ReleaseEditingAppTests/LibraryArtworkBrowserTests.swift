@@ -11,6 +11,7 @@ import Testing
 @testable import MacComponents
 @testable import MacServices
 @testable import ShotsHarness
+@testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 
@@ -23,7 +24,10 @@ struct LibraryArtworkBrowserTests {
     /// lightbox, and Escape brings the grid back with the keyboard on it,
     /// without looking the covers up again; Return then saves the image the
     /// right arrow focused.
-    @Test("Library artwork saves the image picked in the grid")
+    @Test(
+        "Library artwork saves the image picked in the grid",
+        AppHost.foreground
+    )
     func gridSavesThePick() async throws {
         let art = remote("Booklet", source: .discogs)
         let lookups = Counter()
@@ -85,7 +89,10 @@ struct LibraryArtworkBrowserTests {
         )
     }
 
-    @Test("An updated library cover reloads in the open lightbox")
+    @Test(
+        "An updated library cover reloads in the open lightbox",
+        AppHost.foreground
+    )
     func updatedCover() async throws {
         let bytes = try Data(
             contentsOf: URL(

@@ -4,6 +4,7 @@ import BaeKitViews
 import SwiftUI
 import Testing
 
+@testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 
@@ -189,7 +190,10 @@ struct SystemAlertTests {
         }
     }
 
-    @Test("an alert raised from a layer shows on the layer's panel")
+    @Test(
+        "an alert raised from a layer shows on the layer's panel",
+        AppHost.foreground
+    )
     func anAlertFromALayerShowsOnItsPanel() async throws {
         let answers = Answers()
         try await SnapshotTestSupport.withHostedWindow(

@@ -85,6 +85,15 @@ struct ModalFocusTests {
         _ body: (NSWindow, NSView, Presented) async throws -> Void
     ) async throws {
         defer { answers.close() }
+        // Each case shows a layer or a sheet, which takes the Mac's key focus.
+        try await RunningApp.host.runInForeground {
+            try await hostWindow(body)
+        }
+    }
+
+    private func hostWindow(
+        _ body: (NSWindow, NSView, Presented) async throws -> Void
+    ) async throws {
         let presented = Presented()
         let size = NSSize(width: 600, height: 400)
         try await SnapshotTestSupport.withHostedWindow(
