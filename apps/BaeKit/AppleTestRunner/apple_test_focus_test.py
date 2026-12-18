@@ -83,8 +83,6 @@ class ControlledHost:
                     self.check.assertEqual(host.recv(1), b"D")
                 host.sendall(b"E")
                 self.check.assertEqual(host.recv(1), b"E")
-                # The exit's turn lasts until the host's connection closes.
-                self.assert_busy(peer)
 
     def crash(self):
         with (self.folder / "bae-foreground.lock").open("a") as peer, (
@@ -187,27 +185,17 @@ class ForegroundTests(unittest.TestCase):
         client.sendall(request)
         self.assertEqual(client.recv(1), reply)
 
-    def finish(self, runs):
-        """Ends each run of `runs`, a list of (runner, host) pairs, in turn:
-        its host reports the bundle's finish, and its command then ends,
-        which releases the exit's turn to the next run."""
-        for process, client in runs:
-            self.exchange(client, b"E", b"E")
-            process.stdin.close()
-            self.assertEqual(process.wait(timeout=5), 0)
-
     def waiting_case(self):
-        first = self.runner()
-        owner = self.register(first)
+        owner = self.register(self.runner())
         process = self.runner()
         waiting = self.register(process)
         self.exchange(owner, b"A", b"F")
         waiting.sendall(b"A")
         self.notice(process, "Foreground case queued")
-        return (first, owner), process, waiting
+        return owner, process, waiting
 
     def test_waiting_case_precedes_a_later_launch(self):
-        (first, owner), process, waiting = self.waiting_case()
+        owner, process, waiting = self.waiting_case()
         later = self.runner()
         self.notice(later, "Foreground launch queued")
         self.exchange(owner, b"D", b"D")
@@ -215,19 +203,21 @@ class ForegroundTests(unittest.TestCase):
         self.exchange(waiting, b"D", b"D")
         self.assertIn("held", self.notice(process, "Foreground case waited"))
         last = self.register(later)
-        self.finish([(first, owner), (process, waiting), (later, last)])
+        for client in (owner, waiting, last):
+            self.exchange(client, b"E", b"E")
 
     def test_waiting_case_precedes_an_immediate_reacquisition(self):
-        (first, owner), process, waiting = self.waiting_case()
+        owner, _, waiting = self.waiting_case()
         self.exchange(owner, b"DA", b"D")
         self.assertEqual(waiting.recv(1), b"F")
         self.exchange(waiting, b"D", b"D")
         self.assertEqual(owner.recv(1), b"F")
         self.exchange(owner, b"D", b"D")
-        self.finish([(first, owner), (process, waiting)])
+        for client in (owner, waiting):
+            self.exchange(client, b"E", b"E")
 
     def test_a_disconnected_waiter_leaves_before_the_owner_releases(self):
-        (first, owner), process, waiting = self.waiting_case()
+        owner, process, waiting = self.waiting_case()
         later = self.runner()
         self.notice(later, "Foreground launch queued")
         waiting.close()
@@ -235,27 +225,11 @@ class ForegroundTests(unittest.TestCase):
         self.assertNotEqual(process.wait(timeout=5), 0)
         self.exchange(owner, b"D", b"D")
         last = self.register(later)
-        self.finish([(first, owner), (later, last)])
-
-    def test_an_exit_holds_its_turn_until_its_command_ends(self):
-        first = self.runner()
-        owner = self.register(first)
-        process = self.runner()
-        other = self.register(process)
-        self.exchange(owner, b"E", b"E")
-        other.sendall(b"A")
-        self.assertIn(
-            "exit", self.notice(process, "Foreground case queued behind 1:")
-        )
-        first.stdin.close()
-        self.assertEqual(first.wait(timeout=5), 0)
-        self.assertEqual(other.recv(1), b"F")
-        self.exchange(other, b"D", b"D")
-        self.finish([(process, other)])
+        for client in (owner, last):
+            self.exchange(client, b"E", b"E")
 
     def test_a_killed_waiter_leaves_no_turn(self):
-        first = self.runner()
-        owner = self.register(first)
+        owner = self.register(self.runner())
         self.exchange(owner, b"A", b"F")
         killed = self.runner()
         self.notice(killed, "Foreground launch queued")
@@ -268,7 +242,8 @@ class ForegroundTests(unittest.TestCase):
         )
         self.exchange(owner, b"D", b"D")
         last = self.register(later)
-        self.finish([(first, owner), (later, last)])
+        for client in (owner, last):
+            self.exchange(client, b"E", b"E")
         self.assertEqual(list((self.path / "bae-foreground").glob("*.turn")), [])
 
     def test_a_wait_for_another_runs_turn_does_not_count_against_the_limit(self):
@@ -329,7 +304,6 @@ class ForegroundTests(unittest.TestCase):
         self.assertEqual(status, 0, output)
         self.assertEqual(output.count("Foreground launch waited"), 1, output)
         self.assertEqual(output.count("Foreground case waited"), 2, output)
-        self.assertEqual(output.count("Foreground exit waited"), 1, output)
         self.assertNotIn("interrupted", output)
         self.assert_available("bae-foreground.lock")
 

@@ -149,19 +149,15 @@ apple_test_runner(
     visibility = ["//apps/bae-ios/bae:__pkg__"],
 )
 
-# The runner of the hosted tests, which run the iPhone app on this Mac: on a
-# virtual display that the run adds, so it never shows on the person's
-# displays.
+# The runner of the hosted tests, which run the iPhone app on this Mac: on the
+# virtual display that builds leases to the action, so it never shows on the
+# person's displays.
 ios_xctestrun_runner(
     name = "device_runner",
 )
 
-# The display program it builds runs on the Mac that runs the tests, so the
-# runner and its tools build for a Mac, whichever platform comes first.
 mac_runner(
     name = "mac_device_runner",
-    display = "//apps/bae-ios:hosted_tests_display",
-    exec_compatible_with = ["@platforms//os:macos"],
     runner = ":device_runner",
 )
 

@@ -1,12 +1,11 @@
 """Give Apple tests turns in the foreground of this Mac.
 
-A hosted run takes a turn for its launch, for each case that asks, and for its
-end, from the bundle's finish until its command ends. A UI test run, whose
-runner drives the Mac's mouse and keyboard from outside the app, holds one turn
-for its whole run. A run's time limit counts its own work: its launch and its
-cases, while they hold a turn or need none. The time a run waits for another
-run's turn does not count. Bazel's timeout of these targets is a ceiling above
-that limit (`apple_test_runner.bzl`).
+A hosted run takes a turn for its launch and for each case that asks. A UI test
+run, whose runner drives the Mac's mouse and keyboard from outside the app,
+holds one turn for its whole run. A run's time limit counts its own work: its
+launch and its cases, while they hold a turn or need none. The time a run waits
+for another run's turn does not count. Bazel's timeout of these targets is a
+ceiling above that limit (`apple_test_runner.bzl`).
 """
 
 from contextlib import contextmanager, ExitStack
@@ -355,9 +354,6 @@ class Foreground:
             while True:
                 request = self.read(client, exited)
                 if request == b"E":
-                    # The run's end holds a turn until its command ends
-                    # (`run_command`).
-                    self.take_turn("exit", exited)
                     client.sendall(b"E")
                     return True
                 if request != b"A":
@@ -440,14 +436,7 @@ class Foreground:
                     self.release()
                     return status
                 finished = self.serve(exited)
-                # A hosted run's end removes the virtual display its windows
-                # showed on: the Mac app's display as the app exits, the
-                # iPhone app's as its command ends. The window server then
-                # changes the screens of every app on the Mac, so the exit's
-                # turn lasts until the command ends, and no other run's case
-                # counts its views' work while those changes land.
                 status = self.wait_for_exit(process)
-                self.release()
                 if not finished and not status:
                     raise HostExited("The hosted app did not register for foreground access.")
                 return status

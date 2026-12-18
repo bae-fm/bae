@@ -12,8 +12,8 @@ import Testing
 struct ShotElementListTests {
     private let display: ShotDisplay
 
-    init() async throws {
-        display = try await ShotDisplay.forTests()
+    init() throws {
+        display = try ShotDisplay.leased()
     }
 
     private func list(_ id: String) async throws -> ShotElementList {

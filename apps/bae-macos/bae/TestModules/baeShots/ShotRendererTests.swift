@@ -14,8 +14,8 @@ import Testing
 struct ShotRendererTests {
     private let display: ShotDisplay
 
-    init() async throws {
-        display = try await ShotDisplay.forTests()
+    init() throws {
+        display = try ShotDisplay.leased()
     }
 
     /// A scene shown in a window 100 points wider than the shot display.

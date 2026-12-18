@@ -192,16 +192,6 @@ if [[ "$ACTION" != test-without-building ]]; then
             "${XCODE_IOS_ARGS[@]}" "${XCODE_IOS_PACKAGES_ARGS[@]}" "${XCODE_INDEXED_ARGS[@]}" \
             ${XCODE_JOBS_ARGS[@]+"${XCODE_JOBS_ARGS[@]}"} "${build_args[@]}" build-for-testing
     done
-    # The program that adds the run's virtual display (below), built with the
-    # shots harness's display, into the products folder that the run reads.
-    if [[ "$ON_MAC" == true ]]; then
-        HARNESS="$XCODE_IOS_TREE/hosted-tests-display-harness"
-        builds shots harness mac --into "$HARNESS"
-        xcrun --sdk macosx swiftc -swift-version 6 -o "$XCODE_IOS_PRODUCTS/hosted-tests-display" \
-            apps/bae-ios/hosted-tests-display.swift "$HARNESS/ShotDisplay.swift" \
-            "$HARNESS/ShotDisplaySerial.swift" "$HARNESS/NSScreen+ShotDisplayNumber.swift" \
-            "$HARNESS/Wait.swift" "$HARNESS/HangGuard.swift"
-    fi
 fi
 # The hosted tests and screenshots use the simulator's accessibility tree.
 if [[ "$ACTION" != build-for-testing && ( "$BUNDLE_NAME" == baeShots ||
@@ -209,24 +199,16 @@ if [[ "$ACTION" != build-for-testing && ( "$BUNDLE_NAME" == baeShots ||
     xcrun simctl bootstatus "$BUILDS_SIMULATOR" -b
     BAE_SIMULATOR_ACCESSIBILITY=1 bazel/ios/builds-simulator.sh >/dev/null
 fi
-# The iPhone app on this Mac moves its window onto a virtual display that
-# apps/bae-ios/hosted-tests-display.swift, built above, adds and keeps until this
-# script ends, which closes its input, so the run never shows on the person's
-# displays.
-# The app reads the display's ID from TEST_RUNNER_BAE_HOSTED_TESTS_DISPLAY,
-# which xcodebuild passes to the test process as BAE_HOSTED_TESTS_DISPLAY.
+# The iPhone app on this Mac moves its window onto the virtual display that
+# builds leases to the run and names in BUILDS_DISPLAY, so the run never shows
+# on the person's displays. xcodebuild passes TEST_RUNNER_BUILDS_DISPLAY to the
+# test process as BUILDS_DISPLAY.
 if [[ "$ACTION" != build-for-testing && "$ON_MAC" == true ]]; then
-    mkfifo "$RESULTS/display-input" "$RESULTS/display-id"
-    "$XCODE_IOS_PRODUCTS/hosted-tests-display" \
-        < "$RESULTS/display-input" > "$RESULTS/display-id" &
-    exec 3> "$RESULTS/display-input"
-    display=""
-    read -r display < "$RESULTS/display-id" || true
-    if [[ -z "$display" ]]; then
-        echo "apps/bae-ios/hosted-tests-display.swift added no display for the run." >&2
+    if [[ -z "${BUILDS_DISPLAY:-}" ]]; then
+        echo "BUILDS_DISPLAY names no display: the hosted tests on this Mac draw on the display that builds leases to a test action that asks for one." >&2
         exit 1
     fi
-    export TEST_RUNNER_BAE_HOSTED_TESTS_DISPLAY="$display"
+    export TEST_RUNNER_BUILDS_DISPLAY="$BUILDS_DISPLAY"
 fi
 if [[ "$ACTION" != build-for-testing ]]; then
     case "$BUNDLE_NAME" in

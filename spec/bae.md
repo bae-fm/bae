@@ -8440,12 +8440,8 @@ before it finishes registering. If that move fails, the host ends the run
 before XCTest starts a case. A Mac test that activates its window and an iPhone
 test that opens a menu on the Mac take turns in the foreground. A Mac test
 takes its turn before it opens the window and releases it after closing the
-window. A change of the Mac's displays can move a window to another display and
-shrink it there, another run's window among them, so a Mac test host adds its
-virtual display during a case's turn and removes it in a turn of its own as its
-bundle ends, and a Mac test that shows a window on that display holds a turn. A
-Mac test also takes a turn for the time it shows a window that can take the
-Mac's key focus. A layer's panel, one of bae's menus and a popover that
+window. A Mac test also takes a turn for the time it shows a window that can
+take the Mac's key focus. A layer's panel, one of bae's menus and a popover that
 takes the keyboard take it even while bae is in the background. A sheet, an
 alert among them, takes it while bae is the active app, which bae stays after a
 turn until another app activates. The Mac test host fails a test in which a
@@ -8456,12 +8452,15 @@ for its screen. An AppKit menu tracks the mouse and keys through the Mac's key
 focus, which a Mac test takes for its window during its turn, so an iPhone test
 takes a turn before it opens an AppKit menu and releases it once AppKit has
 ended tracking every menu. A test whose AppKit menu opens outside a turn fails.
-A Mac or iPhone test run shows its windows on a virtual display of its own,
-which goes as the run ends, and macOS then changes the screens of every app on
-the Mac, which lays out their windows again. So once the host reports that its
-test bundle finished, the runner takes a turn and holds it until Xcode's
-command ends, and no other run's test counts its views' work while the display
-goes.
+A Mac or iPhone test that shows windows draws them on a virtual display that
+builds leases to its test action, and no test run adds or removes a display.
+Each Mac that takes window tests runs a display keeper, which keeps one virtual
+display of 1600 by 1200 points at 2 pixels a point for each of the Mac's
+display slots, from before a run starts to after it ends, so no run's start or
+end changes the Mac's displays or moves another run's windows. Each test action
+that asks for a display leases one of them for as long as its processes run and
+reads its id in BUILDS_DISPLAY, and no two actions share a display. A test that
+finds no leased display fails and names BUILDS_DISPLAY.
 A track row's menu is a layer of the app's own window and takes no turn. The
 Mac shots draw a scene's windows as key and main without the Mac's key focus,
 and take no turn for them. macOS draws a default button's accent and a system
@@ -8480,9 +8479,9 @@ with its app's executable name crashes, such as a test host that another run
 closes as it crashes. The runner grants launch, test and UI run requests in the
 order they enter the queue. A host that asks for another turn waits behind
 earlier requests. If a waiting host disconnects, the runner removes its
-request. The runner reports how long a launch, test, exit or UI run waited and
-used the foreground, including interrupted turns, and a waiting run names the
-run and case that hold the foreground.
+request. The runner reports how long a launch, test or UI run waited and used
+the foreground, including interrupted turns, and a waiting run names the run
+and case that hold the foreground.
 
 A launch or test turn may last 90 seconds, longer than a launch takes and
 longer than a hosted wait lasts. A run whose turn lasts longer fails and names
@@ -8663,8 +8662,8 @@ the work through the answer that supplies the new order.
 The simulator run turns on the
 simulator's accessibility default that SwiftUI reads before it builds the
 elements the tests read. The run on a Mac
-moves the iPhone app's window onto a virtual display that the test script adds,
-so the run never shows on the person's displays. A library that a bundle carries names its audio
+moves the iPhone app's window onto the virtual display that builds leases to
+the run (§11.7), so the run never shows on the person's displays. A library that a bundle carries names its audio
 files by paths relative to its own folder, and the app's bundle holds the tests' bundle, so the app
 reads the library inside its sandbox wherever it runs. The app logs the tests'
 run to a file in its own temporary folder, which it can write inside its

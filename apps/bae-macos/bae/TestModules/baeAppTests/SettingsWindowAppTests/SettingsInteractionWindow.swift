@@ -459,7 +459,7 @@ private struct MainWindowOverDelegate {
             window.close()
             window.contentViewController = nil
         }
-        try await AppHostedWindow.putOnDisplay(window)
+        try AppHostedWindow.putOnDisplay(window)
         window.animationBehavior = .none
         controller.showWindow(nil)
         return try await body(

@@ -4,9 +4,9 @@ import UIKit
 
 /// The virtual display that the iPhone app's window moves to when the hosted
 /// tests run on a Mac, as bae-macos's hosted tests open their windows on
-/// one, so the run's window never shows on the person's displays.
-/// apps/bae-ios/test.sh's run adds the display, since the iPhone app's sandbox
-/// keeps the app from adding one, and names it in BAE_HOSTED_TESTS_DISPLAY.
+/// one, so the run's window never shows on the person's displays. builds
+/// keeps the display and leases it to the run, which names it in
+/// BUILDS_DISPLAY.
 /// The iOS SDK declares no AppKit, so this reaches NSScreen and NSWindow
 /// through the Objective-C runtime.
 @MainActor
@@ -15,11 +15,11 @@ enum MacTestDisplay {
     /// display, waiting at most `seconds` for AppKit.
     static func showTheAppsWindow(within seconds: Double) throws {
         guard
-            let named = ProcessInfo.processInfo.environment["BAE_HOSTED_TESTS_DISPLAY"],
+            let named = ProcessInfo.processInfo.environment["BUILDS_DISPLAY"],
             let id = UInt32(named)
         else {
             throw MacTestDisplayError(
-                "BAE_HOSTED_TESTS_DISPLAY names none: run the tests with apps/bae-ios/test.sh"
+                "BUILDS_DISPLAY names no display: builds names the display it leases to a test action that asks for one"
             )
         }
         let screen = try screen(listed: id, within: seconds)

@@ -60,7 +60,7 @@ struct ReleaseEditorSearchTests {
                 in: .mainWindow,
                 size: Self.size
             ) { window, host in
-                try await AppHostedWindow.putOnDisplay(window)
+                try AppHostedWindow.putOnDisplay(window)
                 let core = try await GridHost.core()
                 try await enterSearchQuery(
                     "Harbor Kettle",

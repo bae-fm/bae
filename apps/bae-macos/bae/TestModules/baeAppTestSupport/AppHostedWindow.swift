@@ -59,8 +59,8 @@ enum AppHostedWindow {
 
     /// Moves `window` onto the virtual display, whose frames a wait for the
     /// app to settle reads.
-    static func putOnDisplay(_ window: NSWindow) async throws {
-        let display = try await GridHost.display()
+    static func putOnDisplay(_ window: NSWindow) throws {
+        let display = try GridHost.display()
         let area = try display.visibleFrame()
         window.setFrameTopLeftPoint(NSPoint(x: area.minX, y: area.maxY))
     }

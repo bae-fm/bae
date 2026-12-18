@@ -6,7 +6,6 @@ bae_swift_test_library(
         "BaeShotLook.swift",
         "BaeShotLook+Tests.swift",
         "CaptureSceneTests.swift",
-        "ShotDisplay+Tests.swift",
         "ShotElementListTests.swift",
         "ShotRendererTests.swift",
         "ShotScene+AlbumCover.swift",

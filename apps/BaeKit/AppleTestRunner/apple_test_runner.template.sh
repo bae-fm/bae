@@ -12,6 +12,13 @@ export TEST_LOG_FILE="$TEST_TMPDIR/apple_runner.log"
 export TEST_XCRESULT_BUNDLE_PATH="$TEST_UNDECLARED_OUTPUTS_DIR/tests.xcresult"
 export TEST_TARGET_FILTER="%(test_filter)s"
 export CREATE_XCRESULT_BUNDLE=1 KEEP_XCRESULT_ON_SUCCESS=1
+# A test that shows windows draws them on the virtual display that builds
+# leases to its action and names in BUILDS_DISPLAY (`builds help`,
+# NATIVELINK). xcodebuild passes each TEST_RUNNER_ variable to the test host
+# without the prefix.
+if [[ -n "${BUILDS_DISPLAY:-}" ]]; then
+    export TEST_RUNNER_BUILDS_DISPLAY="$BUILDS_DISPLAY"
+fi
 set -o pipefail
 
 # When a run reaches its time limit, its executor sends SIGTERM to each of its

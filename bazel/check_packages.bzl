@@ -44,7 +44,7 @@ PACKAGES = {
     "apps/bae-android/screensubscription": ["any", "bazel", "kt", "kts"],
     "apps/bae-android/screensubscription/src/main/java/fm/bae/screensubscription": ["any", "bazel", "kt"],
     "apps/bae-avalonia": ["any", "bazel", "cs", "csproj", "editorconfig", "py", "sh"],
-    "apps/bae-ios": ["any", "bazel", "py", "sh", "swift", "swift_format"],
+    "apps/bae-ios": ["any", "bazel", "py", "sh", "swift_format"],
     "apps/bae-ios/bae": ["any", "bazel", "json", "swift", "xcstrings", "yml"],
     "apps/bae-ios/bae/Modules/IosApp": ["any", "bazel", "swift"],
     "apps/bae-ios/bae/Modules/IosComponents": ["any", "bazel", "swift"],

@@ -195,7 +195,7 @@ class HarnessWindow {
     private func show() async throws {
         let window = window
         window.animationBehavior = .none
-        try await AppHostedWindow.putOnDisplay(window)
+        try AppHostedWindow.putOnDisplay(window)
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
         try await Wait.until(

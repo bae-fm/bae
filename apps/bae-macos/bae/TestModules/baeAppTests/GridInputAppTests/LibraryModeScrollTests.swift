@@ -131,7 +131,7 @@ struct LibraryModeScrollTests {
                 ) {
                     window,
                     host in
-                    try await AppHostedWindow.putOnDisplay(window)
+                    try AppHostedWindow.putOnDisplay(window)
                     try await ForegroundTest.activate()
                     try await Wait.untilSettled(window: window, fake: app.line)
                     try await body(app, window, host, counter)

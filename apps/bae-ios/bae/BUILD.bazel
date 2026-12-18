@@ -241,8 +241,8 @@ PLIST
 """,
 )
 
-# The hosted tests run the signed iPhone app on a Mac. The runner adds a
-# virtual display and names it in BAE_HOSTED_TESTS_DISPLAY.
+# The hosted tests run the signed iPhone app on a Mac, on the virtual display
+# that builds leases to the action and names in BUILDS_DISPLAY.
 HOSTED_TEST_PROPERTIES = {
     "display": "1",
     "hosted_iphone": "1",

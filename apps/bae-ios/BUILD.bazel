@@ -1,5 +1,4 @@
 load("@rules_python//python:defs.bzl", "py_binary")
-load("@rules_swift//swift:swift.bzl", "swift_binary")
 load("//bazel:check_srcs.bzl", "check_srcs")
 
 # The writer of the library that the hosted tests' bundle carries.
@@ -8,23 +7,6 @@ py_binary(
     srcs = ["hosted-tests-library.py"],
     main = "hosted-tests-library.py",
     visibility = ["//apps/bae-ios/bae:__pkg__"],
-)
-
-# The program that adds the virtual display of a run of the hosted tests on
-# this Mac, with the shots harness's display, which the Mac's hosted tests add
-# their windows' display with too.
-swift_binary(
-    name = "hosted_tests_display",
-    srcs = [
-        "hosted-tests-display.swift",
-        "@shots//shots:mac_display",
-    ],
-    copts = [
-        "-swift-version",
-        "6",
-    ],
-    target_compatible_with = ["@platforms//os:macos"],
-    visibility = ["//bazel/ios:__pkg__"],
 )
 
 # The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).

@@ -7,7 +7,6 @@ import WorkBudgetTable
 
 @testable import ShotsHarness
 @testable import bae
-@testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 @testable import baeWorkBudgets
@@ -55,7 +54,6 @@ struct WorkBudgetBaselineTests {
 
     @Test(
         "An empty view stays within the default budget",
-        AppHost.foreground,
         arguments: Container.allCases
     )
     func emptyViewStaysWithinTheDefaultBudget(container: Container) async throws
@@ -69,7 +67,7 @@ struct WorkBudgetBaselineTests {
             size: NSSize(width: 900, height: 600)
         ) { window, _ in
             counter.startInteraction()
-            try await AppHostedWindow.putOnDisplay(window)
+            try AppHostedWindow.putOnDisplay(window)
             try await Wait.untilSettled(window: window, core: nil)
             expectDefaultBudget(counter, after: "the window appears")
 

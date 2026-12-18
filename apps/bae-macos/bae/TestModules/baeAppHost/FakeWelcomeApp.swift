@@ -61,7 +61,7 @@ struct FakeWelcomeApp {
                 window.close()
                 window.contentViewController = nil
             }
-            try await AppHostedWindow.putOnDisplay(window)
+            try AppHostedWindow.putOnDisplay(window)
             window.animationBehavior = .none
             window.holdsSpinnersStill = true
             NSApp.activate(ignoringOtherApps: true)

@@ -45,27 +45,6 @@ public final class HostForeground {
         }
     }
 
-    /// Runs `closing` in a turn of its own and then reports that the bundle
-    /// finished, for work at the bundle's end that changes what other runs'
-    /// cases see, such as the removal of the host's test display. XCTest
-    /// ends the bundle with no async context, so the main thread waits for
-    /// the turn. A failure of `closing` ends the host.
-    public func finish(closingInTurn closing: () throws -> Void) {
-        do {
-            if let connection {
-                try Self.exchange(connection, request: "A", reply: "F")
-            }
-            try closing()
-            if let connection {
-                try Self.exchange(connection, request: "D", reply: "D")
-            }
-        }
-        catch {
-            Self.endHost(error)
-        }
-        finish()
-    }
-
     private static func endHost(_ error: Error) -> Never {
         Logger.bae("hosted-tests")
             .error(

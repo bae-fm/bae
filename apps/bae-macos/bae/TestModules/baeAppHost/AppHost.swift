@@ -146,19 +146,9 @@ class AppHostRegistered: NSObject, XCTestObservation {
         }
     }
 
-    /// Removes the virtual display in a turn before the bundle reports its
-    /// end, since the display would otherwise go when the process exits,
-    /// while another run's case may show a window.
     func testBundleDidFinish(_ testBundle: Bundle) {
         MainActor.assumeIsolated { [foreground] in
-            if let display = GridHost.addedDisplay {
-                foreground.finish(closingInTurn: {
-                    try GridHost.removeDisplay(display)
-                })
-            }
-            else {
-                foreground.finish()
-            }
+            foreground.finish()
             RunningApp.registeredHost = nil
         }
     }

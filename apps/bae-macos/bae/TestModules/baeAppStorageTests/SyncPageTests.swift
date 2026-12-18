@@ -121,7 +121,7 @@ struct SyncPageTests {
                     size: size
                 ) { window, _ in
                     window.pendingViewWork = pendingWork
-                    try await AppHostedWindow.putOnDisplay(window)
+                    try AppHostedWindow.putOnDisplay(window)
                     try await Wait.untilSettled(
                         "the Library pane to request the restore code and show its Sync row",
                         window: window,
