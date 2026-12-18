@@ -373,8 +373,11 @@ extension WorkBudgets {
         .openAlbumFromHistoryByDoubleClick: 0,
         .openAlbumFromHistoryMenu: 0,
         .playFromHistoryMenu: 218,
-        .playNextFromHistoryMenu: 16,
-        .addToQueueFromHistoryMenu: 16,
+        // The add badge's count shows on the queue button: the window lays
+        // out its title bar once, and the button and its hover style each
+        // answer one alignment question.
+        .playNextFromHistoryMenu: 18,
+        .addToQueueFromHistoryMenu: 18,
         .scrollMenuToHighlight: 21,
         // a ceiling: the highest of the runs, whose counts differ
         .pickArtistInList: 3006,
