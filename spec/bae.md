@@ -476,6 +476,9 @@ types, and then Search's results replace it, one section each for albums,
 artists, tracks, composers and works, in that order. A track's row opens its
 album. The last text's results stay until the new text's results arrive.
 *Cancel* clears the text and closes Search.
+On Android, the library's search field takes the keyboard when it shows, with
+the cursor after the text in it, so when the person comes back to the field from
+a result, what they type follows that text.
 The album page offers Play and a menu named *Album options* for screen
 readers. The menu offers *Shuffle*, *Play next*, *Add to queue*, *Rate*,
 *Pin* or *Unpin* and the album's other items, then *Delete album…*. While a

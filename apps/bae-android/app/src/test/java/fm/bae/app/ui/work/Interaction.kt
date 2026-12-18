@@ -335,6 +335,9 @@ enum class Interaction(
     /** Back closes search. */
     BACK_FROM_SEARCH,
 
+    /** Typing in the search field again, back from a result, adds to the query. */
+    TYPE_SEARCH_AFTER_A_RESULT,
+
     /** A tap on an album's result opens the album. */
     OPEN_SEARCH_ALBUM,
 

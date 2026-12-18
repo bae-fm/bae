@@ -15,13 +15,18 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import fm.bae.app.R
@@ -47,6 +52,7 @@ fun AndroidSearchBar(
 ) {
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
+    val (field, edit) = rememberFieldValue(query, onQueryChange)
     Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.countsLayout("AndroidSearchBar")) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(ThemeSpace.related),
@@ -59,13 +65,13 @@ fun AndroidSearchBar(
                 onClick = onClose,
             )
             BasicTextField(
-                value = query,
-                onValueChange = onQueryChange,
+                value = field,
+                onValueChange = edit,
                 modifier = Modifier.weight(1f).height(SEARCH_FIELD_HEIGHT).focusRequester(focusRequester),
                 textStyle = ThemeText.androidBodyLarge.style.copy(color = MaterialTheme.colorScheme.onSurface),
                 singleLine = true,
                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                decorationBox = { field ->
+                decorationBox = { input ->
                     Row(
                         modifier =
                             Modifier
@@ -85,7 +91,7 @@ fun AndroidSearchBar(
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
-                            field()
+                            input()
                         }
                         if (query.isNotEmpty()) {
                             AndroidInlineIconButton(
@@ -98,5 +104,22 @@ fun AndroidSearchBar(
                 },
             )
         }
+    }
+}
+
+/**
+ * The field's text, cursor and selection for [query], with the cursor after a query it did not type itself, such as
+ * the one it opens with, and the field's edit of them, which tells [onQueryChange] a changed text.
+ */
+@Composable
+private fun rememberFieldValue(
+    query: String,
+    onQueryChange: (String) -> Unit,
+): Pair<TextFieldValue, (TextFieldValue) -> Unit> {
+    var field by remember { mutableStateOf(TextFieldValue(query, TextRange(query.length))) }
+    if (field.text != query) field = TextFieldValue(query, TextRange(query.length))
+    return field to { edited ->
+        field = edited
+        if (edited.text != query) onQueryChange(edited.text)
     }
 }

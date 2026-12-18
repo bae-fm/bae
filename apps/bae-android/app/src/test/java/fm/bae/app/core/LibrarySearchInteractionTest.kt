@@ -1,6 +1,7 @@
 package fm.bae.app.core
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -66,6 +67,36 @@ class LibrarySearchInteractionTest : InteractionOnFake() {
             shows = {
                 compose.onNodeWithText("No results for zzz").assertIsDisplayed()
                 assertEquals(listOf<String?>("zzz"), queries())
+            },
+        )
+    }
+
+    /** The field comes back with the query in it, and what the person types then goes after the query. */
+    @Test
+    fun typingBackFromAResultAddsToTheQuery() {
+        search(BrowseLibrary.SEARCH_QUERY)
+        compose.waitUntilShown(HARBOR_WORK)
+        compose.onNodeWithText(HARBOR_TRACK).performClick()
+        compose.waitForIdle()
+        goBack()
+        compose.waitUntilShown(HARBOR_WORK)
+        val typed = BrowseLibrary.SEARCH_QUERY + "s"
+
+        perform(
+            Interaction.TYPE_SEARCH_AFTER_A_RESULT,
+            action = {
+                compose.typeInSearch("s")
+                compose.waitUntilShown("No results for $typed")
+            },
+            shows = {
+                compose.onNode(hasSetTextAction()).assertTextContains(typed)
+                assertEquals(
+                    typed,
+                    handle.searchSubscriptions
+                        .last()
+                        .queries
+                        .last(),
+                )
             },
         )
     }

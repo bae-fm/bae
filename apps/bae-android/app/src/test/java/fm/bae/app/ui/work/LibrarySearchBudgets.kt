@@ -23,6 +23,13 @@ internal object LibrarySearchBudgets {
                 2,
                 OPENS_READ_THEN_ANSWER,
             ),
+            WorkBudgets.Exception(
+                "SearchResultsScreen",
+                Interaction.TYPE_SEARCH_AFTER_A_RESULT,
+                Work.COMPOSITIONS,
+                2,
+                OPENS_READ_THEN_ANSWER,
+            ),
             WorkBudgets.Exception("PersonPageContent", Interaction.OPEN_SEARCH_COMPOSER, Work.COMPOSITIONS, 2, PERSON_LIST_SECTIONS_ANSWER),
             WorkBudgets.Exception("PersonPageOf", Interaction.OPEN_SEARCH_COMPOSER, Work.COMPOSITIONS, 2, PERSON_PAGE_SECTIONS_ANSWER),
             WorkBudgets.Exception("PersonScreen", Interaction.OPEN_SEARCH_COMPOSER, Work.COMPOSITIONS, 2, OPENS_READ_THEN_ANSWER),
