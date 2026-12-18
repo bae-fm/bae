@@ -2,7 +2,6 @@ package fm.bae.app.core
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import fm.bae.app.BaeRobolectricTestRunner
@@ -32,7 +31,7 @@ class AlbumReleaseInteractionTest : InteractionOnFake() {
     fun openTheAlbumsPage() = openAlbum()
 
     private fun openTheReleaseSheet() {
-        compose.onNodeWithContentDescription("Release").performClick()
+        compose.onNodeWithText("Release 1").performClick()
         compose.waitForIdle()
     }
 

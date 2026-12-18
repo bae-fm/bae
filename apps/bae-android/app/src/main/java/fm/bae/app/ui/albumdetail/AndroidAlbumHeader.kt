@@ -154,13 +154,12 @@ private fun ReleaseButton(
 ) {
     val context = LocalContext.current
     var open by remember { mutableStateOf(false) }
-    val label = stringResource(R.string.release_picker_label)
     AndroidButton(
         onClick = { open = true },
         kind = ButtonKind.OUTLINED,
         small = true,
         menu = true,
-        modifier = Modifier.semantics { contentDescription = label }.countsLayout("ReleaseButton"),
+        modifier = Modifier.countsLayout("ReleaseButton"),
     ) {
         Text(releaseName.text(context))
     }

@@ -43,7 +43,7 @@ class AlbumGalleryInteractionTest : InteractionOnFake() {
     @Before
     fun showTheReleaseWithPictures() {
         openAlbum()
-        compose.onNodeWithContentDescription("Release").performClick()
+        compose.onNodeWithText("Release 1").performClick()
         compose.waitForIdle()
         compose.clickText("Release 2")
         compose.waitForText(SECOND_RELEASE_TRACKS.first())
