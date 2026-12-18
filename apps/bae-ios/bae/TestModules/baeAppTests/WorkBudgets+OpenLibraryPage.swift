@@ -8,13 +8,13 @@ extension WorkBudgets {
             (
                 "the push makes the page's views as it opens, and the environment the push gives them and the answers of the page's reads run them again",
                 [
-                    "IosList": [.body: 6],
-                    "IosNavBar": [.body: 4],
-                    "IosRow": [.body: 19],
-                    "IosScreen": [.body: 5],
-                    "IosSection": [.body: 6],
-                    "IosSwipeBack": [.body: 4],
-                    "LibrarySettingsScreen": [.body: 4],
+                    "IosList": [.body: 5],
+                    "IosNavBar": [.body: 3],
+                    "IosRow": [.body: 16],
+                    "IosScreen": [.body: 4],
+                    "IosSection": [.body: 5],
+                    "IosSwipeBack": [.body: 3],
+                    "LibrarySettingsScreen": [.body: 3],
                 ]
             )
         ]

@@ -6,14 +6,9 @@ extension WorkBudgets {
         of: .openPlayOn,
         [
             (
-                "the sheet's presentation makes its views as it opens, and the answers the fake hands on while it opens run them and the screen under it again",
+                "the screen under the sheet runs again as the sheet is presented and the answers the fake hands on while it opens reach it",
                 [
-                    "IosCastRow": [.body: 6],
-                    "IosLibraryScreen": [.body: 3],
-                    "IosList": [.body: 6],
-                    "IosPlaybackCastPicker": [.body: 3],
-                    "IosSection": [.body: 5],
-                    "IosSheet": [.body: 5],
+                    "IosLibraryScreen": [.body: 2]
                 ]
             )
         ]

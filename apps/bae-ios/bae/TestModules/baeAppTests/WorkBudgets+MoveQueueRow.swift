@@ -6,23 +6,12 @@ extension WorkBudgets {
         of: .moveQueueRow,
         [
             (
-                "the lifted row and the move run the lane's rows and its sheet again",
+                "the lifted row and the move run its sheet again",
                 [
-                    "IosButton": [.body: 5],
-                    "IosQueueSection": [.body: 5],
                     "IosQueueSheet": [.body: 3],
                     "IosSheet": [.body: 3],
                 ]
-            ),
-            (
-                "the drop changes three rows and the write removes the highlight from the track that moved",
-                [
-                    "IosTrackMenuItems": [.body: 4],
-                    "IosTrackRow": [.body: 4],
-                    "QueuedTrack": [.body: 4],
-                    "TrackRow": [.body: 4],
-                ]
-            ),
+            )
         ]
     )
 }

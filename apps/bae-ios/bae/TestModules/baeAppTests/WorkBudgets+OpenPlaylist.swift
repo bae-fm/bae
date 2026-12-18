@@ -6,28 +6,16 @@ extension WorkBudgets {
         of: .openPlaylist,
         [
             (
-                "each cover shows its placeholder until its picture decodes",
-                [
-                    "Artwork": [.body: 8]
-                ]
-            ),
-            (
                 "the container runs as it is made and again as each read it opens answers",
                 [
-                    "DetailReadContainer": [.body: 5],
-                    "LiveReadContainer": [.body: 4],
+                    "LiveReadContainer": [.body: 4]
                 ]
             ),
             (
-                "the page's screen, its bar, its menu and its swipe back run as the page is made and again as the page's reads answer and as the push settles",
+                "the page's bar and its swipe back run as the page is made and again as the page's reads answer and as the push settles",
                 [
-                    "IosMoreMenu": [.body: 2],
-                    "IosNavBar": [.body: 5],
-                    "IosNowPlayingBarContainer": [.body: 2],
-                    "IosScreen": [.body: 4],
+                    "IosNavBar": [.body: 4],
                     "IosSwipeBack": [.body: 3],
-                    "IosTrackMenuLayer": [.body: 2],
-                    "TrackMenuHost": [.body: 3],
                 ]
             ),
         ]

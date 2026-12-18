@@ -449,23 +449,13 @@ enum WorkBudgets: WorkBudgetTable {
             (
                 "the read fills the choices, the write disables and enables them, and the read moves the checkmark",
                 [
-                    "IosList": [.body: 5],
-                    "IosRow": [.body: 14],
-                    "IosSection": [.body: 5],
+                    "IosList": [.body: 4],
+                    "IosRow": [.body: 12],
+                    "IosSection": [.body: 4],
                     "RatingSystemChoicesContent": [.body: 5],
                     "SettingsChoiceSection": [.body: 4],
                 ]
             ),
-        ]
-    )
-
-    private static let renamePlaylistExceptions = exceptions(
-        of: .renamePlaylist,
-        [
-            (
-                "the edited playlist's head updates the page above its entries",
-                ["DetailReadContainer": [.body: 3]]
-            )
         ]
     )
 
@@ -483,8 +473,6 @@ enum WorkBudgets: WorkBudgetTable {
             clearSearchExceptions,
             closeAlbumByBackButtonExceptions,
             closeAlbumBySwipeExceptions,
-            closeFullPlayerExceptions,
-            closePersonSectionExceptions,
             confirmPersonMergeExceptions,
             deleteAlbumOnIphoneExceptions,
             expandPersonBioExceptions,
@@ -579,13 +567,9 @@ enum WorkBudgets: WorkBudgetTable {
             viewSourcePersonPictureExceptions,
             deletePlaylistExceptions,
             makePlaylistExceptions,
-            moveEntryByDragExceptions,
-            openNewPlaylistSheetExceptions,
             openPlaylistExceptions,
             openWorkPartExceptions,
             openWorkReleaseExceptions,
-            removePlaylistEntryExceptions,
-            renamePlaylistExceptions,
         ]
         .flatMap { $0 } + transferExceptions + welcomeExceptions
 

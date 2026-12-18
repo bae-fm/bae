@@ -11,15 +11,7 @@ extension WorkBudgets {
                     "CastRefusalAlertContainer": [.body: 2],
                     "IosFullPlayerScreen": [.body: 2],
                 ]
-            ),
-            (
-                "the playlist permission read answers as the track menu host opens",
-                [
-                    "IosTrackMenuLayer": [.body: 2],
-                    "LiveReadContainer": [.body: 2],
-                    "TrackMenuHost": [.body: 2],
-                ]
-            ),
+            )
         ]
     )
 }

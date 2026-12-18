@@ -6,10 +6,9 @@ extension WorkBudgets {
         of: .leaveLibraries,
         [
             (
-                "the library's screen runs again as the pop shows it and its list answers; its list state runs with it",
+                "the library's screen runs again as the pop shows it and its list answers",
                 [
-                    "IosLibraryScreen": [.body: 2],
-                    "LibraryListState": [.body: 2],
+                    "IosLibraryScreen": [.body: 2]
                 ]
             )
         ]

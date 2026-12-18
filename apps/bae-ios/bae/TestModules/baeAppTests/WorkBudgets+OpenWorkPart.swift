@@ -15,11 +15,7 @@ extension WorkBudgets {
                     "IosNavBar": [.body: 4],
                     "IosSwipeBack": [.body: 3],
                 ]
-            ),
-            (
-                "each cover shows its placeholder until its picture decodes",
-                ["Artwork": [.body: 4]]
-            ),
+            )
         ]
     )
 }

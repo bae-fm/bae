@@ -19,16 +19,12 @@ extension WorkBudgets {
                 ["IosNavBar": [.body: 3]]
             ),
             (
-                "The navigation updates the mini player's layout as the destination appears",
-                ["IosNowPlayingBarContainer": [.body: 2]]
-            ),
-            (
                 "The detail answers update the screen's content and bar",
                 ["IosScreen": [.body: 3]]
             ),
             (
                 "The push installs the swipe gesture and the detail answers update the screen it wraps",
-                ["IosSwipeBack": [.body: 3]]
+                ["IosSwipeBack": [.body: 2]]
             ),
         ]
     )

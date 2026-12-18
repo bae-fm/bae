@@ -11,16 +11,8 @@ extension WorkBudgets {
                 [
                     "IosDetailScreen": [.body: 2], "IosLibraryScreen": [.body: 2],
                     "IosNavBar": [.body: 3], "IosPersonPage": [.body: 3], "IosScreen": [.body: 2],
-                    "IosSwipeBack": [.body: 3], "PersonPage": [.body: 2],
+                    "IosSwipeBack": [.body: 2], "PersonPage": [.body: 2],
                 ]
-            ),
-            (
-                "The text read adds the Links heading.",
-                ["IosListHeading": [.body: 2]]
-            ),
-            (
-                "The push updates the mini player content attached to the source and destination screens.",
-                ["IosNowPlayingBarContainer": [.body: 2]]
             ),
         ]
     )

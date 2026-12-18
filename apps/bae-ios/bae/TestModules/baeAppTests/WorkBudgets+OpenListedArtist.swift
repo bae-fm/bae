@@ -16,7 +16,7 @@ extension WorkBudgets {
             ),
             (
                 "The list runs before its task opens the read and again when the list becomes available.",
-                ["PaginatedListContainer": [.body: 3]]
+                ["PaginatedListContainer": [.body: 2]]
             ),
             (
                 "The section’s list draws placeholders as its count answers and then replaces them with the arriving rows.",

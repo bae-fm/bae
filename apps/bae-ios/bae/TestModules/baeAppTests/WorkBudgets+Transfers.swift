@@ -70,21 +70,13 @@ extension WorkBudgets {
                 (
                     "the library stays in the navigation stack as the sheet dismisses and Settings, Library and Sync appear",
                     [
-                        "IosActivityButton": [.body: 3],
-                        "IosActivityButtonContainer": [.body: 4],
-                        "IosLibraryScreen": [.body: 6],
-                        "IosLibraryScreenContainer": [.body: 2],
-                        "IosMoreMenu": [.body: 4],
-                        "IosNowPlayingBarContainer": [.body: 4],
-                        "PersonPictureContainer": [.body: 4],
+                        "IosLibraryScreen": [.body: 4]
                     ]
                 ),
                 (
                     "the settings stack installs the new pages and their Back controls",
                     [
-                        "IosList": [.body: 7],
                         "IosNavBar": [.body: 4],
-                        "IosSection": [.body: 8],
                         "IosSwipeBack": [.body: 2],
                     ]
                 ),
@@ -92,7 +84,6 @@ extension WorkBudgets {
                     "the Sync page acquires its dismissal action and its restore code answers",
                     [
                         "IosRestoreCodeContainer": [.body: 3],
-                        "IosSyncStatus": [.body: 3],
                         "IosSyncStatusContainer": [.body: 3],
                     ]
                 ),
@@ -109,20 +100,19 @@ extension WorkBudgets {
                         "IosLibraryScreen": [.body: 4],
                         "IosNavBar": [.body: 3],
                         "IosScreen": [.body: 2],
-                        "IosSwipeBack": [.body: 3],
+                        "IosSwipeBack": [.body: 2],
                     ]
                 ),
                 (
                     "the counts and window populate the queue, and the first row reports its height",
                     [
                         "DownloadsScreen": [.body: 2],
-                        "DownloadRows": [.body: 2],
-                        "IosButton": [.body: 6],
+                        "IosButton": [.body: 4],
                         "IosPinningScreen": [.body: 2],
                         "IosPinsAtOnce": [.body: 2],
                         "IosSegmentedControl": [.body: 5],
                         "LibraryListState": [.body: 2],
-                        "PaginatedListContainer": [.body: 3],
+                        "PaginatedListContainer": [.body: 2],
                     ]
                 ),
             ]
@@ -131,11 +121,9 @@ extension WorkBudgets {
             of: .leavePinning,
             [
                 (
-                    "popping the Pinning screen restores the library's grid and its art",
+                    "popping the Pinning screen restores the library's screen",
                     [
-                        "Artwork": [.body: 2],
-                        "IosLibraryScreen": [.body: 2],
-                        "LibraryListState": [.body: 2],
+                        "IosLibraryScreen": [.body: 2]
                     ]
                 )
             ]
@@ -152,18 +140,15 @@ extension WorkBudgets {
                 (
                     "the push updates the two pages' bars and swipe-back actions",
                     [
-                        "IosNavBar": [.body: 3],
-                        "IosSwipeBack": [.body: 3],
-                        "IosSwitch": [.body: 2],
+                        "IosNavBar": [.body: 2],
+                        "IosSwipeBack": [.body: 2],
                     ]
                 ),
                 (
-                    "the count and window replace the loading list, and the rows report their size",
+                    "the count and window replace the loading list",
                     [
-                        "Artwork": [.body: 4],
                         "LibraryListState": [.body: 2],
                         "PaginatedListContainer": [.body: 3],
-                        "ReleaseRows": [.body: 2],
                     ]
                 ),
             ]

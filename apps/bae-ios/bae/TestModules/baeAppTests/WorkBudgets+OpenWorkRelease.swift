@@ -10,10 +10,8 @@ extension WorkBudgets {
                 [
                     "AlbumOptionsMenu": [.body: 2],
                     "AlbumPage": [.body: 2],
-                    "AlbumReleaseDetailsContainer": [.body: 2],
                     "IosAlbumHeader": [.body: 2],
                     "IosButton": [.body: 2],
-                    "IosButtonLabel": [.body: 2],
                     "IosPageHead": [.body: 2],
                 ]
             ),
@@ -21,24 +19,17 @@ extension WorkBudgets {
                 "the page's screen, its bar, its menu and its swipe back run as the page is made and again as the page's reads answer and as the push settles",
                 [
                     "AlbumScreen": [.body: 4],
-                    "IosDetailScreen": [.body: 4],
+                    "IosDetailScreen": [.body: 3],
                     "IosMoreMenu": [.body: 2],
                     "IosNavBar": [.body: 5],
-                    "IosNowPlayingBarContainer": [.body: 2],
-                    "IosScreen": [.body: 4],
+                    "IosScreen": [.body: 3],
                     "IosSwipeBack": [.body: 3],
-                ]
-            ),
-            (
-                "each cover shows its placeholder until its picture decodes",
-                [
-                    "Artwork": [.body: 4]
                 ]
             ),
             (
                 "the container runs as it is made and again as each read it opens answers",
                 [
-                    "DetailReadContainer": [.body: 3]
+                    "DetailReadContainer": [.body: 2]
                 ]
             ),
         ]

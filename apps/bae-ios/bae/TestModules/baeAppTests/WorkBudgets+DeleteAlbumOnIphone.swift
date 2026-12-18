@@ -13,8 +13,8 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "The pop updates the library screen and the grid’s count and rows change after the delete.",
-                ["IosLibraryScreen": [.body: 3], "LibraryListState": [.body: 2]]
+                "The pop updates the library screen after the delete.",
+                ["IosLibraryScreen": [.body: 3]]
             ),
         ]
     )

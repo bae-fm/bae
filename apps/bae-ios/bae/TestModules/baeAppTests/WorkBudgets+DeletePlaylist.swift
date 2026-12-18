@@ -10,19 +10,12 @@ extension WorkBudgets {
                 [
                     "IosMoreMenu": [.body: 2],
                     "IosNavBar": [.body: 3],
-                    "IosScreen": [.body: 2],
                 ]
             ),
             (
                 "the container runs as it is made and again as each read it opens answers",
                 [
-                    "LiveReadContainer": [.body: 8]
-                ]
-            ),
-            (
-                "the head and entries reads update when the playlist is deleted",
-                [
-                    "DetailReadContainer": [.body: 2]
+                    "LiveReadContainer": [.body: 5]
                 ]
             ),
         ]

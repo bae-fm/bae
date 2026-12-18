@@ -6,13 +6,9 @@ extension WorkBudgets {
                 "The push and the parent work’s reads add the title and the rest of the work’s parts in separate turns.",
                 [
                     "IosDetailScreen": [.body: 3], "IosNavBar": [.body: 4], "IosScreen": [.body: 3],
-                    "IosSwipeBack": [.body: 4],
+                    "IosSwipeBack": [.body: 3],
                 ]
-            ),
-            (
-                "The push updates the mini player content attached to the source and destination screens.",
-                ["IosNowPlayingBarContainer": [.body: 2]]
-            ),
+            )
         ]
     )
 }

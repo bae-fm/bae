@@ -3,10 +3,6 @@ extension WorkBudgets {
         of: .showArtists,
         [
             (
-                "ArtistRows records its shortest row so it can size its read window",
-                ["ArtistRows": [.body: 2]]
-            ),
-            (
                 "LibraryListState builds its rows when the list count and visible window answer",
                 ["LibraryListState": [.body: 2]]
             ),
