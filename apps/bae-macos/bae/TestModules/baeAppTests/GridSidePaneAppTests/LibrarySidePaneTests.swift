@@ -16,14 +16,18 @@ import Testing
 ///   on every frame, with no jump;
 /// - the heading's left edge stands where the cards' does on every frame;
 /// - no picture of the window shows a card blank;
+/// - with no detail open, each picture draws each card's cover as large as
+///   its card's frame;
 /// - the pane closing brings every card back to where it stood.
 ///
 /// Spec, §2.1, *How the album grid moves*: "Every card moves and resizes to
 /// its final place on the pane's own animation, and the album the person last
 /// scrolled to the top keeps its place on screen, so that after the pane opens
-/// and closes, the grid shows the same albums in the same places as before."
-/// and "While the pane moves, the library's heading above the grid keeps its
-/// left edge in line with the cards of the first column on every frame."
+/// and closes, the grid shows the same albums in the same places as before.",
+/// "While the pane moves, the library's heading above the grid keeps its
+/// left edge in line with the cards of the first column on every frame." and
+/// "Every frame draws each card in view at the size and place that frame's
+/// layout gives it, never blank."
 @MainActor
 @Suite("The side pane's opening and closing")
 struct LibrarySidePaneTests {
@@ -165,6 +169,10 @@ struct LibrarySidePaneTests {
                     then: .open
                 )
             }
+            // With no detail open, the pictures also measure each cover's
+            // size, from a picture that shows every cover in view.
+            let measuresCovers = open == .none
+            if measuresCovers { try await run.waitForCovers() }
             let start = try #require(recording.passes().last)
             var found: [String] = []
             // The pane opens and closes once: a picture that shows a card
@@ -191,6 +199,12 @@ struct LibrarySidePaneTests {
                         after: after
                     )
                     + GridMotionChecks.blankCards(change)
+                    + (measuresCovers
+                        ? GridMotionChecks.coverProblems(
+                            change,
+                            titles: run.recorder.titles,
+                            sizes: true
+                        ) : [])
                     + (opening
                         ? [] : GridMotionChecks.cardsBack(after, to: start)))
                     .map { "\(step) \($0)" }

@@ -7,6 +7,7 @@ import Testing
 @testable import bae
 @testable import baeAppHost
 @testable import baeAppTestSupport
+@testable import baeWorkBudgets
 
 /// What a test waits for after it changed something in its window.
 extension GridWindow {
@@ -34,6 +35,31 @@ extension GridWindow {
         try await settled(what(), shows)
         if pictures { try await recording.picturesCatchUp() }
         return try await recorded(since: time, roots: roots)
+    }
+
+    /// Performs `interaction` with `perform`, counts its view work as
+    /// `overBudget(_:settling:until:_:)` does, and returns what the app
+    /// recorded from the input on with each view type over its budget. The
+    /// recorder runs whether or not a test counts, so a count and the
+    /// recording of one change read the same frames.
+    func change(
+        counting interaction: baeWorkBudgets.Interaction,
+        settling what: String,
+        until shows: @MainActor () throws -> Bool,
+        _ perform: @MainActor () async throws -> Void
+    ) async throws -> (change: RecordedChange, over: [String]) {
+        var roots = 0
+        var time: CFTimeInterval = 0
+        let over = try await overBudget(
+            interaction,
+            settling: what,
+            until: shows
+        ) {
+            roots = recorder.count(of: .windowRoots)
+            time = CACurrentMediaTime()
+            try await perform()
+        }
+        return (try await recorded(since: time, roots: roots), over)
     }
 
     /// Runs `change`, which closes the open album, and waits until the app
@@ -93,6 +119,17 @@ extension GridWindow {
             recording.albumIds()[title],
             "the grid has drawn no card titled \(title)"
         )
+    }
+
+    /// The frame `pass` gives the card of the album titled `title`.
+    func slot(of title: String, in pass: MotionRecording.Pass) throws
+        -> CGRect
+    {
+        let key = try #require(
+            recording.key(of: title, in: pass),
+            "the pass has no slot for \(title)"
+        )
+        return try #require(pass.slots[key])
     }
 
     /// Clicks the card titled `title`, and waits until the app has settled
@@ -346,6 +383,30 @@ extension GridWindow {
             pictures: pictures
         ) {
             try click(centerOf: queue)
+        }
+    }
+}
+
+extension GridWindow {
+    /// Waits until the window's last picture shows each card's cover in its
+    /// colour.
+    func waitForCovers() async throws {
+        // A picture older than the last pass can show the cards a few
+        // points from where that pass puts them, as the end of the grid's
+        // scroll does.
+        try await recording.picturesCatchUp()
+        try await settled()
+        // A picture follows the app's last frame, so the wait reads each
+        // new one as it comes.
+        try await Wait.until("the cards in view to show their covers") {
+            guard let pass = self.recording.passes().last,
+                let pixels = self.recording.frames().last?.pixels()
+            else { return false }
+            return GridMotionChecks.showsCovers(
+                of: pass,
+                titles: self.recorder.titles,
+                in: pixels
+            )
         }
     }
 }

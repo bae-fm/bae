@@ -5,6 +5,7 @@ import Testing
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
+@testable import baeWorkBudgets
 
 /// The person opens another album while a detail is open, in a window of the
 /// running app, with events sent to the window, read from the app's own
@@ -25,7 +26,8 @@ import Testing
 struct LibraryDetailSwitchTests {
     /// Spec: "When the new album's card is in the old detail's row, the
     /// detail's slot stays and shows the new album, and its height moves on
-    /// the spring."
+    /// the spring." The switch stays within its view work budget, the
+    /// detail shows the new album's tracks, and core is asked for it.
     @Test(
         "Another album of the same row takes the slot",
         arguments: GridWindowSize.allCases
@@ -35,11 +37,30 @@ struct LibraryDetailSwitchTests {
     {
         try await GridWindow.openFake(size, hosting: .library) { run in
             let first = try #require(run.recording.cardRows().first)
-            _ = try await run.click(
-                card: first[0].title,
+            let opened = first[0].title
+            let other = first[1].title
+            let opening = try await run.click(
+                card: opened,
                 then: .open
             )
-            let switched = try await run.switching(to: first[1].title)
+            let open = try #require(opening.passes.last)
+            let detail = try #require(open.detail)
+            let openedCard = try run.slot(of: opened, in: open)
+            let id = try run.albumId(of: other)
+            let (switched, over) = try await run.switching(
+                to: other,
+                counting: .switchAlbumDetailInRow
+            )
+            let after = try #require(switched.change.passes.last)
+            #expect(abs(try #require(after.detail).minY - detail.minY) <= 1)
+            #expect(
+                abs(try run.slot(of: opened, in: after).minY - openedCard.minY)
+                    <= 1
+            )
+            #expect(run.calls("albumHead.setId").last == id)
+            #expect(try run.lists("\(other) Track 1"))
+            #expect(try !run.lists("\(opened) Track 1"))
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             var found = switched.clickedCardMoves()
             let keys = Set(
                 switched.samples.flatMap { $0.slots.keys }
@@ -137,22 +158,46 @@ extension GridWindow {
     /// the app to announce the switch.
     func switching(to title: String) async throws -> Switch {
         let before = recording.passes().last
-        let card = try #require(recording.card(title))
+        let key = try slotKey(ofCard: title, in: before)
         let change = try await click(
             card: title,
             then: .open
         )
-        let key = before.flatMap { pass in
+        return Switch(change: change, before: before, clickedKey: key)
+    }
+
+    /// Clicks the card titled `title` while a detail is open, waits for the
+    /// app to settle with its album open, and returns the switch with each
+    /// view type over the budget of `interaction`.
+    func switching(
+        to title: String,
+        counting interaction: baeWorkBudgets.Interaction
+    ) async throws -> (Switch, over: [String]) {
+        let before = recording.passes().last
+        let key = try slotKey(ofCard: title, in: before)
+        let id = try albumId(of: title)
+        let (change, over) = try await self.change(
+            counting: interaction,
+            settling: "the detail to show \(title)",
+            until: { showsDetail(of: id) },
+            { try await click(card: title) }
+        )
+        return (Switch(change: change, before: before, clickedKey: key), over)
+    }
+
+    /// The key of the slot that `pass` draws the card titled `title` in.
+    private func slotKey(
+        ofCard title: String,
+        in pass: MotionRecording.Pass?
+    ) throws -> String {
+        let card = try #require(recording.card(title))
+        let key = pass.flatMap { pass in
             pass.slots.first {
                 $0.key.hasPrefix("album") && $0.value == card.frame
             }?
             .key
         }
-        return Switch(
-            change: change,
-            before: before,
-            clickedKey: try #require(key, "no slot for \(title)")
-        )
+        return try #require(key, "no slot for \(title)")
     }
 }
 

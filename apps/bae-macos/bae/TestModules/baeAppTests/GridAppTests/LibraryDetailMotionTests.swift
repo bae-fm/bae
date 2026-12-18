@@ -4,6 +4,7 @@ import Testing
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
+@testable import baeWorkBudgets
 
 /// The person opens an album's detail, opens the album beside it in its
 /// place, and closes the detail again, in a window of the running app, with
@@ -78,6 +79,8 @@ struct LibraryDetailMotionTests {
         try await run(at: .shortOfEnd, row: .last, in: size)
     }
 
+    /// The click on the open card closes its detail within the close's
+    /// view work budget, and the detail's tracks leave.
     @Test(
         "Cards that come into view as a detail closes move from the old rows",
         arguments: GridWindowSize.allCases
@@ -97,10 +100,13 @@ struct LibraryDetailMotionTests {
                 then: .open
             )
             let before = try #require(recording.passes().last)
-            let change = try await run.click(
-                card: opened,
-                then: .closed
-            )
+            let (change, over) = try await run.change(
+                counting: .closeAlbumDetailByCard,
+                settling: "the detail to close",
+                until: { run.showsDetail(of: nil) }
+            ) {
+                try await run.click(card: opened)
+            }
             let after = try #require(change.passes.last)
             let found = GridMotionChecks.arrivalsMove(
                 change.samples,
@@ -112,6 +118,8 @@ struct LibraryDetailMotionTests {
                 found.isEmpty,
                 "\(found.count) problems: \(found.prefix(8).joined(separator: " / "))"
             )
+            #expect(try !run.lists("\(opened) Track 1"))
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
