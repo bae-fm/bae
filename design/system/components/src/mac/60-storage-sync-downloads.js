@@ -58,7 +58,7 @@
     return h('div', { className: 'bae-m-table', style: { '--bae-cols': tableTemplate(cs), minWidth: cs.reduce(function (n, c) { return n + c.w; }, 0) } }, tableHead(cs), h('div', { className: 'bae-m-table-body' }, rows));
   }
   // The Release column's cell: the release's 24pt cover beside its title.
-  function MacReleaseCell(props) { return h('span', { className: 'bae-m-relcell' }, h(Artwork, { title: props.title, size: 24, radius: 'radius-bar' }), h('span', { className: 'bae-ellipsis' }, props.title)); }
+  function MacReleaseCell(props) { return h('span', { className: 'bae-m-relcell' }, h(Artwork, { title: props.title, size: 24, radius: 'radius-artwork' }), h('span', { className: 'bae-ellipsis' }, props.title)); }
   // Every other column's cell in the Storage Manager's table: its text (`value`: the artist, the media, the date added), a number at the column's end in tabular figures (`numeric`: files, size), or the storage column's MacStorageChip (`state`, with `progress` for a state that moves).
   function MacStorageCell(props) {
     if (props.state) return h(MacStorageChip, { state: props.state, progress: props.progress });

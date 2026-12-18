@@ -18,20 +18,21 @@ extension ShotScene {
     public static let macTableScenes: [ShotScene] = [
         storageTable(
             "mac.component.table.rows",
-            size: CGSize(width: fullTableWidth, height: 150),
+            size: CGSize(width: fullTableWidth, height: 120),
             rows: threeReleases(),
             uploading: "rel-shot-2"
         ),
         storageTable(
             "mac.component.table.selected",
-            size: CGSize(width: fullTableWidth, height: 150),
+            size: CGSize(width: fullTableWidth, height: 120),
             rows: threeReleases(),
             selected: ["rel-shot-2"],
             uploading: "rel-shot-2"
         ),
         storageTable(
             "mac.component.table.beside-the-inspector",
-            size: CGSize(width: 560, height: 150),
+            size: CGSize(width: fullTableWidth, height: 120),
+            tableWidth: 560,
             rows: threeReleases(),
             uploading: "rel-shot-2"
         ),
@@ -65,12 +66,14 @@ extension ShotScene {
         direction: .ascending
     )
 
-    /// The real table with `rows` loaded, drawn at `size` over its columns.
+    /// The real table with `rows` loaded, drawn over its columns in a shot of
+    /// `size`, `tableWidth` wide at its leading edge when narrower.
     /// With `loading` that many more rows are counted and no page of them
     /// has landed, so each draws its placeholder.
     private static func storageTable(
         _ id: String,
         size: CGSize,
+        tableWidth: CGFloat? = nil,
         rows: [BridgeStorageRow],
         selected: Set<String> = [],
         loading: Int = 0,
@@ -107,6 +110,8 @@ extension ShotScene {
                 )
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .frame(width: tableWidth ?? size.width)
+            .frame(width: size.width, alignment: .leading)
             .background(Theme.surfaceElevated)
             let images = coverStore()
             return ShotStage(
