@@ -92,11 +92,12 @@ class Turn:
     folder, so that a run waiting behind it can say what it waited for.
     """
 
-    def __init__(self, file, kind, holder):
+    def __init__(self, file, kind, holder, clock):
         self.file = file
         self.kind = kind
         self.holder = holder
-        self.started = monotonic()
+        self.clock = clock
+        self.started = clock()
         self.acquired = None
         self.waited_behind = []
         self.resources = ExitStack()
@@ -131,20 +132,20 @@ class Turn:
         # Registered after the unlock, so it runs first: the name goes before
         # the next holder can take the lock and write its own.
         self.resources.callback(write_holder(folder, f"{self.holder} ({self.kind})"))
-        self.acquired = monotonic()
+        self.acquired = self.clock()
 
     def note_holder(self, holder):
         if holder and holder not in self.waited_behind:
             self.waited_behind.append(holder)
 
     def waited(self):
-        return (self.acquired or monotonic()) - self.started
+        return (self.acquired or self.clock()) - self.started
 
     def held(self):
-        return 0.0 if self.acquired is None else monotonic() - self.acquired
+        return 0.0 if self.acquired is None else self.clock() - self.acquired
 
     def release(self, interrupted):
-        end = monotonic()
+        end = self.clock()
         self.resources.close()
         acquired = self.acquired or end
         note = " interrupted" if interrupted else ""
@@ -186,15 +187,17 @@ class OverLimit(Exception):
 
 class OwnTime:
     """The time a run spent on its own work: from its start, less the time
-    its launch and its cases waited for another run's foreground turn."""
+    its launch and its cases waited for another run's foreground turn. Each
+    time of the run comes from `clock`, which a test replaces."""
 
-    def __init__(self, limit):
+    def __init__(self, limit, clock):
         self.limit = limit
-        self.started = monotonic()
+        self.clock = clock
+        self.started = clock()
         self.waited = 0.0
 
     def spent(self):
-        return monotonic() - self.started - self.waited
+        return self.clock() - self.started - self.waited
 
     def remaining(self):
         return None if self.limit is None else self.limit - self.spent()
@@ -230,15 +233,15 @@ class Foreground:
     its turns holds the foreground past `hold_limit`.
     """
 
-    def __init__(self, listener, file, own, hold_limit=HOLD_LIMIT):
+    def __init__(self, listener, file, own, target, hold_limit=HOLD_LIMIT):
         self.listener = listener
         self.file = file
         self.own = own
+        self.target = target
         self.hold_limit = hold_limit
         self.token = secrets.token_hex(16)
         self.turn = None
         self.case = None
-        self.target = os.environ.get("TEST_TARGET") or f"a run in {os.getcwd()}"
 
     def holder(self):
         return f"{self.target}, {self.case}" if self.case else self.target
@@ -272,11 +275,14 @@ class Foreground:
 
     def ready(self, readers):
         """The readers of `readers` that can be read, waiting at most until a
-        limit passes."""
-        ready, _, _ = select(readers, [], [], self.time_left())
-        if not ready:
-            raise self.over_limit()
-        return ready
+        limit passes by the run's clock."""
+        while True:
+            left = self.time_left()
+            if left == 0.0:
+                raise self.over_limit()
+            ready, _, _ = select(readers, [], [], left)
+            if ready:
+                return ready
 
     def accept(self, exited):
         token = (self.token + "\n").encode()
@@ -295,7 +301,7 @@ class Foreground:
         return None
 
     def take_turn(self, kind, *watch):
-        turn = self.turn = Turn(self.file, kind, self.holder())
+        turn = self.turn = Turn(self.file, kind, self.holder(), self.own.clock)
         try:
             turn.acquire(watch)
         except BaseException:
@@ -358,11 +364,14 @@ class Foreground:
             self.case = swift_testing or f"{test_class}/{test}"
 
     def wait_for_exit(self, process):
-        remaining = self.time_left()
-        try:
-            return process.wait(timeout=remaining)
-        except subprocess.TimeoutExpired:
-            raise self.over_limit() from None
+        while True:
+            left = self.time_left()
+            if left == 0.0:
+                raise self.over_limit()
+            try:
+                return process.wait(timeout=left)
+            except subprocess.TimeoutExpired:
+                continue
 
     def run_command(self, command):
         self.listener.bind(("127.0.0.1", 0))
@@ -425,20 +434,22 @@ def launch(folder, platform, own):
         yield
     elif platform == "iphone":
         with (folder / "bae-iphone.lock").open("a") as iphone:
-            started = monotonic()
+            started = own.clock()
             lock(iphone)
-            own.waited += monotonic() - started
+            own.waited += own.clock() - started
             yield
     else:
         raise ValueError(f"The runner does not recognize the hosted app {platform}")
 
 
-def run(folder, platform, command, own_limit=None, hold_limit=HOLD_LIMIT):
-    own = OwnTime(own_limit)
+def run(folder, platform, command, target, own_limit=None, hold_limit=HOLD_LIMIT, clock=monotonic):
+    """Runs `command` with foreground turns, naming the run `target` to the
+    runs that wait behind its turns."""
+    own = OwnTime(own_limit, clock)
     try:
         with launch(folder, platform, own):
             with (folder / "bae-foreground.lock").open("a") as file, socket.socket() as listener:
-                return Foreground(listener, file, own, hold_limit).run(command)
+                return Foreground(listener, file, own, target, hold_limit).run(command)
     finally:
         limit = f" of its limit of {own.limit:g}s" if own.limit is not None else ""
         print(
@@ -460,7 +471,10 @@ if __name__ == "__main__":
     # TEST_TMPDIR and TMPDIR belong to one Bazel action.
     user_temp = subprocess.check_output(["/usr/bin/getconf", "DARWIN_USER_TEMP_DIR"], text=True).strip()
     own_limit = os.environ.get(OWN_LIMIT_VARIABLE)
+    target = os.environ.get("TEST_TARGET") or f"a run in {os.getcwd()}"
     try:
-        sys.exit(run(Path(user_temp), sys.argv[1], sys.argv[2:], float(own_limit) if own_limit else None))
+        sys.exit(
+            run(Path(user_temp), sys.argv[1], sys.argv[2:], target, float(own_limit) if own_limit else None)
+        )
     except KeyboardInterrupt:
         sys.exit(130)
