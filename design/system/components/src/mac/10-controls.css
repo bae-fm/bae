@@ -17,9 +17,9 @@
 .bae-m-alert { box-sizing: border-box; width: 260px; background: var(--glass); backdrop-filter: blur(var(--size-glass-blur)); color: var(--on-glass); padding: calc(var(--space-edge) + var(--space-inline)) var(--space-edge) var(--space-edge); display: flex; flex-direction: column; align-items: stretch; text-align: start; border-radius: var(--bae-m-alert-radius); }
 .bae-m-alert-icon { display: flex; align-items: center; justify-content: center; width: 64px; height: 64px; align-self: flex-start; margin: 0 var(--space-inline) var(--space-edge); }
 .bae-m-alert-text { display: flex; flex-direction: column; gap: var(--space-field-inset); margin: 0 var(--space-compact); }
-.bae-m-alert-title { font-size: var(--type-strong-size); font-weight: var(--bae-m-alert-title-weight); line-height: var(--type-strong-line-height); }
+.bae-m-alert-title { font-size: var(--type-strong-size); font-weight: var(--bae-m-alert-title-weight); line-height: var(--type-strong-line-height); text-wrap: pretty; }
 /* The message keeps its line breaks, as NSAlert's informative text does: an error's fault sits a blank line under core's line. */
-.bae-m-alert-message { font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); white-space: pre-line; }
+.bae-m-alert-message { font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); white-space: pre-line; text-wrap: pretty; }
 .bae-m-alert-centred { text-align: center; }
 .bae-m-alert-centred .bae-m-alert-icon { align-self: center; }
 .bae-m-alert-extra { display: flex; margin: var(--space-edge) var(--space-compact) 0; }
@@ -88,7 +88,7 @@
 .bae-m-row-label { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-inline); }
 .bae-m-row-strong { font-size: var(--type-strong-size); font-weight: var(--type-strong-weight); line-height: var(--type-strong-line-height); }
 .bae-m-row-title { display: flex; align-items: center; gap: var(--space-compact); }
-.bae-m-row-note { font-size: var(--type-detail-size); font-weight: var(--type-detail-weight); line-height: var(--type-detail-line-height); color: var(--text-secondary); }
+.bae-m-row-note { font-size: var(--type-detail-size); font-weight: var(--type-detail-weight); line-height: var(--type-detail-line-height); color: var(--text-secondary); text-wrap: pretty; }
 .bae-m-row-note[class*="bae-tone-"] { color: var(--bae-tone); }
 /* Five digits wide, as MacPortField.swift sizes it: the width of 00000 in the body type, the field's inset on each side, and 4pt more. */
 .bae-m-portfield { flex: none; font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); width: calc(5ch + 2 * var(--space-field-inset) + 4px); }
