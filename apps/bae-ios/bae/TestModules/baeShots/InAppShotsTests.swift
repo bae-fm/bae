@@ -142,12 +142,11 @@ final class InAppShotsTests: XCTestCase {
         return captures
     }
 
-    /// Activates the one element of the scene's element list labelled
-    /// `label`, as VoiceOver's double tap does, or, for a menu's row, which
-    /// takes none, runs what a tap on the row runs.
-    /// Activates the one element a scene names by its label. A label that
-    /// several elements have ends in `#` and the number of the one to tap,
-    /// counted from 1 in reading order.
+    /// Activates the element of the scene's element list that `named` names,
+    /// as VoiceOver's double tap does, or, for a menu's row, which takes
+    /// none, runs what a tap on the row runs. `named` is the element's label.
+    /// A label that several elements have ends in `#` and the number of the
+    /// one to tap, counted from 1 in reading order.
     private func tap(_ named: String, scene id: String, mark: UIView, on scene: UIWindowScene)
         throws
     {
