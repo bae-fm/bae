@@ -25,7 +25,7 @@ extension ShotScene {
             size: CGSize(width: 1200, height: 760),
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
-            queueStage { window in
+            queueStage(hoversRow: false) { window in
                 AnyView(
                     withTrackMenu(
                         window,
@@ -40,7 +40,7 @@ extension ShotScene {
             size: CGSize(width: 1200, height: 760),
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
-            queueStage { window in
+            queueStage(hoversRow: false) { window in
                 AnyView(
                     withTrackMenu(
                         window,
@@ -108,6 +108,7 @@ extension ShotScene {
     /// window `dressed` as the scene needs: with a menu open over it, or as
     /// it is.
     private static func queueStage(
+        hoversRow: Bool = true,
         dressed: (AnyView) -> AnyView = { $0 }
     ) -> ShotStage {
         let uiStore = UiStore()
@@ -147,7 +148,7 @@ extension ShotScene {
             size: CGSize(width: 1200, height: 760),
             window: AnyView(
                 MacMainWindowContainer(
-                    initialHoveredQueueEntry: manual[1].id
+                    initialHoveredQueueEntry: hoversRow ? manual[1].id : nil
                 )
                 // Through the layer environment, which the side pane's own
                 // host draws with too.
