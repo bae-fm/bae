@@ -29,6 +29,7 @@ bae_swift_test_library(
         "ShotScene+People.swift",
         "ShotScene+PersonBoards.swift",
         "ShotScene+PersonMenu.swift",
+        "ShotScene+PersonMergeCandidates.swift",
         "ShotScene+PersonPage.swift",
         "ShotScene+PickedTracks.swift",
         "ShotScene+Playback.swift",

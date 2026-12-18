@@ -29,6 +29,8 @@ public struct MacPersonPage: View {
     private var session
     @Environment(UiStore.self)
     private var uiStore
+    @Environment(PersonEditorReads.self)
+    private var editorReads
     @Environment(BugReports.self)
     private var bugReports
     @Environment(\.locale)
@@ -152,7 +154,11 @@ public struct MacPersonPage: View {
                         )
                         .frame(maxWidth: .infinity, alignment: .leading)
                         MacMoreMenu(
-                            items: PersonMenu(reader: reader, uiStore: uiStore)
+                            items: PersonMenu(
+                                reader: reader,
+                                reads: editorReads,
+                                uiStore: uiStore
+                            )
                         )
                         .equatable()
                         .offset(y: -6)

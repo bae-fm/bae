@@ -7,6 +7,7 @@ import SwiftUI
 @testable import ComponentShots
 @testable import Fixtures
 @testable import LibraryBrowse
+@testable import LibraryKit
 @testable import MacServices
 @testable import PictureGallery
 @testable import ShotStaging
@@ -693,6 +694,14 @@ extension ShotScene {
         let picturesAsked = AskedReads()
         let editorAnswers = UnansweredCount()
         let reads = personPage(person, edit: modal?.editorShot, asked: asked)
+        let editorReads = personEditor(
+            person,
+            keptPictures: modal?.keptPictures ?? 2,
+            keptSources: modal?.keptSources ?? [],
+            asked: editorAsked,
+            picturesAsked: picturesAsked,
+            answers: editorAnswers
+        )
         let backing = boardLibraryBacking(
             uiStore: uiStore,
             artists: person.list.map {
@@ -700,31 +709,18 @@ extension ShotScene {
             },
             composers: person.list.map(composerSummary),
             personReads: reads,
-            personEditorReads: personEditor(
-                person,
-                keptPictures: modal?.keptPictures ?? 2,
-                keptSources: modal?.keptSources ?? [],
-                asked: editorAsked,
-                picturesAsked: picturesAsked,
-                answers: editorAnswers
-            ),
+            personEditorReads: editorReads,
             personSources: personSources(modal)
         )
-        if inPlace {
-            // Opened from the open album's Details, in place of the album.
-            uiStore.selectAlbum(boardAlbumDetail().album.id)
-            uiStore.openPerson(person.name)
-        }
-        else if person.composer {
-            uiStore.setLibraryBrowserMode(.composers)
-            backing.session.selectComposer(person.name)
-        }
-        else {
-            uiStore.setLibraryBrowserMode(.artists)
-            backing.session.selectArtist(person.name)
-        }
+        open(person, inPlace: inPlace, in: uiStore, session: backing.session)
         if let modal {
-            present(modal, over: person, reads: reads, in: uiStore)
+            present(
+                modal,
+                over: person,
+                reads: reads,
+                editorReads: editorReads,
+                in: uiStore
+            )
         }
         let images = coverGalleryImages()
         let window = ShotScenes.libraryWindow(
@@ -747,6 +743,29 @@ extension ShotScene {
                 && editorShown
         }
         return modal?.awaited(stage) ?? stage
+    }
+
+    /// Show `person`'s page: in the Artists or Composers list, or with
+    /// `inPlace` over the album it was opened from.
+    private static func open(
+        _ person: BoardPerson,
+        inPlace: Bool,
+        in uiStore: UiStore,
+        session: LibraryBrowseSession
+    ) {
+        if inPlace {
+            // Opened from the open album's Details, in place of the album.
+            uiStore.selectAlbum(boardAlbumDetail().album.id)
+            uiStore.openPerson(person.name)
+        }
+        else if person.composer {
+            uiStore.setLibraryBrowserMode(.composers)
+            session.selectComposer(person.name)
+        }
+        else {
+            uiStore.setLibraryBrowserMode(.artists)
+            session.selectArtist(person.name)
+        }
     }
 
     /// The composer `name` as the Composers list shows it.
@@ -839,6 +858,7 @@ extension ShotScene {
         _ modal: PersonModal,
         over person: BoardPerson,
         reads: PersonReads,
+        editorReads: PersonEditorReads,
         in uiStore: UiStore
     ) {
         let name = person.name
@@ -871,6 +891,7 @@ extension ShotScene {
                 MacPersonMerge(
                     personId: name,
                     personName: name,
+                    reads: editorReads,
                     text: confirming ? "" : "Mara",
                     selectedId: confirming ? nil : "Mara Quil",
                     pickedId: confirming ? "Mara Quil" : nil,
@@ -923,54 +944,6 @@ extension ShotScene {
             )
             .background { DisableSheetAnimation() }
         }
-    }
-
-    /// The people the merge board's finder finds.
-    private static var mergeCandidates: [BridgeMergeCandidate] {
-        [
-            mergeCandidate(
-                "Mara Quil",
-                picture: nil,
-                sections: [role("Guitar"), role("Producer")]
-            ),
-            mergeCandidate(
-                "Mara Quill Quartet",
-                picture: cover("Mara Quill Quartet"),
-                sections: [.albums]
-            ),
-        ]
-    }
-
-    private static func role(_ name: String) -> BridgePersonSectionKind {
-        .role(
-            heading: .word(name),
-            role: BridgePersonRoleKey(
-                role: name.lowercased(),
-                roleWords: nil
-            )
-        )
-    }
-
-    private static func mergeCandidate(
-        _ name: String,
-        picture: BridgeImageRef?,
-        sections: [BridgePersonSectionKind]
-    ) -> BridgeMergeCandidate {
-        BridgeMergeCandidate(
-            found: BridgeArtistSearchResult(
-                artist: BridgeExistingPerson(
-                    personId: name,
-                    name: name,
-                    sortName: nil,
-                    musicbrainzArtistId: nil,
-                    discogsArtistId: nil
-                ),
-                image: picture,
-                matchedOtherName: nil,
-                says: nil
-            ),
-            sections: sections
-        )
     }
 }
 

@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitServices
 import BaeKitViews
 import MacServices
 import OSLog
@@ -7,10 +8,12 @@ import SwiftUI
 /// The person page's menu: edit the person, or merge them with another.
 struct PersonMenu: MacMenuPart, Equatable {
     let reader: PersonPageReader
+    let reads: PersonEditorReads
     let uiStore: UiStore
 
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.reader === rhs.reader && lhs.uiStore === rhs.uiStore
+        lhs.reader === rhs.reader && lhs.reads === rhs.reads
+            && lhs.uiStore === rhs.uiStore
     }
 
     @MacMenuBuilder
@@ -42,10 +45,12 @@ struct PersonMenu: MacMenuPart, Equatable {
             personDisappeared()
             return
         }
+        let reads = reads
         uiStore.presentSheet { close in
             MacPersonMerge(
                 personId: head.personId,
                 personName: head.name,
+                reads: reads,
                 onClose: close
             )
         }

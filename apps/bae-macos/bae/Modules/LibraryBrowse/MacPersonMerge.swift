@@ -16,10 +16,9 @@ struct MacPersonMerge: View {
 
     let personId: String
     let personName: String
+    let reads: PersonEditorReads
     let onClose: () -> Void
 
-    @Environment(PersonEditorReads.self)
-    private var reads
     @Environment(PersonWrites.self)
     private var writes
     @Environment(UiStore.self)
@@ -27,7 +26,7 @@ struct MacPersonMerge: View {
     @State
     private var text: String
     @State
-    private var search: LiveSearchResults<BridgeMergeCandidate>?
+    private var search: LiveSearchResults<BridgeMergeCandidate>
     /// The id of the person picked to merge with, once the person goes on.
     @State
     private var pickedId: String?
@@ -45,6 +44,7 @@ struct MacPersonMerge: View {
     init(
         personId: String,
         personName: String,
+        reads: PersonEditorReads,
         text: String = "",
         selectedId: String? = nil,
         pickedId: String? = nil,
@@ -52,10 +52,16 @@ struct MacPersonMerge: View {
     ) {
         self.personId = personId
         self.personName = personName
+        self.reads = reads
         self.onClose = onClose
         _text = State(initialValue: text)
         _pickedId = State(initialValue: pickedId)
         _selectedId = State(initialValue: pickedId ?? selectedId)
+        _search = State(
+            initialValue: LiveSearchResults(open: { text in
+                reads.mergeFinder(personId, text)
+            })
+        )
     }
 
     var body: some View {
@@ -78,14 +84,14 @@ struct MacPersonMerge: View {
             title: Text("Merge \(personName) with"),
             width: 420
         ) {
-            VStack(alignment: .leading, spacing: ThemeSpace.related) {
-                FieldColumn {
-                    MacTextField("Name", labelHidden: true) {
-                        BoxedField(placeholder: "Name", text: $text)
-                    }
+            FieldColumn {
+                MacTextField("Name", labelHidden: true) {
+                    BoxedField(placeholder: "Name", text: $text)
                 }
-                results
             }
+            .modifier(
+                MacMergeResults(search: search, selectedId: $selectedId)
+            )
         } footer: {
             MacSheetFooter {
                 MacButton("Cancel", action: onClose)
@@ -95,42 +101,10 @@ struct MacPersonMerge: View {
                     .disabled(selectedId == nil)
             }
         }
-        .readOnAppear {
-            let search = LiveSearchResults(open: { [reads, personId] text in
-                reads.mergeFinder(personId, text)
-            })
-            search.show(text)
-            self.search = search
-        }
-        .readOnChange(of: text) { search?.search(text) }
-        .onDisappear { search?.close() }
+        .readOnAppear { search.show(text) }
+        .readOnChange(of: text) { search.search(text) }
+        .onDisappear { search.close() }
     }
-
-    @ViewBuilder
-    private var results: some View {
-        if let list = search?.list {
-            BrowseList(list: list) { index in
-                let candidate = list.row(at: index)
-                return MacLibraryRowButton(
-                    picture: candidate?.found.image,
-                    title: candidate?.found.artist.name,
-                    subtitle: candidate?.sections.map(\.title).commaLine,
-                    selected: candidate != nil && selectedId == candidate?.id,
-                    loading: candidate == nil,
-                    action: { selectedId = candidate?.id }
-                )
-            }
-            // As tall as the people found, until the list scrolls.
-            .frame(
-                height: min(
-                    CGFloat(list.positionCount) * MacLibraryRow.coveredHeight,
-                    Self.resultsMaxHeight
-                )
-            )
-        }
-    }
-
-    private static let resultsMaxHeight: CGFloat = 220
 
     // MARK: - Confirming
 
@@ -220,4 +194,43 @@ struct MacPersonMerge: View {
             }
         }
     }
+}
+
+/// The people the finder's text finds, under its field. This modifier alone
+/// reads the search's list, so an answer that arrives runs its body and leaves
+/// the sheet's alone.
+private struct MacMergeResults: ViewModifier {
+    let search: LiveSearchResults<BridgeMergeCandidate>
+    @Binding
+    var selectedId: String?
+
+    func body(content: Content) -> some View {
+        VStack(alignment: .leading, spacing: ThemeSpace.related) {
+            content
+            if let list = search.list {
+                BrowseList(list: list) { index in
+                    let candidate = list.row(at: index)
+                    return MacLibraryRowButton(
+                        picture: candidate?.found.image,
+                        title: candidate?.found.artist.name,
+                        subtitle: candidate?.sections.map(\.title).commaLine,
+                        selected: candidate != nil
+                            && selectedId == candidate?.id,
+                        loading: candidate == nil,
+                        action: { selectedId = candidate?.id }
+                    )
+                }
+                // As tall as the people found, until the list scrolls.
+                .frame(
+                    height: min(
+                        CGFloat(list.positionCount)
+                            * MacLibraryRow.coveredHeight,
+                        Self.maxHeight
+                    )
+                )
+            }
+        }
+    }
+
+    private static let maxHeight: CGFloat = 220
 }
