@@ -45,5 +45,5 @@ fun AndroidCheckbox(
     }
 }
 
-/** The row's height: the 18dp box with the 11dp of room the board gives it on each side. */
+/** The row's height, and the width of the box's room: Material's 20dp box with 10dp on each side. */
 private val ROW_HEIGHT = 40.dp

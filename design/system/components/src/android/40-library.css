@@ -119,7 +119,7 @@
 .bae-a-castrow-state { font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); color: var(--accent); }
 .bae-a-castrow-kind { font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); color: var(--text-secondary); }
 .bae-a-checkrow { display: flex; align-items: center; gap: var(--space-related); font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); }
-.bae-a-checkbox { width: 18px; height: 18px; margin: calc(var(--space-group) - var(--space-hairline)); box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-bar); box-shadow: inset 0 0 0 2px var(--text-secondary); color: var(--background); fill: currentColor; }
+.bae-a-checkbox { width: 20px; height: 20px; margin: calc(var(--space-group) - var(--space-line)); box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-bar); box-shadow: inset 0 0 0 2px var(--text-secondary); color: var(--background); fill: currentColor; }
 .bae-a-checkbox-on { background: var(--accent); box-shadow: none; }
 .bae-a-librow-part { padding-left: var(--space-page); }
 .bae-a-librow-inset .bae-a-librow-text { padding: var(--space-related) var(--space-edge); }
