@@ -8473,6 +8473,8 @@ waited. XCTest's minute per case would count a case's waits for other runs'
 turns, so a Mac window test target leaves XCTest's time limit off. The UI
 launch test's run holds its turn for its whole run, so its limit of 60 seconds
 also bounds that turn.
+The Mac shots target's limit, unlike a window test target's, counts its waits
+for other runs' turns too.
 
 The host reports when its test bundle finishes. If the host exits
 before then, the runner stops Xcode and fails the command with the original
