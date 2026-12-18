@@ -18,15 +18,16 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "the library's pending grid becomes an empty grid and the title bar updates its search",
+                "the albums view shows nothing while the album list's first read runs, then the empty library's notice when it answers",
                 [
-                    "LibraryView": [.body: 2],
-                    "MacActivityButton": [.body: 2],
-                    "MacAvatarButton": [.body: 2],
+                    "LibraryAlbumsContent": [.body: 2]
+                ]
+            ),
+            (
+                "the title bar updates its search",
+                [
                     "MacSearchField": [.body: 2],
-                    "MacSectionTabs": [.body: 2],
                     "MacTitleBar": [.body: 2],
-                    "PageBackground": [.body: 2],
                 ]
             ),
             (

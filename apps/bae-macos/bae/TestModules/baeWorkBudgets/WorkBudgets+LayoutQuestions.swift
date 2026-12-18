@@ -95,7 +95,9 @@ extension WorkBudgets {
         .goToNowPlaying: 8,
         .openPlayOn: 1240,
         .openQueuePane: 411,
-        .closeQueuePane: 69,
+        // Closing the pane asked 80 questions in each of ten runs, 12
+        // of them the albums view's.
+        .closeQueuePane: 80,
         .closeSidePane: 83,
         .selectHistoryTab: 440,
         .selectPlaylistsTab: 326,
@@ -114,9 +116,9 @@ extension WorkBudgets {
         .turnOffQueueShuffle: 261,
         .openSyncSettings: 1210,
         .showRestoreCode: 971,
-        // In the Library alone, opening the detail asked 3637 questions in
-        // each of three runs.
-        .openAlbumDetail: 3637,
+        // In the Library alone, opening the detail asked 3657 questions in
+        // each of seven runs on both Macs, 20 of them the albums view's.
+        .openAlbumDetail: 3657,
         // Settings interaction totals.
         .addSettingsFilenameValue: 97,
         .addSettingsFolderValue: 94,
@@ -222,7 +224,9 @@ extension WorkBudgets {
         // Ungrouping asked 238 questions in each of five runs.
         .ungroupAlbums: 238,
         .scrollAlbumGrid: 24,
-        .scrollGroupedAlbumGrid: 51,
+        // The scroll asked 59 questions in each of five runs, 8 of them the
+        // 16 of them the albums view's.
+        .scrollGroupedAlbumGrid: 59,
         .openArtistFromGridHeading: 2798,
         .openArtistFromPinnedStrip: 2719,
         // In the Library alone, a pick changes only the tints of AppKit's
@@ -235,8 +239,12 @@ extension WorkBudgets {
         .addAlbumToQueueFromCardMenu: 64,
         .addAlbumNextFromCardMenu: 28,
         // AppKit can lay out the controls again as the sheet takes focus.
-        .askToDeleteAlbumFromCardMenu: 1461,
-        .deleteAlbum: 1580,
+        // Delete album on the menu asked 1477 questions in each of five runs,
+        // 16 of them the albums view's.
+        .askToDeleteAlbumFromCardMenu: 1477,
+        // Deleting asked 1612 questions in each of five runs, 32 of them the
+        // albums view's.
+        .deleteAlbum: 1612,
         .focusSearchFromViewMenu: 106,
         .focusSearchByClick: 92,
         // SwiftUI repeats layout as the results card measures its content.
@@ -370,7 +378,9 @@ extension WorkBudgets {
         .goBackToArtistList: 77,
         .openSeeAll: 5106,
         .goBackFromSeeAll: 1125,
-        .goBackFromPersonPage: 1038,
+        // Back asked 1046 questions in each of three runs, 8 of them the
+        // 16 of them the albums view's.
+        .goBackFromPersonPage: 1046,
         .openAlbumFromPersonPage: 594,
         .editPerson: 2578,
         .cancelPersonEdit: 1417,
@@ -388,7 +398,9 @@ extension WorkBudgets {
         .openPartFromComposerPage: 1132,
         .openPartFromWorkPage: 423,
         .openReleaseFromWorkPage: 822,
-        .openAlbumFromRecording: 740,
+        // The double click asked at most 764 questions in seven runs, 36 of
+        // them the albums view's.
+        .openAlbumFromRecording: 764,
         .showRecordingCredits: 902,
         .backFromWorkPage: 822,
     ]

@@ -34,16 +34,20 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "the newly opened library first shows its chrome and then lays out the empty grid and the title-bar controls as the fake's first reads answer",
+                "the newly opened library first shows its chrome and then lays out the title-bar controls as the fake's first reads answer",
                 [
-                    "LibraryView": [.body: 2],
                     "MacActivityButton": [.body: 2],
                     "MacAvatarButton": [.body: 2],
                     "MacHairline": [.body: 3],
                     "MacSearchField": [.body: 2],
                     "MacSectionTabs": [.body: 2],
                     "MacTitleBar": [.body: 2],
-                    "PageBackground": [.body: 2],
+                ]
+            ),
+            (
+                "the albums view shows nothing while the album list's first read runs, then the empty library's notice when it answers",
+                [
+                    "LibraryAlbumsContent": [.body: 2]
                 ]
             ),
             (
