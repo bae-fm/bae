@@ -94,7 +94,8 @@
 .bae-m-dethead { display: flex; align-items: center; gap: var(--space-edge); }
 .bae-m-dethead-name { font: var(--type-title-weight) var(--type-title-size)/var(--type-title-line-height) var(--font-sans); letter-spacing: -0.3px; }
 .bae-m-dethead-count { margin-top: var(--space-inline); font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-secondary); }
-.bae-m-plpage { display: flex; flex-direction: column; gap: var(--space-section); padding: var(--space-group) calc(var(--space-section) + var(--space-compact)) var(--space-section); }
+/* The side margins hold the track numbers, which hang left of the picture's edge: their 20px column and the group space after it. */
+.bae-m-plpage { display: flex; flex-direction: column; gap: var(--space-section); padding: var(--space-group) var(--space-page) var(--space-section); }
 .bae-m-plpage-head { display: flex; align-items: flex-start; gap: var(--space-edge); }
 .bae-m-plpage-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-inline); }
 .bae-m-plpage-name { margin: 0; font: var(--type-title-weight) var(--type-title-size)/var(--type-title-line-height) var(--font-sans); letter-spacing: -0.3px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
