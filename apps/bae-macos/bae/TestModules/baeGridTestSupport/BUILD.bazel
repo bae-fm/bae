@@ -3,6 +3,7 @@ load("//bazel/macos:swift.bzl", "bae_swift_test_library")
 bae_swift_test_library(
     name = "baeGridTestSupport",
     srcs = [
+        "AlbumGridAlone.swift",
         "GridLibraryFixture.swift",
         "GridMotionChecks.swift",
         "GridMotionChecks+Pane.swift",
@@ -34,6 +35,7 @@ bae_swift_test_library(
         "//apps/BaeKit/Sources/BaeKitViews",
         "//apps/bae-macos/bae:ShotsHarness",
         "//apps/bae-macos/bae/Modules/AlbumGrid",
+        "//apps/bae-macos/bae/Modules/AlbumPage",
         "//apps/bae-macos/bae/Modules/LibraryKit",
         "//apps/bae-macos/bae/Modules/MacComponents",
         "//apps/bae-macos/bae/Modules/MacServices",

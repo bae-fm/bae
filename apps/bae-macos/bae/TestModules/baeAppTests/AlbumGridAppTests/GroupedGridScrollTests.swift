@@ -37,14 +37,14 @@ struct GroupedGridScrollTests {
         in size: GridWindowSize,
         openingShared: Bool
     ) async throws {
-        try await GridWindow.openFake(size) { run in
+        try await GridWindow.openFake(size, hosting: .albumGrid) { run in
             let before = try #require(run.recording.passes().last)
             _ = try await run.change(
                 // Headings make the grouped content taller.
                 until: { [content = before.content] pass in
                     abs(pass.content - content) > 1
                 },
-                perform: { try run.press("Group by artist", as: .checkBox) }
+                perform: { run.session.setGroupAlbumsByArtist(true) }
             )
             if openingShared {
                 var steps = 0

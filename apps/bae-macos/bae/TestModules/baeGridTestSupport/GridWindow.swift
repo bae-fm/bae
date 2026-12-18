@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import FakeCore
 import Testing
 
@@ -31,10 +32,83 @@ enum GridWindowSize: CaseIterable, CustomTestStringConvertible {
     }
 }
 
-/// The harness over the app's main window, of the app's own library or of a
-/// library on a fake core, with the recorder of the grid's passes
-/// (`MotionRecording`): it opens the window, waits for the grid's first rows,
-/// and clicks a card where the app's last pass drew it.
+/// What a grid test's window hosts.
+enum GridWindowContent {
+    /// The app's main window: the title bar, the sidebar, the Library and its
+    /// panes, for a test that reads or drives more of the window than the
+    /// grid.
+    case mainWindow
+    /// The album grid alone with the app's album detail (`AlbumGridAlone`),
+    /// for a test that reads only the grid's own facts. It needs a fake core.
+    case albumGrid
+    /// The album grid alone under the library's heading, which collapses as
+    /// the grid scrolls.
+    case albumGridUnderHeading
+}
+
+extension GridWindowContent {
+    /// The window controller that hosts this content over `fake`, or the main
+    /// window over the started bae's own library when `fake` is nil, whose
+    /// views report to `recorder` from their first frame.
+    @MainActor
+    func controller(
+        on fake: FakeApp?,
+        size: GridWindowSize,
+        recorder: MotionRecorder,
+        panels: SystemPanel.Asked,
+        debounceClock: any Clock<Duration>
+    ) -> HostingWindowController {
+        guard let fake else {
+            let delegate = AppHost.delegate
+            return MainWindowController(
+                appDelegate: delegate,
+                library: { [unowned delegate] in
+                    delegate.appService?.mainAppMenuTarget
+                },
+                motionRecorder: recorder,
+                filePanels: panels,
+                onClose: {}
+            )
+        }
+        let heading: Bool
+        switch self {
+        case .mainWindow:
+            return fake.mainWindow(
+                motionRecorder: recorder,
+                filePanels: panels,
+                debounceClock: debounceClock
+            )
+        case .albumGrid: heading = false
+        case .albumGridUnderHeading: heading = true
+        }
+        return HostingWindowController(
+            content: fake.primaryContent(
+                MainWindowChrome { AlbumGridAlone(heading: heading) },
+                searchFocusRequests: PassthroughSubject(),
+                motionRecorder: recorder,
+                filePanels: panels,
+                debounceClock: debounceClock
+            ),
+            contentSize: size.size,
+            sizing: [],
+            bridging: [],
+            configureWindow: { $0.showOnlyWindowButtons() },
+            onClose: {}
+        )
+    }
+
+    struct GridAloneNeedsFakeCore: Error, CustomStringConvertible {
+        var description: String {
+            "the album grid alone is hosted over a fake core, not the started bae's library"
+        }
+    }
+}
+
+/// The harness over the album grid, in the app's main window or alone
+/// (`GridWindowContent`), of the app's own library or of a library on a fake
+/// core, with the recorder of the grid's passes (`MotionRecording`): it opens
+/// the window, waits for the grid's first rows, and clicks a card where the
+/// app's last pass drew it.
 @MainActor
 final class GridWindow: HarnessWindow {
     let recorder: MotionRecorder
@@ -42,14 +116,18 @@ final class GridWindow: HarnessWindow {
     private let temporary: TemporaryRecorder
     private var cleanups: [@MainActor () -> Void] = []
 
-    /// Shows a window of `size` on the virtual display, whose pictures the
-    /// recorder records when `pictures` asks for them.
+    /// Shows a window of `size` that hosts `content` on the virtual display,
+    /// whose pictures the recorder records when `pictures` asks for them.
     private init(
         _ size: GridWindowSize,
+        hosting content: GridWindowContent,
         on fake: FakeApp?,
         debounceClock: any Clock<Duration>,
         pictures: Bool
     ) async throws {
+        guard fake != nil || content == .mainWindow else {
+            throw GridWindowContent.GridAloneNeedsFakeCore()
+        }
         let target: MainAppMenuTarget
         if let fake {
             target = fake.service.mainAppMenuTarget
@@ -66,27 +144,13 @@ final class GridWindow: HarnessWindow {
         // does.
         target.uiStore.navigateToImport()
         let panels = SystemPanel.Asked()
-        let controller: HostingWindowController
-        if let fake {
-            controller = fake.mainWindow(
-                motionRecorder: recorder,
-                filePanels: panels,
-                debounceClock: debounceClock
-            )
-        }
-        else {
-            let delegate = AppHost.delegate
-            controller = MainWindowController(
-                appDelegate: delegate,
-                library: { [unowned delegate] in
-                    delegate.appService?.mainAppMenuTarget
-                },
-                // The views report to the recorder from their first frame.
-                motionRecorder: recorder,
-                filePanels: panels,
-                onClose: {}
-            )
-        }
+        let controller = content.controller(
+            on: fake,
+            size: size,
+            recorder: recorder,
+            panels: panels,
+            debounceClock: debounceClock
+        )
         guard let window = controller.window else {
             preconditionFailure("the primary window controller has its window")
         }
@@ -219,8 +283,8 @@ final class GridWindow: HarnessWindow {
 }
 
 extension GridWindow {
-    /// Opens a window of `size` with the library in it, runs `body` and
-    /// closes the window, with the view state the test touched put back. The
+    /// Opens a window of `size` that hosts `content`, runs `body` and closes
+    /// the window, with the view state the test touched put back. The
     /// library is the started bae's own, or the one `fake` shows, whose
     /// answers the test's waits hand on. With `pictures`, the recorder also
     /// keeps a picture of the window for every display frame that changes
@@ -228,6 +292,7 @@ extension GridWindow {
     /// test runs without.
     static func open<Result>(
         _ size: GridWindowSize,
+        hosting content: GridWindowContent = .mainWindow,
         on fake: FakeApp? = nil,
         minimumCardRows: Int = 2,
         pictures: Bool = false,
@@ -236,6 +301,7 @@ extension GridWindow {
         try await GridHost.inForeground {
             try await withWindow(
                 size,
+                hosting: content,
                 on: fake,
                 minimumCardRows: minimumCardRows,
                 pictures: pictures,
@@ -247,11 +313,13 @@ extension GridWindow {
     /// Runs a grid test with a fresh fake library and window.
     static func openFake<Result>(
         _ size: GridWindowSize,
+        hosting content: GridWindowContent = .mainWindow,
         pictures: Bool = false,
         _ body: (GridWindow) async throws -> Result
     ) async throws -> Result {
         try await openFake(
             size,
+            hosting: content,
             handle: try GridLibraryFixture.handle(
                 albums: GridLibraryFixture.albums
             ),
@@ -262,6 +330,7 @@ extension GridWindow {
 
     static func openFake<Result>(
         _ size: GridWindowSize,
+        hosting content: GridWindowContent = .mainWindow,
         handle: @autoclosure () throws -> FakeAppHandle,
         minimumCardRows: Int = 2,
         debounceClock: any Clock<Duration> = ContinuousClock(),
@@ -272,6 +341,7 @@ extension GridWindow {
             try await FakeApp.with(handle: handle()) { app in
                 try await withWindow(
                     size,
+                    hosting: content,
                     on: app,
                     minimumCardRows: minimumCardRows,
                     debounceClock: debounceClock,
@@ -285,6 +355,7 @@ extension GridWindow {
     /// Runs the window's test with the grid recorder reserved by the caller.
     private static func withWindow<Result>(
         _ size: GridWindowSize,
+        hosting content: GridWindowContent,
         on fake: FakeApp?,
         minimumCardRows: Int = 2,
         debounceClock: any Clock<Duration> = ContinuousClock(),
@@ -293,6 +364,7 @@ extension GridWindow {
     ) async throws -> Result {
         let grid = try await GridWindow(
             size,
+            hosting: content,
             on: fake,
             debounceClock: debounceClock,
             pictures: pictures

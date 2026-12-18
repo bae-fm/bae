@@ -24,7 +24,7 @@ import Testing
 struct AlbumCardInteractionTests {
     @Test("Cmd-click picks a card, and tints only that card")
     func commandClickPicksACard() async throws {
-        try await GridWindow.openFake(.landscape) { run in
+        try await GridWindow.openFake(.landscape, hosting: .albumGrid) { run in
             let top = try Self.topRow(run)
             let id = try run.albumId(of: top[0])
             let selection = run.session.albumSelection
@@ -52,7 +52,7 @@ struct AlbumCardInteractionTests {
 
     @Test("Cmd-click unpicks a picked card, and takes only its tint away")
     func commandClickUnpicksACard() async throws {
-        try await GridWindow.openFake(.landscape) { run in
+        try await GridWindow.openFake(.landscape, hosting: .albumGrid) { run in
             let top = try Self.topRow(run)
             let first = try run.albumId(of: top[0])
             let second = try run.albumId(of: top[1])
@@ -89,6 +89,7 @@ struct AlbumCardInteractionTests {
         let range = GridLibraryFixture.albums.prefix(3).map { $0.album.id }
         try await GridWindow.openFake(
             .landscape,
+            hosting: .albumGrid,
             handle: try GridLibraryFixture.handle(
                 albums: GridLibraryFixture.albums,
                 albumRange: range

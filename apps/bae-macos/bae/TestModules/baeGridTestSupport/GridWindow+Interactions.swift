@@ -159,10 +159,11 @@ extension GridWindow {
             ?? []
     }
 
-    /// Turns on *Group by artist*, as the setup of an interaction with the
-    /// grouped grid, and returns once the headings stand.
+    /// Groups the grid by artist, as *Group by artist* does, as the setup of
+    /// an interaction with the grouped grid, and returns once the headings
+    /// stand.
     func groupByArtist() async throws {
-        try press("Group by artist", as: .checkBox)
+        session.setGroupAlbumsByArtist(true)
         try await settled("the grid to group by artist") {
             !headingSlots().isEmpty
         }

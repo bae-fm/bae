@@ -32,7 +32,8 @@ struct AlbumDetailOpensTests {
             albums: FakeAlbumPage.runLibrary(),
             cover: FakeAlbumPage.runCover
         ) { app in
-            try await GridWindow.open(.landscape, on: app) { run in
+            try await GridWindow.open(.landscape, hosting: .albumGrid, on: app)
+            { run in
                 // The album is the library's oldest, last in the grid.
                 try await run.scroll(to: .end)
                 try await run.settled("the card of \(Self.album) to be drawn") {

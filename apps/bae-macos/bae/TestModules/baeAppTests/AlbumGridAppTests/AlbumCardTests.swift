@@ -17,7 +17,7 @@ struct AlbumCardTests {
         "VoiceOver reads a tile's title, artist line and year, then its options"
     )
     func voiceOverReadsTheCard() async throws {
-        try await GridWindow.openFake(.landscape) { run in
+        try await GridWindow.openFake(.landscape, hosting: .albumGrid) { run in
             let title = try #require(run.recording.cardRows().first?.first)
                 .title
             let tile = try #require(

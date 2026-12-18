@@ -30,7 +30,7 @@ struct LibraryClosePathsTests {
         in size: GridWindowSize,
         _ way: @escaping (GridWindow) throws -> Void
     ) async throws {
-        try await GridWindow.openFake(size) { run in
+        try await GridWindow.openFake(size, hosting: .albumGrid) { run in
             let title = try #require(run.recording.cardRows().first?.first)
                 .title
             _ = try await run.click(
