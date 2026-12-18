@@ -20,12 +20,19 @@ enum BoardPerson {
         ("https://www.facebook.com/junovale", .facebook),
     ]
 
+    /// A work of a Works section, with the cover its board draws on its row.
+    struct Work {
+        let title: String
+        let cover: String
+        var part = false
+    }
+
     /// What a person's page lists besides the person's name.
     struct Content {
         let bio: String
         let links: [(url: String, site: BridgeLinkSite)]
         let albums: [BridgeAlbumAppearance]
-        let works: [(title: String, part: Bool)]
+        let works: [Work]
         var members: [BridgePersonMember] = []
         var memberOf: [BridgePersonMember] = []
         /// How many albums and works the person has in all, when the page
@@ -77,7 +84,10 @@ enum BoardPerson {
                 BoardLibrary.album("Glass Weather", "Juno Vale", 2003),
                 BoardLibrary.album("Midnight Circuit", "Juno Vale", 2009),
             ],
-            works: [("Glass Weather", false), ("Weather Song", false)],
+            works: [
+                Work(title: "Glass Weather", cover: "Glass Weather"),
+                Work(title: "Weather Song", cover: "Glass Weather"),
+            ],
             roles: [("Piano", [BoardLibrary.album("Low Tide Hours", "Mara Quill", 1992)])]
         )
     }
@@ -97,8 +107,11 @@ enum BoardPerson {
                 BoardLibrary.album("Low Tide Hours", "Mara Quill", 1992),
             ],
             works: [
-                ("Harbor Lights", false), ("Night Ferry", false), ("Field Song", false),
-                ("Northbound", false), ("Salt Road", false),
+                Work(title: "Harbor Lights", cover: "Low Tide Hours"),
+                Work(title: "Night Ferry", cover: "Low Tide Hours"),
+                Work(title: "Field Song", cover: "Field Recordings"),
+                Work(title: "Northbound", cover: "Northbound"),
+                Work(title: "Salt Road", cover: "Driftwood"),
             ],
             memberOf: [
                 member("Mara Quill Quartet", "Guitar and voice"),
@@ -136,9 +149,12 @@ enum BoardPerson {
             links: [junoSites[0], junoSites[3], junoSites[4]],
             albums: [],
             works: [
-                ("Low Tide Suite", false), ("I. Ebb", true), ("II. Slack Water", true),
-                ("III. Flood", true), ("Harbor Waltz", false),
-                ("Nocturne for Two Pianos", false),
+                Work(title: "Low Tide Suite", cover: "Blue Room Sessions"),
+                Work(title: "I. Ebb", cover: "Blue Room Sessions", part: true),
+                Work(title: "II. Slack Water", cover: "Blue Room Sessions", part: true),
+                Work(title: "III. Flood", cover: "Blue Room Sessions", part: true),
+                Work(title: "Harbor Waltz", cover: "Glass Harbor"),
+                Work(title: "Nocturne for Two Pianos", cover: "Small Hours"),
             ],
             roles: [
                 ("Arranger", [BoardLibrary.album("Paper Lanterns", "The Cold Assassins", 1971)]),
@@ -222,7 +238,7 @@ enum BoardPerson {
     /// The rows of a Works section: each work by `composer`, a part set in
     /// under its work.
     private static func workRows(
-        _ works: [(title: String, part: Bool)],
+        _ works: [Work],
         by composer: String
     ) -> [BridgePersonWork] {
         works.enumerated()
@@ -233,7 +249,7 @@ enum BoardPerson {
                         workId: BoardLibrary.id(work.title),
                         title: work.title,
                         composerNames: composer,
-                        representativeCover: BoardArtwork.ref("Low Tide Hours")
+                        representativeCover: BoardArtwork.ref(work.cover)
                     ),
                     part: work.part,
                     pageWorkId: BoardLibrary.id(work.title)

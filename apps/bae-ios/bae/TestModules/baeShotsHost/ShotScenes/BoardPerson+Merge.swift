@@ -55,7 +55,10 @@ extension BoardPerson {
                 BoardLibrary.album("Northbound", "Mara Quill", 1974),
                 BoardLibrary.album("Field Recordings", "Mara Quill", 1979),
             ],
-            works: [("Harbor Lights", false), ("Night Ferry", false)],
+            works: [
+                Work(title: "Harbor Lights", cover: "Low Tide Hours"),
+                Work(title: "Night Ferry", cover: "Low Tide Hours"),
+            ],
             albumCount: 24,
             workCount: 31,
             roleCounts: roleCounts,
