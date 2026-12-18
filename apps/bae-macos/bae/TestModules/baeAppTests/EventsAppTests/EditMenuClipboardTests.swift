@@ -1,6 +1,8 @@
 import AppKit
+import BaeKit
 import Testing
 
+@testable import bae
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
@@ -37,19 +39,39 @@ struct EditMenuClipboardTests {
         }
     }
 
-    /// The Edit menu read between keystrokes in the search field, while each
-    /// keystroke's results arrive, offers Select All for the field's text
-    /// and Copy once some is selected; chosen, they select and copy all of
-    /// it.
+    /// The Edit menu read between keystrokes in the search field, after each
+    /// keystroke's results arrive, offers Select All for the field's text and
+    /// Copy once some is selected; chosen, they select and copy all of it.
     @Test("The search field's text copies while its results arrive")
     func searchFieldsTextCopiesWhileResultsArrive() async throws {
-        try await GridWindow.open(.landscape) { run in
+        let query = "Album 0"
+        let answer = try #require(SearchFixture.responses[query])
+        // The search trims the text, so "Album " searches for "Album" again.
+        let typed = (1...query.count)
+            .map {
+                String(query.prefix($0)).trimmingCharacters(in: .whitespaces)
+            }
+        let results = Dictionary(
+            typed.map { ($0, answer) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        try await SearchFixture.open(results: results) { run, _, clock in
             NSPasteboard.general.clearContents()
-
-            let query = "Album 1"
             try await run.focusSearchField()
-            for letter in query {
+            var searched = ""
+            var debounces = 0
+            for (letter, text) in zip(query, typed) {
                 try run.type(String(letter))
+                if text != searched {
+                    searched = text
+                    debounces += 1
+                    await clock.untilSleeps(begun: debounces)
+                    try await run.settled("the search subscription to open")
+                    clock.advance(by: .milliseconds(300))
+                    try await run.settled("the results for \(text) to show") {
+                        run.target.uiStore.searchResults?.query == text
+                    }
+                }
                 #expect(
                     try run.enabled(["Copy", "Select All"], in: "Edit")
                         == ["Copy": false, "Select All": true],
@@ -61,10 +83,6 @@ struct EditMenuClipboardTests {
             try run.choose("Copy", in: "Edit")
             try await run.settled("the pasteboard to hold the copied text") {
                 NSPasteboard.general.string(forType: .string) == query
-            }
-            // The results for the whole query are listed.
-            try await run.settled("the results for \(query) to be listed") {
-                try run.element(startingWith: query, as: .button) != nil
             }
         }
     }

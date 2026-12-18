@@ -25,7 +25,7 @@ import Testing
 struct SearchInteractionTests {
     @Test("Search in the View menu gives the search field the keyboard")
     func viewMenuSearchFocusesTheField() async throws {
-        try await open { run, line, _ in
+        try await SearchFixture.open { run, line, _ in
             #expect(!run.isEditingText)
 
             let over = try await run.overBudget(
@@ -47,7 +47,7 @@ struct SearchInteractionTests {
 
     @Test("A click on the search field gives it the keyboard")
     func clickFocusesTheField() async throws {
-        try await open { run, line, _ in
+        try await SearchFixture.open { run, line, _ in
             #expect(!run.isEditingText)
             let field = try #require(try run.elements(of: .textField).first)
 
@@ -67,7 +67,7 @@ struct SearchInteractionTests {
     @Test("Typing shows albums and tracks in a card under the field")
     func typingShowsTheResults() async throws {
         let query = "Album 0"
-        try await open(query: query) { run, line, clock in
+        try await SearchFixture.open(query: query) { run, line, clock in
             try await type(
                 query,
                 as: .typeSearch,
@@ -87,7 +87,7 @@ struct SearchInteractionTests {
     @Test("Typing what nothing matches shows No matches")
     func typingNothingToFindShowsNoMatches() async throws {
         let query = "zzz"
-        try await open(query: query) { run, line, clock in
+        try await SearchFixture.open(query: query) { run, line, clock in
             try await type(
                 query,
                 as: .typeSearchWithNoMatches,
@@ -103,7 +103,7 @@ struct SearchInteractionTests {
     @Test("A picked album far down the grid opens there")
     func pickedAlbumOpensInTheGrid() async throws {
         let title = SearchFixture.farAlbum
-        try await open(query: title) { run, line, clock in
+        try await SearchFixture.open(query: title) { run, line, clock in
             #expect(run.recording.card(title) == nil)
             let result = try await search(
                 for: title,
@@ -134,7 +134,7 @@ struct SearchInteractionTests {
     @Test("A picked album opens in the Library from Import")
     func pickedAlbumOpensFromImport() async throws {
         let picked = SearchFixture.importResult
-        try await open(query: picked) { run, line, clock in
+        try await SearchFixture.open(query: picked) { run, line, clock in
             try await run.showImport()
             let result = try await search(
                 for: picked,
@@ -173,7 +173,7 @@ struct SearchInteractionTests {
     @Test("A picked track far down the grid is scrolled into view")
     func pickedTrackIsScrolledIntoView() async throws {
         let title = SearchFixture.farTrack
-        try await open(query: title) { run, line, clock in
+        try await SearchFixture.open(query: title) { run, line, clock in
             #expect(try !run.gridShows(title))
             let result = try await search(
                 for: title,
@@ -248,29 +248,6 @@ struct SearchInteractionTests {
 }
 
 extension SearchInteractionTests {
-    fileprivate func open(
-        query: String? = nil,
-        _ body: (GridWindow, OwedAnswers, ManualClock) async throws -> Void
-    ) async throws {
-        let results =
-            try query.map { query in
-                [query: try #require(SearchFixture.responses[query])]
-            } ?? [:]
-        let clock = ManualClock()
-        try await FakeApp.with(
-            albums: SearchFixture.albums,
-            people: SearchFixture.people,
-            searchResults: results,
-            searchClock: clock
-        ) { app in
-            // The title bar places the results card after its person menu appears.
-            app.handle.fakeSync.syncStatus.values.owe(.fakeSynced())
-            try await GridWindow.open(.landscape, on: app) { run in
-                try await body(run, app.line, clock)
-            }
-        }
-    }
-
     fileprivate func type(
         _ query: String,
         as interaction: Interaction,
@@ -341,7 +318,7 @@ extension SearchInteractionTests {
         as interaction: Interaction,
         calls expected: [RecordedCall]
     ) async throws {
-        try await open(query: title) { run, line, clock in
+        try await SearchFixture.open(query: title) { run, line, clock in
             let result = try await search(
                 for: title,
                 in: run,

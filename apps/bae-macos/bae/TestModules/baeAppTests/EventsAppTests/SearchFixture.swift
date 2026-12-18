@@ -1,6 +1,9 @@
 import BaeKit
 import FakeCore
+import Testing
 
+@testable import baeAppHost
+@testable import baeGridTestSupport
 @testable import baeTestSupport
 
 /// The library behind the search tests, with a result for each query they type.
@@ -81,6 +84,43 @@ enum SearchFixture {
         "Composer 01": .fake(composers: [people.composers[0]]),
         "Work 01": .fake(works: [people.works[0].work]),
     ]
+
+    /// Runs `body` in a window over the fake library, whose search answers
+    /// `query` with its entry in `responses`, and whose search waits for typing
+    /// to pause on the clock `body` gets.
+    static func open(
+        query: String? = nil,
+        _ body: (GridWindow, OwedAnswers, ManualClock) async throws -> Void
+    ) async throws {
+        let results =
+            try query.map { query in
+                [query: try #require(responses[query])]
+            } ?? [:]
+        try await open(results: results, body)
+    }
+
+    /// Runs `body` in a window over the fake library, whose search answers
+    /// each query of `results`, and whose search waits for typing to pause on
+    /// the clock `body` gets.
+    static func open(
+        results: [String: BridgeSearchResults],
+        _ body: (GridWindow, OwedAnswers, ManualClock) async throws -> Void
+    ) async throws {
+        let clock = ManualClock()
+        try await FakeApp.with(
+            albums: albums,
+            people: people,
+            searchResults: results,
+            searchClock: clock
+        ) { app in
+            // The title bar places the results card after its person menu
+            // appears.
+            app.handle.fakeSync.syncStatus.values.owe(.fakeSynced())
+            try await GridWindow.open(.landscape, on: app) { run in
+                try await body(run, app.line, clock)
+            }
+        }
+    }
 
     static func album(_ title: String) -> FakeAlbumPage {
         guard let page = albums.first(where: { $0.album.title == title }) else {
