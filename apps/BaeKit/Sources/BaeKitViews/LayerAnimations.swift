@@ -63,9 +63,7 @@
         }
 
         /// Whether `animation` has an end and has not reached it at `now`,
-        /// in its layer's time. Core Animation removes an animation at its
-        /// end unless the animation says to keep it, as one that holds its
-        /// last value does.
+        /// in its layer's time.
         private static func runs(
             _ animation: CAAnimation,
             at now: CFTimeInterval
@@ -84,7 +82,12 @@
                 animation.repeatDuration != .infinity,
                 animation.duration.isFinite
             else { return false }
-            guard !animation.isRemovedOnCompletion else { return true }
+            // Core Animation sets an animation's begin time as it commits
+            // it, and removes one removed on completion only when it next
+            // renders the layer, which in a test window came up to 1.3 s
+            // after a 0.15 s animation's end: an animation past its end has
+            // ended whether or not its layer still holds it.
+            guard animation.beginTime > 0 else { return true }
             let repeats = Double(max(animation.repeatCount, 1))
             let once = animation.duration * (animation.autoreverses ? 2 : 1)
             let length = max(once * repeats, animation.repeatDuration)
