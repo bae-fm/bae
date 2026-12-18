@@ -10,10 +10,12 @@ import Testing
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 
-/// The person looks at a release from an open album's page, in a window of the
-/// running app: picks another release, opens its Details, its pictures and its
-/// artist, and reads and closes Details. Each test checks what the app then
-/// shows, and each view's work against its budget.
+/// The person looks at a release from an album's page: picks another release,
+/// opens its Details, its pictures and its artist, and reads and closes
+/// Details. The tests that stay on the page open it alone over a fake core,
+/// and the tests that open another page or the pictures open it in a window
+/// of the running app. Each test checks what the app then shows, and each
+/// view's work against its budget.
 ///
 /// Spec, §2.4, *The album page*: each artist the page names is a link that
 /// opens the person's page; the release picker chooses the shown release;
@@ -25,17 +27,13 @@ import Testing
 struct AlbumPageReleaseTests {
     @Test("A release picked in the picker shows its tracks")
     func pickingAReleaseShowsIt() async throws {
-        try await GridWindow.open(.landscape) { run in
-            try await run.openPage(of: PageAlbum.title)
-            run.afterwards {
-                run.target.uiStore.selectedReleaseIdByAlbum = [:]
-            }
-            let segments = try run.releaseSegments()
+        try await PageAlbum.open { run in
+            let segments = try run.elements(of: .tab).sorted { $0.x < $1.x }
             try #require(segments.count == 2)
             let over = try await run.overBudget(.chooseRelease) {
                 try run.click(centerOf: segments[1])
             }
-            let words = try run.pageWords()
+            let words = try run.windowWords()
             #expect(words.contains(PageAlbum.otherTrack))
             #expect(!words.contains(PageAlbum.track))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
@@ -44,9 +42,8 @@ struct AlbumPageReleaseTests {
 
     @Test("Details opens the release's sheet with its credits")
     func detailsOpensTheSheet() async throws {
-        try await GridWindow.open(.landscape) { run in
-            try await run.openPage(of: PageAlbum.title)
-            let details = try run.pageControl("Details")
+        try await PageAlbum.open { run in
+            let details = try run.enabledElement(named: "Details")
             let over = try await run.overBudget(.openDetails) {
                 try run.click(centerOf: details)
             }
@@ -64,14 +61,16 @@ struct AlbumPageReleaseTests {
 
     @Test("Done closes the Details sheet")
     func doneClosesDetails() async throws {
-        try await GridWindow.open(.landscape) { run in
-            try await run.openDetails()
+        try await PageAlbum.open { run in
+            try await run.openDetails(
+                from: run.enabledElement(named: "Details")
+            )
             let done = try await run.layerControl(named: "Done", "Done")
             let over = try await run.overBudget(.closeDetails) {
                 try run.press(done)
             }
             #expect(run.window.attachedSheet == nil)
-            #expect(try run.pageWords().contains(PageAlbum.track))
+            #expect(try run.windowWords().contains(PageAlbum.track))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
@@ -146,7 +145,17 @@ extension GridWindow {
     /// setup.
     fileprivate func openDetails() async throws {
         try await openPage(of: PageAlbum.title)
-        try click(centerOf: try pageControl("Details"))
+        try await openDetails(from: pageControl("Details"))
+    }
+}
+
+extension HarnessWindow {
+    /// Clicks the page's Details button, `details`, and waits for its sheet
+    /// to show the work, as the test's setup.
+    fileprivate func openDetails(from details: AccessibilityTree.Node)
+        async throws
+    {
+        try click(centerOf: details)
         try await settled("the Details sheet to show the work") {
             guard let sheet = window.attachedSheet else { return false }
             return try layerWords(in: sheet)

@@ -15,7 +15,7 @@ import Testing
 extension ReleaseEditorInteractionTests {
     @Test("Picking Disc 2 moves the CUE sheet's caption and tracks")
     func movesCueSheet() async throws {
-        try await GridWindow.openFake(.landscape, handle: EditorCue.handle()) {
+        try await EditorFixture.open(handle: EditorCue.handle()) {
             run in
             try await EditorFixture.openEditor(in: run)
             let menu = try await run.layerElement("Side or disc")
@@ -58,7 +58,7 @@ extension ReleaseEditorInteractionTests {
 
     @Test("Picking audio for the CUE FILE reference updates its caption")
     func changesCueAudioFile() async throws {
-        try await GridWindow.openFake(.landscape, handle: EditorCue.handle()) {
+        try await EditorFixture.open(handle: EditorCue.handle()) {
             run in
             try await EditorFixture.openEditor(in: run)
             let audio = try await run.layerElement("Audio file")
@@ -103,7 +103,7 @@ extension ReleaseEditorInteractionTests {
         "Ignoring the CUE sheet leaves an unsaved track and moves the sheet to Files"
     )
     func ignoresCueSheet() async throws {
-        try await GridWindow.openFake(.landscape, handle: EditorCue.handle()) {
+        try await EditorFixture.open(handle: EditorCue.handle()) {
             run in
             try await EditorFixture.openEditor(in: run)
             let ignored = localizedCoreString("ui.import.sheet.ignored")
@@ -142,8 +142,7 @@ extension ReleaseEditorInteractionTests {
 
     @Test("A file that is too short for the CUE sheet stays disabled")
     func refusesShortCueAudioFile() async throws {
-        try await GridWindow.openFake(
-            .landscape,
+        try await EditorFixture.open(
             handle: EditorCue.handle(refusingShortFile: true)
         ) { run in
             try await EditorFixture.openEditor(in: run)
@@ -176,7 +175,7 @@ extension ReleaseEditorInteractionTests {
         }
     }
 
-    func openWithIgnoredCue(in run: GridWindow) async throws -> NSWindow {
+    func openWithIgnoredCue(in run: HarnessWindow) async throws -> NSWindow {
         try await EditorFixture.openEditor(in: run)
         let (sheet, option) = try await cueIgnoreOption(in: run)
         try #require(option.accessibilityPerformPress())
@@ -188,7 +187,7 @@ extension ReleaseEditorInteractionTests {
         return sheet
     }
 
-    private func cueIgnoreOption(in run: GridWindow) async throws
+    private func cueIgnoreOption(in run: HarnessWindow) async throws
         -> (NSWindow, NSAccessibilityElement)
     {
         let menu = try await run.layerElement("Side or disc")

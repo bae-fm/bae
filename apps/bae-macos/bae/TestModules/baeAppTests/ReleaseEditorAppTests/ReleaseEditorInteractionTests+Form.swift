@@ -19,8 +19,7 @@ extension ReleaseEditorInteractionTests {
     @Test("Adding a track artist makes the track's credit explicit")
     func creditsTrackArtist() async throws {
         let clock = ManualClock()
-        try await GridWindow.openFake(
-            .landscape,
+        try await EditorFixture.open(
             handle: EditorFixture.handle(people: EditorFixture.artistSearch()),
             debounceClock: clock
         ) { run in
@@ -72,7 +71,7 @@ extension ReleaseEditorInteractionTests {
             display: .library(track: track)
         )
         let handle = EditorFixture.handle(playAnswer: .fakePlaying(playing))
-        try await GridWindow.openFake(.landscape, handle: handle) { run in
+        try await EditorFixture.open(handle: handle) { run in
             try await EditorFixture.openEditor(in: run)
             let play = try await run.layerControl(
                 named: "Play",
@@ -95,10 +94,7 @@ extension ReleaseEditorInteractionTests {
             )
             #expect(run.target.playbackStore.nowPlaying.isPlaying)
             #expect(
-                run.buttonNames()
-                    .contains {
-                        $0.hasPrefix("Now playing, \(track.display.title)")
-                    }
+                run.target.playbackStore.nowPlaying.trackId == editorTrackId
             )
             #expect(run.window.attachedSheet === play.window)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
@@ -135,8 +131,7 @@ extension ReleaseEditorInteractionTests {
         )
         let handle = EditorFixture.handle()
         handle.seedAlbumSearch([album.title: [result]])
-        try await GridWindow.openFake(
-            .landscape,
+        try await EditorFixture.open(
             handle: handle,
             debounceClock: clock
         ) { run in
@@ -172,7 +167,7 @@ extension ReleaseEditorInteractionTests {
     @Test("Confirming the track-data warning retries Save with consent")
     func confirmsDroppingTrackData() async throws {
         let handle = try EditorCue.handleForTrackDataWarning()
-        try await GridWindow.openFake(.landscape, handle: handle) { run in
+        try await EditorFixture.open(handle: handle) { run in
             let alert = try await trackDataWarning(in: run)
             let save = try run.button("Save", of: alert)
             let over = try await run.overBudget(
@@ -195,7 +190,7 @@ extension ReleaseEditorInteractionTests {
                     .hasPrefix("\(EditorFixture.album.release.id), true, ")
                     == true
             )
-            #expect(try run.pageControl("Album options").enabled)
+            #expect(try run.enabledElement(named: "Album options").enabled)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
@@ -203,7 +198,7 @@ extension ReleaseEditorInteractionTests {
     @Test("Cancelling the track-data warning keeps the edited form")
     func cancelsDroppingTrackData() async throws {
         let handle = try EditorCue.handleForTrackDataWarning()
-        try await GridWindow.openFake(.landscape, handle: handle) { run in
+        try await EditorFixture.open(handle: handle) { run in
             let alert = try await trackDataWarning(in: run)
             let editor = try #require(alert.sheetParent)
             let cancel = try run.button("Cancel", of: alert)
@@ -229,8 +224,7 @@ extension ReleaseEditorInteractionTests {
 
     @Test("Choosing New album changes where the release files")
     func picksNewAlbum() async throws {
-        try await GridWindow.openFake(
-            .landscape,
+        try await EditorFixture.open(
             handle: EditorFixture.handle()
         ) { run in
             try await EditorFixture.openEditor(in: run)
@@ -271,8 +265,7 @@ extension ReleaseEditorInteractionTests {
 
     @Test("Unlink drops the records and keeps the title")
     func unlinksRecords() async throws {
-        try await GridWindow.openFake(
-            .landscape,
+        try await EditorFixture.open(
             handle: EditorFixture.handle(opening: linkedForm())
         ) { run in
             try await EditorFixture.openEditor(in: run)
@@ -303,8 +296,7 @@ extension ReleaseEditorInteractionTests {
 
     @Test("Confirming Reset to file metadata replaces the form")
     func resetsToFileMetadata() async throws {
-        try await GridWindow.openFake(
-            .landscape,
+        try await EditorFixture.open(
             handle: EditorFixture.handle(opening: linkedForm())
         ) { run in
             try await EditorFixture.openEditor(in: run)
@@ -336,8 +328,7 @@ extension ReleaseEditorInteractionTests {
 
     @Test("Confirming Clear metadata empties the title and keeps the records")
     func clearsMetadata() async throws {
-        try await GridWindow.openFake(
-            .landscape,
+        try await EditorFixture.open(
             handle: EditorFixture.handle(opening: linkedForm())
         ) { run in
             try await EditorFixture.openEditor(in: run)
@@ -395,7 +386,7 @@ extension ReleaseEditorInteractionTests {
             )
         }
         let handle = EditorFixture.handle(opening: linkedForm(), save: refuse)
-        try await GridWindow.openFake(.landscape, handle: handle) { run in
+        try await EditorFixture.open(handle: handle) { run in
             try await EditorFixture.openEditor(in: run)
             let clear = try await metadataConfirmation(
                 "Clear metadata",
@@ -439,7 +430,7 @@ extension ReleaseEditorInteractionTests {
             opening: linkedForm(),
             fileTagsFailure: failure
         )
-        try await GridWindow.openFake(.landscape, handle: handle) { run in
+        try await EditorFixture.open(handle: handle) { run in
             try await EditorFixture.openEditor(in: run)
             let confirm = try await metadataConfirmation(
                 "Reset to file metadata",
@@ -474,8 +465,7 @@ extension ReleaseEditorInteractionTests {
             detail: "The release changed after the editor opened."
         )
         let refuse: EditorFixture.Save = { _, _, _ in throw failure }
-        try await GridWindow.openFake(
-            .landscape,
+        try await EditorFixture.open(
             handle: EditorFixture.handle(save: refuse)
         ) { run in
             let sheet = try await EditorFixture.openWithEditedTitle(in: run)
@@ -505,8 +495,7 @@ extension ReleaseEditorInteractionTests {
 
     @Test("Committing a track title keeps its audio assignment")
     func commitsTrackTitle() async throws {
-        try await GridWindow.openFake(
-            .landscape,
+        try await EditorFixture.open(
             handle: EditorFixture.handle()
         ) { run in
             try await EditorFixture.openEditor(in: run)
@@ -550,7 +539,7 @@ extension ReleaseEditorInteractionTests {
         }
     }
 
-    func menuLine(_ name: String, in run: GridWindow) async throws
+    func menuLine(_ name: String, in run: HarnessWindow) async throws
         -> NSAccessibilityElement
     {
         try await run.settled("the menu to list \(name)") {
@@ -562,7 +551,7 @@ extension ReleaseEditorInteractionTests {
     private func searchForAlbum(
         _ title: String,
         in editor: NSWindow,
-        run: GridWindow,
+        run: HarnessWindow,
         clock: ManualClock
     ) async throws -> LayerControl {
         let nodes = try AccessibilityTree.layerNodes(in: editor)
@@ -604,8 +593,7 @@ extension ReleaseEditorInteractionTests {
         as interaction: Interaction
     ) async throws {
         let year = "2004"
-        try await GridWindow.openFake(
-            .landscape,
+        try await EditorFixture.open(
             handle: EditorFixture.handle()
         ) { run in
             try await EditorFixture.openEditor(in: run)
@@ -641,7 +629,7 @@ extension ReleaseEditorInteractionTests {
         }
     }
 
-    private func metadataConfirmation(_ name: String, in run: GridWindow)
+    private func metadataConfirmation(_ name: String, in run: HarnessWindow)
         async throws -> NSButton
     {
         try run.press(try await run.layerElement("Metadata"))
@@ -655,7 +643,7 @@ extension ReleaseEditorInteractionTests {
     private func confirmMetadata(
         _ button: NSButton,
         call: String,
-        in run: GridWindow
+        in run: HarnessWindow
     ) async throws {
         HostedInput.press(button)
         try await Wait.until(by: ContinuousClock.now.advanced(by: .seconds(5)))
@@ -664,7 +652,7 @@ extension ReleaseEditorInteractionTests {
         }
     }
 
-    private func expectMetadataRequest(_ name: String, in run: GridWindow) {
+    private func expectMetadataRequest(_ name: String, in run: HarnessWindow) {
         let calls = run.calls(name)
         #expect(calls.count == 1)
         #expect(
@@ -681,7 +669,9 @@ extension ReleaseEditorInteractionTests {
         return opening
     }
 
-    private func trackDataWarning(in run: GridWindow) async throws -> NSWindow {
+    private func trackDataWarning(in run: HarnessWindow) async throws
+        -> NSWindow
+    {
         let editor = try await openWithIgnoredCue(in: run)
         try await run.focus(editor)
         let save = try await run.layerControl(
@@ -705,7 +695,7 @@ func hasField(
     named name: String,
     value: String,
     in window: NSWindow,
-    run: GridWindow
+    run: HarnessWindow
 ) throws -> Bool {
     try AccessibilityTree.layerNodes(in: window)
         .contains { node in

@@ -60,6 +60,17 @@
             return read
         }
 
+        public override func subscribeSaveChoice(selected: String)
+            -> SaveChoiceSubscription
+        {
+            line.record("subscribeSaveChoice", selected)
+            return FakeSaveChoice(
+                line: line,
+                saving: saving.value.state ?? LibrarySessionSeed.fake.saving,
+                selected: selected
+            )
+        }
+
         public override func addSavePreset(preset: BridgeSavePreset)
             async throws -> BridgeSavePresetWrite
         {

@@ -19,8 +19,7 @@ import Testing
 struct ReleaseEditorInteractionTests {
     @Test("Edit opens the release's form")
     func opensEditRelease() async throws {
-        try await GridWindow.openFake(
-            .landscape,
+        try await EditorFixture.open(
             handle: EditorFixture.handle()
         ) { run in
             try await EditorFixture.openEditMenu(in: run)
@@ -53,8 +52,7 @@ struct ReleaseEditorInteractionTests {
 
     @Test("Removing an artist updates the dropdown and the field")
     func removesReleaseArtist() async throws {
-        try await GridWindow.openFake(
-            .landscape,
+        try await EditorFixture.open(
             handle: EditorFixture.handle()
         ) { run in
             try await EditorFixture.openEditor(in: run)
@@ -94,8 +92,7 @@ struct ReleaseEditorInteractionTests {
 extension ReleaseEditorInteractionTests {
     @Test("Close dismisses the editor without saving")
     func closesEditRelease() async throws {
-        try await GridWindow.openFake(
-            .landscape,
+        try await EditorFixture.open(
             handle: EditorFixture.handle()
         ) { run in
             try await EditorFixture.openEditor(in: run)
@@ -110,7 +107,7 @@ extension ReleaseEditorInteractionTests {
             ) {
                 try run.press(close)
             }
-            #expect(try run.pageControl("Album options").enabled)
+            #expect(try run.enabledElement(named: "Album options").enabled)
             #expect(run.calls("saveReleaseEdit").isEmpty)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
@@ -119,8 +116,7 @@ extension ReleaseEditorInteractionTests {
     @Test("Return commits the album title to the form")
     func commitsAlbumTitle() async throws {
         let clock = ManualClock()
-        try await GridWindow.openFake(
-            .landscape,
+        try await EditorFixture.open(
             handle: EditorFixture.handle(),
             debounceClock: clock
         ) { run in
@@ -149,8 +145,7 @@ extension ReleaseEditorInteractionTests {
 
     @Test("Cancel restores the library's title and artist credit")
     func cancelsReleaseEdits() async throws {
-        try await GridWindow.openFake(
-            .landscape,
+        try await EditorFixture.open(
             handle: EditorFixture.handle()
         ) { run in
             let sheet = try await EditorFixture.openWithEditedTitle(in: run)
@@ -210,7 +205,7 @@ extension ReleaseEditorInteractionTests {
     @Test("Save asks before dropping track data")
     func asksBeforeDroppingTrackData() async throws {
         let handle = try EditorCue.handleForTrackDataWarning()
-        try await GridWindow.openFake(.landscape, handle: handle) { run in
+        try await EditorFixture.open(handle: handle) { run in
             let sheet = try await openWithIgnoredCue(in: run)
             let save = try await run.layerControl(
                 named: "Save",
@@ -241,8 +236,7 @@ extension ReleaseEditorInteractionTests {
     @Test("Add credits the typed artist in the form")
     func addsReleaseArtist() async throws {
         let clock = ManualClock()
-        try await GridWindow.openFake(
-            .landscape,
+        try await EditorFixture.open(
             handle: EditorFixture.handle(people: EditorFixture.artistSearch()),
             debounceClock: clock
         ) { run in
@@ -271,14 +265,13 @@ extension ReleaseEditorInteractionTests {
             people: EditorFixture.artistSearch(),
             save: EditorFixture.savedCredits
         )
-        try await GridWindow.openFake(
-            .landscape,
+        try await EditorFixture.open(
             handle: handle,
             debounceClock: clock
         ) { run in
             try await EditorFixture.openEditor(in: run)
             #expect(
-                try !run.pageWords()
+                try !run.windowWords()
                     .contains { $0.contains(EditorFixture.addedArtist) }
             )
             let add = try await EditorFixture.typedArtist(in: run, clock: clock)
@@ -314,7 +307,7 @@ extension ReleaseEditorInteractionTests {
                 Issue.record("The form stayed open after Save: \(words)")
                 return
             }
-            let names = try run.pageWords()
+            let names = try run.windowWords()
             for expected in EditorFixture.kept + [
                 EditorFixture.removed, EditorFixture.addedArtist,
             ] {
@@ -453,7 +446,7 @@ enum EditorFixture {
 
 extension EditorFixture {
     @MainActor
-    static func creditToRemove(in run: GridWindow) async throws
+    static func creditToRemove(in run: HarnessWindow) async throws
         -> (LayerControl, LayerControl)
     {
         let field = try await run.layerControl(
@@ -641,11 +634,44 @@ extension EditorFixture {
 }
 
 extension EditorFixture {
+    /// Opens the page of the fixture's album alone over a fake core on
+    /// `handle`, and runs `body`.
     @MainActor
-    static func openEditMenu(in run: GridWindow) async throws {
+    static func open(
+        handle: @autoclosure () throws -> FakeAppHandle,
+        debounceClock: any Clock<Duration> = ContinuousClock(),
+        _ body: (HarnessWindow) async throws -> Void
+    ) async throws {
+        try await AlbumPageScreen.open(
+            albumId: album.album.id,
+            handle: handle(),
+            debounceClock: debounceClock,
+            body
+        )
+    }
+
+    /// Opens the album's page in the main window's grid, and its editor.
+    @MainActor
+    static func openEditorOnPage(in run: GridWindow) async throws {
         try await run.openPage(of: album.album.title)
         try await run.settled()
-        let options = try run.pageControl("Album options")
+        try await openEditMenu(from: run.pageControl("Album options"), in: run)
+        try await chooseEdit(in: run)
+    }
+
+    @MainActor
+    static func openEditMenu(in run: HarnessWindow) async throws {
+        try await openEditMenu(
+            from: run.enabledElement(named: "Album options"),
+            in: run
+        )
+    }
+
+    @MainActor
+    private static func openEditMenu(
+        from options: AccessibilityTree.Node,
+        in run: HarnessWindow
+    ) async throws {
         try run.click(centerOf: options)
         try await run.settled(
             "the album menu to list Edit… (found \(OpenMenu.titles()))"
@@ -655,8 +681,14 @@ extension EditorFixture {
     }
 
     @MainActor
-    static func openEditor(in run: GridWindow) async throws {
+    static func openEditor(in run: HarnessWindow) async throws {
         try await openEditMenu(in: run)
+        try await chooseEdit(in: run)
+    }
+
+    /// Chooses Edit… in the open album menu and waits for the editor.
+    @MainActor
+    private static func chooseEdit(in run: HarnessWindow) async throws {
         try OpenMenu.press("Edit…")
         try await run.settled("the release editor to attach") {
             run.window.attachedSheet != nil
@@ -665,7 +697,7 @@ extension EditorFixture {
     }
 
     @MainActor
-    static func typeTitle(in run: GridWindow) async throws -> NSWindow {
+    static func typeTitle(in run: HarnessWindow) async throws -> NSWindow {
         let field = try await run.layerElement("Album title")
         try await run.focus(field.window)
         try type(editedTitle, into: field, in: run)
@@ -676,7 +708,7 @@ extension EditorFixture {
     static func type(
         _ text: String,
         into field: LayerControl,
-        in run: GridWindow
+        in run: HarnessWindow
     ) throws {
         try run.press(field)
         let editor = try #require(field.window.firstResponder as? NSTextView)
@@ -685,7 +717,8 @@ extension EditorFixture {
     }
 
     @MainActor
-    static func openWithEditedTitle(in run: GridWindow) async throws -> NSWindow
+    static func openWithEditedTitle(in run: HarnessWindow) async throws
+        -> NSWindow
     {
         try await openEditor(in: run)
         let sheet = try await typeTitle(in: run)
@@ -703,7 +736,7 @@ extension EditorFixture {
     static func expectTitle(
         _ value: String,
         in sheet: NSWindow,
-        run: GridWindow
+        run: HarnessWindow
     ) throws {
         #expect(
             try hasField(
@@ -741,7 +774,8 @@ extension EditorFixture {
     }
 
     @MainActor
-    static func typedArtist(in run: GridWindow, clock: ManualClock) async throws
+    static func typedArtist(in run: HarnessWindow, clock: ManualClock)
+        async throws
         -> LayerControl
     {
         let field = try await run.layerControl(
@@ -759,7 +793,7 @@ extension EditorFixture {
     @MainActor
     static func typeArtist(
         in dropdown: NSWindow,
-        run: GridWindow,
+        run: HarnessWindow,
         clock: ManualClock
     ) async throws
         -> LayerControl
@@ -778,14 +812,14 @@ extension EditorFixture {
     }
 
     @MainActor
-    static func expectNewCreditCall(in run: GridWindow) {
+    static func expectNewCreditCall(in run: HarnessWindow) {
         let assignments =
             credits(kept + [removed]).map(\.credited) + [newArtist]
         #expect(run.calls("releaseEdit.withAlbumPeople") == ["\(assignments)"])
     }
 
     @MainActor
-    static func waitForSaveRequest(_ count: Int, in run: GridWindow)
+    static func waitForSaveRequest(_ count: Int, in run: HarnessWindow)
         async throws
     {
         // Save commits the active field before it calls the editing area.

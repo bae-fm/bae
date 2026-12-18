@@ -16,8 +16,7 @@ import Testing
 extension ReleaseEditorInteractionTests {
     @Test("The medium stepper increases the existing carrier count")
     func increasesMediumCount() async throws {
-        try await GridWindow.openFake(
-            .landscape,
+        try await EditorFixture.open(
             handle: EditorFixture.handle()
         ) { run in
             try await EditorFixture.openEditor(in: run)
@@ -193,8 +192,7 @@ extension ReleaseEditorInteractionTests {
         choosing label: String,
         as interaction: Interaction
     ) async throws {
-        try await GridWindow.openFake(
-            .landscape,
+        try await EditorFixture.open(
             handle: EditorFixture.handle()
         ) { run in
             try await EditorFixture.openEditor(in: run)
@@ -243,8 +241,7 @@ extension ReleaseEditorInteractionTests {
         choosing label: String,
         as interaction: Interaction
     ) async throws {
-        try await GridWindow.openFake(
-            .landscape,
+        try await EditorFixture.open(
             handle: EditorFixture.handle()
         ) { run in
             try await EditorFixture.openEditor(in: run)
@@ -275,8 +272,7 @@ extension ReleaseEditorInteractionTests {
         with call: RecordedCall,
         as interaction: Interaction
     ) async throws {
-        try await GridWindow.openFake(
-            .landscape,
+        try await EditorFixture.open(
             handle: EditorFixture.handle()
         ) { run in
             try await EditorFixture.openEditor(in: run)
@@ -321,8 +317,7 @@ extension ReleaseEditorInteractionTests {
         fields: (name: String, count: Int)? = nil,
         opening: FakeReleaseEditSnapshot = EditorFixture.opening()
     ) async throws {
-        try await GridWindow.openFake(
-            .landscape,
+        try await EditorFixture.open(
             handle: EditorFixture.handle(opening: opening)
         ) { run in
             try await EditorFixture.openEditor(in: run)

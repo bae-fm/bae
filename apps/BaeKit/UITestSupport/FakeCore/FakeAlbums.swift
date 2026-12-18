@@ -193,12 +193,37 @@
             for read in headReads.all { read.changed(id: id) }
         }
 
+        /// The tracks from `anchorId` to `targetId`, both included, in the
+        /// order the album page that lists `targetId` shows them: only the
+        /// target when the page lacks the anchor, and none when no page lists
+        /// the target, as core answers a shift-click's range.
+        func trackIds(from anchorId: String, to targetId: String) -> [String] {
+            let lists = pages.map {
+                $0.page.trackList.trackGroups.flatMap(\.tracks).map(\.id)
+            }
+            guard let ids = lists.first(where: { $0.contains(targetId) }),
+                let target = ids.firstIndex(of: targetId)
+            else { return [] }
+            guard let anchor = ids.firstIndex(of: anchorId) else {
+                return [targetId]
+            }
+            return Array(ids[min(anchor, target)...max(anchor, target)])
+        }
+
         public func publishAlbum(_ album: BridgeAlbum) {
             changedAlbums.change { $0[album.id] = album }
             for read in headReads.all { read.changed(id: album.id) }
         }
 
         #if os(macOS)
+            public override func subscribeReleaseFiles()
+                -> ReleaseFilesSubscription
+            {
+                FakeReleaseFilesRead(line: line) { [pages] id in
+                    pages.first { $0.release.id == id }?.files
+                }
+            }
+
             public func seedReleaseMedia(
                 releaseId: String,
                 documents: [String: String],

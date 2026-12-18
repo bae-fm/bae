@@ -83,16 +83,23 @@ class HarnessWindow {
     /// window gives the content it hosts, and runs `body`. `prepare` sets up
     /// the app before the screen first shows, such as the view the screen
     /// opens on. A screen that presents sheets adds `.sheetStack()` or
-    /// `.newPlaylistSheet()` itself.
+    /// `.newPlaylistSheet()` itself. The screen's debounced waits run on
+    /// `debounceClock`.
     static func open<Screen: View, Result>(
         handle: @autoclosure () throws -> FakeAppHandle,
         prepare: (FakeApp) -> Void = { _ in },
+        debounceClock: any Clock<Duration> = ContinuousClock(),
         screen: @MainActor () -> Screen,
         _ body: (HarnessWindow) async throws -> Result
     ) async throws -> Result {
         try await GridHost.inForeground {
             try await FakeApp.with(handle: handle(), prepare: prepare) { app in
-                try await host(screen, on: app, body)
+                try await host(
+                    screen,
+                    on: app,
+                    debounceClock: debounceClock,
+                    body
+                )
             }
         }
     }
@@ -113,6 +120,7 @@ class HarnessWindow {
     private static func host<Screen: View, Result>(
         _ screen: @MainActor () -> Screen,
         on app: FakeApp,
+        debounceClock: any Clock<Duration> = ContinuousClock(),
         _ body: (HarnessWindow) async throws -> Result
     ) async throws -> Result {
         // It counts the views' work, and records no pictures.
@@ -124,7 +132,7 @@ class HarnessWindow {
             searchFocusRequests: PassthroughSubject(),
             motionRecorder: temporary.recorder,
             filePanels: panels,
-            debounceClock: ContinuousClock()
+            debounceClock: debounceClock
         )
         return try await present(
             content,

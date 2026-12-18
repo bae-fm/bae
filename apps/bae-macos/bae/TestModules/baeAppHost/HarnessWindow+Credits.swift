@@ -2,10 +2,9 @@ import AppKit
 import Testing
 
 @testable import ShotsHarness
-@testable import baeAppHost
 @testable import baeAppTestSupport
 
-extension GridWindow {
+extension HarnessWindow {
     /// Opens the Credits of the track whose row is at `point`, from its menu.
     func openCredits(at point: CGPoint) async throws {
         try rightClick(at: point)

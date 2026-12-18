@@ -10,6 +10,7 @@ bae_swift_test_library(
         "FakeApp+MainWindow.swift",
         "FakeWelcomeApp.swift",
         "HarnessWindow.swift",
+        "HarnessWindow+Credits.swift",
         "HarnessWindow+Input.swift",
         "HarnessWindow+Layers.swift",
         "HarnessWindow+Library.swift",

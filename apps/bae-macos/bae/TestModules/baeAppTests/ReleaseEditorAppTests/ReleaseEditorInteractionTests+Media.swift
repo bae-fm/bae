@@ -17,8 +17,7 @@ import Testing
 extension ReleaseEditorInteractionTests {
     @Test("Done closes Change cover and keeps the editor open")
     func closesChangeCover() async throws {
-        try await GridWindow.openFake(.landscape, handle: EditorMedia.handle())
-        { run in
+        try await EditorFixture.open(handle: EditorMedia.handle()) { run in
             try await EditorFixture.openEditor(in: run)
             let cover = try await run.layerControl(
                 named: "Change cover",
@@ -48,8 +47,7 @@ extension ReleaseEditorInteractionTests {
 
     @Test("Escape closes the lightbox and returns to the cover picker")
     func closesEditorLightbox() async throws {
-        try await GridWindow.openFake(.landscape, handle: EditorMedia.handle())
-        { run in
+        try await EditorFixture.open(handle: EditorMedia.handle()) { run in
             try await EditorFixture.openEditor(in: run)
             let image = try await run.layerControl(
                 named: EditorMedia.back.name,
@@ -78,7 +76,7 @@ extension ReleaseEditorInteractionTests {
             .portrait,
             handle: EditorMedia.handle(withImages: false)
         ) { run in
-            try await EditorFixture.openEditor(in: run)
+            try await EditorFixture.openEditorOnPage(in: run)
             let log = try await run.layerControl(
                 named: "rip.log",
                 "the release log in Files"
@@ -110,8 +108,7 @@ extension ReleaseEditorInteractionTests {
 
     @Test("The editor's cover opens Change cover")
     func opensChangeCover() async throws {
-        try await GridWindow.openFake(.landscape, handle: EditorMedia.handle())
-        { run in
+        try await EditorFixture.open(handle: EditorMedia.handle()) { run in
             try await EditorFixture.openEditor(in: run)
             let cover = try await run.layerControl(
                 named: "Change cover",
@@ -138,8 +135,7 @@ extension ReleaseEditorInteractionTests {
 
     @Test("Use as cover writes the chosen image before Save")
     func usesImageAsCover() async throws {
-        try await GridWindow.openFake(.landscape, handle: EditorMedia.handle())
-        { run in
+        try await EditorFixture.open(handle: EditorMedia.handle()) { run in
             try await EditorFixture.openEditor(in: run)
             let cover = try await run.layerControl(
                 named: "Change cover",
@@ -179,8 +175,7 @@ extension ReleaseEditorInteractionTests {
 
     @Test("Images opens the selected file in the lightbox")
     func opensImageFromEditor() async throws {
-        try await GridWindow.openFake(.landscape, handle: EditorMedia.handle())
-        { run in
+        try await EditorFixture.open(handle: EditorMedia.handle()) { run in
             try await EditorFixture.openEditor(in: run)
             let image = try await run.layerControl(
                 named: EditorMedia.back.name,
@@ -205,8 +200,7 @@ extension ReleaseEditorInteractionTests {
 
     @Test("The lightbox goes to the next picture")
     func advancesEditorLightbox() async throws {
-        try await GridWindow.openFake(.landscape, handle: EditorMedia.handle())
-        { run in
+        try await EditorFixture.open(handle: EditorMedia.handle()) { run in
             try await EditorFixture.openEditor(in: run)
             let image = try await run.layerControl(
                 named: EditorMedia.front.name,
@@ -235,8 +229,7 @@ extension ReleaseEditorInteractionTests {
 
     @Test("Zooming the editor lightbox asks for tiles of its current picture")
     func zoomsEditorLightbox() async throws {
-        try await GridWindow.openFake(
-            .landscape,
+        try await EditorFixture.open(
             handle: EditorMedia.handle(tileLevels: EditorMedia.tiles)
         ) { run in
             try await EditorFixture.openEditor(in: run)
@@ -299,7 +292,7 @@ extension ReleaseEditorInteractionTests {
             .portrait,
             handle: EditorMedia.handle(withImages: false)
         ) { run in
-            try await EditorFixture.openEditor(in: run)
+            try await EditorFixture.openEditorOnPage(in: run)
             let log = try await run.layerControl(
                 named: "rip.log",
                 "the release log in Files"
@@ -385,7 +378,8 @@ private enum EditorMedia {
     }
 
     @MainActor
-    static func fetched(_ cover: BridgeImageRef, in run: GridWindow) -> Bool {
+    static func fetched(_ cover: BridgeImageRef, in run: HarnessWindow) -> Bool
+    {
         run.calls("fetchLibraryImageBytes")
             .contains {
                 $0.hasPrefix("\(cover.id), \(cover.version), ")
@@ -401,7 +395,7 @@ private enum EditorMedia {
     }
 
     @MainActor
-    static func expectGallery(_ key: BridgeCoverKey?, in run: GridWindow) {
+    static func expectGallery(_ key: BridgeCoverKey?, in run: HarnessWindow) {
         let request = BridgeReleaseGalleryRequest(
             releaseId: releaseId,
             focus: key
@@ -410,7 +404,7 @@ private enum EditorMedia {
     }
 
     @MainActor
-    static func control(_ name: String, in window: NSWindow, run: GridWindow)
+    static func control(_ name: String, in window: NSWindow, run: HarnessWindow)
         throws -> LayerControl
     {
         let node = try #require(

@@ -53,22 +53,13 @@ extension GridWindow {
     /// The elements the open page lists, in the accessibility tree's order.
     func pageNodes() throws -> [AccessibilityTree.Node] {
         let page = try pageFrame()
-        return try AccessibilityTree.read(of: window, subject: "the window")
-            .nodes.filter { page.contains(frame(of: $0).center) }
+        return try nodes().filter { page.contains(frame(of: $0).center) }
     }
 
     /// The control named `name` on the open page: the first enabled element
     /// of that name that is no text, a button or a menu button.
     func pageControl(_ name: String) throws -> AccessibilityTree.Node {
-        let nodes = try pageNodes()
-        let found = nodes.first {
-            $0.enabled && $0.textWords == nil && names($0).contains(name)
-        }
-        let listed = nodes.flatMap(names)
-        return try #require(
-            found,
-            "the page lists no enabled control named \(name): \(listed)"
-        )
+        try enabledElement(named: name, among: pageNodes())
     }
 
     /// The words the open page shows: its texts and the names of its

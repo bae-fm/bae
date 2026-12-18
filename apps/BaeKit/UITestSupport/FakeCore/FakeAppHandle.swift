@@ -190,14 +190,7 @@
             )
         }
 
-        public override func albums() -> BridgeAlbums {
-            guard let albumArea else {
-                preconditionFailure(
-                    "a fake core reached the albums area, which its test gave no album rows"
-                )
-            }
-            return albumArea
-        }
+        public override func albums() -> BridgeAlbums { requiredAlbumArea }
 
         #if os(macOS)
             public override func editing() -> BridgeEditing {
@@ -245,17 +238,15 @@
             sortCriteria: [BridgeSortCriterion],
             groupByArtist: Bool
         ) async throws -> [String] {
-            try await line.call(
-                "trackIdsOfChoices",
-                "\(choices), \(sortCriteria), \(groupByArtist)"
-            ) {
-                guard let albumTrackIds else {
-                    preconditionFailure(
-                        "The test supplied no track IDs for \(choices)."
-                    )
-                }
-                return albumTrackIds
-            }
+            try await trackIds(of: choices, sortCriteria, groupByArtist)
+        }
+
+        public override func trackIdsBetween(
+            list: BridgeTrackList,
+            anchorId: String,
+            targetId: String
+        ) async throws -> [String] {
+            try await trackIds(in: list, from: anchorId, to: targetId)
         }
 
         public override func people() -> BridgePeople {
@@ -308,6 +299,57 @@
             NoopFastValueStream(line: line)
         }
 
+    }
+
+    extension FakeAppHandle {
+        /// The album area, which a test that reads albums gives its rows.
+        private var requiredAlbumArea: FakeAlbums {
+            guard let albumArea else {
+                preconditionFailure(
+                    "a fake core reached the albums area, which its test gave no album rows"
+                )
+            }
+            return albumArea
+        }
+
+        /// The tracks of `choices`, which the test supplies.
+        fileprivate func trackIds(
+            of choices: [BridgeTrackChoice],
+            _ sortCriteria: [BridgeSortCriterion],
+            _ groupByArtist: Bool
+        ) async throws -> [String] {
+            try await line.call(
+                "trackIdsOfChoices",
+                "\(choices), \(sortCriteria), \(groupByArtist)"
+            ) {
+                guard let albumTrackIds else {
+                    preconditionFailure(
+                        "The test supplied no track IDs for \(choices)."
+                    )
+                }
+                return albumTrackIds
+            }
+        }
+
+        /// The tracks of a release's page from `anchorId` to `targetId`, as
+        /// a shift-click picks them.
+        fileprivate func trackIds(
+            in list: BridgeTrackList,
+            from anchorId: String,
+            to targetId: String
+        ) async throws -> [String] {
+            try await line.call(
+                "trackIdsBetween",
+                "\(list), \(anchorId), \(targetId)"
+            ) {
+                guard case .release = list, let albumArea else {
+                    preconditionFailure(
+                        "The test supplied no \(list) to pick tracks in."
+                    )
+                }
+                return albumArea.trackIds(from: anchorId, to: targetId)
+            }
+        }
     }
 
     extension FakeAppHandle {

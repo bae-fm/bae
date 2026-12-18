@@ -9,16 +9,20 @@
             let downloads: [BridgeDownloadOp]
             let downloadCounts: BridgeDownloadCounts?
             let releases: [BridgePhoneReleaseFilter: [BridgePhoneReleaseRow]]
+            /// The filename stem a track's Save as… suggests, by track id.
+            let suggestedNames: [String: String]
 
             public init(
                 downloads: [BridgeDownloadOp] = [],
                 downloadCounts: BridgeDownloadCounts? = nil,
                 releases: [BridgePhoneReleaseFilter: [BridgePhoneReleaseRow]] =
-                    [:]
+                    [:],
+                suggestedNames: [String: String] = [:]
             ) {
                 self.downloads = downloads
                 self.downloadCounts = downloadCounts
                 self.releases = releases
+                self.suggestedNames = suggestedNames
             }
         }
 
@@ -35,6 +39,7 @@
         private let releases:
             [BridgePhoneReleaseFilter: [BridgePhoneReleaseRow]]
         private let downloads: Recorded<DownloadReads>
+        private let suggestedNames: [String: String]
 
         public init(
             line: OwedAnswers,
@@ -44,6 +49,7 @@
             self.storageChanged = storageChanged
             self.line = line
             releases = fixture.releases
+            suggestedNames = fixture.suggestedNames
             downloads = Recorded(
                 DownloadReads(
                     counts: fixture.downloadCounts,
@@ -235,6 +241,19 @@
                 -> TransfersFastValueStream
             {
                 NoopTransfersFastValueStream(line: line)
+            }
+
+            public override func saveTrackSuggestedName(trackId: String)
+                async throws -> String
+            {
+                try await line.call("saveTrackSuggestedName", trackId) {
+                    guard let name = suggestedNames[trackId] else {
+                        throw line.fail(
+                            "The test supplied no suggested name for \(trackId)."
+                        )
+                    }
+                    return name
+                }
             }
         #endif
 

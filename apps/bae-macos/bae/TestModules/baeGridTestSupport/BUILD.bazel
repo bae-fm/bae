@@ -3,6 +3,7 @@ load("//bazel/macos:swift.bzl", "bae_swift_test_library")
 bae_swift_test_library(
     name = "baeGridTestSupport",
     srcs = [
+        "AlbumPageScreen.swift",
         "GridLibraryFixture.swift",
         "GridLibraryFixture+Screen.swift",
         "GridMotionChecks.swift",
@@ -13,7 +14,6 @@ bae_swift_test_library(
         "GridWindow+AlbumPage.swift",
         "GridWindow+AlbumReleases.swift",
         "GridWindow+Changes.swift",
-        "GridWindow+Credits.swift",
         "GridWindow+Input.swift",
         "GridWindow+Interactions.swift",
         "GridWindow+OpenLibrary.swift",
@@ -34,10 +34,12 @@ bae_swift_test_library(
         "//apps/BaeKit/Sources/BaeKitViews",
         "//apps/bae-macos/bae:ShotsHarness",
         "//apps/bae-macos/bae/Modules/AlbumGrid",
+        "//apps/bae-macos/bae/Modules/AlbumPage",
         "//apps/bae-macos/bae/Modules/LibraryKit",
         "//apps/bae-macos/bae/Modules/LibraryScreen",
         "//apps/bae-macos/bae/Modules/MacComponents",
         "//apps/bae-macos/bae/Modules/MacServices",
+        "//apps/bae-macos/bae/Modules/PlaybackPanes",
         "//apps/bae-macos/bae/Modules/bae",
         "//apps/bae-macos/bae/TestModules/baeAppHost",
         "//apps/bae-macos/bae/TestModules/baeAppTestSupport",

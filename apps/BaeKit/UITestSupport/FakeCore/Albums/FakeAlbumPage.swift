@@ -4,12 +4,13 @@
 
     /// What core answers the album page's reads for one album: the head, the
     /// choices among its releases, the release the page shows, that release's
-    /// tracks and its storage.
+    /// tracks, its storage and the files its Storage sheet lists.
     public struct FakeAlbumPage: Sendable {
         public let page: AlbumPageValue
         public let storage: BridgeReleaseStorageBand
         public let details: BridgeReleaseDetails?
         public let credits: [String: BridgeTrackCredits]
+        public let files: [BridgeFile]
 
         public var album: BridgeAlbum { page.head.album }
         public var release: BridgeRelease { page.release }
@@ -18,12 +19,14 @@
             page: AlbumPageValue,
             storage: BridgeReleaseStorageBand = .fakeOnOneDevice,
             details: BridgeReleaseDetails? = nil,
-            credits: [String: BridgeTrackCredits] = [:]
+            credits: [String: BridgeTrackCredits] = [:],
+            files: [BridgeFile] = []
         ) {
             self.page = page
             self.storage = storage
             self.details = details
             self.credits = credits
+            self.files = files
         }
 
         public init(

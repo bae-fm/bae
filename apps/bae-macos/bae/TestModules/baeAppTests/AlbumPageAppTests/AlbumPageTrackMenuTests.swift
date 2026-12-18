@@ -10,10 +10,12 @@ import Testing
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 
-/// The person opens what a track's menu offers on an open album's page, in a
-/// window of the running app: its Credits, a name in them, Save as… and New
-/// playlist…. Each test checks what the app then shows, and each view's work
-/// against its budget.
+/// The person opens what a track's menu offers on an album's page: its
+/// Credits, a name in them, Save as… and New playlist…. The tests that stay on
+/// the page open it alone over a fake core, and the tests that open another
+/// page or use the title bar's search open it in a window of the running app.
+/// Each test checks what the app then shows, and each view's work against its
+/// budget.
 ///
 /// Spec, §2.4, *A track's credits*: each track's menu offers Credits, a
 /// popover titled with the track's title and number; §5.3 and §9.7, the track
@@ -23,9 +25,8 @@ import Testing
 struct AlbumPageTrackMenuTests {
     @Test("Credits shows the track's title, number and work")
     func creditsShowsTheTracksCredits() async throws {
-        try await GridWindow.open(.landscape) { run in
-            try await run.openPage(of: PageAlbum.title)
-            let row = try await run.pageText(PageAlbum.track)
+        try await PageAlbum.open { run in
+            let row = try run.textFrame(PageAlbum.track)
             let over = try await run.overBudget(.showTrackCredits) {
                 try await run.openCredits(at: row.center)
             }
@@ -59,9 +60,8 @@ struct AlbumPageTrackMenuTests {
 
     @Test("Save as… opens the save panel with the track's name")
     func saveAsOpensTheSavePanel() async throws {
-        try await GridWindow.open(.landscape) { run in
-            try await run.openPage(of: PageAlbum.title)
-            let row = try await run.pageText(PageAlbum.track)
+        try await PageAlbum.open { run in
+            let row = try run.textFrame(PageAlbum.track)
             let asked = run.panels
             let over = try await run.overBudget(.saveTrackAs) {
                 try run.rightClick(at: row.center)
@@ -75,9 +75,8 @@ struct AlbumPageTrackMenuTests {
 
     @Test("New playlist… in Add to playlist opens the sheet for a new one")
     func newPlaylistOpensTheSheet() async throws {
-        try await GridWindow.open(.landscape) { run in
-            try await run.openPage(of: PageAlbum.title)
-            let row = try await run.pageText(PageAlbum.track)
+        try await PageAlbum.open { run in
+            let row = try run.textFrame(PageAlbum.track)
             let over = try await run.overBudget(.newPlaylistWithTrack) {
                 try run.rightClick(at: row.center)
                 try await run.chooseInMenu("Add to playlist")

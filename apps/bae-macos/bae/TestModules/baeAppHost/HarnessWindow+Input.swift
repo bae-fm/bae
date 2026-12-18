@@ -114,6 +114,23 @@ extension HarnessWindow {
         }
     }
 
+    /// The first enabled element among `nodes`, or among the window's when
+    /// the test gives none, that is no text and one of whose names is `name`:
+    /// a button, a menu button or a link.
+    func enabledElement(
+        named name: String,
+        among nodes: [AccessibilityTree.Node]? = nil
+    ) throws -> AccessibilityTree.Node {
+        let nodes = try nodes ?? self.nodes()
+        let found = nodes.first {
+            $0.enabled && $0.textWords == nil && names($0).contains(name)
+        }
+        return try #require(
+            found,
+            "\(subject) lists no enabled element named \(name): \(nodes.flatMap(names))"
+        )
+    }
+
     /// Clicks the middle of `node`.
     func click(centerOf node: AccessibilityTree.Node) throws {
         let middle = frame(of: node)
@@ -290,6 +307,16 @@ extension HarnessWindow {
 
     // MARK: Words on screen
 
+    /// The window's elements, in the accessibility tree's order.
+    func nodes() throws -> [AccessibilityTree.Node] {
+        try AccessibilityTree.read(of: window, subject: subject).nodes
+    }
+
+    /// The words the window shows: its texts and the names of its elements.
+    func windowWords() throws -> [String] {
+        try nodes().flatMap(words)
+    }
+
     /// Every static text in the window's accessibility tree with its words
     /// and frame, in points from the window's top left.
     func texts() throws -> [(text: String, frame: CGRect)] {
@@ -297,6 +324,16 @@ extension HarnessWindow {
             .compactMap { node in
                 node.textWords.map { ($0, frame(of: node)) }
             }
+    }
+
+    /// The frame of the static text that reads `words`, in points from the
+    /// window's top left.
+    func textFrame(_ words: String) throws -> CGRect {
+        let shown = try texts()
+        return try #require(
+            shown.first { $0.text == words }?.frame,
+            "\(subject) shows no text \(words): \(shown.map(\.text))"
+        )
     }
 
     /// The element's frame, in points from the window's top left.

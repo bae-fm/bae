@@ -7,8 +7,9 @@ import Testing
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 
-/// The albums of this bundle's library that the album page's tests read
-/// (apps/bae-macos/app-tests-library.py). No test changes them.
+/// The album of this bundle's library that the album page's tests read
+/// (apps/bae-macos/app-tests-library.py), which the tests that open the page
+/// alone read over a fake core (`fake()`). No test changes it.
 enum PageAlbum {
     /// Holds a second release, and its first track performs a work.
     static let title = "Album 30"

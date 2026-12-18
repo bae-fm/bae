@@ -28,8 +28,11 @@ extension WorkBudgets {
                     "MacEyebrow": [.body: 3],
                     "MacModalHeader": [.body: 3],
                     "ReleaseStorageSheet": [.body: 3],
-                    "SecondaryButtonStyle.Face": [.body: 3],
                 ]
+            ),
+            (
+                "the sheet's Done, Export… and Save as… draw their faces as the sheet opens and its reads answer, and on the fake core, which answers the sheet's reads one at a time, a face draws once more than on the core",
+                ["SecondaryButtonStyle.Face": [.body: 4]]
             ),
             (
                 "these views run their bodies again at each step as the page's answers arrive one at a time; a ceiling: the highest of the runs, whose counts differ",
