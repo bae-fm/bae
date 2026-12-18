@@ -37,8 +37,7 @@ struct LibraryHeadingMotionTests {
             hosting: .library,
             handle: try GridLibraryFixture.handle(
                 albums: GridLibraryFixture.shortAlbums
-            ),
-            pictures: true
+            )
         ) { run in
             let closing = try await run.closeScrolledDetail()
             let before = try #require(closing.change.before)
@@ -175,7 +174,7 @@ extension GridWindow {
             "the open album's card is out of view"
         )
         try #require(card.height > 20, "too little of the card shows: \(card)")
-        let change = try await closingDetail(pictures: true) {
+        let change = try await closingDetail {
             try click(at: CGPoint(x: card.midX, y: card.midY))
         }
         return ScrolledDetailClose(change: change, below: below)
