@@ -50,6 +50,10 @@ public struct IosNotice: View {
     @ScaledMetric(relativeTo: ThemeText.body.iOSStyle)
     private var titleLine = ThemeText.body.iOSLine
 
+    /// The height of one line of the centred title.
+    @ScaledMetric(relativeTo: ThemeText.heading.iOSStyle)
+    private var centeredTitleLine = ThemeText.heading.iOSLine
+
     public init(
         _ title: Text,
         subtitle: Text? = nil,
@@ -84,22 +88,26 @@ public struct IosNotice: View {
 
     private var centered: some View {
         VStack(spacing: ThemeSpace.group) {
-            HStack(alignment: .firstTextBaseline, spacing: ThemeSpace.related) {
+            HStack(alignment: .top, spacing: ThemeSpace.compact) {
                 if look == .centeredOnStage, let symbol = tone.symbol {
                     Image(systemName: symbol)
-                        .themeIcon(.medium)
+                        .themeIcon(.large)
+                        .fontWeight(.semibold)
+                        .frame(height: centeredTitleLine)
                         .accessibilityHidden(true)
                 }
                 else {
-                    StatusGlyph(tone, muted: true)
-                        .themeIcon(.medium)
+                    StatusGlyph(tone, muted: true, weight: .semibold)
+                        .themeIcon(.large)
+                        .frame(height: centeredTitleLine)
                 }
                 title.themeText(.heading)
+                    .foregroundStyle(centeredTitleStyle)
             }
             .foregroundStyle(look.secondaryText)
             if let subtitle {
                 subtitle
-                    .themeText(.detail)
+                    .themeText(.body)
                     .foregroundStyle(look.secondaryText)
             }
             if primary != nil || secondary != nil {
@@ -125,6 +133,17 @@ public struct IosNotice: View {
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
+        .padding(
+            .horizontal,
+            look == .centeredOnStage ? 0 : ThemeSpace.section
+        )
+    }
+
+    /// The centred title is the line to read over a subtitle, in the
+    /// primary text colour, and grey alone.
+    private var centeredTitleStyle: Color {
+        if subtitle == nil { return look.secondaryText }
+        return look == .centeredOnStage ? Theme.onFill : Theme.textPrimary
     }
 
     /// The secondary button's kind: neutral beside a primary, which has the
