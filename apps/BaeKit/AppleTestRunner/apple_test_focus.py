@@ -22,8 +22,10 @@ from time import monotonic
 
 
 # How long one turn may hold the foreground. XCTest ends a Mac case after 60 s
-# and a hosted wait fails after 45 s, so a turn held longer has hung: its run
-# fails itself, and the runs waiting behind it go on.
+# and a hosted wait fails after 45 s, so a case's turn held longer has hung. A
+# launch's turn lasts from Xcode's start until the app registers, at most 14 s
+# in CI's runs, so a launch's turn held longer has hung too. A run whose turn
+# hangs fails itself, and the runs waiting behind it go on.
 HOLD_LIMIT = 90.0
 
 # The variable that gives a run its own-time limit in seconds
