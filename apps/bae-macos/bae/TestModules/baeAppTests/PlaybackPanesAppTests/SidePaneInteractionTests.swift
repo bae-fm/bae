@@ -19,7 +19,7 @@ struct SidePaneInteractionTests {
 
     @Test("Queue opens the side pane and keeps the top album in view")
     func openQueueShowsQueueAndKeepsTheTopAlbum() async throws {
-        try await Fixture.open(scrollsGrid: true) { _, run, line in
+        try await Fixture.openWithGrid(scrollsGrid: true) { run, line in
             try await run.scroll(to: .middle)
             let point = try run.middle(of: "Queue")
             run.window.layoutIfNeeded()
@@ -45,8 +45,7 @@ struct SidePaneInteractionTests {
 
     @Test("Queue closes the side pane and widens the grid")
     func closeQueueWithQueueButtonWidensGrid() async throws {
-        try await Fixture.open(pane: .queue, scrollsGrid: true) {
-            _,
+        try await Fixture.openWithGrid(pane: .queue, scrollsGrid: true) {
             run,
             line in
             try await run.scroll(to: .middle)
@@ -72,7 +71,7 @@ struct SidePaneInteractionTests {
 
     @Test("Close in the side pane returns its space to the library")
     func closeInPaneHidesThePane() async throws {
-        try await Fixture.open(pane: .queue) { _, run, line in
+        try await Fixture.openWithGrid(pane: .queue) { run, line in
             let close = try run.middle(of: "Close")
             try await run.checkPlaybackInteraction(
                 .closeSidePane,
@@ -91,7 +90,7 @@ struct SidePaneInteractionTests {
     @Test("History in the side pane shows the plays the core lists")
     func historyTabShowsPlays() async throws {
         try await selectTab("History", from: .queue, as: .selectHistoryTab) {
-            (run: GridWindow) throws in
+            (run: HarnessWindow) throws in
             #expect(try run.lists(FakeHistory.runTitles[0]))
         }
     }
@@ -99,7 +98,7 @@ struct SidePaneInteractionTests {
     @Test("Playlists in the side pane shows the empty playlist list")
     func playlistsTabShowsPlaylists() async throws {
         try await selectTab("Playlists", from: .queue, as: .selectPlaylistsTab)
-        { (run: GridWindow) throws in
+        { (run: HarnessWindow) throws in
             #expect(try run.lists("No playlists"))
         }
     }
@@ -107,7 +106,7 @@ struct SidePaneInteractionTests {
     @Test("Queue in the side pane returns to the queue rows")
     func queueTabShowsQueue() async throws {
         try await selectTab("Queue", from: .history, as: .selectQueueTab) {
-            (run: GridWindow) throws in
+            (run: HarnessWindow) throws in
             #expect(try run.lists("Queue is empty"))
         }
     }
@@ -116,7 +115,7 @@ struct SidePaneInteractionTests {
         _ name: String,
         from tab: SidePaneTab,
         as interaction: Interaction,
-        shows: (GridWindow) throws -> Void
+        shows: (HarnessWindow) throws -> Void
     ) async throws {
         let opensHistory = interaction == .selectHistoryTab
         try await Fixture.open(
@@ -180,12 +179,12 @@ struct SidePaneInteractionTests {
                 try run.click(at: point)
             } shows: { () throws in
                 _ = try cardButton(playing ? "Play" : "Pause", in: run)
-                #expect(try !run.gridShows(Fixture.current.display.title))
+                #expect(run.target.uiStore.selectedAlbumId == nil)
             }
         }
     }
 
-    private func cardButton(_ label: String, in run: GridWindow) throws
+    private func cardButton(_ label: String, in run: HarnessWindow) throws
         -> CGPoint
     {
         let button = try #require(
@@ -220,24 +219,23 @@ struct SidePaneInteractionTests {
     }
 
     @Test(
-        "Clicking the queue card reveals the playing track and leaves the pane open",
+        "Clicking the queue card asks for the playing track and leaves the pane open",
         arguments: CardRegion.allCases
     )
     func queueCardRevealsThePlayingTrack(region: CardRegion) async throws {
         try await Fixture.open(pane: .queue) { _, run, line in
             let card = try run.control("Go to now playing")
             let point = region.point(in: run.frame(of: card))
-            let title = Fixture.current.display.title
-            #expect(try !run.gridShows(title))
+            #expect(run.target.uiStore.selectedAlbumId == nil)
+            let reveals = RecordedReveals(of: run.target.uiStore)
             try await run.checkPlaybackInteraction(
                 .goToNowPlayingFromQueue,
                 on: line,
-                call: Fixture.revealCall,
                 perform: {
                     try run.click(at: point)
                 },
-                shows: { () throws in
-                    #expect(try run.gridShows(title))
+                shows: {
+                    try await Fixture.expectRevealed(by: reveals, in: run)
                     #expect(try run.element(named: "History", as: .tab) != nil)
                 }
             )

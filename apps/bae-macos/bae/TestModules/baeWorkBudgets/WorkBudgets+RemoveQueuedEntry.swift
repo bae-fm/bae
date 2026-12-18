@@ -21,10 +21,7 @@ extension WorkBudgets {
                 "The window updates the controls behind the menu or popover when its modal environment changes.",
                 [
                     "MacButton": [.body: 8],
-                    "MacCheckbox": [.body: 4],
                     "MacMenuOpener": [.body: 8],
-                    "MacSortCriteria": [.body: 4],
-                    "MacSortPill": [.body: 4],
                     "ModalHosted": [.body: 9],
                 ]
             ),

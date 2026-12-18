@@ -92,27 +92,48 @@ class HarnessWindow {
     ) async throws -> Result {
         try await GridHost.inForeground {
             try await FakeApp.with(handle: handle(), prepare: prepare) { app in
-                // It counts the views' work, and records no pictures.
-                let temporary = try TemporaryRecorder()
-                defer { temporary.removeFolder() }
-                let panels = SystemPanel.Asked()
-                let content = app.primaryContent(
-                    MainWindowChrome { screen() },
-                    searchFocusRequests: PassthroughSubject(),
-                    motionRecorder: temporary.recorder,
-                    filePanels: panels,
-                    debounceClock: ContinuousClock()
-                )
-                return try await present(
-                    content,
-                    on: app,
-                    size: CGSize(width: 1_400, height: 900),
-                    viewWork: temporary.recorder.viewWork,
-                    panels: panels,
-                    body
-                )
+                try await host(screen, on: app, body)
             }
         }
+    }
+
+    /// Opens `screen` over `app`, a fake core the test set up and owes its
+    /// first answers on, and runs `body`, as `open(handle:prepare:screen:_:)`
+    /// does.
+    static func open<Screen: View, Result>(
+        on app: FakeApp,
+        screen: @MainActor () -> Screen,
+        _ body: (HarnessWindow) async throws -> Result
+    ) async throws -> Result {
+        try await GridHost.inForeground {
+            try await host(screen, on: app, body)
+        }
+    }
+
+    private static func host<Screen: View, Result>(
+        _ screen: @MainActor () -> Screen,
+        on app: FakeApp,
+        _ body: (HarnessWindow) async throws -> Result
+    ) async throws -> Result {
+        // It counts the views' work, and records no pictures.
+        let temporary = try TemporaryRecorder()
+        defer { temporary.removeFolder() }
+        let panels = SystemPanel.Asked()
+        let content = app.primaryContent(
+            MainWindowChrome { screen() },
+            searchFocusRequests: PassthroughSubject(),
+            motionRecorder: temporary.recorder,
+            filePanels: panels,
+            debounceClock: ContinuousClock()
+        )
+        return try await present(
+            content,
+            on: app,
+            size: CGSize(width: 1_400, height: 900),
+            viewWork: temporary.recorder.viewWork,
+            panels: panels,
+            body
+        )
     }
 
     /// Shows `content` in a window of `size` and runs `body` once it has

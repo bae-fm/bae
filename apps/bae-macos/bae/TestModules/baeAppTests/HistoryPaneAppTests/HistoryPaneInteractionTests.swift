@@ -13,10 +13,12 @@ import Testing
 @testable import baeWorkBudgets
 
 /// The person opens History from their menu and works with its plays in the
-/// side pane of a window of the test's own, over a fake core that gives the
+/// side pane, in a window of the test's own over a fake core that gives the
 /// run library's three plays (`FakeHistory.runLibrary`). Each test checks what
-/// the pane or the album page then shows and which call the action makes, and
-/// each view's work against its budget.
+/// the pane then shows or which album it asks the library to show, which call
+/// the action makes, and each view's work against its budget. The test of the
+/// person's menu opens the main window, whose title bar has the menu; the
+/// others open the playback panes alone (`PlaybackPanesScreen`).
 ///
 /// Spec, §5.3, *History*: the person's menu opens History as a tab of the side
 /// pane, which lists the plays newest first under the day they were played,
@@ -32,7 +34,7 @@ struct HistoryPaneInteractionTests {
 
     @Test("History in the person's menu lists the plays, newest first")
     func historyInThePersonsMenuListsThePlays() async throws {
-        try await Self.open { app, run in
+        try await Self.openWindow { app, run in
             let uiStore = run.target.uiStore
             let avatar = try run.middle(of: "Your menu", as: .popUpButton)
 
@@ -88,6 +90,7 @@ struct HistoryPaneInteractionTests {
             try await run.showHistory()
             let title = Self.titles[0]
             let row = try run.playRow(title)
+            let reveals = RecordedReveals(of: run.target.uiStore)
 
             let over = try await run.overBudget(
                 .openAlbumFromHistoryByDoubleClick,
@@ -97,10 +100,7 @@ struct HistoryPaneInteractionTests {
                 try run.doubleClick(at: row.center)
             }
 
-            #expect(
-                try run.pageWords().contains(title),
-                "the page lists no \(title)"
-            )
+            try await reveals.expect(Self.firstPlayReveal)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
@@ -111,6 +111,7 @@ struct HistoryPaneInteractionTests {
             try await run.showHistory()
             let title = Self.titles[0]
             let row = try run.playRow(title)
+            let reveals = RecordedReveals(of: run.target.uiStore)
 
             let over = try await run.overBudget(
                 .openAlbumFromHistoryMenu,
@@ -121,10 +122,7 @@ struct HistoryPaneInteractionTests {
                 try await run.chooseInMenu("Go to album")
             }
 
-            #expect(
-                try run.pageWords().contains(title),
-                "the page lists no \(title)"
-            )
+            try await reveals.expect(Self.firstPlayReveal)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
@@ -215,18 +213,27 @@ struct HistoryPaneInteractionTests {
         }
     }
 
-    /// Opens a window over the fake core and calls `body` with it, once the
-    /// person's menu is there to open.
+    /// Opens the playback panes alone over the fake core and calls `body`
+    /// with them.
     private static func open(
         playAnswer: BridgePlaybackValues? = nil,
+        _ body: (FakeApp, HarnessWindow) async throws -> Void
+    ) async throws {
+        try await withApp(playAnswer: playAnswer) { app in
+            try await HarnessWindow.open(on: app) {
+                PlaybackPanesScreen()
+            } _: { run in
+                try await body(app, run)
+            }
+        }
+    }
+
+    /// Opens the main window over the fake core and calls `body` with it,
+    /// once the person's menu is there to open.
+    private static func openWindow(
         _ body: (FakeApp, GridWindow) async throws -> Void
     ) async throws {
-        try await FakeApp.with(
-            albums: albums,
-            cover: FakeAlbumPage.runCover,
-            history: historyFixture,
-            playAnswer: playAnswer
-        ) { app in
+        try await withApp { app in
             app.handle.deliverSyncStatus(.fakeSynced())
             try await GridWindow.open(.landscape, on: app) { run in
                 try await run.settled("the person's menu to show") {
@@ -238,6 +245,28 @@ struct HistoryPaneInteractionTests {
         }
     }
 
+    private static func withApp(
+        playAnswer: BridgePlaybackValues? = nil,
+        _ body: (FakeApp) async throws -> Void
+    ) async throws {
+        try await FakeApp.with(
+            albums: albums,
+            cover: FakeAlbumPage.runCover,
+            history: historyFixture,
+            playAnswer: playAnswer,
+            body
+        )
+    }
+
+    /// The request to show the newest play's track in its album.
+    private static var firstPlayReveal: AlbumReveal {
+        let track = historyFixture.plays[0].track
+        return AlbumReveal(
+            albumId: track.display.albumId,
+            trackId: track.trackId
+        )
+    }
+
     /// The call that opens History's reads for the person `member`, or for
     /// everyone.
     private static func history(_ member: String?) -> RecordedCall {
@@ -245,7 +274,7 @@ struct HistoryPaneInteractionTests {
     }
 }
 
-extension GridWindow {
+extension HarnessWindow {
     /// Checks a History command's call and hands on its effect before the
     /// test reads the screen.
     fileprivate func historyMenuCall(

@@ -14,6 +14,9 @@ import Testing
 
 @MainActor
 enum PlaybackInteractionWindow {
+    /// Opens the playback panes alone (`PlaybackPanesScreen`) over a fake
+    /// core that plays `current`, with the side pane on `pane` when one is
+    /// given, and runs `body` once the window has settled.
     static func open(
         playing: Bool = false,
         positionMs: Int64 = 5_000,
@@ -24,16 +27,70 @@ enum PlaybackInteractionWindow {
         upNext: [BridgeQueueEntry] = [],
         upcoming: [BridgeQueueEntry] = [],
         pane: SidePaneTab? = nil,
-        scrollsGrid: Bool = false,
         history: FakeHistory? = nil,
-        _ body: (FakePlayback, GridWindow, OwedAnswers) async throws -> Void
+        _ body: (FakePlayback, HarnessWindow, OwedAnswers) async throws -> Void
+    ) async throws {
+        try await withPlayback(
+            albums: library,
+            playing: playing,
+            positionMs: positionMs,
+            muted: muted,
+            repeatMode: repeatMode,
+            shuffled: shuffled,
+            castEnabled: castEnabled,
+            upNext: upNext,
+            upcoming: upcoming,
+            history: history
+        ) { app in
+            try await HarnessWindow.open(on: app) {
+                PlaybackPanesScreen()
+            } _: { run in
+                try await show(pane, in: run)
+                try await body(app.handle.fakePlayback, run, app.line)
+            }
+        }
+    }
+
+    /// Opens the main window over a fake core, for a test of how the grid
+    /// gives way to the side pane, with more albums than the window shows
+    /// when `scrollsGrid`, and runs `body` as `open` does.
+    static func openWithGrid(
+        pane: SidePaneTab? = nil,
+        scrollsGrid: Bool = false,
+        _ body: (GridWindow, OwedAnswers) async throws -> Void
+    ) async throws {
+        try await withPlayback(
+            albums: scrollsGrid ? scrollingLibrary : library
+        ) { app in
+            try await GridWindow.open(.landscape, on: app) { run in
+                try await run.focus()
+                try await show(pane, in: run)
+                try await body(run, app.line)
+            }
+        }
+    }
+
+    /// Runs `body` with a fake core paused or playing on `current`, whose
+    /// queue holds `upNext` and `upcoming`.
+    private static func withPlayback(
+        albums: [FakeAlbumPage],
+        playing: Bool = false,
+        positionMs: Int64 = 5_000,
+        muted: Bool = false,
+        repeatMode: BridgeRepeatMode = .off,
+        shuffled: Bool = false,
+        castEnabled: Bool = false,
+        upNext: [BridgeQueueEntry] = [],
+        upcoming: [BridgeQueueEntry] = [],
+        history: FakeHistory? = nil,
+        _ body: (FakeApp) async throws -> Void
     ) async throws {
         func seedReceivers(in app: FakeApp) {
             if castEnabled { app.handle.fakePlayback.seedCastReceivers([]) }
         }
 
         try await FakeApp.with(
-            albums: scrollsGrid ? scrollingLibrary : library,
+            albums: albums,
             history: history,
             config: .fake(castEnabled: castEnabled),
             playlists: FakePlaylistState(),
@@ -58,15 +115,19 @@ enum PlaybackInteractionWindow {
             )
             playback.upNext.owe(upNext)
             playback.upcoming = shuffled ? Array(upcoming.reversed()) : upcoming
-            try await GridWindow.open(.landscape, on: app) { run in
-                try await run.focus()
-                if let pane {
-                    run.target.uiStore.openSidePane(pane)
-                }
-                try await run.settled()
-                try await body(playback, run, app.line)
-            }
+            try await body(app)
         }
+    }
+
+    /// Opens the side pane on `pane`, when one is given, and returns once the
+    /// window has settled.
+    private static func show(_ pane: SidePaneTab?, in run: HarnessWindow)
+        async throws
+    {
+        if let pane {
+            run.target.uiStore.openSidePane(pane)
+        }
+        try await run.settled()
     }
 
     private static let album = FakeAlbumPage.album(
@@ -114,13 +175,26 @@ enum PlaybackInteractionWindow {
         )
     }
 
-    static var revealCall: RecordedCall {
-        let id = BridgeAlbumDetailRequest(
-            albumId: current.display.albumId,
-            chosenReleaseId: current.display.releaseId,
-            trackId: nil
+    /// The request Go to Now Playing sends: the playing track's album, at
+    /// the track.
+    static let reveal = AlbumReveal(
+        albumId: current.display.albumId,
+        trackId: current.trackId
+    )
+
+    /// Expects the window to have asked for the playing track's album, on
+    /// the track's release, once.
+    static func expectRevealed(
+        by reveals: RecordedReveals,
+        in run: HarnessWindow
+    ) async throws {
+        try await reveals.expect(reveal)
+        let uiStore = run.target.uiStore
+        #expect(uiStore.selectedAlbumId == current.display.albumId)
+        #expect(
+            uiStore.selectedReleaseIdByAlbum[current.display.albumId]
+                == current.display.releaseId
         )
-        return RecordedCall("albumTrackList.setId", "\(id)")
     }
 
     static func status(
@@ -182,7 +256,7 @@ extension FakePlayback {
     }
 }
 
-extension GridWindow {
+extension HarnessWindow {
     func checkPlaybackInteraction(
         _ interaction: Interaction,
         on line: OwedAnswers,

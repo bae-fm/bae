@@ -6,7 +6,6 @@ import Testing
 @testable import PlaybackPanes
 @testable import baeAppHost
 @testable import baeAppTestSupport
-@testable import baeGridTestSupport
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 
@@ -46,7 +45,7 @@ struct QueueInteractionTests {
 
     private func playQueuedEntry(
         _ interaction: Interaction,
-        perform: (GridWindow, CGPoint) async throws -> Void
+        perform: (HarnessWindow, CGPoint) async throws -> Void
     ) async throws {
         let entry = Self.manual[0]
         try await Fixture.open(upNext: [entry], pane: .queue) {
@@ -103,7 +102,8 @@ struct QueueInteractionTests {
 
     /// AppKit creates tracking-area enter events from the system pointer.
     /// Give the row under the point that event without moving the system pointer.
-    private func enterQueueRow(at point: CGPoint, in run: GridWindow) throws {
+    private func enterQueueRow(at point: CGPoint, in run: HarnessWindow) throws
+    {
         let location = run.inWindow(point)
         let content = try #require(run.window.contentView)
         var hit = content.superview?.hitTest(location)
@@ -137,7 +137,7 @@ struct QueueInteractionTests {
 
     private func removeQueuedEntry(
         _ interaction: Interaction,
-        perform: (GridWindow, CGPoint) async throws -> Void
+        perform: (HarnessWindow, CGPoint) async throws -> Void
     ) async throws {
         let entry = Self.manual[1]
         let remaining = [Self.manual[0], Self.manual[2]]
@@ -267,7 +267,7 @@ extension QueueInteractionTests {
         }
     }
 
-    private func transportShuffle(_ name: String, in run: GridWindow) throws
+    private func transportShuffle(_ name: String, in run: HarnessWindow) throws
         -> CGPoint
     {
         let repeatPoint = try run.middle(of: "Repeat")
@@ -284,7 +284,8 @@ extension QueueInteractionTests {
         return run.frame(of: node).center
     }
 
-    private func queueRow(_ entry: BridgeQueueEntry, in run: GridWindow) throws
+    private func queueRow(_ entry: BridgeQueueEntry, in run: HarnessWindow)
+        throws
         -> CGRect
     {
         let title = entry.track.display.title
@@ -294,7 +295,10 @@ extension QueueInteractionTests {
         )
     }
 
-    private func titles(in run: GridWindow, among entries: [BridgeQueueEntry])
+    private func titles(
+        in run: HarnessWindow,
+        among entries: [BridgeQueueEntry]
+    )
         throws -> [String]
     {
         let words = Set(entries.map(\.track.display.title))

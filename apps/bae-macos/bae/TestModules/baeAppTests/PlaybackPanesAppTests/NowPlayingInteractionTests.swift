@@ -6,9 +6,9 @@ import Testing
 @testable import MacComponents
 @testable import NowPlaying
 @testable import ShotsHarness
+@testable import bae
 @testable import baeAppHost
 @testable import baeAppTestSupport
-@testable import baeGridTestSupport
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 
@@ -181,7 +181,7 @@ struct NowPlayingInteractionTests {
         }
     }
 
-    @Test("Clicking the playing track reveals its row in the library")
+    @Test("Clicking the playing track asks the library to show its row")
     func goToNowPlayingRevealsTrack() async throws {
         try await Fixture.open { _, run, line in
             let title = Fixture.current.display.title
@@ -192,16 +192,16 @@ struct NowPlayingInteractionTests {
                 )
             )
             let point = run.frame(of: button).center
-            #expect(try !run.gridShows(title))
+            #expect(run.target.uiStore.selectedAlbumId == nil)
+            let reveals = RecordedReveals(of: run.target.uiStore)
             try await run.checkPlaybackInteraction(
                 .goToNowPlaying,
                 on: line,
-                call: Fixture.revealCall,
                 perform: {
                     try run.click(at: point)
                 },
-                shows: { () throws in
-                    #expect(try run.gridShows(title))
+                shows: {
+                    try await Fixture.expectRevealed(by: reveals, in: run)
                 }
             )
         }
