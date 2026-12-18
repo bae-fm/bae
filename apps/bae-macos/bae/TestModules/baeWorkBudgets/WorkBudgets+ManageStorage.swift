@@ -28,7 +28,12 @@ extension WorkBudgets {
                     "MacEyebrow": [.body: 3],
                     "MacModalHeader": [.body: 3],
                     "ReleaseStorageSheet": [.body: 3],
-                    "SecondaryButtonStyle.Face": [.body: 3],
+                ]
+            ),
+            (
+                "the first open of the sheet in a launch runs one button face's body again as the sheet's reads answer; an open after the release's reads answered once in the launch counts 3",
+                [
+                    "SecondaryButtonStyle.Face": [.body: 4]
                 ]
             ),
             (
