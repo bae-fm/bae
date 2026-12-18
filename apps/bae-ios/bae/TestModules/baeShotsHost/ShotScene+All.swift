@@ -56,6 +56,7 @@ extension ShotScene {
             iosSegmentedControlScenes,
             iosSheetScenes,
             iosSpinnerScenes,
+            iosStarsScenes,
             iosStepScenes,
             iosStorageUsageScenes,
             iosSwitchScenes,

@@ -66,6 +66,7 @@ bae_ios_swift_test_library(
         "IosUsageKey.swift",
         "IosWelcomeActions.swift",
         "IosWelcomeHome.swift",
+        "Stars.swift",
         "StatusChip.swift",
     ],
     module_name = "IosComponentShots",

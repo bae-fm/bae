@@ -4,6 +4,7 @@
 .bae-stars-btn { display: flex; padding: 0; border: 0; background: none; cursor: pointer; }
 .bae-stars-number { vertical-align: -1px; color: var(--text-secondary); font: var(--type-android-detail-weight) var(--type-android-detail-size)/var(--type-android-detail-line-height) var(--font-android); }
 .bae-stars-number-mac { font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); }
+.bae-stars-number-ios { font: var(--type-body-ios-weight) var(--type-body-ios-size)/var(--type-body-ios-line-height) var(--font-sans); }
 
 .bae-errdis-panel { position: relative; margin-top: var(--space-line); padding: var(--space-related) calc(var(--space-section) + var(--space-compact)) var(--space-related) calc(var(--space-related) + var(--space-line)); border-radius: var(--radius-field); background: color-mix(in srgb, black 28%, transparent); }
 [data-theme="light"] .bae-errdis-panel { background: color-mix(in srgb, black 7%, transparent); }

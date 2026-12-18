@@ -165,7 +165,7 @@
 
   // The album page's head, stacked and centred, so its buttons never move with the title's length: the 240-point cover, the title, then the artist and the year (" · " between them) with the rating after them (`rating`, `ratingSystem`). `release`, given when the album holds more than one release, names the release shown, as a tinted `IosPullDownButton` after the year that opens the menu of the album's releases; it wraps under the line, centred, when the line is long. Under them Play (the children, a `large` IosButton) spans the page. The album's other actions are in the bar's More menu. `unplayable`: only another device holds the files, so Not on this device and the button that names the device stand where Play stood.
   function IosAlbumHeader(props) {
-    var mark = albumMark(props.rating, props.ratingSystem, 13, 'bae-i-albumhead-mark', 'mac');
+    var mark = albumMark(props.rating, props.ratingSystem, 13, 'bae-i-albumhead-mark', 'ios');
     return h('div', { className: 'bae-i-albumhead' },
       h('div', { className: 'bae-i-albumhead-cover', role: props.noCover ? null : 'button', 'aria-label': props.noCover ? null : props.title }, h(Artwork, { title: props.title, seed: props.album, size: 240, radius: 'radius-cover', missing: props.noCover })),
       h('div', { className: 'bae-i-albumhead-title' }, props.title),
