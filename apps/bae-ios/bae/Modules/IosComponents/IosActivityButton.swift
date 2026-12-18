@@ -60,6 +60,8 @@ public struct IosActivityButton: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text(verbatim: localizedCoreString("core.activity.title")))
+                // VoiceOver reads the button before its spinner.
+                .accessibilitySortPriority(1)
                 // What the button shows is drawn over it, so a spinner is its
                 // own element beside the button, as the board lists it.
                 .overlay {
