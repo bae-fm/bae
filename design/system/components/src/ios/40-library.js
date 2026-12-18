@@ -123,9 +123,9 @@
       : h('span', { className: 'bae-i-track-pos' }, props.position));
   }
 
-  // The one track menu: Play, Play next, Add to queue, Add to playlist…, Credits, then Go to album everywhere but the album page (`goToAlbum`), then the list's own removal (`remove`, such as Remove from playlist) in red under a divider. `playing` leaves Play out, for the track the full player plays. `place` positions it; by default it opens under a More button, 9 points in from the button's end, as the boards' other menus sit in from the screen's edge.
+  // The one track menu: Play, Play next, Add to queue, Add to playlist…, Credits, then Go to album everywhere but the album page (`goToAlbum`), then the list's own removal (`remove`, such as Remove from playlist) in red under a divider. `playing` leaves Play out, for the track the full player plays. `place` positions it; by default it opens under a More button, 11 points in from the button's end, which is 27 points in from the screen's side, as iOS opens a menu there.
   function iosTrackMenu(o) {
-    var place = o.place || { top: tokenPoints('size-hit-target-ios'), right: 9 };
+    var place = o.place || { top: tokenPoints('size-hit-target-ios'), right: 11 };
     return h(IosMenu, place,
       o.playing ? null : h(IosMenuItem, { key: 'p' }, 'Play'),
       h(IosMenuItem, { key: 'n' }, 'Play next'),

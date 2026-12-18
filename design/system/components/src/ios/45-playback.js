@@ -19,7 +19,7 @@
           h('div', Object.assign({ className: 'bae-i-fp-names' }, hid),
             h('div', { className: 'bae-i-fp-title' }, props.title),
             props.artist ? h('div', { className: 'bae-i-fp-artist' }, props.artist) : null),
-          props.removed ? null : iosTrackMore('More', 'bae-i-fp-btn bae-muted', 'icon-large', !!props.menu, { playing: true, goToAlbum: true, hideTrigger: true, place: { bottom: tokenPoints('size-hit-target-ios'), right: 9 } })),
+          props.removed ? null : iosTrackMore('More', 'bae-i-fp-btn bae-muted', 'icon-large', !!props.menu, { playing: true, goToAlbum: true, hideTrigger: true, place: { bottom: 0, right: 0 } })),
         h('div', Object.assign({ className: 'bae-i-fp-seek' }, hid),
           h('div', { className: 'bae-i-fp-line', role: 'slider', 'aria-label': 'Position', 'aria-valuenow': Math.round(played * 100), 'aria-valuetext': props.elapsed || '0:00' }, h('div', { className: 'bae-i-fp-played', style: { width: (played * 100) + '%' } })),
           h('div', { className: 'bae-i-fp-times' }, h('span', null, props.elapsed || '0:00'), h('span', null, leftText))),
@@ -38,11 +38,11 @@
       h('div', { className: 'bae-i-home', 'aria-hidden': true }));
   }
 
-  // A receiver, in the Playback settings, as AndroidCastRow on iOS: its kind's SF Symbol (in the accent on the one playing), its name over its kind or Playing, and Disconnect at the end of the one playing. `menu` ends every row in the ellipsis in place of Disconnect: Details… and, on the one playing, Disconnect; `menuOpen` draws that menu open under it. `waiting` puts the words of a wait on the receiver (Accept on Kitchen…) in place of its kind, with a spinner before the row's end; `waiting` with no `name` is the list's own wait, a spinner and its words.
+  // A receiver, in the Playback settings, as AndroidCastRow on iOS: its kind's SF Symbol (in the accent on the one playing), its name over its kind or Playing, and Disconnect at the end of the one playing. `menu` ends every row in the ellipsis in place of Disconnect: Details… and, on the one playing, Disconnect; `menuOpen` draws that menu open over its button, or, with `menuUp`, upward, as iOS opens it from a row lower on a screen. `waiting` puts the words of a wait on the receiver (Accept on Kitchen…) in place of its kind, with a spinner before the row's end; `waiting` with no `name` is the list's own wait, a spinner and its words.
   function IosCastRow(props) {
     if (props.waiting && !props.name) return h('div', { className: 'bae-i-castrow bae-i-castrow-wait' }, h(IosSpinner, { label: props.waiting }));
     var glyph = { cast: 'cast', airplay: 'airplay', upnp: 'tv' }[props.kind || 'cast'];
-    var control = props.menu ? h(IosMoreMenu, props.menuOpen ? { label: 'Options for ' + props.name, open: true, items: props.active ? 'Details…,Disconnect' : 'Details…', place: { top: -8, right: 11 } } : { label: 'Options for ' + props.name })
+    var control = props.menu ? h(IosMoreMenu, props.menuOpen ? { label: 'Options for ' + props.name, open: true, items: props.active ? 'Details…,Disconnect' : 'Details…', place: props.menuPlace || (props.menuUp ? { bottom: -10, right: 0 } : { top: -10, right: 0 }) } : { label: 'Options for ' + props.name })
       : props.active ? h(IosButton, { kind: 'plain' }, 'Disconnect') : null;
     var words = [h('span', { key: 'i', className: cx('bae-i-castrow-icon', props.active ? 'bae-accent' : 'bae-muted') }, iosGlyph(glyph, 'icon-large')),
       h('span', { key: 't', className: 'bae-i-castrow-text' }, h('span', { className: 'bae-i-castrow-name' }, props.name),
