@@ -78,44 +78,27 @@ class HarnessWindow {
     /// presents sheets adds `.sheetStack()` or `.newPlaylistSheet()` itself.
     static func open<Screen: View, Result>(
         handle: @autoclosure () throws -> FakeAppHandle,
-        size: CGSize = CGSize(width: 1_400, height: 900),
-        debounceClock: any Clock<Duration> = ContinuousClock(),
         screen: @MainActor () -> Screen,
         _ body: (HarnessWindow) async throws -> Result
     ) async throws -> Result {
         try await GridHost.inForeground {
             try await FakeApp.with(handle: handle()) { app in
-                let folder = FileManager.default.temporaryDirectory
-                    .appendingPathComponent(
-                        UUID().uuidString,
-                        isDirectory: true
-                    )
                 // It counts the views' work, and records no pictures.
-                let recorder = try MotionRecorder(folder: folder)
-                defer {
-                    do {
-                        try FileManager.default.removeItem(at: folder)
-                    }
-                    catch {
-                        Issue.record(
-                            error,
-                            "the recorder's folder was not removed"
-                        )
-                    }
-                }
+                let temporary = try TemporaryRecorder()
+                defer { temporary.removeFolder() }
                 let panels = SystemPanel.Asked()
                 let content = app.primaryContent(
                     MainWindowChrome { screen() },
                     searchFocusRequests: PassthroughSubject(),
-                    motionRecorder: recorder,
+                    motionRecorder: temporary.recorder,
                     filePanels: panels,
-                    debounceClock: debounceClock
+                    debounceClock: ContinuousClock()
                 )
                 return try await present(
                     content,
                     on: app,
-                    size: size,
-                    viewWork: recorder.viewWork,
+                    size: CGSize(width: 1_400, height: 900),
+                    viewWork: temporary.recorder.viewWork,
                     panels: panels,
                     body
                 )

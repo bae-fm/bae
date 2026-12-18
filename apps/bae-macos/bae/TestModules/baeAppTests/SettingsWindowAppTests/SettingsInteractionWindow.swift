@@ -440,23 +440,14 @@ private struct MainWindowOverDelegate {
         _ body: (MainWindowOverDelegate) async throws -> Result
     ) async throws -> Result {
         let delegate = app.appDelegate()
-        let folder = FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString, isDirectory: true)
-        let recorder = try MotionRecorder(folder: folder)
-        defer {
-            do {
-                try FileManager.default.removeItem(at: folder)
-            }
-            catch {
-                Issue.record(error, "the recorder's folder was not removed")
-            }
-        }
+        let temporary = try TemporaryRecorder()
+        defer { temporary.removeFolder() }
         let controller = MainWindowController(
             appDelegate: delegate,
             library: { [unowned delegate] in
                 delegate.appService?.mainAppMenuTarget
             },
-            motionRecorder: recorder,
+            motionRecorder: temporary.recorder,
             filePanels: SystemPanel.Asked(),
             allowsAnimations: false,
             onClose: {}
@@ -475,7 +466,7 @@ private struct MainWindowOverDelegate {
             MainWindowOverDelegate(
                 delegate: delegate,
                 window: window,
-                counter: recorder.viewWork
+                counter: temporary.recorder.viewWork
             )
         )
     }

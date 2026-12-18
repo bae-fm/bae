@@ -11,6 +11,7 @@ bae_swift_test_library(
         "FakeWelcomeApp.swift",
         "HarnessWindow.swift",
         "HarnessWindow+Input.swift",
+        "TemporaryRecorder.swift",
     ],
     module_name = "baeAppHost",
     visibility = ["//visibility:public"],

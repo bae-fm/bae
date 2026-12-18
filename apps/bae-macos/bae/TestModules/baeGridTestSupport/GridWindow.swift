@@ -39,7 +39,7 @@ enum GridWindowSize: CaseIterable, CustomTestStringConvertible {
 final class GridWindow: HarnessWindow {
     let recorder: MotionRecorder
     let recording: MotionRecording
-    private let folder: URL
+    private let temporary: TemporaryRecorder
     private var cleanups: [@MainActor () -> Void] = []
 
     /// Shows a window of `size` on the virtual display, whose pictures the
@@ -58,9 +58,8 @@ final class GridWindow: HarnessWindow {
             target = try await GridHost.library()
         }
         let area = try await GridHost.display().visibleFrame()
-        let folder = FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString, isDirectory: true)
-        let recorder = try MotionRecorder(folder: folder)
+        let temporary = try TemporaryRecorder()
+        let recorder = temporary.recorder
         // The window starts on the Import section, so that the grid's views
         // are first made once the window has its size: a grid made at the
         // window's first size keeps an album on top as a person's scroll
@@ -105,7 +104,7 @@ final class GridWindow: HarnessWindow {
         window.animationBehavior = .none
         controller.showWindow(nil)
         if pictures { recorder.record(window) }
-        self.folder = folder
+        self.temporary = temporary
         self.recorder = recorder
         self.recording = MotionRecording(recorder: recorder)
         super
@@ -202,12 +201,7 @@ final class GridWindow: HarnessWindow {
     /// session keeps. A fake core's app is the test's own and goes with it,
     /// and putting its state back would start reads that nothing answers.
     override func windowClosed() {
-        do {
-            try FileManager.default.removeItem(at: folder)
-        }
-        catch {
-            Issue.record(error, "the recording's folder was not removed")
-        }
+        temporary.removeFolder()
         for restore in cleanups.reversed() { restore() }
         guard fake == nil else { return }
         let uiStore = target.uiStore

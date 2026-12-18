@@ -35,23 +35,14 @@ struct FakeWelcomeApp {
                 wiring: wiring,
                 openLocalHandle: openLocalHandle
             )
-            let folder = FileManager.default.temporaryDirectory
-                .appendingPathComponent(UUID().uuidString, isDirectory: true)
-            let recorder = try MotionRecorder(folder: folder)
-            defer {
-                do {
-                    try FileManager.default.removeItem(at: folder)
-                }
-                catch {
-                    Issue.record(error, "the recorder's folder was not removed")
-                }
-            }
+            let temporary = try TemporaryRecorder()
+            defer { temporary.removeFolder() }
             let controller = MainWindowController(
                 appDelegate: delegate,
                 library: { [unowned delegate] in
                     delegate.appService?.mainAppMenuTarget
                 },
-                motionRecorder: recorder,
+                motionRecorder: temporary.recorder,
                 filePanels: SystemPanel.Asked(),
                 clockNow: Date(timeIntervalSince1970: 0),
                 allowsAnimations: false,
@@ -77,7 +68,7 @@ struct FakeWelcomeApp {
             return try await body(
                 Self(
                     window: window,
-                    counter: recorder.viewWork,
+                    counter: temporary.recorder.viewWork,
                     delegate: delegate
                 )
             )
