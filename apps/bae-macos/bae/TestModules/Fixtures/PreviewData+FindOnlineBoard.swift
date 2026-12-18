@@ -60,23 +60,6 @@ extension PreviewData {
         readingArtwork: false
     )
 
-    /// Find online with its run found: the identifiers' chips as the board
-    /// draws them, and two catalog numbers offered behind "+2 more".
-    public static let searchStateFoundBoard = searchState(
-        identifyState: .found(
-            run: identifyRunPressingBoard(
-                catalogCandidates: Array(catalogCandidates.prefix(2))
-            ),
-            trackCount: 11,
-            narrowedOutCount: 0,
-            folderCheck: nil,
-            offersSharedAlbum: false
-        ),
-        groups: [searchGroupExact],
-        agreements: searchAgreementsExact,
-        signals: settledSignals
-    )
-
     /// A pressing the board's run can set aside.
     public enum PressingBoardExclusion {
         case europe
@@ -176,6 +159,40 @@ extension PreviewData {
                     group.sections.reduce(0) { $0 + $1.narrowedOut.count }
                 ),
                 folderCheck: folderCheck,
+                offersSharedAlbum: false
+            ),
+            groups: [group],
+            agreements: pressingBoardAgreements,
+            signals: settledSignals
+        )
+    }
+
+    /// Find online with its run found: the identifiers' chips as the board
+    /// draws them, two catalog numbers offered behind "+2 more", and the
+    /// US and European pressings.
+    public static func searchStateFoundBoard() throws -> ImportSearchState {
+        let group = ReleaseGroup(
+            bridge: try lowTideHoursRunGroup(
+                pressings: [
+                    lowTideHoursRunPressing(
+                        id: "run-cd-us",
+                        year: 1992,
+                        catalog: "HR-1042",
+                        facts: pressingFacts(country: "US", media: media(.cd))
+                    ),
+                    PressingBoardExclusion.europe.pressing,
+                ],
+                narrowedOut: []
+            )
+        )
+        return searchState(
+            identifyState: .found(
+                run: identifyRunPressingBoard(
+                    catalogCandidates: Array(catalogCandidates.prefix(2))
+                ),
+                trackCount: 11,
+                narrowedOutCount: 0,
+                folderCheck: nil,
                 offersSharedAlbum: false
             ),
             groups: [group],

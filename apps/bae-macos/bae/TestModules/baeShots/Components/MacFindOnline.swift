@@ -121,7 +121,7 @@ extension ShotScene {
         findOnlineScene(
             "mac.component.find-online.found",
             height: 395,
-            state: PreviewData.searchStateFoundBoard,
+            state: try PreviewData.searchStateFoundBoard(),
             showsDiscogsBar: true
         ),
         findOnlineScene(
