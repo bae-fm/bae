@@ -141,6 +141,7 @@ public struct IosCastRow: View {
                     Button("Disconnect", action: onDisconnect)
                 }
             }
+            .environment(\.endsRow, true)
         }
     }
 
