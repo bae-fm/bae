@@ -461,7 +461,8 @@ extension GridMotionChecks {
     /// Every picture that shows the detail's panel with its bottom edge in
     /// view shows the panel's bottom right corner rounded: the pixel 3 points
     /// in from the slot's right edge, on the last row of the panel's colour
-    /// down column `x`, is not the panel's colour. The radius is
+    /// down column `x`, stands nearer the page's colour than the panel's,
+    /// both read on the panel's row 20 points down. The radius is
     /// `ThemeRadius.panel`, which leaves that pixel outside the corner's
     /// arc. Spec: "On every frame of a detail's opening and closing, the
     /// panel shows as the board draws it, a rounded rectangle with its
@@ -491,10 +492,13 @@ extension GridMotionChecks {
                 x: Int(slot.maxX) - 3,
                 y: run.upperBound
             )
-            if MotionRecording.Pixels.similar(corner, own) {
+            // The panel fades as it opens and closes, to a colour a few
+            // levels from the page's, so the corner is judged by the nearer
+            // of the two.
+            if MotionRecording.Pixels.nearer(corner, to: own, than: page) {
                 frame.attach(named: "square panel corner")
                 found.append(
-                    "t=\(String(format: "%.3f", frame.time)): the panel's bottom right corner at (\(Int(slot.maxX) - 3), \(run.upperBound)) shows the panel's colour, not a rounded corner"
+                    "t=\(String(format: "%.3f", frame.time)): the panel's bottom right corner at (\(Int(slot.maxX) - 3), \(run.upperBound)) shows a colour nearer the panel's than the page's, not a rounded corner"
                 )
             }
         }

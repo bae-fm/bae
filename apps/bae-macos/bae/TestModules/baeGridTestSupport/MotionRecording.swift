@@ -36,6 +36,20 @@ struct MotionRecording {
             zip(a, b).allSatisfy { abs(Int($0) - Int($1)) <= tolerance }
         }
 
+        /// Whether `colour` stands nearer `a` than `b`, by the largest
+        /// difference in a channel: of two colours closer than twice a
+        /// tolerance, `similar` can match a colour to both.
+        static func nearer(
+            _ colour: [UInt8],
+            to a: [UInt8],
+            than b: [UInt8]
+        ) -> Bool {
+            func difference(_ other: [UInt8]) -> Int {
+                zip(colour, other).map { abs(Int($0) - Int($1)) }.max() ?? 0
+            }
+            return difference(a) < difference(b)
+        }
+
         func colour(x: Int, y: Int) -> [UInt8] {
             let at = (y * width + x) * 4
             return [rgba[at], rgba[at + 1], rgba[at + 2]]
