@@ -148,7 +148,7 @@
   // The row every Mac track list draws, configured by place: an album's tracks, a playlist's, the queue's, History's, search's and a work's recordings.
   // Lead: `position` on the album page (MacTrackLead); `number`, a playlist's number, or `time`, when History's play started, hung right-aligned in a column left of the cover (20pt and 56pt), so the covers start at the list's edge; none elsewhere.
   // `cover` (the album's title): the 40pt cover, in every list but the album page, whose header shows it. The title over the credit line, `artist` and `album` joined by a comma; the album page gives the artist on a compilation only, and no album.
-  // `who` (History) names the listener before `duration`. `current`: the playing track, its title in the accent, and on the album page the speaker in its lead. `hover` tints the row; with `remove` (the queue's Remove from queue) it shows that button at the row's end.
+  // `who` (History) names the listener before `duration`. `current`: the playing track, its title in the accent, and on the album page the speaker in its lead. `remove` (the queue's Remove from queue) keeps that button's slot at the row's end; `hover` tints the row and shows the button.
   // `picked`: among the tracks picked together, on the soft accent, and marked selected, as the app marks the row's texts. `lifted` fades the row a move left in its place, and `dragging` raises the copy under the pointer.
   // A row with a cover sits inside its list's inset; `bleed` lines its cover up with a page's edge instead (a work's recordings), its fill reaching 8pt past, as the album page's rows do.
   // `rating`: the slot for the track's stars, beside the row on the album page and after the length in a list (0 leaves the slot empty, as the app does for a track nobody rated). `ratingSystem`: the library's system for tracks; `heart` fills the slot with a heart when the stars are three or more, `none` draws no slot.
@@ -177,7 +177,8 @@
       props.who ? h(MacPersonTag, { name: props.who }) : null,
       h('span', { className: 'bae-m-track-time' }, props.duration),
       listed ? stars : null,
-      props.remove && props.hover ? h(MacIconButton, { icon: 'close', size: 'small', small: true, label: props.remove }) : null);
+      // The remove button keeps its place while hidden, so the pointer never moves the row.
+      props.remove ? h('span', { className: cx('bae-m-track-remove', !props.hover && 'bae-m-track-remove-hidden'), 'aria-hidden': !props.hover || null }, h(MacIconButton, { icon: 'close', size: 'small', small: true, label: props.remove })) : null);
     // The album page keeps the slot beside the row, outside its fill, as the app's album list draws it.
     if (listed || !stars) return row;
     return h('div', { className: 'bae-m-track-rated' }, h('div', { className: 'bae-m-track-rated-row' }, row), stars);

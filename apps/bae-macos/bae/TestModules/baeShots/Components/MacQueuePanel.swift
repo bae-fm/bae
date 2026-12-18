@@ -88,7 +88,8 @@ extension ShotScene {
         _ title: String,
         album: String,
         duration: UInt64,
-        covered: Bool = true
+        covered: Bool = true,
+        stars: BridgeStars? = nil
     ) -> BridgeQueueEntry {
         BridgeQueueEntry(
             entryId: "e-\(album)-\(title)",
@@ -104,7 +105,7 @@ extension ShotScene {
                 ),
                 durationClock: BridgeDurationClock.length(ms: duration),
                 durationMs: duration,
-                rating: .hidden
+                rating: .stars(mine: stars)
             )
         )
     }

@@ -178,7 +178,8 @@ extension ShotScene {
         queueEntry(
             $0.0,
             album: "Low Tide Hours",
-            duration: $0.1
+            duration: $0.1,
+            stars: $0.0 == "Weather Report Card" ? .three : nil
         )
     }
 }

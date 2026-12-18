@@ -6,7 +6,7 @@ The row every Mac track list draws: an album's tracks, a playlist's, the queue's
 - **Cover** (`cover`, the album's title): 40pt, in every list but the album page, whose header shows the cover.
 - **Text:** the title, and under it the credit line: the artist and the album joined by a comma. The album page shows the artist on a compilation only, and no album. The playing track's title (`current`) is in the accent, except in History.
 - **End:** History's listener (`who`, a `MacPersonTag`), the length, and the slot for the stars after the row.
-- `hover` tints the row. In the queue, `remove` names the button that takes the row out of the queue (Remove from queue), which shows at the row's end under the pointer.
+- `hover` tints the row. In the queue, `remove` names the button that takes the row out of the queue (Remove from queue). The row keeps the button's place at its end and shows the button under the pointer.
 - `lifted` fades the row that a move leaves in its place, and `dragging` raises the copy under the pointer.
 
 A row with a cover sits inside its list's inset and is as tall as the album page's two-line row. `bleed` lines a row's cover up with a page's edge instead (a work's recordings), its fill reaching 8pt past, as the album page's rows do with their numbers.

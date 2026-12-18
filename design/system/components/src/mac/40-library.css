@@ -79,6 +79,8 @@
 .bae-m-track-artist { font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bae-m-track-time { font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); font-variant-numeric: tabular-nums; color: var(--text-secondary); }
 .bae-m-track-time { flex: none; }
+.bae-m-track-remove { display: flex; }
+.bae-m-track-remove-hidden { visibility: hidden; }
 /* A row with a cover sits inside its list's inset, as tall as the album page's two-line row; `bleed` lines its cover up with a page's edge, the fill reaching past it as the album page's rows do. */
 .bae-m-track-listed { height: 52px; margin: 0; }
 .bae-m-track-listed.bae-m-track-bleed { margin: 0 calc(-1 * var(--space-related)); }
