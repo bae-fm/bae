@@ -116,12 +116,16 @@ struct ReleaseEditorSearchTests {
         #expect(HostedInput.focus(field, in: window))
         let typing = try #require(field.currentEditor() as? NSTextView)
         typing.insertText(artist, replacementRange: typing.selectedRange())
+        // The field shows the text as soon as it is typed; the form draws it
+        // as its own, fields and all, when it enables its Search, so the
+        // count of the search that follows holds none of the typing's work.
         try await Wait.untilSettled(
             "the search form to take the artist",
             window: window,
             core: core
         ) {
-            field.stringValue == artist
+            try field.stringValue == artist
+                && !searchButtons(in: window).contains { !$0.enabled }
         }
     }
 
@@ -178,11 +182,19 @@ struct ReleaseEditorSearchTests {
     private func searchButton(in window: NSWindow) throws
         -> AccessibilityTree.Node?
     {
+        try searchButtons(in: window).first { $0.enabled }
+    }
+
+    /// The buttons named Search: the identify bar's, and the search form's
+    /// once the search is open.
+    private func searchButtons(in window: NSWindow) throws
+        -> [AccessibilityTree.Node]
+    {
         let name = String(localized: "Search")
         return try AccessibilityTree.read(of: window, subject: "the editor")
             .nodes
-            .first {
-                $0.role == "AXButton" && $0.enabled
+            .filter {
+                $0.role == "AXButton"
                     && ($0.title == name || $0.description == name)
             }
     }
