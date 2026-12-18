@@ -2,6 +2,7 @@ package fm.bae.app.shots
 
 import androidx.compose.runtime.Composable
 import fm.bae.app.ui.PreviewData
+import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.library.AndroidKeptPictures
 import org.junit.Test
 import uniffi.bae_bridge_people.BridgePersonPicture
@@ -20,5 +21,5 @@ private fun Kept(main: Int) {
         (1..2).map { number ->
             BridgePersonPicture("picture-$number", PreviewData.imageRef("Juno Vale $number"), number == main, originUrl = null)
         }
-    Covers { InsideScreenEdges { AndroidKeptPictures(pictures, onBrowse = {}, onAdd = {}) } }
+    Portraits { InScreenColumn(ThemeSpace.section) { AndroidKeptPictures(pictures, onBrowse = {}, onAdd = {}) } }
 }
