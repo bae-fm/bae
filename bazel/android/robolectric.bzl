@@ -98,6 +98,7 @@ def _android_class_test_impl(ctx):
     return [
         DefaultInfo(executable = script, runfiles = runfiles),
         RunEnvironmentInfo(inherited_environment = ctx.attr.env_inherit),
+        OutputGroupInfo(test_cases = depset(ctx.files.test_cases)),
     ]
 
 android_class_test = rule(
@@ -113,6 +114,10 @@ android_class_test = rule(
             doc = "The module's android_local_test, whose stub runs the class.",
         ),
         "test_class": attr.string(mandatory = True),
+        "test_cases": attr.label_list(
+            allow_files = [".test_cases"],
+            doc = "The list of the cases it runs, its output group `test_cases` (bazel/test_cases/test_cases.bzl).",
+        ),
         "env_inherit": attr.string_list(doc = "The variables of the Bazel client's environment that the test takes."),
         "jvm_flags": attr.string_list(doc = "$(rootpath) expands, from the runfiles' _main folder, where the test runs."),
         "data": attr.label_list(allow_files = True),

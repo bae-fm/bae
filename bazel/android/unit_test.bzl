@@ -6,11 +6,14 @@ test classpath. Each test file is an android_class_test over it
 (robolectric.bzl), named as the file, so NativeLink caches and runs each file
 on its own. A test that runs several classes, such as a file that declares
 more than one or the shots test, runs a JUnit suite of them that the runner
-compiles with the tests.
+compiles with the tests. One action lists each test's cases from the module's
+test sources, which the test returns in its output group `test_cases`
+(//bazel/test_cases:test_cases.bzl).
 """
 
 load("@rules_kotlin//kotlin:android.bzl", "kt_android_local_test")
 load("//bazel:test_kind.bzl", "kind_tag")
+load("//bazel/test_cases:test_cases.bzl", "kotlin_test_case_lists")
 load(":robolectric.bzl", "android_class_test")
 
 _SUITE_PACKAGE = "bazel.suites"
@@ -116,11 +119,17 @@ def android_unit_tests(
         test_class = tests[test_classes[0][0]]["test_class"],
         deps = deps,
     )
+    test_cases = kotlin_test_case_lists(
+        name = name + "_test_cases",
+        srcs = srcs,
+        lists = {test: attrs["classes"] for test, attrs in tests.items()},
+    )
     for test, attrs in tests.items():
         attrs = dict(attrs)
         attrs.pop("classes")
         android_class_test(
             name = test,
             runner = name,
+            test_cases = [test_cases[test]],
             **(dict(size = "medium") | attrs)
         )

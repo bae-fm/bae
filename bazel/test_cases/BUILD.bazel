@@ -1,0 +1,21 @@
+load("@rules_python//python:defs.bzl", "py_binary", "py_test")
+load("//bazel:check_srcs.bzl", "check_srcs")
+
+# Writes the case lists of test_cases.bzl.
+py_binary(
+    name = "list_test_cases",
+    srcs = ["list_test_cases.py"],
+    main = "list_test_cases.py",
+    visibility = ["//visibility:public"],
+)
+
+py_test(
+    name = "list_test_cases_test",
+    srcs = ["list_test_cases_test.py"],
+    main = "list_test_cases_test.py",
+    timeout = "short",
+    deps = [":list_test_cases"],
+)
+
+# The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
+check_srcs()

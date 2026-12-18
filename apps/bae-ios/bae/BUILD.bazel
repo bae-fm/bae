@@ -5,6 +5,7 @@ load("@rules_apple//apple:resources.bzl", "apple_resource_group")
 load("@rules_cc//cc:objc_library.bzl", "objc_library")
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel/ios:swift.bzl", "IOS_ONLY", "IOS_SWIFT_COPTS")
+load("//bazel/test_cases:test_cases.bzl", "swift_test_case_lists")
 load("//bazel:swift_library.bzl", "SEVERAL_FILES", "parallel_swift_library")
 
 # The iPhone app, the shots host and the bundles of tests that
@@ -136,6 +137,23 @@ ios_application(
     deps = ["//apps/bae-ios/bae/Modules/bae"],
 )
 
+# The cases of each test target that reports its cases, which CI's test report
+# counts (bazel/test_cases/test_cases.bzl). baeKitTests lists none: its runner
+# writes no result of each case.
+TEST_CASES = {
+    test: swift_test_case_lists(
+        name = test + "_test_cases",
+        bundle = ":%s.__internal__.__test_bundle" % test,
+        lists = {test: []},
+        platform = "iOS",
+    )[test]
+    for test in [
+        "baeAppSmokeTests",
+        "baeAppTests",
+        "baeUITests",
+    ]
+}
+
 # Each view test puts a view in a window and reads its layers, with no wait:
 # the bundle's run is the simulator run's start and well under a second of
 # tests.
@@ -167,6 +185,7 @@ ios_ui_test(
         "simulator",
         kind_tag("xcuitest"),
     ],
+    test_cases = [TEST_CASES["baeUITests"]],
     timeout = "moderate",
     test_host = ":bae",
     deps = ["//apps/bae-ios/bae/TestModules/baeUITests"],
@@ -261,6 +280,7 @@ ios_unit_test(
         "manual",
         kind_tag("interaction"),
     ],
+    test_cases = [TEST_CASES["baeAppTests"]],
     test_host = ":bae_on_mac",
     timeout = "moderate",
     deps = ["//apps/bae-ios/bae/TestModules/baeAppTests"],
@@ -290,6 +310,7 @@ ios_unit_test(
         "manual",
         kind_tag("smoke"),
     ],
+    test_cases = [TEST_CASES["baeAppSmokeTests"]],
     test_host = ":bae_on_mac",
     timeout = "moderate",
     deps = [

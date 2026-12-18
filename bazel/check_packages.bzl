@@ -170,6 +170,7 @@ PACKAGES = {
     "bazel/rust": ["any", "bazel"],
     "bazel/srcs": ["any", "bazel"],
     "bazel/swift-deps": ["any", "bazel", "swift"],
+    "bazel/test_cases": ["any", "bazel", "py"],
     "core/bae-app-base": ["any", "bazel", "cargo", "html", "json", "rs", "toml"],
     "core/bae-app-desktop": ["any", "bazel", "cargo", "rs", "toml"],
     "core/bae-app-dir": ["any", "bazel", "cargo", "rs", "toml"],
