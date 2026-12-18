@@ -39,9 +39,6 @@
 .bae-a-np-sub { font: var(--type-android-detail-weight) var(--type-android-detail-size)/var(--type-android-detail-line-height) var(--font-android); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bae-a-playpause { border: 0; padding: 0; background: none; font: inherit; position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; color: var(--text-primary); fill: currentColor; }
 .bae-a-seek { gap: var(--space-related); font: var(--type-android-fine-weight) var(--type-android-fine-size) var(--font-android); padding-top: var(--space-inline); }
-/* The elapsed time keeps room for the minus sign it takes as remaining time, so a tap on it moves no part of the line. */
-.bae-a-seek .bae-seek-time:first-child { display: grid; justify-items: end; }
-.bae-a-seek .bae-seek-time:first-child::before { content: attr(data-reserve); visibility: hidden; height: 0; }
 .bae-a-seek .bae-seek-track { height: 4px; border-radius: 999px; }
 .bae-a-seek-large .bae-seek-track { height: 16px; border-radius: 999px; background: var(--accent-tint-strong); overflow: visible; }
 .bae-a-seek-large .bae-seek-played { border-radius: 999px var(--radius-bar) var(--radius-bar) 999px; }
