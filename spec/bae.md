@@ -8444,10 +8444,9 @@ A turn may last 90 seconds, longer than a launch takes, longer than XCTest
 lets a Mac case run and longer than a hosted wait lasts. A run whose turn
 lasts longer fails and names the case, so a hung run ends itself and the runs
 behind it go on. A window test target's limit counts its own work and not its
-waits for other runs' turns: the runner ends a run whose own time passes the
-limit of its target's size, 300 seconds for a moderate one, names the case it
-was in, and reports the time it spent and waited. The target's Bazel timeout,
-the long size, catches only a run that hangs outside the runner.
+waits for other runs' turns: the runner ends a run whose own time passes its
+target's limit, names the case it was in, and reports the time it spent and
+waited.
 
 The host reports when its test bundle finishes. If the host exits
 before then, the runner stops Xcode and fails the command with the original
