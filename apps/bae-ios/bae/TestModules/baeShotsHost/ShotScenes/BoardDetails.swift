@@ -147,9 +147,14 @@ enum BoardDetails {
         )
     }
 
-    /// A name whose artist page the library has, as the boards draw it: a link.
+    /// A name whose artist page the library has, as the boards draw it: a
+    /// link, with the artist's picture.
     private static func name(_ text: String) -> BridgeNameLink {
-        BridgeNameLink(name: text, link: .artist(id: BoardLibrary.id(text)), picture: nil)
+        BridgeNameLink(
+            name: text,
+            link: .artist(id: BoardLibrary.id(text)),
+            picture: BoardArtwork.ref(text, type: .artist)
+        )
     }
 
     /// A credit of `role` for `person`, covering the tracks of `runs`, each
@@ -160,10 +165,11 @@ enum BoardDetails {
         _ role: String,
         runs: [(Int, Int)] = []
     ) -> BridgeDetailsCredit {
-        BridgeDetailsCredit(
+        let link = name(person)
+        return BridgeDetailsCredit(
             role: .word(role),
-            people: [name(person)],
-            picture: nil,
+            people: [link],
+            picture: link.picture,
             tracks: covered(runs)
         )
     }

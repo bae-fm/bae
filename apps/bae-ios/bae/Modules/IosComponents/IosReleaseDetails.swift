@@ -1,13 +1,20 @@
 import BaeKit
+import BaeKitServices
 import BaeKitViews
 import IosServices
 import SwiftUI
 
 /// One row of a credits section under the album's tracks.
 public enum IosReleaseCredit: Hashable {
-    /// A musician: the name, which opens their page when the library has one,
-    /// over the instrument, with the tracks it covers at the end.
-    case musician(name: IosDetailsLine, instrument: String, tracks: String?)
+    /// A musician: their picture and the name, which opens their page when
+    /// the library has one, over the instrument, with the tracks it covers at
+    /// the end.
+    case musician(
+        name: IosDetailsLine,
+        picture: ImageContent?,
+        instrument: String,
+        tracks: String?
+    )
     /// A work: its title over "by" and its writers as one sentence, with the tracks that
     /// perform it at the end, and `depth` levels in for a part of a work.
     case work(title: IosDetailsLine, writers: [BridgeNameLink], tracks: String?, depth: Int)
@@ -122,12 +129,12 @@ private struct IosReleaseCreditRow: View {
     var body: some View {
         Group {
             switch credit {
-            case .musician(let name, let instrument, let tracks):
+            case .musician(let name, let picture, let instrument, let tracks):
                 IosLibraryRow(
                     title: name.text,
                     subtitle: instrument,
                     trailing: tracks,
-                    art: .picture(nil),
+                    art: .picture(picture),
                     accent: true,
                     action: name.link.map { route in { open(route) } }
                 )

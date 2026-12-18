@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitServices
 import Foundation
 import IosComponents
 
@@ -46,6 +47,7 @@ extension BridgeCreditsSection {
                     credit.people.map {
                         .musician(
                             name: $0.line,
+                            picture: $0.picture.map(ImageContent.libraryImage),
                             instrument: credit.role.text,
                             tracks: credit.tracks?.text
                         )
