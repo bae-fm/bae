@@ -1,3 +1,4 @@
+import HostForeground
 import UIKit
 import XCTest
 
@@ -17,17 +18,39 @@ import XCTest
 /// a menu closes it (`HostedScreen.closeMenu`). XCTest waits for a test to
 /// end below the menu's loop, so a menu left open holds the test until
 /// AppKit ends the menu on its own, seconds later.
+///
+/// A menu tracks the mouse and keys through the Mac's key focus, which a Mac
+/// window test on the same Mac takes for its own window during its turn in
+/// the foreground. The menu would then never begin tracking, so a test opens
+/// each menu in a foreground turn of its own (`opening`), which lasts until
+/// AppKit has ended tracking every menu. The rest of an iPhone test needs no
+/// turn: the iPhone app never becomes the Mac's active app, and its scene
+/// stays active while other apps take the foreground.
 @MainActor
 @Observable
 final class MacAppKit {
     /// The menus AppKit tracks now, in the order it began tracking them.
     private var trackedMenus: [NSObject] = []
+    /// The bundle's foreground session, from which each menu takes its turn.
+    @ObservationIgnored
+    private let foreground: HostForeground
+    /// Whether the test holds a turn in the foreground for its menus.
+    @ObservationIgnored
+    private var holdsTurn = false
     @ObservationIgnored
     private var observers: [NSObjectProtocol] = []
 
-    init() {
+    init(foreground: HostForeground) {
+        self.foreground = foreground
         observers = [
             observeMenu("NSMenuDidBeginTrackingNotification") { observer, menu in
+                if !observer.holdsTurn {
+                    XCTFail(
+                        "AppKit began tracking a menu that the test opened outside a "
+                            + "foreground turn: open a menu with `HostedScreen.tap` on its "
+                            + "button."
+                    )
+                }
                 observer.trackedMenus.append(menu)
             },
             observeMenu("NSMenuDidEndTrackingNotification") { observer, menu in
@@ -90,13 +113,39 @@ final class MacAppKit {
         try await Wait.until { !self.trackedMenus.isEmpty }
     }
 
+    /// Takes a turn in the foreground, runs `open`, which opens a menu, and
+    /// returns once AppKit tracks the menu. The turn lasts until AppKit has
+    /// ended tracking every menu (`closeMenus`).
+    func opening(_ open: () throws -> Void) async throws {
+        if !holdsTurn {
+            try await foreground.acquire()
+            holdsTurn = true
+        }
+        try open()
+        try await waitForMenuTracking()
+    }
+
     /// Closes every menu AppKit tracks, at once, with no animation, and
-    /// returns once AppKit has ended tracking them.
+    /// returns once AppKit has ended tracking them and the test's turn in
+    /// the foreground has ended.
     func closeMenus() async throws {
         for menu in trackedMenus {
             _ = menu.perform(NSSelectorFromString("cancelTrackingWithoutAnimation"))
         }
-        try await Wait.until { self.trackedMenus.isEmpty }
+        do {
+            try await Wait.until { self.trackedMenus.isEmpty }
+        }
+        catch {
+            try await endTurn()
+            throw error
+        }
+        try await endTurn()
+    }
+
+    private func endTurn() async throws {
+        guard holdsTurn else { return }
+        holdsTurn = false
+        try await foreground.release()
     }
 
     /// NSApplication's shared application.

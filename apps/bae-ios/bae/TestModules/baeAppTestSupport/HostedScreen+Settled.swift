@@ -110,26 +110,21 @@ extension HostedScreen {
     }
 
     /// Waits for setup to settle, then counts the views' work while `body`
-    /// performs the interaction. Fails if the app loses activation during
-    /// the count. `body` waits for the interaction to settle before it returns.
+    /// performs the interaction. `body` waits for the interaction to settle
+    /// before it returns.
     func counting<Result>(
         _ interaction: String,
         setupIsSettled: Bool = false,
         _ body: () async throws -> Result
     ) async throws -> Result {
-        try await ActivationLoss.waitUntilActive()
         if !setupIsSettled {
             try await untilSettled("the screen to settle before \(interaction)")
         }
         noteScreen()
         covered.counting = true
         defer { covered.counting = false }
-        return try await FakeCountedInteraction.run(
-            interaction,
-            watching: { try await ActivationLoss.whenActive() },
-            start: { work.startInteraction() },
-            body
-        )
+        work.startInteraction()
+        return try await body()
     }
 
     /// The windows over the app's own that this screen shows, its menus'

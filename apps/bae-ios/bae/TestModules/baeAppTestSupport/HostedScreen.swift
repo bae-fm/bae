@@ -1,6 +1,7 @@
 import BaeKit
 import BaeKitViews
 import FakeCore
+import HostForeground
 import SwiftUI
 import UIKit
 import XCTest
@@ -38,6 +39,7 @@ final class HostedScreen {
         _ root: some View,
         fake: OwedAnswers?,
         defaults: UserDefaults?,
+        foreground: HostForeground,
         installed: (AnyView) -> AnyView
     ) {
         self.fake = fake
@@ -49,7 +51,8 @@ final class HostedScreen {
             preconditionFailure("the started bae has a window scene")
         }
         appWindows = scene.windows
-        appKit = ProcessInfo.processInfo.isiOSAppOnMac ? MacAppKit() : nil
+        appKit =
+            ProcessInfo.processInfo.isiOSAppOnMac ? MacAppKit(foreground: foreground) : nil
         window = UIWindow(windowScene: scene)
         window.windowLevel = .normal + 1
         window.rootViewController = UIHostingController(
@@ -185,9 +188,13 @@ final class HostedScreen {
         installed: @escaping (AnyView) -> AnyView,
         for test: HostedTestCase
     ) async throws -> HostedScreen {
-        // XCTest closes the screen before running the turn's release block.
-        try await test.reserveForeground()
-        let screen = HostedScreen(root, fake: fake, defaults: defaults, installed: installed)
+        let screen = HostedScreen(
+            root,
+            fake: fake,
+            defaults: defaults,
+            foreground: try test.foregroundSession(),
+            installed: installed
+        )
         test.addTeardownBlock { try await screen.close() }
         return screen
     }
@@ -293,7 +300,8 @@ extension HostedScreen {
 
     /// Activates the first element `query` matches, once the window's
     /// transitions have ended and one shows, or chooses it when it is a row of
-    /// an AppKit menu (`MacMenuRow`), which takes no activation.
+    /// an AppKit menu (`MacMenuRow`), which takes no activation. On a Mac, an
+    /// element that opens a menu opens it in a foreground turn (`MacAppKit`).
     func tap(
         _ query: HostedQuery,
         file: StaticString = #filePath,
@@ -326,6 +334,9 @@ extension HostedScreen {
         noteScreen()
         if let row = shown.object as? MacMenuRow, let appKit {
             try await row.choose(closingWith: appKit)
+        }
+        else if shown.opensMenu, let appKit {
+            try await appKit.opening { try shown.activate(menus: menus) }
         }
         else {
             try shown.activate(menus: menus)

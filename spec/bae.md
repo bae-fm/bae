@@ -8424,14 +8424,21 @@ Mac's foreground before it calls Xcode to launch the app and releases it
 when the app registers. On a Mac, the iPhone test host moves its
 window to the test display before it finishes registering. If that move
 fails, the host ends the run before XCTest starts a case. A Mac test that
-activates its window and an iPhone test that opens a screen on the Mac take
-turns in the foreground. A test takes its turn before it opens the window and
-releases it after closing the window. The runner grants launch and test
-requests in the order they enter the queue. A host that asks for another turn
-waits behind earlier requests. If a waiting host disconnects, the runner
-removes its request. The runner reports how long a launch or test waited
-and used the foreground, including interrupted turns, and a waiting run names
-the run and case that hold the foreground.
+activates its window and an iPhone test that opens a menu on the Mac take
+turns in the foreground. A Mac test takes its turn before it opens the window
+and releases it after closing the window. The iPhone app never becomes the
+Mac's active app, and its scene stays active while other apps take the
+foreground, so an iPhone test takes no turn for its screen. An AppKit menu
+tracks the mouse and keys through the Mac's key focus, which a Mac test takes
+for its window during its turn, so an iPhone test takes a turn before it opens
+an AppKit menu and releases it once AppKit has ended tracking every menu. A
+test whose AppKit menu opens outside a turn fails. A track row's menu is a
+layer of the app's own window and takes no turn. The runner grants launch and
+test requests in the order they enter the queue. A host that asks for another
+turn waits behind earlier requests. If a waiting host disconnects, the runner
+removes its request. The runner reports how long a launch or test waited and
+used the foreground, including interrupted turns, and a waiting run names the
+run and case that hold the foreground.
 
 A turn may last 90 seconds, longer than XCTest lets a Mac case run and longer
 than a hosted wait lasts. A run whose turn lasts longer fails and names the
@@ -8560,7 +8567,7 @@ The welcome's startup reads count until they process their results. A name
 sheet's save counts from submission until the sheet handles success or shows
 the error. The settle wait can hand on fake answers while these tasks run.
 
-An iOS hosted test on the real core waits for its result on screen. A hosted test that counts an
+An iOS hosted test on the real core waits for its result on screen. A Mac hosted test that counts an
 interaction fails when the app loses activation while it counts, since the
 person's input lands in the active app. A hosted test performs an interaction
 and waits for the first settled reading, then checks what the interaction did

@@ -7,18 +7,18 @@ import XCTest
 /// the test reads what the interaction did only then.
 final class SettledTests: HostedTestCase {
     @MainActor
-    func testBeginningMenuTrackingWithoutAMenuFailsTheTest() async {
-        expectMissingMenu("NSMenuDidBeginTrackingNotification")
+    func testBeginningMenuTrackingWithoutAMenuFailsTheTest() async throws {
+        try expectMissingMenu("NSMenuDidBeginTrackingNotification")
     }
 
     @MainActor
-    func testEndingMenuTrackingWithoutAMenuFailsTheTest() async {
-        expectMissingMenu("NSMenuDidEndTrackingNotification")
+    func testEndingMenuTrackingWithoutAMenuFailsTheTest() async throws {
+        try expectMissingMenu("NSMenuDidEndTrackingNotification")
     }
 
     @MainActor
-    private func expectMissingMenu(_ notification: String) {
-        let appKit = MacAppKit()
+    private func expectMissingMenu(_ notification: String) throws {
+        let appKit = MacAppKit(foreground: try foregroundSession())
         XCTExpectFailure("AppKit menu tracking notifications must name a menu") {
             withExtendedLifetime(appKit) {
                 NotificationCenter.default.post(name: Notification.Name(notification), object: nil)

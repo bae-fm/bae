@@ -14,6 +14,12 @@ struct HostedElement {
     var frame: CGRect { object.accessibilityFrame }
     var isEnabled: Bool { !traits.contains(.notEnabled) }
     var isSelected: Bool { traits.contains(.selected) }
+    /// Whether activating the element opens a menu, as the button of a
+    /// SwiftUI `Menu` does: UIKit gives such a button a trait that it
+    /// declares under no public name.
+    var opensMenu: Bool { traits.contains(Self.opensMenuTrait) }
+
+    private static let opensMenuTrait = UIAccessibilityTraits(rawValue: 1 << 40)
 
     /// The element took no activation.
     struct Refused: Error, CustomStringConvertible {
