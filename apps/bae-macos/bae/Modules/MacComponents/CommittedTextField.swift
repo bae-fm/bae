@@ -63,9 +63,8 @@ public struct CommittedTextField: View {
     /// The field's least width, chrome included, while it is empty, so there
     /// is something to click into.
     var emptyMinWidth: CGFloat?
-    var font: NSFont = ThemeText.body.nsFont
-    /// The letter spacing of the field's text style.
-    var tracking: CGFloat = 0
+    /// The text style of the value and the placeholder.
+    var role: ThemeText = .body
     /// The typed value's color. The placeholder takes its own, by role.
     var textColor = NSColor(Theme.textPrimary)
     var placeholderRole: PlaceholderRole = .hint
@@ -89,8 +88,7 @@ public struct CommittedTextField: View {
         chrome: FieldChrome.Style = .boxed,
         fillsWidth: Bool = false,
         emptyMinWidth: CGFloat? = nil,
-        font: NSFont = ThemeText.body.nsFont,
-        tracking: CGFloat = 0,
+        role: ThemeText = .body,
         textColor: NSColor = NSColor(Theme.textPrimary),
         placeholderRole: PlaceholderRole = .hint,
         invalid: Bool = false,
@@ -105,8 +103,7 @@ public struct CommittedTextField: View {
         self.chrome = chrome
         self.fillsWidth = fillsWidth
         self.emptyMinWidth = emptyMinWidth
-        self.font = font
-        self.tracking = tracking
+        self.role = role
         self.textColor = textColor
         self.placeholderRole = placeholderRole
         self.invalid = invalid
@@ -172,8 +169,7 @@ public struct CommittedTextField: View {
                     placeholder: placeholder,
                     placeholderRole: placeholderRole,
                     name: name,
-                    font: font,
-                    tracking: tracking,
+                    role: role,
                     textColor: textColor,
                     insets: FieldChrome.padding(of: chrome),
                     onSubmit: { startCommit(draft) }
@@ -212,8 +208,8 @@ public struct CommittedTextField: View {
     private var field: some View {
         WidthUpToProposal {
             Text(verbatim: draft.isEmpty ? placeholder : draft)
-                .font(Font(font))
-                .tracking(tracking)
+                .font(Font(role.nsFont))
+                .tracking(role.macOSTracking)
                 .lineLimit(1)
                 .hidden()
         }
@@ -283,8 +279,7 @@ private struct CommittedTextEditor: NSViewRepresentable {
     let placeholder: String
     let placeholderRole: CommittedTextField.PlaceholderRole
     let name: String?
-    let font: NSFont
-    let tracking: CGFloat
+    let role: ThemeText
     let textColor: NSColor
     /// How far the text sits inside the field's frame.
     let insets: NSSize
@@ -331,9 +326,9 @@ private struct CommittedTextEditor: NSViewRepresentable {
             preconditionFailure("makeNSView installs an inset cell")
         }
         cell.insets = insets
-        field.font = font
+        field.font = role.nsFont
         field.textColor = textColor
-        if tracking != 0 { track(field) }
+        if role.macOSTracking != 0 { track(field) }
         // A disabled field refuses focus but is not AppKit-disabled, because
         // AppKit would dim its text to 50 percent; the view that disables the
         // field dims it to `ThemeOpacity.off`, as the boards draw every
@@ -352,8 +347,8 @@ private struct CommittedTextEditor: NSViewRepresentable {
         if showsPlaceholder {
             field.setBoxedPlaceholder(
                 placeholder,
-                font: font,
-                tracking: tracking
+                font: role.nsFont,
+                tracking: role.macOSTracking
             )
         }
         else {
@@ -364,17 +359,17 @@ private struct CommittedTextEditor: NSViewRepresentable {
         }
     }
 
-    /// Space the field's letters by `tracking`, which `NSTextField` has no
-    /// property for: in the field editor while it is in the field, and in
+    /// Space the field's letters by the role's tracking, which `NSTextField`
+    /// has no property for: in the field editor while it is in the field, and in
     /// the field's own string at rest.
     private func track(_ field: NSTextField) {
         if let editor = field.currentEditor() as? NSTextView,
             let storage = editor.textStorage
         {
-            editor.typingAttributes[.kern] = tracking
+            editor.typingAttributes[.kern] = role.macOSTracking
             storage.addAttribute(
                 .kern,
-                value: tracking,
+                value: role.macOSTracking,
                 range: NSRange(location: 0, length: storage.length)
             )
             return
@@ -384,9 +379,9 @@ private struct CommittedTextEditor: NSViewRepresentable {
         field.attributedStringValue = NSAttributedString(
             string: text,
             attributes: [
-                .font: font,
+                .font: role.nsFont,
                 .foregroundColor: textColor,
-                .kern: tracking,
+                .kern: role.macOSTracking,
                 .paragraphStyle: style,
             ]
         )
