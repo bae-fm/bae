@@ -336,7 +336,7 @@ extension GridWindow {
         pictures: Bool = false
     ) async throws -> RecordedChange {
         let queue = try control("Queue")
-        // The tree's read turns on accessibility in SwiftUI's environment,
+        // The lookup turns on accessibility in SwiftUI's environment,
         // which gives the window new parts: the window lays them out before
         // the click, so that the toggle's own layout applies none of them.
         window.layoutIfNeeded()

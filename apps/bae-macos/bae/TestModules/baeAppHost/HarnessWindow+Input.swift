@@ -61,8 +61,8 @@ extension HarnessWindow {
     }
 
     /// The control of `role` that the accessibility tree names `name`: the
-    /// first, in the tree's order, when several are. Reading the tree runs
-    /// the app's pending SwiftUI updates.
+    /// first, in the tree's order, when several are. The lookup runs the
+    /// app's pending SwiftUI updates.
     func control(_ name: String, as role: Role = .button) throws
         -> AccessibilityTree.Node
     {
@@ -86,17 +86,19 @@ extension HarnessWindow {
     }
 
     /// The first enabled control of `role` in `window`'s accessibility tree,
-    /// in the tree's order, for which `matches` holds of one of its names.
+    /// in the tree's order, for which `matches` holds of one of its names. The
+    /// lookup reads the position of that control alone, so no other element
+    /// that refuses its position fails it.
     func enabledControl(
         of role: Role,
         in window: NSWindow,
         subject: String,
         named matches: (String) -> Bool
     ) throws -> AccessibilityTree.Node? {
-        enabledControl(
-            of: role,
-            among: try AccessibilityTree.read(of: window, subject: subject)
-                .nodes,
+        try AccessibilityTree.control(
+            of: window,
+            role: role.rawValue,
+            subject: subject,
             named: matches
         )
     }

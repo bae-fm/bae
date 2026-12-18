@@ -8636,6 +8636,16 @@ test on. A hosted test performs an interaction
 and waits for the first settled reading, then checks what the interaction did
 once. An optimized build counts nothing.
 
+A Mac hosted test reads a window through the accessibility API. To press or
+find one enabled control of the window by its role and name, the test asks the
+API for each element's role and children until it reaches the control. It asks
+for the names of the elements of that role, and for the position of an element
+only when the element is the control. A test that checks the tree, or looks for
+a control in a sheet or popover, reads every element's attributes. When the API
+refuses an attribute of an element, the read fails with an error that names the
+element and the roles of the elements that contain it. Both reads leave out an
+element of another process, with the elements it contains.
+
 ### 11.8 The iOS app's hosted tests
 
 The iOS app's hosted tests run either inside the iPhone app on a Mac ("My Mac
