@@ -33,6 +33,7 @@
     return h(GalleryStrip, { platform: 'ios', model: galleryModel(props), height: 44 });
   }
   // A release's pictures, full screen on the backdrop: Close at the top end, the shown picture in its own shape fitted to the width (`album` is the release whose art the cover stands in for), and at the foot its name over the strip of every picture grouped by source. The person swipes between pictures or taps a thumbnail; tapping anywhere that is not the picture, a thumbnail or Close closes the gallery, and so does swiping down. A lone picture goes without the strip.
+  // `statusBar` draws the phone's status bar for a board of the whole screen, and lays Close and the picture out under it and over the home indicator.
   // `groups` (`Source:picture,picture;Other source:picture`), `selected` (`Source:name`), `cover` are the strip's: a phone shows only the release's own files and embedded pictures, never a catalog's. `state`: loading, a spinner over Loading the image… in the picture's place; failed, the centred notice Could not load image with Retry, which `details` gives Details for core's error behind it and `final` takes Retry from, for a picture file the phone cannot decode or a bug.
   function IosLightbox(props) {
     var model = galleryModel({ groups: props.groups || PHONE_GALLERY_SAMPLE, selected: props.selected, cover: props.cover, album: props.album || 'Low Tide Hours', seeds: props.seeds });
@@ -40,7 +41,8 @@
     var body = props.state === 'loading' ? h('div', { className: 'bae-i-lightbox-wait' }, h(IosSpinner), h('span', { className: 'bae-i-lightbox-secondary' }, 'Loading the image…'))
       : props.state === 'failed' ? h(IosNotice, { layout: 'centered', quiet: true, stage: true, tone: 'danger', title: 'Could not load image', secondary: props.details ? 'Details' : null, action: props.final ? null : 'Retry' })
       : h('div', { style: { width: width, height: width / shown.ratio } }, h(Artwork, { title: shown.image, label: shown.name, className: 'bae-gs-fill', radius: 0 }));
-    return h('div', { className: 'bae-i-screen bae-i-lightbox', role: 'dialog', 'aria-label': shown.name, style: { width: width, height: Number(props.height || 874) } },
+    return h('div', { className: cx('bae-i-screen bae-i-lightbox', props.statusBar && 'bae-i-lightbox-under-bar'), role: 'dialog', 'aria-label': shown.name, style: { width: width, height: Number(props.height || 874) } },
+      props.statusBar ? iosStatusBar() : null,
       h('button', { type: 'button', className: 'bae-i-lightbox-close', 'aria-label': 'Close' }, iosGlyph('close', 'icon-medium')),
       body,
       h('div', { className: 'bae-i-lightbox-foot' }, h('div', { className: 'bae-i-lightbox-caption' }, shown.name), model.count < 2 ? null : h(GalleryStrip, { platform: 'ios', model: model, height: 44 })));
