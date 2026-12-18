@@ -29,7 +29,14 @@ extension ShotScene {
         details: BridgeReleaseDetails = releaseDetailsRow(),
         underPointer: String? = nil
     ) -> ShotScene {
-        component(id, width: 1_100, height: 780) {
+        // The preview's cell holds the large sheet under its top margin.
+        let top = ThemeSpace.page + ThemeSpace.inline
+        return component(
+            id,
+            width: 1_100,
+            height: 780 + top,
+            images: coverGalleryImages()
+        ) {
             MacReleaseDetails(
                 details: details,
                 pointerOver: underPointer,
@@ -37,6 +44,8 @@ extension ShotScene {
                 onOpen: { _ in },
                 onOpenWork: { _ in }
             )
+            .frame(width: 1_100, height: 780)
+            .padding(.top, top)
         }
     }
 }
