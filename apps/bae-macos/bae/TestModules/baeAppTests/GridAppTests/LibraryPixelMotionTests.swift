@@ -31,7 +31,7 @@ struct LibraryPixelMotionTests {
         arguments: GridWindowSize.allCases
     )
     func detail(size: GridWindowSize) async throws {
-        try await GridWindow.openFake(size) { run in
+        try await GridWindow.openFake(size, pictures: true) { run in
             let recording = run.recording
             try await run.scroll(to: .middle)
             try await Self.waitForCovers(run)
@@ -79,7 +79,7 @@ struct LibraryPixelMotionTests {
     /// Spec: "A detail's panel and its shadow appear in the same frame."
     @Test("Scrolling back to an open detail never shows its shadow alone")
     func shadowComesWithThePanel() async throws {
-        try await GridWindow.openFake(.landscape) { run in
+        try await GridWindow.openFake(.landscape, pictures: true) { run in
             let recording = run.recording
             try await run.scroll(to: .middle)
             let title = try #require(recording.cardRows().first?.first).title
@@ -136,7 +136,7 @@ struct LibraryPixelMotionTests {
         ]
     )
     func sidePane(size: GridWindowSize, place: GridWindow.Place) async throws {
-        try await GridWindow.openFake(size) { run in
+        try await GridWindow.openFake(size, pictures: true) { run in
             try await run.scroll(to: place)
             try await Self.waitForCovers(run)
             var found: [String] = []

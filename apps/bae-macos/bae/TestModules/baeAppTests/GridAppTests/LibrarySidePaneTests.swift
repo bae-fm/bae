@@ -64,7 +64,7 @@ struct LibrarySidePaneTests {
     @Test("Cards built after the detail cross under its panel")
     func cardsBuiltAfterTheDetail() async throws {
         // In the narrow window no cover crosses the panel's row here.
-        try await GridWindow.openFake(.landscape) { run in
+        try await GridWindow.openFake(.landscape, pictures: true) { run in
             let recording = run.recording
             try await run.scroll(to: .middle)
             let title = try #require(recording.cardRows().first?.first).title
@@ -150,7 +150,7 @@ struct LibrarySidePaneTests {
         open: Opened,
         in size: GridWindowSize
     ) async throws {
-        try await GridWindow.openFake(size) { run in
+        try await GridWindow.openFake(size, pictures: true) { run in
             let recording = run.recording
             try await run.scroll(to: place)
             if open != .none {

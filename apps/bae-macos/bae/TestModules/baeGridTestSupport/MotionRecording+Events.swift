@@ -43,6 +43,10 @@ extension MotionRecording {
     /// changes what the window draws, which a picture of the window shows
     /// once the app has drawn it.
     func picturesCatchUp() async throws {
+        precondition(
+            recorder.isRecording,
+            "the window takes pictures only when opened with pictures: true"
+        )
         try await Wait.until("a picture of the window after the last pass") {
             guard let time = lastChangingPassTime() else { return true }
             return (frames().last?.time ?? 0) > time

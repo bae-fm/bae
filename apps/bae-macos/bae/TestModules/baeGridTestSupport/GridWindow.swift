@@ -55,11 +55,15 @@ final class GridWindow {
     /// Opens a window of `size` with the library in it, runs `body` and
     /// closes the window, with the view state the test touched put back. The
     /// library is the started bae's own, or the one `fake` shows, whose
-    /// answers the test's waits hand on.
+    /// answers the test's waits hand on. With `pictures`, the recorder also
+    /// keeps a picture of the window for every display frame that changes
+    /// it, which a test that reads the window's pixels needs and every other
+    /// test runs without.
     static func open<Result>(
         _ size: GridWindowSize,
         on fake: FakeApp? = nil,
         minimumCardRows: Int = 2,
+        pictures: Bool = false,
         _ body: (GridWindow) async throws -> Result
     ) async throws -> Result {
         try await GridHost.inForeground {
@@ -67,6 +71,7 @@ final class GridWindow {
                 size,
                 on: fake,
                 minimumCardRows: minimumCardRows,
+                pictures: pictures,
                 body
             )
         }
@@ -75,6 +80,7 @@ final class GridWindow {
     /// Runs a grid test with a fresh fake library and window.
     static func openFake<Result>(
         _ size: GridWindowSize,
+        pictures: Bool = false,
         _ body: (GridWindow) async throws -> Result
     ) async throws -> Result {
         try await openFake(
@@ -82,6 +88,7 @@ final class GridWindow {
             handle: try GridLibraryFixture.handle(
                 albums: GridLibraryFixture.albums
             ),
+            pictures: pictures,
             body
         )
     }
@@ -91,6 +98,7 @@ final class GridWindow {
         handle: @autoclosure () throws -> FakeAppHandle,
         minimumCardRows: Int = 2,
         debounceClock: any Clock<Duration> = ContinuousClock(),
+        pictures: Bool = false,
         _ body: (GridWindow) async throws -> Result
     ) async throws -> Result {
         try await GridHost.inForeground {
@@ -100,6 +108,7 @@ final class GridWindow {
                     on: app,
                     minimumCardRows: minimumCardRows,
                     debounceClock: debounceClock,
+                    pictures: pictures,
                     body
                 )
             }
@@ -112,15 +121,20 @@ final class GridWindow {
         on fake: FakeApp?,
         minimumCardRows: Int = 2,
         debounceClock: any Clock<Duration> = ContinuousClock(),
+        pictures: Bool,
         _ body: (GridWindow) async throws -> Result
     ) async throws -> Result {
         let grid = try await GridWindow(
             size,
             on: fake,
-            debounceClock: debounceClock
+            debounceClock: debounceClock,
+            pictures: pictures
         )
         do {
-            try await grid.waitUntilDrawn(minimumCardRows: minimumCardRows)
+            try await grid.waitUntilDrawn(
+                minimumCardRows: minimumCardRows,
+                pictures: pictures
+            )
             let result = try await body(grid)
             await grid.close()
             return result
@@ -142,12 +156,13 @@ final class GridWindow {
         handle.line.calls.all.filter { $0.name == name }.map(\.arguments)
     }
 
-    /// Shows a window of `size` on the virtual display, which the recorder
-    /// records.
+    /// Shows a window of `size` on the virtual display, whose pictures the
+    /// recorder records when `pictures` asks for them.
     private init(
         _ size: GridWindowSize,
         on fake: FakeApp?,
-        debounceClock: any Clock<Duration>
+        debounceClock: any Clock<Duration>,
+        pictures: Bool
     ) async throws {
         let target: MainAppMenuTarget
         if let fake {
@@ -204,7 +219,7 @@ final class GridWindow {
         // grid's passes would catch half done.
         window.animationBehavior = .none
         controller.showWindow(nil)
-        recorder.record(window)
+        if pictures { recorder.record(window) }
         self.target = target
         self.fake = fake
         self.folder = folder
@@ -215,12 +230,20 @@ final class GridWindow {
         self.window = window
     }
 
-    /// Returns once the window's recording runs and the grid shows its first
-    /// rows.
-    private func waitUntilDrawn(minimumCardRows: Int) async throws {
+    /// Returns once the window's recording runs, when the test asked for its
+    /// pictures, and the grid shows its first rows.
+    private func waitUntilDrawn(
+        minimumCardRows: Int,
+        pictures: Bool
+    ) async throws {
         let recorder = recorder
-        try await Wait.until("the window's recording to start", within: 20) {
-            recorder.isRecording || recorder.failure != nil
+        if pictures {
+            try await Wait.until(
+                "the window's recording to start",
+                within: 20
+            ) {
+                recorder.isRecording || recorder.failure != nil
+            }
         }
         if let failure = recorder.failure {
             throw RecordingFailed(reason: failure)

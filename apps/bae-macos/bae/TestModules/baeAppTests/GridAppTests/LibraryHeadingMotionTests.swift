@@ -35,7 +35,8 @@ struct LibraryHeadingMotionTests {
             size,
             handle: try GridLibraryFixture.handle(
                 albums: GridLibraryFixture.shortAlbums
-            )
+            ),
+            pictures: true
         ) { run in
             let closing = try await run.closeScrolledDetail()
             let before = try #require(closing.change.before)
