@@ -34,7 +34,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -61,6 +62,7 @@ import fm.bae.app.ui.work.countsLayout
 import fm.bae.app.ui.work.countsOnGloballyPositioned
 import kotlinx.coroutines.launch
 import uniffi.bae_bridge_shared.BridgeCoverKey
+import kotlin.math.roundToInt
 
 private val THUMBNAIL_HEIGHT = 44.dp
 private val RING_WIDTH = 2.dp
@@ -83,13 +85,13 @@ fun AndroidGalleryStrip(
 ) {
     val scroll = rememberScrollState()
     val scope = rememberScreenScope()
-    // Where the strip's left edge is in the window, and what the strip last put at its centre (with the width it had
-    // then), so a scroll by hand is left where the person put it.
+    // Where the strip's left edge is in the window, and what the strip last put at its centre (with its place along
+    // the strip then), so a scroll by hand is left where the person put it.
     val strip = remember { StripPlace() }
     BoxWithConstraints(
         modifier =
             modifier
-                .countsOnGloballyPositioned("AndroidGalleryStrip") { strip.left = it.boundsInRoot().left }
+                .countsOnGloballyPositioned("AndroidGalleryStrip") { strip.left = it.positionInRoot().x }
                 .countsLayout("AndroidGalleryStrip"),
     ) {
         val viewport = with(LocalDensity.current) { maxWidth.toPx() }
@@ -121,17 +123,13 @@ fun AndroidGalleryStrip(
                                 on = on,
                                 onClick = { onShow(page) },
                                 modifier =
-                                    Modifier.countsOnGloballyPositioned("AndroidGalleryStrip") centre@{ placed ->
-                                        if (!on) return@centre
-                                        val bounds = placed.boundsInRoot()
-                                        val first = strip.centred == null
-                                        if (strip.centred == picture.key to bounds.width) return@centre
-                                        strip.centred = picture.key to bounds.width
-                                        // The thumbnail's place along the strip, whatever the strip is scrolled to now.
-                                        val centre = bounds.center.x - strip.left + scroll.value
-                                        val target = (centre - viewport / 2).toInt()
+                                    Modifier.countsOnGloballyPositioned("AndroidGalleryStrip") { placed ->
+                                        if (!on) return@countsOnGloballyPositioned
+                                        val (target, moved) =
+                                            strip.newTarget(picture.key, placed, scroll.value, viewport)
+                                                ?: return@countsOnGloballyPositioned
                                         scope.launch {
-                                            if (first) scroll.scrollTo(target) else scroll.animateScrollTo(target)
+                                            if (moved) scroll.animateScrollTo(target) else scroll.scrollTo(target)
                                         }
                                     },
                             )
@@ -145,7 +143,26 @@ fun AndroidGalleryStrip(
 
 private class StripPlace {
     var left = 0f
-    var centred: Pair<BridgeCoverKey, Float>? = null
+    private var centred: Pair<BridgeCoverKey, Int>? = null
+
+    /**
+     * Where the strip, now [scrolled] that far, scrolls to put the thumbnail of [key] at the centre of its [viewport],
+     * and whether another picture was there before, or null when it last put this one there.
+     */
+    fun newTarget(
+        key: BridgeCoverKey,
+        placed: LayoutCoordinates,
+        scrolled: Int,
+        viewport: Float,
+    ): Pair<Int, Boolean>? {
+        // The thumbnail's centre along the strip, whatever the strip is scrolled to now. A picture that loads before
+        // it changes this and not its width.
+        val centre = (placed.positionInRoot().x - left + scrolled + placed.size.width / 2f).roundToInt()
+        if (centred == key to centre) return null
+        val moved = centred?.let { it.first != key } ?: false
+        centred = key to centre
+        return (centre - viewport / 2).roundToInt() to moved
+    }
 }
 
 /** One thumbnail: [picture] decoded to the strip's height in its own shape, a pulsing grey tile while it loads. */
