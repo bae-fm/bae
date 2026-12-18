@@ -21,7 +21,7 @@ extension ShotScene {
     static func sparseReleaseDetails() -> BridgeReleaseDetails {
         var details = boardDetails()
         details.head.edition = nil
-        details.head.catalogs = []
+        details.head.catalogs = nil
         details.creditSections = [
             .musicians(credits: [credit("Piano", ["Juno Vale"])]),
             .production(credits: [credit("Producer", ["Ines Varga"])]),

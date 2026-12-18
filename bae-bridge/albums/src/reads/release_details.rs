@@ -138,7 +138,8 @@ pub(crate) fn release_head(
         phone_edition,
         copy: (medium.is_some() || length.is_some()).then_some(BridgeCopyLine { medium, length }),
         audio: audio.map(BridgeSourceAudioSummary::from_core),
-        catalogs: catalogs.into_iter().map(BridgeReleaseRecord::from_core).collect(),
+        catalogs: (!catalogs.is_empty())
+            .then(|| catalogs.into_iter().map(BridgeReleaseRecord::from_core).collect()),
     })
 }
 

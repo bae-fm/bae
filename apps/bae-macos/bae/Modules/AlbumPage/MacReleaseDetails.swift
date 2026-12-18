@@ -53,16 +53,17 @@ struct MacReleaseDetails: View {
                     )
                     .frame(width: Self.sideWidth, height: Self.sideWidth)
                     MacSiteLinks(
-                        links: details.head.catalogs.map { record in
-                            MacSiteLink(
-                                mark: SiteMarkKind(catalog: record.catalog),
-                                name: bridgeCatalogName(
-                                    catalog: record.catalog
-                                ),
-                                id: record.url.absoluteString,
-                                open: { openURL(record.url) }
-                            )
-                        }
+                        links: (details.head.catalogs ?? [])
+                            .map { record in
+                                MacSiteLink(
+                                    mark: SiteMarkKind(catalog: record.catalog),
+                                    name: bridgeCatalogName(
+                                        catalog: record.catalog
+                                    ),
+                                    id: record.url.absoluteString,
+                                    open: { openURL(record.url) }
+                                )
+                            }
                     )
                 }
                 .frame(width: Self.sideWidth, alignment: .leading)

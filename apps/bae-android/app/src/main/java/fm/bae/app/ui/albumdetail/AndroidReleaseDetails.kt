@@ -74,13 +74,13 @@ fun AndroidReleaseDetails(
                 CreditsSection(section, positionColumnWidth, opens)
             }
         }
-        if (details.head.catalogs.isNotEmpty()) {
+        details.head.catalogs?.let { records ->
             val linksLabel = stringResource(R.string.person_links)
             Column(
                 // The space above the links is inside the group, as the boards draw it.
                 modifier = Modifier.semantics { contentDescription = linksLabel }.padding(top = ThemeSpace.section),
             ) {
-                details.head.catalogs.forEach { record ->
+                records.forEach { record ->
                     SiteLinkRow(
                         site = wording.catalogSite(record.catalog),
                         name = wording.catalogName(record.catalog),

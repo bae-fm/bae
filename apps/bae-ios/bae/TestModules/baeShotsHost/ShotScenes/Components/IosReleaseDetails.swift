@@ -26,7 +26,7 @@ extension ShotScene {
     private static var releaseStatingLittle: BridgeReleaseDetails {
         var release = BoardDetails.releaseDetails()
         release.head.phoneEdition = nil
-        release.head.catalogs = []
+        release.head.catalogs = nil
         release.creditSections = [
             .musicians(credits: [BoardDetails.credit("Juno Vale", "Piano")]),
             .production(credits: [BoardDetails.credit("Ines Varga", "Producer")]),

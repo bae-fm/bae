@@ -543,7 +543,7 @@ async fn the_head_has_a_line_only_when_the_release_states_a_value_of_it() {
     assert_eq!(head.year, Some(1992));
     assert!(head.edition.is_none() && head.phone_edition.is_none() && head.audio.is_none());
     assert!(head.copy.expect("the copy line").medium.is_none());
-    assert!(head.catalogs.is_empty());
+    assert!(head.catalogs.is_none());
 }
 
 /// The edition line starts with the release's own year when it is not the

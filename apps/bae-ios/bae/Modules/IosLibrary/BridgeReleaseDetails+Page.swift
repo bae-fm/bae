@@ -25,13 +25,14 @@ extension BridgeReleaseDetails {
 
     /// One link for each catalog that describes the release.
     var links: [IosReleaseLink] {
-        head.catalogs.map {
-            IosReleaseLink(
-                name: bridgeCatalogName(catalog: $0.catalog),
-                site: bridgeCatalogSite(catalog: $0.catalog),
-                url: $0.url
-            )
-        }
+        (head.catalogs ?? [])
+            .map {
+                IosReleaseLink(
+                    name: bridgeCatalogName(catalog: $0.catalog),
+                    site: bridgeCatalogSite(catalog: $0.catalog),
+                    url: $0.url
+                )
+            }
     }
 }
 

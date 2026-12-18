@@ -151,7 +151,7 @@ enum AlbumPageFixture {
             phoneEdition: edition,
             copy: nil,
             audio: nil,
-            catalogs: []
+            catalogs: nil
         ),
         creditSections: [
             .musicians(credits: [credit]),

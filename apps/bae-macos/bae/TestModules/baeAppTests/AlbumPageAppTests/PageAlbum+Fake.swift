@@ -149,7 +149,7 @@ extension PageAlbum {
                 phoneEdition: nil,
                 copy: nil,
                 audio: nil,
-                catalogs: []
+                catalogs: nil
             ),
             creditSections: [performed]
         )

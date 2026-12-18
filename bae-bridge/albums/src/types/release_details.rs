@@ -106,7 +106,8 @@ pub struct BridgeCopyLine {
 
 /// What the Mac sheet's head and left column say of the release: the year,
 /// the edition, copy and audio lines, each `None` when the release states
-/// none of its values, and the catalogs' links.
+/// none of its values, and the catalogs' links, `None` when no catalog
+/// describes the release.
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeReleaseHead {
     pub year: Option<i32>,
@@ -116,5 +117,5 @@ pub struct BridgeReleaseHead {
     pub phone_edition: Option<BridgeFactLine>,
     pub copy: Option<BridgeCopyLine>,
     pub audio: Option<bae_bridge_shared::BridgeSourceAudioSummary>,
-    pub catalogs: Vec<BridgeReleaseRecord>,
+    pub catalogs: Option<Vec<BridgeReleaseRecord>>,
 }
