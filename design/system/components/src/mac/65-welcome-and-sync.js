@@ -96,7 +96,7 @@
 
   // The two fields of an S3 access key, as Replace key and joining an S3 library ask for them. `focus`: 'id' or 'secret' (the default), the field that has focus; `refused`: S3 storage turned the key down, said above the fields.
   function MacS3KeyFields(props) {
-    var focus = props.focus || 'secret';
+    var focus = props.focus || (props.keyId ? 'secret' : 'id');
     return h('div', { className: 'bae-m-s3key' },
       flag(props.refused) ? h(MacNotice, { quiet: true, tone: 'danger', title: 'Could not use this key', subtitle: 'S3 storage does not accept this access key.' }) : null,
       h(MacTextField, { label: 'Access key ID', labelWidth: 120, value: props.keyId || '', state: focus === 'id' ? 'focused' : 'normal' }),
