@@ -69,7 +69,8 @@ class AndroidTrackRowShots : BaeBoardShot() {
             Box(modifier = Modifier.fillMaxWidth().height(MENU_BOX_HEIGHT)) {
                 Box(modifier = Modifier.padding(horizontal = ThemeSpace.edge)) { Shown(albumPage(), menuOpen = true) }
                 OpenMenu(top = ALBUM_ROW_HEIGHT, end = MENU_TRAILING_GAP) {
-                    AndroidMenuItemStyle { TrackMenuItems(menu(), close = {}) }
+                    // The album page's menu, whose rows are already on the album.
+                    AndroidMenuItemStyle { TrackMenuItems(menu(onAlbumPage = true), close = {}) }
                 }
             }
         }
@@ -138,12 +139,14 @@ private fun listed(
     listing = TrackListing(cover?.let { PreviewData.imageRef(it) }, who),
 )
 
-private fun menu(withRemoval: Boolean = false) =
-    TrackMenuActions(
-        onPlay = {},
-        commands = InertTrackCommands(),
-        removal = if (withRemoval) TrackRemoval(R.string.playlist_remove_entry) {} else null,
-    )
+private fun menu(
+    withRemoval: Boolean = false,
+    onAlbumPage: Boolean = false,
+) = TrackMenuActions(
+    onPlay = {},
+    commands = InertTrackCommands(offersGoToAlbum = !onAlbumPage),
+    removal = if (withRemoval) TrackRemoval(R.string.playlist_remove_entry) {} else null,
+)
 
 @Composable
 private fun Shown(
