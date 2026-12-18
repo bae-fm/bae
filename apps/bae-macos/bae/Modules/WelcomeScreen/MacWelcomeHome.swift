@@ -102,7 +102,7 @@ struct MacWelcomeHome<RestoreCodes: View>: View {
             }
         }
         .scrollBounceBehavior(.basedOnSize)
-        .readTask { await listings.load(from: setup) }
+        .readTaskUntilComplete { await listings.load(from: setup) }
         .onDisappear { listingRetry?.cancel() }
         .presentsAlerts(of: asker)
         .countsLayout(countsBody)

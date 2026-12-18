@@ -8,8 +8,10 @@ import BaeKitViews
 
     /// Whether the app has settled after an interaction, for a hosted test
     /// that waits for it before it reads what the interaction did: no view of
-    /// the window waits to lay out, no motion with an end runs, and no read is
-    /// unanswered. Animations that repeat until their view goes, such as the
+    /// the window waits to lay out, no motion with an end runs, no read or
+    /// call is unanswered, no task that a view counts through its last
+    /// result runs, and the app opens, closes or resets no library.
+    /// Animations that repeat until their view goes, such as the
     /// progress bar's march, the storage wait's arc, the logo and the text
     /// caret's blink, never keep the app from settling, and neither does a
     /// seek bar's fill that runs with what plays.
@@ -17,20 +19,30 @@ import BaeKitViews
     enum Settled {
         /// What keeps the app from settling, in words a test's failure
         /// shows; nil once it has settled. `window` is the window the test
-        /// acts in, with its sheets and child windows, and `core` the open
-        /// library's service, nil where the window reads fixtures.
+        /// acts in, with its sheets and child windows, `core` the open
+        /// library's service, nil where the window reads fixtures or no
+        /// library is open, and `libraryChange` the open, close or reset of
+        /// a library that the app runs, nil while it runs none.
         static func unsettled(
             window: NSWindow,
-            core: BaeKitServices.AppService?
+            core: BaeKitServices.AppService?,
+            libraryChange: String? = nil
         )
             -> String?
         {
+            if let libraryChange { return libraryChange }
             if let work = windowWork(window) { return work }
+            if let actions = shown(from: window).lazy
+                .compactMap({ $0.pendingViewWork?.unfinishedActions }).first
+            {
+                return actions
+            }
             if let work = core?.coreWorks, work > 0 {
                 return "core has \(work) operations in flight"
             }
             if UnansweredCount.unanswered > 0 {
-                return "\(UnansweredCount.unanswered) reads wait for an answer"
+                return
+                    "\(UnansweredCount.unanswered) reads or calls wait for an answer"
             }
             if let changes = core?.undeliveredChanges, changes > 0 {
                 return "core has \(changes) changes to hand its reads"

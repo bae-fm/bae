@@ -43,6 +43,16 @@ enum AppHost {
 
         var core: BaeKitServices.AppService? { AppHost.delegate.appService }
 
+        var libraryChange: String? {
+            // The delegate shows the loading screen from the moment it
+            // starts an open, close or reset until the screen that follows
+            // it replaces it.
+            guard case .loading(let work) = AppHost.delegate.screen else {
+                return nil
+            }
+            return "the app's loading screen waits on \(work)"
+        }
+
         func runInForeground<Result>(
             _ body: @MainActor () async throws -> Result
         ) async throws -> Result {

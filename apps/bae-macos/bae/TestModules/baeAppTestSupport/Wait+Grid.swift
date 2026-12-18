@@ -120,6 +120,38 @@ extension Wait {
         }
     }
 
+    /// As `untilSettled(core:)`, over the started bae, which the wait reads
+    /// again at each reading: the library it has open, and the open, close
+    /// or reset of a library it runs. An interaction that changes the open
+    /// library replaces the library's service, and the app has settled only
+    /// once its new library's reads and core's work on them are done.
+    @MainActor
+    static func untilSettled(
+        _ what: @autoclosure () -> String = "the app to settle",
+        window: NSWindow,
+        app: any RunningAppHost,
+        within seconds: Double = 5,
+        file: StaticString = #filePath,
+        line: UInt = #line,
+        _ condition: @MainActor () throws -> Bool = { true }
+    ) async throws {
+        try await waitForSettlement(
+            what,
+            window: window,
+            before: ContinuousClock.now.advanced(by: .seconds(seconds)),
+            source: (file, line)
+        ) {
+            Settled.unsettled(
+                window: window,
+                core: app.core,
+                libraryChange: app.libraryChange
+            )
+        }
+        guard try autoreleasepool(invoking: condition) else {
+            throw SettledWithoutResult(what: what())
+        }
+    }
+
     /// Hands on the fake's answers until the app settles, then checks
     /// `condition` once.
     @MainActor

@@ -1,6 +1,7 @@
 import BaeKit
 
-/// Reads or fixture answers that are still outstanding in a debug build.
+/// Reads, calls or fixture answers that are still outstanding in a debug
+/// build.
 public final class UnansweredCount: Sendable {
     #if DEBUG
         private static let total = Recorded(0)
@@ -21,7 +22,8 @@ public final class UnansweredCount: Sendable {
 
         // periphery:ignore - the apps' test `Settled` reads it, which the
         // app scan does not see.
-        /// Outstanding reads, images and fixture answers outside the fakes.
+        /// Outstanding reads, images, library creates and fixture answers outside
+        /// the fakes.
         public static var unanswered: Int { total.value }
 
         public func change(by delta: Int) {

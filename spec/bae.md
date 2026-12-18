@@ -8444,7 +8444,11 @@ A debug build of the Mac app tells a hosted test when the app has settled after
 an interaction: no view of the test's window waits to lay out, no motion with
 an end runs, no read is unanswered, and core has answered every call and
 delivered every change of the library's live queries to the reads that pull
-them, playback's changes on their way included (§11.5). A hosted test on the
+them, playback's changes on their way included (§11.5). Neither has the app
+settled while it shows its loading screen, from the start of a library's
+open, close or reset until the next screen replaces that screen, or while the
+welcome creates a library or reads its lists of libraries and restore codes. The check reads the library open at each
+reading, so after a change of library it counts the new library's work. A hosted test on the
 fake core (§11.8) takes the signal from the fake in place of core's counts, as
 the iOS paragraph below says: the app has settled once the fake owes nothing
 and every answer it handed on has been taken, and the app's reads that wait

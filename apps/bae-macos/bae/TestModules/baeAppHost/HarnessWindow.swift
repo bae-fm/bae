@@ -228,7 +228,7 @@ class HarnessWindow {
             try await Wait.untilSettled(
                 what(),
                 window: window,
-                core: AppHost.delegate.appService,
+                app: RunningApp.host,
                 within: seconds,
                 file: file,
                 line: line,

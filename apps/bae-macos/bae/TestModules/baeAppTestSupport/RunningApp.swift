@@ -35,6 +35,11 @@ protocol RunningAppHost {
     /// The service over the open library, nil while none is open.
     var core: BaeKitServices.AppService? { get }
 
+    /// What the app's loading screen waits on while the app opens, closes or
+    /// resets a library, in words that a failure shows; nil while the app
+    /// shows no loading screen.
+    var libraryChange: String? { get }
+
     func runInForeground<Result>(
         _ body: @MainActor () async throws -> Result
     ) async throws -> Result

@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 import Foundation
 import Observation
 import os.log
@@ -27,6 +28,12 @@ public final class CreateLibraryForm {
     private let makeSteps: @Sendable () -> LibrarySetupSteps
     @ObservationIgnored
     private let onLibraryReady: @MainActor (OpenedLibrary) -> Void
+    #if DEBUG
+        /// The running creates, each counted until it hands its library on
+        /// or fails, so that a test's settle check waits for the library
+        /// that the create opens.
+        private static let unansweredCreates = UnansweredCount()
+    #endif
 
     init(
         createLibrary:
@@ -57,10 +64,16 @@ public final class CreateLibraryForm {
         self.steps = steps
         isRunning = true
         error = nil
+        #if DEBUG
+            Self.unansweredCreates.change(by: 1)
+        #endif
         task = Task {
             defer {
                 isRunning = false
                 self.steps = nil
+                #if DEBUG
+                    Self.unansweredCreates.change(by: -1)
+                #endif
             }
             do {
                 let library = try await create(creatorName, steps.setup)
