@@ -59,25 +59,9 @@ enum BoardPerson {
 
     static let juno = page(
         "Juno Vale",
-        junoContent(
-            bio:
-                "Juno Vale is a singer and pianist who writes slow, close songs for voice and piano. She made her first record in a borrowed church hall and has worked with the same producer since. Her songs are recorded live in one room, with the singer and the piano close to the microphones, and she has toured the same small halls every autumn for ten years. Her second record sold out its first pressing in a week, and she still answers every letter she gets. She now writes for other singers as well, and teaches a short course on writing for voice each spring."
-        )
-    )
-
-    /// Juno Vale with a bio that fits its four lines, so the page has one
-    /// element labelled More, the menu button, which the menu scene taps.
-    static let junoShortBio = page(
-        "Juno Vale",
-        junoContent(
-            bio:
-                "Juno Vale is a singer and pianist who writes slow, close songs for voice and piano. She made her first record in a borrowed church hall and has worked with the same producer since."
-        )
-    )
-
-    private static func junoContent(bio: String) -> Content {
         Content(
-            bio: bio,
+            bio:
+                "Juno Vale is a singer and pianist who writes slow, close songs for voice and piano. She made her first record in a borrowed church hall and has worked with the same producer since. Her songs are recorded live in one room, with the singer and the piano close to the microphones, and she has toured the same small halls every autumn for ten years. Her second record sold out its first pressing in a week, and she still answers every letter she gets. She now writes for other singers as well, and teaches a short course on writing for voice each spring.",
             links: junoSites,
             albums: [
                 BoardLibrary.album("Winter Kitchen", "Juno Vale", 1998),
@@ -90,7 +74,7 @@ enum BoardPerson {
             ],
             roles: [("Piano", [BoardLibrary.album("Low Tide Hours", "Mara Quill", 1992)])]
         )
-    }
+    )
 
     static let mara = page(
         "Mara Quill",

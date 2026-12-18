@@ -13,8 +13,9 @@ extension ShotScene {
     /// and named by the screen its back button returns to.
     static let libraryPageScenes: [ShotScene] = [
         ShotScene(id: "ios.library.person") { personPage(BoardPerson.juno) },
-        ShotScene(id: "ios.library.person.menu", taps: "More") {
-            personPage(BoardPerson.junoShortBio)
+        // The bar's menu button comes before the bio's More in reading order.
+        ShotScene(id: "ios.library.person.menu", taps: "More#1") {
+            personPage(BoardPerson.juno)
         },
         ShotScene(id: "ios.library.person.band") { personPage(BoardPerson.band) },
         ShotScene(id: "ios.library.person.long") { personPage(BoardPerson.mara) },

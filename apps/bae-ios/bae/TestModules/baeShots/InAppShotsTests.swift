@@ -145,9 +145,15 @@ final class InAppShotsTests: XCTestCase {
     /// Activates the one element of the scene's element list labelled
     /// `label`, as VoiceOver's double tap does, or, for a menu's row, which
     /// takes none, runs what a tap on the row runs.
-    private func tap(_ label: String, scene id: String, mark: UIView, on scene: UIWindowScene)
+    /// Activates the one element a scene names by its label. A label that
+    /// several elements have ends in `#` and the number of the one to tap,
+    /// counted from 1 in reading order.
+    private func tap(_ named: String, scene id: String, mark: UIView, on scene: UIWindowScene)
         throws
     {
+        let parts = named.split(separator: "#", omittingEmptySubsequences: false)
+        let number = parts.count > 1 ? parts.last.flatMap { Int($0) } : nil
+        let label = number == nil ? named : parts.dropLast().joined(separator: "#")
         let window = try screenWindow(on: scene)
         let frame = mark.convert(mark.bounds, to: nil)
         let tree = try InAppTree.app(of: window)
@@ -159,9 +165,11 @@ final class InAppShotsTests: XCTestCase {
                 reached: try ShotLaunch.frames(from: mark.accessibilityLabel ?? "").reached
             )
             .filter { $0.label == label }
-        guard listed.count == 1, let bounds = listed.first?.bounds else {
+        let index = (number ?? 1) - 1
+        guard listed.indices.contains(index), number != nil || listed.count == 1 else {
             throw Failed(description: "\(listed.count) elements labelled “\(label)”")
         }
+        let bounds = listed[index].bounds
         let target = nodes(below: tree)
             .first {
                 $0.label == label && abs($0.frame.minX - frame.minX - bounds.x) < 0.5
