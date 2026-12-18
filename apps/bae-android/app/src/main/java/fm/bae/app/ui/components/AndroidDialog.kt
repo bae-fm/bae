@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
@@ -57,7 +58,7 @@ fun DialogHead(
         message?.let {
             Text(
                 text = it,
-                style = ThemeText.body.style,
+                style = ThemeText.body.style.copy(lineBreak = LineBreak.Paragraph),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
