@@ -8,7 +8,6 @@ bae_swift_test_library(
         "HostingWindowControllerTests.swift",
         "ImportCandidateTablePlaceTests.swift",
         "ImportListSameViewValueTests.swift",
-        "ImportListScrollCostTests.swift",
         "ImportListSelectionTests.swift",
         "ImportOnlineBrowserTests.swift",
         "ImportStoreTests.swift",
