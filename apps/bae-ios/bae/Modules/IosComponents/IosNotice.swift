@@ -240,11 +240,16 @@ public struct IosNotice: View {
     @ViewBuilder
     private var openableTitle: some View {
         if let onOpen {
-            title.themeText(.body)
+            title.themeText(titleText)
                 .accessibilityAction(.default, onOpen)
         }
         else {
-            title.themeText(.body)
+            title.themeText(titleText)
         }
+    }
+
+    /// The row's title is semibold over a subtitle, and plain alone.
+    private var titleText: ThemeText {
+        subtitle == nil ? .body : .strong
     }
 }
