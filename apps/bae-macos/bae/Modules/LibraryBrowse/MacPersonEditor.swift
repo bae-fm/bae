@@ -98,7 +98,6 @@ struct MacPersonEditor: View {
             onBrowse: { browse(head.name) }
         )
         EditTextsReader(personName: head.name, reader: reader, draft: draft)
-            .equatable()
         MacEditSection("Other names")
         MacOtherNames(names: head.alsoKnownAs ?? [], draft: draft)
         MacEditSection("Linked to")
@@ -223,18 +222,13 @@ private struct PersonPicturesReader: View {
 
 /// The edit text of the library language the fields show, read here so a new
 /// text redraws only the fields it fills.
-private struct EditTextsReader: View, Equatable {
+private struct EditTextsReader: View {
     @CountsBody(EditTextsReader.self)
     private var countsBody
 
     let personName: String
     let reader: PersonEditReader
     let draft: PersonEditDraft
-
-    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.personName == rhs.personName && lhs.reader === rhs.reader
-            && lhs.draft === rhs.draft
-    }
 
     var body: some View {
         Group {
