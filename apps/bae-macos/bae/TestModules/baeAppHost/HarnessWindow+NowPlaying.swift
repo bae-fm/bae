@@ -1,9 +1,7 @@
 import Testing
 
-@testable import baeAppHost
-
-/// What the now-playing bar says plays.
-extension GridWindow {
+/// What the now-playing bar says plays, and what the queue lists.
+extension HarnessWindow {
     /// What the now-playing bar's name begins with, before the track's title.
     private static let nowPlayingPrefix = "Now playing, "
     /// What the bar's name has between the track's title and its artist.
@@ -27,5 +25,25 @@ extension GridWindow {
             startingWith: Self.nowPlayingPrefix + title + Self.nowPlayingBy,
             as: .button
         ) != nil
+    }
+
+    /// The titles of the tracks the queue lists under Up next, in order.
+    func upNext() throws -> [String] {
+        let texts = try texts()
+        guard let heading = texts.first(where: { $0.text == "Up next" }) else {
+            return []
+        }
+        let end =
+            texts.first { $0.text.hasPrefix("Playing from") }?.frame.minY
+            ?? .infinity
+        return
+            texts.filter {
+                $0.frame.minX >= heading.frame.minX - 1
+                    && $0.frame.midY > heading.frame.maxY
+                    && $0.frame.midY < end
+                    && $0.text.contains(" Track ")
+            }
+            .sorted { $0.frame.midY < $1.frame.midY }
+            .map(\.text)
     }
 }

@@ -38,6 +38,8 @@ class HarnessWindow {
     let subject: String
     /// Windows the test opened beside this one, which settle with it.
     private let beside: [NSWindow]
+    /// What the test asked to put back once the window has closed.
+    private var cleanups: [@MainActor () -> Void] = []
 
     var app: FakeApp {
         guard let fake else {
@@ -186,12 +188,20 @@ class HarnessWindow {
         // The views leave with the content, so that no view of a closed
         // window lays out or reports again.
         window.contentViewController = nil
+        for restore in cleanups.reversed() { restore() }
         windowClosed()
         await Self.letViewsGo()
     }
 
-    /// What a use of the harness puts back once its window has closed, before
-    /// the views go.
+    /// Runs `restore` once the window has closed, to put back what the test
+    /// changed that outlives the window, such as a sort the app keeps in its
+    /// preferences.
+    func afterwards(_ restore: @escaping @MainActor () -> Void) {
+        cleanups.append(restore)
+    }
+
+    /// What a use of the harness puts back once its window has closed and
+    /// the test's own cleanups have run, before the views go.
     func windowClosed() {}
 
     /// Closes the sheets and the picture viewer a test left open.

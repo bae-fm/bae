@@ -619,3 +619,8 @@ extension HarnessWindow {
         )
     }
 }
+
+extension CGRect {
+    /// The point in the middle of the rectangle.
+    var center: CGPoint { CGPoint(x: midX, y: midY) }
+}

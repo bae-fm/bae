@@ -109,8 +109,3 @@ extension GridWindow {
         try click(at: CGPoint(x: box.minX + 8, y: box.midY))
     }
 }
-
-extension CGRect {
-    /// The point in the middle of the rectangle.
-    var center: CGPoint { CGPoint(x: midX, y: midY) }
-}

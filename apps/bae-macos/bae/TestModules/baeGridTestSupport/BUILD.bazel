@@ -15,7 +15,6 @@ bae_swift_test_library(
         "GridWindow+Credits.swift",
         "GridWindow+Input.swift",
         "GridWindow+Interactions.swift",
-        "GridWindow+NowPlaying.swift",
         "GridWindow+OpenLibrary.swift",
         "GridWindow+Reading.swift",
         "GridWindow+Search.swift",

@@ -12,6 +12,8 @@ bae_swift_test_library(
         "HarnessWindow.swift",
         "HarnessWindow+Input.swift",
         "HarnessWindow+Layers.swift",
+        "HarnessWindow+Library.swift",
+        "HarnessWindow+NowPlaying.swift",
         "TemporaryRecorder.swift",
     ],
     module_name = "baeAppHost",

@@ -128,7 +128,6 @@ final class GridWindow: HarnessWindow {
     let recorder: MotionRecorder
     let recording: MotionRecording
     private let temporary: TemporaryRecorder
-    private var cleanups: [@MainActor () -> Void] = []
 
     /// Shows a window of `size` that hosts `content` on the virtual display,
     /// whose pictures the recorder records when `pictures` asks for them.
@@ -240,12 +239,6 @@ final class GridWindow: HarnessWindow {
         var description: String { "the window is not recorded: \(reason)" }
     }
 
-    /// Runs `restore` once the window has closed, to put back what the test
-    /// changed that the session keeps.
-    func afterwards(_ restore: @escaping @MainActor () -> Void) {
-        cleanups.append(restore)
-    }
-
     override func close() async {
         await recorder.stop()
         await super.close()
@@ -274,13 +267,11 @@ final class GridWindow: HarnessWindow {
         }
     }
 
-    /// Removes the recording, runs what the test asked to run afterwards and,
-    /// on the started bae's own library, puts back the view state that its
-    /// session keeps. A fake core's app is the test's own and goes with it,
+    /// Removes the recording and, on the started bae's own library, puts
+    /// back the view state that its session keeps. A fake core's app is the test's own and goes with it,
     /// and putting its state back would start reads that nothing answers.
     override func windowClosed() {
         temporary.removeFolder()
-        for restore in cleanups.reversed() { restore() }
         guard fake == nil else { return }
         let uiStore = target.uiStore
         uiStore.selectAlbum(nil)
