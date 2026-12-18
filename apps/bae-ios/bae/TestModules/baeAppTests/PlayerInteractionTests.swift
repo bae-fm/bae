@@ -148,22 +148,30 @@ final class PlayerInteractionTests: HostedTestCase {
             until: { player.calls.contains { $0.hasPrefix("setVolume(") } }
         ) {
             try await player.screen.adjust("Volume", up: false)
-            try await player.untilCalled("setVolume")
-            // The first write has returned, but the level read has yet to answer.
-            try await player.screen.adjust("Volume", up: false)
-            try await player.screen.untilSettled("both adjustments to reach playback") {
-                player.library.calls(startingWith: "setVolume").count == 2
-            }
-            player.library.handle.fakePlayback.owePlaybackValues(
-                .fakePaused(PlayerFixture.track, volume: 0.8)
-            )
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        // The write has returned and the level read still says full volume.
+        try await player.screen.untilSettled("the slider to show the read") {
+            player.screen.find(.any(starting: "Volume"))?.value == "100%"
+        }
+        for (volume, shown) in [(Float(0.9), "90%"), (0.8, "80%")] {
+            if volume == 0.8 {
+                try await player.screen.adjust("Volume", up: false)
+            }
+            player.library.handle.fakePlayback.owePlaybackValues(
+                .fakePaused(PlayerFixture.track, volume: volume)
+            )
+            try await player.screen.untilSettled("the slider to show \(shown)") {
+                player.screen.find(.any(starting: "Volume"))?.value == shown
+            }
+        }
+        try await player.screen.untilSettled("both adjustments to reach playback") {
+            player.library.calls(startingWith: "setVolume").count == 2
+        }
         XCTAssertEqual(
             player.library.calls(startingWith: "setVolume"),
             [RecordedCall("setVolume", "0.9"), RecordedCall("setVolume", "0.8")]
         )
-        XCTAssertEqual(player.screen.find(.any(starting: "Volume"))?.value, "80%")
     }
 
     func testTappingRepeatAsksCoreForRepeatAllAndTheButtonReadsAll() async throws {

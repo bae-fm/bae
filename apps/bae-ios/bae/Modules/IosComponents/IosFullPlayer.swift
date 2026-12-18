@@ -299,10 +299,8 @@ private struct IosVolumeLine: UIViewRepresentable {
             messages.perform(
                 "set the volume",
                 receive: { result in
-                    switch result {
-                    case .success: finish(true)
-                    case .failure(let error):
-                        finish(false)
+                    finish()
+                    if case .failure(let error) = result {
                         bugReports.report(
                             operation: "set the volume",
                             detail: String(reflecting: error)
@@ -320,7 +318,7 @@ private struct IosVolumeLine: UIViewRepresentable {
 
 private final class VolumeView: UIView {
     var live: ((Float) -> Void)?
-    var commit: ((Float, @escaping (Bool) -> Void) -> Void)?
+    var commit: ((Float, @escaping () -> Void) -> Void)?
     let bar = IosBarTrackView(
         thickness: IosVolumeLine.thickness,
         track: Theme.hairlineStrong
@@ -417,12 +415,10 @@ private final class VolumeView: UIView {
         let write = sequence
         writing = write
         show(volume)
-        commit?(volume) { [weak self] success in
+        commit?(volume) { [weak self] in
             guard let self, writing == write else { return }
             writing = nil
-            // The command confirms storage. The separate read can arrive
-            // later. Leave the slider at the accepted value on success.
-            if !success, let reading, pan.state != .began, pan.state != .changed {
+            if let reading, pan.state != .began, pan.state != .changed {
                 show(reading)
             }
         }
