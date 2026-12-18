@@ -12,4 +12,4 @@
 
 /* The S3 key fields: the refusal over the list, and the check's spinner under it, in from the list's text edge. */
 .bae-i-s3key-notice { padding: var(--space-section) var(--space-edge) 0; }
-.bae-i-s3key-checking { padding: var(--space-compact) calc(var(--space-edge) * 2) 0; }
+.bae-i-s3key-checking { display: flex; padding: var(--space-compact) calc(var(--space-edge) * 2) 0; }

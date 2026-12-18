@@ -13,7 +13,7 @@
   function screen(extra) { return Object.assign({ height: 520 }, track, extra); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     W('Default', h('div', { className: 'bae-i-grid', style: { width: 402, boxSizing: 'border-box' } }, h(B.IosArtistGroupHeading, { name: 'Mara Quill' }))),
-    W('Pinned', h('div', { className: 'bae-i-grid', style: { width: 402, boxSizing: 'border-box' } }, h(B.IosArtistGroupHeading, { name: 'Mara Quill', pinned: true }))),
+    W('Pinned', h('div', { className: 'bae-i-grid', style: { width: 402, height: 'var(--size-row-artwork-ios)', alignContent: 'start', boxSizing: 'border-box' } }, h(B.IosArtistGroupHeading, { name: 'Mara Quill', pinned: true }))),
     W('No picture', h('div', { className: 'bae-i-grid', style: { width: 402, boxSizing: 'border-box' } }, h(B.IosArtistGroupHeading, { name: 'Mara Quill', noImage: true })))));
 </script>
 </body>
