@@ -58,7 +58,7 @@ private val STAR_SIZE = 12.dp
  * How far the stars' mark hangs below its line's top. The mark is the number beside one star, 16 dp tall, so the
  * star's centre sits 3.17 dp above the baseline.
  */
-private val STARS_MARK_DROP = 0.83.dp
+private val STARS_MARK_DROP = 2.83.dp
 
 /** How far the heart hangs below its line's top: alone it is 12 dp tall, so it hangs 2 dp below the star. */
 private val HEART_MARK_DROP = STARS_MARK_DROP + 2.dp
