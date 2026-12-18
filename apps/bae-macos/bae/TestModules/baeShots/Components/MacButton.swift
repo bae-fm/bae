@@ -65,13 +65,6 @@ extension ShotScene {
                 .padding(8)
                 .background(Theme.backdrop)
         },
-        component("mac.component.button.size-alert", width: 842, height: 50) {
-            MacButton(kind: .secondary, action: {}) {
-                Text("Set up").frame(maxWidth: .infinity)
-            }
-            .fillsWidth()
-            .controlSize(.large)
-        },
         component("mac.component.button.tinted", height: 50) {
             MacButton("Set up") {}
                 .tinted()
