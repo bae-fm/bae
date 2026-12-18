@@ -578,6 +578,8 @@ schemes:
       environmentVariables:
         BAE_UI_TESTING: "1"
         BAE_UI_TESTING_LOG: hosted-tests.log
+        # bazel/view_comparisons.bzl says why the test app sets this.
+        AG_ASYNC_LAYOUTS: "0"
         BAE_HOSTED_FAKE_INTERACTIONS: "1"
   baeAppTests:
     build:
@@ -596,6 +598,8 @@ schemes:
       environmentVariables:
         BAE_UI_TESTING: "1"
         BAE_UI_TESTING_LOG: hosted-tests.log
+        # bazel/view_comparisons.bzl says why the test app sets this.
+        AG_ASYNC_LAYOUTS: "0"
         BAE_UI_TESTING_CREATE_LIBRARY: "1"
         BAE_UI_TESTING_LIBRARY_FIXTURE: PlugIns/baeAppSmokeTests.xctest/Library/library.json
   # The shots' scheme, which runs with the shots checker's variables; run

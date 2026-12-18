@@ -1,6 +1,7 @@
 load("//apps/BaeKit/AppleTestRunner:apple_test_runner.bzl", "FOREGROUND_TEST_TIMEOUT", "foreground_limit")
 load("//bazel:shots.bzl", "shots_env_inherit", "shots_properties", "shots_tags")
 load("//bazel:test_kind.bzl", "kind_tag")
+load("//bazel:view_comparisons.bzl", "EXACT_VIEW_COMPARISONS")
 load("@rules_apple//apple:ios.bzl", "ios_application", "ios_ui_test", "ios_unit_test")
 load("@rules_apple//apple:resources.bzl", "apple_resource_group")
 load("@rules_cc//cc:objc_library.bzl", "objc_library")
@@ -254,7 +255,7 @@ HOSTED_TEST_PROPERTIES = {
 HOSTED_TEST_ENV = {
     "BAE_UI_TESTING": "1",
     "BAE_UI_TESTING_LOG": "hosted-tests.log",
-}
+} | EXACT_VIEW_COMPARISONS
 
 SERIAL_HOSTED_TEST_ARGS = [
     "--xcodebuild_args=-parallel-testing-enabled",

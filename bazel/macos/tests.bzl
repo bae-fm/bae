@@ -7,21 +7,13 @@ load("@rules_cc//cc:objc_library.bzl", "objc_library")
 load("//apps/BaeKit/AppleTestRunner:apple_test_runner.bzl", "FOREGROUND_TEST_TIMEOUT", "apple_test_runner", "foreground_limit")
 load("//bazel:shots.bzl", "shots_env_inherit", "shots_properties", "shots_tags")
 load("//bazel:test_kind.bzl", "kind_tag")
+load("//bazel:view_comparisons.bzl", "EXACT_VIEW_COMPARISONS")
 load("//bazel/test_cases:test_cases.bzl", "swift_test_case_lists", "test_case_limit")
 load(":ui_test_runner.bzl", "macos_ui_test_runner")
 
 # The name rules_apple's macOS test run gives the bundle it runs
 # (macos_test_runner.template.xctestrun), whatever the target is called.
 _XCTESTRUN_TARGET = "BazelMacOSTests"
-
-# AttributeGraph builds each type's comparison layout on a background thread,
-# and until a view type's layout is ready, SwiftUI finds a view of that type
-# changed and runs its body again, even when its values are equal. The window
-# tests count those runs (ViewWorkCounter), so the first cases of a run would
-# count work that its later cases don't, in amounts that depend on that
-# thread's timing. With the layouts built on first use, a case counts the
-# same work wherever it runs in its bundle.
-_EXACT_VIEW_COMPARISONS = {"AG_ASYNC_LAYOUTS": "0"}
 
 def _tags(opens_windows, by_name = False, ci = False):
     """A test's tags.
@@ -138,7 +130,7 @@ def bae_mac_test(
     hosted = opens_windows
     host_environment = dict(env)
     if hosted:
-        host_environment.update(_EXACT_VIEW_COMPARISONS)
+        host_environment.update(EXACT_VIEW_COMPARISONS)
     apple_test_runner(
         name = name + "_runner",
         host_environment = host_environment,

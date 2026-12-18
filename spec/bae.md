@@ -8346,14 +8346,14 @@ what the window builds, such as the root of a view that AppKit or UIKit hosts.
 A commit hook refuses a view of the Mac app, the iOS app or BaeKit that does
 not count its work, and an optimized build counts nothing.
 
-The Mac test bundles that open windows start the app with Apple's
-AttributeGraph environment variable `AG_ASYNC_LAYOUTS` set to 0, which Apple
-does not document. AttributeGraph then prepares the layout that SwiftUI
-compares a view type's values with on the main thread, when SwiftUI first
-needs it. Without the variable, AttributeGraph prepares it on a background
-thread, and until it is ready SwiftUI runs the body of each view of that type
-again even when its values are equal: the first cases of a launch then count
-body runs that later cases don't, in amounts that vary with that thread's
+The Mac test bundles that open windows and the iPhone app's hosted tests start
+the app with Apple's AttributeGraph environment variable `AG_ASYNC_LAYOUTS` set
+to 0, which Apple does not document. AttributeGraph then prepares the layout
+that SwiftUI compares a view type's values with on the main thread, when SwiftUI
+first needs it. Without the variable, AttributeGraph prepares it on a
+background thread, and until it is ready SwiftUI runs the body of each view of
+that type again even when its values are equal: the first cases of a launch then
+count body runs that later cases don't, in amounts that vary with that thread's
 timing. The person allowed the variable for the test apps. The app people run
 never sets it.
 
