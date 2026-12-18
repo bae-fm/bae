@@ -13,9 +13,17 @@ extension HostedScreen {
 
     // MARK: - Text
 
-    /// Puts the keyboard on the field before the test counts what typing does.
+    /// Puts the keyboard on the field before the test counts what typing
+    /// does, and returns once the keyboard has shown, so the keyboard's
+    /// arrival lays out the window before the count starts.
     func focusField(_ query: HostedQuery) async throws {
+        guard focusedField() == nil else {
+            _ = try await textField(query)
+            return
+        }
+        let shown = KeyboardShown()
         _ = try await textField(query)
+        await shown.wait()
     }
 
     /// Types `text` into the field `query` matches, as the keyboard does,
@@ -258,5 +266,37 @@ extension HostedScreen {
     private func view<Found: UIView>(of type: Found.Type, at frame: CGRect) -> Found? {
         let middle = CGPoint(x: frame.midX, y: frame.midY)
         return views(of: type).last { $0.convert($0.bounds, to: nil).contains(middle) }
+    }
+}
+
+/// The keyboard's next arrival, observed from when this is made, so an
+/// arrival that comes before `wait()` still counts.
+@MainActor
+private final class KeyboardShown {
+    private var hasShown = false
+    private var waiting: CheckedContinuation<Void, Never>?
+    private var observer: (any NSObjectProtocol)?
+
+    init() {
+        observer = NotificationCenter.default.addObserver(
+            forName: UIResponder.keyboardDidShowNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.show() }
+        }
+    }
+
+    func wait() async {
+        if !hasShown {
+            await withCheckedContinuation { waiting = $0 }
+        }
+        if let observer { NotificationCenter.default.removeObserver(observer) }
+    }
+
+    private func show() {
+        hasShown = true
+        waiting?.resume()
+        waiting = nil
     }
 }
