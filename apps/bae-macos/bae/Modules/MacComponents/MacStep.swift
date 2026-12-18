@@ -36,14 +36,16 @@ public struct MacStep<Content: View>: View {
                     text: title,
                     role: .title,
                     color: NSColor(Theme.textPrimary),
-                    maxWidth: Self.headWidth
+                    maxWidth: Self.headWidth,
+                    balances: true
                 )
                 if let text {
                     BalancedText(
                         text: text,
                         role: .body,
                         color: NSColor(Theme.textSecondary),
-                        maxWidth: Self.headWidth
+                        maxWidth: Self.headWidth,
+                        balances: false
                     )
                 }
             }
@@ -56,14 +58,17 @@ public struct MacStep<Content: View>: View {
     }
 }
 
-/// Centred text that wraps so its last line never holds one word alone, in
-/// any language: an AppKit text view, since SwiftUI's `Text` has no line
-/// break strategy to set.
+/// Centred wrapping text in an AppKit text view, since SwiftUI's `Text` has
+/// neither a line break strategy nor line balancing to set. A balanced text
+/// takes the narrowest width that keeps its number of lines, so the lines
+/// come out near equal. Other text keeps its last line from holding one word
+/// alone.
 private struct BalancedText: NSViewRepresentable {
     let text: String
     let role: ThemeText
     let color: NSColor
     let maxWidth: CGFloat
+    let balances: Bool
 
     func makeNSView(context: Context) -> NSTextField {
         let field = NSTextField(wrappingLabelWithString: "")
@@ -95,24 +100,40 @@ private struct BalancedText: NSViewRepresentable {
         nsView field: NSTextField,
         context: Context
     ) -> CGSize? {
-        let width = min(proposal.width ?? maxWidth, maxWidth)
-        field.preferredMaxLayoutWidth = width
+        var width = min(proposal.width ?? maxWidth, maxWidth)
         guard let cell = field.cell else {
             preconditionFailure("a text field made with a label has a cell")
         }
-        let size = cell.cellSize(
-            forBounds: NSRect(
-                x: 0,
-                y: 0,
-                width: width,
-                height: .greatestFiniteMagnitude
+        func size(at width: CGFloat) -> NSSize {
+            field.preferredMaxLayoutWidth = width
+            return cell.cellSize(
+                forBounds: NSRect(
+                    x: 0,
+                    y: 0,
+                    width: width,
+                    height: .greatestFiniteMagnitude
+                )
             )
-        )
+        }
+        if balances {
+            let height = size(at: width).height
+            var narrow: CGFloat = 0
+            while width - narrow > 0.5 {
+                let middle = (narrow + width) / 2
+                if size(at: middle).height > height {
+                    narrow = middle
+                }
+                else {
+                    width = middle
+                }
+            }
+        }
+        let fitted = size(at: width)
         // The view is as wide as its widest line, so the parent centres the
         // text and its box matches the text it holds, as the board's does.
         return CGSize(
-            width: min(ceil(size.width), width),
-            height: ceil(size.height)
+            width: min(ceil(fitted.width), width),
+            height: ceil(fitted.height)
         )
     }
 }

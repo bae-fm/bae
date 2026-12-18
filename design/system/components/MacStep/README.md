@@ -4,6 +4,6 @@ A window that walks through one step of joining or adding a device. It sits cent
 
 The welcome window has no title bar text, so the headline is the only place that says where you are.
 
-A headline wraps balanced, so it never leaves one word alone on its last line, in any language (the code should set `NSParagraphStyle.lineBreakStrategy` `.pushOut` on the headline). A line under it wraps the same way.
+A headline balances its lines, so they come out near equal in width, in any language. The line under it wraps as macOS wraps text and keeps its last line from holding one word alone.
 
-**In the code:** macOS: `MacStep` (`Views/Components/MacStep.swift`), headline and line as AppKit text views with `lineBreakStrategy = .pushOut`.
+**In the code:** macOS: `MacStep` (`Views/Components/MacStep.swift`), headline and line as AppKit text views: the headline at the narrowest width that keeps its number of lines, the line with `lineBreakStrategy = .pushOut`.
