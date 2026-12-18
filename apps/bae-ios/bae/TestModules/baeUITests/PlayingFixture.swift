@@ -39,7 +39,7 @@ struct EncodedFixture: Encodable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case albums, playing, playlists
+        case albums, playing, playlists, works
     }
 
     let playing: Playing
@@ -68,6 +68,7 @@ struct EncodedFixture: Encodable {
         try keyed.encode([String](), forKey: .albums)
         try keyed.encode(playing, forKey: .playing)
         try keyed.encode([String](), forKey: .playlists)
+        try keyed.encode([String](), forKey: .works)
     }
 }
 
