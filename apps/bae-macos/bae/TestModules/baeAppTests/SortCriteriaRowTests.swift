@@ -7,6 +7,7 @@ import Testing
 @testable import ShotsHarness
 @testable import SortPills
 @testable import bae
+@testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 
@@ -43,6 +44,7 @@ struct SortCriteriaRowTests {
     @Test(
         "the pill names its field and current direction",
         .serialized,
+        AppHost.foreground,
         arguments: [
             (BridgeSortDirection.ascending, "Ascending"),
             (.descending, "Descending"),
