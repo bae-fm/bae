@@ -334,7 +334,7 @@ extension AlbumGridDocumentView {
         where !builtIds.contains(leaving)
             && !springs.contains(where: { $0.leaving.contains(leaving) })
         {
-            slots[leaving]?.view.removeFromSuperview()
+            slots[leaving]?.remove()
             slots[leaving] = nil
         }
         placeShadow()

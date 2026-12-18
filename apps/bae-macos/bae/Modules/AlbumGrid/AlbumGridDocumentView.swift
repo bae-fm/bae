@@ -464,7 +464,7 @@ extension AlbumGridDocumentView {
     private func removeSlots(keeping kept: Set<AlbumGridCell.Identity>) {
         for (id, slot) in slots where !kept.contains(id) {
             if !keepsLeaving(slot, id: id) {
-                slot.view.removeFromSuperview()
+                slot.remove()
                 slots[id] = nil
             }
         }
@@ -565,7 +565,7 @@ extension AlbumGridDocumentView {
         as id: AlbumGridCell.Identity
     ) -> AlbumGridBuiltSlot {
         if slots[id]?.view !== slot.view {
-            slots[id]?.view.removeFromSuperview()
+            slots[id]?.remove()
             slots[id] = slot
             addSubview(slot.view)
         }

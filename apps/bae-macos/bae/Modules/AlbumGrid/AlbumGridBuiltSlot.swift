@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 
 /// The view the grid built for one slot: an album's tile, which draws in
 /// AppKit, or the hosted SwiftUI view of a heading, a filler or the detail.
@@ -22,5 +23,16 @@ enum AlbumGridBuiltSlot {
     var hosted: AlbumGridSlotView? {
         guard case .hosted(let hosted) = self else { return nil }
         return hosted
+    }
+
+    /// Takes the slot out of the document. A hosted slot gives up its
+    /// SwiftUI content first, while it is still in the window: content that
+    /// left the window with its hosting view would update for the window it
+    /// left, running the bodies and restarting the reads of views that are
+    /// going.
+    @MainActor
+    func remove() {
+        hosted?.setRoot(AnyView(EmptyView()))
+        view.removeFromSuperview()
     }
 }
