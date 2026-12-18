@@ -266,7 +266,8 @@ extension ShotScene {
                         ),
                         durationClock: entry.clock,
                         durationMs: entry.durationMs,
-                        rating: .hidden
+                        // The boards rate the first track five stars.
+                        rating: .stars(mine: index == 0 ? .five : nil)
                     ),
                     number: UInt64(index + 1),
                     canMoveUp: index > 0,
