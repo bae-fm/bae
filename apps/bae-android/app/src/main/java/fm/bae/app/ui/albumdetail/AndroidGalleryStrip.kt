@@ -40,6 +40,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -104,7 +105,12 @@ fun AndroidGalleryStrip(
         ) {
             var index = 0
             groups.forEach { group ->
-                Column(verticalArrangement = Arrangement.spacedBy(ThemeSpace.compact)) {
+                // Its own traversal group, so a screen reader reads a source's name before its thumbnails and both
+                // before the next source.
+                Column(
+                    modifier = Modifier.semantics { isTraversalGroup = true },
+                    verticalArrangement = Arrangement.spacedBy(ThemeSpace.compact),
+                ) {
                     Text(
                         text = group.name,
                         style = ThemeText.detail.style,

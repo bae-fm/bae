@@ -172,16 +172,16 @@ fun AndroidLightbox(
         ) {
             Box(modifier = Modifier.fillMaxSize().graphicsLayer { translationY = offsetY }) {
                 GalleryContent(releaseId, cover, gallery, onDismiss, typeKey)
-                GalleryCloseButton(onDismiss = onDismiss)
             }
         }
     }
 }
 
 /** What the viewer shows for what [gallery] returns: the pictures once core has them, until then the cover's own copy,
- *  and the failure when core could not read them. */
+ *  and the failure when core could not read them, each with Close over it. The viewer is named for what the shown
+ *  picture shows, its type, file name or place, so a screen reader says the name before Close. */
 @Composable
-private fun BoxScope.GalleryContent(
+private fun GalleryContent(
     releaseId: String,
     cover: BridgeImageRef?,
     gallery: GalleryAccess,
@@ -194,36 +194,47 @@ private fun BoxScope.GalleryContent(
     val bugs = LocalBugReports.current
     val pictures = remember(value) { value?.let { context.galleryPictures(it, typeKey, bugs) } }
     val shown = value?.shown
-    when {
-        result is LiveValue.Failed -> {
-            AndroidNotice(
-                title = stringResource(R.string.image_load_failed),
-                advice = null,
-                error = result.error,
-                look = NoticeLook.STAGE,
-                action = null,
-            )
-        }
+    val named =
+        shown?.let {
+            val name = context.pictureNameText(it.picture.name, typeKey)
+            Modifier.semantics { contentDescription = name }
+        } ?: Modifier
+    Box(modifier = Modifier.fillMaxSize().then(named)) {
+        when {
+            result is LiveValue.Failed -> {
+                AndroidNotice(
+                    title = stringResource(R.string.image_load_failed),
+                    advice = null,
+                    error = result.error,
+                    look = NoticeLook.STAGE,
+                    action = null,
+                )
+            }
 
-        value != null && shown != null && pictures != null -> {
-            GalleryPager(value.showsStrip, shown, pictures, typeKey, onFocus = gallery.focus)
-        }
+            value != null && shown != null && pictures != null -> {
+                GalleryPager(value.showsStrip, shown, pictures, typeKey, onFocus = gallery.focus)
+            }
 
-        result is LiveValue.Current -> {
-            // The library holds no such release, or it has nothing to show: there is nothing to look at.
-            LaunchedEffect(Unit) { onDismiss() }
-        }
+            result is LiveValue.Current -> {
+                // The library holds no such release, or it has nothing to show: there is nothing to look at.
+                LaunchedEffect(Unit) { onDismiss() }
+            }
 
-        cover != null -> {
-            // The cover opens at once, from the copy bae keeps, while core reads the release's pictures.
-            val content =
-                remember(releaseId, cover) { ImageContent.ReleaseImage(releaseId, BridgeGallerySource.Cover(cover)) }
-            GalleryImage(
-                content = content,
-                label = context.pictureNameText(BridgePictureName.Cover, typeKey),
-                turn = { BridgePictureTurn.FOCUSED },
-            )
+            cover != null -> {
+                // The cover opens at once, from the copy bae keeps, while core reads the release's pictures.
+                val content =
+                    remember(
+                        releaseId,
+                        cover,
+                    ) { ImageContent.ReleaseImage(releaseId, BridgeGallerySource.Cover(cover)) }
+                GalleryImage(
+                    content = content,
+                    label = context.pictureNameText(BridgePictureName.Cover, typeKey),
+                    turn = { BridgePictureTurn.FOCUSED },
+                )
+            }
         }
+        GalleryCloseButton(onDismiss = onDismiss)
     }
 }
 
@@ -246,25 +257,23 @@ private fun BoxScope.GalleryPager(
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.settledPage }.drop(1).collect { onFocus(current.pictures[it].key) }
     }
-    // The viewer and the picture in it are named for what the picture shows: its type, file name or place.
+    // The caption names the picture as the viewer is named.
     val shownName = LocalContext.current.pictureNameText(shown.picture.name, typeKey)
-    Box(modifier = Modifier.fillMaxSize().semantics { contentDescription = shownName }) {
-        HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
-            val picture = pictures.pictures[page]
-            val content = picture.content
-            if (content == null) {
-                // The bug is reported where the pictures are made; the page says it did not load.
-                AndroidNotice(
-                    title = stringResource(R.string.image_load_failed),
-                    advice = null,
-                    error = null,
-                    look = NoticeLook.STAGE,
-                    action = null,
-                )
-            } else {
-                GalleryImage(content = content, label = picture.name) {
-                    if (page == pagerState.currentPage) BridgePictureTurn.FOCUSED else BridgePictureTurn.VISIBLE
-                }
+    HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
+        val picture = pictures.pictures[page]
+        val content = picture.content
+        if (content == null) {
+            // The bug is reported where the pictures are made; the page says it did not load.
+            AndroidNotice(
+                title = stringResource(R.string.image_load_failed),
+                advice = null,
+                error = null,
+                look = NoticeLook.STAGE,
+                action = null,
+            )
+        } else {
+            GalleryImage(content = content, label = picture.name) {
+                if (page == pagerState.currentPage) BridgePictureTurn.FOCUSED else BridgePictureTurn.VISIBLE
             }
         }
     }
