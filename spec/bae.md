@@ -6845,7 +6845,10 @@ width of its current text, and its digits are as wide as each other. On the
 Mac a clock label is as wide as the widest clock it can show: `-999:59:59` for
 a time that can count down and `999:59:59` for a length, three hour digits,
 which covers a track as long as a week. On iOS the full player's two times
-take half the row each. The player leaves the remaining time blank while the
+take half the row each. On Android a seek bar's time label is as wide as the
+digits of the longer of the bar's two clocks, and keeps room for a minus sign
+only while it shows a remaining time, so the line moves once when the person
+switches between elapsed and remaining time. The player leaves the remaining time blank while the
 track's length is unknown. A new time or speed redraws only the label and lays
 out nothing around it. A clock's text is worked out only when its seconds
 change: bae sets one timer for the moment the shown second changes, and sets

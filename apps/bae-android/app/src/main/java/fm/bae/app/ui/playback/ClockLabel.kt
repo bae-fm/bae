@@ -66,9 +66,7 @@ class ClockLabel(
     gravity: Int,
 ) : TextView(context) {
     private val clock = ClockText()
-    private var fitted: Locale? = null
-    private var fittedShape = NO_CLOCK
-    private var fittedNegative = false
+    private var fitted: Fit? = null
     private var shownWords = ""
 
     init {
@@ -112,23 +110,26 @@ class ClockLabel(
         val locale = context.currentLocale()
         val words = clock.text(shown, locale)
         val negative = shown?.negative == true
-        if (fitted != locale || fittedShape != shape || fittedNegative != negative) fit(locale, shape, negative)
+        val wanted = Fit(locale, shape, negative)
+        if (fitted != wanted) fit(wanted)
         if (words == shownWords) return false
         shownWords = words
         text = words
         return true
     }
 
-    private fun fit(
-        locale: Locale,
-        shape: Int,
-        negative: Boolean,
-    ) {
-        fitted = locale
-        fittedShape = shape
-        fittedNegative = negative
+    private fun fit(wanted: Fit) {
+        fitted = wanted
+        val (locale, shape, negative) = wanted
         val width =
             if (shape == NO_CLOCK) 0 else ceil(paint.measureText(clockText(widestOf(shape, negative), locale))).toInt()
         layoutParams = layoutParams.apply { this.width = width }
     }
+
+    /** What the label's width was last worked out from. */
+    private data class Fit(
+        val locale: Locale,
+        val shape: Int,
+        val negative: Boolean,
+    )
 }
