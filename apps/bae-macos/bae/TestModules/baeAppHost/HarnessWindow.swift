@@ -333,7 +333,9 @@ class HarnessWindow {
             takesKeys(sheet) || shown.attachedSheet !== sheet
         }
     }
+}
 
+extension HarnessWindow {
     /// Whether `layer` or a layer over it is the key window.
     private func takesKeys(_ layer: NSWindow) -> Bool {
         var over = layer.childWindows ?? []
