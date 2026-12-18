@@ -405,7 +405,7 @@
     var name = props.toggles ? [props.label, props.value, WAITS[props.trailing]].filter(Boolean).join(', ') : null;
     var moreOpen = !!(props.moreShown || props.moreOpen);
     var label = function (key, text) { return h('span', { key: key, className: 'bae-m-idchip-name' }, text); };
-    var fields = props.fields ? list(props.fields).map(function (f) { var q = f.split('='); return [label('n' + q[0], q[0]), h('input', { key: 'f' + q[0], type: 'text', className: 'bae-m-idchip-value bae-m-idchip-field', defaultValue: q[1] || '', 'aria-label': q[0], spellCheck: false })]; }) : null;
+    var fields = props.fields ? list(props.fields).map(function (f) { var q = f.split('='); return [label('n' + q[0], q[0]), h('input', { key: 'f' + q[0], type: 'text', className: 'bae-m-idchip-value bae-m-idchip-field', defaultValue: q[1] || '', 'aria-label': q[0], spellCheck: false, disabled: props.trailing === 'waiting' })]; }) : null;
     var content = fields || [label('l', props.label),
       st === 'dash' ? h('span', { key: 'd', className: 'bae-m-idchip-dashmark' }) : props.value ? h('span', { key: 'v', className: 'bae-m-idchip-value' }, values[0]) : null,
       several ? h('span', { key: 'm', className: cx('bae-m-idchip-more', moreOpen && 'bae-m-idchip-more-open') }, h('button', { type: 'button', className: 'bae-plainbtn', 'aria-expanded': moreOpen }, '+' + (values.length - 1))) : null];
