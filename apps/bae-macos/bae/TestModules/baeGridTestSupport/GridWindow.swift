@@ -52,99 +52,6 @@ final class GridWindow {
     let fake: FakeApp?
     private var cleanups: [@MainActor () -> Void] = []
 
-    /// Opens a window of `size` with the library in it, runs `body` and
-    /// closes the window, with the view state the test touched put back. The
-    /// library is the started bae's own, or the one `fake` shows, whose
-    /// answers the test's waits hand on. With `pictures`, the recorder also
-    /// keeps a picture of the window for every display frame that changes
-    /// it, which a test that reads the window's pixels needs and every other
-    /// test runs without.
-    static func open<Result>(
-        _ size: GridWindowSize,
-        on fake: FakeApp? = nil,
-        minimumCardRows: Int = 2,
-        pictures: Bool = false,
-        _ body: (GridWindow) async throws -> Result
-    ) async throws -> Result {
-        try await GridHost.inForeground {
-            try await withWindow(
-                size,
-                on: fake,
-                minimumCardRows: minimumCardRows,
-                pictures: pictures,
-                body
-            )
-        }
-    }
-
-    /// Runs a grid test with a fresh fake library and window.
-    static func openFake<Result>(
-        _ size: GridWindowSize,
-        pictures: Bool = false,
-        _ body: (GridWindow) async throws -> Result
-    ) async throws -> Result {
-        try await openFake(
-            size,
-            handle: try GridLibraryFixture.handle(
-                albums: GridLibraryFixture.albums
-            ),
-            pictures: pictures,
-            body
-        )
-    }
-
-    static func openFake<Result>(
-        _ size: GridWindowSize,
-        handle: @autoclosure () throws -> FakeAppHandle,
-        minimumCardRows: Int = 2,
-        debounceClock: any Clock<Duration> = ContinuousClock(),
-        pictures: Bool = false,
-        _ body: (GridWindow) async throws -> Result
-    ) async throws -> Result {
-        try await GridHost.inForeground {
-            try await FakeApp.with(handle: handle()) { app in
-                try await withWindow(
-                    size,
-                    on: app,
-                    minimumCardRows: minimumCardRows,
-                    debounceClock: debounceClock,
-                    pictures: pictures,
-                    body
-                )
-            }
-        }
-    }
-
-    /// Runs the window's test with the grid recorder reserved by the caller.
-    private static func withWindow<Result>(
-        _ size: GridWindowSize,
-        on fake: FakeApp?,
-        minimumCardRows: Int = 2,
-        debounceClock: any Clock<Duration> = ContinuousClock(),
-        pictures: Bool,
-        _ body: (GridWindow) async throws -> Result
-    ) async throws -> Result {
-        let grid = try await GridWindow(
-            size,
-            on: fake,
-            debounceClock: debounceClock,
-            pictures: pictures
-        )
-        do {
-            try await grid.waitUntilDrawn(
-                minimumCardRows: minimumCardRows,
-                pictures: pictures
-            )
-            let result = try await body(grid)
-            await grid.close()
-            return result
-        }
-        catch {
-            await grid.close()
-            throw error
-        }
-    }
-
     var handle: FakeAppHandle {
         guard let fake else {
             preconditionFailure("The window needs a fake core.")
@@ -355,6 +262,101 @@ final class GridWindow {
     // MARK: Library
 
     var session: LibraryBrowseSession { target.libraryBrowseSession }
+}
+
+extension GridWindow {
+    /// Opens a window of `size` with the library in it, runs `body` and
+    /// closes the window, with the view state the test touched put back. The
+    /// library is the started bae's own, or the one `fake` shows, whose
+    /// answers the test's waits hand on. With `pictures`, the recorder also
+    /// keeps a picture of the window for every display frame that changes
+    /// it, which a test that reads the window's pixels needs and every other
+    /// test runs without.
+    static func open<Result>(
+        _ size: GridWindowSize,
+        on fake: FakeApp? = nil,
+        minimumCardRows: Int = 2,
+        pictures: Bool = false,
+        _ body: (GridWindow) async throws -> Result
+    ) async throws -> Result {
+        try await GridHost.inForeground {
+            try await withWindow(
+                size,
+                on: fake,
+                minimumCardRows: minimumCardRows,
+                pictures: pictures,
+                body
+            )
+        }
+    }
+
+    /// Runs a grid test with a fresh fake library and window.
+    static func openFake<Result>(
+        _ size: GridWindowSize,
+        pictures: Bool = false,
+        _ body: (GridWindow) async throws -> Result
+    ) async throws -> Result {
+        try await openFake(
+            size,
+            handle: try GridLibraryFixture.handle(
+                albums: GridLibraryFixture.albums
+            ),
+            pictures: pictures,
+            body
+        )
+    }
+
+    static func openFake<Result>(
+        _ size: GridWindowSize,
+        handle: @autoclosure () throws -> FakeAppHandle,
+        minimumCardRows: Int = 2,
+        debounceClock: any Clock<Duration> = ContinuousClock(),
+        pictures: Bool = false,
+        _ body: (GridWindow) async throws -> Result
+    ) async throws -> Result {
+        try await GridHost.inForeground {
+            try await FakeApp.with(handle: handle()) { app in
+                try await withWindow(
+                    size,
+                    on: app,
+                    minimumCardRows: minimumCardRows,
+                    debounceClock: debounceClock,
+                    pictures: pictures,
+                    body
+                )
+            }
+        }
+    }
+
+    /// Runs the window's test with the grid recorder reserved by the caller.
+    private static func withWindow<Result>(
+        _ size: GridWindowSize,
+        on fake: FakeApp?,
+        minimumCardRows: Int = 2,
+        debounceClock: any Clock<Duration> = ContinuousClock(),
+        pictures: Bool,
+        _ body: (GridWindow) async throws -> Result
+    ) async throws -> Result {
+        let grid = try await GridWindow(
+            size,
+            on: fake,
+            debounceClock: debounceClock,
+            pictures: pictures
+        )
+        do {
+            try await grid.waitUntilDrawn(
+                minimumCardRows: minimumCardRows,
+                pictures: pictures
+            )
+            let result = try await body(grid)
+            await grid.close()
+            return result
+        }
+        catch {
+            await grid.close()
+            throw error
+        }
+    }
 }
 
 extension LibraryBrowseSession {
