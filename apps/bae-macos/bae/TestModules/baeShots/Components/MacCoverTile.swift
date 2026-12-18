@@ -7,15 +7,15 @@ import SwiftUI
 
 extension ShotScene {
     public static let macCoverTileScenes: [ShotScene] = [
-        coverTileScene("mac.component.cover-tile.resting", name: "cover.jpg"),
+        coverTileScene("mac.component.cover-tile.resting", name: "front.jpg"),
         coverTileScene(
             "mac.component.cover-tile.selected",
-            name: "cover.jpg",
+            name: "front.jpg",
             selected: true
         ),
         coverTileScene(
             "mac.component.cover-tile.cover-chip",
-            name: "cover.jpg",
+            name: "front.jpg",
             isCover: true
         ),
         coverTileScene(
@@ -42,7 +42,6 @@ extension ShotScene {
                 onFocus: {},
                 onOpenLightbox: {}
             )
-            .frame(width: 130)
         }
     }
 }

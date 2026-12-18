@@ -16,7 +16,7 @@ extension ShotScene {
         ),
     ]
 
-    /// The preview of `cover.jpg`, the `position`th of six images, between
+    /// The preview of `front.jpg`, the `position`th of six images, between
     /// the arrows that step to its neighbors; with Use as cover off while it
     /// is the saved cover.
     private static func coverPreviewScene(
@@ -31,10 +31,12 @@ extension ShotScene {
             images: coverImages()
         ) {
             CoverPreviewStage(
-                picture: coverPicture("cover.jpg", isCover: isCover),
+                picture: coverPicture("front.jpg", isCover: isCover),
                 position: position - 1
             )
-            .frame(width: 400)
+            .frame(width: 400 - 2 * ThemeSpace.section)
+            .padding(ThemeSpace.section)
+            .background(Theme.well)
         }
     }
 }
