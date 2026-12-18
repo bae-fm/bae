@@ -3,7 +3,7 @@ import BaeKitViews
 extension WorkBudgets {
     static let playQueuedEntryTurns = TurnException(
         interaction: .playQueuedEntry,
-        turns: 7,
+        turns: 6,
         reason:
             "The menu opens and closes, then the playing track, timeline, queue status and rows update in separate turns."
     )

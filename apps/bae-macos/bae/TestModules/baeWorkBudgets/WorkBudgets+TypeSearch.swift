@@ -13,14 +13,13 @@ extension WorkBudgets {
             (
                 "the search field and title bar draw for the text, the result and the open card",
                 [
-                    "MacSearchField": [.body: 3],
+                    "MacSearchField": [.body: 2],
                     "MacTitleBar": [.body: 5],
                 ]
             ),
             (
                 "the window redraws when the results card reports its measured height",
                 [
-                    "CastRefusalAlert": [.body: 3],
                     "MacMainWindow": [.body: 3],
                     "MacMainWindowContainer": [.body: 3],
                     "PlaybackFailureAlert": [.body: 3],
@@ -29,18 +28,18 @@ extension WorkBudgets {
             (
                 "the card draws its rows and headings while it measures and shows the results",
                 [
-                    "Artwork": [.body: 6],
+                    "Artwork": [.body: 2],
                     "ContentSizedScrollView": [.body: 3],
-                    "MacEyebrow": [.body: 6],
-                    "MacLibraryRow": [.body: 3],
+                    "MacEyebrow": [.body: 2],
+                    "MacLibraryRow": [.body: 1],
                     "MacLibraryRowButton": [.body: 3],
                     "MacSearchCard": [.body: 3],
-                    "MacSearchSection": [.body: 6],
-                    "MacTrackRow": [.body: 3],
+                    "MacSearchSection": [.body: 2],
+                    "MacTrackRow": [.body: 1],
                     "SearchTrackRow": [.body: 3],
-                    "ShadowedFace": [.body: 4],
-                    "StableOptionalText": [.body: 3],
-                    "Stars": [.body: 3],
+                    "ShadowedFace": [.body: 2],
+                    "StableOptionalText": [.body: 1],
+                    "Stars": [.body: 1],
                 ]
             ),
         ]

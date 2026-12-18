@@ -36,11 +36,11 @@ extension WorkBudgets {
             (
                 "the newly opened library first shows its chrome and then lays out the title-bar controls as the fake's first reads answer",
                 [
-                    "MacActivityButton": [.body: 2],
-                    "MacAvatarButton": [.body: 2],
-                    "MacHairline": [.body: 3],
+                    "MacActivityButton": [.body: 1],
+                    "MacAvatarButton": [.body: 1],
+                    "MacHairline": [.body: 2],
                     "MacSearchField": [.body: 2],
-                    "MacSectionTabs": [.body: 2],
+                    "MacSectionTabs": [.body: 1],
                     "MacTitleBar": [.body: 2],
                 ]
             ),
@@ -53,8 +53,8 @@ extension WorkBudgets {
             (
                 "the native tab strip replaces its hosted drawing when the title bar updates after measuring the search field",
                 [
-                    "SectionPills": [.body: 2],
-                    "ShadowedFace": [.body: 4],
+                    "SectionPills": [.body: 1],
+                    "ShadowedFace": [.body: 2],
                 ]
             ),
         ]

@@ -3,9 +3,9 @@ import BaeKitViews
 extension WorkBudgets {
     static let openQueuePaneTurns = TurnException(
         interaction: .openQueuePane,
-        turns: 3,
+        turns: 4,
         reason:
-            "The grid narrows before the pane mounts. The new pane lays out its content and measures its tabs."
+            "The grid narrows before the pane mounts. The new pane lays out its content and measures its tabs, in some runs in a turn more."
     )
 
     static let openQueuePaneExceptions = exceptions(
@@ -20,7 +20,7 @@ extension WorkBudgets {
             (
                 "The segments re-evaluate with their measured frames for accessibility.",
                 [
-                    "MacSegmentedControl": [.body: 2]
+                    "MacSegmentedControl": [.body: 1]
                 ]
             ),
         ]

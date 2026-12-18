@@ -3,7 +3,7 @@ import BaeKitViews
 extension WorkBudgets {
     static let playQueuedEntryByDoubleClickTurns = TurnException(
         interaction: .playQueuedEntryByDoubleClick,
-        turns: 7,
+        turns: 6,
         reason:
             "The row picks the track on click, then playback, the timeline and the queue update separately."
     )

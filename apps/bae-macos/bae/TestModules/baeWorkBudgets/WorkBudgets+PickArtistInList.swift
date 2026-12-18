@@ -3,7 +3,7 @@ import BaeKitViews
 extension WorkBudgets {
     static let pickArtistInListTurns = TurnException(
         interaction: .pickArtistInList,
-        turns: 21,
+        turns: 18,
         reason:
             "the window lays out again at each step as the row is picked, as the page's head, bio, sections and first tiles each answer, and as the page takes the column's width for its tiles"
     )
@@ -20,8 +20,8 @@ extension WorkBudgets {
             (
                 "the page's heading and site links run their bodies again as the page's answers arrive one at a time; a ceiling: the highest of the runs, whose counts differ",
                 [
-                    "MacHeadingCount": [.body: 2],
-                    "MacSiteLinks": [.body: 2],
+                    "MacHeadingCount": [.body: 1],
+                    "MacSiteLinks": [.body: 1],
                 ]
             ),
             (
@@ -33,9 +33,9 @@ extension WorkBudgets {
             (
                 "the window's controls run their bodies again as a menu, sheet, popover, panel or picture viewer opens or closes over the window, though most show what they showed before",
                 [
-                    "MacButton": [.body: 2],
-                    "MacIconButton": [.body: 2],
-                    "MacMenuOpener": [.body: 2],
+                    "MacButton": [.body: 1],
+                    "MacIconButton": [.body: 1],
+                    "MacMenuOpener": [.body: 1],
                 ]
             ),
         ]

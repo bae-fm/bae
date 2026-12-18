@@ -21,8 +21,8 @@ extension WorkBudgets {
             (
                 "the back button draws as its title is read",
                 [
-                    "MacBackButton": [.body: 3],
-                    "MacLibraryBack": [.body: 3],
+                    "MacBackButton": [.body: 2],
+                    "MacLibraryBack": [.body: 2],
                 ]
             ),
         ]

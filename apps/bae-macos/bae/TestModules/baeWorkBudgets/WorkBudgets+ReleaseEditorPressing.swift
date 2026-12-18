@@ -17,7 +17,7 @@ extension WorkBudgets {
                     "CardHeader": [.body: 2],
                     "MacButton": [.body: 13],
                     "ReleaseEditControls": [.body: 4],
-                    "ReleaseMetadataHeader": [.body: 2],
+                    "ReleaseMetadataHeader": [.body: 1],
                     "SaveRowControls": [.body: 4],
                 ]
             )
@@ -38,15 +38,15 @@ extension WorkBudgets {
                 "The carrier and stepper leave the row. The wider Add medium control and its restored choice change the field layout. The enclosing form lays out at its new height.",
                 [
                     "CardHeader": [.body: 2],
-                    "CommittedTextField": [.body: 16],
+                    "CommittedTextField": [.body: 14],
                     "IconHoverButtonStyle.Hovering": [.body: 2],
-                    "MacAlbumArtistField": [.body: 2],
+                    "MacAlbumArtistField": [.body: 1],
                     "MacButton": [.body: 14],
                     "MacIconButton": [.body: 7],
-                    "MacInlineField": [.body: 16],
+                    "MacInlineField": [.body: 14],
                     "MacMenuOpener": [.body: 4],
                     "MacReleaseFields": [.body: 2],
-                    "MacReleaseIdentity": [.body: 2],
+                    "MacReleaseIdentity": [.body: 1],
                     "MacStepper": [.body: 2],
                     "MediaCountsEditor": [.body: 2],
                     "ReleaseMetadataHeader": [.body: 2],
@@ -198,7 +198,7 @@ extension WorkBudgets {
 
     static let addReleaseDiscogsDetailTurns = TurnException(
         interaction: .releaseEditor(.addReleaseDiscogsDetail),
-        turns: 4,
+        turns: 3,
         reason:
             "The menu closes and the card lays out the new detail and its Remove button."
     )
@@ -210,16 +210,13 @@ extension WorkBudgets {
                 "The menu closes and the card lays out the new detail and its Remove button.",
                 [
                     "CardHeader": [.body: 2],
-                    "CommittedTextField": [.body: 34],
+                    "CommittedTextField": [.body: 14],
                     "DiscogsDetailsEditor": [.body: 2],
-                    "MacAlbumPicker": [.body: 2],
                     "MacButton": [.body: 9],
                     "MacIconButton": [.body: 7],
                     "MacInlineField": [.body: 14],
                     "MacMenuOpener": [.body: 3],
-                    "MacPopUpButton": [.body: 2],
                     "MacReleaseFields": [.body: 2],
-                    "MacStepper": [.body: 2],
                     "ReleaseMetadataHeader": [.body: 2],
                 ]
             )
@@ -250,13 +247,6 @@ extension WorkBudgets {
         ]
     )
 
-    static let editReleasePressingYearTurns = TurnException(
-        interaction: .releaseEditor(.editReleasePressingYear),
-        turns: 4,
-        reason:
-            "Return commits the field and the editor lays out the pressing fields with the changed form."
-    )
-
     static let editReleasePressingYearExceptions = exceptions(
         of: .releaseEditor(.editReleasePressingYear),
         [
@@ -264,20 +254,14 @@ extension WorkBudgets {
                 "The fields receive the replacement form after Return commits the pressing year.",
                 [
                     "CardHeader": [.body: 2],
-                    "CommittedTextField": [.body: 11],
-                    "DiscogsDetailsEditor": [.body: 2],
-                    "MacAlbumArtistField": [.body: 2],
-                    "MacButton": [.body: 21],
-                    "MacFormHeading": [.body: 2],
-                    "MacIconButton": [.body: 6],
-                    "MacInlineField": [.body: 11],
-                    "MacMenuOpener": [.body: 7],
-                    "MacReleaseFields": [.body: 2],
-                    "MacReleaseIdentity": [.body: 2],
-                    "MediaCountsEditor": [.body: 2],
-                    "OptionalFactPicker": [.body: 4],
-                    "ReleaseAreaPicker": [.body: 2],
-                    "ReleaseMetadataHeader": [.body: 2],
+                    "CommittedTextField": [.body: 8],
+                    "MacAlbumArtistField": [.body: 1],
+                    "MacButton": [.body: 2],
+                    "MacIconButton": [.body: 3],
+                    "MacInlineField": [.body: 8],
+                    "MacReleaseFields": [.body: 1],
+                    "MacReleaseIdentity": [.body: 1],
+                    "ReleaseMetadataHeader": [.body: 1],
                 ]
             )
         ]
@@ -297,11 +281,11 @@ extension WorkBudgets {
                 "The menu closes and the inline fields receive the form with the selected status.",
                 [
                     "CardHeader": [.body: 2],
-                    "CommittedTextField": [.body: 10],
-                    "MacAlbumArtistField": [.body: 2],
-                    "MacInlineField": [.body: 10],
-                    "MacReleaseIdentity": [.body: 2],
-                    "ReleaseMetadataHeader": [.body: 2],
+                    "CommittedTextField": [.body: 8],
+                    "MacAlbumArtistField": [.body: 1],
+                    "MacInlineField": [.body: 8],
+                    "MacReleaseIdentity": [.body: 1],
+                    "ReleaseMetadataHeader": [.body: 1],
                 ]
             )
         ]
@@ -321,14 +305,14 @@ extension WorkBudgets {
                 "The menu closes and the pressing fields lay out with the added carrier and its stepper.",
                 [
                     "CardHeader": [.body: 2],
-                    "CommittedTextField": [.body: 16],
-                    "MacAlbumArtistField": [.body: 2],
+                    "CommittedTextField": [.body: 14],
+                    "MacAlbumArtistField": [.body: 1],
                     "MacButton": [.body: 19],
                     "MacIconButton": [.body: 9],
-                    "MacInlineField": [.body: 16],
+                    "MacInlineField": [.body: 14],
                     "MacMenuOpener": [.body: 5],
                     "MacReleaseFields": [.body: 2],
-                    "MacReleaseIdentity": [.body: 2],
+                    "MacReleaseIdentity": [.body: 1],
                     "MacStepper": [.body: 3],
                     "MediaCountsEditor": [.body: 2],
                     "MediumCountRow": [.body: 3],

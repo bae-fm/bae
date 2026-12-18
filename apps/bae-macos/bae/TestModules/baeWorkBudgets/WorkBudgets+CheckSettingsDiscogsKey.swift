@@ -19,7 +19,6 @@ extension WorkBudgets {
                     "MacButton": [.body: 2],
                     "MacItem": [.body: 2],
                     "MacNotice": [.body: 2],
-                    "SecondaryButtonStyle.Face": [.body: 4],
                     "SettingsFormSection": [.body: 6],
                 ]
             )

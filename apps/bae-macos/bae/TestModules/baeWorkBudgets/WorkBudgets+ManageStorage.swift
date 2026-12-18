@@ -3,7 +3,7 @@ import BaeKitViews
 extension WorkBudgets {
     static let manageStorageTurns = TurnException(
         interaction: .manageStorage,
-        turns: 10,
+        turns: 5,
         reason:
             "the window lays out again at each step as the menu closes and the Storage sheet opens and reads; some runs split the steps over two turns more"
     )
@@ -14,12 +14,7 @@ extension WorkBudgets {
             (
                 "the window's controls run their bodies again as a menu, sheet, popover, panel or picture viewer opens or closes over the window, though most show what they showed before",
                 [
-                    "MacButton": [.body: 21],
-                    "MacCheckbox": [.body: 9],
-                    "MacMenuOpener": [.body: 18],
-                    "MacSortCriteria": [.body: 9],
-                    "MacSortPill": [.body: 9],
-                    "ModalHosted": [.body: 12],
+                    "MacButton": [.body: 3]
                 ]
             ),
             (

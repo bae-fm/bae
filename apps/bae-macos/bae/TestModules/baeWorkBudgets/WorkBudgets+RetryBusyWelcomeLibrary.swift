@@ -33,7 +33,7 @@ extension WorkBudgets {
             (
                 "the failed-open notice's secondary button redraws for the Retry press and release",
                 [
-                    "SecondaryButtonStyle.Face": [.body: 4]
+                    "SecondaryButtonStyle.Face": [.body: 2]
                 ]
             ),
         ]

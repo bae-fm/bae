@@ -4,7 +4,7 @@ import BaeKitViews
 extension WorkBudgets {
     static let openAlbumDetailTurns = TurnException(
         interaction: .openAlbumDetail,
-        turns: 6,
+        turns: 4,
         reason:
             "the library lays out after selection and again when the page is ready. The grid then measures and places the detail, and the decoded cover updates its layout"
     )
@@ -16,7 +16,7 @@ extension WorkBudgets {
             (
                 "the cover shows its placeholder until the fake hands on its picture, and again until the picture decodes",
                 [
-                    "Artwork": [.body: 3]
+                    "Artwork": [.body: 2]
                 ]
             ),
             (

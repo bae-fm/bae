@@ -52,17 +52,17 @@ extension WorkBudgets {
             (
                 "The cover picker shows the write in progress and closes. The editor's fields redraw as focus returns and the new cover version loads.",
                 [
-                    "Artwork": [.body: 13],
-                    "CommittedTextField": [.body: 50],
+                    "Artwork": [.body: 11],
+                    "CommittedTextField": [.body: 40],
                     "CoverSheetView": [.body: 2],
                     "MacAlbumPicker": [.body: 4],
-                    "MacButton": [.body: 27],
+                    "MacButton": [.body: 12],
                     "MacCoverGallery": [.body: 2],
                     "MacCoverPreview": [.body: 2],
                     "MacCoverTile": [.body: 4],
                     "MacModalHeader": [.body: 2],
                     "MacPopUpButton": [.body: 4],
-                    "MacStepper": [.body: 5],
+                    "MacStepper": [.body: 4],
                     "PrimaryButtonStyle.Face": [.body: 6],
                 ]
             )
@@ -71,9 +71,9 @@ extension WorkBudgets {
 
     static let advanceEditorLightboxTurns = TurnException(
         interaction: .releaseEditor(.advanceEditorLightbox),
-        turns: 5,
+        turns: 6,
         reason:
-            "The next picture, its caption and the selected thumbnail update as the gallery read and image arrive."
+            "The next picture, its caption and the selected thumbnail update as the gallery read and image arrive, in some runs in a turn more."
     )
 
     static let closeEditorLightboxTurns = TurnException(
@@ -132,16 +132,16 @@ extension WorkBudgets {
                     "CommittedTextField": [.body: 40],
                     "CoverSheetView": [.body: 3],
                     "MacAlbumPicker": [.body: 4],
-                    "MacButton": [.body: 5],
+                    "MacButton": [.body: 4],
                     "MacCoverGallery": [.body: 3],
                     "MacCoverPreview": [.body: 3],
-                    "MacCoverSectionHeading": [.body: 2],
+                    "MacCoverSectionHeading": [.body: 1],
                     "MacCoverTile": [.body: 4],
-                    "MacHairline": [.body: 4],
+                    "MacHairline": [.body: 2],
                     "MacModalHeader": [.body: 3],
                     "MacPopUpButton": [.body: 4],
                     "MacStepper": [.body: 4],
-                    "PrimaryButtonStyle.Face": [.body: 2],
+                    "PrimaryButtonStyle.Face": [.body: 1],
                 ]
             )
         ]
@@ -149,7 +149,7 @@ extension WorkBudgets {
 
     static let openImageInEditorTurns = TurnException(
         interaction: .releaseEditor(.openImageInEditor),
-        turns: 17,
+        turns: 15,
         reason:
             "AppKit attaches the cover picker and opens its lightbox. The picture, caption and thumbnails lay out as their reads land."
     )

@@ -8376,11 +8376,12 @@ test of each app checks that a counted view with no work of its own, in each
 container the app's views stand in, stays within these defaults. The tests'
 budget table names each exception to a default: the view type or the window,
 the interaction, the number and what the app does
-that needs it. An interaction's total of questions is the highest total that
-repeated runs give on its fixture. A run that asks more fails. When it asks
-under 10% more, the fix raises the total to the new highest; when it asks 10%
-more or above, or the total grows with the fixture's size, the fix finds the
-cause first. A view that runs
+that needs it. Each number of the budget table is the highest count that repeated runs
+give on the interaction's fixture. A run that counts more fails, and the fix
+raises the number to the new highest, with a reason that names the variance.
+The fix finds the cause first when the count is pathological: it grows with
+the rows or items on screen, a view runs its body several times for each
+instance with no change it shows, or repeated runs give counts far apart. A view that runs
 its body more often than its budget allows gets an exception only for a change
 to what it shows, such as a loading state and then the loaded one; a change to
 state it reads but doesn't show is fixed in the view. On the iOS app and the Mac app, opening
@@ -8389,10 +8390,9 @@ album's tracks and that every view stays within its budget. The iOS tests
 also count interactions in the Activity sheet, on the Pinning screen and
 on Storage's Releases page, and count Pin and Unpin from the album menu.
 When a click on an album card opens its detail on the Mac grid, the window
-may lay out in up to six turns.
+may lay out in up to four turns.
 The click, core's answer with the card's position, the album read and the
-detail's measured height each require a layout. AppKit can lay out the window
-in up to two more turns without running any view's body.
+detail's measured height each require a layout.
 
 The Mac album grid and heading tests give the fake ordered album and artist
 rows, groups, covers and album details. The tests check what the grid draws

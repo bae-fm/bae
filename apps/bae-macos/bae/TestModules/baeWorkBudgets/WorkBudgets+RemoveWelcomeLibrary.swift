@@ -14,19 +14,19 @@ extension WorkBudgets {
             (
                 "the chooser disables and re-enables the other row and Add library, then removes the finished row when the listing refreshes",
                 [
-                    "MacButton": [.body: 9],
-                    "MacIconButton": [.body: 5],
-                    "MacMenuOpener": [.body: 9],
-                    "MacMoreMenu": [.body: 5],
-                    "MacSheetFooter": [.body: 4],
-                    "MacWelcomeHome": [.body: 4],
-                    "MacWelcomeLibraries": [.body: 4],
+                    "MacButton": [.body: 7],
+                    "MacIconButton": [.body: 4],
+                    "MacMenuOpener": [.body: 7],
+                    "MacMoreMenu": [.body: 4],
+                    "MacSheetFooter": [.body: 3],
+                    "MacWelcomeHome": [.body: 3],
+                    "MacWelcomeLibraries": [.body: 3],
                 ]
             ),
             (
                 "the row replaces the menu with its removal progress, shows the reported step, and restores its menu before the refreshed list arrives",
                 [
-                    "LibraryRow": [.body: 6],
+                    "LibraryRow": [.body: 5],
                     "MacProgressContainer": [.body: 3],
                 ]
             ),

@@ -3,7 +3,7 @@ import BaeKitViews
 extension WorkBudgets {
     static let openMergeSheetTurns = TurnException(
         interaction: .openMergeSheet,
-        turns: 5,
+        turns: 4,
         reason:
             "the window lays out again at each step as the sheet opens over the window and the finder's list and count answer; a ceiling: the highest of the runs, whose counts differ"
     )
@@ -14,20 +14,18 @@ extension WorkBudgets {
             (
                 "the window's controls run their bodies again as a menu, sheet, popover, panel or picture viewer opens or closes over the window, though most show what they showed before",
                 [
-                    "MacButton": [.body: 21],
-                    "PrimaryButtonStyle.Face": [.body: 2],
-                    "MacMenuOpener": [.body: 16],
-                    "ModalHosted": [.body: 9],
+                    "MacButton": [.body: 4],
+                    "PrimaryButtonStyle.Face": [.body: 1],
                 ]
             ),
             (
                 "the sheet's views run their bodies again as the sheet opens and as each of its reads answers",
                 [
-                    "BoxedField": [.body: 3],
-                    "FieldColumn": [.body: 2],
+                    "BoxedField": [.body: 2],
+                    "FieldColumn": [.body: 1],
                     "MacSheet": [.body: 3],
                     "MacSheetFooter": [.body: 3],
-                    "MacTextField": [.body: 2],
+                    "MacTextField": [.body: 1],
                 ]
             ),
         ]

@@ -14,9 +14,9 @@ extension WorkBudgets {
             (
                 "The queue redraws the hovered row and the rows around it when the entry leaves.",
                 [
-                    "Artwork": [.body: 9],
-                    "MacQueueRow": [.body: 7],
-                    "MacTrackRow": [.body: 5],
+                    "Artwork": [.body: 6],
+                    "MacQueueRow": [.body: 4],
+                    "MacTrackRow": [.body: 2],
                 ]
             ),
             (

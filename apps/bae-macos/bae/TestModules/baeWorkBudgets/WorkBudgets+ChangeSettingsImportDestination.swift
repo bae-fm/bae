@@ -7,9 +7,9 @@ extension WorkBudgets {
             (
                 "The pop-up redraws as its menu opens and closes, and the import form redraws its controls when the configuration read supplies the new destination.",
                 [
-                    "MacImportDestination": [.body: 3],
-                    "MacSwitch": [.body: 11],
-                    "SettingToggleRow": [.body: 11],
+                    "MacImportDestination": [.body: 1],
+                    "MacSwitch": [.body: 3],
+                    "SettingToggleRow": [.body: 3],
                 ]
             )
         ]

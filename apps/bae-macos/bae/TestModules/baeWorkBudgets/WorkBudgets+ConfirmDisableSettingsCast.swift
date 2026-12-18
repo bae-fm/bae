@@ -15,7 +15,7 @@ extension WorkBudgets {
                 [
                     "MacBoxRows": [.body: 8],
                     "MacSwitch": [.body: 6],
-                    "SettingToggleRow": [.body: 4],
+                    "SettingToggleRow": [.body: 3],
                     "SettingsFormSection": [.body: 8],
                 ]
             )

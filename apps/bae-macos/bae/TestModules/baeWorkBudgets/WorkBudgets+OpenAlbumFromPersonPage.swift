@@ -3,7 +3,7 @@ import BaeKitViews
 extension WorkBudgets {
     static let openAlbumFromPersonPageTurns = TurnException(
         interaction: .openAlbumFromPersonPage,
-        turns: 8,
+        turns: 6,
         reason:
             "the window lays out again at each step as the artist's page gives way to the album grid and the grid opens the album"
     )

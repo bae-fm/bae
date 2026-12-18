@@ -1,12 +1,6 @@
 import BaeKitViews
 
 extension WorkBudgets {
-    static let openRenameLibraryTurns = TurnException(
-        interaction: .openRenameLibrary,
-        turns: 4,
-        reason:
-            "the window lays out once more as the sheet attaches and the keyboard focus moves into its field; runs lay out in two to four turns"
-    )
 
     static let openRenameLibraryExceptions = exceptions(
         of: .openRenameLibrary,
@@ -19,9 +13,9 @@ extension WorkBudgets {
                     "MacNowPlayingBar": [.body: 2],
                     "MacNowPlayingBarContainer": [.body: 2],
                     "MacPlayPause": [.body: 2],
-                    "MacSearchField": [.body: 2],
+                    "MacSearchField": [.body: 1],
                     "MacShuffleButton": [.body: 2],
-                    "MacTitleBar": [.body: 2],
+                    "MacTitleBar": [.body: 1],
                     "MacTransport": [.body: 2],
                     "MacVolumeSlider": [.body: 2],
                     "MainWindowChrome": [.body: 2],
@@ -30,7 +24,6 @@ extension WorkBudgets {
                     "PlayPauseControl": [.body: 2],
                     "PlaybackFailureAlert": [.body: 2],
                     "PlaybackProgressView": [.body: 2],
-                    "QueueAddBadge": [.body: 2],
                 ]
             ),
             (
@@ -38,17 +31,15 @@ extension WorkBudgets {
                 [
                     "BoxedField": [.body: 11],
                     "FieldColumn": [.body: 8],
-                    "MacButton": [.body: 16],
-                    "SecondaryButtonStyle.Face": [.body: 8],
-                    "FieldNote": [.body: 8],
-                    "CastRefusalAlert": [.body: 2],
-                    "MacHairline": [.body: 2],
+                    "MacButton": [.body: 4],
+                    "SecondaryButtonStyle.Face": [.body: 1],
+                    "FieldNote": [.body: 1],
                     "MacIconButton": [.body: 8],
                     "MacSheet": [.body: 8],
-                    "MacSheetFooter": [.body: 8],
+                    "MacSheetFooter": [.body: 2],
                     "MacTextField": [.body: 8],
                     "ModalHosted": [.body: 9],
-                    "PrimaryButtonStyle.Face": [.body: 5],
+                    "PrimaryButtonStyle.Face": [.body: 1],
                     "RenameLibrarySheet": [.body: 8],
                 ]
             ),

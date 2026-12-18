@@ -16,23 +16,23 @@ extension WorkBudgets {
                 [
                     "Logo": [.body: 2],
                     "MacWelcomeHome": [.body: 3],
-                    "SecondaryButtonStyle.Face": [.body: 5],
+                    "SecondaryButtonStyle.Face": [.body: 3],
                 ]
             ),
             (
                 "the code screen installs the sheet and its footer, then updates them when the sheet takes focus",
                 [
-                    "CodeEntryScreen": [.body: 2],
-                    "EnterCodeSheet": [.body: 2],
-                    "MacButton": [.body: 7],
-                    "MacSheet": [.body: 2],
-                    "MacSheetFooter": [.body: 2],
+                    "CodeEntryScreen": [.body: 1],
+                    "EnterCodeSheet": [.body: 1],
+                    "MacButton": [.body: 5],
+                    "MacSheet": [.body: 1],
+                    "MacSheetFooter": [.body: 1],
                 ]
             ),
             (
                 "the multiline text field takes focus as the sheet appears and updates its boxed chrome during sheet presentation",
                 [
-                    "BoxedField": [.body: 13]
+                    "BoxedField": [.body: 2]
                 ]
             ),
         ]

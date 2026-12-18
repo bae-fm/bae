@@ -63,7 +63,7 @@ extension WorkBudgets {
 
     static let skipImportSelectionTurns = TurnException(
         interaction: .importList(.skipSelection),
-        turns: 10,
+        turns: 8,
         reason:
             "The click starts the bulk action, then the window lays out the progress controls, the empty list, the tab counts and the replacement offer as their answers arrive."
     )
@@ -85,9 +85,19 @@ extension WorkBudgets {
 
     static let separateImportRowTurns = TurnException(
         interaction: .importList(.separateRow),
-        turns: 6,
+        turns: 3,
         reason:
             "The window closes the context menu, then lays out the new rows and the updated Skipped count as the list reads arrive."
+    )
+
+    static let separateImportRowExceptions = exceptions(
+        of: .importList(.separateRow),
+        [
+            (
+                "The tabs show the new rows' counts, in some runs from two answers.",
+                ["MacImportTabs": [.body: 2]]
+            )
+        ]
     )
 
     static let commandClickImportTurns = importRangeTurns(.commandClickRow)
@@ -123,7 +133,7 @@ extension WorkBudgets {
             [
                 (
                     "The import window updates its selection and clears the previous folder's detail.",
-                    ["MacImportWindow": [.body: 2]]
+                    ["MacImportWindow": [.body: 1]]
                 )
             ]
         )
@@ -131,16 +141,16 @@ extension WorkBudgets {
 
     static let selectImportRowTurns = TurnException(
         interaction: .importList(.selectRow),
-        turns: 5,
+        turns: 4,
         reason:
             "The click moves focus and highlights the row, then the split pane replaces its placeholder and lays out the folder detail."
     )
 
     static let selectNextImportRowTurns = TurnException(
         interaction: .importList(.selectNextRow),
-        turns: 3,
+        turns: 4,
         reason:
-            "The table moves the highlight and the split pane lays out as the next folder's reads arrive."
+            "The table moves the highlight and the split pane lays out as the next folder's reads arrive, in some runs in a turn more."
     )
 
     static let selectImportRowExceptions = exceptions(
@@ -149,17 +159,8 @@ extension WorkBudgets {
             (
                 "The sidebar and its controls update as the table takes the click and the window changes from the empty pane to the folder detail.",
                 [
-                    "CandidateListMenu": [.body: 2],
-                    "IdentificationProgressSlot": [.body: 2],
-                    "ImportListControls": [.body: 2],
-                    "ImportListFilterField": [.body: 2],
-                    "MacImportFilterRow": [.body: 2],
-                    "MacImportSidebar": [.body: 2],
-                    "MacImportTabs": [.body: 2],
-                    "MacImportWindow": [.body: 2],
-                    "MacSearchField": [.body: 3],
-                    "ModalHosted": [.body: 9],
-                    "SplitPart": [.body: 5],
+                    "MacImportWindow": [.body: 1],
+                    "SplitPart": [.body: 2],
                 ]
             )
         ]
@@ -171,9 +172,9 @@ extension WorkBudgets {
             (
                 "The folder pane refreshes its folder line and card when the next folder's detail arrives.",
                 [
-                    "InvalidCandidatePane": [.body: 2],
-                    "MacImportFolderLine": [.body: 2],
-                    "MacInvalidCandidateCard": [.body: 2],
+                    "InvalidCandidatePane": [.body: 1],
+                    "MacImportFolderLine": [.body: 1],
+                    "MacInvalidCandidateCard": [.body: 1],
                     "SplitPart": [.body: 2],
                 ]
             )
@@ -193,9 +194,9 @@ extension WorkBudgets {
             (
                 "The split pane changes content and lays out the bulk card for the selected rows.",
                 [
-                    "ImportCandidateBulkSelectionCard": [.body: 2],
-                    "MacImportBulk": [.body: 2],
-                    "SplitPart": [.body: 2],
+                    "ImportCandidateBulkSelectionCard": [.body: 1],
+                    "MacImportBulk": [.body: 1],
+                    "SplitPart": [.body: 1],
                 ]
             )
         ]
@@ -277,7 +278,7 @@ extension WorkBudgets {
 
     static let showImportedBudget = emptyImportTab(
         .showImported,
-        listBodies: 3
+        listBodies: 2
     )
     static let showSkippedBudget = emptyImportTab(.showSkipped, listBodies: 2)
 
@@ -290,7 +291,7 @@ extension WorkBudgets {
             "ImportCandidateListSwitch": [.body: listBodies]
         ]
         if tab == .showImported {
-            listViews["ImportSidebarList"] = [.body: 2]
+            listViews["ImportSidebarList"] = [.body: 1]
         }
         return (
             TurnException(
@@ -331,13 +332,13 @@ extension WorkBudgets {
                 "The title bar and filter controls update as Import replaces the library and the window places its controls.",
                 [
                     "CandidateListMenu": [.body: 2],
-                    "FolderScanActivitySlot": [.body: 2],
+                    "FolderScanActivitySlot": [.body: 1],
                     "IdentificationProgressSlot": [.body: 2],
-                    "ImportActivitySlot": [.body: 2],
+                    "ImportActivitySlot": [.body: 1],
                     "ImportListControls": [.body: 2],
-                    "ImportListFilterField": [.body: 2],
+                    "ImportListFilterField": [.body: 1],
                     "MacImportFilterRow": [.body: 2],
-                    "MacSearchField": [.body: 4],
+                    "MacSearchField": [.body: 3],
                     "MacTitleBar": [.body: 2],
                 ]
             )

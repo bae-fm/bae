@@ -7,7 +7,7 @@ extension WorkBudgets {
             (
                 "The pop-ups redraw as the upload menu changes focus, and the form supplies new bindings when the preferences read changes.",
                 [
-                    "MacSwitch": [.body: 6]
+                    "MacSwitch": [.body: 2],
                 ]
             )
         ]

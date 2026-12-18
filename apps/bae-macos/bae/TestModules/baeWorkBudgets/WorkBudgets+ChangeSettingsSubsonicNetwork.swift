@@ -7,9 +7,9 @@ extension WorkBudgets {
             (
                 "The menu changes focus and the preferences read redraws the form with the new network selection.",
                 [
-                    "CommittedTextField": [.body: 9],
-                    "MacSwitch": [.body: 3],
-                    "SettingToggleRow": [.body: 3],
+                    "CommittedTextField": [.body: 3],
+                    "MacSwitch": [.body: 1],
+                    "SettingToggleRow": [.body: 1],
                 ]
             )
         ]

@@ -3,7 +3,7 @@ import BaeKitViews
 extension WorkBudgets {
     static let openSearchAlbumTurns = TurnException(
         interaction: .openSearchAlbum,
-        turns: 8,
+        turns: 6,
         reason:
             "the window lays out as the card closes, the grid scrolls to the album and its detail opens"
     )
@@ -13,7 +13,7 @@ extension WorkBudgets {
             (
                 "the grid draws as it scrolls the picked album into view and opens its detail",
                 [
-                    "MacAlbumGrid": [.body: 4]
+                    "MacAlbumGrid": [.body: 1]
                 ]
             ),
             (

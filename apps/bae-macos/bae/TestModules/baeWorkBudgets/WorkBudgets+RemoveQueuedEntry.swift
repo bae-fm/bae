@@ -3,7 +3,7 @@ import BaeKitViews
 extension WorkBudgets {
     static let removeQueuedEntryTurns = TurnException(
         interaction: .removeQueuedEntry,
-        turns: 10,
+        turns: 8,
         reason:
             "The menu opens and closes before the queue updates its heading and animates the removed row."
     )
@@ -20,9 +20,7 @@ extension WorkBudgets {
             (
                 "The window updates the controls behind the menu or popover when its modal environment changes.",
                 [
-                    "MacButton": [.body: 8],
-                    "MacMenuOpener": [.body: 8],
-                    "ModalHosted": [.body: 9],
+                    "ModalHosted": [.body: 1]
                 ]
             ),
             (

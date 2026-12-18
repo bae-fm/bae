@@ -97,12 +97,10 @@ enum ReleaseEditorInteraction: Hashable, Sendable {
 extension WorkBudgets {
     static let releaseEditorTurnExceptions: [TurnException] = [
         openLibraryReleaseEditorTurns,
-        closeLibraryReleaseEditorTurns,
         closeEditorDocumentTurns,
         removeLibraryReleaseArtistTurns,
         addLibraryReleaseArtistTurns,
         cancelLibraryReleaseEditsTurns,
-        saveLibraryReleaseEditTurns,
         unlinkReleaseRecordsTurns,
         pickNewAlbumForReleaseTurns,
         addReleaseMediumTurns,
@@ -114,19 +112,15 @@ extension WorkBudgets {
         resetReleaseToFileMetadataTurns,
         clearReleaseMetadataTurns,
         changeCoverInEditorTurns,
-        acceptDropReleaseTrackDataTurns,
         refuseToResetReleaseFileTagsTurns,
         refuseStaleReleaseSaveTurns,
         addReleaseTrackArtistTurns,
-        playTrackInReleaseEditorTurns,
         moveReleaseCueSheetTurns,
         rebindReleaseCueFileTurns,
         ignoreReleaseCueSheetTurns,
         setReleaseCountryTurns,
         setReleasePackagingTurns,
         addReleaseDiscogsDetailTurns,
-        editReleaseAlbumYearTurns,
-        editReleasePressingYearTurns,
         setReleaseStatusTurns,
         changeReleaseMediumCountTurns,
         removeReleaseMediumTurns,
@@ -144,7 +138,6 @@ extension WorkBudgets {
         addLibraryReleaseArtistExceptions,
         cancelLibraryReleaseEditsExceptions,
         saveLibraryReleaseEditExceptions,
-        closeLibraryReleaseEditorExceptions,
         editReleaseAlbumTitleExceptions,
         askToDropReleaseTrackDataExceptions,
         unlinkReleaseRecordsExceptions,
@@ -190,16 +183,10 @@ extension WorkBudgets {
 }
 
 extension WorkBudgets {
-    static let closeLibraryReleaseEditorTurns = TurnException(
-        interaction: .releaseEditor(.closeLibraryReleaseEditor),
-        turns: 3,
-        reason:
-            "The editor's sheet detaches and AppKit returns focus to the album."
-    )
 
     static let moveReleaseCueSheetTurns = TurnException(
         interaction: .releaseEditor(.moveReleaseCueSheet),
-        turns: 8,
+        turns: 4,
         reason:
             "The menu closes and returns focus, the editor disables its controls, and the layout replaces the track rows under Disc 2."
     )
@@ -250,7 +237,7 @@ extension WorkBudgets {
 
     static let rebindReleaseCueFileTurns = TurnException(
         interaction: .releaseEditor(.rebindReleaseCueFile),
-        turns: 10,
+        turns: 6,
         reason:
             "The editor disables its controls while the binding changes. The new caption and the old audio's Files row arrive separately."
     )
@@ -261,43 +248,41 @@ extension WorkBudgets {
             (
                 "The editor disables its controls while the binding changes. The new caption and the old audio's Files row arrive separately.",
                 [
-                    "Artwork": [.body: 5],
-                    "CardHeader": [.body: 6],
-                    "CommittedTextField": [.body: 32],
-                    "FilesSection": [.body: 5],
+                    "Artwork": [.body: 2],
+                    "CardHeader": [.body: 3],
+                    "CommittedTextField": [.body: 20],
+                    "FilesSection": [.body: 3],
                     "IconHoverButtonStyle.Hovering": [.body: 8],
-                    "ImagesSection": [.body: 5],
-                    "MacAlbumArtistField": [.body: 15],
+                    "ImagesSection": [.body: 2],
+                    "MacAlbumArtistField": [.body: 6],
                     "MacAlbumPicker": [.body: 2],
-                    "MacButton": [.body: 81],
-                    "MacFormHeading": [.body: 4],
-                    "MacHairline": [.body: 8],
-                    "MacIdentifyBar": [.body: 5],
-                    "MacImportSheetCaption": [.body: 5],
-                    "MacImportTable": [.body: 5],
-                    "MacImportTrackRow": [.body: 10],
-                    "MacInlineField": [.body: 32],
-                    "MacMenuOpener": [.body: 29],
+                    "MacButton": [.body: 34],
+                    "MacHairline": [.body: 1],
+                    "MacIdentifyBar": [.body: 2],
+                    "MacImportSheetCaption": [.body: 3],
+                    "MacImportTable": [.body: 3],
+                    "MacImportTrackRow": [.body: 4],
+                    "MacInlineField": [.body: 20],
+                    "MacMenuOpener": [.body: 12],
                     "MacPopUpButton": [.body: 2],
-                    "MacReleaseEditor": [.body: 5],
-                    "MacReleaseFileRow": [.body: 6],
-                    "MacReleaseFiles": [.body: 5],
-                    "MacReleaseIdentity": [.body: 5],
+                    "MacReleaseEditor": [.body: 2],
+                    "MacReleaseFileRow": [.body: 4],
+                    "MacReleaseFiles": [.body: 3],
+                    "MacReleaseIdentity": [.body: 2],
                     "MacStepper": [.body: 2],
-                    "PrimaryButtonStyle.Face": [.body: 8],
-                    "RecordsSection": [.body: 5],
-                    "ReleaseCoverWell": [.body: 5],
-                    "ReleaseEditControls": [.body: 14],
-                    "ReleaseEditorCardView": [.body: 5],
-                    "ReleaseEditorView": [.body: 5],
-                    "ReleaseMetadataHeader": [.body: 6],
-                    "ReleaseMetadataTrackRow": [.body: 10],
-                    "SaveRowControls": [.body: 14],
-                    "SaveRowNotices": [.body: 5],
-                    "SecondaryButtonStyle.Face": [.body: 32],
-                    "SheetPlaceMenu": [.body: 5],
-                    "TrackSourceCell": [.body: 4],
-                    "TrackTableSection": [.body: 5],
+                    "PrimaryButtonStyle.Face": [.body: 6],
+                    "RecordsSection": [.body: 2],
+                    "ReleaseCoverWell": [.body: 2],
+                    "ReleaseEditControls": [.body: 8],
+                    "ReleaseEditorCardView": [.body: 2],
+                    "ReleaseEditorView": [.body: 2],
+                    "ReleaseMetadataHeader": [.body: 2],
+                    "ReleaseMetadataTrackRow": [.body: 4],
+                    "SaveRowControls": [.body: 8],
+                    "SaveRowNotices": [.body: 3],
+                    "SecondaryButtonStyle.Face": [.body: 8],
+                    "SheetPlaceMenu": [.body: 3],
+                    "TrackTableSection": [.body: 3],
                 ]
             )
         ]
@@ -316,39 +301,39 @@ extension WorkBudgets {
             (
                 "The editor disables its controls while the sheet moves to Files and the whole-file track replaces the old rows with its own controls.",
                 [
-                    "Artwork": [.body: 4],
-                    "CardHeader": [.body: 5],
-                    "CommittedTextField": [.body: 27],
-                    "FilesSection": [.body: 4],
+                    "Artwork": [.body: 2],
+                    "CardHeader": [.body: 3],
+                    "CommittedTextField": [.body: 22],
+                    "FilesSection": [.body: 3],
                     "IconHoverButtonStyle.Hovering": [.body: 8],
-                    "ImagesSection": [.body: 4],
-                    "MacAlbumArtistField": [.body: 10],
+                    "ImagesSection": [.body: 2],
+                    "MacAlbumArtistField": [.body: 7],
                     "MacAlbumPicker": [.body: 2],
-                    "MacButton": [.body: 48],
-                    "MacIdentifyBar": [.body: 4],
+                    "MacButton": [.body: 34],
+                    "MacIdentifyBar": [.body: 2],
                     "MacImportSheetCaption": [.body: 3],
-                    "MacImportTable": [.body: 4],
-                    "MacImportTrackRow": [.body: 6],
-                    "MacInlineField": [.body: 26],
-                    "MacMenuOpener": [.body: 16],
+                    "MacImportTable": [.body: 3],
+                    "MacImportTrackRow": [.body: 5],
+                    "MacInlineField": [.body: 21],
+                    "MacMenuOpener": [.body: 12],
                     "MacPopUpButton": [.body: 2],
-                    "MacReleaseEditor": [.body: 4],
-                    "MacReleaseFileRow": [.body: 4],
-                    "MacReleaseFiles": [.body: 4],
-                    "MacReleaseIdentity": [.body: 4],
+                    "MacReleaseEditor": [.body: 2],
+                    "MacReleaseFileRow": [.body: 3],
+                    "MacReleaseFiles": [.body: 3],
+                    "MacReleaseIdentity": [.body: 2],
                     "MacStepper": [.body: 2],
                     "PrimaryButtonStyle.Face": [.body: 6],
-                    "RecordsSection": [.body: 4],
-                    "ReleaseCoverWell": [.body: 4],
-                    "ReleaseEditControls": [.body: 10],
-                    "ReleaseEditorCardView": [.body: 4],
-                    "ReleaseEditorView": [.body: 4],
-                    "ReleaseMetadataHeader": [.body: 4],
-                    "ReleaseMetadataTrackRow": [.body: 6],
-                    "SaveRowControls": [.body: 10],
-                    "SaveRowNotices": [.body: 4],
+                    "RecordsSection": [.body: 2],
+                    "ReleaseCoverWell": [.body: 2],
+                    "ReleaseEditControls": [.body: 8],
+                    "ReleaseEditorCardView": [.body: 2],
+                    "ReleaseEditorView": [.body: 2],
+                    "ReleaseMetadataHeader": [.body: 2],
+                    "ReleaseMetadataTrackRow": [.body: 5],
+                    "SaveRowControls": [.body: 8],
+                    "SaveRowNotices": [.body: 3],
                     "SheetPlaceMenu": [.body: 3],
-                    "TrackTableSection": [.body: 4],
+                    "TrackTableSection": [.body: 3],
                 ]
             )
         ]
@@ -356,7 +341,7 @@ extension WorkBudgets {
 
     static let addReleaseTrackArtistTurns = TurnException(
         interaction: .releaseEditor(.addReleaseTrackArtist),
-        turns: 5,
+        turns: 3,
         reason:
             "The picker closes, Cancel becomes enabled, and the track row lays out its explicit credit."
     )
@@ -367,32 +352,21 @@ extension WorkBudgets {
             (
                 "The picker closes, Cancel becomes enabled, and the track row lays out its explicit credit.",
                 [
-                    "Artwork": [.body: 2],
-                    "CardHeader": [.body: 2],
-                    "CommittedTextField": [.body: 27],
-                    "MacAlbumArtistField": [.body: 4],
+                    "CardHeader": [.body: 1],
+                    "CommittedTextField": [.body: 21],
+                    "MacAlbumArtistField": [.body: 1],
                     "MacAlbumPicker": [.body: 2],
-                    "MacButton": [.body: 29],
-                    "MacInlineField": [.body: 7],
-                    "MacMenuOpener": [.body: 7],
+                    "MacButton": [.body: 7],
+                    "MacInlineField": [.body: 1],
+                    "MacMenuOpener": [.body: 1],
                     "MacPopUpButton": [.body: 2],
-                    "MacReleaseIdentity": [.body: 2],
                     "MacStepper": [.body: 2],
-                    "ReleaseCoverWell": [.body: 2],
-                    "ReleaseEditControls": [.body: 6],
-                    "ReleaseMetadataHeader": [.body: 2],
-                    "SaveRowControls": [.body: 6],
-                    "SaveRowNotices": [.body: 2],
+                    "ReleaseEditControls": [.body: 3],
+                    "SaveRowControls": [.body: 3],
+                    "SaveRowNotices": [.body: 1],
                 ]
             )
         ]
-    )
-
-    static let playTrackInReleaseEditorTurns = TurnException(
-        interaction: .releaseEditor(.playTrackInReleaseEditor),
-        turns: 3,
-        reason:
-            "The playback read updates the main window's now-playing controls behind the editor."
     )
 
     static let playTrackInReleaseEditorExceptions = exceptions(
@@ -401,17 +375,10 @@ extension WorkBudgets {
             (
                 "The playback read updates the main window's now-playing controls behind the editor.",
                 [
-                    "Artwork": [.body: 3]
+                    "Artwork": [.body: 1]
                 ]
             )
         ]
-    )
-
-    static let editReleaseAlbumYearTurns = TurnException(
-        interaction: .releaseEditor(.editReleaseAlbumYear),
-        turns: 4,
-        reason:
-            "The new year changes the identity's inline field and refreshes the release fields alongside it."
     )
 
     static let editReleaseAlbumYearExceptions = exceptions(
@@ -420,23 +387,15 @@ extension WorkBudgets {
             (
                 "The new year changes the identity's inline field and refreshes the release fields alongside it.",
                 [
-                    "Artwork": [.body: 2],
                     "CardHeader": [.body: 2],
-                    "CommittedTextField": [.body: 11],
-                    "DiscogsDetailsEditor": [.body: 2],
-                    "MacAlbumArtistField": [.body: 2],
-                    "MacButton": [.body: 21],
-                    "MacFormHeading": [.body: 2],
-                    "MacIconButton": [.body: 6],
-                    "MacInlineField": [.body: 11],
-                    "MacMenuOpener": [.body: 7],
-                    "MacReleaseFields": [.body: 2],
-                    "MacReleaseIdentity": [.body: 2],
-                    "MediaCountsEditor": [.body: 2],
-                    "OptionalFactPicker": [.body: 4],
-                    "ReleaseAreaPicker": [.body: 2],
-                    "ReleaseCoverWell": [.body: 2],
-                    "ReleaseMetadataHeader": [.body: 2],
+                    "CommittedTextField": [.body: 8],
+                    "MacAlbumArtistField": [.body: 1],
+                    "MacButton": [.body: 2],
+                    "MacIconButton": [.body: 3],
+                    "MacInlineField": [.body: 8],
+                    "MacReleaseFields": [.body: 1],
+                    "MacReleaseIdentity": [.body: 1],
+                    "ReleaseMetadataHeader": [.body: 1],
                 ]
             )
         ]
@@ -444,7 +403,7 @@ extension WorkBudgets {
 
     static let pickExistingAlbumForReleaseTurns = TurnException(
         interaction: .releaseEditor(.pickExistingAlbumForRelease),
-        turns: 5,
+        turns: 4,
         reason:
             "The picker closes and the editor disables its controls while the live read reports the chosen album."
     )
@@ -455,38 +414,37 @@ extension WorkBudgets {
             (
                 "The picker closes and the editor disables its controls. The album pop-up measures the chosen album's title and credit line, and the editor enables its controls again. AppKit can return focus to the editor in a separate pass.",
                 [
-                    "Artwork": [.body: 4],
-                    "CardHeader": [.body: 4],
-                    "CommittedTextField": [.body: 44],
-                    "FilesSection": [.body: 3],
+                    "Artwork": [.body: 2],
+                    "CardHeader": [.body: 3],
+                    "CommittedTextField": [.body: 40],
+                    "FilesSection": [.body: 2],
                     "IconHoverButtonStyle.Hovering": [.body: 8],
-                    "ImagesSection": [.body: 3],
-                    "MacAlbumArtistField": [.body: 10],
+                    "ImagesSection": [.body: 2],
+                    "MacAlbumArtistField": [.body: 6],
                     "MacAlbumPicker": [.body: 5],
-                    "MacButton": [.body: 43],
-                    "MacIdentifyBar": [.body: 3],
-                    "MacImportTable": [.body: 3],
-                    "MacImportTrackRow": [.body: 6],
-                    "MacInlineField": [.body: 26],
-                    "MacMenuOpener": [.body: 13],
+                    "MacButton": [.body: 23],
+                    "MacIdentifyBar": [.body: 2],
+                    "MacImportTable": [.body: 2],
+                    "MacImportTrackRow": [.body: 4],
+                    "MacInlineField": [.body: 20],
+                    "MacMenuOpener": [.body: 5],
                     "MacPopUpButton": [.body: 5],
-                    "MacReleaseEditor": [.body: 3],
-                    "MacReleaseFields": [.body: 2],
-                    "MacReleaseFileRow": [.body: 6],
-                    "MacReleaseFiles": [.body: 3],
-                    "MacReleaseIdentity": [.body: 4],
+                    "MacReleaseEditor": [.body: 2],
+                    "MacReleaseFileRow": [.body: 4],
+                    "MacReleaseFiles": [.body: 2],
+                    "MacReleaseIdentity": [.body: 3],
                     "MacStepper": [.body: 4],
-                    "PrimaryButtonStyle.Face": [.body: 6],
-                    "RecordsSection": [.body: 3],
-                    "ReleaseCoverWell": [.body: 4],
-                    "ReleaseEditControls": [.body: 10],
-                    "ReleaseEditorCardView": [.body: 3],
-                    "ReleaseEditorView": [.body: 3],
-                    "ReleaseMetadataHeader": [.body: 4],
-                    "ReleaseMetadataTrackRow": [.body: 6],
-                    "SaveRowControls": [.body: 10],
-                    "SaveRowNotices": [.body: 4],
-                    "TrackTableSection": [.body: 3],
+                    "PrimaryButtonStyle.Face": [.body: 5],
+                    "RecordsSection": [.body: 2],
+                    "ReleaseCoverWell": [.body: 2],
+                    "ReleaseEditControls": [.body: 7],
+                    "ReleaseEditorCardView": [.body: 2],
+                    "ReleaseEditorView": [.body: 2],
+                    "ReleaseMetadataHeader": [.body: 2],
+                    "ReleaseMetadataTrackRow": [.body: 4],
+                    "SaveRowControls": [.body: 7],
+                    "SaveRowNotices": [.body: 3],
+                    "TrackTableSection": [.body: 2],
                 ]
             )
         ]
@@ -494,7 +452,7 @@ extension WorkBudgets {
 
     static let pickNewAlbumForReleaseTurns = TurnException(
         interaction: .releaseEditor(.pickNewAlbumForRelease),
-        turns: 6,
+        turns: 4,
         reason:
             "The editor disables its controls while the form changes and updates the album pop-up when the filed-album read answers."
     )
@@ -505,40 +463,38 @@ extension WorkBudgets {
             (
                 "The editor disables its controls while the form changes and updates the album pop-up when the filed-album read answers.",
                 [
-                    "Artwork": [.body: 3],
-                    "CardHeader": [.body: 4],
-                    "CommittedTextField": [.body: 24],
-                    "FilesSection": [.body: 3],
+                    "Artwork": [.body: 2],
+                    "CardHeader": [.body: 3],
+                    "CommittedTextField": [.body: 20],
+                    "FilesSection": [.body: 2],
                     "IconHoverButtonStyle.Hovering": [.body: 8],
-                    "ImagesSection": [.body: 3],
-                    "MacAlbumArtistField": [.body: 9],
+                    "ImagesSection": [.body: 2],
+                    "MacAlbumArtistField": [.body: 6],
                     "MacAlbumPicker": [.body: 3],
-                    "MacButton": [.body: 47],
-                    "MacEyebrow": [.body: 10],
-                    "MacFormHeading": [.body: 3],
-                    "MacIdentifyBar": [.body: 3],
-                    "MacImportTable": [.body: 3],
-                    "MacImportTrackRow": [.body: 6],
-                    "MacInlineField": [.body: 24],
-                    "MacMenuOpener": [.body: 14],
+                    "MacButton": [.body: 23],
+                    "MacIdentifyBar": [.body: 2],
+                    "MacImportTable": [.body: 2],
+                    "MacImportTrackRow": [.body: 4],
+                    "MacInlineField": [.body: 20],
+                    "MacMenuOpener": [.body: 5],
                     "MacPopUpButton": [.body: 3],
-                    "MacReleaseEditor": [.body: 3],
-                    "MacReleaseFileRow": [.body: 6],
-                    "MacReleaseFiles": [.body: 3],
+                    "MacReleaseEditor": [.body: 2],
+                    "MacReleaseFileRow": [.body: 4],
+                    "MacReleaseFiles": [.body: 2],
                     "MacReleaseIdentity": [.body: 3],
                     "MacStepper": [.body: 2],
-                    "PrimaryButtonStyle.Face": [.body: 7],
-                    "RecordsSection": [.body: 3],
-                    "ReleaseCoverWell": [.body: 3],
-                    "ReleaseEditControls": [.body: 10],
-                    "ReleaseEditorCardView": [.body: 3],
-                    "ReleaseEditorView": [.body: 3],
-                    "ReleaseMetadataHeader": [.body: 4],
-                    "ReleaseMetadataTrackRow": [.body: 6],
-                    "SaveRowControls": [.body: 10],
-                    "SaveRowNotices": [.body: 4],
-                    "SecondaryButtonStyle.Face": [.body: 21],
-                    "TrackTableSection": [.body: 3],
+                    "PrimaryButtonStyle.Face": [.body: 5],
+                    "RecordsSection": [.body: 2],
+                    "ReleaseCoverWell": [.body: 2],
+                    "ReleaseEditControls": [.body: 7],
+                    "ReleaseEditorCardView": [.body: 2],
+                    "ReleaseEditorView": [.body: 2],
+                    "ReleaseMetadataHeader": [.body: 2],
+                    "ReleaseMetadataTrackRow": [.body: 4],
+                    "SaveRowControls": [.body: 7],
+                    "SaveRowNotices": [.body: 3],
+                    "SecondaryButtonStyle.Face": [.body: 4],
+                    "TrackTableSection": [.body: 2],
                 ]
             )
         ]
@@ -550,11 +506,11 @@ extension WorkBudgets {
             (
                 "The form's changed state enables Cancel after the new track title is committed.",
                 [
-                    "CardHeader": [.body: 2],
-                    "MacButton": [.body: 10],
-                    "ReleaseEditControls": [.body: 4],
-                    "SaveRowControls": [.body: 4],
-                    "SaveRowNotices": [.body: 2],
+                    "CardHeader": [.body: 1],
+                    "MacButton": [.body: 2],
+                    "ReleaseEditControls": [.body: 2],
+                    "SaveRowControls": [.body: 2],
+                    "SaveRowNotices": [.body: 1],
                 ]
             )
         ]
@@ -562,7 +518,7 @@ extension WorkBudgets {
 
     static let addLibraryReleaseArtistTurns = TurnException(
         interaction: .releaseEditor(.addLibraryReleaseArtist),
-        turns: 4,
+        turns: 3,
         reason:
             "The dropdown closes as the new credit reaches the field and the changed form enables Cancel."
     )
@@ -574,18 +530,18 @@ extension WorkBudgets {
                 "The dropdown closes as the new credit reaches the field and the changed form enables Cancel.",
                 [
                     "CardHeader": [.body: 3],
-                    "CommittedTextField": [.body: 32],
-                    "MacAlbumArtistField": [.body: 4],
+                    "CommittedTextField": [.body: 30],
+                    "MacAlbumArtistField": [.body: 2],
                     "MacAlbumPicker": [.body: 2],
-                    "MacButton": [.body: 15],
-                    "MacInlineField": [.body: 12],
+                    "MacButton": [.body: 7],
+                    "MacInlineField": [.body: 10],
                     "MacPopUpButton": [.body: 2],
                     "MacReleaseIdentity": [.body: 2],
                     "MacStepper": [.body: 2],
-                    "ReleaseEditControls": [.body: 5],
+                    "ReleaseEditControls": [.body: 3],
                     "ReleaseMetadataHeader": [.body: 2],
-                    "SaveRowControls": [.body: 5],
-                    "SaveRowNotices": [.body: 2],
+                    "SaveRowControls": [.body: 3],
+                    "SaveRowNotices": [.body: 1],
                 ]
             )
         ]
@@ -593,7 +549,7 @@ extension WorkBudgets {
 
     static let unlinkReleaseRecordsTurns = TurnException(
         interaction: .releaseEditor(.unlinkReleaseRecords),
-        turns: 6,
+        turns: 4,
         reason:
             "Unlink disables editing while the form changes, removes the records row, and enables editing again."
     )
@@ -604,50 +560,39 @@ extension WorkBudgets {
             (
                 "Unlink disables and re-enables the editor's controls. The head read removes the records row, which moves the sections below it.",
                 [
-                    "Artwork": [.body: 3],
-                    "CardHeader": [.body: 4],
-                    "CommittedTextField": [.body: 24],
-                    "FilesSection": [.body: 3],
+                    "Artwork": [.body: 2],
+                    "CardHeader": [.body: 3],
+                    "CommittedTextField": [.body: 20],
+                    "FilesSection": [.body: 2],
                     "IconHoverButtonStyle.Hovering": [.body: 8],
-                    "ImagesSection": [.body: 3],
-                    "MacAlbumArtistField": [.body: 9],
+                    "ImagesSection": [.body: 2],
+                    "MacAlbumArtistField": [.body: 6],
                     "MacAlbumPicker": [.body: 2],
-                    "MacButton": [.body: 45],
-                    "MacFormHeading": [.body: 3],
-                    "MacIdentifyBar": [.body: 3],
-                    "MacImportTable": [.body: 3],
-                    "MacImportTrackRow": [.body: 6],
-                    "MacInlineField": [.body: 24],
-                    "MacMenuOpener": [.body: 14],
+                    "MacButton": [.body: 23],
+                    "MacIdentifyBar": [.body: 2],
+                    "MacImportTable": [.body: 2],
+                    "MacImportTrackRow": [.body: 4],
+                    "MacInlineField": [.body: 20],
+                    "MacMenuOpener": [.body: 5],
                     "MacPopUpButton": [.body: 2],
-                    "MacReleaseEditor": [.body: 3],
-                    "MacReleaseFileRow": [.body: 6],
-                    "MacReleaseFiles": [.body: 3],
+                    "MacReleaseEditor": [.body: 2],
+                    "MacReleaseFileRow": [.body: 4],
+                    "MacReleaseFiles": [.body: 2],
                     "MacReleaseIdentity": [.body: 3],
                     "MacStepper": [.body: 2],
-                    "PrimaryButtonStyle.Face": [.body: 7],
+                    "PrimaryButtonStyle.Face": [.body: 5],
                     "RecordsSection": [.body: 3],
-                    "ReleaseCoverWell": [.body: 3],
-                    "ReleaseEditControls": [.body: 9],
-                    "ReleaseEditorCardView": [.body: 3],
-                    "ReleaseEditorView": [.body: 3],
-                    "ReleaseMetadataHeader": [.body: 4],
-                    "ReleaseMetadataTrackRow": [.body: 6],
-                    "SaveRowControls": [.body: 9],
-                    "SaveRowNotices": [.body: 4],
-                    "SecondaryButtonStyle.Face": [.body: 21],
-                    "TrackTableSection": [.body: 3],
+                    "ReleaseCoverWell": [.body: 2],
+                    "ReleaseEditControls": [.body: 7],
+                    "ReleaseEditorCardView": [.body: 2],
+                    "ReleaseEditorView": [.body: 2],
+                    "ReleaseMetadataHeader": [.body: 2],
+                    "ReleaseMetadataTrackRow": [.body: 4],
+                    "SaveRowControls": [.body: 7],
+                    "SaveRowNotices": [.body: 3],
+                    "SecondaryButtonStyle.Face": [.body: 4],
+                    "TrackTableSection": [.body: 2],
                 ]
-            )
-        ]
-    )
-
-    static let closeLibraryReleaseEditorExceptions = exceptions(
-        of: .releaseEditor(.closeLibraryReleaseEditor),
-        [
-            (
-                "The sheet's hosted content updates as the sheet detaches.",
-                ["ModalHosted": [.body: 6]]
             )
         ]
     )
@@ -659,11 +604,11 @@ extension WorkBudgets {
                 "The fields receive the replacement form after Return ends editing.",
                 [
                     "CardHeader": [.body: 2],
-                    "CommittedTextField": [.body: 10],
-                    "MacAlbumArtistField": [.body: 2],
-                    "MacInlineField": [.body: 10],
-                    "MacReleaseIdentity": [.body: 2],
-                    "ReleaseMetadataHeader": [.body: 2],
+                    "CommittedTextField": [.body: 8],
+                    "MacAlbumArtistField": [.body: 1],
+                    "MacInlineField": [.body: 8],
+                    "MacReleaseIdentity": [.body: 1],
+                    "ReleaseMetadataHeader": [.body: 1],
                 ]
             )
         ]
@@ -671,7 +616,7 @@ extension WorkBudgets {
 
     static let openLibraryReleaseEditorTurns = TurnException(
         interaction: .releaseEditor(.openLibraryReleaseEditor),
-        turns: 5,
+        turns: 3,
         reason:
             "AppKit attaches the sheet while the editor receives the form and its separate live reads."
     )
@@ -680,22 +625,18 @@ extension WorkBudgets {
         of: .releaseEditor(.openLibraryReleaseEditor),
         [
             (
-                "The sheet's hosted content updates as the sheet attaches.",
-                ["ModalHosted": [.body: 6]]
-            ),
-            (
                 "The editor receives the form's parts in separate turns and installs its editable fields.",
                 [
                     "CommittedTextField": [.body: 20],
                     "ReleaseEditorView": [.body: 8],
                 ]
-            ),
+            )
         ]
     )
 
     static let removeLibraryReleaseArtistTurns = TurnException(
         interaction: .releaseEditor(.removeLibraryReleaseArtist),
-        turns: 6,
+        turns: 5,
         reason:
             "The artist field and its popover lay out after the click, the changed credit read and the form's changed state."
     )
@@ -706,35 +647,28 @@ extension WorkBudgets {
             (
                 "The field and dropdown update when the credit read changes. The shorter list repositions controls around the row that received the click.",
                 [
-                    "Artwork": [.body: 11],
-                    "MacAlbumArtistField": [.body: 5],
-                    "MacIconButton": [.body: 11],
-                    "MacLibraryRow": [.body: 8],
-                    "MacPeoplePicker": [.body: 3],
-                    "MacPickList": [.body: 3],
+                    "Artwork": [.body: 5],
+                    "MacAlbumArtistField": [.body: 2],
+                    "MacIconButton": [.body: 8],
+                    "MacLibraryRow": [.body: 5],
+                    "MacPeoplePicker": [.body: 2],
+                    "MacPickList": [.body: 2],
                 ]
             ),
             (
                 "The editor replaces its form after the command. Its release fields receive the new form values and Cancel becomes enabled.",
                 [
                     "CardHeader": [.body: 3],
-                    "CommittedTextField": [.body: 15],
-                    "DiscogsDetailsEditor": [.body: 2],
-                    "MacButton": [.body: 34],
-                    "MacFormHeading": [.body: 3],
-                    "MacHairline": [.body: 2],
-                    "MacInlineField": [.body: 15],
-                    "MacMenuOpener": [.body: 10],
-                    "MacReleaseFields": [.body: 2],
-                    "MacReleaseIdentity": [.body: 3],
-                    "MediaCountsEditor": [.body: 2],
-                    "OptionalFactPicker": [.body: 4],
-                    "ReleaseAreaPicker": [.body: 2],
-                    "ReleaseCoverWell": [.body: 3],
-                    "ReleaseEditControls": [.body: 7],
-                    "ReleaseMetadataHeader": [.body: 3],
-                    "SaveRowControls": [.body: 7],
-                    "SaveRowNotices": [.body: 2],
+                    "CommittedTextField": [.body: 10],
+                    "MacButton": [.body: 7],
+                    "MacInlineField": [.body: 10],
+                    "MacMenuOpener": [.body: 1],
+                    "MacReleaseFields": [.body: 1],
+                    "MacReleaseIdentity": [.body: 2],
+                    "ReleaseEditControls": [.body: 3],
+                    "ReleaseMetadataHeader": [.body: 2],
+                    "SaveRowControls": [.body: 3],
+                    "SaveRowNotices": [.body: 1],
                 ]
             ),
         ]

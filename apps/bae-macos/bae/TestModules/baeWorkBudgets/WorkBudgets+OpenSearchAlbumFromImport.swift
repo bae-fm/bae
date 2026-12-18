@@ -3,7 +3,7 @@ import BaeKitViews
 extension WorkBudgets {
     static let openSearchAlbumFromImportTurns = TurnException(
         interaction: .openSearchAlbumFromImport,
-        turns: 7,
+        turns: 6,
         reason:
             "the window lays out as the card closes, the Library replaces Import and the album's detail opens"
     )
@@ -13,7 +13,7 @@ extension WorkBudgets {
             (
                 "the grid draws when Library replaces Import and again as it opens the album's detail",
                 [
-                    "MacAlbumGrid": [.body: 5]
+                    "MacAlbumGrid": [.body: 2]
                 ]
             ),
             (

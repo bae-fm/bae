@@ -3,7 +3,7 @@ import BaeKitViews
 extension WorkBudgets {
     static let openSeeAllTurns = TurnException(
         interaction: .openSeeAll,
-        turns: 39,
+        turns: 38,
         reason:
             "the window lays out as the whole list replaces the page and its tiles arrive"
     )

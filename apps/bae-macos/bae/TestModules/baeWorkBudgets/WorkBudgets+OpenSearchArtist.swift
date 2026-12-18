@@ -3,7 +3,7 @@ import BaeKitViews
 extension WorkBudgets {
     static let openSearchArtistTurns = TurnException(
         interaction: .openSearchArtist,
-        turns: 8,
+        turns: 7,
         reason:
             "the window lays out as the card closes, the page replaces the grid and the person's reads answer"
     )
@@ -14,11 +14,11 @@ extension WorkBudgets {
                 "the page draws as its header, links and albums arrive and as it arranges the albums in columns",
                 [
                     "Artwork": [.body: 5],
-                    "MacButton": [.body: 2],
-                    "MacIconButton": [.body: 6],
-                    "MacMenuOpener": [.body: 2],
+                    "MacButton": [.body: 1],
+                    "MacIconButton": [.body: 5],
+                    "MacMenuOpener": [.body: 1],
                     "MacPersonPage": [.body: 5],
-                    "MacSiteLinks": [.body: 4],
+                    "MacSiteLinks": [.body: 1],
                 ]
             ),
             (

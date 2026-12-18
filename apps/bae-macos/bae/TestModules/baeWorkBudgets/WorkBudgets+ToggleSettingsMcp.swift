@@ -15,12 +15,11 @@ extension WorkBudgets {
                 [
                     "AutomationSettingsContent": [.body: 4],
                     "MacBoxRows": [.body: 8],
-                    "MacButton": [.body: 16],
+                    "MacButton": [.body: 12],
                     "MacFieldRow": [.body: 4],
-                    "MacRow": [.body: 8],
-                    "MacSection": [.body: 8],
+                    "MacRow": [.body: 7],
+                    "MacSection": [.body: 7],
                     "MacSwitch": [.body: 4],
-                    "SecondaryButtonStyle.Face": [.body: 8],
                     "SettingsFormSection": [.body: 8],
                     "SettingsPane": [.body: 4],
                 ]

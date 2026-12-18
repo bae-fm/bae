@@ -14,7 +14,7 @@ extension WorkBudgets {
             (
                 "The session refreshes the picker content as its presentation updates the parent window.",
                 [
-                    "MacCastPopover": [.body: 3]
+                    "MacCastPopover": [.body: 1]
                 ]
             ),
             (
@@ -24,7 +24,7 @@ extension WorkBudgets {
             (
                 "The picker redraws its heading when the popover receives refreshed content.",
                 [
-                    "MacEyebrow": [.body: 2]
+                    "MacEyebrow": [.body: 1]
                 ]
             ),
         ]

@@ -18,7 +18,6 @@ extension WorkBudgets {
                     "MacBoxRows": [.body: 4],
                     "MacButton": [.body: 2],
                     "MacFieldRow": [.body: 2],
-                    "SecondaryButtonStyle.Face": [.body: 4],
                     "SettingsFormSection": [.body: 4],
                 ]
             )

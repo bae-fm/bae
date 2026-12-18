@@ -20,7 +20,6 @@ extension WorkBudgets {
                     "MacRow": [.body: 4],
                     "MacSection": [.body: 4],
                     "MacSwitch": [.body: 2],
-                    "SecondaryButtonStyle.Face": [.body: 8],
                     "SettingsFormSection": [.body: 4],
                     "SettingsPane": [.body: 2],
                 ]

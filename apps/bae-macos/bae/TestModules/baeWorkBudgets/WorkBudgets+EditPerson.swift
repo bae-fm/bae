@@ -3,7 +3,7 @@ import BaeKitViews
 extension WorkBudgets {
     static let editPersonTurns = TurnException(
         interaction: .editPerson,
-        turns: 8,
+        turns: 7,
         reason:
             "the window lays out again at each step as the editor opens over the window and reads the person's text, pictures and records"
     )
@@ -14,17 +14,15 @@ extension WorkBudgets {
             (
                 "the window's controls run their bodies again as a menu, sheet, popover, panel or picture viewer opens or closes over the window, though most show what they showed before",
                 [
-                    "MacButton": [.body: 23],
-                    "MacMenuOpener": [.body: 16],
-                    "ModalHosted": [.body: 9],
-                    "PrimaryButtonStyle.Face": [.body: 3],
+                    "MacButton": [.body: 7],
+                    "PrimaryButtonStyle.Face": [.body: 2],
                 ]
             ),
             (
                 "the sheet's views run their bodies again as the sheet opens and as each of its reads answers",
                 [
                     "EditTextsReader": [.body: 2],
-                    "SubscriptionReader": [.body: 4],
+                    "SubscriptionReader": [.body: 3],
                 ]
             ),
         ]

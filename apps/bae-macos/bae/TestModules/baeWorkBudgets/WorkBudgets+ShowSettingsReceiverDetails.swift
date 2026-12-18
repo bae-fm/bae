@@ -7,8 +7,8 @@ extension WorkBudgets {
             (
                 "Presenting the receiver popover changes the key window, so the playback switches and pop-ups update their enabled appearance.",
                 [
-                    "MacSwitch": [.body: 4],
-                    "SettingToggleRow": [.body: 2],
+                    "MacSwitch": [.body: 2],
+                    "SettingToggleRow": [.body: 1],
                 ]
             )
         ]
