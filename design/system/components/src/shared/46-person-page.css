@@ -4,7 +4,7 @@
 .bae-pp-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-line); }
 .bae-pp-head > .bae-art { flex: none; }
 .bae-pp-name { margin: 0 0 var(--space-inline); color: var(--text-primary); }
-.bae-pp-ios .bae-pp-name { font: var(--type-title-ios-weight) var(--type-title-ios-size)/var(--type-title-ios-line-height) var(--font-sans); }
+.bae-pp-ios .bae-pp-name { margin: 0; font: var(--type-title-ios-weight) var(--type-title-ios-size)/var(--type-title-ios-line-height) var(--font-sans); }
 .bae-pp-android .bae-pp-name { font: var(--type-android-title-weight) var(--type-android-title-size)/var(--type-android-title-line-height) var(--font-android); }
 .bae-pp-aka { color: var(--text-secondary); }
 .bae-pp-ios .bae-pp-aka { font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
