@@ -75,12 +75,6 @@ extension ShotScene {
                     .selected(true)
             }
         },
-        component("mac.component.row.button", width: 580, height: 70) {
-            ShotBox {
-                MacRow("Sync") {}
-                    .pressing(.opens {})
-            }
-        },
         component("mac.component.row.info", width: 580, height: 70) {
             ShotBox {
                 MacRow("Sync") {}
