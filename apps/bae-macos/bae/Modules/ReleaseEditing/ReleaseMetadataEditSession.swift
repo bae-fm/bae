@@ -186,7 +186,12 @@ public final class ReleaseMetadataEditSession {
 
     /// Hold the value a part's read sent.
     private func receive(_ value: ReleaseEditPartValue) {
-        delivered.insert(value.part)
+        // An insert of a part already delivered still tells observers that
+        // `delivered` changed, which would run the whole editor's body for
+        // each later value of a part.
+        if !delivered.contains(value.part) {
+            delivered.insert(value.part)
+        }
         switch value {
         case .head(let head):
             if let head {
