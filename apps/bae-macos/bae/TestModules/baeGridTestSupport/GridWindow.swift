@@ -275,7 +275,13 @@ final class GridWindow {
         uiStore.newPlaylistSheet = nil
         uiStore.closeLightbox()
         do {
-            try await Wait.until("the window's sheet to close", within: 5) {
+            try await Wait.until(
+                "the window's sheet to close",
+                within: 5,
+                notices: [
+                    Wait.Notice(NSWindow.didEndSheetNotification, of: window)
+                ]
+            ) {
                 window.attachedSheet == nil
             }
         }
