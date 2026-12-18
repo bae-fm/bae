@@ -509,7 +509,7 @@
   // The line closing Find online's list of a run whose agreement set releases aside: closed, it counts them ("3 more releases", `count`); open (`shown`), it reads Show fewer, and every release set aside is on its album's card above it. A disclosure's chevron leads, pointing right closed and down open.
   function MacNarrowedOut(props) {
     var n = Number(props.count || 3);
-    return h('button', { type: 'button', className: 'bae-plainbtn bae-m-narrowed', 'aria-expanded': !!props.shown }, h(Glyph, { set: 'mac', name: 'down', point: props.shown ? null : 'forward', size: 'small' }), props.shown ? 'Show fewer' : n + ' more releases');
+    return h('button', { type: 'button', className: 'bae-plainbtn bae-m-narrowed', 'aria-expanded': !!props.shown }, h('span', { 'aria-hidden': true, className: props.shown ? 'bae-m-narrowed-open' : 'bae-m-narrowed-closed' }, h(Glyph, { set: 'mac', name: 'down', point: 'forward', size: 'small' })), props.shown ? 'Show fewer' : n + ' more releases');
   }
   // A line of words under a found pressing's row, in the detail type, set in to the row's text: `warning` says why the release found was not picked for the folder, in the warning colour; otherwise the words are tertiary, as a source's missing results are.
   function MacPressingNote(props) {
