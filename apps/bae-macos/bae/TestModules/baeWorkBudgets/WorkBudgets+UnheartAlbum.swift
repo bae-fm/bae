@@ -28,6 +28,7 @@ extension WorkBudgets {
                     "MacAlbumActions": [.body: 3],
                     "MacAlbumHeader": [.body: 3],
                     "MacAlbumHeaderContainer": [.body: 3],
+                    "MacMoreMenu": [.body: 3],
                 ]
             ),
         ]
