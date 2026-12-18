@@ -29,14 +29,13 @@ apple_resource_bundle(
 baekit_swift_library(
     name = "BaeKit",
     srcs = [
-        "//apps/BaeKit:theme_palette",  # keep,
         "AccentChoice+Palette.swift",
         "AppearancePreferences.swift",
         "Array+CommaLine.swift",
         "BaeCrashReporting.swift",
         "BaeDiagnostics.swift",
-        "BaeLogger+ReportBug.swift",
         "BaeLogger.swift",
+        "BaeLogger+ReportBug.swift",
         "BridgeAdminChange+Words.swift",
         "BridgeAirPlayCodeRequest+Localized.swift",
         "BridgeAlbum+Identifiable.swift",
@@ -152,6 +151,7 @@ baekit_swift_library(
         "UIFont+MonospacedDigits.swift",
         "UITestFixture.swift",
         "URL+PathBytes.swift",
+        "//apps/BaeKit:theme_palette",  # keep
     ],
     data = [":BaeKit_BaeKit"],  # keep
     module_name = "BaeKit",
