@@ -49,6 +49,7 @@ extension ShotScene {
                 album: "Low Tide Hours",
                 artist: "Mara Quill",
                 style: .on,
+                isWaiting: true,
                 onCommit: { _, _ in }
             ) {
                 ChipWait(
