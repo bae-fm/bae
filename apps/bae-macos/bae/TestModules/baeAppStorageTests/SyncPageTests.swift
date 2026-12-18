@@ -24,18 +24,29 @@ struct SyncPageTests {
     func syncPageSaysSynced() async throws {
         try await Self.withLibraryPane { window, app, counter, row in
             let calls = app.line.calls.all
-            try await CountedInteraction.run("open Sync", counter: counter) {
-                try HostedInput.click(at: row.center(in: window), in: window)
-                try await Wait.untilSettled(
-                    "the Sync page to show its status",
-                    window: window,
-                    fake: app.line
-                ) {
-                    let words = try Self.nodes(in: window)
-                        .compactMap(\.textWords)
-                    return words.contains("Status") && words.contains("Synced")
+            try await CountedInteraction.run(
+                "open Sync",
+                counter: counter,
+                settle: {
+                    try await Wait.untilSettled(window: window, fake: app.line)
+                },
+                body: {
+                    try HostedInput.click(
+                        at: row.center(in: window),
+                        in: window
+                    )
+                    try await Wait.untilSettled(
+                        "the Sync page to show its status",
+                        window: window,
+                        fake: app.line
+                    ) {
+                        let words = try Self.nodes(in: window)
+                            .compactMap(\.textWords)
+                        return words.contains("Status")
+                            && words.contains("Synced")
+                    }
                 }
-            }
+            )
             #expect(app.line.calls.all == calls)
             Self.expectWork(.openSyncSettings, counter: counter)
         }
@@ -62,18 +73,25 @@ struct SyncPageTests {
             let calls = app.line.calls.all
             try await CountedInteraction.run(
                 "show the restore code",
-                counter: counter
-            ) {
-                try HostedInput.click(at: show.center(in: window), in: window)
-                try await Wait.untilSettled(
-                    "the shown restore code",
-                    window: window,
-                    fake: app.line
-                ) {
-                    try Self.nodes(in: window)
-                        .contains { $0.textWords == Self.restoreCode.code }
+                counter: counter,
+                settle: {
+                    try await Wait.untilSettled(window: window, fake: app.line)
+                },
+                body: {
+                    try HostedInput.click(
+                        at: show.center(in: window),
+                        in: window
+                    )
+                    try await Wait.untilSettled(
+                        "the shown restore code",
+                        window: window,
+                        fake: app.line
+                    ) {
+                        try Self.nodes(in: window)
+                            .contains { $0.textWords == Self.restoreCode.code }
+                    }
                 }
-            }
+            )
             #expect(app.line.calls.all == calls)
             Self.expectWork(.showRestoreCode, counter: counter)
         }

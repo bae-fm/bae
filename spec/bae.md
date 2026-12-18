@@ -8557,7 +8557,9 @@ interaction, waits until the app has settled, and then reads what the
 interaction did. The Mac release editor test waits for the search results
 read to receive the catalog's release before settling the window and checking
 that the results show it. A Mac test that counts work fails if the app loses focus
-during the count. The app announces an event of a change's end only where the settled signal
+during the count. When another app is active as a Mac count begins, the test
+first activates bae and waits for it to settle, so the count holds the
+interaction's work and none of the activation's. The app announces an event of a change's end only where the settled signal
 cannot see the end: AppKit ends a scroll of the person's wheel on its own
 schedule, and a track's reveal ends as its row's flash begins, which the signal
 waits out. The app also announces the start of the side pane's spring, which the

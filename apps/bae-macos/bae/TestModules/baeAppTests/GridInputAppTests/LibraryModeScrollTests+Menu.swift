@@ -38,10 +38,16 @@ extension LibraryModeScrollTests {
         )
         let before = app.line.calls.all.count
         if let (interaction, counter) = budget {
-            try await CountedInteraction.run("\(interaction)", counter: counter)
-            {
-                try await choose(mode, using: opener, in: window, app: app)
-            }
+            try await CountedInteraction.run(
+                "\(interaction)",
+                counter: counter,
+                settle: {
+                    try await Wait.untilSettled(window: window, fake: app.line)
+                },
+                body: {
+                    try await choose(mode, using: opener, in: window, app: app)
+                }
+            )
             #expect(counter.layoutTurns > 0)
             let over = WorkBudgets.overBudget(interaction, counter: counter)
             #expect(

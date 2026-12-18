@@ -530,16 +530,17 @@ extension HarnessWindow {
     ) async throws {
         // Reading a control’s accessibility frame can schedule work of its
         // own. Finish the setup before measuring the person’s input.
-        if !NSApp.isActive { NSApp.activate(ignoringOtherApps: true) }
         try await settled()
         let before = app.line.calls.all.count
         try await CountedInteraction.run(
             "\(interaction)",
-            counter: viewWork
-        ) {
-            try await input()
-            try await settled()
-        }
+            counter: viewWork,
+            settle: { try await self.settled("the app active") },
+            body: {
+                try await input()
+                try await settled()
+            }
+        )
         let over = WorkBudgets.overBudget(interaction, counter: viewWork)
         #expect(over.isEmpty, "\(interaction): \(over.joined(separator: "\n"))")
         #expect(Array(app.line.calls.all.dropFirst(before)) == expected)
@@ -585,7 +586,8 @@ extension HarnessWindow {
         try await CountedInteraction.run(
             interaction,
             counter: counter,
-            body
+            settle: { try await self.settled("the app active") },
+            body: body
         )
     }
 

@@ -619,11 +619,13 @@ private final class WelcomeWindow {
         callOffset = host.line.calls.all.count
         try await CountedInteraction.run(
             String(describing: interaction),
-            counter: app.counter
-        ) {
-            try await act()
-            try await settle(condition)
-        }
+            counter: app.counter,
+            settle: { try await settle() },
+            body: {
+                try await act()
+                try await settle(condition)
+            }
+        )
         let over = WorkBudgets.overBudget(interaction, counter: app.counter)
         #expect(over.isEmpty, "\(interaction): \(over.joined(separator: "\n"))")
     }

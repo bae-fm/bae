@@ -152,19 +152,23 @@ struct ReleaseEditorSearchTests {
         defer { resultsRead.stop() }
         try await CountedInteraction.run(
             "the editor's typed search",
-            counter: counter
-        ) {
-            try HostedInput.keyDown(.return, in: window)
-            try await Wait.until {
-                if let error = readFailure.value { throw error }
-                return found.value
+            counter: counter,
+            settle: {
+                try await Wait.untilSettled(window: window, core: core)
+            },
+            body: {
+                try HostedInput.keyDown(.return, in: window)
+                try await Wait.until {
+                    if let error = readFailure.value { throw error }
+                    return found.value
+                }
+                try await Wait.untilSettled(
+                    "the search results to settle",
+                    window: window,
+                    core: core
+                )
             }
-            try await Wait.untilSettled(
-                "the search results to settle",
-                window: window,
-                core: core
-            )
-        }
+        )
         let over = WorkBudgets.overBudget(.searchCatalog, counter: counter)
         #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         let nodes =

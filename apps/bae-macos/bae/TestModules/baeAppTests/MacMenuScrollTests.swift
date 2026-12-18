@@ -127,11 +127,7 @@ struct MacMenuScrollTests {
         let session = try await openMenu(over: window, lines: lineCount)
         defer { session.close() }
         #expect(window.isKeyWindow)
-        let content = try #require(
-            window.childWindows?.compactMap(\.contentView)
-                .first { $0.accessibilityRole() == .menu }
-                as? NSHostingView<AnyView>
-        )
+        let content = try menuContent(over: window)
         let panel = try #require(content.window)
         let room = MacMenuMetrics.shadowRoom
         let face = panel.frame.insetBy(dx: room, dy: room)
@@ -152,10 +148,15 @@ struct MacMenuScrollTests {
         try #require(!initialLines.contains { $0.isAccessibilitySelected() })
         #expect(lastLine.accessibilityFrame().maxY < face.minY)
 
-        try await CountedInteraction.run("scroll the menu", counter: counter) {
-            try HostedInput.dispatch(.upArrow, in: window)
-            try await Wait.untilSettled(window: panel, core: nil)
-        }
+        try await CountedInteraction.run(
+            "scroll the menu",
+            counter: counter,
+            settle: { try await Wait.untilSettled(window: panel, core: nil) },
+            body: {
+                try HostedInput.dispatch(.upArrow, in: window)
+                try await Wait.untilSettled(window: panel, core: nil)
+            }
+        )
         let lines = try #require(
             content.accessibilityChildren() as? [NSAccessibilityElement]
         )
@@ -171,6 +172,17 @@ struct MacMenuScrollTests {
             counter: counter
         )
         #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+    }
+
+    /// The hosting view of the menu open over `window`, in its child panel.
+    private func menuContent(over window: NSWindow) throws
+        -> NSHostingView<AnyView>
+    {
+        try #require(
+            window.childWindows?.compactMap(\.contentView)
+                .first { $0.accessibilityRole() == .menu }
+                as? NSHostingView<AnyView>
+        )
     }
 
     private func openMenu(over window: NSWindow, lines: Int) async throws
