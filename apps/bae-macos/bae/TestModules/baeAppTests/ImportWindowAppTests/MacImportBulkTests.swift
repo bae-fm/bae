@@ -100,7 +100,7 @@ struct MacImportBulkTests {
     /// The pane over two selected folders, with room for the card to center.
     private static func withHostedPane<Value>(
         configStore: ConfigStore,
-        _ body: (NSWindow, NSHostingView<AnyView>) async throws -> Value
+        _ body: (NSWindow, HostedView<AnyView>) async throws -> Value
     ) async throws -> Value {
         try await SnapshotTestSupport.withHostedWindow(
             AnyView(

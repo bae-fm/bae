@@ -138,12 +138,12 @@ struct FindOnlineFormFocusTests {
             try await SnapshotTestSupport.settle(host)
             #expect(artist.currentEditor() == nil)
 
-            host.rootView = form(focusRequest: 1)
+            host.rootView.content = form(focusRequest: 1)
                 .frame(width: size.width, height: size.height)
             try await SnapshotTestSupport.settle(host)
             #expect(artist.currentEditor() == nil)
 
-            host.rootView = form(focusRequest: 2)
+            host.rootView.content = form(focusRequest: 2)
                 .frame(width: size.width, height: size.height)
             try await SnapshotTestSupport.settle(host)
             #expect(artist.currentEditor() === window.firstResponder)

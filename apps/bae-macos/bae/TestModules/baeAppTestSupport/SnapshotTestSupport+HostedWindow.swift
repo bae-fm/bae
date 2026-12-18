@@ -46,10 +46,13 @@ extension SnapshotTestSupport {
 
     /// Host `view` (sized to `size`) in a borderless window past the edge of
     /// every display for the length of `body`, which uses the host to read
-    /// its view tree or send events through the window. When `body`
-    /// returns or throws, the window is closed and it and the view tree it
-    /// held are let go; a window a press was sent into is hidden and kept
-    /// with its tree for the rest of the run.
+    /// its view tree or send events through the window, and sets
+    /// `host.rootView.content` to show another view. When `body` returns or
+    /// throws, the host takes the test's views down, so each view's
+    /// `onDisappear` and the end of its state run before the next test, and
+    /// the window is closed and it and its host are let go. A window a press
+    /// was sent into is hidden instead, and kept with its host, which now
+    /// shows nothing, for the rest of the run.
     ///
     /// `sizing` is what the window takes from its content, as AppKit's
     /// default where nil.
@@ -67,7 +70,7 @@ extension SnapshotTestSupport {
         styleMask: NSWindow.StyleMask = [.borderless],
         file: StaticString = #filePath,
         line: UInt = #line,
-        _ body: (NSWindow, NSHostingView<V>) async throws -> Value
+        _ body: (NSWindow, HostedView<V>) async throws -> Value
     ) async throws -> Value {
         // A sheet, alert or layer on the window that becomes key outside a
         // turn fails the case that hosted it.
@@ -88,16 +91,21 @@ extension SnapshotTestSupport {
                 }
                 released = window
                 defer {
-                    // AppKit's double-click timer can reach a view after its
-                    // test ends, including when the test throws. Keep the tree
-                    // with its hidden window until the run ends.
+                    // A double click's timer can reach the host after its test
+                    // ends, including when the test throws. Keep the host, with
+                    // its hidden window, until the run ends.
                     if HostedInput.wasPressed(window) {
                         retired = true
-                        autoreleasepool { hide(window) }
+                        autoreleasepool {
+                            hide(window)
+                            takeDown(host)
+                        }
                         HostedInput.keep(window)
                     }
                     else {
-                        closing = autoreleasepool { close(window) }
+                        closing = autoreleasepool {
+                            close(window, hosting: host)
+                        }
                     }
                 }
                 result = try await body(window, host)
@@ -221,8 +229,8 @@ extension SnapshotTestSupport {
         size: NSSize,
         sizing: NSHostingSizingOptions?,
         styleMask: NSWindow.StyleMask
-    ) -> (window: NSWindow, host: NSHostingView<V>) {
-        let host = NSHostingView(rootView: view)
+    ) -> (window: NSWindow, host: HostedView<V>) {
+        let host = HostedView(rootView: HostedRoot(content: view))
         if let sizing { host.sizingOptions = sizing }
         host.frame = NSRect(origin: .zero, size: size)
         let window = SnapshotTestWindow(
@@ -308,16 +316,29 @@ extension SnapshotTestSupport {
         window.orderOut(nil)
     }
 
-    /// End a hosted window: any sheet the test left on it, the window, and
-    /// the view tree it held. Returns what the app listed of the window
+    /// Take the test's views out of `host`, which then shows nothing, and
+    /// have SwiftUI apply the change now: a window that is off the screen
+    /// draws nothing, so nothing else would.
+    @MainActor
+    private static func takeDown<V: View>(_ host: HostedView<V>) {
+        host.rootView.ended = true
+        host.layoutSubtreeIfNeeded()
+    }
+
+    /// End a hosted window: any sheet the test left on it, the test's views,
+    /// the window, and the host. Returns what the app listed of the window
     /// before and after the close, which a window that outlives its test
     /// reports.
     @MainActor
-    private static func close(_ window: NSWindow) -> String {
+    private static func close<V: View>(
+        _ window: NSWindow,
+        hosting host: HostedView<V>
+    ) -> String {
         let before = listing(window)
         let sheet = window.attachedSheet.map { "\(type(of: $0))" } ?? "none"
         let sheets = sheets(of: window)
         hide(window)
+        takeDown(host)
         window.contentView = nil
         window.close()
         return
@@ -333,6 +354,23 @@ extension SnapshotTestSupport {
     private static var offscreenOrigin: NSPoint {
         let right = NSScreen.screens.map(\.frame.maxX).max() ?? 0
         return NSPoint(x: right + 1_000, y: 0)
+    }
+}
+
+/// The host of a test's view in `SnapshotTestSupport.withHostedWindow`.
+public typealias HostedView<Content: View> = NSHostingView<HostedRoot<Content>>
+
+/// A hosted test's view, which the host takes down when the test ends while
+/// the host itself stays: SwiftUI then removes the test's views as it does
+/// any view that leaves the screen.
+public struct HostedRoot<Content: View>: View {
+    /// The view the test shows.
+    public var content: Content
+    /// Whether the test has ended, and the host shows nothing.
+    var ended = false
+
+    public var body: some View {
+        if !ended { content }
     }
 }
 

@@ -8493,7 +8493,10 @@ also waits until the next screen replaces the loading screen, and hands on
 the fake's answers while the loading screen shows. A Mac screen test on the fake core
 builds the app's `AppService` over the fake in a window of its own, and the
 test's wait for the app to settle hands on the fake's answers. A fake screen
-test leaves the host's library as it found it. The host for the Mac work-page
+test leaves the host's library as it found it. When a Mac test's hosted window
+ends, the harness takes the test's views down before the next test starts, so
+each view's disappearance runs, as it does when the person closes a window,
+whether or not the test clicked in the window. The host for the Mac work-page
 interaction tests starts without opening a library. The Mac Sync page tests give
 the fake a library with storage, a sync status and a restore code. The tests
 check that the Library pane requests the code, that the Sync page shows the

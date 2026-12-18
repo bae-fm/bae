@@ -255,7 +255,7 @@ struct PlaybackProgressViewTests {
             let hosted = try HostedBar(in: host)
             #expect(hosted.clocks == ["0:45", "3:00"])
 
-            host.rootView = content(showRemaining: true)
+            host.rootView.content = content(showRemaining: true)
             try await SnapshotTestSupport.settle(host)
             #expect(hosted.clocks == ["-2:15", "3:00"])
             #expect(
@@ -265,7 +265,7 @@ struct PlaybackProgressViewTests {
 
             store.applyTimeline(noLines)
             try await Wait.untilText(of: hosted.labels, is: ["0:00", "0:00"])
-            host.rootView = content(showRemaining: false)
+            host.rootView.content = content(showRemaining: false)
             try await SnapshotTestSupport.settle(host)
             #expect(hosted.clocks == ["0:00", "0:00"])
 

@@ -49,7 +49,7 @@ struct MacThumbnailStripTests {
             try await SnapshotTestSupport.settle(host)
             let before = try #require(try centre(of: "Shown", in: window))
             #expect(abs(before - size.width / 2) < 1)
-            host.rootView = view(
+            host.rootView.content = view(
                 earlier: [item("Early one"), item("Early two")],
                 waiting: false
             )
@@ -92,7 +92,7 @@ struct MacThumbnailStripTests {
                 try centre(of: "Shown", in: window) != nil
             }
             try await SnapshotTestSupport.settle(host)
-            host.rootView = view(earlyWidth: 112)
+            host.rootView.content = view(earlyWidth: 112)
             try await Wait.untilLaidOut(host) {
                 try width(of: "Early", in: window) == 112
             }

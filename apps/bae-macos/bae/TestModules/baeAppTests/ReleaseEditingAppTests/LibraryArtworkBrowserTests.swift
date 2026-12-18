@@ -129,7 +129,7 @@ struct LibraryArtworkBrowserTests {
             size: size
         ) { _, host in
             try await Wait.until { reads.all == ["v1"] }
-            host.rootView = try view("v2")
+            host.rootView.content = try view("v2")
             try await Wait.until { reads.all == ["v1", "v2"] }
         }
     }
@@ -140,7 +140,7 @@ extension LibraryArtworkBrowserTests {
         gallery: BridgeReleaseGallery,
         calls: SheetCalls,
         body:
-            (NSWindow, NSHostingView<AnyView>, LightboxImageLoad) async throws
+            (NSWindow, HostedView<AnyView>, LightboxImageLoad) async throws
             -> Value
     ) async throws -> Value {
         let size = NSSize(width: 960, height: 700)

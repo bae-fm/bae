@@ -24,15 +24,15 @@ enum HostedInput {
         pressedWindows.remove(ObjectIdentifier(window)) != nil
     }
 
-    /// Windows left open for the rest of the run with the tree they host.
+    /// Windows left open for the rest of the run with the host they hold.
     private static var kept: [NSWindow] = []
 
-    /// Hold `window` and its tree for the rest of the run.
+    /// Hold `window` and its host for the rest of the run.
     ///
-    /// A gesture's timer reaches its view without owning it, and AppKit gives
-    /// no notice when it has fired, so a tree let go before it fires takes
-    /// the process down. The tree is kept instead, and the window is out of
-    /// sight.
+    /// A gesture's timer reaches the host without owning it, and AppKit
+    /// gives no notice when it has fired, so a host let go before it fires
+    /// could take the process down. The host is kept instead, showing
+    /// nothing, and the window is out of sight.
     static func keep(_ window: NSWindow) {
         kept.append(window)
     }

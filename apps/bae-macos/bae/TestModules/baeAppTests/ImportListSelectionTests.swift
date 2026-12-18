@@ -165,7 +165,7 @@ struct AppImportList {
     func hosting<Value>(
         _ view: some View,
         size: NSSize,
-        _ body: (NSWindow, NSHostingView<AnyView>) async throws -> Value
+        _ body: (NSWindow, HostedView<AnyView>) async throws -> Value
     ) async throws -> Value {
         try await SnapshotTestSupport.withHostedWindow(
             AppHost.installed(view, in: .mainWindow, over: service),

@@ -33,6 +33,32 @@ struct HostedWindowReleaseTests {
         #expect(window.contentView == nil)
     }
 
+    @Test("a window a press was sent into takes its views down after its test")
+    func aPressedWindowTakesItsViewsDown() async throws {
+        let shown = Shown()
+        var pressed: NSWindow?
+        try await SnapshotTestSupport.withHostedWindow(
+            Color.clear
+                .contentShape(Rectangle())
+                .onTapGesture(count: 2) {}
+                .simultaneousGesture(TapGesture())
+                .onAppear { shown.now = true }
+                .onDisappear { shown.now = false },
+            size: NSSize(width: 200, height: 100)
+        ) { window, _ in
+            pressed = window
+            try await Wait.untilIdle(
+                before: ContinuousClock.now.advanced(by: .seconds(5)),
+                file: #filePath,
+                line: #line
+            ) { shown.now }
+            try HostedInput.click(at: NSPoint(x: 100, y: 50), in: window)
+        }
+        let window = try #require(pressed)
+        #expect(!window.isVisible)
+        #expect(!shown.now)
+    }
+
     @Test(
         "a window whose move notice the run loop handles is let go after its test"
     )
@@ -88,4 +114,11 @@ struct HostedWindowReleaseTests {
             }
         }
     }
+}
+
+/// Whether a hosted view is on screen, as its appearance and disappearance
+/// report it.
+@MainActor
+private final class Shown {
+    var now = false
 }

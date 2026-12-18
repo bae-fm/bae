@@ -34,7 +34,7 @@ enum AppHostedWindow {
         size: NSSize,
         file: StaticString = #filePath,
         line: UInt = #line,
-        _ body: (NSWindow, NSHostingView<AnyView>) async throws -> Value
+        _ body: (NSWindow, HostedView<AnyView>) async throws -> Value
     ) async throws -> Value {
         try await GridHost.alone {
             _ = try await GridHost.core()
