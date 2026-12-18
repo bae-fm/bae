@@ -1,7 +1,7 @@
 # The Android app: its code and resources, the full edition's debug APK, and
 # its unit tests, one Bazel test per class.
 
-load("@bae_android_test_classes//:classes.bzl", "ANDROID_TEST_CLASSES")
+load("@bae_android_test_classes//:classes.bzl", "ANDROID_SHOT_CLASSES", "ANDROID_TEST_CLASSES")
 load("@rules_android//rules:rules.bzl", "aar_import", "android_binary", "android_library")
 load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("//bazel:check_srcs.bzl", "check_srcs")
@@ -268,10 +268,11 @@ sh_binary(
 
 # The interaction tests drive the app activity. The host bridge supplies the
 # real core tests and stateless bridge helpers that the activity uses. The
-# shots test runs every class of the shots package, which draw each board's
-# real composable with the shots harness and write its shots into the test's
-# outputs; `builds shots take` runs it, passing the BUILDS_SHOTS_* variables
-# with --test_env.
+# shots test runs each capture class (test_classes.bzl), which draws its
+# boards' real composables with the shots harness and writes their shots into
+# the test's outputs; `builds shots take` runs it, passing the BUILDS_SHOTS_*
+# variables with --test_env. A capture file has no test of its own, since its
+# tests skip in a run that takes no shots.
 APP_TEST_CLASSES = ANDROID_TEST_CLASSES["app"]
 
 android_unit_tests(
@@ -285,10 +286,6 @@ android_unit_tests(
         for test_class, path, _, _ in APP_TEST_CLASSES
         if path.startswith("src/test/java/fm/bae/app/core/")
     } | {
-        "AndroidTextField": {"native_libs": ["//bazel/android:host_bridge"]},
-        "CastPinBoardShots": {
-            "native_libs": ["//bazel/android:host_bridge"],
-        },
         "CodeGroupTransformationTest": {"native_libs": ["//bazel/android:host_bridge"]},
         "PersonMergeDialogTest": {"native_libs": ["//bazel/android:host_bridge"]},
         "RobolectricRunnerGuardTest": {
@@ -302,12 +299,7 @@ android_unit_tests(
     resources = glob(["src/test/resources/**"]),
     suites = {
         "shots": {
-            "classes": [
-                qualified_name
-                for _, _, qualified_names, _ in APP_TEST_CLASSES
-                for qualified_name in qualified_names.split(" ")
-                if qualified_name.startswith("fm.bae.app.shots.")
-            ],
+            "classes": ANDROID_SHOT_CLASSES["app"],
             "env_inherit": shots_env_inherit("android"),
             "exec_properties": shots_properties("android", {}),
             "native_libs": ["//bazel/android:host_bridge"],
