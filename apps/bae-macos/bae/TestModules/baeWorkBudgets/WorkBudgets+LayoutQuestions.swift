@@ -382,6 +382,6 @@ extension WorkBudgets {
         .openReleaseFromWorkPage: 822,
         .openAlbumFromRecording: 740,
         .showRecordingCredits: 902,
-        .backFromWorkPage: 787,
+        .backFromWorkPage: 822,
     ]
 }
