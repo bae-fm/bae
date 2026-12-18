@@ -36,6 +36,7 @@ struct ImportListGroupTests {
 
     private func changeFold(_ fold: ImportListFold) async throws {
         try await ImportListFixture.open(answers: Self.fixture) { run in
+            try await run.focus()
             let counts = run.handle.fakeImport.list.countRequests
             let initial = try #require(counts.all.last)
             let from = try await startingFolds(for: fold, in: run)

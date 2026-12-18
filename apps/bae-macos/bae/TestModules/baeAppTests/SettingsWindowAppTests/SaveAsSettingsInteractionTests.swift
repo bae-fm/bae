@@ -66,6 +66,7 @@ struct SaveAsSettingsInteractionTests {
                 app.handle.fakeSettings.holdFirstPreset(id: preset.id)
             },
             body: { settings in
+                try await settings.focus()
                 let add = try settings.control(
                     "Add format…",
                     role: kAXButtonRole
@@ -103,6 +104,7 @@ struct SaveAsSettingsInteractionTests {
     @Test("Clicking a format shows its codec and bit depth")
     func clickingAFormatShowsItsSettings() async throws {
         try await SettingsInteractionWindow.open(.formats) { settings in
+            try await settings.focus()
             let label = try formatLabel("FLAC", in: settings)
             try await settings.interact(
                 .openSettingsSaveFormat,
@@ -124,6 +126,7 @@ struct SaveAsSettingsInteractionTests {
     @Test("Choosing WAV renames the default format and shows WAV")
     func choosingWavChangesTheCodecAndName() async throws {
         try await SettingsInteractionWindow.open(.formats) { settings in
+            try await settings.focus()
             let sheet = try await openFormat("FLAC", in: settings)
             let changed = BridgeSaveCodec.wav(bitDepth: .sameAsSource)
             try await settings.choose(
@@ -143,6 +146,7 @@ struct SaveAsSettingsInteractionTests {
     @Test("Choosing 16 bits shows it in the Bit depth pop-up")
     func choosingSixteenBitsShowsTheNewDepth() async throws {
         try await SettingsInteractionWindow.open(.formats) { settings in
+            try await settings.focus()
             let sheet = try await openFormat("FLAC", in: settings)
             let codec = BridgeSaveCodec.flac(bitDepth: .bits16)
             try await settings.choose(
@@ -161,6 +165,7 @@ struct SaveAsSettingsInteractionTests {
     func choosingBitrateShowsTheNewRate() async throws {
         try await SettingsInteractionWindow.open(.formats, seed: twoFormats) {
             settings in
+            try await settings.focus()
             let sheet = try await openFormat("MP3", in: settings)
             let codec = BridgeSaveCodec.mp3(bitrateKbps: 192)
             try await settings.choose(
@@ -178,6 +183,7 @@ struct SaveAsSettingsInteractionTests {
     @Test("Submitting a format name shows it in the list")
     func renamingAFormatShowsTheNewName() async throws {
         try await SettingsInteractionWindow.open(.formats) { settings in
+            try await settings.focus()
             let sheet = try await openFormat("FLAC", in: settings)
             let field = try #require(
                 settings.nodes(in: sheet).first { $0.role == kAXTextFieldRole }
@@ -204,6 +210,7 @@ struct SaveAsSettingsInteractionTests {
     func renamingToATakenNameShowsTheFieldError() async throws {
         try await SettingsInteractionWindow.open(.formats, seed: twoFormats) {
             settings in
+            try await settings.focus()
             let sheet = try await openFormat("FLAC", in: settings)
             let field = try #require(
                 settings.nodes(in: sheet).first { $0.role == kAXTextFieldRole }
@@ -246,6 +253,7 @@ struct SaveAsSettingsInteractionTests {
     @Test("Done closes the format editor")
     func doneClosesTheEditor() async throws {
         try await SettingsInteractionWindow.open(.formats) { settings in
+            try await settings.focus()
             let sheet = try await openFormat("FLAC", in: settings)
             let done = try settings.control(
                 "Done",
@@ -266,6 +274,7 @@ extension SaveAsSettingsInteractionTests {
     func requestingDeletionNamesTheFormat() async throws {
         try await SettingsInteractionWindow.open(.formats, seed: twoFormats) {
             settings in
+            try await settings.focus()
             let more = try firstFormatMenu(in: settings)
             try await settings.interact(.askToDeleteSettingsSaveFormat) {
                 try settings.click(more)
@@ -283,6 +292,7 @@ extension SaveAsSettingsInteractionTests {
     func confirmingDeletionUpdatesFormatsAndThePreview() async throws {
         try await SettingsInteractionWindow.open(.formats, seed: twoFormats) {
             settings in
+            try await settings.focus()
             try settings.click(firstFormatMenu(in: settings))
             try settings.pressMenuItem("Delete…")
             try await settings.settled()

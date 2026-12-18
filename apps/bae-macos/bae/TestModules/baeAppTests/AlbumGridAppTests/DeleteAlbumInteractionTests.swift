@@ -31,6 +31,8 @@ struct DeleteAlbumInteractionTests {
             try #require(top.count >= 3, "the top row holds \(top.count) cards")
             let title = top[2].title
             let id = try run.albumId(of: title)
+            // The question takes the Mac's key focus.
+            try await run.focus()
             try run.chooseFromCardMenu("Delete album…", of: title)
             try await run.settled("the question to show") {
                 run.questionPanel != nil

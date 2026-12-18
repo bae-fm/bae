@@ -39,6 +39,7 @@ extension ImportFoundFilterTests {
         interaction: ImportListInteraction
     ) async throws {
         try await ImportListFixture.open(answers: Self.entriesFixture) { run in
+            try await run.focus()
             let entry = try #require(Self.entries.first { $0.filter == filter })
             try await run.openImportMenu(showing: "All (7)")
             if filter == .all {

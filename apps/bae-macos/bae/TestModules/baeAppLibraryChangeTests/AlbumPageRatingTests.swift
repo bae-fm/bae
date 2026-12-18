@@ -27,6 +27,7 @@ struct AlbumPageRatingTests {
     @Test("Stars chosen in the album menu's Rate show on the page")
     func ratingTheAlbumShowsItsStars() async throws {
         try await GridWindow.open(.landscape) { run in
+            try await run.focus()
             try await run.openPage(of: PageAlbum.rated)
             let options = try run.pageControl("Album options")
             let over = try await run.overBudget(.rateAlbum) {
@@ -42,6 +43,7 @@ struct AlbumPageRatingTests {
     @Test("Clear rating in the album menu's Rate takes the stars off the page")
     func clearingTheAlbumsRatingTakesItsStarsOff() async throws {
         try await GridWindow.open(.landscape) { run in
+            try await run.focus()
             try await run.openPage(of: PageAlbum.ratingCleared)
             let options = try run.pageControl("Album options")
             try run.click(centerOf: options)
@@ -64,6 +66,7 @@ struct AlbumPageRatingTests {
     @Test("Add heart in the album's menu shows a heart on the page")
     func heartingTheAlbumShowsAHeart() async throws {
         try await hearts(.albums) { run in
+            try await run.focus()
             try await run.openPage(of: PageAlbum.hearted)
             let options = try run.pageControl("Album options")
             let over = try await run.overBudget(.heartAlbum) {
@@ -78,6 +81,7 @@ struct AlbumPageRatingTests {
     @Test("Remove heart in the album's menu takes the heart off the page")
     func unheartingTheAlbumTakesTheHeartOff() async throws {
         try await hearts(.albums) { run in
+            try await run.focus()
             try await run.openPage(of: PageAlbum.unhearted)
             try run.click(centerOf: try run.pageControl("Album options"))
             try await run.chooseInMenu("Add heart")
@@ -97,6 +101,7 @@ struct AlbumPageRatingTests {
     @Test("Stars chosen in a track menu's Rate show on its row")
     func ratingATrackShowsItsStars() async throws {
         try await GridWindow.open(.landscape) { run in
+            try await run.focus()
             try await run.openPage(of: PageAlbum.trackRated)
             let track = run.tracks(of: PageAlbum.trackRated)[0]
             let row = try await run.pageText(track)
@@ -113,6 +118,7 @@ struct AlbumPageRatingTests {
     @Test("Clear rating in a track menu's Rate takes the stars off its row")
     func clearingATracksRatingTakesItsStarsOff() async throws {
         try await GridWindow.open(.landscape) { run in
+            try await run.focus()
             try await run.openPage(of: PageAlbum.trackRated)
             let track = run.tracks(of: PageAlbum.trackRated)[1]
             let row = try await run.pageText(track)
@@ -135,6 +141,7 @@ struct AlbumPageRatingTests {
     @Test("Add heart in a track's menu shows a heart on its row")
     func heartingATrackShowsAHeart() async throws {
         try await hearts(.tracks) { run in
+            try await run.focus()
             try await run.openPage(of: PageAlbum.trackRated)
             let track = run.tracks(of: PageAlbum.trackRated)[2]
             let row = try await run.pageText(track)
@@ -150,6 +157,7 @@ struct AlbumPageRatingTests {
     @Test("Remove heart in a track's menu takes the heart off its row")
     func unheartingATrackTakesTheHeartOff() async throws {
         try await hearts(.tracks) { run in
+            try await run.focus()
             try await run.openPage(of: PageAlbum.trackRated)
             let track = run.tracks(of: PageAlbum.trackRated)[3]
             let row = try await run.pageText(track)

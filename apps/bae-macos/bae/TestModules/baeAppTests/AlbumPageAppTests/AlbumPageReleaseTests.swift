@@ -43,6 +43,7 @@ struct AlbumPageReleaseTests {
     @Test("Details opens the release's sheet with its credits")
     func detailsOpensTheSheet() async throws {
         try await PageAlbum.open { run in
+            try await run.focus()
             let details = try run.enabledElement(named: "Details")
             let over = try await run.overBudget(.openDetails) {
                 try run.click(centerOf: details)
@@ -62,6 +63,7 @@ struct AlbumPageReleaseTests {
     @Test("Done closes the Details sheet")
     func doneClosesDetails() async throws {
         try await PageAlbum.open { run in
+            try await run.focus()
             try await run.openDetails(
                 from: run.enabledElement(named: "Details")
             )
@@ -78,6 +80,7 @@ struct AlbumPageReleaseTests {
     @Test("The artist's name in Details opens the artist's page")
     func artistInDetailsOpensTheirPage() async throws {
         try await GridWindow.open(.landscape) { run in
+            try await run.focus()
             try await run.openDetails()
             let artist = try await run.layerElement(PageAlbum.artist)
             let over = try await run.overBudget(.openArtistFromDetails) {
@@ -109,6 +112,7 @@ struct AlbumPageReleaseTests {
     @Test("The artist's name on the page opens the artist's page")
     func artistOnThePageOpensTheirPage() async throws {
         try await GridWindow.open(.landscape) { run in
+            try await run.focus()
             try await run.openPage(of: PageAlbum.title)
             let artist = try run.pageControl(PageAlbum.artist)
             let over = try await run.overBudget(.openArtistFromAlbum) {
@@ -124,6 +128,7 @@ struct AlbumPageReleaseTests {
     @Test("A click on the cover opens the release's pictures on it")
     func coverOpensThePictures() async throws {
         try await GridWindow.open(.landscape) { run in
+            try await run.focus()
             try await run.openPage(of: PageAlbum.title)
             // The cover, 340 points wide, is left of the header's column,
             // whose Play button stands level with its lower half.
@@ -155,6 +160,8 @@ extension HarnessWindow {
     fileprivate func openDetails(from details: AccessibilityTree.Node)
         async throws
     {
+        // The sheet takes the Mac's key focus.
+        try await focus()
         try click(centerOf: details)
         try await settled("the Details sheet to show the work") {
             guard let sheet = window.attachedSheet else { return false }

@@ -123,6 +123,7 @@ struct ImportSettingsTabTests {
                 }
             },
             body: { settings in
+                try await settings.focus()
                 let toggle = try settings.control(
                     "Search Discogs",
                     role: kAXCheckBoxRole
@@ -163,6 +164,7 @@ struct ImportSettingsTabTests {
             seed: cloudSeed,
             prepare: seedSavedKey
         ) { settings in
+            try await settings.focus()
             try settings.expectChoice("Cloud", in: "Import to")
             try await settings.choose(
                 "This Mac",
@@ -211,6 +213,7 @@ extension ImportSettingsTabTests {
                 }
             },
             body: { settings in
+                try await settings.focus()
                 try settings.click(
                     settings.control("Search Discogs", role: kAXCheckBoxRole)
                 )
@@ -284,6 +287,7 @@ extension ImportSettingsTabTests {
                 }
             },
             body: { settings in
+                try await settings.focus()
                 try await saveKey(
                     "refused-key",
                     .rejectSettingsDiscogsKey,

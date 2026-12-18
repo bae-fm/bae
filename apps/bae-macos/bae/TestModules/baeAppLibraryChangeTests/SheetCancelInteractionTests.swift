@@ -18,6 +18,8 @@ struct SheetCancelInteractionTests {
     func renameLibraryStaysClosed() async throws {
         try await GridWindow.open(.landscape) { run in
             run.afterwards { AppHost.delegate.renameLibrarySheet = nil }
+            // The sheet takes the Mac's key focus.
+            try await run.focus()
             AppHost.delegate.presentRenameLibrary()
             try await run.typeAndCancelNameSheet()
 

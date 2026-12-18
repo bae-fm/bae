@@ -71,6 +71,7 @@ struct ServerSettingsInteractionTests {
     @Test("Choosing Every network shows that choice in Available on")
     func choosingEveryNetworkShowsTheNewNetwork() async throws {
         try await SettingsInteractionWindow.open(.subsonic) { settings in
+            try await settings.focus()
             try settings.expectChoice("This Mac only", in: "Available on")
             try await settings.choose(
                 "Every network",
@@ -111,6 +112,7 @@ struct ServerSettingsInteractionTests {
     @Test("Submitting a Subsonic port shows the stored port")
     func submittingSubsonicPortShowsTheNewPort() async throws {
         try await SettingsInteractionWindow.open(.subsonic) { settings in
+            try await settings.focus()
             try await settings.submit(
                 "4540",
                 field: "Port",
@@ -183,6 +185,7 @@ struct ServerSettingsInteractionTests {
     @Test("Leaving the Subsonic username field saves the new username")
     func leavingTheUsernameFieldSavesIt() async throws {
         try await SettingsInteractionWindow.open(.subsonic) { settings in
+            try await settings.focus()
             try await settings.submit(
                 "listener",
                 field: "Username",
@@ -206,6 +209,7 @@ struct ServerSettingsInteractionTests {
         config.mcp.enabled = true
         try await SettingsInteractionWindow.open(.automation, config: config) {
             settings in
+            try await settings.focus()
             let port = try settings.control("Port", role: kAXTextFieldRole)
             try settings.type("47778", into: port)
             try await settings.interact(
@@ -273,6 +277,7 @@ extension ServerSettingsInteractionTests {
                 }
             },
             body: { settings in
+                try await settings.focus()
                 let toggle = try settings.control(
                     "Enable MCP server",
                     role: kAXCheckBoxRole

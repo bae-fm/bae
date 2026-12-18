@@ -672,6 +672,8 @@ extension EditorFixture {
         from options: AccessibilityTree.Node,
         in run: HarnessWindow
     ) async throws {
+        // The editor's sheet takes the Mac's key focus.
+        try await run.focus()
         try run.click(centerOf: options)
         try await run.settled(
             "the album menu to list Edit… (found \(OpenMenu.titles()))"

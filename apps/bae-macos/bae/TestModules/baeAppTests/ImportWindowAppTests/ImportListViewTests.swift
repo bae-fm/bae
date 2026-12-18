@@ -95,6 +95,7 @@ struct ImportListViewTests {
     @Test("The folder order changes the order of visible rows")
     func changesOrder() async throws {
         try await ImportListFixture.open { run in
+            try await run.focus()
             let menu = try run.importMenu()
             try run.openImportMenu(menu)
             try await run.settled("the import menu to open") {
@@ -138,6 +139,7 @@ struct ImportListViewTests {
     @Test("Typing in the filter narrows Found by text")
     func filtersByText() async throws {
         try await ImportListFixture.open { run in
+            try await run.focus()
             let order = try run.importRequest().view.order
             let field = try run.middle(of: "Filter", as: .textField)
             try run.click(at: field)
@@ -166,6 +168,9 @@ struct ImportListViewTests {
         interaction: ImportListInteraction
     ) async throws {
         try await ImportListFixture.open { run in
+            // The budget states the active app's work: in the inactive app
+            // the window lays out once more.
+            try await run.focus()
             let order = try run.importRequest().view.order
             let over = try await run.overBudget(
                 .importList(interaction),

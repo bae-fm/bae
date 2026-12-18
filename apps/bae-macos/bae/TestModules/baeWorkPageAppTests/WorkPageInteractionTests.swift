@@ -149,6 +149,7 @@ struct WorkPageInteractionTests {
     @Test("Credits in a recording's menu opens the track's credits")
     func creditsInARecordingsMenuOpensTheCredits() async throws {
         try await open { run, _ in
+            try await run.focus()
             try await run.openWorkPage()
             let row = try await run.recordingRow(Fixture.recording)
             let over = try await run.overBudget(.showRecordingCredits) {

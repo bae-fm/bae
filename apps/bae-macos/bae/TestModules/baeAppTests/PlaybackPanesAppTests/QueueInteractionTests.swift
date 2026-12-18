@@ -52,6 +52,7 @@ struct QueueInteractionTests {
             playback,
             run,
             line in
+            try await run.focus()
             let row = try queueRow(entry, in: run)
             try await run.checkPlaybackInteraction(
                 interaction,
@@ -145,6 +146,7 @@ struct QueueInteractionTests {
             playback,
             run,
             line in
+            try await run.focus()
             let row = try queueRow(entry, in: run)
             line.hold(call: "removeEntry")
             try await run.checkPlaybackInteraction(
@@ -327,6 +329,7 @@ extension QueueInteractionTests {
             playback,
             run,
             line in
+            try await run.focus()
             let table = try #require(
                 run.window.contentView?
                     .firstDescendant(ofType: QueueNSTableView.self)

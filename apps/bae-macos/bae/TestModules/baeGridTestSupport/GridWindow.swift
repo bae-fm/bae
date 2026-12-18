@@ -177,9 +177,8 @@ final class GridWindow: HarnessWindow {
             display: false
         )
         // The window shows at once, with no zoom, which the recording and the
-        // grid's passes would catch half done.
-        window.animationBehavior = .none
-        controller.showWindow(nil)
+        // grid's passes would catch half done (`show`).
+        try await HarnessWindow.show(window)
         if pictures { recorder.record(window) }
         self.temporary = temporary
         self.recorder = recorder
@@ -321,7 +320,7 @@ extension GridWindow {
         pictures: Bool = false,
         _ body: (GridWindow) async throws -> Result
     ) async throws -> Result {
-        try await GridHost.inForeground {
+        try await GridHost.alone {
             try await withWindow(
                 size,
                 hosting: content,
@@ -360,7 +359,7 @@ extension GridWindow {
         pictures: Bool = false,
         _ body: (GridWindow) async throws -> Result
     ) async throws -> Result {
-        try await GridHost.inForeground {
+        try await GridHost.alone {
             try await FakeApp.with(handle: handle()) { app in
                 try await withWindow(
                     size,
@@ -385,25 +384,29 @@ extension GridWindow {
         pictures: Bool,
         _ body: (GridWindow) async throws -> Result
     ) async throws -> Result {
-        let grid = try await GridWindow(
-            size,
-            hosting: content,
-            on: fake,
-            debounceClock: debounceClock,
-            pictures: pictures
-        )
-        do {
-            try await grid.waitUntilDrawn(
-                minimumCardRows: minimumCardRows,
+        // A window, sheet or layer that becomes key outside a turn fails the
+        // case that showed it.
+        try await KeyFocusCheck.reporting {
+            let grid = try await GridWindow(
+                size,
+                hosting: content,
+                on: fake,
+                debounceClock: debounceClock,
                 pictures: pictures
             )
-            let result = try await body(grid)
-            await grid.close()
-            return result
-        }
-        catch {
-            await grid.close()
-            throw error
+            do {
+                try await grid.waitUntilDrawn(
+                    minimumCardRows: minimumCardRows,
+                    pictures: pictures
+                )
+                let result = try await body(grid)
+                await grid.close()
+                return result
+            }
+            catch {
+                await grid.close()
+                throw error
+            }
         }
     }
 }

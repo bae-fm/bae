@@ -44,6 +44,7 @@ struct ImportSelectionInteractionTests {
             let table = try Self.table(in: run)
             let list = run.handle.fakeImport.list
             let request = try #require(list.countRequests.all.last)
+            try await run.focus()
             try #require(HostedInput.focus(table, in: run.window))
             let over = try await run.overBudget(
                 .importList(.selectAll),

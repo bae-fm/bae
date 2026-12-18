@@ -1,4 +1,5 @@
 import BaeKitServices
+import HostForeground
 import SwiftUI
 
 /// What the started bae gives the tests that host views in it, without these
@@ -40,9 +41,9 @@ protocol RunningAppHost {
     /// shows no loading screen.
     var libraryChange: String? { get }
 
-    func runInForeground<Result>(
-        _ body: @MainActor () async throws -> Result
-    ) async throws -> Result
+    /// The bundle's connection to the runner that hands out the Mac's
+    /// foreground turns (`ForegroundTurn`).
+    var foreground: HostForeground { get }
 
     /// Installs what the app installs in its views' environment, and what
     /// `surroundings` adds to it, on a view of any type, so that the view's

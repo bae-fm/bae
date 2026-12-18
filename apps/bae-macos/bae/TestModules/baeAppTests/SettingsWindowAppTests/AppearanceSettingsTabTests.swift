@@ -17,6 +17,7 @@ struct AppearanceSettingsTabTests {
     func choosingDarkShowsTheNewTheme() async throws {
         try await SettingsInteractionWindow.open(appearance: .light) {
             settings in
+            try await settings.focus()
             try settings.expectChoice("Light", in: "Theme")
             try await settings.choose("Dark", in: "Theme", .changeSettingsTheme)
         }
@@ -25,6 +26,7 @@ struct AppearanceSettingsTabTests {
     @Test("Choosing Slate shows Slate in the Tone pop-up")
     func choosingSlateShowsTheNewTone() async throws {
         try await SettingsInteractionWindow.open { settings in
+            try await settings.focus()
             try settings.expectChoice("Plum", in: "Tone")
             try await settings.choose("Slate", in: "Tone", .changeSettingsTone)
         }
@@ -91,6 +93,7 @@ struct AppearanceSettingsTabTests {
                 }
             },
             body: { settings in
+                try await settings.focus()
                 #expect(
                     try settings.radio("Less", in: "Detail")
                         .isAccessibilitySelected()

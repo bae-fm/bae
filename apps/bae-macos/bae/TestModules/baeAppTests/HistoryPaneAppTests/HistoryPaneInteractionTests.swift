@@ -35,6 +35,7 @@ struct HistoryPaneInteractionTests {
     @Test("History in the person's menu lists the plays, newest first")
     func historyInThePersonsMenuListsThePlays() async throws {
         try await Self.openWindow { app, run in
+            try await run.focus()
             let uiStore = run.target.uiStore
             let avatar = try run.middle(of: "Your menu", as: .popUpButton)
 
@@ -62,6 +63,7 @@ struct HistoryPaneInteractionTests {
     @Test("A person's name in the choice shows that person's plays")
     func aPersonsNameInTheChoiceShowsTheirPlays() async throws {
         try await Self.open { app, run in
+            try await run.focus()
             try await run.showHistory()
             let choice = try run.middle(
                 of: HistoryWords.everyone,
@@ -108,6 +110,7 @@ struct HistoryPaneInteractionTests {
     @Test("Go to album in a play's menu opens the track's album")
     func goToAlbumInTheMenuOpensTheTracksAlbum() async throws {
         try await Self.open { _, run in
+            try await run.focus()
             try await run.showHistory()
             let title = Self.titles[0]
             let row = try run.playRow(title)
@@ -139,6 +142,7 @@ struct HistoryPaneInteractionTests {
         )
         let start = String(describing: Optional(track.trackId))
         try await Self.open(playAnswer: .fakePlaying(playing)) { _, run in
+            try await run.focus()
             try await run.historyMenuCall(
                 "Play",
                 of: track.display.title,
@@ -193,6 +197,7 @@ struct HistoryPaneInteractionTests {
         let entries = atFront ? [added, existing] : [existing, added]
         let list = BridgeTrackList.release
         try await open { app, run in
+            try await run.focus()
             let playback = app.handle.fakePlayback
             playback.upNext.owe([existing])
             playback.queueStatus.owe(.fake(upNextCount: 1))

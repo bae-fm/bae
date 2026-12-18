@@ -86,7 +86,7 @@ struct ModalFocusTests {
     ) async throws {
         defer { answers.close() }
         // Each case shows a layer or a sheet, which takes the Mac's key focus.
-        try await RunningApp.host.runInForeground {
+        try await ForegroundTest.run(using: RunningApp.host.foreground) {
             try await hostWindow(body)
         }
     }

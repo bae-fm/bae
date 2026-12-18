@@ -19,6 +19,7 @@ struct NowPlayingSettingsTests {
     @Test("Dragging Volume sends live levels and stores the drop level once")
     func volumeDragShowsAndStoresTheDropLevel() async throws {
         try await Fixture.open { playback, run, line in
+            try await run.focus()
             let control = try #require(
                 run.window.contentView?
                     .firstDescendant(ofType: VolumeSliderInput.Control.self)
@@ -186,6 +187,8 @@ struct NowPlayingSettingsTests {
     @Test("Play on opens the picker with its no-receivers message")
     func playOnShowsTheEmptyPicker() async throws {
         try await Fixture.open(castEnabled: true) { _, run, line in
+            // The picker takes the Mac's key focus.
+            try await run.focus()
             let point = try run.middle(of: "Play on…")
             try await run.checkPlaybackInteraction(
                 .openPlayOn,

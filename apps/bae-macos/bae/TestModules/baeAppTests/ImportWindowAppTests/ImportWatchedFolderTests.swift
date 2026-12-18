@@ -35,6 +35,7 @@ struct ImportWatchedFolderTests {
     ) async throws {
         let prepare = { (fake: FakeImport) in configure(fake, for: action) }
         try await ImportListFixture.open(prepare: prepare) { run in
+            try await run.focus()
             try await run.openImportMenu(showing: "Imports")
             try OpenMenu.press(Self.folder.name)
             try await run.settled("the watched folder commands to show") {

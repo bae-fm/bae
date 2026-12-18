@@ -56,6 +56,9 @@ struct LibraryViewInteractionTests {
             }
             let heading = try run.middle(of: "Artists", as: .popUpButton)
             let counts = run.calls("subscribeListCount")
+            // The menu takes the Mac's key focus, which the case takes before
+            // the count.
+            try await run.focus()
 
             let over = try await run.overBudget(
                 .showAlbums,
@@ -110,6 +113,9 @@ struct LibraryViewInteractionTests {
                 of: "Add sort criterion",
                 as: .popUpButton
             )
+            // The menu takes the Mac's key focus, which the case takes before
+            // the count.
+            try await run.focus()
 
             let over = try await run.overBudget(
                 .addAlbumSortCriterion,
@@ -214,6 +220,9 @@ struct LibraryViewInteractionTests {
                 of: shown.displayName,
                 as: .popUpButton
             )
+            // The menu takes the Mac's key focus, which the case takes before
+            // the count.
+            try await run.focus()
 
             let over = try await run.overBudget(
                 interaction,

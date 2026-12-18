@@ -136,6 +136,8 @@ struct AlbumCardInteractionTests {
     func deleteAlbumOnACardsMenuAsksFirst() async throws {
         try await GridWindow.openFake(.landscape, hosting: .library) { run in
             let title = try Self.topRow(run)[0]
+            // The question takes the Mac's key focus.
+            try await run.focus()
 
             let over = try await run.overBudget(
                 .askToDeleteAlbumFromCardMenu,

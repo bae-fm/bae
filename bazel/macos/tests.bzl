@@ -124,9 +124,9 @@ def bae_mac_test(
         pre_action = pre_action,
         swift_test_modules = [Label(dep).name for dep in deps],
     )
-    # Each case of a bundle that opens windows, and each shot that needs the
-    # Mac's key focus, takes the Mac's foreground in turns, which the runner
-    # hands out.
+    # A bundle that opens windows takes the Mac's foreground in turns, which
+    # the runner hands out: its launch, and each case and each shot from the
+    # step that needs the Mac's key focus.
     hosted = opens_windows
     host_environment = dict(env)
     if hosted:

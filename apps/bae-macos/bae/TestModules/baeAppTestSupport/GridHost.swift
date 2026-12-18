@@ -76,7 +76,9 @@ enum GridHost {
     static func inForeground<Result>(
         _ body: () async throws -> Result
     ) async throws -> Result {
-        try await RunningApp.host.runInForeground { try await alone(body) }
+        try await ForegroundTest.run(using: RunningApp.host.foreground) {
+            try await alone(body)
+        }
     }
 
     /// The last `count` characters of the log the app writes for the run.

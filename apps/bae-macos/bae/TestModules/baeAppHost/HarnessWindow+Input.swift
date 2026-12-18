@@ -147,8 +147,11 @@ extension HarnessWindow {
     }
 
     /// Clicks at `point`, which opens one of bae's menus, and presses the
-    /// menu's line titled `line`.
+    /// menu's line titled `line`. The menu takes the Mac's key focus, so the
+    /// case takes it first (`focus`), and a case that counts the choice takes
+    /// it before the count.
     func choose(_ line: String, fromMenuAt point: CGPoint) async throws {
+        try await focus()
         try click(at: point)
         try await OpenMenu.choose(line)
     }
@@ -271,9 +274,11 @@ extension HarnessWindow {
 
     /// Makes the window, or `sheet` while one is attached to it, the
     /// application's key window, which the main menu's commands and typed keys
-    /// reach.
+    /// reach. The case holds the Mac's foreground from then until the window
+    /// closes (`holdTurn`).
     func focus(_ sheet: NSWindow? = nil) async throws {
         let window = sheet ?? self.window
+        try await holdTurn()
         try await ForegroundTest.activate()
         if window.isKeyWindow { return }
         window.makeKeyAndOrderFront(nil)
@@ -305,6 +310,17 @@ extension HarnessWindow {
                 busy: state
             )
         }
+    }
+
+    /// Fails the case unless one of the app's windows is key: `step` reaches
+    /// the key window's responder chain, and a window of the app becomes key
+    /// only in the case's turn, which `focus` takes, or as one of the app's
+    /// menus or layers opens in it.
+    private func requireKeyFocus(_ step: String) throws {
+        try #require(
+            NSApp.keyWindow != nil,
+            "\(step) reaches the app's key window, and the app has none: the case takes the key focus first (focus)"
+        )
     }
 
     // MARK: Words on screen
@@ -418,6 +434,7 @@ extension HarnessWindow {
     func key(_ key: HostedInput.Key, modifiers: NSEvent.ModifierFlags = [])
         throws
     {
+        try requireKeyFocus("a press of \(key)")
         try autoreleasepool {
             NSApp.sendEvent(try keyEvent(key, modifiers: modifiers))
         }
@@ -450,6 +467,7 @@ extension HarnessWindow {
 
     /// The text typed one key at a time.
     func type(_ text: String) throws {
+        try requireKeyFocus("typing \(text)")
         for character in text {
             try autoreleasepool {
                 NSApp.sendEvent(try characterEvent(String(character)))
@@ -493,6 +511,7 @@ extension HarnessWindow {
     /// Whether each of `titles` is enabled in the menu `name`, as the app's
     /// menu validation answers for the key window's responder chain.
     func enabled(_ titles: [String], in name: String) throws -> [String: Bool] {
+        try requireKeyFocus("the \(name) menu's validation")
         let menu = try menu(name)
         menu.update()
         var states: [String: Bool] = [:]
@@ -508,6 +527,7 @@ extension HarnessWindow {
 
     /// Chooses the item `title` of the menu `name`, as a click on it does.
     func choose(_ title: String, in name: String) throws {
+        try requireKeyFocus("the \(name) menu's \(title)")
         let menu = try menu(name)
         menu.update()
         let index = menu.indexOfItem(withTitle: title)
@@ -604,11 +624,17 @@ extension HarnessWindow {
         until shows: @MainActor () throws -> Bool,
         _ perform: @MainActor () async throws -> Void
     ) async throws -> [String] {
-        // The person's input lands in the window they work in, in the active
-        // app, both drawn as such.
-        // While a question shows, that window is its sheet.
-        try await focus(questionPanel)
-        try await settled("the app to be active") { NSApp.isActive }
+        // During the case's turn, the person's input lands in the window they
+        // work in, in the active app, both drawn as such. While a question
+        // shows, that window is its sheet. Outside a turn the app stays
+        // inactive for the whole count.
+        if KeyFocusCheck.turnHeld {
+            try await focus(questionPanel)
+            try await settled("the app to be active") { NSApp.isActive }
+        }
+        else {
+            try await settled()
+        }
         let counter = viewWork
         try await counting("\(interaction)", counter: counter) {
             try await perform()

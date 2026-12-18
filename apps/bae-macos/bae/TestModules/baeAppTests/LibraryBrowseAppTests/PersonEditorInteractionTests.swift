@@ -24,6 +24,7 @@ struct PersonEditorInteractionTests {
     @Test("Edit… in the page's menu opens the editor")
     func editOpensTheEditor() async throws {
         try await PeopleWindow.open(.artists, listing: "Artist") { run in
+            try await run.focus()
             try await run.pickPerson("Artist", showing: "Albums")
             let more = try run.moreMenuPoint()
 

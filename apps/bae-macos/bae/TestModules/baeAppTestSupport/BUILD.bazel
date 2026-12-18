@@ -4,8 +4,8 @@ bae_swift_test_library(
     name = "baeAppTestSupport",
     srcs = [
         "AccessibilityElements.swift",
-        "ActivationLoss.swift",
-        "ActivationLost.swift",
+        "ActivationChange.swift",
+        "ActivationChanged.swift",
         "AppHostedWindow.swift",
         "AppStores.swift",
         "CountedInteraction.swift",

@@ -31,6 +31,9 @@ struct LibrarySortInteractionTests {
             let albums = run.session.albums
             run.restoreSort(of: albums)
             let field = try run.middle(of: "Date added", as: .popUpButton)
+            // The menu takes the Mac's key focus, which the case takes before
+            // the count.
+            try await run.focus()
 
             let over = try await run.overBudget(
                 .changeAlbumSortField,
@@ -123,6 +126,9 @@ struct LibrarySortInteractionTests {
     func fieldMenuSortsArtistsByCount() async throws {
         try await openArtists { run in
             let field = try run.middle(of: "Name", as: .popUpButton)
+            // The menu takes the Mac's key focus, which the case takes before
+            // the count.
+            try await run.focus()
 
             let over = try await run.overBudget(
                 .changeArtistSortField,

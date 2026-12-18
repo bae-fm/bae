@@ -71,6 +71,7 @@ struct EditMenuSelectAllTests {
                 try run.lists("Release 001")
             }
 
+            try await run.focus()
             try run.clickTopRowOfImportList()
             try run.key(.a, modifiers: .command)
             try await run.settled("\(selectedAll) to show") {

@@ -1,31 +1,38 @@
 import AppKit
 
-/// Whether the app lost activation while an interaction test counted: another
-/// app that takes focus makes the window lay out once more, work that no user
-/// action caused, so such a count is no measurement.
+/// Whether the app's activation changed while an interaction test counted:
+/// another app that takes the focus, or the app taking it, makes the window
+/// lay out once more, work that no user action caused, so such a count is no
+/// measurement. A count during a turn runs in the active app, and one outside
+/// a turn in the inactive app.
 @MainActor
-final class ActivationLoss {
-    /// The app lost activation or was inactive when the count began.
-    private var lost = !NSApp.isActive
-    /// The app that became active in place of this one, and when the Mac's
-    /// last click, key or scroll came before that.
+final class ActivationChange {
+    /// Whether the app was active as the count began.
+    private let wasActive = NSApp.isActive
+    private var changed = false
+    /// The app that became active, and when the Mac's last click, key or
+    /// scroll came before that.
     private var cause: String?
     private var observers: [(NotificationCenter, NSObjectProtocol)] = []
 
     init() {
-        if lost { cause = Self.cause(NSWorkspace.shared.frontmostApplication) }
-        observers.append(
-            (
-                NotificationCenter.default,
-                NotificationCenter.default.addObserver(
-                    forName: NSApplication.didResignActiveNotification,
-                    object: NSApp,
-                    queue: .main
-                ) { [weak self] _ in
-                    MainActor.assumeIsolated { self?.lost = true }
-                }
+        for change in [
+            NSApplication.didResignActiveNotification,
+            NSApplication.didBecomeActiveNotification,
+        ] {
+            observers.append(
+                (
+                    NotificationCenter.default,
+                    NotificationCenter.default.addObserver(
+                        forName: change,
+                        object: NSApp,
+                        queue: .main
+                    ) { [weak self] _ in
+                        MainActor.assumeIsolated { self?.changed = true }
+                    }
+                )
             )
-        )
+        }
         let workspace = NSWorkspace.shared.notificationCenter
         observers.append(
             (
@@ -44,8 +51,11 @@ final class ActivationLoss {
         )
     }
 
+    /// Notes `app` as the cause when its activation is the change: another
+    /// app's for a count in the active app, this app's for one outside it.
     private func activated(_ app: NSRunningApplication?) {
-        guard cause == nil, app != NSRunningApplication.current else { return }
+        let isThisApp = app == NSRunningApplication.current
+        guard cause == nil, isThisApp != wasActive else { return }
         cause = Self.cause(app)
     }
 
@@ -82,11 +92,15 @@ final class ActivationLoss {
         observers = []
     }
 
-    /// Throws that the app lost activation during the count of
-    /// `interaction`, named in words, with the app that took it.
+    /// Throws that the app's activation changed during the count of
+    /// `interaction`, named in words, with the app that became active.
     func requireKept(during interaction: String) throws {
-        if lost || !NSApp.isActive {
-            throw ActivationLost(interaction: interaction, cause: cause)
+        if changed || NSApp.isActive != wasActive {
+            throw ActivationChanged(
+                interaction: interaction,
+                wasActive: wasActive,
+                cause: cause
+            )
         }
     }
 }

@@ -25,6 +25,7 @@ struct CastSettingsInteractionTests {
     @Test("Clicking a receiver shows Playing on its row")
     func playingOnAReceiverUpdatesItsRow() async throws {
         try await withReceiver(playing: false) { settings in
+            try await settings.focus()
             let name = try #require(
                 settings.nodes().first { $0.textWords == Self.receiver.name }
             )
@@ -46,6 +47,7 @@ struct CastSettingsInteractionTests {
     @Test("Disconnect in the receiver menu restores the receiver kind")
     func disconnectingShowsTheReceiverKind() async throws {
         try await withReceiver(playing: true) { settings in
+            try await settings.focus()
             try await settings.reveal("More", role: kAXPopUpButtonRole)
             let more = try settings.control("More", role: kAXPopUpButtonRole)
             try await settings.interact(
@@ -63,6 +65,7 @@ struct CastSettingsInteractionTests {
     @Test("Details opens the receiver popover")
     func openingDetailsShowsTheReceiverPopover() async throws {
         try await withReceiver(playing: false) { settings in
+            try await settings.focus()
             try await settings.reveal("More", role: kAXPopUpButtonRole)
             let more = try settings.control("More", role: kAXPopUpButtonRole)
             try await settings.interact(.showSettingsReceiverDetails) {
@@ -90,6 +93,7 @@ struct CastSettingsInteractionTests {
     @Test("Turning Play on off during a cast asks before disconnecting")
     func turningOffWhilePlayingShowsTheReceiverName() async throws {
         try await withReceiver(playing: true) { settings in
+            try await settings.focus()
             let toggle = try settings.control(
                 "Play on other devices",
                 role: kAXCheckBoxRole
@@ -107,6 +111,7 @@ struct CastSettingsInteractionTests {
     @Test("Confirming Turn off disconnects and hides the conversion setting")
     func confirmingTurnOffHidesTheReceiverSettings() async throws {
         try await withReceiver(playing: true) { settings in
+            try await settings.focus()
             try settings.expectText(Self.receiver.name)
             try settings.click(
                 settings.control("Play on other devices", role: kAXCheckBoxRole)

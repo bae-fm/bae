@@ -63,7 +63,6 @@ enum PlaybackInteractionWindow {
             albums: scrollsGrid ? scrollingLibrary : library
         ) { app in
             try await GridWindow.open(.landscape, on: app) { run in
-                try await run.focus()
                 try await show(pane, in: run)
                 try await body(run, app.line)
             }

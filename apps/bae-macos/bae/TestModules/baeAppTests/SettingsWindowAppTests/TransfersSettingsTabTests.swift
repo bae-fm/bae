@@ -58,6 +58,7 @@ struct TransfersSettingsTabTests {
     @Test("Changing uploads at once keeps the download limit")
     func changingUploadsLeavesTheDownloadLimit() async throws {
         try await SettingsInteractionWindow.open(.transfers) { settings in
+            try await settings.focus()
             try await settings.choose(
                 "5",
                 in: "Uploads at once",
@@ -72,6 +73,7 @@ struct TransfersSettingsTabTests {
     @Test("Changing downloads at once keeps the upload limit")
     func changingDownloadsLeavesTheUploadLimit() async throws {
         try await SettingsInteractionWindow.open(.transfers) { settings in
+            try await settings.focus()
             try await settings.choose(
                 "1",
                 in: "Downloads at once",

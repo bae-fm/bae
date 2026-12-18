@@ -21,6 +21,7 @@ struct AlbumPageOutputTests {
     @Test("Save as… in the album's menu opens the folder panel with formats")
     func saveAsOpensTheFolderPanel() async throws {
         try await PageAlbum.open { run in
+            try await run.focus()
             let options = try run.enabledElement(named: "Album options")
             let asked = run.panels
             let over = try await run.overBudget(.saveAlbumAs) {
@@ -37,6 +38,7 @@ struct AlbumPageOutputTests {
     @Test("Export… in the album's menu opens the folder panel")
     func exportOpensTheFolderPanel() async throws {
         try await PageAlbum.open { run in
+            try await run.focus()
             let options = try run.enabledElement(named: "Album options")
             let asked = run.panels
             let over = try await run.overBudget(.exportRelease) {
@@ -53,6 +55,7 @@ struct AlbumPageOutputTests {
     @Test("Manage storage… opens the release's Storage sheet")
     func manageStorageOpensTheSheet() async throws {
         try await PageAlbum.open { run in
+            try await run.focus()
             let options = try run.enabledElement(named: "Album options")
             let over = try await run.overBudget(.manageStorage) {
                 try run.click(centerOf: options)

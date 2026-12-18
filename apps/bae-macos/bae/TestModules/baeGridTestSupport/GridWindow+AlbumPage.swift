@@ -24,11 +24,6 @@ extension GridWindow {
             try await scroll(by: 150)
             steps += 1
         }
-        // The person's click lands in the window they work in, in the active
-        // app, both drawn as such: the views that show whether the app is
-        // active draw again when it becomes so.
-        try await focus()
-        try await settled("the app to be active") { NSApp.isActive }
         _ = try await click(card: title, then: .open)
         try await showPageTop()
     }

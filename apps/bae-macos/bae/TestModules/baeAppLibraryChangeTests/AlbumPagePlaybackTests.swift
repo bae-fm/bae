@@ -41,6 +41,7 @@ struct AlbumPagePlaybackTests {
     @Test("Shuffle in the album's menu plays the album with shuffle on")
     func shufflePlaysTheAlbumShuffled() async throws {
         try await PlaybackWindow.open { run in
+            try await run.focus()
             try await run.openPage(of: Self.album)
             let options = try run.pageControl("Album options")
             let over = try await run.overBudget(.shuffleAlbum) {
@@ -59,6 +60,7 @@ struct AlbumPagePlaybackTests {
     @Test("Play next in the album's menu puts its tracks first in Up next")
     func playNextPutsTheAlbumFirst() async throws {
         try await PlaybackWindow.open { run in
+            try await run.focus()
             try await run.openQueue()
             try await run.openPage(of: Self.album)
             let tracks = run.tracks(of: Self.album)
@@ -77,6 +79,7 @@ struct AlbumPagePlaybackTests {
     @Test("Add to queue in the album's menu puts its tracks last in Up next")
     func addToQueuePutsTheAlbumLast() async throws {
         try await PlaybackWindow.open { run in
+            try await run.focus()
             try await run.openQueue()
             try await run.openPage(of: Self.album)
             let tracks = run.tracks(of: Self.album)
@@ -109,6 +112,7 @@ struct AlbumPagePlaybackTests {
     @Test("Play in a track's menu plays the album from that track")
     func playInTheMenuPlaysFromTheTrack() async throws {
         try await PlaybackWindow.open { run in
+            try await run.focus()
             try await run.openPage(of: Self.album)
             let track = run.tracks(of: Self.album)[1]
             let row = try await run.pageText(track)
@@ -125,6 +129,7 @@ struct AlbumPagePlaybackTests {
     @Test("Play next in a track's menu puts the track first in Up next")
     func playNextInTheMenuPutsTheTrackFirst() async throws {
         try await PlaybackWindow.open { run in
+            try await run.focus()
             try await run.openQueue()
             try await run.openPage(of: Self.album)
             let tracks = run.tracks(of: Self.album)
@@ -142,6 +147,7 @@ struct AlbumPagePlaybackTests {
     @Test("Add to queue in a track's menu puts the track last in Up next")
     func addToQueueInTheMenuPutsTheTrackLast() async throws {
         try await PlaybackWindow.open { run in
+            try await run.focus()
             try await run.openQueue()
             try await run.openPage(of: Self.album)
             let tracks = run.tracks(of: Self.album)
@@ -159,6 +165,7 @@ struct AlbumPagePlaybackTests {
     @Test("Play in the menu of picked tracks plays them in the album's order")
     func playPickedPlaysThem() async throws {
         try await PlaybackWindow.open { run in
+            try await run.focus()
             try await run.openQueue()
             try await run.openPage(of: Self.album)
             let tracks = run.tracks(of: Self.album)
@@ -177,6 +184,7 @@ struct AlbumPagePlaybackTests {
     @Test("Play next in the menu of picked tracks puts them first in Up next")
     func playPickedNextPutsThemFirst() async throws {
         try await PlaybackWindow.open { run in
+            try await run.focus()
             try await run.openQueue()
             try await run.openPage(of: Self.album)
             let tracks = run.tracks(of: Self.album)
@@ -195,6 +203,7 @@ struct AlbumPagePlaybackTests {
     @Test("Add to queue in the menu of picked tracks puts them last in Up next")
     func addPickedToQueuePutsThemLast() async throws {
         try await PlaybackWindow.open { run in
+            try await run.focus()
             try await run.openQueue()
             try await run.openPage(of: Self.album)
             let tracks = run.tracks(of: Self.album)

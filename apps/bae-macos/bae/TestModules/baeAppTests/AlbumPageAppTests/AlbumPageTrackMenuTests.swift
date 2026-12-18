@@ -26,6 +26,7 @@ struct AlbumPageTrackMenuTests {
     @Test("Credits shows the track's title, number and work")
     func creditsShowsTheTracksCredits() async throws {
         try await PageAlbum.open { run in
+            try await run.focus()
             let row = try run.textFrame(PageAlbum.track)
             let over = try await run.overBudget(.showTrackCredits) {
                 try await run.openCredits(at: row.center)
@@ -45,6 +46,7 @@ struct AlbumPageTrackMenuTests {
     @Test("A work's title in a track's Credits opens the work's page")
     func workInCreditsOpensItsPage() async throws {
         try await GridWindow.open(.landscape) { run in
+            try await run.focus()
             try await run.openPage(of: PageAlbum.title)
             let row = try await run.pageText(PageAlbum.track)
             try await run.openCredits(at: row.center)
@@ -61,6 +63,7 @@ struct AlbumPageTrackMenuTests {
     @Test("Save as… opens the save panel with the track's name")
     func saveAsOpensTheSavePanel() async throws {
         try await PageAlbum.open { run in
+            try await run.focus()
             let row = try run.textFrame(PageAlbum.track)
             let asked = run.panels
             let over = try await run.overBudget(.saveTrackAs) {
@@ -76,6 +79,7 @@ struct AlbumPageTrackMenuTests {
     @Test("New playlist… in Add to playlist opens the sheet for a new one")
     func newPlaylistOpensTheSheet() async throws {
         try await PageAlbum.open { run in
+            try await run.focus()
             let row = try run.textFrame(PageAlbum.track)
             let over = try await run.overBudget(.newPlaylistWithTrack) {
                 try run.rightClick(at: row.center)
@@ -92,6 +96,7 @@ struct AlbumPageTrackMenuTests {
     @Test("Cancel closes the New playlist sheet, which stays closed")
     func cancellingTheNewPlaylist() async throws {
         try await GridWindow.open(.landscape) { run in
+            try await run.focus()
             try await run.openPage(of: PageAlbum.title)
             let row = try await run.pageText(PageAlbum.track)
             try run.rightClick(at: row.center)

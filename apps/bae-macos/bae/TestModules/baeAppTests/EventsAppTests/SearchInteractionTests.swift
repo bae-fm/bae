@@ -26,6 +26,7 @@ struct SearchInteractionTests {
     @Test("Search in the View menu gives the search field the keyboard")
     func viewMenuSearchFocusesTheField() async throws {
         try await SearchFixture.open { run, line, _ in
+            try await run.focus()
             #expect(!run.isEditingText)
 
             let over = try await run.overBudget(
@@ -48,6 +49,7 @@ struct SearchInteractionTests {
     @Test("A click on the search field gives it the keyboard")
     func clickFocusesTheField() async throws {
         try await SearchFixture.open { run, line, _ in
+            try await run.focus()
             #expect(!run.isEditingText)
             let field = try #require(try run.elements(of: .textField).first)
 

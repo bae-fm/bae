@@ -8446,15 +8446,26 @@ while other tests can use the foreground. A runner reserves the Mac's
 foreground before it calls Xcode to launch the app and releases it when the app
 registers. On a Mac, the iPhone test host moves its window to the test display
 before it finishes registering. If that move fails, the host ends the run
-before XCTest starts a case. A Mac test that activates its window and an iPhone
-test that opens a menu on the Mac take turns in the foreground. A Mac test
-takes its turn before it opens the window and releases it after closing the
-window. A Mac test also takes a turn for the time it shows a window that can
-take the Mac's key focus. A layer's panel, one of bae's menus and a popover that
-takes the keyboard take it even while bae is in the background. A sheet, an
-alert among them, takes it while bae is the active app, which bae stays after a
-turn until another app activates. The Mac test host fails a test in which a
-window becomes key or a sheet begins while the test holds no turn. The
+before XCTest starts a case. A Mac test that needs the Mac's key focus and an
+iPhone test that opens a menu on the Mac take turns in the foreground. A Mac
+test's window opens while bae is in the background, takes none of the key
+focus and draws as a window of an inactive app, and the test clicks, scrolls,
+reads the window and counts its work with no turn. A Mac test takes its turn
+at its first step that needs the key focus, such as typed keys, a command of
+the main menu, or a sheet, an alert, a layer's panel, one of bae's menus or a
+popover that takes the keyboard, and holds it until its window closes. A test
+that opens such a window outside the harness windows holds its turn for its
+whole length. During its turn, a test that types or uses the main menu
+activates bae and makes its window key. A layer's panel, one of bae's menus
+and a popover that takes the keyboard take the key focus even while bae is in
+the background, and a sheet, an alert among them, takes it while bae is the
+active app. A turn ends by giving the key focus up: bae hides and shows its
+windows again without activating, so macOS activates another app. macOS
+activates bae as it launches, so the host gives the key focus up in a turn of
+its own before its first window opens, and outside a turn bae is never the
+active app. The Mac test host fails a test in which a window becomes key or a
+sheet begins while the test holds no turn, and fails a step that types or uses
+the main menu while bae has no key window. The
 iPhone app never becomes the Mac's active app, and its scene stays
 active while other apps take the foreground, so an iPhone test takes no turn
 for its screen. An AppKit menu tracks the mouse and keys through the Mac's key
@@ -8589,10 +8600,12 @@ Animation completion that does not commit through the helper. A hosted test perf
 interaction, waits until the app has settled, and then reads what the
 interaction did. The Mac release editor test waits for the search results
 read to receive the catalog's release before settling the window and checking
-that the results show it. A Mac test that counts work fails if the app loses focus
-during the count. When another app is active as a Mac count begins, the test
-first activates bae and waits for it to settle, so the count holds the
-interaction's work and none of the activation's. The app announces an event of a change's end only where the settled signal
+that the results show it. A Mac test that counts work fails if bae's
+activation changes during the count. A count outside a turn runs while bae is
+in the background, which no other run's turn changes. When another app is
+active as a count in a turn begins, the test first activates bae and waits for
+it to settle, so the count holds the interaction's work and none of the
+activation's. The app announces an event of a change's end only where the settled signal
 cannot see the end: AppKit ends a scroll of the person's wheel on its own
 schedule, and a track's reveal ends as its row's flash begins, which the signal
 waits out. The app also announces the start of the side pane's spring, which the
@@ -8636,8 +8649,8 @@ sheet's save counts from submission until the sheet handles success or shows
 the error. The settle wait can hand on fake answers while these tasks run.
 
 An iOS hosted test on the real core waits for its result on screen. A Mac hosted test that counts an
-interaction fails when the app loses activation while it counts, since the
-person's input lands in the active app. Each Mac hosted test bundle asks the
+interaction fails when bae's activation changes while it counts, since the
+windows then lay out again as those of an active or an inactive app. Each Mac hosted test bundle asks the
 app for its accessibility role as the bundle starts, since SwiftUI builds a
 window's accessibility elements only after an assistive client first asks the
 app for one: each test's window then has its elements from the bundle's first

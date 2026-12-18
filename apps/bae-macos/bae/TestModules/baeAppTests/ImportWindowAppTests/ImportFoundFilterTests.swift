@@ -12,6 +12,7 @@ struct ImportFoundFilterTests {
     @Test("Found shows the filter counts and disables empty entries")
     func menuShowsFoundCounts() async throws {
         try await ImportListFixture.open { run in
+            try await run.focus()
             let menu = try run.importMenu()
             let over = try await run.overBudget(
                 .importList(.openMenu),
@@ -41,6 +42,7 @@ struct ImportFoundFilterTests {
     @Test("Choosing Needs you narrows Found and keeps its tab count")
     func filterNarrowsFoundRows() async throws {
         try await ImportListFixture.open { run in
+            try await run.focus()
             try await run.openImportMenu(showing: "Needs you (1)")
 
             let order = try run.checkedImportOrder()

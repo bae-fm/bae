@@ -69,6 +69,7 @@ extension SaveAsSettingsInteractionTests {
     func editingFilenameUpdatesItsPreview() async throws {
         try await SettingsInteractionWindow.open(.formats, seed: namePatterns) {
             settings in
+            try await settings.focus()
             let field = try settings.control("File name", role: kAXTextAreaRole)
             let first: [BridgeSaveFilenamePiece] = [.text(text: "Copy C")]
             let last: [BridgeSaveFilenamePiece] = [.text(text: "Copy CD")]
@@ -94,6 +95,7 @@ extension SaveAsSettingsInteractionTests {
     func editingFolderNameUpdatesItsPreview() async throws {
         try await SettingsInteractionWindow.open(.formats, seed: namePatterns) {
             settings in
+            try await settings.focus()
             try await settings.reveal("Folder name", role: kAXTextAreaRole)
             let field = try settings.control(
                 "Folder name",
@@ -125,6 +127,7 @@ extension SaveAsSettingsInteractionTests {
             .formats,
             seed: filenameWithChip
         ) { settings in
+            try await settings.focus()
             let editor = try await focusFilename(in: settings)
             try await removeNameChip(
                 by: .delete,
@@ -143,6 +146,7 @@ extension SaveAsSettingsInteractionTests {
             .formats,
             seed: filenameWithChip
         ) { settings in
+            try await settings.focus()
             let editor = try await focusFilename(in: settings)
             try await removeNameChip(
                 by: .forwardDelete,

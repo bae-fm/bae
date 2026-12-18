@@ -60,7 +60,7 @@ struct SettingsInteractionWindow {
             appearance: appearance,
             copySubsonicAddress: copySubsonicAddress
         )
-        try await GridHost.inForeground {
+        try await GridHost.alone {
             try await FakeApp.with(
                 albums: [],
                 config: config,
@@ -287,6 +287,12 @@ extension SettingsInteractionWindow {
 
     func settled() async throws {
         try await screen.settled()
+    }
+
+    /// Take the Mac's key focus for the rest of the case, before a step that
+    /// opens a pop-up menu, types or asks a question.
+    func focus() async throws {
+        try await screen.focus()
     }
 
     func reveal(_ node: AccessibilityTree.Node) async throws {

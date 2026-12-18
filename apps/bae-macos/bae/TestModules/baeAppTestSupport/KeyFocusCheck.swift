@@ -33,7 +33,7 @@ enum KeyFocusCheck {
     }
 
     /// Whether a case of the run holds the foreground now.
-    private static var turnHeld = false
+    private(set) static var turnHeld = false
     /// How many hosted windows are open now, each of which reports the
     /// changes made while it was open.
     private static var reporters = 0
@@ -69,13 +69,13 @@ enum KeyFocusCheck {
         ]
     }
 
-    /// Runs `body` while a case holds the foreground.
-    static func inTurn<Result>(
-        _ body: @MainActor () async throws -> Result
-    ) async throws -> Result {
+    /// Notes that a case holds the foreground from now until `turnEnded`.
+    static func turnBegan() {
         turnHeld = true
-        defer { turnHeld = false }
-        return try await body()
+    }
+
+    static func turnEnded() {
+        turnHeld = false
     }
 
     /// Runs `body`, which hosts a window, and then records in the calling
@@ -118,6 +118,6 @@ enum KeyFocusCheck {
     }
 
     private static func message(_ what: String) -> String {
-        "\(what) while no case held a foreground turn, which can take the Mac's key focus from an iPhone case's menu. Give the case a turn (AppHost.foreground) for the time it shows the window."
+        "\(what) while no case held a foreground turn, which can take the Mac's key focus from an iPhone case's menu. Take the key focus before the step that shows the window (HarnessWindow.focus), or give the case a turn (AppHost.foreground)."
     }
 }

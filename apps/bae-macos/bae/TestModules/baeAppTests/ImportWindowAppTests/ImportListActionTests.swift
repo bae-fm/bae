@@ -170,6 +170,7 @@ struct ImportListActionTests {
 
     private func selectBothRows(in run: HarnessWindow) async throws {
         let table = try ImportSelectionInteractionTests.table(in: run)
+        try await run.focus()
         try #require(HostedInput.focus(table, in: run.window))
         try run.key(.a, modifiers: .command)
         try await run.settled("the two rows to be selected") {
@@ -189,6 +190,8 @@ struct ImportListActionTests {
             NSPoint(x: bounds.midX, y: bounds.midY),
             to: nil
         )
+        // The row's menu takes the Mac's key focus.
+        try await run.focus()
         try run.rightClick(
             at: CGPoint(x: point.x, y: run.window.frame.height - point.y)
         )

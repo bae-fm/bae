@@ -37,6 +37,7 @@ struct LibrarySettingsInteractionTests {
             withMainWindow: true,
             prepare: { $0.handle.fakeSettings.libraryName = "Home" },
             body: { settings in
+                try await settings.focus()
                 try settings.expectText("Home")
                 let rename = try settings.control(
                     "Rename…",
@@ -85,6 +86,7 @@ struct LibrarySettingsInteractionTests {
             withMainWindow: true,
             prepare: { $0.handle.fakeSettings.libraryName = "Home" },
             body: { settings in
+                try await settings.focus()
                 let main = try #require(settings.main)
                 let rename = try settings.control(
                     "Rename…",
@@ -133,6 +135,7 @@ struct LibrarySettingsInteractionTests {
     @Test("Clicking Set up a cloud home… opens the setup sheet")
     func setUpCloudHomeOpensTheSheet() async throws {
         try await SettingsInteractionWindow.open(.library) { settings in
+            try await settings.focus()
             try settings.expectText("Not synced")
             let setUp = try settings.control(
                 "Set up a cloud home…",
@@ -191,6 +194,7 @@ struct LibrarySettingsInteractionTests {
                 )
             },
             body: { settings in
+                try await settings.focus()
                 try await settings.reveal(popUp, role: kAXPopUpButtonRole)
                 try settings.expectChoice("Stars", in: popUp)
                 try await settings.choose(

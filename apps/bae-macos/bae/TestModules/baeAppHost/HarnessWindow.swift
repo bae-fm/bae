@@ -40,6 +40,9 @@ class HarnessWindow {
     private let beside: [NSWindow]
     /// What the test asked to put back once the window has closed.
     private var cleanups: [@MainActor () -> Void] = []
+    /// The foreground turn the case took at its first step that needs the
+    /// Mac's key focus (`focus`), which lasts until the window closes.
+    private var turn: ForegroundTurn?
 
     var app: FakeApp {
         guard let fake else {
@@ -92,7 +95,7 @@ class HarnessWindow {
         screen: @MainActor () -> Screen,
         _ body: (HarnessWindow) async throws -> Result
     ) async throws -> Result {
-        try await GridHost.inForeground {
+        try await GridHost.alone {
             try await FakeApp.with(handle: handle(), prepare: prepare) { app in
                 try await host(
                     screen,
@@ -112,7 +115,7 @@ class HarnessWindow {
         screen: @MainActor () -> Screen,
         _ body: (HarnessWindow) async throws -> Result
     ) async throws -> Result {
-        try await GridHost.inForeground {
+        try await GridHost.alone {
             try await host(screen, on: app, body)
         }
     }
@@ -177,36 +180,21 @@ class HarnessWindow {
             subject: subject,
             beside: beside
         )
-        do {
-            try await screen.show()
-            try await screen.settled()
-            let result = try await body(screen)
-            await screen.close()
-            return result
+        // A window, sheet or layer that becomes key outside a turn fails the
+        // case that showed it.
+        return try await KeyFocusCheck.reporting {
+            do {
+                try await show(screen.window)
+                try await screen.settled()
+                let result = try await body(screen)
+                await screen.close()
+                return result
+            }
+            catch {
+                await screen.close()
+                throw error
+            }
         }
-        catch {
-            await screen.close()
-            throw error
-        }
-    }
-
-    /// Puts the window on the virtual display, as the key window of the
-    /// active app.
-    private func show() async throws {
-        let window = window
-        window.animationBehavior = .none
-        try AppHostedWindow.putOnDisplay(window)
-        NSApp.activate(ignoringOtherApps: true)
-        window.makeKeyAndOrderFront(nil)
-        try await Wait.until(
-            notices: [
-                Wait.Notice(NSWindow.didBecomeKeyNotification, of: window),
-                Wait.Notice(
-                    NSApplication.didBecomeActiveNotification,
-                    of: NSApp
-                ),
-            ]
-        ) { window.isKeyWindow && NSApp.isActive }
     }
 
     /// Closes the window, with the sheets and the picture viewer the test
@@ -222,6 +210,19 @@ class HarnessWindow {
         for restore in cleanups.reversed() { restore() }
         windowClosed()
         await Self.letViewsGo()
+        if let turn {
+            self.turn = nil
+            await turn.endRecordingFailure()
+        }
+    }
+
+    /// Takes the case's foreground turn, when the case holds none, for the
+    /// rest of the window's time: the steps that follow need the Mac's key
+    /// focus, and the window keeps the look of the key window it then
+    /// becomes until it closes.
+    func holdTurn() async throws {
+        guard !KeyFocusCheck.turnHeld else { return }
+        turn = try await ForegroundTurn.take(using: RunningApp.host.foreground)
     }
 
     /// Runs `restore` once the window has closed, to put back what the test
@@ -345,5 +346,38 @@ extension HarnessWindow {
                 "the closed window's views did not go within 5 s"
             )
         }
+    }
+}
+
+extension HarnessWindow {
+    /// Puts `window` on the virtual display. During a turn that the case
+    /// holds for its whole length (`AppHost.foreground`), the window becomes
+    /// the key window of the active app. Otherwise it shows in the inactive
+    /// app, takes none of the Mac's key focus, and becomes key only from the
+    /// case's first step that needs the key focus (`focus`).
+    static func show(_ window: NSWindow) async throws {
+        window.animationBehavior = .none
+        try AppHostedWindow.putOnDisplay(window)
+        guard KeyFocusCheck.turnHeld else {
+            // macOS activates the app as it launches, and the app keeps the
+            // key focus until a turn gives it up.
+            if NSApp.isActive {
+                try await ForegroundTurn.take(using: RunningApp.host.foreground)
+                    .end()
+            }
+            window.orderFront(nil)
+            return
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
+        try await Wait.until(
+            notices: [
+                Wait.Notice(NSWindow.didBecomeKeyNotification, of: window),
+                Wait.Notice(
+                    NSApplication.didBecomeActiveNotification,
+                    of: NSApp
+                ),
+            ]
+        ) { window.isKeyWindow && NSApp.isActive }
     }
 }

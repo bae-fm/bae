@@ -47,12 +47,6 @@ enum AppHost {
 
         var libraryChange: String? { AppHost.delegate.libraryChange }
 
-        func runInForeground<Result>(
-            _ body: @MainActor () async throws -> Result
-        ) async throws -> Result {
-            try await ForegroundTest.run(using: foreground, body)
-        }
-
         func install(
             _ view: some View,
             in surroundings: AppHostedWindow.Surroundings
