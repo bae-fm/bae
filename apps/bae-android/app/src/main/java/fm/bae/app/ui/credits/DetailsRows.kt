@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.unit.dp
@@ -166,6 +167,9 @@ fun DetailsRow(
     }
 }
 
+/** Links in their row's own text colour, as a track's credits draw them. A link with no styles takes Material's. */
+private val ROW_COLOUR_LINKS = TextLinkStyles(style = SpanStyle())
+
 /** A work's title, which opens the page [pageWorkId] when tapped, in [styles] when given. */
 fun workTitle(
     title: String,
@@ -259,8 +263,8 @@ private fun DetailsWorks(
     val context = LocalContext.current
     works.forEach { work ->
         DetailsRow(
-            name = workTitle(work.title, work.pageWorkId, opens.work),
-            role = work.composers?.let { linkedNames(it.people, opens.person) },
+            name = workTitle(work.title, work.pageWorkId, opens.work, ROW_COLOUR_LINKS),
+            role = work.composers?.let { linkedNames(it.people, opens.person, ROW_COLOUR_LINKS) },
             tracks = work.tracks?.let(context::trackRunsText),
             indent = work.depth.toInt(),
         )
@@ -276,7 +280,7 @@ private fun DetailsCredits(
     val context = LocalContext.current
     credits.forEach { credit ->
         DetailsRow(
-            name = linkedNames(credit.people, opens.person),
+            name = linkedNames(credit.people, opens.person, ROW_COLOUR_LINKS),
             role = AnnotatedString(context.creditRoleText(credit.role)),
             tracks = credit.tracks?.let(context::trackRunsText),
         )
