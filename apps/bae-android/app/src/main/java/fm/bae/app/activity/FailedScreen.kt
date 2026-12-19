@@ -2,13 +2,11 @@ package fm.bae.app.activity
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import fm.bae.app.FailedStep
 import fm.bae.app.ScreenFailure
-import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.ScreenFailureNotice
 import fm.bae.app.ui.components.retryAction
@@ -36,7 +34,7 @@ fun FailedScreen(
             }
         }
     Box(
-        modifier = modifier.fillMaxSize().padding(ThemeSpace.page).countsLayout("FailedScreen"),
+        modifier = modifier.fillMaxSize().countsLayout("FailedScreen"),
         contentAlignment = Alignment.Center,
     ) {
         ScreenFailureNotice(failure, action = retry, look = NoticeLook.CENTERED)
