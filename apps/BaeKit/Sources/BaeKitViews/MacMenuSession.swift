@@ -123,8 +123,11 @@ import BaeKit
     /// opened from, holding bae's face. Keys are read from the event stream
     /// and not from the views' focus, so the arrows, Return, Escape and
     /// typed letters work the moment it opens. A click outside the menu
-    /// closes it and goes no further, as NSMenu does; so does the window
-    /// losing the keyboard.
+    /// closes it and goes no further, as NSMenu does; so does bae stopping
+    /// being the active app, or a window other than the menu's own taking
+    /// the keyboard. A window of its own that resigns the keyboard and takes
+    /// it back leaves it open, since the event stream still brings it the
+    /// keys.
     @MainActor
     final class MacMenuSession {
         private static var current: MacMenuSession?
@@ -220,7 +223,7 @@ import BaeKit
                 reveal(level: 0)
             }
             level.panel.show(over: parent, takesKeyboard: takesKeyboard)
-            listen(keyboardWindow: takesKeyboard ? level.panel : parent)
+            listen()
             // Assistive technologies and UI tests wait for this to know a
             // menu opened, as they do for an NSMenu.
             if let content = level.panel.contentView {
@@ -475,7 +478,7 @@ import BaeKit
 
         // MARK: Listening
 
-        private func listen(keyboardWindow: NSWindow) {
+        private func listen() {
             eventMonitor = NSEvent.addLocalMonitorForEvents(
                 matching: [
                     .keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown,
@@ -488,10 +491,40 @@ import BaeKit
                 MainActor.assumeIsolated { result = self.handle(incoming) }
                 return result
             }
+            observers.append(
+                NotificationCenter.default.addObserver(
+                    forName: NSApplication.didResignActiveNotification,
+                    object: NSApp,
+                    queue: .main
+                ) { [weak self] _ in
+                    MainActor.assumeIsolated {
+                        self?.close(.appResignedActive(KeyHolder.now))
+                    }
+                }
+            )
+            observers.append(
+                NotificationCenter.default.addObserver(
+                    forName: NSWindow.didBecomeKeyNotification,
+                    object: nil,
+                    queue: .main
+                ) { [weak self] note in
+                    nonisolated(unsafe) let window = note.object as? NSWindow
+                    MainActor.assumeIsolated {
+                        guard let self, let window, !self.isOwn(window) else {
+                            return
+                        }
+                        self.close(
+                            .anotherWindowBecameKey(
+                                "\(type(of: window)) \(window.windowNumber)"
+                            )
+                        )
+                    }
+                }
+            )
             close(
-                on: NSWindow.didResignKeyNotification,
-                of: keyboardWindow,
-                .keyboardWindowResignedKey(.now)
+                on: NSWindow.willMiniaturizeNotification,
+                of: parent,
+                .parentMiniaturizing
             )
             close(on: NSWindow.didMoveNotification, of: parent, .parentMoved)
             close(
@@ -504,6 +537,11 @@ import BaeKit
                 of: parent,
                 .parentClosing
             )
+        }
+
+        /// Whether `window` is the menu's parent or one of its panels.
+        private func isOwn(_ window: NSWindow) -> Bool {
+            window === parent || levels.contains { $0.panel === window }
         }
 
         /// Closes the menu once `window` posts `name`, for the reason
@@ -818,19 +856,6 @@ import BaeKit
             guard Self.current === self else { return }
             Self.current = nil
             menuLog.debug("closed the menu: \(closing)")
-            if case .keyboardWindowResignedKey = closing {
-                // AppKit posts a window's resign-key before the app's
-                // resign-active, so the holder read in the notification
-                // still names bae and its window; after the event that
-                // took the keys, it names what holds them.
-                DispatchQueue.main.async {
-                    MainActor.assumeIsolated {
-                        menuLog.debug(
-                            "after the key loss that closed the menu, \(KeyHolder.now)"
-                        )
-                    }
-                }
-            }
             hoverTask?.cancel()
             if let eventMonitor { NSEvent.removeMonitor(eventMonitor) }
             eventMonitor = nil
@@ -864,9 +889,13 @@ import BaeKit
             case clickOutside(NSPoint)
             /// Another menu opened in its place.
             case replaced
-            /// The window that reads its keys stopped being key, with what
-            /// held the keys then.
-            case keyboardWindowResignedKey(KeyHolder)
+            /// bae stopped being the active app, with what held the keys
+            /// then.
+            case appResignedActive(KeyHolder)
+            /// A window other than the menu's parent and panels became key,
+            /// named by its type and number.
+            case anotherWindowBecameKey(String)
+            case parentMiniaturizing
             case parentMoved
             case parentResized
             case parentClosing
@@ -880,8 +909,11 @@ import BaeKit
                 case .clickOutside(let point):
                     "a click at \(point.x), \(point.y) landed outside it"
                 case .replaced: "another menu opened"
-                case .keyboardWindowResignedKey(let holder):
-                    "the window that reads its keys stopped being key; \(holder)"
+                case .appResignedActive(let holder):
+                    "bae stopped being active; \(holder)"
+                case .anotherWindowBecameKey(let window):
+                    "the window \(window) became key"
+                case .parentMiniaturizing: "its window minimized"
                 case .parentMoved: "its window moved"
                 case .parentResized: "its window resized"
                 case .parentClosing: "its window closed"
@@ -890,9 +922,8 @@ import BaeKit
             }
         }
 
-        /// Whether bae was active, and which of its windows was key, when
-        /// a menu's window stopped being key: another app that took the
-        /// keys leaves bae inactive.
+        /// Whether bae was active, and which of its windows was key, as a
+        /// menu's open and close logs read them.
         struct KeyHolder: CustomStringConvertible {
             let appIsActive: Bool
             let keyWindow: String?

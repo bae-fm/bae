@@ -113,6 +113,52 @@ struct MacMenuAccessibilityTests {
     }
 
     @Test(
+        "a menu stays open while its window gives up the keys and takes them back",
+        AppHost.foreground
+    )
+    func aMenuStaysOpenWhileItsWindowTakesTheKeysBack() async throws {
+        let window = Self.openWindow()
+        let other = Self.openWindow(x: 700)
+        defer {
+            window.close()
+            other.close()
+        }
+        // Opened over a window that is not key, the menu's panel takes the
+        // keys, and the window then takes them from it, as a late activation
+        // that restores the window does.
+        try await KeyFocusScope.makeKey(other)
+        let session = try #require(Self.present(over: window))
+        defer { session.close(.byOpener) }
+        try await KeyFocusScope.makeKey(window)
+        #expect(
+            Self.openMenu != nil,
+            "the menu closed when its window took the keys"
+        )
+    }
+
+    @Test(
+        "a menu closes when another window takes the keys",
+        AppHost.foreground
+    )
+    func aMenuClosesWhenAnotherWindowTakesTheKeys() async throws {
+        let window = Self.openWindow()
+        let other = Self.openWindow(x: 700)
+        defer {
+            window.close()
+            other.close()
+        }
+        try await KeyFocusScope.makeKey(window)
+        let session = try #require(Self.present(over: window))
+        defer { session.close(.byOpener) }
+        #expect(Self.openMenu != nil)
+        try await KeyFocusScope.makeKey(other)
+        #expect(
+            Self.openMenu == nil,
+            "the menu stayed open over a window that lost the keys"
+        )
+    }
+
+    @Test(
         "a menu button is a pop-up to VoiceOver, and pressing it opens the menu",
         AppHost.foreground
     )
@@ -191,9 +237,9 @@ struct MacMenuAccessibilityTests {
     /// A titled window shown on screen for a menu to open over. The test
     /// closes it and then lets it go: a window that released itself on
     /// close would be released a second time, which crashes the test host.
-    private static func openWindow() -> NSWindow {
+    private static func openWindow(x: CGFloat = 200) -> NSWindow {
         let window = NSWindow(
-            contentRect: NSRect(x: 200, y: 200, width: 400, height: 300),
+            contentRect: NSRect(x: x, y: 200, width: 400, height: 300),
             styleMask: [.titled],
             backing: .buffered,
             defer: false
@@ -202,6 +248,26 @@ struct MacMenuAccessibilityTests {
         window.animationBehavior = .none
         window.makeKeyAndOrderFront(nil)
         return window
+    }
+
+    /// Opens a menu of two lines over `window`.
+    private static func present(over window: NSWindow) -> MacMenuSession? {
+        MacMenuSession.present(
+            [
+                .item(MacMenuItem(verbatim: "First") {}),
+                .item(MacMenuItem(verbatim: "Second") {}),
+            ],
+            over: window,
+            placement: .at(NSPoint(x: 300, y: 450)),
+            appearance: HostedAppearance(tone: .standard, accent: .standard),
+            kind: .menu
+        )
+    }
+
+    /// The content of the open menu's panel, or nil when no menu is open.
+    private static var openMenu: NSView? {
+        NSApp.windows.compactMap(\.contentView)
+            .first { $0.accessibilityRole() == .menu }
     }
 
     /// The roles the accessibility API gives a pop-up and a pull-down.
