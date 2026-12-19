@@ -60,11 +60,17 @@ import BaeKit
     /// with: the values the window's host installs, its modal stack and its
     /// look, as a layer's content gets them. Copying a whole `EnvironmentValues`
     /// into such a view instead hides the view's content from accessibility.
-    public struct HostedEnvironment {
+    public struct HostedEnvironment: Equatable {
         let layers: LayerEnvironment
         let modals: ModalWindows?
         let appearance: HostedAppearance
         let scheme: ColorScheme
+
+        /// Equal values install the same, so SwiftUI runs no view that reads
+        /// them again while its host's look stays.
+        public static func == (lhs: Self, rhs: Self) -> Bool {
+            lhs.installsTheSame(as: rhs)
+        }
 
         /// Whether a view that `other` installed draws the same once these
         /// values install it: the same modal stack, look and colour scheme,
