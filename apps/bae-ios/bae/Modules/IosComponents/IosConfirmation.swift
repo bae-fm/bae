@@ -25,6 +25,35 @@ public struct IosConfirmation {
         self.isPresented = isPresented
         self.onConfirm = onConfirm
     }
+
+    /// The question asked while `presented` holds a value, which `confirm`
+    /// passes to `onConfirm`. Dismissing the question clears `presented`.
+    public static func presenting<Value: Sendable>(
+        _ presented: Binding<Value?>,
+        title: Text,
+        message: Text,
+        confirm: Text,
+        onConfirm: @escaping (Value) -> Void
+    ) -> IosConfirmation {
+        // Taken as the question is drawn, so `confirm` passes the value the
+        // person saw.
+        let value = presented.wrappedValue
+        return IosConfirmation(
+            title,
+            message: message,
+            confirm: confirm,
+            isPresented: Binding(
+                get: { presented.wrappedValue != nil },
+                set: { if !$0 { presented.wrappedValue = nil } }
+            )
+        ) {
+            presented.wrappedValue = nil
+            guard let value else {
+                preconditionFailure("a confirmation shows only while it presents a value")
+            }
+            onConfirm(value)
+        }
+    }
 }
 
 extension View {

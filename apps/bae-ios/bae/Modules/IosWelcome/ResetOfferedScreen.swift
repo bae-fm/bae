@@ -121,22 +121,12 @@ extension IosConfirmation {
         _ offered: Binding<BridgeDeviceReset?>,
         onReset: @escaping (BridgeDeviceReset) -> Void
     ) -> IosConfirmation {
-        // The question shows only while a reset is offered, so Reset runs
-        // the reset it was drawn for.
-        let reset = offered.wrappedValue
-        return IosConfirmation(
-            Text("Reset from cloud?"),
+        .presenting(
+            offered,
+            title: Text("Reset from cloud?"),
             message: Text(verbatim: localizedCoreString(bridgeRecoveryLines().resetWarning)),
             confirm: Text("Reset"),
-            isPresented: Binding(
-                get: { offered.wrappedValue != nil },
-                set: { if !$0 { offered.wrappedValue = nil } }
-            )
-        ) {
-            offered.wrappedValue = nil
-            if let reset {
-                onReset(reset)
-            }
-        }
+            onConfirm: onReset
+        )
     }
 }
