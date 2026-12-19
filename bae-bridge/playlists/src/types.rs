@@ -1,11 +1,11 @@
 //! The records and enums the playlist calls hand the apps.
 
-pub(crate) use bae_bridge_shared::BridgeListedTrack;
+pub(crate) use bae_bridge_shared::BridgeTrackRow;
 use bae_bridge_shared::{remote_records, BridgeCountLabel, BridgeImageRef};
 
 uniffi::use_remote_type!(bae_bridge_shared::BridgeCountLabel);
 uniffi::use_remote_type!(bae_bridge_shared::BridgeImageRef);
-uniffi::use_remote_type!(bae_bridge_shared::BridgeListedTrack);
+uniffi::use_remote_type!(bae_bridge_shared::BridgeTrackRow);
 
 bae_bridge_playlists_records!(remote_records);
 

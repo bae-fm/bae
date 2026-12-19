@@ -255,25 +255,27 @@ extension ShotScene {
             .map { index, entry in
                 BridgePlaylistEntryRow(
                     positionId: "position-\(index)",
-                    track: BridgeListedTrack(
-                        trackId: "track-\(index)",
-                        display: BridgeTrackDisplay(
-                            title: entry.title,
-                            artistLine: .named(entry.artists),
-                            albumId: "album-\(index)",
-                            releaseId: "release-\(index)",
-                            albumTitle: entry.album,
-                            coverImage: cover(entry.album)
+                    trackRow: BridgeTrackRow(
+                        track: BridgeListedTrack(
+                            trackId: "track-\(index)",
+                            display: BridgeTrackDisplay(
+                                title: entry.title,
+                                artistLine: .named(entry.artists),
+                                albumId: "album-\(index)",
+                                releaseId: "release-\(index)",
+                                albumTitle: entry.album,
+                                coverImage: cover(entry.album)
+                            ),
+                            durationClock: entry.clock,
+                            durationMs: entry.durationMs,
+                            // The boards rate the first track five stars.
+                            rating: .stars(mine: index == 0 ? .five : nil)
                         ),
-                        durationClock: entry.clock,
-                        durationMs: entry.durationMs,
-                        // The boards rate the first track five stars.
-                        rating: .stars(mine: index == 0 ? .five : nil)
+                        current: nil
                     ),
                     number: UInt64(index + 1),
                     canMoveUp: index > 0,
-                    canMoveDown: index < boardEntries.count - 1,
-                    current: nil
+                    canMoveDown: index < boardEntries.count - 1
                 )
             }
     ]

@@ -22,24 +22,26 @@ struct PlaylistEntryListResizeTests {
             .map { index in
                 BridgePlaylistEntryRow(
                     positionId: "position-\(index)",
-                    track: BridgeListedTrack(
-                        trackId: "track-\(index)",
-                        display: BridgeTrackDisplay(
-                            title: "Track Title \(index)",
-                            artistLine: .named("Artist Name"),
-                            albumId: "album-\(index)",
-                            releaseId: "release-\(index)",
-                            albumTitle: "Album Title",
-                            coverImage: nil
+                    trackRow: BridgeTrackRow(
+                        track: BridgeListedTrack(
+                            trackId: "track-\(index)",
+                            display: BridgeTrackDisplay(
+                                title: "Track Title \(index)",
+                                artistLine: .named("Artist Name"),
+                                albumId: "album-\(index)",
+                                releaseId: "release-\(index)",
+                                albumTitle: "Album Title",
+                                coverImage: nil
+                            ),
+                            durationClock: .length(ms: 180_000),
+                            durationMs: 180_000,
+                            rating: .hidden
                         ),
-                        durationClock: .length(ms: 180_000),
-                        durationMs: 180_000,
-                        rating: .hidden
+                        current: nil
                     ),
                     number: UInt64(index + 1),
                     canMoveUp: index > 0,
-                    canMoveDown: index < 5,
-                    current: nil
+                    canMoveDown: index < 5
                 )
             }
     }

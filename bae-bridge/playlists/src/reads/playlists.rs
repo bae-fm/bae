@@ -146,25 +146,22 @@ coven::fragment!(
 "#
 );
 
-// The entries in playlist order, each entry of the current track marked with
-// what playback does with it. The playlist itself has a separate query.
+// The entries in playlist order, each as a list that marks the current track
+// shows its track. The playlist itself has a separate query.
 coven::read!(
     PlaylistPageEntries(playlist: String)
     record Vec<BridgePlaylistEntryRow> {
         position_id: String = crate::reads::playlists::position_id(entry.position_id)?,
-        track,
+        track_row,
         number = entry.number,
         can_move_up = entry.can_move_up,
         can_move_down = entry.can_move_down,
-        current: Option<bae_bridge_shared::BridgeCurrentTrackState> =
-            bae_bridge_shared::reads::current_track::state(current),
     },
     r#"
-    SELECT entry.*, track.*, current.*
+    SELECT entry.*, track_row.*
     FROM @crate::reads::playlists::PlaylistPageEntry(playlist: :playlist) AS entry
-    JOIN @bae_bridge_shared::reads::work_rows::ListedTrackRow AS track ON track.listed_track_id = entry.track_id
-    LEFT JOIN @bae_bridge_shared::reads::current_track::CurrentTrackMark AS current
-           ON current.current_track_id = entry.track_id
+    JOIN @bae_bridge_shared::reads::work_rows::TrackListRow AS track_row
+      ON track_row.listed_track_id = entry.track_id
     ORDER BY entry.number
 "#
 );

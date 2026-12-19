@@ -104,25 +104,27 @@ enum BoardPlaylists {
             .map { index, entry in
                 BridgePlaylistEntryRow(
                     positionId: BoardLibrary.id("Late night entry \(index + 1)"),
-                    track: BridgeListedTrack(
-                        trackId: BoardLibrary.id("\(entry.album) \(entry.title)"),
-                        display: BridgeTrackDisplay(
-                            title: entry.title,
-                            artistLine: .named(entry.artist),
-                            albumId: BoardLibrary.id(entry.album),
-                            releaseId: BoardLibrary.id("\(entry.album) release"),
-                            albumTitle: entry.album,
-                            coverImage: BoardArtwork.ref(entry.album)
+                    trackRow: BridgeTrackRow(
+                        track: BridgeListedTrack(
+                            trackId: BoardLibrary.id("\(entry.album) \(entry.title)"),
+                            display: BridgeTrackDisplay(
+                                title: entry.title,
+                                artistLine: .named(entry.artist),
+                                albumId: BoardLibrary.id(entry.album),
+                                releaseId: BoardLibrary.id("\(entry.album) release"),
+                                albumTitle: entry.album,
+                                coverImage: BoardArtwork.ref(entry.album)
+                            ),
+                            durationClock: BoardLibrary.clock(entry.minutes, entry.seconds),
+                            durationMs: (UInt64(entry.minutes) * 60 + UInt64(entry.seconds))
+                                * 1_000,
+                            rating: .hidden
                         ),
-                        durationClock: BoardLibrary.clock(entry.minutes, entry.seconds),
-                        durationMs: (UInt64(entry.minutes) * 60 + UInt64(entry.seconds))
-                            * 1_000,
-                        rating: .hidden
+                        current: nil
                     ),
                     number: UInt64(index + 1),
                     canMoveUp: index > 0,
-                    canMoveDown: index < entries.count - 1,
-                    current: nil
+                    canMoveDown: index < entries.count - 1
                 )
             }
     }()
@@ -182,24 +184,26 @@ enum BoardPlaylists {
             .map { index, track in
                 BridgePlaylistEntryRow(
                     positionId: BoardLibrary.id("Rainy Sunday entry \(index + 1)"),
-                    track: BridgeListedTrack(
-                        trackId: BoardLibrary.id("\(track.2) \(track.0)"),
-                        display: BridgeTrackDisplay(
-                            title: track.0,
-                            artistLine: .named(track.1),
-                            albumId: BoardLibrary.id(track.2),
-                            releaseId: BoardLibrary.id("\(track.2) release"),
-                            albumTitle: track.2,
-                            coverImage: nil
+                    trackRow: BridgeTrackRow(
+                        track: BridgeListedTrack(
+                            trackId: BoardLibrary.id("\(track.2) \(track.0)"),
+                            display: BridgeTrackDisplay(
+                                title: track.0,
+                                artistLine: .named(track.1),
+                                albumId: BoardLibrary.id(track.2),
+                                releaseId: BoardLibrary.id("\(track.2) release"),
+                                albumTitle: track.2,
+                                coverImage: nil
+                            ),
+                            durationClock: BoardLibrary.clock(UInt32(track.3), UInt32(track.4)),
+                            durationMs: (UInt64(track.3) * 60 + UInt64(track.4)) * 1_000,
+                            rating: .hidden
                         ),
-                        durationClock: BoardLibrary.clock(UInt32(track.3), UInt32(track.4)),
-                        durationMs: (UInt64(track.3) * 60 + UInt64(track.4)) * 1_000,
-                        rating: .hidden
+                        current: nil
                     ),
                     number: UInt64(index + 1),
                     canMoveUp: index > 0,
-                    canMoveDown: index < tracks.count - 1,
-                    current: nil
+                    canMoveDown: index < tracks.count - 1
                 )
             }
     }()

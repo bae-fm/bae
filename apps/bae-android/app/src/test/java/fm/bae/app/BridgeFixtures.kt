@@ -214,29 +214,33 @@ object BridgeFixtures {
         artist: String = "Artist Name",
         album: String = "Album Title",
         durationMs: ULong = 180_000uL,
+        coverImage: BridgeImageRef? = null,
     ): BridgePlaylistEntryRow =
         BridgePlaylistEntryRow(
             positionId = positionId,
-            track =
-                BridgeListedTrack(
-                    trackId = "track-$positionId",
-                    display =
-                        BridgeTrackDisplay(
-                            title = title,
-                            artistLine = creditLineNamed(artist),
-                            albumId = "album-1",
-                            releaseId = "rel-1",
-                            albumTitle = album,
-                            coverImage = null,
+            trackRow =
+                BridgeTrackRow(
+                    track =
+                        BridgeListedTrack(
+                            trackId = "track-$positionId",
+                            display =
+                                BridgeTrackDisplay(
+                                    title = title,
+                                    artistLine = creditLineNamed(artist),
+                                    albumId = "album-1",
+                                    releaseId = "rel-1",
+                                    albumTitle = album,
+                                    coverImage = coverImage,
+                                ),
+                            durationClock = PreviewData.durationClock(durationMs),
+                            durationMs = durationMs,
+                            rating = BridgeTrackRating.Hidden,
                         ),
-                    durationClock = PreviewData.durationClock(durationMs),
-                    durationMs = durationMs,
-                    rating = BridgeTrackRating.Hidden,
+                    current = null,
                 ),
             number = 1uL,
             canMoveUp = canMoveUp,
             canMoveDown = canMoveDown,
-            current = null,
         )
 
     fun playlistRow(

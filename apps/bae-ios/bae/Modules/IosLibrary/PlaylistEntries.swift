@@ -68,9 +68,9 @@ struct PlaylistEntries: View, Equatable {
     private func row(_ entry: BridgePlaylistEntryRow, yours: Bool) -> some View {
         let positionId = entry.positionId
         return TrackRow(
-            listed: entry.track,
+            listed: entry.trackRow.track,
             opener: opener,
-            current: entry.current,
+            current: entry.trackRow.current,
             remove: yours
                 ? IosTrackRemoval(label: Text("Remove from playlist")) { remove(positionId) } : nil,
             tap: .plays {
@@ -258,7 +258,7 @@ final class PlaylistEntryList {
         if previous.elementsEqual(
             next,
             by: {
-                $0.positionId == $1.positionId && $0.track == $1.track
+                $0.positionId == $1.positionId && $0.trackRow == $1.trackRow
                     && $0.canMoveUp == $1.canMoveUp && $0.canMoveDown == $1.canMoveDown
             }
         ) {

@@ -176,23 +176,26 @@ async fn the_playlist_reads_follow_each_change_to_a_playlist() {
     .await
     .unwrap();
     assert_eq!(
-        shown.iter().map(|entry| entry.track.display.title.as_str()).collect::<Vec<_>>(),
+        shown.iter().map(|entry| entry.track_row.track.display.title.as_str()).collect::<Vec<_>>(),
         vec!["Second", "First"]
     );
     assert_eq!(
-        shown.iter().map(|entry| entry.track.display.artist_line.plain_text()).collect::<Vec<_>>(),
+        shown
+            .iter()
+            .map(|entry| entry.track_row.track.display.artist_line.plain_text())
+            .collect::<Vec<_>>(),
         vec!["Artist Name Track", "Artist Name Album"],
         "each entry prints its track's own credits, else its album's"
     );
-    assert!(shown.iter().all(|entry| entry.track.display.album_title == "Reads"
-        && entry.track.display.album_id == album
-        && entry.track.display.release_id == release));
+    assert!(shown.iter().all(|entry| entry.track_row.track.display.album_title == "Reads"
+        && entry.track_row.track.display.album_id == album
+        && entry.track_row.track.display.release_id == release));
 
     // An entry shows this person's rating of its track.
     profiles.set_rating(RatingTarget::Track(second.clone()), Some(Stars::Four)).await.unwrap();
     page_matching(&mut entries, |entries| {
         entries.as_ref().is_some_and(|entries| {
-            entries[0].track.rating
+            entries[0].track_row.track.rating
                 == BridgeTrackRating::Stars { mine: Some(bae_bridge_shared::BridgeStars::Four) }
         })
     })
@@ -219,9 +222,9 @@ async fn the_playlist_reads_follow_each_change_to_a_playlist() {
         playback.apply(&bae_playback::PlaybackChange::State(state)).await.unwrap();
         let marks: [Option<BridgeCurrentTrackState>; 2] = marks;
         page_matching(&mut entries, |entries| {
-            entries
-                .as_ref()
-                .is_some_and(|entries| entries.iter().map(|entry| entry.current).eq(marks))
+            entries.as_ref().is_some_and(|entries| {
+                entries.iter().map(|entry| entry.track_row.current).eq(marks)
+            })
         })
         .await;
     }

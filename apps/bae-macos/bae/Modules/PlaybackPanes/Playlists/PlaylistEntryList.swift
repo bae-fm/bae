@@ -328,21 +328,21 @@ private struct PlaylistEntryRow: View {
 
     var body: some View {
         MacTrackRow(
-            listed: entry.track,
+            listed: entry.trackRow.track,
             lead: .hanging(
                 text: number.map { String($0) },
                 width: MacPlaylistPage.numberWidth
             ),
-            current: entry.current,
+            current: entry.trackRow.current,
             hover: hovering,
-            picked: actions.picks.contains(entry.track.trackId),
+            picked: actions.picks.contains(entry.trackRow.track.trackId),
             lift: lift
         )
         .onHover { hovering = $0 }
         .onTapGesture(count: 2, perform: play)
-        .picksTrack(entry.track.trackId, in: list, drags: drags)
+        .picksTrack(entry.trackRow.track.trackId, in: list, drags: drags)
         .listedTrackMenu(
-            entry.track,
+            entry.trackRow.track,
             play: play,
             removal: remove.map { .fromPlaylist($0) },
             picksIn: list
@@ -365,14 +365,14 @@ private struct PlaylistEntryCopy: View {
 
     var body: some View {
         MacTrackRow(
-            listed: entry.track,
+            listed: entry.trackRow.track,
             lead: .hanging(
                 text: String(entry.number),
                 width: MacPlaylistPage.numberWidth
             ),
-            current: entry.current,
+            current: entry.trackRow.current,
             hover: false,
-            picked: actions.picks.contains(entry.track.trackId),
+            picked: actions.picks.contains(entry.trackRow.track.trackId),
             lift: .dragging
         )
         .countsLayout(countsBody)

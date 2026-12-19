@@ -206,12 +206,12 @@ private fun PlaylistEntry(
                 .countsLayout("PlaylistEntry")
         }
     AndroidTrackRow(
-        data = context.listedTrackRow(entry.track, current = entry.current),
+        data = context.listedTrackRow(entry.trackRow.track, current = entry.trackRow.current),
         // Play plays the playlist from the entry, and Remove from playlist is there when the playlist is the
         // person's own.
         menu =
             actions.track.menu(
-                track = entry.track,
+                track = entry.trackRow.track,
                 onPlay = play,
                 removal = if (yours) TrackRemoval(R.string.playlist_remove_entry, remove) else null,
             ),

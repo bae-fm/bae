@@ -109,17 +109,8 @@ class DetailBarBoardShots : BaeBoardShot() {
                         artist = track.artist,
                         album = track.album,
                         durationMs = track.durationMs,
-                    ).let { row ->
-                        row.copy(
-                            track =
-                                row.track.copy(
-                                    display =
-                                        row.track.display.copy(
-                                            coverImage = if (track.withCover) PreviewData.imageRef(track.album) else null,
-                                        ),
-                                ),
-                        )
-                    }
+                        coverImage = if (track.withCover) PreviewData.imageRef(track.album) else null,
+                    )
             }
         Covers {
             ScreenScene {

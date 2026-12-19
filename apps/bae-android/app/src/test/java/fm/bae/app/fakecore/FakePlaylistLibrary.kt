@@ -20,6 +20,7 @@ import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeListedTrack
 import uniffi.bae_bridge_shared.BridgePlayOutcome
+import uniffi.bae_bridge_shared.BridgeTrackRow
 import uniffi.bae_bridge_playlists.NoHandle as PlaylistsNoHandle
 
 /** The track IDs a test gives a playlist before the library opens. */
@@ -126,11 +127,14 @@ internal class FakePlaylistLibrary(
                 entries.mapIndexed { index, entry ->
                     BridgePlaylistEntryRow(
                         positionId = entry.positionId,
-                        track = entry.track,
+                        trackRow =
+                            BridgeTrackRow(
+                                track = entry.track,
+                                current = player.currentTrack.markOf(entry.track.trackId),
+                            ),
                         number = (index + 1).toULong(),
                         canMoveUp = index > 0,
                         canMoveDown = index < entries.lastIndex,
-                        current = player.currentTrack.markOf(entry.track.trackId),
                     )
                 }
             }

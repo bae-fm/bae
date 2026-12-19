@@ -250,11 +250,13 @@
                 .map { index, entry in
                     BridgePlaylistEntryRow(
                         positionId: entry.positionId,
-                        track: entry.track,
+                        trackRow: BridgeTrackRow(
+                            track: entry.track,
+                            current: current.mark(of: entry.track.trackId)
+                        ),
                         number: UInt64(index + 1),
                         canMoveUp: index > 0,
-                        canMoveDown: index < count - 1,
-                        current: current.mark(of: entry.track.trackId)
+                        canMoveDown: index < count - 1
                     )
                 }
         }
