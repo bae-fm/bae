@@ -58,8 +58,10 @@ public struct LibraryRow: View, Equatable {
     /// Red for what went wrong. A library whose name can't be read shows its
     /// id there, which is no error message.
     private var stateTone: StatusTone? {
-        if case .nameUnreadable = library.state { return nil }
-        return library.stateLine == nil ? nil : .danger
+        switch library.state {
+        case .openable, .nameUnreadable: nil
+        case .unreadable, .replacementUnfinished, .deletionUnfinished: .danger
+        }
     }
 
     public var body: some View {
