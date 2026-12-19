@@ -14,7 +14,7 @@ import tempfile
 import threading
 import unittest
 
-from apple_test_focus import HOLD_LIMIT, Foreground, OverLimit, OwnTime, Turn, run
+from apple_test_focus import HOLD_LIMIT, Foreground, OverLimit, OwnTime, Turn, repetitions, run
 
 
 # The name each run of these tests gives the runs that wait behind its turns.
@@ -325,6 +325,21 @@ class ForegroundTests(unittest.TestCase):
         self.assertNotIn("more than a turn may take", output)
         self.assertRegex(output, r"Foreground run waited .* held .* interrupted")
         self.assert_available("bae-foreground.lock")
+
+    def test_a_run_that_repeats_its_cases_gets_the_limit_for_each_repetition(self):
+        self.assertEqual(repetitions(["xcodebuild", "-test-iterations", "5"]), 5)
+        self.assertEqual(repetitions(["xcodebuild", "test-without-building"]), 1)
+        command = [sys.executable, __file__, "child", str(self.path), "ui", "-test-iterations", "5"]
+        with (self.path / "command.log").open("w+") as log, redirect_stdout(log), redirect_stderr(log):
+            run(self.path, "ui", command, RUN_NAME, 300.0)
+            log.seek(0)
+            output = log.read()
+        self.assertIn("of its limit of 1500s (300s for each of 5 repetitions)", output)
+
+    def test_a_run_with_no_repetitions_keeps_its_limit(self):
+        status, output = self.launch("ui", "ui", own_limit=60.0)
+        self.assertEqual(status, 0, output)
+        self.assertIn("of its limit of 60s on its own work", output)
 
     def test_a_ui_run_needs_an_own_limit(self):
         with self.assertRaisesRegex(ValueError, "needs an own-time limit"):

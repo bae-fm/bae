@@ -8510,7 +8510,8 @@ longer than a hosted wait lasts. A run whose turn lasts longer fails and names
 the case, so a hung run ends itself and the runs behind it go on. A window test
 target's limit, and the Mac UI launch test's, counts its own work and not its
 waits for other runs' turns: the runner ends a run whose own time passes its
-target's limit, names the case it was in, and reports the time it spent and
+target's limit times the number of times the run repeats its cases, names the
+case it was in, and reports the time it spent and
 waited. XCTest's minute per case would count a case's waits for other runs'
 turns, so a Mac window test target leaves XCTest's time limit off. The UI
 launch test's run holds its turn for its whole run, so its limit of 60 seconds

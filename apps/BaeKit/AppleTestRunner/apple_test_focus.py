@@ -198,8 +198,9 @@ class OwnTime:
     its launch and its cases waited for another run's foreground turn. Each
     time of the run comes from `clock`, which a test replaces."""
 
-    def __init__(self, limit, clock):
+    def __init__(self, limit, clock, repetitions=1):
         self.limit = limit
+        self.repetitions = repetitions
         self.clock = clock
         self.started = clock()
         self.waited = 0.0
@@ -209,6 +210,23 @@ class OwnTime:
 
     def remaining(self):
         return None if self.limit is None else self.limit - self.spent()
+
+    def describe_limit(self):
+        """The limit in seconds, with its share for each repetition when the
+        run repeats its cases."""
+        text = f"{self.limit:g}s"
+        if self.repetitions > 1:
+            text += f" ({self.limit / self.repetitions:g}s for each of {self.repetitions} repetitions)"
+        return text
+
+
+def repetitions(command):
+    """How many times `command` runs its cases: the value after
+    `-test-iterations`, or 1 when it has none."""
+    for flag, count in zip(command, command[1:]):
+        if flag == "-test-iterations":
+            return max(int(count), 1)
+    return 1
 
 
 def signal_group(process, sig):
@@ -284,7 +302,7 @@ class Foreground:
             )
         return OverLimit(
             f"The run spent {self.own.spent():.0f}s on its own work, its limit of "
-            f"{self.own.limit:g}s, and ended{doing}. It also waited "
+            f"{self.own.describe_limit()}, and ended{doing}. It also waited "
             f"{self.own.waited:.0f}s for other runs' foreground turns, which the "
             "limit does not count."
         )
@@ -472,19 +490,23 @@ def run(folder, platform, command, target, own_limit=None, hold_limit=HOLD_LIMIT
     """Runs `command` with foreground turns, naming the run `target` to the
     runs that wait behind its turns. `platform` is the hosted app, "mac" or
     "iphone", whose launch and case turns `hold_limit` bounds, or "ui" for a UI
-    test run, which holds one turn throughout, so `own_limit` bounds the turn."""
+    test run, which holds one turn throughout, so `own_limit` bounds the turn.
+    `own_limit` is the limit of one repetition: a command that repeats its
+    cases with `-test-iterations N` gets N times it."""
     hosted = platform != "ui"
     if not hosted:
         if own_limit is None:
             raise ValueError("A UI test run holds its turn for its whole run, so it needs an own-time limit.")
         hold_limit = None
-    own = OwnTime(own_limit, clock)
+    own = OwnTime(
+        None if own_limit is None else own_limit * repetitions(command), clock, repetitions(command)
+    )
     try:
         with launch(folder, platform, own):
             with (folder / "bae-foreground.lock").open("a") as file, socket.socket() as listener:
                 return Foreground(listener, file, own, target, hold_limit).run(command, hosted)
     finally:
-        limit = f" of its limit of {own.limit:g}s" if own.limit is not None else ""
+        limit = f" of its limit of {own.describe_limit()}" if own.limit is not None else ""
         print(
             f"The run spent {own.spent():.1f}s{limit} on its own work and waited "
             f"{own.waited:.1f}s for other runs' foreground turns.",
