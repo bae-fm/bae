@@ -87,6 +87,15 @@ struct MacPersonSection: View {
         .padding(.bottom, ThemeSpace.group)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.surface)
+        // A pinned heading stands a section gap under the card's top edge,
+        // and this covers the rows that scroll through that gap. Unpinned,
+        // it covers the gap that every heading follows.
+        .background(alignment: .top) {
+            Rectangle()
+                .fill(Theme.surface)
+                .frame(height: ThemeSpace.section)
+                .offset(y: -ThemeSpace.section)
+        }
     }
 
     /// See all, when core says the heading offers it.
