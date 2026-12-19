@@ -23,7 +23,7 @@ struct TitleBarInteractionTests {
         try await Self.open { _, run in
             let album = try Self.firstAlbum(run)
             let tab = try run.middle(of: "Import", as: .tab)
-            try await Self.check(.showImportSection, in: run) {
+            try await run.checkBudget(.showImportSection) {
                 try run.click(at: tab)
             }
             #expect(run.target.uiStore.activeSection == .importing)
@@ -37,7 +37,7 @@ struct TitleBarInteractionTests {
             let album = try Self.firstAlbum(run)
             try await run.showImport()
             let tab = try run.middle(of: "Library", as: .tab)
-            try await Self.check(.showLibrarySection, in: run) {
+            try await run.checkBudget(.showLibrarySection) {
                 try run.click(at: tab)
             }
             #expect(run.target.uiStore.activeSection == .library)
@@ -50,7 +50,7 @@ struct TitleBarInteractionTests {
         try await Self.open { _, run in
             try await run.withKeyFocus {
                 let avatar = try run.middle(of: "Your menu", as: .popUpButton)
-                try await Self.check(.openPlaylistsFromPersonMenu, in: run) {
+                try await run.checkBudget(.openPlaylistsFromPersonMenu) {
                     try await run.choose("Playlists", fromMenuAt: avatar)
                 }
                 _ = try run.playlistRow("Night Drive")
@@ -62,7 +62,7 @@ struct TitleBarInteractionTests {
     func toggleQueueOpensTheQueue() async throws {
         try await Self.open { _, run in
             try await run.withKeyFocus {
-                try await Self.check(.toggleQueueFromViewMenu, in: run) {
+                try await run.checkBudget(.toggleQueueFromViewMenu) {
                     try run.choose("Toggle Queue", in: "View")
                 }
                 let uiStore = run.target.uiStore
@@ -77,14 +77,13 @@ struct TitleBarInteractionTests {
     func fullWidthLibraryIsSaved() async throws {
         try await Self.open { app, run in
             try await run.withKeyFocus {
-                try await Self.check(.fullWidthFromViewMenu, in: run) {
+                try await run.checkInteraction(
+                    .fullWidthFromViewMenu,
+                    on: app.line,
+                    call: RecordedCall("setLibraryFullWidth", "true")
+                ) {
                     try run.choose("Full-Width Library", in: "View")
                 }
-                #expect(
-                    app.line.calls.all.contains(
-                        RecordedCall("setLibraryFullWidth", "true")
-                    )
-                )
                 #expect(run.target.configStore.config.libraryFullWidth)
             }
         }
@@ -95,7 +94,7 @@ struct TitleBarInteractionTests {
         try await Self.open { _, run in
             let album = try Self.firstAlbum(run)
             try await run.withKeyFocus {
-                try await Self.check(.artistsFromViewMenu, in: run) {
+                try await run.checkBudget(.artistsFromViewMenu) {
                     try run.choose("Artists", in: "View")
                 }
                 #expect(
@@ -110,32 +109,15 @@ struct TitleBarInteractionTests {
     func shuffleLibraryPlaysShuffled() async throws {
         try await Self.open { app, run in
             try await run.withKeyFocus {
-                try await Self.check(.shuffleLibraryFromMenu, in: run) {
+                try await run.checkInteraction(
+                    .shuffleLibraryFromMenu,
+                    on: app.line,
+                    call: RecordedCall("playLibraryShuffled")
+                ) {
                     try run.choose("Shuffle Library", in: "Playback")
                 }
-                #expect(
-                    app.line.calls.all.contains(
-                        RecordedCall("playLibraryShuffled")
-                    )
-                )
             }
         }
-    }
-
-    /// Performs `interaction` with `perform` and fails when the window did
-    /// more work than its budget.
-    private static func check(
-        _ interaction: Interaction,
-        in run: GridWindow,
-        perform: () async throws -> Void
-    ) async throws {
-        let over = try await run.overBudget(interaction) {
-            try await perform()
-        }
-        #expect(
-            over.isEmpty,
-            "\(interaction):\n\(over.joined(separator: "\n"))"
-        )
     }
 
     /// The title of the first album the grid draws.

@@ -88,6 +88,19 @@ extension GridWindow {
 }
 
 extension GridWindow {
+    /// Performs `interaction` with `perform` and fails when a view type did
+    /// more work than its budget.
+    func checkBudget(
+        _ interaction: baeWorkBudgets.Interaction,
+        perform: () async throws -> Void
+    ) async throws {
+        let over = try await overBudget(interaction, performing: perform)
+        #expect(
+            over.isEmpty,
+            "\(interaction):\n\(over.joined(separator: "\n"))"
+        )
+    }
+
     /// Performs `interaction` with `perform`, and, when `answer` is given,
     /// waits for the fake core to receive `expected` before it runs `answer`.
     /// Fails when a view type did more work than its budget until the last
@@ -101,22 +114,15 @@ extension GridWindow {
         perform: () async throws -> Void
     ) async throws {
         let mark = line.calls.all.count
-        let over = try await overBudget(
-            interaction,
-            performing: {
-                try await perform()
-                if let answer {
-                    try await settled("core to receive \(expected)") {
-                        line.calls.all.dropFirst(mark).contains(expected)
-                    }
-                    try await answer()
+        try await checkBudget(interaction) {
+            try await perform()
+            if let answer {
+                try await settled("core to receive \(expected)") {
+                    line.calls.all.dropFirst(mark).contains(expected)
                 }
+                try await answer()
             }
-        )
-        #expect(
-            over.isEmpty,
-            "\(interaction):\n\(over.joined(separator: "\n"))"
-        )
+        }
         let observed = line.calls.all.dropFirst(mark)
             .filter { $0.name == expected.name }
         #expect(observed == [expected])
