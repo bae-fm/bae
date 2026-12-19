@@ -28,34 +28,42 @@ struct ReleaseAreaPicker: View {
     var body: some View {
         MacButton(
             kind: .plain,
-            menu: {
-                MacMenuItem(
-                    verbatim: FactMenuLabel.shown(nil),
-                    checked: area == nil
-                ) { choose(nil) }
-                MacMenuSection("Countries") {
-                    for country in Self.countries {
-                        MacMenuItem(
-                            verbatim: country.text,
-                            checked: area == country
-                        ) { choose(country) }
-                    }
-                }
-                MacMenuSection("Regions") {
-                    for region in Self.regions {
-                        MacMenuItem(
-                            verbatim: region.text,
-                            checked: area == region
-                        ) { choose(region) }
-                    }
-                }
-            }
+            menu: { Self.menu(area: area, choose: choose) }
         ) {
             FactMenuLabel(text: area?.text)
         }
         .fixedSize()
         .accessibilityValue(Text(verbatim: FactMenuLabel.shown(area?.text)))
         .countsLayout(countsBody)
+    }
+
+    /// The lines of the picker's menu: no answer, the countries, the regions.
+    @MainActor
+    @MacMenuBuilder
+    static func menu(
+        area: BridgeReleaseArea?,
+        choose: @escaping @MainActor (BridgeReleaseArea?) -> Void
+    ) -> [MacMenuEntry] {
+        MacMenuItem(
+            verbatim: FactMenuLabel.shown(nil),
+            checked: area == nil
+        ) { choose(nil) }
+        MacMenuSection("Countries") {
+            for country in countries {
+                MacMenuItem(
+                    verbatim: country.text,
+                    checked: area == country
+                ) { choose(country) }
+            }
+        }
+        MacMenuSection("Regions") {
+            for region in regions {
+                MacMenuItem(
+                    verbatim: region.text,
+                    checked: area == region
+                ) { choose(region) }
+            }
+        }
     }
 
     private func choose(_ area: BridgeReleaseArea?) {

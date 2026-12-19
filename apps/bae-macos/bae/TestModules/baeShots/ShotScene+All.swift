@@ -18,7 +18,7 @@ extension ShotScene {
             importSettingsCheckingKeyScene, importSettingsKeyRejectedScene,
             importSettingsKeyUnvalidatedScene,
         ]
-        + importListScenes
+        + importListScenes + importListMenuScenes
         + importPaneScenes + importLightboxScenes
         + adminChangeScenes + menuScenes + playlistScenes + historyScenes
         + personMenuScenes + personPageScenes + castingScenes

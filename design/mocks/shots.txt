@@ -194,6 +194,7 @@ mac.album.change-cover.no-linked-release
 mac.album.delete-album
 mac.album.delete-release
 mac.album.edit
+mac.album.edit.country
 mac.album.edit.cue-image
 mac.album.lightbox
 mac.album.lightbox.catalogs-loading
@@ -232,6 +233,7 @@ mac.import.lightbox.failed
 mac.import.lightbox.loading
 mac.import.list.empty
 mac.import.list.failed
+mac.import.list.folder-not-watched
 mac.import.several
 mac.import.several.identifying
 mac.library.album-menu

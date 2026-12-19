@@ -44,6 +44,13 @@ extension ShotScene {
             albumEditorStage(stage: .albumMenu)
         },
         ShotScene(
+            id: "mac.album.edit.country",
+            size: albumEditorSize,
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            albumEditorStage(stage: .countryMenu, release: filledRelease)
+        },
+        ShotScene(
             id: "mac.album.edit.artist",
             size: albumEditorSize,
             frame: .window(title: "bae", titleBar: .hidden)
@@ -140,6 +147,8 @@ extension ShotScene {
         case editor
         case coverSheet
         case albumMenu
+        /// The Country menu open.
+        case countryMenu
         /// The album artist field open on its people picker.
         case artistPicker(ArtistPickerExample)
         /// The editor's Save runs and never finishes.
@@ -331,6 +340,12 @@ extension ShotScene {
                 at: CGPoint(x: 208, y: 228),
                 over: editor
             )
+        case .countryMenu:
+            OverWindow.menu(
+                countryMenu,
+                at: CGPoint(x: 116, y: 489),
+                over: editor
+            )
         case .artistPicker(let example):
             // The dropdown reaches past the sheet's leading edge.
             // The board's dropdown is centred under the field, its arrow in
@@ -396,6 +411,17 @@ extension ShotScene {
         case .typedNew: CGPoint(x: 43.25, y: 123)
         case .suggested: CGPoint(x: 1.25, y: 123)
         }
+    }
+
+    /// The top of the Country menu, as far as the board draws it: no answer,
+    /// the Countries heading and fourteen countries.
+    private static var countryMenu: some View {
+        MacMenuInPlace({
+            Array(
+                ReleaseAreaPicker.menu(area: .country(code: "US")) { _ in }
+                    .prefix(16)
+            )
+        })
     }
 
     /// The album pop-up, which opens over its row.
