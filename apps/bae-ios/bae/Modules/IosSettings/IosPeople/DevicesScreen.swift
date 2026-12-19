@@ -46,20 +46,22 @@ public struct DevicesScreen: View {
     public var body: some View {
         IosScreen(Text("Your devices"), back: back) {
             ScrollView {
-                MembershipFailure()
-                if let own = membership.people?.own?.membership {
-                    IosSection {
-                        IosList {
-                            DeviceRows(member: own, removal: removal)
-                            IosRow(
-                                Text("Add device"),
-                                look: .action,
-                                lead: .symbol("plus"),
-                                press: .runs { pairing.open(sync: sync, store: membership) }
-                            )
+                VStack(spacing: 0) {
+                    MembershipFailure()
+                    if let own = membership.people?.own?.membership {
+                        IosSection {
+                            IosList {
+                                DeviceRows(member: own, removal: removal)
+                                IosRow(
+                                    Text("Add device"),
+                                    look: .action,
+                                    lead: .symbol("plus"),
+                                    press: .runs { pairing.open(sync: sync, store: membership) }
+                                )
+                            }
                         }
+                        FormerDevices(member: own)
                     }
-                    FormerDevices(member: own)
                 }
             }
         }

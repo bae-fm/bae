@@ -41,13 +41,15 @@ public struct PeopleScreen: View {
     public var body: some View {
         IosScreen(Text("People and devices"), back: back) {
             ScrollView {
-                MembershipFailure()
-                AdminChangesList(place: .members)
-                YouSection { sheet = .name($0) }
-                PeopleSection { invite in
-                    sheet = .invitation(invite.id)
-                } onInvite: {
-                    sheet = .invite
+                VStack(spacing: 0) {
+                    MembershipFailure()
+                    AdminChangesList(place: .members)
+                    YouSection { sheet = .name($0) }
+                    PeopleSection { invite in
+                        sheet = .invitation(invite.id)
+                    } onInvite: {
+                        sheet = .invite
+                    }
                 }
             }
         }

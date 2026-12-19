@@ -40,40 +40,46 @@ struct LibrarySettingsScreen: View {
     var body: some View {
         IosScreen(Text("Library"), back: back) {
             ScrollView {
-                failures
-                IosSection {
-                    IosList {
-                        if let current = name.value {
-                            IosRow(
-                                Text("Name"),
-                                value: Text(verbatim: current),
-                                press: membership.selfIsAdmin ? .opens { isRenaming = true } : nil
-                            )
-                        }
-                        IosRow(
-                            Text("Sync"),
-                            value: syncWords,
-                            tone: syncTone,
-                            press: .opens { open(.sync) }
-                        )
-                        if hasStorage {
-                            IosRow(
-                                Text("People and devices"),
-                                value: peopleAndDevices,
-                                press: .opens { open(.people(inviting: false)) }
-                            )
-                        }
-                    }
-                }
-                if let systems = ratingSystems.value {
-                    IosSection(Text("Ratings"), note: Text("Applies to everyone in this library")) {
+                VStack(spacing: 0) {
+                    failures
+                    IosSection {
                         IosList {
-                            ratingRow(Text("Albums"), items: .albums, systems: systems)
-                            ratingRow(Text("Tracks"), items: .tracks, systems: systems)
+                            if let current = name.value {
+                                IosRow(
+                                    Text("Name"),
+                                    value: Text(verbatim: current),
+                                    press: membership.selfIsAdmin
+                                        ? .opens { isRenaming = true } : nil
+                                )
+                            }
+                            IosRow(
+                                Text("Sync"),
+                                value: syncWords,
+                                tone: syncTone,
+                                press: .opens { open(.sync) }
+                            )
+                            if hasStorage {
+                                IosRow(
+                                    Text("People and devices"),
+                                    value: peopleAndDevices,
+                                    press: .opens { open(.people(inviting: false)) }
+                                )
+                            }
                         }
                     }
+                    if let systems = ratingSystems.value {
+                        IosSection(
+                            Text("Ratings"),
+                            note: Text("Applies to everyone in this library")
+                        ) {
+                            IosList {
+                                ratingRow(Text("Albums"), items: .albums, systems: systems)
+                                ratingRow(Text("Tracks"), items: .tracks, systems: systems)
+                            }
+                        }
+                    }
+                    AdminChangesList(place: .library)
                 }
-                AdminChangesList(place: .library)
             }
         }
         .onAppear { membership.showAdminChanges(at: .library) }
@@ -105,25 +111,21 @@ struct LibrarySettingsScreen: View {
     /// storage.
     @ViewBuilder
     private var failures: some View {
-        VStack(spacing: ThemeSpace.related) {
-            if !hasStorage {
-                failure(
-                    DisplayError(line: localizedCoreString("core.error.category.internal")),
-                    retry: nil
-                )
-            }
-            if case .failed(let error) = name.state {
-                failure(error, retry: name.retry)
-            }
-            if case .failed(let error) = ratingSystems.state {
-                failure(error, retry: ratingSystems.retry)
-            }
-            if let error = membership.error {
-                failure(error, retry: nil)
-            }
+        if !hasStorage {
+            failure(
+                DisplayError(line: localizedCoreString("core.error.category.internal")),
+                retry: nil
+            )
         }
-        .padding(.horizontal, ThemeSpace.edge)
-        .padding(.top, ThemeSpace.related)
+        if case .failed(let error) = name.state {
+            failure(error, retry: name.retry)
+        }
+        if case .failed(let error) = ratingSystems.state {
+            failure(error, retry: ratingSystems.retry)
+        }
+        if let error = membership.error {
+            failure(error, retry: nil)
+        }
     }
 
     private func failure(_ error: DisplayError, retry: (() -> Void)?) -> some View {
@@ -135,6 +137,8 @@ struct LibrarySettingsScreen: View {
                 error.offersRetry ? IosNoticeButton(label: Text("Retry"), action: retry) : nil
             }
         )
+        .padding(.horizontal, ThemeSpace.edge)
+        .padding(.top, ThemeSpace.related)
     }
 
     /// The sync state's words, or that it couldn't be read; none before its

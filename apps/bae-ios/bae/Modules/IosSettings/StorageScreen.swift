@@ -66,7 +66,7 @@ private struct StorageLists: View {
     private var isOpeningReleases = false
 
     var body: some View {
-        Group {
+        VStack(spacing: 0) {
             IosSection {
                 IosList {
                     IosStorageUsage(usage: StorageUsage(storage))

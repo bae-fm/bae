@@ -6,6 +6,10 @@ import SwiftUI
 /// `IosList`, and its `note` under the list in secondary text. `flush` drops
 /// the space around it, for a section inside something that sets its own,
 /// such as a step of a flow.
+///
+/// A `ScrollView` of several sections holds them in a `VStack` with no
+/// spacing: each section sets the space above it, and the scroll view's own
+/// stack would add 8 pt between them.
 public struct IosSection<Content: View>: View {
     @CountsBody(IosSection.self)
     private var countsBody

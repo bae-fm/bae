@@ -46,9 +46,11 @@ public struct PersonScreen: View {
     public var body: some View {
         IosScreen(title, back: back) {
             ScrollView {
-                MembershipFailure()
-                if let person {
-                    PersonPage(person: person, removal: removal) { isRemoving = true }
+                VStack(spacing: 0) {
+                    MembershipFailure()
+                    if let person {
+                        PersonPage(person: person, removal: removal) { isRemoving = true }
+                    }
                 }
             }
         }

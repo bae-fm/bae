@@ -23,24 +23,26 @@ struct AppearanceSettingsScreen: View {
     var body: some View {
         IosScreen(Text("Appearance"), back: back) {
             ScrollView {
-                IosSection {
-                    IosList {
-                        IosRow(
-                            Text("Theme"),
-                            value: Text(verbatim: preferences.mode.title),
-                            press: .opens { choosing = .theme }
-                        )
-                        IosRow(
-                            Text("Tone"),
-                            value: Text(verbatim: preferences.tone.title),
-                            press: .opens { choosing = .tone }
-                        )
+                VStack(spacing: 0) {
+                    IosSection {
+                        IosList {
+                            IosRow(
+                                Text("Theme"),
+                                value: Text(verbatim: preferences.mode.title),
+                                press: .opens { choosing = .theme }
+                            )
+                            IosRow(
+                                Text("Tone"),
+                                value: Text(verbatim: preferences.tone.title),
+                                press: .opens { choosing = .tone }
+                            )
+                        }
                     }
-                }
-                IosSection(Text("Accent")) {
-                    IosList {
-                        IosAccentPicker(selected: preferences.accent) {
-                            preferences.accent = $0
+                    IosSection(Text("Accent")) {
+                        IosList {
+                            IosAccentPicker(selected: preferences.accent) {
+                                preferences.accent = $0
+                            }
                         }
                     }
                 }

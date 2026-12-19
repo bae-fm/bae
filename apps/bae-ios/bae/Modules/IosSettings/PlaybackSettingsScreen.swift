@@ -45,7 +45,6 @@ struct PlaybackSettingsScreen: View {
     var body: some View {
         IosScreen(Text("Playback"), back: back) {
             ScrollView {
-                // One stack with no spacing: a ScrollView's own stack spaces its sections 8 pt apart.
                 VStack(spacing: 0) {
                     IosSection {
                         IosList {
