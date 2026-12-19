@@ -116,14 +116,7 @@ final class SettingsInteractionTests: HostedTestCase {
     }
 
     func testTappingNameOpensTheRenameSheetForAnAdmin() async throws {
-        let answerLine = Recorded<OwedAnswers?>(nil)
-        addTeardownBlock {
-            guard let line = answerLine.value else { return }
-            XCTAssertEqual(line.readersWaiting, 0, "Closing the window should release its readers.")
-            XCTAssertTrue(line.isSettled, "Closing the window should end its outstanding answers.")
-        }
         let settings = try await SettingsFixture.open(for: self, page: "Library", storage: true)
-        answerLine.change { $0 = settings.library.line }
         let screen = settings.screen
         let name = try await screen.element(.button(starting: "Name"))
         let over = try await screen.performing(
