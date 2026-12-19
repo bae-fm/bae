@@ -52,7 +52,7 @@ extension FakeApp {
             content
             .layerEnvironment {
                 service.installEnvironment($0)
-                    .environment(\.debounceClock, debounceClock)
+                    .environment(\.debounceClock, DebounceClock(debounceClock))
             }
             .mainWindowErrorsAndAppearance(service.mainAppMenuTarget.uiStore)
             .mainWindowPreviewEnvironment(

@@ -93,7 +93,12 @@ final class HostedScreen {
             customize: { root in
                 var installed = root
                 if let debounceClock {
-                    installed = AnyView(installed.environment(\.debounceClock, debounceClock))
+                    installed = AnyView(
+                        installed.environment(
+                            \.debounceClock,
+                            DebounceClock(debounceClock)
+                        )
+                    )
                 }
                 if let openURL {
                     installed = AnyView(

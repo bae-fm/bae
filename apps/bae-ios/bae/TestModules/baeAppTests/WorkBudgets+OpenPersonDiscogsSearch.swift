@@ -11,7 +11,7 @@ extension WorkBudgets {
             ),
             (
                 "The link sheet opens and measures its content again when the catalog reports that it needs a key.",
-                ["IosSheet": [.body: 4], "PersonLinkSheet": [.body: 6]]
+                ["IosSheet": [.body: 4], "PersonLinkSheet": [.body: 2]]
             ),
         ]
     )

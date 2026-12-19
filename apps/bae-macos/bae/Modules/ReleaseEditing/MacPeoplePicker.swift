@@ -117,7 +117,7 @@ struct MacPeoplePicker: View {
         .readTask {
             let opened = ArtistSearchResults(
                 open: artistSearch,
-                clock: debounceClock
+                clock: debounceClock.clock
             )
             search = opened
             if !typedName.isEmpty {

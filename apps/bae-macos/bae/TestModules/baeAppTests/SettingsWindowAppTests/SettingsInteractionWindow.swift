@@ -195,7 +195,7 @@ struct SettingsInteractionWindow {
             .appAppearance()
             .defaultAppStorage(surroundings.defaults)
             .environment(\.viewWorkCounter, counter)
-            .environment(\.debounceClock, ManualClock())
+            .environment(\.debounceClock, DebounceClock(ManualClock()))
             .modalWindows(
                 ModalWindows(
                     animates: false,

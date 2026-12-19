@@ -489,7 +489,7 @@ extension ShotScene {
                 onChange: { _ in },
                 onClose: {}
             )
-            .environment(\.debounceClock, NoWaitClock())
+            .environment(\.debounceClock, DebounceClock(NoWaitClock()))
             .environment(
                 PersonSources(
                     catalogPeople: { _ in .fixed(catalogState) },
