@@ -252,8 +252,11 @@ extension WorkBudgets {
         .scrollAlbumGrid: 28,
         // 8 of the questions are the albums view's.
         .scrollGroupedAlbumGrid: 59,
-        .openArtistFromGridHeading: 1405,
-        .openArtistFromPinnedStrip: 1420,
+        // 4 of the questions place the strip that covers the gap above a
+        // person page's section headings.
+        .openArtistFromGridHeading: 1409,
+        // As for a grid heading.
+        .openArtistFromPinnedStrip: 1424,
         // In the Library alone, a pick changes only the tints of AppKit's
         // cards, which asks SwiftUI no layout question.
         .pickAlbumCard: 0,
@@ -315,10 +318,11 @@ extension WorkBudgets {
         .importList(.showNotLookedUpFound): 178,
         .openSearchTrack: 1882,
         // The artist's page lays the window out again as each read and cover
-        // answers.
-        .openSearchArtist: 889,
+        // answers. 4 of the questions place the strip that covers the gap
+        // above the page's section headings.
+        .openSearchArtist: 893,
         // As for an artist.
-        .openSearchComposer: 901,
+        .openSearchComposer: 905,
         .openSearchWork: 322,
         // a ceiling: the highest of the runs, whose counts differ
         .addAlbumToQueue: 3236,
@@ -414,13 +418,18 @@ extension WorkBudgets {
         // up to 20.
         .addToQueueFromHistoryMenu: 20,
         .scrollMenuToHighlight: 21,
-        .pickArtistInList: 1328,
+        // 4 of the questions place the strip that covers the gap above a
+        // person page's section headings.
+        .pickArtistInList: 1332,
         // The window lays out again as each read of the page answers, in
-        // seven turns.
-        .pickComposerInList: 720,
+        // seven turns. 4 of the questions place the strip that covers the
+        // gap above the page's section headings.
+        .pickComposerInList: 724,
         .goBackToArtistList: 77,
         .openSeeAll: 1166,
-        .goBackFromSeeAll: 1125,
+        // 4 of the questions place the strip that covers the gap above a
+        // person page's section headings.
+        .goBackFromSeeAll: 1129,
         .goBackFromPersonPage: 273,
         // The albums view, a child view whose layout counts on its own, asks 36.
         .openAlbumFromPersonPage: 601,
@@ -459,6 +468,8 @@ extension WorkBudgets {
         .showRecordingCredits: 278,
         // The window lays out in seven turns as the composer's page replaces
         // the work's page and its head, links, sections and covers answer.
-        .backFromWorkPage: 808,
+        // 4 of the questions place the strip that covers the gap above the
+        // composer page's section headings.
+        .backFromWorkPage: 812,
     ]
 }
