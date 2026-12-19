@@ -48,6 +48,11 @@ struct PlaylistEntryList: View {
     /// the list draws the playlist's rows, in the order the library stores.
     @State
     private var held: [String]?
+    /// How many moves' writes run. The list stops drawing `held` when the
+    /// last of them returns, so an earlier write's return leaves a later
+    /// drop's order drawn.
+    @State
+    private var moving = 0
     /// Where the tracks dragged in from the window would go, while the
     /// pointer holds them over a row.
     @State
@@ -165,12 +170,14 @@ struct PlaylistEntryList: View {
         .onEnded { _ in
             guard let moved = reorder.end() else { return }
             held = moved.target.order(moving: moved.entry, in: shown)
+            moving += 1
             Task {
                 await move(
                     moved.entry.positionId,
                     .beside(place: moved.target.place)
                 )
-                held = nil
+                moving -= 1
+                if moving == 0 { held = nil }
             }
         }
     }
