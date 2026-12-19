@@ -297,7 +297,6 @@ private struct EditTextsReader: View {
             value: value,
             checked: checked,
             request: answer.request,
-            displayedLanguage: answer.text.language,
             menu: menu
         )
     }

@@ -73,7 +73,6 @@ struct MacSourceFieldContainer: View {
     let value: String
     let checked: BridgePersonSource?
     let request: BridgePersonEditTextRequest
-    let displayedLanguage: String
     let menu: (BridgePersonSourceMenus) -> SourceMenuModel
 
     var body: some View {
@@ -84,7 +83,6 @@ struct MacSourceFieldContainer: View {
                 field: field,
                 checked: checked,
                 request: request,
-                displayedLanguage: displayedLanguage,
                 menu: menu
             )
         )
@@ -99,7 +97,6 @@ private struct SourceFieldMenuReader: View {
     let field: PersonField
     let checked: BridgePersonSource?
     let request: BridgePersonEditTextRequest
-    let displayedLanguage: String
     let menu: (BridgePersonSourceMenus) -> SourceMenuModel
 
     @Environment(PersonSources.self)
@@ -118,17 +115,18 @@ private struct SourceFieldMenuReader: View {
             model: model,
             isOpen: $isOpen
         )
-        .readTask(
-            id: isOpen ? [request.personId, displayedLanguage] : nil,
-            reads: isOpen
-        ) {
+        .readTask(id: isOpen ? request : nil, reads: isOpen) {
             guard !Task.isCancelled else { return }
             reader.close()
             if isOpen {
-                let (sources, personId) = (sources, request.personId)
-                let language = displayedLanguage
+                let (sources, request) = (sources, request)
                 reader.open(
-                    { try await sources.menus(personId, language) },
+                    {
+                        try await sources.menus(
+                            request.personId,
+                            request.language
+                        )
+                    },
                     onError: { [uiStore] in uiStore.showError($0) }
                 )
             }
