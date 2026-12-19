@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import fm.bae.app.DisplayError
 import fm.bae.app.R
 import fm.bae.app.creditLineText
 import fm.bae.app.data.PageError
@@ -94,6 +95,7 @@ fun PersonPageContent(
     onSeeAll: (PersonSectionShown) -> Unit,
     onOpenLink: (BridgeWebLink) -> Unit,
     modifier: Modifier = Modifier,
+    linkFailure: (url: String) -> DisplayError? = { null },
 ) {
     // Read here, in the page's own body, so that the links' answer runs the page and not the screen above it.
     val shownLinks = links.value
@@ -139,7 +141,9 @@ fun PersonPageContent(
         }
         shownLinks?.let { links ->
             item(key = "links-heading") { AndroidSearchSection(stringResource(R.string.person_links)) }
-            items(links, key = { it.url }) { link -> PersonLinkRow(link, onClick = { onOpenLink(link) }) }
+            items(links, key = { it.url }) { link ->
+                PersonLinkRow(link, failure = linkFailure(link.url), onClick = { onOpenLink(link) })
+            }
         }
     }
 }
@@ -291,12 +295,14 @@ internal fun PersonRowContent(
 @Composable
 private fun PersonLinkRow(
     link: BridgeWebLink,
+    failure: DisplayError?,
     onClick: () -> Unit,
 ) {
     SiteLinkRow(
         site = link.site,
         name = link.site.name(),
         onClick = onClick,
+        failure = failure,
         modifier = Modifier.countsLayout("PersonLinkRow"),
     )
 }

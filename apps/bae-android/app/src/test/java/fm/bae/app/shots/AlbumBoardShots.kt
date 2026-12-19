@@ -432,7 +432,7 @@ internal fun AlbumPage(
 }
 
 /** What a tap on a name, a work or a catalog in the release's details opens in a shot: nothing. */
-internal val noDetailsOpens = DetailsOpens(person = {}, work = {}, catalog = {})
+internal val noDetailsOpens = DetailsOpens(person = {}, work = {})
 
 /** The album page scrolled to the release's [details] under its last track, as the credits boards draw it. */
 @Composable

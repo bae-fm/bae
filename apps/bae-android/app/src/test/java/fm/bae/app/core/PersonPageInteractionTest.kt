@@ -218,6 +218,25 @@ class PersonPageInteractionTest : PersonInteraction() {
     }
 
     @Test
+    fun aLinkThatNoAppOpensSaysSo() {
+        openDescribedArtist()
+        scrollToLink("Wikipedia")
+        compose.refuseToOpenPages()
+        compose.clickText("Wikipedia")
+        compose.onNodeWithText(NO_APP).assertIsDisplayed()
+    }
+
+    @Test
+    fun anAskedLinkThatNoAppOpensSaysSo() {
+        openDescribedArtist()
+        scrollToLink("Website")
+        compose.refuseToOpenPages()
+        compose.clickText("Website")
+        compose.clickText("Open")
+        compose.onNodeWithText(NO_APP).assertIsDisplayed()
+    }
+
+    @Test
     fun seeAllListsEveryAlbum() {
         compose.openArtist(HARBOR_ARTIST)
         perform(

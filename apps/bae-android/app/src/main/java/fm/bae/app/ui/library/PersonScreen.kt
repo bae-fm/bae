@@ -15,8 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
+import fm.bae.app.DisplayError
 import fm.bae.app.R
 import fm.bae.app.creditRoleText
 import fm.bae.app.data.Library
@@ -32,6 +32,7 @@ import fm.bae.app.ui.components.BarPicture
 import fm.bae.app.ui.components.BarSubject
 import fm.bae.app.ui.components.DialogAction
 import fm.bae.app.ui.components.DialogParts
+import fm.bae.app.ui.components.openInBrowser
 import fm.bae.app.ui.navigation.PersonSeeAll
 import fm.bae.app.ui.playback.AndroidNowPlayingBarContainer
 import fm.bae.app.ui.rememberScreenScope
@@ -149,7 +150,12 @@ private fun PersonPageOf(
     onSeeAll: (PersonSeeAll) -> Unit,
 ) {
     val resources = LocalResources.current
-    val uriHandler = LocalUriHandler.current
+    val context = LocalContext.current
+    // The address of the link that no app opened, with the notice that says so.
+    var openFailure by remember(head.personId) { mutableStateOf<Pair<String, DisplayError>?>(null) }
+    val open = { url: String ->
+        openFailure = openInBrowser(context, url, R.string.link_no_app)?.let { url to it }
+    }
     var asking by remember(head.personId) { mutableStateOf<BridgeWebLink?>(null) }
     val id = head.personId
     val name = head.name
@@ -182,7 +188,8 @@ private fun PersonPageOf(
             val title = resources.getString(R.string.person_see_all_title, section.title, name)
             onSeeAll(PersonSeeAll(PersonSectionRequest(id, section.kind), title))
         },
-        onOpenLink = { link -> if (link.opensAtOnce) uriHandler.openUri(link.url) else asking = link },
+        onOpenLink = { link -> if (link.opensAtOnce) open(link.url) else asking = link },
+        linkFailure = { url -> openFailure?.takeIf { it.first == url }?.second },
         modifier = Modifier.countsLayout("PersonPageOf"),
     )
     asking?.let { link ->
@@ -194,7 +201,7 @@ private fun PersonPageOf(
                     url = link.url,
                     onOpen = {
                         close()
-                        uriHandler.openUri(link.url)
+                        open(link.url)
                     },
                     onDismiss = close,
                 ),

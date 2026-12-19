@@ -1,6 +1,7 @@
 package fm.bae.app.ui.albumdetail
 
 import android.content.Context
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -8,12 +9,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import fm.bae.app.DisplayError
 import fm.bae.app.R
 import fm.bae.app.durationUnitsText
 import fm.bae.app.factSeparator
@@ -21,6 +27,7 @@ import fm.bae.app.text
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.SiteLinkRow
+import fm.bae.app.ui.components.openInBrowser
 import fm.bae.app.ui.credits.DetailsOpens
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge.bridgeAudioChannelsKey
@@ -76,6 +83,8 @@ fun AndroidReleaseDetails(
         }
         details.head.catalogs?.let { records ->
             val linksLabel = stringResource(R.string.person_links)
+            // The address of the link that no app opened, with the notice that says so.
+            var openFailure by remember(records) { mutableStateOf<Pair<Uri, DisplayError>?>(null) }
             Column(
                 // The space above the links is inside the group, as the boards draw it.
                 modifier = Modifier.semantics { contentDescription = linksLabel }.padding(top = ThemeSpace.section),
@@ -84,7 +93,12 @@ fun AndroidReleaseDetails(
                     SiteLinkRow(
                         site = wording.catalogSite(record.catalog),
                         name = wording.catalogName(record.catalog),
-                        onClick = { opens.catalog(record) },
+                        failure = openFailure?.takeIf { it.first == record.url }?.second,
+                        onClick = {
+                            openFailure =
+                                openInBrowser(context, record.url.toString(), R.string.link_no_app)
+                                    ?.let { record.url to it }
+                        },
                     )
                 }
             }

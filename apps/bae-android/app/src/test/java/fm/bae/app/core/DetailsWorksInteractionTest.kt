@@ -38,4 +38,14 @@ class DetailsWorksInteractionTest : InteractionOnFake() {
             },
         )
     }
+
+    @Test
+    fun aCatalogLinkThatNoAppOpensSaysSo() {
+        openAlbum(OTHER_SUITE_ALBUM)
+        compose.list().performScrollToNode(hasText("Discogs"))
+        compose.waitForIdle()
+        compose.refuseToOpenPages()
+        compose.clickText("Discogs")
+        compose.onNodeWithText(NO_APP).assertIsDisplayed()
+    }
 }

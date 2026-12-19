@@ -1,6 +1,5 @@
 package fm.bae.app.core
 
-import android.app.Application
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -9,7 +8,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
-import androidx.test.core.app.ApplicationProvider
 import fm.bae.app.BAND_RECORD
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.CATALOG_NAME
@@ -25,7 +23,6 @@ import fm.bae.app.ui.work.Interaction
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import uniffi.bae_bridge_shared.BridgeLookupCatalog
 
@@ -142,9 +139,9 @@ class PersonLinkInteractionTest : CatalogInteraction() {
     fun aTapOnALinkedRecordThatNoAppOpensSaysSo() {
         openEditor(linked = true)
         scrollTo(BAND_RECORD)
-        shadowOf(ApplicationProvider.getApplicationContext<Application>()).checkActivities(true)
+        compose.refuseToOpenPages()
         compose.onNodeWithText(BAND_RECORD).performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("No app on this device opened the page.").assertExists()
+        compose.onNodeWithText(NO_APP).assertExists()
     }
 }

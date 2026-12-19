@@ -16,7 +16,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -43,29 +42,22 @@ import uniffi.bae_bridge_albums.BridgeDetailsWork
 import uniffi.bae_bridge_albums.BridgeNameLink
 import uniffi.bae_bridge_albums.BridgeWorksHeading
 import uniffi.bae_bridge_shared.BridgePersonLink
-import uniffi.bae_bridge_shared.BridgeReleaseRecord
 
 // The rows of Details and of a track's Credits, which core grouped and ordered: these draw them, a row for each of
 // core's, and add no grouping or filtering.
 
-/** What a tap on a name, a work or a catalog opens. */
+/** What a tap on a name or a work opens. */
 class DetailsOpens(
     val person: (BridgePersonLink) -> Unit,
     val work: (String) -> Unit,
-    val catalog: (BridgeReleaseRecord) -> Unit,
 )
 
-/** What a tap on a name, a work or a catalog of Details opens: [openPerson] and [openWork] push a page. */
+/** What a tap on a name or a work of Details opens: [openPerson] and [openWork] push a page. */
 @Composable
 fun rememberDetailsOpens(
     openPerson: (BridgePersonLink) -> Unit,
     openWork: (String) -> Unit,
-): DetailsOpens {
-    val uriHandler = LocalUriHandler.current
-    return remember(openPerson, openWork, uriHandler) {
-        DetailsOpens(person = openPerson, work = openWork, catalog = { uriHandler.openUri(it.url.toString()) })
-    }
-}
+): DetailsOpens = remember(openPerson, openWork) { DetailsOpens(person = openPerson, work = openWork) }
 
 /**
  * The tracks a row covers as the person reads them: `Track 10`, `Tracks 1 to 6`, `Tracks 1, 3, and 7`. Core gives a

@@ -1030,7 +1030,9 @@ AllMusic, Bandcamp or Wikidata, and the globe for MusicBrainz, Apple Music,
 Deezer, Genius, Musik-Sammler, RateYourMusic and Spotify. An address of any
 other site also draws the globe.
 Wikipedia, Wikidata, Discogs and MusicBrainz links open at once; a link to any other site first asks "Open
-link?" and says "The link goes to" the address, with **Open**, the default, and **Cancel**. The
+link?" and says "The link goes to" the address, with **Open**, the default, and **Cancel**. On
+Android, when no app on the device opens a link, a notice under the link's row
+says so. The
 page's menu (⋯ on a Mac and on iOS, ⋮ on Android) offers **Edit…** and
 **Merge…**. On Android and iOS the bar shows the person's small round picture and
 name as the header scrolls under it (§2.1, *Browsing*).
@@ -1426,7 +1428,8 @@ track plays from.
   order surfaces list catalogs (MusicBrainz, Discogs, then the rest by name). A
   link opens the catalog's page. A link is a row with the catalog's mark and
   its name in the accent, with no label over the rows, as a person page's
-  links are on a phone.
+  links are on a phone. On Android, when no app on the device opens a
+  link, a notice under its row says so.
 - *Musicians*: performer credits, whether of an instrument, a voice or
   neither.
 - *Works*: each work the tracks perform, with its composers, and a work's parts

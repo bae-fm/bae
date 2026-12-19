@@ -1,9 +1,11 @@
 package fm.bae.app.core
 
+import android.app.Application
 import android.content.Intent
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
+import androidx.test.core.app.ApplicationProvider
 import fm.bae.app.fakecore.BrowseLibrary
 import org.junit.Assert.assertEquals
 import org.robolectric.Shadows.shadowOf
@@ -44,6 +46,14 @@ internal fun InAppRule.openArtistEditor(name: String) {
 
 /** Opens the person page's More menu and chooses [item]. */
 internal fun InAppRule.chooseOnPerson(item: String) = chooseFromMoreMenu(item)
+
+/** What the app says where a person tapped a link that no app opens. */
+internal const val NO_APP = "No app on this device opened the page."
+
+/** From now on no app on the device opens a web address: starting one throws, as on a device with no browser. */
+internal fun InAppRule.refuseToOpenPages() {
+    shadowOf(ApplicationProvider.getApplicationContext<Application>()).checkActivities(true)
+}
 
 /** The address of the page the app last asked another app to show, if it asked. */
 internal fun InAppRule.openedAddress(): String? {
