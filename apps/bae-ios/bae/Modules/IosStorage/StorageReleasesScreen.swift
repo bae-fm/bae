@@ -39,11 +39,11 @@ public struct StorageReleasesScreen: View {
                 )
                 .padding(.horizontal, ThemeSpace.edge)
                 .padding(.vertical, ThemeSpace.related)
-                GeometryReader { screen in
+                GeometryReader { _ in
                     ScrollView {
                         ReleaseList(filter: filter)
                     }
-                    .environment(\.iosScreenFill, .height(screen.size.height))
+                    .iosFillsScrollView()
                 }
             }
         }

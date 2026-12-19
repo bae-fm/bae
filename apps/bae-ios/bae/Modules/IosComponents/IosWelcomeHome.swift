@@ -42,7 +42,7 @@ public struct IosWelcomeHome<Libraries: View, Children: View>: View {
                 .padding(.bottom, ThemeSpace.section)
             }
             else {
-                GeometryReader { screen in
+                GeometryReader { _ in
                     ScrollView {
                         VStack(spacing: 0) {
                             Logo(size: Self.logoSize, bob: true, glow: true)
@@ -51,9 +51,10 @@ public struct IosWelcomeHome<Libraries: View, Children: View>: View {
                             children
                         }
                         .padding(.bottom, ThemeSpace.page)
-                        .frame(maxWidth: .infinity, minHeight: screen.size.height)
+                        .iosFillsScreen()
                     }
                     .scrollBounceBehavior(.basedOnSize)
+                    .iosFillsScrollView()
                 }
             }
         }

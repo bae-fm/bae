@@ -26,9 +26,8 @@ public struct IosLibraryScreen<
     private let trailing: Trailing
     private let viewMenu: ViewMenu
     /// The content, which the screen builds in its geometry reader's
-    /// closure with the height left under the header. SwiftUI runs that
-    /// closure apart from the screen's body, so what the content reads, such
-    /// as Search's text, and the header's height run the closure alone.
+    /// closure. SwiftUI runs that closure apart from the screen's body, so
+    /// what the content reads, such as Search's text, runs the closure alone.
     private let content: () -> Content
     private let nowPlaying: NowPlaying
     /// Search, which the screen reads whether it is open from and the
@@ -42,8 +41,8 @@ public struct IosLibraryScreen<
     @State
     private var isCollapsed = false
     /// The height of the title and the search field over the content,
-    /// which only the geometry reader's closure and the scroll's collapse
-    /// read, so that its changes run no body of the screen.
+    /// which only the scroll's collapse reads, so that its changes run no
+    /// body of the screen.
     @State
     private var headerHeight = IosMeasuredHeight()
 
@@ -74,9 +73,9 @@ public struct IosLibraryScreen<
             else {
                 bar
             }
-            GeometryReader { screen in
+            GeometryReader { _ in
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
+                    iosScreenColumn {
                         header
                             .onGeometryChange(for: CGFloat.self) {
                                 $0.size.height
@@ -85,10 +84,6 @@ public struct IosLibraryScreen<
                             }
                         content()
                             .frame(maxWidth: .infinity, alignment: .top)
-                            .environment(
-                                \.iosScreenFill,
-                                .height(max(0, screen.size.height - headerHeight.value))
-                            )
                     }
                 }
                 // Never collapsed before the header has measured itself: the

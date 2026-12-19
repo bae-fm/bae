@@ -443,3 +443,26 @@ extension SearchTests {
         return (library, screen)
     }
 }
+
+/// What a live resize does to Search.
+extension SearchTests {
+    /// The notice fills the screen under the search field by layout, so a
+    /// live resize runs no view's body and keeps the notice centred.
+    @MainActor
+    func testResizingNoResultsRunsNoBody() async throws {
+        let notice = HostedQuery.text("No results for zzqx")
+        let (_, screen) = try await searchScreen(typing: Self.absentQuery)
+        let before = try await screen.element(notice).frame
+
+        let bodies = screen.bodiesWhileShortening(steps: 10, step: 8)
+
+        XCTAssertEqual(bodies, [:], "a resize ran these bodies")
+        let after = try XCTUnwrap(screen.find(notice)).frame
+        XCTAssertEqual(
+            before.midY - after.midY,
+            40,
+            accuracy: 1,
+            "the notice stays centred in the 80 points shorter screen"
+        )
+    }
+}

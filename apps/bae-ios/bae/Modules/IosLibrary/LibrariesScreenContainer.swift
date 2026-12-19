@@ -106,13 +106,15 @@ private struct LibrariesContents: View {
             case .loading:
                 EmptyView()
             case .failed(let error):
-                GeometryReader { screen in
-                    DetailReadFailure(
-                        title: Text("Could not load your libraries"),
-                        error: error,
-                        retry: retry
-                    )
-                    .environment(\.iosScreenFill, .height(screen.size.height))
+                GeometryReader { _ in
+                    ScrollView {
+                        DetailReadFailure(
+                            title: Text("Could not load your libraries"),
+                            error: error,
+                            retry: retry
+                        )
+                    }
+                    .iosFillsScrollView()
                 }
             case .loaded(let listed):
                 ScrollView {

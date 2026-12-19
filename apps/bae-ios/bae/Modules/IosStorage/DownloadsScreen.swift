@@ -57,7 +57,7 @@ public struct DownloadsScreen: View {
                     try await downloads.setMaxConcurrentDownloads(count)
                 }
             }
-            GeometryReader { screen in
+            GeometryReader { _ in
                 ScrollView {
                     switch counts.state {
                     case .loading:
@@ -68,7 +68,7 @@ public struct DownloadsScreen: View {
                         DownloadsList(summary: Self.summary(counts))
                     }
                 }
-                .environment(\.iosScreenFill, .height(screen.size.height))
+                .iosFillsScrollView()
             }
         }
         .task { await counts.follow(calls.downloadCounts) }

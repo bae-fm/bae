@@ -129,21 +129,38 @@ extension View {
     }
 }
 
+/// Sizes a list's window from the height its scroll view shows and the
+/// shortest row. A geometry callback reads the scroll view's height, so a
+/// resize sizes the window and runs no body.
 private struct FitsWindow: ViewModifier {
     /// Read in `body`, so that a change in an observable it reads runs this
     /// modifier alone.
     let rowHeight: () -> CGFloat?
     let sizeWindow: (CGFloat, CGFloat) -> Void
 
-    @Environment(\.iosScreenFill)
-    private var fill
+    /// The scroll view's height as last measured, which no body reads.
+    @State
+    private var shown = ShownHeight()
 
     func body(content: Content) -> some View {
-        guard case .height(let height) = fill else {
-            preconditionFailure("A list's window fits a height, which its screen gives")
-        }
-        return content.onChange(of: [height, rowHeight() ?? 0], initial: true) { _, measured in
-            sizeWindow(measured[0], measured[1])
-        }
+        content
+            .background {
+                Color.clear.containerRelativeFrame(.vertical)
+                    .onGeometryChange(for: CGFloat.self) {
+                        $0.size.height
+                    } action: { [shown] height in
+                        shown.value = height
+                        sizeWindow(height, rowHeight() ?? 0)
+                    }
+            }
+            .onChange(of: rowHeight() ?? 0) { [shown] _, rowHeight in
+                sizeWindow(shown.value, rowHeight)
+            }
     }
+}
+
+/// A height that a geometry callback keeps for a later call to read.
+@MainActor
+private final class ShownHeight {
+    var value: CGFloat = 0
 }

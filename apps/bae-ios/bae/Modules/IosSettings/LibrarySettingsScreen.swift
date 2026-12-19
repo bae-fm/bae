@@ -226,11 +226,11 @@ private struct RatingSystemChoicesContent: View {
             case .loading:
                 EmptyView()
             case .failed(let error):
-                GeometryReader { screen in
+                GeometryReader { _ in
                     ScrollView {
                         SettingsReadFailure(error: error, retry: ratingSystems.retry)
                     }
-                    .environment(\.iosScreenFill, .height(screen.size.height))
+                    .iosFillsScrollView()
                 }
             case .loaded(let systems):
                 ScrollView {

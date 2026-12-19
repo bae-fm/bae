@@ -35,11 +35,11 @@ public struct IosDetailScreen<Trailing: View, Content: View, NowPlaying: View>: 
 
     public var body: some View {
         IosScreen(nil, large: false, back: back, bar: bar) {
-            GeometryReader { page in
+            GeometryReader { _ in
                 ScrollView {
                     content
                         .frame(maxWidth: .infinity, alignment: .top)
-                        .environment(\.iosScreenFill, .height(page.size.height))
+                        .iosFillsScrollView()
                         .background {
                             if let scroll {
                                 IosPageScrollAnchor(scroll: scroll)

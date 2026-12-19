@@ -43,7 +43,9 @@ extension WorkBudgets {
         .retryPinQueue: 128,
         .retryPin: 128,
         .showPinFailure: 31,
-        .cancelPin: 86,
+        // The emptied list's notice fills the scroll view in a stack over a
+        // clear view as tall as the scroll view, which SwiftUI asks too.
+        .cancelPin: 88,
         .choosePinsAtOnce: 29,
         .leavePinning: 122,
         .openStorageReleases: 370,
@@ -61,7 +63,9 @@ extension WorkBudgets {
         // names.
         .openSearch: 206,
         .searchForAlbum: 112,
-        .searchWithNoMatches: 77,
+        // The column under the search field asks the notice its height in
+        // the room left and its own height, to fill the room by layout.
+        .searchWithNoMatches: 84,
         .replaceSearchQuery: 73,
         .clearSearch: 310,
         .cancelSearch: 361,

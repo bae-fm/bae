@@ -156,6 +156,22 @@ extension HostedScreen {
         }
     }
 
+    /// Shortens the screen's window by `step` points `steps` times, as a
+    /// live resize of the window does, laying it out after each step, and
+    /// gives the views that ran their body in those steps, each with how
+    /// many times it ran.
+    func bodiesWhileShortening(steps: Int, step: CGFloat = 8) -> [String: Int] {
+        window.layoutIfNeeded()
+        work.startInteraction()
+        for _ in 0..<steps {
+            var frame = window.frame
+            frame.size.height -= step
+            window.frame = frame
+            window.layoutIfNeeded()
+        }
+        return work.allWork.compactMapValues { $0.bodies > 0 ? $0.bodies : nil }
+    }
+
     /// Scrolls the scroll view under the middle of the screen `points` down
     /// its content, one step of `step` points at each idle of the main run
     /// loop, as a finger there that drags the content up moves it, and

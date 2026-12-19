@@ -45,6 +45,18 @@ final class LibraryScreenTests: HostedTestCase {
         XCTAssertNil(screen.find(Self.firstTrack))
     }
 
+    /// The grid fits its read's window to the scroll view's height in a
+    /// geometry callback, so a live resize runs no view's body.
+    @MainActor
+    func testResizingTheGridRunsNoBody() async throws {
+        let (_, screen) = try await browseScreen()
+
+        let bodies = screen.bodiesWhileShortening(steps: 10)
+
+        XCTAssertEqual(bodies, [:], "a resize ran these bodies")
+        XCTAssertNotNil(screen.find(Self.twelveDiscsTile))
+    }
+
     @MainActor
     func testChoosingArtistsShowsArtistRows() async throws {
         let (library, screen) = try await browseScreen()

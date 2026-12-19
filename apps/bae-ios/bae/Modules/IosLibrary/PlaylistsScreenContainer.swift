@@ -34,7 +34,7 @@ public struct PlaylistsScreenContainer: View {
 
     public var body: some View {
         IosScreen(Text("Playlists"), back: back) {
-            GeometryReader { screen in
+            GeometryReader { _ in
                 ScrollView {
                     playlistRead(library.playlistReads.playlists) { list in
                         playlistRead({ library.playlistReads.playlistCount(false) }) { count in
@@ -43,7 +43,7 @@ public struct PlaylistsScreenContainer: View {
                             }
                         }
                     }
-                    .environment(\.iosScreenFill, .height(screen.size.height))
+                    .iosFillsScrollView()
                 }
             }
         }

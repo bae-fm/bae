@@ -23,7 +23,7 @@ struct StorageScreen: View {
 
     var body: some View {
         IosScreen(Text("Storage"), back: back) {
-            GeometryReader { screen in
+            GeometryReader { _ in
                 ScrollView {
                     switch store.measurement {
                     case .loading:
@@ -34,7 +34,7 @@ struct StorageScreen: View {
                         SettingsReadFailure(error: error, retry: store.retry)
                     }
                 }
-                .environment(\.iosScreenFill, .height(screen.size.height))
+                .iosFillsScrollView()
             }
         }
         .task { await store.follow() }
