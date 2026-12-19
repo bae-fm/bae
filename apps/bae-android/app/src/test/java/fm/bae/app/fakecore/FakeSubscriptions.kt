@@ -277,7 +277,7 @@ internal class FakeInvitesSubscription(
 private class WritableRead<T : Any>(
     line: AnswerLine?,
     private val name: String,
-) {
+) : HoldsPulls {
     val pulls = PullChannel<T>(line)
     private var latest: T? = null
 

@@ -11,6 +11,8 @@ import fm.bae.app.activity.MainActivity
 import fm.bae.app.fakecore.AnswerLine
 import fm.bae.app.fakecore.FakeAppHandle
 import fm.bae.app.ui.work.Interaction
+import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 
 /**
@@ -24,12 +26,21 @@ abstract class InteractionOnFake {
 
     private val app get() = compose.activity.application as FakeCoreTestApp
 
+    private val coveredReads = CoveredReads { app }
+
+    /** Fails the test when a screen the person covered or left kept reading, or an uncovered one didn't read again. */
+    @After
+    fun checkCoveredReads() {
+        compose.waitForIdle()
+        assertEquals(emptyList<String>(), coveredReads.failures)
+    }
+
     /** The open library's fake handle: its state a test changes, and the calls the app made to it. */
     internal val handle: FakeAppHandle get() = checkNotNull(app.openedHandle) { "the app has opened no library" }
 
     /** Hands on the fake's answers one at a time until the app settles on its first screen. */
     protected fun settleLaunch() {
-        compose.registerIdlingResource(FakeAnswered(app.answerLine, app.fakeWaits))
+        compose.registerIdlingResource(FakeAnswered(app.answerLine, app.fakeWaits, coveredReads::settled))
         compose.waitForIdle()
     }
 
@@ -37,6 +48,7 @@ abstract class InteractionOnFake {
     protected fun openLibrary(album: String = TWELVE_DISC_ALBUM) {
         settleLaunch()
         compose.onNodeWithText(album).assertExists()
+        checkNotNull(app.screenKeys) { "the library screen handed the test app no back stack" }
     }
 
     /** Opens the album titled [title], by default the run fixture's, from its card in the library, and waits for the app to settle. */

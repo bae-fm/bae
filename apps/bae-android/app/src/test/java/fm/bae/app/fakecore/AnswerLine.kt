@@ -21,6 +21,9 @@ import kotlin.coroutines.suspendCoroutine
  * threads in an order that varies.
  */
 internal class AnswerLine {
+    /** The reads the app has opened on the fake core that answers through this line. */
+    val openReads = OpenReads()
+
     /** Where an answer comes among the answers owed together. */
     private sealed interface Place : Comparable<Place> {
         /** The answer of the read pulled as number [number]. */

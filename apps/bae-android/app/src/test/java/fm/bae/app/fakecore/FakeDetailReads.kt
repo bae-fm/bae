@@ -59,7 +59,7 @@ import uniffi.bae_bridge_search.NoHandle as SearchNoHandle
 internal class FakeDetailRead<Id, Value>(
     line: AnswerLine? = null,
     private val lookup: (Id) -> Value?,
-) {
+) : HoldsPulls {
     private val events = PullChannel<Pair<Id?, Value?>>(line)
     val requestedIds = mutableListOf<Id>()
     var cancelled = false

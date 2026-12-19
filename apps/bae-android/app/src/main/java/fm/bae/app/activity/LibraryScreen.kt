@@ -8,9 +8,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
 import fm.bae.app.data.SyncActivityStore
+import fm.bae.app.session.BaeApp
 import fm.bae.app.session.LibraryListing
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.AppProblem
@@ -38,7 +40,11 @@ fun LibraryScreen(
     actions: SessionActions,
     modifier: Modifier = Modifier,
 ) {
-    val navigator = remember { LibraryNavigator() }
+    val app = LocalContext.current.applicationContext as BaeApp
+    val navigator =
+        remember {
+            LibraryNavigator().also { made -> app.libraryStackMade { made.entries.map { it.key } } }
+        }
     val browserState = remember { LibraryBrowserState() }
     val stateHolder = rememberSaveableStateHolder()
     ActivityDismissalsPruned(session.syncActivityStore, launchProblems, browserState)

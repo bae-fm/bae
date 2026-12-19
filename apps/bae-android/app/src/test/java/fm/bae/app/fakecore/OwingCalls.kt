@@ -50,6 +50,9 @@ internal class OwingHandle(
     override val syncArea: BridgeSyncInterface by lazy { line.owing(BridgeSyncInterface::class.java, handle.syncArea) }
 }
 
+/** Whether the call's answer is a read the app pulls values from until it cancels it. */
+private fun Method.opensRead() = name.startsWith("subscribe") || name == "followAddDevice"
+
 private class OwingCalls(
     private val line: AnswerLine,
     private val receiver: Any,
@@ -65,8 +68,12 @@ private class OwingCalls(
         val caller =
             (arguments.lastOrNull() as? Continuation<Any?>)
                 ?.takeIf { method.parameterTypes.last() == Continuation::class.java }
-        if (caller == null) return invokeOnReceiver(method, arguments)
-        val owing = OwingContinuation(caller, method.name, arguments.dropLast(1))
+        if (caller == null) {
+            val answer = invokeOnReceiver(method, arguments)
+            if (answer != null && method.opensRead()) line.openReads.opened(method.name, arguments.toList(), answer)
+            return answer
+        }
+        val owing = OwingContinuation(caller, method, arguments.dropLast(1))
         arguments[arguments.lastIndex] = owing
         try {
             val answer = invokeOnReceiver(method, arguments)
@@ -92,13 +99,15 @@ private class OwingCalls(
     /** What the call's receiver resumes, which the line holds back until the test hands the answer on. */
     private inner class OwingContinuation(
         private val caller: Continuation<Any?>,
-        private val name: String,
+        private val method: Method,
         private val arguments: List<Any?>,
     ) : Continuation<Any?> {
         override val context: CoroutineContext get() = caller.context
 
         override fun resumeWith(result: Result<Any?>) {
-            line.owedByCall(name, arguments, caller.context[AnsweringCall]) { caller.intercepted().resumeWith(result) }
+            val answer = result.getOrNull()
+            if (answer != null && method.opensRead()) line.openReads.opened(method.name, arguments, answer)
+            line.owedByCall(method.name, arguments, caller.context[AnsweringCall]) { caller.intercepted().resumeWith(result) }
         }
     }
 }

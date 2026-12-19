@@ -30,6 +30,17 @@ open class FakeCoreTestApp : BaeApp() {
     internal val fakeWaits = FakeCoreWaits()
     override val coreWaits: CoreWaits get() = fakeWaits.core
 
+    /**
+     * Reads the keys of the screens on the open library's back stack, from the bottom; null until a library screen
+     * shows. Each library screen hands over its own.
+     */
+    internal var screenKeys: (() -> List<Long>)? = null
+        private set
+
+    override fun libraryStackMade(screenKeys: () -> List<Long>) {
+        this.screenKeys = screenKeys
+    }
+
     /** The handle of the library the app has opened, which a test changes the state of and reads the calls of. */
     @Volatile
     internal var openedHandle: FakeAppHandle? = null

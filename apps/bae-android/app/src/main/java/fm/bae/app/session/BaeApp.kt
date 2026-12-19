@@ -80,6 +80,9 @@ open class BaeApp : Application() {
      */
     open val uiTestLaunch: UiTestLaunch? get() = null
 
+    /** Hands an interaction test the back stack of each open library's screens. */
+    open fun libraryStackMade(screenKeys: () -> List<Long>) {}
+
     /**
      * The folder SQLite keeps temporary tables in: the app's cache folder, since SQLite finds no folder of its own
      * on Android.

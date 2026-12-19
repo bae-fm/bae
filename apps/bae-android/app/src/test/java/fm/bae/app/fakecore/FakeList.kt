@@ -154,6 +154,7 @@ internal class FakeListViewSubscription(
 
     override suspend fun cancel() {
         cancelled = true
+        events.cancel()
         cancelledSignal.complete(Unit)
     }
 
@@ -234,7 +235,7 @@ internal open class FakeListRead<Value>(
     private val value: () -> Value,
     private val failure: () -> BridgeException?,
     line: AnswerLine? = null,
-) {
+) : HoldsPulls {
     private val pulls = PullChannel<Value>(line)
     val cancelled get() = pulls.cancelled
     val cancelledSignal = CompletableDeferred<Unit>()

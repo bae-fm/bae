@@ -22,7 +22,10 @@ internal class FakeSearch(
             } else {
                 initialError(query)?.let { Result.failure(it) } ?: Result.success(results(query))
             }
-        }.also(onSubscribe)
+        }.also {
+            line?.openReads?.opened("subscribeLibrarySearch", emptyList(), it)
+            onSubscribe(it)
+        }
 
     override suspend fun readSearchTopPlayable(query: String): BridgeTopPlayable? = topPlayable(query)
 }

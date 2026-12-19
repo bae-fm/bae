@@ -8329,6 +8329,14 @@ then hands none of their answers on, and the fake still owes them without the ap
 counting that as work of its own, so the test can look at the screen while the call
 runs. The test hands on a held call's answer itself, the one that arrived first.
 
+The fake records each read the app opens, by name and arguments, until the app
+cancels it. Each time the app settles, an Android interaction test compares the
+screens on the library's back stack. After a push, the app has cancelled the
+reads of the covered screen. The reads that the open library keeps for its whole
+life stay open. After Back, the app has cancelled the reads of the screen it left
+and reads again what the uncovered screen read, by name and arguments. A sheet
+or a dialog covers nothing.
+
 The Android smoke tests run a debug build on the real core. The test process
 keeps the library's keys in memory. The grid, rating and playback tests share
 a fixture of one album and one track. The process prepares the local library
