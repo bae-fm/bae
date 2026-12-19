@@ -65,18 +65,22 @@ private struct PersonSectionRead: ViewModifier {
     }
 }
 
-/// Shows an initial read failure beside the section's rows.
+/// Shows an initial read failure beside the section's rows. `look` is the
+/// box in a section of a page, and the centred notice where the list is the
+/// whole view.
 struct PersonSectionReadNotice: View {
     @CountsBody(PersonSectionReadNotice.self)
     private var countsBody
 
     let list: PersonSectionList
+    let look: NoticeLook
 
     var body: some View {
         Group {
             if let error = list.initialLoadError {
                 MacNotice(
                     error: error,
+                    look: look,
                     action: error.retryAction { list.startInitialLoad() }
                 )
             }

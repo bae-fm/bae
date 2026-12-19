@@ -60,7 +60,7 @@ struct MacPersonSection: View {
 
     private var rows: some View {
         VStack(spacing: 0) {
-            PersonSectionReadNotice(list: list)
+            PersonSectionReadNotice(list: list, look: .filled)
             MacPersonSectionRows(
                 list: list,
                 previewPositions: Int(section.shown),

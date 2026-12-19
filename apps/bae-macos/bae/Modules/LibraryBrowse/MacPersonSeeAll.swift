@@ -47,7 +47,7 @@ struct MacPersonSeeAll: View {
                         .foregroundStyle(Theme.textSecondary)
                 }
                 if let list {
-                    PersonSectionReadNotice(list: list)
+                    PersonSectionReadNotice(list: list, look: .centered)
                     MacPersonSectionRows(
                         list: list,
                         previewPositions: nil,
