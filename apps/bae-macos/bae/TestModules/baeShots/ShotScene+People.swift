@@ -608,13 +608,6 @@ extension ShotScene {
         if !asAdmin {
             people.own?.membership.role = .member
         }
-        // The boards draw a person's picture as the artwork seeded by their
-        // name.
-        let names = Dictionary(
-            uniqueKeysWithValues: ([people.own].compactMap { $0 }
-                + people.others)
-                .compactMap { $0.profile }.map { ($0.id, $0.name) }
-        )
         let membership = MembershipStore.stub(
             people: people,
             selfIsAdmin: asAdmin,
@@ -629,11 +622,7 @@ extension ShotScene {
                     PreviewData.connectedConfigStore(storage: storage)
                 )
                 .environment(membership)
-                .environment(
-                    ImageStore(fetchAvatarBytes: {
-                        try BoardArtwork.personData(named: names[$0] ?? $0)
-                    })
-                )
+                .environment(boardPictures(of: people))
         )
         let framed =
             sheet.map { AnyView(OverWindow.attachedSheet($0(), over: window)) }
@@ -660,6 +649,21 @@ extension ShotScene {
             isDrawn: isDrawn
         )
         return sheet == nil ? stage : stage.awaitingSheet()
+    }
+
+    /// The pictures of `people`, which the boards draw as the artwork seeded
+    /// by each person's name.
+    private static func boardPictures(of people: BridgeMembersView)
+        -> ImageStore
+    {
+        let names = Dictionary(
+            uniqueKeysWithValues: ([people.own].compactMap { $0 }
+                + people.others)
+                .compactMap { $0.profile }.map { ($0.id, $0.name) }
+        )
+        return ImageStore(fetchAvatarBytes: {
+            try BoardArtwork.personData(named: names[$0] ?? $0)
+        })
     }
 
     /// The invite form for `storage`, filled in for dan@example.com, as the
