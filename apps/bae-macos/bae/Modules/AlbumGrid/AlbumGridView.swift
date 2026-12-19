@@ -72,13 +72,17 @@ final class AlbumGridNSView: NSView {
     /// that a view sets while it lays out, and the pass sets what asks for
     /// the next one, such as the frame of a row in an album's detail that
     /// the pass lays out.
-    private var passing = false
-    /// Whether something asked for a pass while one ran: the grid runs
-    /// another once that one ends.
-    private var passAgain = false
+    private var passState = PassState.idle
     /// How many passes in a row one layout runs before it gives up: a grid
     /// whose every pass asks for another never comes to rest.
     private static let passesPerLayout = 8
+
+    private enum PassState: Equatable {
+        case idle
+        /// A pass runs; `again` is whether something asked for another
+        /// once it ends.
+        case running(again: Bool)
+    }
 
     init(viewport: AlbumGridViewport, sidePane: SidePaneMotion?) {
         self.sidePane = sidePane
@@ -160,25 +164,25 @@ final class AlbumGridNSView: NSView {
     /// Asks for the grid's layout pass: the next one, or another once the
     /// one that runs ends.
     func requestPass() {
-        if passing {
-            passAgain = true
-        }
-        else {
-            needsLayout = true
+        switch passState {
+        case .idle: needsLayout = true
+        case .running: passState = .running(again: true)
         }
     }
 
     override func layout() {
         super.layout()
-        passing = true
-        defer { passing = false }
+        defer { passState = .idle }
         for _ in 0..<Self.passesPerLayout {
-            passAgain = false
+            passState = .running(again: false)
             pass()
-            if !passAgain { return }
+            if passState == .running(again: false) { return }
         }
-        albumGridViewLogger.error(
-            "Each of \(Self.passesPerLayout) layout passes in a row asked for another; the grid stops at the last"
+        albumGridViewLogger.reportBug(
+            operation: "lay the album grid out",
+            detail:
+                "each of \(Self.passesPerLayout) layout passes in a row asked for another, and the grid stopped at the last",
+            to: document.bugReporter
         )
     }
 
