@@ -1,6 +1,7 @@
 import AppKit
 import Testing
 
+@testable import BaeKitViews
 @testable import ShotsHarness
 @testable import bae
 @testable import baeAppHost
@@ -57,7 +58,7 @@ struct MainMenuTests {
                 #expect(windows == [run.window])
                 #expect(
                     run.window.isKeyWindow,
-                    "bae was \(NSApp.isActive ? "active" : "inactive"), and its key window was \(NSApp.keyWindow.map { "\(type(of: $0)) \($0.windowNumber)" } ?? "none"), not the test's window \(run.window.windowNumber)"
+                    "\(MacMenuSession.KeyHolder.now), not the test's window \(run.window.windowNumber)"
                 )
             }
         }
