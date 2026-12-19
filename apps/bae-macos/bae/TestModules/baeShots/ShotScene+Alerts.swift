@@ -259,6 +259,7 @@ extension ShotScene {
                 detail: LibraryView.unreadableDetail
             )
             let backing = LibraryView.previewUnreadableBacking(uiStore: uiStore)
+            let images = coverStore()
             return ShotStage(
                 OverWindow.alert(
                     ErrorDetails(error: error)?.alert
@@ -270,9 +271,11 @@ extension ShotScene {
                         uiStore: uiStore,
                         backing: backing,
                         playbackStore: boardPlayback(),
+                        images: images,
                         size: CGSize(width: 1200, height: 760)
                     )
-                )
+                ),
+                images: images
             ) {
                 backing.session.albums.list?.initialLoadError != nil
             }
