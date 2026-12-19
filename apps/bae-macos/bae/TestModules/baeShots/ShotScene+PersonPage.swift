@@ -454,7 +454,8 @@ extension ShotScene {
         @MainActor
         func awaited(_ stage: ShotStage) -> ShotStage {
             switch self {
-            case .editor, .merge, .mergeConfirm: stage.awaitingSheet()
+            case .editor, .mergeConfirm: stage.awaitingSheet()
+            case .merge: stage.awaitingTypedText()
             case .link, .pictures: stage.awaitingSheetOnSheet()
             }
         }

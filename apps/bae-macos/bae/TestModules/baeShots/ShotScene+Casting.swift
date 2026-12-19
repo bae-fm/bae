@@ -271,7 +271,7 @@ extension ShotScene {
             of: kitchen,
             pairing: pairing
         )
-        return libraryWindowStage { window in
+        let stage = libraryWindowStage { window in
             AnyView(
                 OverWindow.attachedSheet(
                     CastCodeSheet(
@@ -284,7 +284,10 @@ extension ShotScene {
                 )
             )
         }
-        .awaitingSheet()
+        // Pairing turns the field off, and an empty field has no text for
+        // the caret to follow.
+        return pairing || typed.isEmpty
+            ? stage.awaitingSheet() : stage.awaitingTypedText()
     }
 
     /// A cast's failure alert over the library window.
