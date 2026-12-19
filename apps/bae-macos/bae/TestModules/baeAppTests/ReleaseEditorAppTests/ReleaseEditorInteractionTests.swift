@@ -635,24 +635,24 @@ extension EditorFixture {
 
 extension EditorFixture {
     /// Opens the page of the fixture's album alone over a fake core on
-    /// `handle`, and runs `body` with the window's key focus. Each case's
-    /// first step opens the editor, whose sheet takes the key focus for the
-    /// rest of the case.
+    /// `handle`, and runs `body`, in a foreground turn that lasts until the
+    /// window has closed. Each case's first step opens the editor, and its
+    /// sheet, with the sheets, alerts, popovers and viewers that open over
+    /// it, takes the key focus until the window's close closes them, so no
+    /// key focus scope could end sooner.
     @MainActor
     static func open(
         handle: @autoclosure () throws -> FakeAppHandle,
         debounceClock: any Clock<Duration> = ContinuousClock(),
         _ body: (HarnessWindow) async throws -> Void
     ) async throws {
-        try await AlbumPageScreen.open(
-            albumId: album.album.id,
-            handle: handle(),
-            debounceClock: debounceClock
-        ) { run in
-            try await run.withKeyFocus {
-                try await body(run)
-                try await run.closeSheetsAndViewerWithKeyFocus()
-            }
+        try await ForegroundTest.run(using: RunningApp.host.foreground) {
+            try await AlbumPageScreen.open(
+                albumId: album.album.id,
+                handle: handle(),
+                debounceClock: debounceClock,
+                body
+            )
         }
     }
 

@@ -8467,7 +8467,10 @@ and handing the key focus back each take from about 0.05 s on an idle Mac to
 about 0.4 s on a loaded one, so a test covers two steps that need the key focus
 with one scope when less than that separates them. A test whose own window
 outside the harness windows takes the key focus as it opens holds its turn for
-its whole length. A layer's panel, one of bae's menus and a popover that takes
+its whole length. A test of the release editor on an album's page holds one
+turn while its window is open: its first step opens the editor, whose sheet and
+the sheets, alerts, popovers and viewers over it keep the key focus until the
+window's close closes them. A layer's panel, one of bae's menus and a popover that takes
 the keyboard take the key focus even while bae is in
 the background, and a sheet, an alert among them, takes it while bae is the
 active app. A turn ends by handing the key focus to the app that was in front
