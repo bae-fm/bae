@@ -8977,11 +8977,6 @@ that draws the shots is set to. When the Mac moves or shrinks a window during
 a shot, the test restores its size and position and lets the window settle
 again within the scene's time limit. The picture and the accessibility data
 describe the same complete window.
-CI's whole capture of the Mac shots runs in four parts at once, each a shard
-of the shots test that launches the app on a display of its own and takes
-every fourth scene, so the capture takes about the time of its longest part.
-A take of fewer scenes runs in as many parts as its scenes fill, at 50 scenes
-or more a part.
 
 The iPhone app is split the same way, into the folders in
 `apps/bae-ios/bae/Modules`. Each folder imports only folders above it in this list:
@@ -9011,9 +9006,6 @@ every scene. Its subfolder `ShotScenes` contains the scenes of the screens
 and the boards' data and staging that every scene uses, and
 `ShotScenes/Components` contains the scenes of the components. `baeShots`
 contains the test that runs inside the shots host app in the simulator.
-CI's whole capture of the iPhone shots runs in three parts, each a shard of
-the test on a simulator of its own that takes every third scene. The parts run
-at once on as many simulators as the Macs offer, and one after another on one.
 The host starts in dark mode and keeps the status bar in that appearance
 as it replaces one scene's window with the next.
 The runner enables accessibility on the assigned simulator before it
