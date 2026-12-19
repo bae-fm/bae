@@ -89,10 +89,12 @@ extension ShotScene {
                         LibraryRow.menuEntries(
                             of: PreviewData.homeMusic,
                             deleteDisabled: false,
-                            onDetails: {},
-                            onFinish: { _, _ in },
-                            onFinishRemoving: { _ in },
-                            onRemove: { _ in }
+                            actions: LibraryRow.MenuActions(
+                                details: {},
+                                finish: { _, _ in },
+                                finishRemoving: { _ in },
+                                remove: { _ in }
+                            )
                         )
                     },
                     topTrailing: CGPoint(x: 135, y: 354),

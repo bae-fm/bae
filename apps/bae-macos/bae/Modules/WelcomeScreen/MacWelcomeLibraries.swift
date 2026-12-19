@@ -355,11 +355,21 @@ struct LibraryRow: View {
         Self.menuEntries(
             of: library,
             deleteDisabled: deleteDisabled,
-            onDetails: { showsDetails = true },
-            onFinish: onFinish,
-            onFinishRemoving: onFinishRemoving,
-            onRemove: onRemove
+            actions: MenuActions(
+                details: { showsDetails = true },
+                finish: onFinish,
+                finishRemoving: onFinishRemoving,
+                remove: onRemove
+            )
         )
+    }
+
+    /// What the ⋯ menu's items do.
+    struct MenuActions {
+        let details: () -> Void
+        let finish: (BridgeLibrary, BridgeReplacedBy) -> Void
+        let finishRemoving: (BridgeLibrary) -> Void
+        let remove: (BridgeLibrary) -> Void
     }
 
     /// The ⋯ menu's items for `library`: what finishes its stopped reset,
@@ -367,29 +377,28 @@ struct LibraryRow: View {
     static func menuEntries(
         of library: BridgeLibrary,
         deleteDisabled: Bool,
-        onDetails: @escaping () -> Void,
-        onFinish: @escaping (BridgeLibrary, BridgeReplacedBy) -> Void,
-        onFinishRemoving: @escaping (BridgeLibrary) -> Void,
-        onRemove: @escaping (BridgeLibrary) -> Void
+        actions: MenuActions
     ) -> [MacMenuEntry] {
         var entries: [MacMenuEntry] = []
         switch library.state {
         case .replacementUnfinished(let by, _):
             entries.append(
                 .item(
-                    MacMenuItem(finishTitle(by)) { onFinish(library, by) }
+                    MacMenuItem(finishTitle(by)) { actions.finish(library, by) }
                 )
             )
         case .deletionUnfinished:
             entries.append(
                 .item(
                     MacMenuItem("Finish removing") {
-                        onFinishRemoving(library)
+                        actions.finishRemoving(library)
                     }
                 )
             )
         case .openable:
-            entries.append(.item(MacMenuItem("Details…", action: onDetails)))
+            entries.append(
+                .item(MacMenuItem("Details…", action: actions.details))
+            )
         case .unreadable, .nameUnreadable:
             break
         }
@@ -399,7 +408,7 @@ struct LibraryRow: View {
                     verbatim: LibraryRemovalConfirmation.Ending(of: library)
                         .menuItem,
                     disabled: deleteDisabled
-                ) { onRemove(library) }
+                ) { actions.remove(library) }
             )
         )
         return entries
