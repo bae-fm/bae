@@ -22,6 +22,7 @@ bae_swift_test_library(
         "PlaybackPanesScreen.swift",
         "PrimaryWindow.swift",
         "TemporaryRecorder.swift",
+        "WorkBudgets+Expect.swift",
     ],
     module_name = "baeAppHost",
     visibility = ["//visibility:public"],
