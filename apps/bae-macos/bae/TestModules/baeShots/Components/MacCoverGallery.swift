@@ -27,6 +27,18 @@ extension ShotScene {
         ) {
             coverGallery(lightboxGallery(catalogs: .unlinked))
         },
+        galleryScene(
+            "mac.component.cover-gallery.cover-from-a-catalog",
+            lightboxGallery(cover: .remote(url: discogsFrontUrl))
+        ),
+        galleryScene(
+            "mac.component.cover-gallery.cover-no-listed-picture-matches",
+            lightboxGallery(cover: .file(fileId: "orphan"))
+        ),
+        galleryScene(
+            "mac.component.cover-gallery.no-embedded-pictures",
+            lightboxGallery(embedded: false)
+        ),
         component(
             "mac.component.cover-gallery.fetching",
             width: 842,
@@ -58,6 +70,20 @@ extension ShotScene {
             )
         },
     ]
+
+    private static func galleryScene(
+        _ id: String,
+        _ gallery: BridgeReleaseGallery
+    ) -> ShotScene {
+        component(
+            id,
+            width: 842,
+            height: 820,
+            images: coverGalleryImages()
+        ) {
+            coverGallery(gallery)
+        }
+    }
 
     /// The pictures the gallery draws: the release's cover, named `cover`, and
     /// its image files, and the covers its Discogs release serves.

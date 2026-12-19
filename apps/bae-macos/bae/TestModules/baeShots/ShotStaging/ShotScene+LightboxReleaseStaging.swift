@@ -54,7 +54,8 @@ extension ShotScene {
     /// Discogs.
     static func lightboxGallery(
         cover: BridgeCoverKey = .file(fileId: "front.jpg"),
-        catalogs: BoardCatalogs = .stored
+        catalogs: BoardCatalogs = .stored,
+        embedded: Bool = true
     ) -> BridgeReleaseGallery {
         let coverArt = coverArtTypes.enumerated()
             .map { position, type in
@@ -80,9 +81,9 @@ extension ShotScene {
         ]
         var gallery = releaseGallery(
             groups: [
-                group(.releaseFiles, filePictures(cover: cover)),
-                group(.embedded, embeddedPictures),
-            ] + (catalogs == .stored ? catalogGroups : []),
+                group(.releaseFiles, filePictures(cover: cover))
+            ] + (embedded ? [group(.embedded, embeddedPictures)] : [])
+                + (catalogs == .stored ? catalogGroups : []),
             cover: cover
         )
         gallery.catalogLinked = catalogs != .unlinked

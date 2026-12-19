@@ -352,19 +352,24 @@ extension ShotScene {
     }
 
     /// The gallery's picture for the image file `name` of the release; the
-    /// release's cover when `isCover`.
+    /// release's cover when `isCover`; the release's booklet spread when
+    /// `spread`, and with `countLine` under its name.
     public static func coverPicture(
         _ name: String,
-        isCover: Bool = false
+        isCover: Bool = false,
+        spread: Bool = false,
+        countLine: String? = nil
     ) -> GalleryPicture {
         GalleryPicture(
             id: .file(fileId: name),
-            image: .releaseImage(
-                releaseId: "rel-board-0",
-                source: .releaseFile(fileId: name)
-            ),
+            image: spread
+                ? .libraryImage(cover("Low Tide Hours booklet"))
+                : .releaseImage(
+                    releaseId: "rel-board-0",
+                    source: .releaseFile(fileId: name)
+                ),
             label: name,
-            countLine: nil,
+            countLine: countLine,
             selection: .releaseImage(fileId: name),
             isCover: isCover,
             sourceLabel: "Your files"

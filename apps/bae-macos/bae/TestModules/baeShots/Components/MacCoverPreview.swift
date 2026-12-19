@@ -10,6 +10,11 @@ extension ShotScene {
     public static let macCoverPreviewScenes: [ShotScene] = [
         coverPreviewScene("mac.component.cover-preview.first", position: 1),
         coverPreviewScene(
+            "mac.component.cover-preview.booklet-spread",
+            position: 1,
+            spread: true
+        ),
+        coverPreviewScene(
             "mac.component.cover-preview.saved-cover",
             position: 1,
             isCover: true
@@ -22,7 +27,8 @@ extension ShotScene {
     private static func coverPreviewScene(
         _ id: String,
         position: Int,
-        isCover: Bool = false
+        isCover: Bool = false,
+        spread: Bool = false
     ) -> ShotScene {
         component(
             id,
@@ -31,7 +37,11 @@ extension ShotScene {
             images: coverImages()
         ) {
             CoverPreviewStage(
-                picture: coverPicture("front.jpg", isCover: isCover),
+                picture: coverPicture(
+                    "front.jpg",
+                    isCover: isCover,
+                    spread: spread
+                ),
                 position: position - 1
             )
             .frame(width: 400 - 2 * ThemeSpace.section)

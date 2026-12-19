@@ -35,6 +35,10 @@ extension ShotScene {
             "mac.component.queue-panel.no-album",
             QueuePlaying(isPlaying: true, covered: false, goes: false)
         ),
+        queuePanel(
+            "mac.component.queue-panel.no-artist",
+            QueuePlaying(isPlaying: true, covered: true, artist: nil)
+        ),
         queuePanel("mac.component.queue-panel.empty", nil),
         sidePanel(
             "mac.component.queue-panel.playlists",
@@ -120,8 +124,16 @@ extension ShotScene {
         let covered: Bool
         /// Whether Go to now playing has an album to open.
         let goes: Bool
+        /// The playing track's artist, when it has one.
+        let artist: String?
 
-        init(isPlaying: Bool, covered: Bool, goes: Bool = true) {
+        init(
+            isPlaying: Bool,
+            covered: Bool,
+            goes: Bool = true,
+            artist: String? = "Mara Quill"
+        ) {
+            self.artist = artist
             upcoming = [
                 ShotScene.queueEntry(
                     "Tin Roof",
@@ -211,7 +223,7 @@ extension ShotScene {
     {
         QueueNowPlaying(
             title: "Low Tide Hours",
-            artist: "Mara Quill",
+            artist: playing.artist,
             cover: playing.covered
                 ? .libraryImage(cover("Low Tide Hours")) : nil,
             playbackStore: PreviewData.playbackStore(
