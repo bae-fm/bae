@@ -22,7 +22,10 @@ struct PeoplePageInteractionTests {
     func opensThePage() async throws {
         try await Self.openLibrary { settings in
             let row = try #require(
-                try Self.button(settings, startingWith: "People and devices")
+                try settings.screen.element(
+                    startingWith: "People and devices",
+                    as: .button
+                )
             )
             try await settings.interact(.peoplePage(.openPeopleAndDevices)) {
                 try settings.click(row)
@@ -90,7 +93,7 @@ struct PeoplePageInteractionTests {
     func personRowOpensTheirPage() async throws {
         try await Self.open { settings in
             let row = try #require(
-                try Self.button(settings, startingWith: "Ben")
+                try settings.screen.element(startingWith: "Ben", as: .button)
             )
             try await settings.interact(.peoplePage(.openPerson)) {
                 try settings.click(row)
@@ -110,7 +113,10 @@ struct PeoplePageInteractionTests {
     func devicesRowOpensTheDevices() async throws {
         try await Self.open { settings in
             let row = try #require(
-                try Self.button(settings, startingWith: "Devices")
+                try settings.screen.element(
+                    startingWith: "Devices",
+                    as: .button
+                )
             )
             try await settings.interact(.peoplePage(.openDevices)) {
                 try settings.click(row)
@@ -131,7 +137,12 @@ struct PeoplePageInteractionTests {
         try await Self.open { settings in
             try await settings.withKeyFocus {
                 try settings.click(
-                    #require(try Self.button(settings, startingWith: "Devices"))
+                    #require(
+                        try settings.screen.element(
+                            startingWith: "Devices",
+                            as: .button
+                        )
+                    )
                 )
                 try await settings.settled("the devices to show") {
                     try settings.nodes()
@@ -162,18 +173,6 @@ struct PeoplePageInteractionTests {
         }
     }
 
-    private static func button(
-        _ settings: SettingsInteractionWindow,
-        startingWith prefix: String
-    ) throws -> AccessibilityTree.Node? {
-        try settings.nodes()
-            .first {
-                $0.role == kAXButtonRole
-                    && ($0.description?.hasPrefix(prefix) == true
-                        || $0.controlName?.hasPrefix(prefix) == true)
-            }
-    }
-
     /// The Library pane of a synced library with two people, before the
     /// People and devices page opens.
     private static func openLibrary(
@@ -194,9 +193,9 @@ struct PeoplePageInteractionTests {
             },
             body: { settings in
                 try await settings.settled("People and devices to show") {
-                    try Self.button(
-                        settings,
-                        startingWith: "People and devices"
+                    try settings.screen.element(
+                        startingWith: "People and devices",
+                        as: .button
                     )
                         != nil
                 }
@@ -212,7 +211,10 @@ struct PeoplePageInteractionTests {
         try await openLibrary { settings in
             try settings.click(
                 #require(
-                    try button(settings, startingWith: "People and devices")
+                    try settings.screen.element(
+                        startingWith: "People and devices",
+                        as: .button
+                    )
                 )
             )
             try await settings.settled("the page to open") {

@@ -201,8 +201,7 @@ extension WorkBudgets {
         ),
     ]
 
-    static let syncAndPeopleTurnExceptions =
-        syncPageTurnExceptions + peoplePageTurnExceptions
+    static let syncAndPeopleTurnExceptions = peoplePageTurnExceptions
 
     static let syncAndPeopleExceptions =
         syncPageExceptions + peoplePageExceptions

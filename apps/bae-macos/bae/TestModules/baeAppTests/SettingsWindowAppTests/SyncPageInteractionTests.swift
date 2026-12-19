@@ -107,26 +107,24 @@ struct SyncPageInteractionTests {
             },
             body: { settings in
                 try await settings.settled("the Sync row to show") {
-                    try Self.syncRow(settings) != nil
+                    try settings.screen.element(
+                        startingWith: "Sync, ",
+                        as: .button
+                    ) != nil
                 }
-                if let row = try Self.syncRow(settings) {
-                    try settings.click(row)
-                }
+                try settings.click(
+                    #require(
+                        try settings.screen.element(
+                            startingWith: "Sync, ",
+                            as: .button
+                        )
+                    )
+                )
                 try await settings.settled("the Sync page to open") {
                     try settings.nodes().contains { $0.textWords == "Status" }
                 }
                 try await body(settings)
             }
         )
-    }
-
-    private static func syncRow(_ settings: SettingsInteractionWindow) throws
-        -> AccessibilityTree.Node?
-    {
-        try settings.nodes()
-            .first {
-                $0.role == kAXButtonRole
-                    && $0.description?.hasPrefix("Sync, ") == true
-            }
     }
 }
