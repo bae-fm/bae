@@ -293,6 +293,7 @@ extension MacIdentifierBand {
                 artist: artist,
                 style: .on,
                 isWaiting: true,
+                hasTrailing: true,
                 onCommit: onEditTitleSearch
             ) {
                 ChipWait(waitingOn: run.search)
@@ -302,6 +303,7 @@ extension MacIdentifierBand {
                 album: album,
                 artist: artist,
                 style: MacIdentifierChipStyle(chip.look),
+                hasTrailing: chip.trailing != .nothing,
                 onCommit: onEditTitleSearch
             ) {
                 ChipTrailing(state: chip.trailing, onRetry: onRetryFailed)
@@ -323,6 +325,9 @@ struct TitleSearchChip<Trailing: View>: View {
     let style: MacIdentifierChipStyle
     /// The run has not reached the search yet, so the fields are read-only.
     let isWaiting: Bool
+    /// Whether words or controls follow the title's field. The field draws up
+    /// under the chip's end padding only when nothing follows it.
+    let hasTrailing: Bool
     let onCommit: (_ album: String, _ artist: String) -> Void
     let trailing: Trailing
 
@@ -346,6 +351,7 @@ struct TitleSearchChip<Trailing: View>: View {
         artist: String,
         style: MacIdentifierChipStyle = .found,
         isWaiting: Bool = false,
+        hasTrailing: Bool = false,
         onCommit: @escaping (_ album: String, _ artist: String) -> Void,
         @ViewBuilder trailing: () -> Trailing
     ) {
@@ -353,6 +359,7 @@ struct TitleSearchChip<Trailing: View>: View {
         self.artist = artist
         self.style = style
         self.isWaiting = isWaiting
+        self.hasTrailing = hasTrailing
         self.onCommit = onCommit
         self.trailing = trailing()
         _albumText = State(initialValue: album)
@@ -369,7 +376,12 @@ struct TitleSearchChip<Trailing: View>: View {
                 overlapsNext: false
             )
             IdentifierLabel(text: String(localized: "Title"), style: style)
-            field("Title", text: $albumText, field: .album, overlapsNext: true)
+            field(
+                "Title",
+                text: $albumText,
+                field: .album,
+                overlapsNext: !hasTrailing
+            )
             trailing
                 .fixedSize(horizontal: true, vertical: false)
         }

@@ -50,6 +50,7 @@ extension ShotScene {
                 artist: "Mara Quill",
                 style: .on,
                 isWaiting: true,
+                hasTrailing: true,
                 onCommit: { _, _ in }
             ) {
                 ChipWait(
