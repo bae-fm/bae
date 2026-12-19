@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.dp
 import fm.bae.app.BridgeFixtures
 import fm.bae.app.R
 import fm.bae.app.ui.PreviewData
+import fm.bae.app.ui.albumdetail.AlbumPlaybackState
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidDetailScreen
 import fm.bae.app.ui.components.AndroidMenuItemStyle
@@ -159,7 +160,9 @@ class PlaylistBoardShots : BaeBoardShot() {
             Covers {
                 SheetScene(
                     heading = AndroidSheetHeading(stringResource(R.string.playlist_add_title)),
-                    behind = { AlbumPage(boardAlbum()) },
+                    behind = {
+                        AlbumPage(boardAlbum(), playback = AlbumPlaybackState(playingLowTideHours.track.trackId, isPlaying = true))
+                    },
                 ) {
                     PlaylistAddRows(
                         targets = { boardPlaylistAddTargets },
