@@ -251,8 +251,10 @@ final class AlbumCardElement: NSObject, NSAccessibilityElementProtocol {
         return words
     }
 
-    // A line's words in the font and colour the tile draws them in; none
-    // for a button, and for a line the tile has not drawn. No protocol
+    // A line's words, which its value gives, in the font and colour the
+    // tile draws the line in; none for a button, and for a line the tile
+    // has not drawn. The tile draws new props' words only at its next
+    // layout, and no prop sets a line's font or colour. No protocol
     // requirement declares it, so it runs on the main actor, where
     // VoiceOver asks.
     // periphery:ignore - VoiceOver calls it by name.
@@ -261,11 +263,11 @@ final class AlbumCardElement: NSObject, NSAccessibilityElementProtocol {
     func accessibilityAttributedString(
         for range: NSRange
     ) -> NSAttributedString? {
-        guard case .line = kind, let line = card?.drawnLine(of: part) else {
-            return nil
-        }
+        guard case .line(let words, _) = kind,
+            let line = card?.drawnLine(of: part)
+        else { return nil }
         return .accessibilityWords(
-            line.words,
+            words,
             font: line.font,
             color: line.color,
             in: range

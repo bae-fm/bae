@@ -86,6 +86,27 @@ struct AlbumCardElementTests {
         #expect(CFEqual(drawnColor as CFTypeRef, color))
     }
 
+    @Test("a line reads its new words before the tile draws them again")
+    func changedLineReadsItsNewWords() throws {
+        let tile = tile()
+        tile.title.line = AlbumCardLine(
+            "Low Tide Hours",
+            role: .rowTitle,
+            color: CGColor(gray: 1, alpha: 1),
+            width: 160
+        )
+        // The new props remake the elements at once; the line layer takes
+        // the new words only at the next layout, which no case runs.
+        tile.props.title = "Glass Harbour Evenings"
+        let title = try #require(tile.elements?.lines.first)
+        let words = try #require(
+            title.accessibilityAttributedString(
+                for: NSRange(location: 0, length: 22)
+            )
+        )
+        #expect(words.string == "Glass Harbour Evenings")
+    }
+
     @Test("a line the tile has not drawn reads no look")
     func undrawnLineReadsNoLook() throws {
         let tile = tile()
