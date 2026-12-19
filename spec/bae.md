@@ -471,7 +471,7 @@ the same items as on Android, with no *Sort by* heading. On iOS, VoiceOver reads
 the title, then the page's actions, such as More. On
 iOS, a tap on the library's search field opens Search: the field takes the
 keyboard and, with *Cancel*, the bar's place, and the field offers *Clear*
-while it holds text. The library's view stays under the field until the person
+while it holds text. VoiceOver reads the field, then *Cancel*. The library's view stays under the field until the person
 types, and then Search's results replace it, one section each for albums,
 artists, tracks, composers and works, in that order. A track's row opens its
 album. The last text's results stay until the new text's results arrive.
