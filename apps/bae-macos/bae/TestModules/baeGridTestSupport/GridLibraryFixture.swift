@@ -11,6 +11,9 @@ enum GridLibraryFixture {
     static let newestFirst = [
         BridgeSortCriterion(field: .dateAdded, direction: .descending)
     ]
+    static let oldestFirst = [
+        BridgeSortCriterion(field: .dateAdded, direction: .ascending)
+    ]
 
     private static let pages = (0..<40).reversed()
         .map { number in

@@ -30,20 +30,18 @@ struct LibraryPanelMotionTests {
             hosting: .library,
             pictures: true
         ) { run in
-            // The oldest album has the tracks. The list sorts up, so that
-            // the album comes first and its detail opens in view below the
-            // first row: at the end of the list, the detail would open below
-            // the view, which keeps the row on top where it stands. The list
-            // keeps the sort in the user defaults of whoever runs the test.
-            run.restoreSort(of: run.session.albums)
-            let top = GridMotionChecks.topRow(
-                try #require(run.recording.passes().last)
-            )
-            _ = try await run.change(
-                until: { GridMotionChecks.topRow($0) != top },
-                perform: { try run.press("Descending") }
-            )
+            // The oldest album has the tracks. The list sorts oldest first,
+            // so that the album comes first and its detail opens in view
+            // below the first row: at the end of the list, the detail would
+            // open below the view, which keeps the row on top where it
+            // stands.
+            let albums = run.session.albums
+            run.restoreSort(of: albums)
+            try GridWindow.setUpSort(GridLibraryFixture.oldestFirst, of: albums)
             let title = "Album 00"
+            try await run.settled("\(title) to come first") {
+                run.recording.cardRows().first?.first?.title == title
+            }
             let opened = try await run.click(
                 card: title,
                 then: .open,
