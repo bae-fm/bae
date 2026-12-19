@@ -74,11 +74,8 @@ private struct AdminChangeRow: View {
     let onDismiss: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: ThemeSpace.line) {
+        MacRow {
             HStack(spacing: ThemeSpace.related) {
-                Text(change.asked)
-                    .themeText(.body)
-                Spacer()
                 switch change.state {
                 case .waiting:
                     StatusChip("Waiting to sync")
@@ -93,13 +90,10 @@ private struct AdminChangeRow: View {
                     dismissButton
                 }
             }
-            if let why = change.endedWhy {
-                Text(why)
-                    .themeText(.detail)
-                    .foregroundStyle(Theme.textSecondary)
-            }
+        } label: {
+            Text(change.asked)
         }
-        .padding(.vertical, ThemeSpace.line)
+        .note(change.endedWhy.map { Text(verbatim: $0) })
         .countsLayout(countsBody)
     }
 
