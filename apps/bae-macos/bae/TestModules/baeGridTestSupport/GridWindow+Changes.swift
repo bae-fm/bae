@@ -211,28 +211,18 @@ struct RecordedChange {
         (sampleBefore.map { [$0] } ?? []) + samples
     }
 
-    /// Where in `shown` the samples a picture taken at `time` may show
-    /// stand: the last sample at or before it and `after` of those after it;
-    /// nil when no sample came before it. A sample reads what the window has
-    /// committed at the display link's frame, and the compositor draws a
-    /// picture on its own clock, up to two display frames after that, so the
-    /// picture can show a commit that came after the last sample before it,
-    /// which one of the next samples reads.
-    static func indices(
-        around time: Double,
-        in shown: [MotionRecording.Sample],
-        after: Int
-    ) -> ClosedRange<Int>? {
-        shown.lastIndex { $0.time <= time }
-            .map { $0...min($0 + after, shown.count - 1) }
-    }
-
-    /// The samples a picture taken at `time` may show
-    /// (`indices(around:in:)`), none when no sample came before it.
+    /// The samples a picture taken at `time` may show: the last sample at or
+    /// before it and the two after that; none when no sample came before it.
+    /// A sample reads what the window has committed at the display link's
+    /// frame, and the compositor draws a picture on its own clock, up to two
+    /// display frames after that, so the picture can show a commit that came
+    /// after the last sample before it, which one of the next samples reads.
     func samples(around time: Double) -> ArraySlice<MotionRecording.Sample> {
         let shown = shownSamples
-        return Self.indices(around: time, in: shown, after: 2).map { shown[$0] }
-            ?? []
+        guard let last = shown.lastIndex(where: { $0.time <= time }) else {
+            return []
+        }
+        return shown[last...min(last + 2, shown.count - 1)]
     }
 
     /// Attaches the picture `frame`, named for `problem`, and beside it the
