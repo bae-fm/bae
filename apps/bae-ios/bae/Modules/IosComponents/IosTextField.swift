@@ -99,7 +99,11 @@ public struct IosTextField: View {
                 .themeText(.body)
         case .code:
             TextField(text: $text, prompt: prompt, axis: .vertical) { name }
-                .themeText(.mono)
+                // A vertical field's own line is taller than its font's, so
+                // `themeText`, which spaces from the font's line, makes each
+                // line too tall.
+                .font(ThemeText.mono.font)
+                .lineSpacing(ThemeSpace.hairline)
                 .keyboardType(.asciiCapable)
                 .autocorrectionDisabled()
         }
