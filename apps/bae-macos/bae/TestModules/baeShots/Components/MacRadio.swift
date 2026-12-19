@@ -24,28 +24,13 @@ extension ShotScene {
     ) -> ShotScene {
         component(id, width: 580, height: 100) {
             ShotBox {
-                // The choice as a settings sheet draws it: a button round
-                // the radio in its row, and one radio button for VoiceOver
-                // over it.
-                Button {
-                } label: {
-                    MacRadio(
-                        title: Text("iCloud"),
-                        note: note.map { Text($0) },
-                        checked: checked
-                    )
-                    .placedInRow(RowMetrics.placement)
-                }
-                .buttonStyle(.accentPlain)
-                .accessibilityHidden(true)
-                .overlay {
-                    MacRadioAccessibility(
-                        label: note.map { "iCloud \($0)" } ?? "iCloud",
-                        selected: checked
-                    ) {}
-                }
-                // The row places itself, as the settings sheet's does.
-                .containerValue(\.placesItselfInRow, true)
+                // The choice as a settings sheet draws it.
+                MacRadioRow(
+                    title: Text("iCloud"),
+                    note: note.map { Text($0) },
+                    accessibilityLabel: note.map { "iCloud \($0)" } ?? "iCloud",
+                    checked: checked
+                ) {}
             }
         }
     }
