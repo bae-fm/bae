@@ -160,8 +160,11 @@ extension ShotScene {
                     if menuOpen {
                         MacMenuInPlace(
                             {
-                                MacMenuItem("Edit…") {}
-                                MacMenuItem("Merge…") {}
+                                PersonMenu(
+                                    reader: PersonPageReader(),
+                                    reads: PersonEditorReads(),
+                                    uiStore: uiStore
+                                )
                             }
                         )
                         .padding(.top, ThemeSize.hitTarget - 2)

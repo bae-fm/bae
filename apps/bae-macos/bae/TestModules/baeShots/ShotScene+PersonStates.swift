@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitServices
 import BaeKitStore
 import BaeKitViews
 import SwiftUI
@@ -44,8 +45,11 @@ extension ShotScene {
             personStateStage(.junoWithoutSections, height: 760) { window in
                 OverWindow.menu(
                     MacMenuInPlace({
-                        MacMenuItem("Edit\u{2026}") {}
-                        MacMenuItem("Merge\u{2026}") {}
+                        PersonMenu(
+                            reader: PersonPageReader(),
+                            reads: PersonEditorReads(),
+                            uiStore: UiStore()
+                        )
                     }),
                     at: CGPoint(x: 1_058, y: 256),
                     over: window
