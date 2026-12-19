@@ -96,13 +96,16 @@ extension ShotScene {
         let size = albumRatingSize
         let uiStore = UiStore()
         var detail = boardAlbum(ratedUnder: system)
-        // These two boards leave the album and its tracks unrated, but for
-        // the first track's five stars on the one that rates it.
-        if case .trackRate = menu {
-            detail = unratedBoardAlbum(trackStars: [0: .five])
-        }
-        if case .addToPlaylist = menu {
-            detail = unratedBoardAlbum(trackStars: [:])
+        // The Rate and Add to playlist boards leave the album unrated and
+        // give tracks 1 and 4 five and four stars.
+        switch menu {
+        case .trackRate, .addToPlaylist:
+            detail = ratedBoardAlbum(
+                albumRating: .stars(mine: nil, raters: []),
+                trackStars: [0: .five, 3: .four]
+            )
+        case .album, .albumRate, .track:
+            break
         }
         if case .track = menu, case .heart = detail.rating {
             // The track menu boards draw the album unhearted.
@@ -161,15 +164,6 @@ extension ShotScene {
                 trackStars: [0: .five, 1: .two, 3: .four, 6: .three]
             )
         }
-    }
-
-    private static func unratedBoardAlbum(
-        trackStars: [Int: BridgeStars]
-    ) -> PreviewAlbum {
-        ratedBoardAlbum(
-            albumRating: .stars(mine: nil, raters: []),
-            trackStars: trackStars
-        )
     }
 
     @ViewBuilder
@@ -305,8 +299,6 @@ extension ShotScene {
         return items
     }
 
-    /// The playlists a track menu offers to add its track to: none made yet,
-    /// so the menu ends in New playlist….
     /// The board's four playlists as Add to playlist lists them.
     private static var boardPlaylists: TrackPlaylistChoices {
         let cards = ["Late night", "Kitchen radio", "Running", "For Ana"]
@@ -331,6 +323,8 @@ extension ShotScene {
         )
     }
 
+    /// The playlists a track menu offers to add its track to: none made yet,
+    /// so the menu ends in New playlist….
     private static let playlistChoices = TrackPlaylistChoices(
         targets: [],
         targetCount: 0,
