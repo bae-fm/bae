@@ -201,8 +201,7 @@ fun PersonPicturesPage(
         } else {
             Column(
                 modifier =
-                    Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = ThemeSpace.edge),
-                verticalArrangement = Arrangement.spacedBy(ThemeSpace.group),
+                    Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = ThemeSpace.edge),
             ) {
                 KeptPictureGrid(pictures, onOpen)
                 sources()
@@ -248,7 +247,7 @@ fun Modifier.opens(open: () -> Unit): Modifier =
 internal fun PictureGrid(content: @Composable () -> Unit) {
     FlowRow(
         modifier = Modifier.padding(horizontal = ThemeSpace.edge).countsLayout("PictureGrid"),
-        horizontalArrangement = Arrangement.spacedBy(ThemeSpace.group),
-        verticalArrangement = Arrangement.spacedBy(ThemeSpace.group),
+        horizontalArrangement = Arrangement.spacedBy(ThemeSpace.related),
+        verticalArrangement = Arrangement.spacedBy(ThemeSpace.related),
     ) { content() }
 }
