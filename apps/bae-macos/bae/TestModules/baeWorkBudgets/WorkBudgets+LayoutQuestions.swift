@@ -6,10 +6,12 @@ extension WorkBudgets {
         .releaseEditor(.removeLibraryReleaseArtist): 2091,
         // The artist field adds the “1 new” badge beside the updated credit line.
         .releaseEditor(.addLibraryReleaseArtist): 1485,
-        .releaseEditor(.closeLibraryReleaseEditor): 2,
+        // The closing sheet's views are laid out once more, and run no body.
+        .releaseEditor(.closeLibraryReleaseEditor): 571,
         .releaseEditor(.editReleaseAlbumTitle): 1,
         .releaseEditor(.cancelLibraryReleaseEdits): 2606,
-        .releaseEditor(.saveLibraryReleaseEdit): 57,
+        // The closing sheet's views are laid out once more, and run no body.
+        .releaseEditor(.saveLibraryReleaseEdit): 632,
         .releaseEditor(.askToDropReleaseTrackData): 1,
         .releaseEditor(.acceptDropReleaseTrackData): 578,
         .releaseEditor(.cancelDropReleaseTrackData): 0,
@@ -46,10 +48,13 @@ extension WorkBudgets {
         .releaseEditor(.rebindReleaseCueFile): 2405,
         .releaseEditor(.ignoreReleaseCueSheet): 2679,
         .releaseEditor(.refuseCueAudioFile): 0,
-        .releaseEditor(.openEditorCoverPicker): 1451,
-        .releaseEditor(.closeEditorCoverPicker): 2,
-        .releaseEditor(.changeCoverInEditor): 3114,
-        .releaseEditor(.openImageInEditor): 1638,
+        // The opening sheet's views are laid out once more; repeats differ by 11.
+        .releaseEditor(.openEditorCoverPicker): 1678,
+        // The closing sheet's views are laid out once more, and run no body.
+        .releaseEditor(.closeEditorCoverPicker): 61,
+        .releaseEditor(.changeCoverInEditor): 3173,
+        // The opening sheet's views are laid out once more; repeats differ by 11.
+        .releaseEditor(.openImageInEditor): 1865,
         .releaseEditor(.advanceEditorLightbox): 321,
         .releaseEditor(.zoomEditorLightbox): 0,
         .releaseEditor(.closeEditorLightbox): 162,

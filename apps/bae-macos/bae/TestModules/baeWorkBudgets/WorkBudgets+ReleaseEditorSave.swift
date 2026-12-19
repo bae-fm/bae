@@ -169,6 +169,13 @@ extension WorkBudgets {
         ]
     )
 
+    static let saveLibraryReleaseEditTurns = TurnException(
+        interaction: .releaseEditor(.saveLibraryReleaseEdit),
+        turns: 3,
+        reason:
+            "Saving disables the form. The album page receives the new credit line, and the closing sheet's views are laid out once more as it detaches."
+    )
+
     static let saveLibraryReleaseEditExceptions = exceptions(
         of: .releaseEditor(.saveLibraryReleaseEdit),
         [

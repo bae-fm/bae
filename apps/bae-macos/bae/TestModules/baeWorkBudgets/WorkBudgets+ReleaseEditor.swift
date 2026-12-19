@@ -114,6 +114,7 @@ extension WorkBudgets {
         changeCoverInEditorTurns,
         refuseToResetReleaseFileTagsTurns,
         refuseStaleReleaseSaveTurns,
+        saveLibraryReleaseEditTurns,
         addReleaseTrackArtistTurns,
         moveReleaseCueSheetTurns,
         rebindReleaseCueFileTurns,
