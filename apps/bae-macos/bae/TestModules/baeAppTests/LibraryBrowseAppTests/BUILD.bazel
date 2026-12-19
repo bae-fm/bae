@@ -12,6 +12,7 @@ bae_swift_test_library(
         "PersonPageInteractionTests.swift",
         "PersonPageResizeTests.swift",
         "PersonSaveInteractionTests.swift",
+        "PersonSeeAllReadFailureTests.swift",
         "PersonSeeAllVirtualizationTests.swift",
         "WorkPageFailureTests.swift",
     ],
