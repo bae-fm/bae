@@ -331,6 +331,7 @@ enum EditorFixture {
     static let kept = ["Guest One", "Guest Two"]
     static let removed = "Guest Three"
     static let editedTitle = "Edited Album Title"
+    static let pickedTitle = "Album Title One"
     static let fileTitle = "Title From File Tags"
     static let editedTrack = "Edited Track Title"
     static let addedMedium = BridgeMediaCount(medium: .cassette, count: 1)
@@ -519,6 +520,8 @@ extension EditorFixture {
         case .unlink:
             after.head?.records = nil
             after.changedParts = [.head]
+        case .catalog:
+            after.values.albumTitle = pickedTitle
         case .fileTags:
             after.values.albumTitle = fileTitle
         case .clear:

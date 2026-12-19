@@ -279,6 +279,7 @@ parallel_swift_library(
         "UITestSupport/FakeCore/Reads/FakeDownloadCounts.swift",
         "UITestSupport/FakeCore/Reads/FakeFolderScans.swift",
         "UITestSupport/FakeCore/Reads/FakeCandidateCardsRead.swift",
+        "UITestSupport/FakeCore/Reads/FakeCatalogApply.swift",
         "UITestSupport/FakeCore/Reads/FakeCandidateRuntimeRead.swift",
         "UITestSupport/FakeCore/Reads/FakeCandidateSearchCardsRead.swift",
         "UITestSupport/FakeCore/Reads/FakeCandidateSearchHeadRead.swift",

@@ -90,6 +90,31 @@
             )
         }
 
+        public override func applyReleaseEditCatalog(
+            form: BridgeReleaseEditForm,
+            link: BridgePressingLink,
+            apply: BridgeCatalogApply?
+        ) async throws -> BridgeReleaseEditForm {
+            line.record("releaseEdit.catalogLink", "\(link)")
+            return try await replace(
+                form,
+                calling: "applyReleaseEditCatalog",
+                with: .catalog(link)
+            )
+        }
+
+        public override func catalogApply() -> BridgeCatalogApply {
+            line.record("catalogApply")
+            return FakeCatalogApply()
+        }
+
+        public override func subscribeCatalogApplyStep(
+            apply: BridgeCatalogApply
+        ) -> CatalogApplyStepSubscription {
+            line.record("subscribeCatalogApplyStep")
+            return FakeCatalogApplyStepRead(line: line)
+        }
+
         public override func clearReleaseEdit(form: BridgeReleaseEditForm)
             async throws -> BridgeReleaseEditForm
         {
@@ -216,6 +241,7 @@
             case barcodes([String])
             case album(BridgeAlbumPick)
             case unlink
+            case catalog(BridgePressingLink)
             case fileTags
             case clear
             case track(BridgeRawTrackEdit)

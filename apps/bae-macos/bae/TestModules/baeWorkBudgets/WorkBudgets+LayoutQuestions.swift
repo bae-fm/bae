@@ -16,6 +16,9 @@ extension WorkBudgets {
         // Over the fake core, whose search answers in the order the test
         // gives; the release groups' views answer most.
         .releaseEditor(.searchCatalog): 2825,
+        .releaseEditor(.identifyReleaseAutomatically): 831,
+        .releaseEditor(.leaveReleaseSearch): 3549,
+        .releaseEditor(.pickReleasePressing): 6265,
         // Repeats give this count with and without the editor's view fixes.
         .releaseEditor(.cancelLibraryReleaseEdits): 2606,
         // In the active app, SwiftUI lays the closing sheet's views out once

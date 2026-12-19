@@ -80,6 +80,13 @@ enum ReleaseEditorInteraction: Hashable, Sendable {
     /// Return in the search form searches the catalog and lists the releases
     /// it finds.
     case searchCatalog
+    /// Automatic opens the search and asks core to identify the release from
+    /// its files.
+    case identifyReleaseAutomatically
+    /// Back closes the search and shows the release summary again.
+    case leaveReleaseSearch
+    /// A pressing in the search's results applies its release to the form.
+    case pickReleasePressing
     /// The editor's cover opens the cover picker.
     case openEditorCoverPicker
     case closeEditorCoverPicker
@@ -135,6 +142,8 @@ extension WorkBudgets {
         removeReleaseBarcodeTurns,
         pickExistingAlbumForReleaseTurns,
         searchCatalogTurns,
+        identifyReleaseAutomaticallyTurns,
+        pickReleasePressingTurns,
     ]
 
     static let releaseEditorExceptions: [[Exception]] = [
@@ -143,6 +152,9 @@ extension WorkBudgets {
         addLibraryReleaseArtistExceptions,
         addReleaseTrackArtistExceptions,
         searchCatalogExceptions,
+        identifyReleaseAutomaticallyExceptions,
+        leaveReleaseSearchExceptions,
+        pickReleasePressingExceptions,
         cancelLibraryReleaseEditsExceptions,
         saveLibraryReleaseEditExceptions,
         editReleaseAlbumTitleExceptions,
@@ -283,6 +295,77 @@ extension WorkBudgets {
         turns: 4,
         reason:
             "The search's head, sources and cards reach the pane as three reads."
+    )
+
+    static let identifyReleaseAutomaticallyTurns = TurnException(
+        interaction: .releaseEditor(.identifyReleaseAutomatically),
+        turns: 4,
+        reason:
+            "The search opens, then its runtime read answers, and the Automatic section follows the run's state."
+    )
+
+    static let identifyReleaseAutomaticallyExceptions = exceptions(
+        of: .releaseEditor(.identifyReleaseAutomatically),
+        [
+            (
+                "The pane runs as the search opens, then again when its runtime read answers.",
+                [
+                    "CandidateRuntimeReader": [.body: 2],
+                    "FindOnlineAutomaticSection": [.body: 2],
+                    "MacFindOnline": [.body: 2],
+                    "MacFindOnlineContainer": [.body: 2],
+                ]
+            )
+        ]
+    )
+
+    static let pickReleasePressingTurns = TurnException(
+        interaction: .releaseEditor(.pickReleasePressing),
+        turns: 6,
+        reason:
+            "The search closes, the form disables its controls while the apply runs, and each part of the form (summary, fields, artists, tracks) reads the applied values."
+    )
+
+    static let pickReleasePressingExceptions = exceptions(
+        of: .releaseEditor(.pickReleasePressing),
+        [
+            (
+                "The form's fields run for the closing search, the disabled controls and the applied values; the Save row runs for each of those changes.",
+                [
+                    "CommittedTextField": [.body: 27],
+                    "MacInlineField": [.body: 28],
+                    "MacButton": [.body: 34],
+                    "IconHoverButtonStyle.Hovering": [.body: 8],
+                    "MacIconButton": [.body: 7],
+                    "ReleaseEditControls": [.body: 9],
+                    "SaveRowControls": [.body: 9],
+                    "SaveRowNotices": [.body: 3],
+                ]
+            ),
+            (
+                "The summary reads the applied album, artists and title after the apply returns.",
+                [
+                    "CardHeader": [.body: 3],
+                    "MacAlbumArtistField": [.body: 4],
+                    "MacReleaseFields": [.body: 2],
+                    "MacReleaseIdentity": [.body: 2],
+                    "ReleaseMetadataHeader": [.body: 2],
+                    "SubscriptionReader": [.body: 2],
+                ]
+            ),
+        ]
+    )
+
+    static let leaveReleaseSearchExceptions = exceptions(
+        of: .releaseEditor(.leaveReleaseSearch),
+        [
+            (
+                "The summary's fields lay out again as the search leaves, and the fields run for the focus and the returned form.",
+                [
+                    "CommittedTextField": [.body: 18]
+                ]
+            )
+        ]
     )
 
     static let searchCatalogExceptions = exceptions(

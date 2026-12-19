@@ -269,6 +269,12 @@
                 try await candidateSearch.start(candidateKey, query)
             }
 
+            public override func autoIdentifyRelease(releaseId: String)
+                async throws
+            {
+                try await line.call("import.autoIdentifyRelease", releaseId) {}
+            }
+
             public override func endReleaseIdentification(releaseId: String)
                 async throws
             {
