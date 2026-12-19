@@ -60,13 +60,23 @@
         }
 
         /// Owe the rows again when the change from `old` to `new` current
-        /// track marks one of them anew, as core's read reruns.
+        /// track marks one of them anew, as core's read reruns, and owe the
+        /// failure when the test's answer for the work throws, as core's
+        /// read delivers it.
         func currentTrackChanged(
             from old: FakeCurrentTrack?,
             to new: FakeCurrentTrack?
         ) {
             shown.change { shown in
-                guard let id = shown, let rows = try? rows(of: id),
+                guard let id = shown else { return }
+                let rows: [BridgeTrackRow]?
+                do { rows = try self.rows(of: id) }
+                catch {
+                    values.owe(failure: error)
+                    return
+                }
+                // A work the test gives no tracks for has no row to mark.
+                guard let rows,
                     old.changesAnyMark(to: new, of: rows.map(\.track.trackId))
                 else { return }
                 values.owe(BridgeWorkTracksSnapshot(id: id, value: rows))
