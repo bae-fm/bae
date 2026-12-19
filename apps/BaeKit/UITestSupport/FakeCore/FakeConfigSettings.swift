@@ -139,8 +139,8 @@
                         break
                     case .valid, .unvalidated:
                         discogsToken.change { $0 = token }
-                        updateConfig {
-                            Self.setDiscogsStatus(
+                        try updateConfig {
+                            try setDiscogsStatus(
                                 outcome == .valid ? .valid : .unvalidated,
                                 in: &$0
                             )
@@ -156,7 +156,7 @@
                     guard let status = discogsRecheckStatus.value else {
                         return
                     }
-                    updateConfig { Self.setDiscogsStatus(status, in: &$0) }
+                    try updateConfig { try setDiscogsStatus(status, in: &$0) }
                 }
             }
         #endif
@@ -307,20 +307,27 @@
         }
 
         #if os(macOS)
-            private static func setDiscogsStatus(
+            private func setDiscogsStatus(
                 _ status: BridgeDiscogsTokenStatus,
                 in config: inout BridgeConfig
-            ) {
+            ) throws {
                 config.discogsTokenStatus = status
                 config.discogsUsable =
                     status == .valid || status == .unvalidated
-                if let index = config.lookupCatalogs.firstIndex(where: {
-                    $0.catalog == .discogs && $0.availability != .off
-                }) {
+                guard
+                    let index = config.lookupCatalogs.firstIndex(where: {
+                        $0.catalog == .discogs
+                    })
+                else {
+                    throw line.fail(
+                        "The test's preferences have no Discogs catalog."
+                    )
+                }
+                if config.lookupCatalogs[index].availability != .off {
                     config.lookupCatalogs[index].availability =
                         config.discogsUsable ? .on : .notConfigured
                 }
-                updateCatalogChoices(&config)
+                Self.updateCatalogChoices(&config)
             }
         #endif
     }

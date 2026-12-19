@@ -429,9 +429,8 @@
                 return FakeTransfers(line: line, fixture: fixture) { _ in }
             }
             guard let albums else {
-                preconditionFailure(
-                    "A fake storage change requires album rows."
-                )
+                line.fail("A fake storage change requires album rows.")
+                return FakeTransfers(line: line, fixture: fixture) { _ in }
             }
             return FakeTransfers(line: line, fixture: fixture) { releaseId in
                 albums.changedStorage(releaseId: releaseId, band: band)

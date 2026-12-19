@@ -126,7 +126,7 @@
         ) async throws {
             try await line.call("setFilenamePieces", "\(pieces)") {
                 guard let answer = saving.value.filenameWrites[pieces] else {
-                    preconditionFailure(
+                    throw line.fail(
                         "The test gave no answer for setFilenamePieces: \(pieces)"
                     )
                 }
@@ -139,7 +139,7 @@
         {
             try await line.call("setFolderPieces", "\(pieces)") {
                 guard let answer = saving.value.folderWrites[pieces] else {
-                    preconditionFailure(
+                    throw line.fail(
                         "The test gave no answer for setFolderPieces: \(pieces)"
                     )
                 }
