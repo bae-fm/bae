@@ -67,9 +67,11 @@ extension ShotScene {
             overWelcomeStage { _, window in
                 OverWindow.menu(
                     MacMenuInPlace {
-                        MacMenuItem("Create new library…") {}
-                        MacMenuItem("Scan code…") {}
-                        MacMenuItem("Enter code…") {}
+                        MacWelcomeLibraries.addLibraryEntries(
+                            onCreate: {},
+                            onScanCode: {},
+                            onEnterCode: {}
+                        )
                     },
                     topTrailing: CGPoint(x: 135, y: 452),
                     over: window
@@ -84,8 +86,14 @@ extension ShotScene {
             overWelcomeStage { _, window in
                 OverWindow.menu(
                     MacMenuInPlace {
-                        MacMenuItem("Details…") {}
-                        MacMenuItem("Remove…") {}
+                        LibraryRow.menuEntries(
+                            of: PreviewData.homeMusic,
+                            deleteDisabled: false,
+                            onDetails: {},
+                            onFinish: { _, _ in },
+                            onFinishRemoving: { _ in },
+                            onRemove: { _ in }
+                        )
                     },
                     topTrailing: CGPoint(x: 135, y: 354),
                     over: window

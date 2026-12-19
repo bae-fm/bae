@@ -39,6 +39,18 @@ struct MacWelcomeLibraries: View {
     let onScanCode: () -> Void
     let onEnterCode: () -> Void
 
+    /// The Add library… menu's items.
+    @MacMenuBuilder
+    static func addLibraryEntries(
+        onCreate: @escaping () -> Void,
+        onScanCode: @escaping () -> Void,
+        onEnterCode: @escaping () -> Void
+    ) -> [MacMenuEntry] {
+        MacMenuItem("Create new library…", action: onCreate)
+        MacMenuItem("Scan code…", action: onScanCode)
+        MacMenuItem("Enter code…", action: onEnterCode)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: ThemeSpace.compact) {
             Text("Your libraries")
@@ -96,9 +108,11 @@ struct MacWelcomeLibraries: View {
                 MacButton(
                     kind: .secondary,
                     menu: {
-                        MacMenuItem("Create new library…", action: onCreate)
-                        MacMenuItem("Scan code…", action: onScanCode)
-                        MacMenuItem("Enter code…", action: onEnterCode)
+                        Self.addLibraryEntries(
+                            onCreate: onCreate,
+                            onScanCode: onScanCode,
+                            onEnterCode: onEnterCode
+                        )
                     }
                 ) {
                     Text("Add library…")
@@ -204,7 +218,7 @@ private struct OpenFailureNotice: View {
 /// shows that it runs; a library that can't open shows the removal's steps
 /// alone. A library whose name can't be read has Remove… at the row's end in
 /// place of the ⋯.
-private struct LibraryRow: View {
+struct LibraryRow: View {
     @CountsBody(LibraryRow.self)
     private var countsBody
 
@@ -338,6 +352,26 @@ private struct LibraryRow: View {
     }
 
     private var menuItems: [MacMenuEntry] {
+        Self.menuEntries(
+            of: library,
+            deleteDisabled: deleteDisabled,
+            onDetails: { showsDetails = true },
+            onFinish: onFinish,
+            onFinishRemoving: onFinishRemoving,
+            onRemove: onRemove
+        )
+    }
+
+    /// The ⋯ menu's items for `library`: what finishes its stopped reset,
+    /// restore or removal, Details for one that opens, then its removal.
+    static func menuEntries(
+        of library: BridgeLibrary,
+        deleteDisabled: Bool,
+        onDetails: @escaping () -> Void,
+        onFinish: @escaping (BridgeLibrary, BridgeReplacedBy) -> Void,
+        onFinishRemoving: @escaping (BridgeLibrary) -> Void,
+        onRemove: @escaping (BridgeLibrary) -> Void
+    ) -> [MacMenuEntry] {
         var entries: [MacMenuEntry] = []
         switch library.state {
         case .replacementUnfinished(let by, _):
@@ -355,9 +389,7 @@ private struct LibraryRow: View {
                 )
             )
         case .openable:
-            entries.append(
-                .item(MacMenuItem("Details…") { showsDetails = true })
-            )
+            entries.append(.item(MacMenuItem("Details…", action: onDetails)))
         case .unreadable, .nameUnreadable:
             break
         }
@@ -373,7 +405,8 @@ private struct LibraryRow: View {
         return entries
     }
 
-    private func finishTitle(_ by: BridgeReplacedBy) -> LocalizedStringResource
+    private static func finishTitle(_ by: BridgeReplacedBy)
+        -> LocalizedStringResource
     {
         switch by {
         case .restore: "Finish restoring"
