@@ -28,7 +28,7 @@
 .bae-m-linked-add { margin-left: var(--space-inline); color: var(--accent); }
 .bae-m-linked-fix { color: var(--text-tertiary); }
 .bae-m-matches { display: flex; flex-direction: column; gap: var(--space-line); margin: var(--space-field-inset) 0 var(--space-inline); }
-.bae-m-match { display: flex; justify-content: space-between; align-items: center; padding: var(--space-related) var(--space-field-inset); border-radius: var(--radius-control); font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); }
+.bae-m-match { display: flex; width: 100%; text-align: left; box-sizing: border-box; justify-content: space-between; align-items: center; padding: var(--space-related) var(--space-field-inset); border-radius: var(--radius-control); font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); }
 .bae-m-match-on { background: var(--accent-selection); }
 .bae-m-match div { display: flex; flex-direction: column; gap: var(--space-line); }
 .bae-m-match b { font-weight: var(--type-row-title-weight); color: var(--text-primary); }

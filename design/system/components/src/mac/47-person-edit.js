@@ -51,8 +51,9 @@
   // The search of a catalog for a person's name, as Link <catalog>… opens it: each match as a row of its name over what the catalog says about it, the catalog's id at the end. `matches`: `Name|What the catalog says|id;…`; `selected` the row picked, 1 unless given.
   function MacCatalogMatches(props) {
     var sel = Number(props.selected || 1);
-    return h('div', { className: 'bae-m-matches', role: 'listbox' }, String(props.matches || '').split(';').filter(Boolean).map(function (m, i) {
+    return h('div', { className: 'bae-m-matches' }, String(props.matches || '').split(';').filter(Boolean).map(function (m, i) {
       var p = m.split('|');
-      return h('div', { key: i, role: 'option', 'aria-selected': i + 1 === sel, className: cx('bae-m-match', i + 1 === sel && 'bae-m-match-on') }, h('div', null, h('b', null, p[0]), h('span', null, p[1])), h('i', null, p[2]));
+      // Each row is a button, as the app's rows are, so VoiceOver reads a match as one control.
+      return h('button', { key: i, type: 'button', 'aria-label': p.join(' '), className: cx('bae-plainbtn', 'bae-m-match', i + 1 === sel && 'bae-m-match-on') }, h('div', null, h('b', null, p[0]), h('span', null, p[1])), h('i', null, p[2]));
     }));
   }
