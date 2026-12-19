@@ -140,6 +140,14 @@ final class HostedScreen {
             for: test
         )
         test.addTeardownBlock { await session.close() }
+        // The open starts on a task of its own, and the fake owes nothing
+        // until the open's first call reaches it, so a settle that reads
+        // before that returns on the opening screen. Settling again lets the
+        // open reach the fake and the fake hand on its answers.
+        let end = ContinuousClock.now.advanced(by: .seconds(5))
+        while screen.find(.button(containing: album)) == nil, ContinuousClock.now < end {
+            try await screen.untilSettled("the grid to show \(album)")
+        }
         try await screen.untilSettled("the grid to show \(album)") {
             screen.find(.button(containing: album)) != nil
         }
