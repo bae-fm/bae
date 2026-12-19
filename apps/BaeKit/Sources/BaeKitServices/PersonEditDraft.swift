@@ -1,6 +1,9 @@
 import BaeKit
 import Foundation
 import Observation
+import os.log
+
+private let logger = Logger.bae("PersonEditDraft")
 
 /// The fields of a person's editor a source fills.
 public enum PersonField: Hashable {
@@ -94,6 +97,7 @@ public final class PersonEditDraft {
 
     public func renameAdded(_ id: UUID, to name: String) {
         guard let index = added.firstIndex(where: { $0.id == id }) else {
+            logger.warning("No added name \(id) to rename")
             return
         }
         added[index].text = name
