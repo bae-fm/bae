@@ -168,6 +168,24 @@ extension WorkBudgets {
         ]
     )
 
+    static let chooseHistorySharingExceptions: [Exception] = exceptions(
+        of: .people(.chooseHistorySharing),
+        [
+            (
+                "the screen checks the choice as it is tapped, runs as the people answer with it, and again as the write returns and drops the tapped choice, which the people's read now gives",
+                [
+                    "IosList": [.body: 3],
+                    "IosRow": [.body: 9],
+                    "IosScreen": [.body: 3],
+                    "IosSection": [.body: 3],
+                    "ListeningHistoryScreen": [.body: 3],
+                    "SettingsChoiceScreen": [.body: 3],
+                    "SettingsChoiceSection": [.body: 3],
+                ]
+            )
+        ]
+    )
+
     static let openPersonExceptions: [Exception] = exceptions(
         of: .people(.openPerson),
         [
