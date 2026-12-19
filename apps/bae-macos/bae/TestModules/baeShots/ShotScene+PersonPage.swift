@@ -400,23 +400,6 @@ extension ShotScene {
 
     /// A section as core delivers it for the board's page: it shows the rows
     /// the board draws and offers See all when it lists more.
-    private static func pageSection(
-        _ section: BoardPerson.Section
-    ) -> BridgePersonSection {
-        let shown = UInt64(
-            section.kind.isWorks
-                ? section.works.count
-                : section.kind.isMembers
-                    ? section.members.count : section.tiles.count
-        )
-        return BridgePersonSection(
-            kind: section.kind,
-            count: section.count,
-            shown: shown,
-            showsSeeAll: section.count > shown
-        )
-    }
-
     /// The bio and links the editor's fields show in a language.
     nonisolated private static func editText(
         _ person: BoardPerson,
@@ -460,68 +443,6 @@ extension ShotScene {
             }
     }
 
-    /// The reads of the page the board draws for `person`.
-    private static func personPage(
-        _ person: BoardPerson,
-        edit: EditorShot? = nil,
-        asked: AskedReads
-    ) -> PersonReads {
-        let tiles = person.sections.map { section in
-            (
-                kind: section.kind,
-                albums: section.tiles.map { tile in
-                    BridgeAlbumAppearance(
-                        album: gridAlbum(tile.title, person.name, tile.year),
-                        primaryReleaseUnplayable: false,
-                        displayArtistLine: tile.artist.map { .named($0) }
-                    )
-                }
-            )
-        }
-        return PersonReads.fixed(
-            head: BridgePersonHead(
-                personId: person.name,
-                name: person.name,
-                picture: person.hasPicture ? cover(person.name) : nil,
-                alsoKnownAs: edit == .otherNames
-                    ? [
-                        BridgeOtherName(key: "j-vale", name: "J. Vale"),
-                        BridgeOtherName(key: "juno-v", name: "Juno V."),
-                    ]
-                    : nil,
-                linked: [
-                    BridgeLinkedRecord(
-                        catalog: .discogs,
-                        recordId: "284731",
-                        url: "https://example.com/discogs/284731"
-                    )
-                ],
-                unlinked: [.musicBrainz]
-            ),
-            sections: person.sections.map(pageSection),
-            shownText: BridgePersonShownText(
-                bio: person.bio.isEmpty
-                    ? nil
-                    : BridgePersonBio(text: person.bio, source: .wikipedia),
-                links: person.links.isEmpty ? nil : person.webLinks
-            ),
-            albums: { kind in
-                asked.mark()
-                return tiles.first { $0.kind == kind }?.albums ?? []
-            },
-            members: person.sections.flatMap { $0.members }
-                .map { member in
-                    BridgePersonMember(
-                        personId: member.name,
-                        name: member.name,
-                        picture: cover(member.name),
-                        instruments: [member.plays]
-                    )
-                },
-            works: workRows(person)
-        )
-    }
-
     /// The reads of the editor, pictures sheet and merge the board draws for
     /// `person`.
     private static func personEditor(
@@ -560,26 +481,6 @@ extension ShotScene {
                     ),
                     isMain: index == 1,
                     originUrl: nil
-                )
-            }
-    }
-
-    private static func workRows(_ person: BoardPerson)
-        -> [BridgePersonWork]
-    {
-        person.sections.flatMap { $0.works }
-            .enumerated()
-            .map { index, work in
-                BridgePersonWork(
-                    id: Int64(index),
-                    work: BridgeWorkSummary(
-                        workId: "work-\(index)",
-                        title: work.title,
-                        composerNames: work.composers ?? person.name,
-                        representativeCover: cover(work.art)
-                    ),
-                    part: work.part,
-                    pageWorkId: "work-\(index)"
                 )
             }
     }
@@ -678,6 +579,16 @@ extension ShotScene {
         var opensBioMenu: Bool {
             self == .loading || self == .sources || self == .offline
         }
+
+        /// The person's other names, which one state shows.
+        var otherNames: [BridgeOtherName]? {
+            self == .otherNames
+                ? [
+                    BridgeOtherName(key: "j-vale", name: "J. Vale"),
+                    BridgeOtherName(key: "juno-v", name: "Juno V."),
+                ]
+                : nil
+        }
     }
 
     fileprivate static func personPageStage(
@@ -691,7 +602,11 @@ extension ShotScene {
         let editorAsked = AskedReads()
         let picturesAsked = AskedReads()
         let editorAnswers = UnansweredCount()
-        let reads = personPage(person, edit: modal?.editorShot, asked: asked)
+        let reads = personPage(
+            person,
+            otherNames: modal?.editorShot?.otherNames,
+            onAlbums: { asked.mark() }
+        )
         let editorReads = personEditor(
             person,
             keptPictures: modal?.keptPictures ?? 2,

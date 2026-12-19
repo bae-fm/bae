@@ -64,16 +64,7 @@ extension ShotScene {
     /// Whether the picker under `host` shows what its search found: the
     /// library's people, and the picture of a catalog's person who has one.
     private static func showsSearch(in host: NSView, size: CGSize) -> Bool {
-        guard let window = host.window,
-            let list = try? ShotElementList.read(
-                board: "the people picker's search",
-                window: window,
-                overlays: [],
-                size: size,
-                scale: ShotRenderer.scale
-            )
-        else { return false }
-        let labels = list.elements.compactMap(\.label)
+        let labels = elementLabels(in: host, size: size)
         return labels.contains { $0.contains("Mara Quill Quartet") }
             && !labels.contains { $0.hasPrefix("Loading Mara") }
     }

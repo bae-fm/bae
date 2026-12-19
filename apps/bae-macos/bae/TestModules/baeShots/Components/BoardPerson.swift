@@ -1,7 +1,13 @@
 import BaeKit
+import BaeKitServices
 import SwiftUI
 
+@testable import Fixtures
+@testable import LibraryBrowse
+@testable import LibraryKit
 @testable import MacServices
+@testable import ShotStaging
+@testable import ShotsHarness
 
 /// What a board's person page shows: the person, the people the board's list
 /// names, and the sections with the rows the board draws of each.
@@ -21,10 +27,13 @@ struct BoardPerson {
     struct Member {
         let name: String
         let plays: String
+        /// Whether bae has a picture of the band.
+        let hasPicture: Bool
 
-        init(_ name: String, _ plays: String) {
+        init(_ name: String, _ plays: String, hasPicture: Bool = true) {
             self.name = name
             self.plays = plays
+            self.hasPicture = hasPicture
         }
     }
 
@@ -307,4 +316,100 @@ extension BoardPerson {
             ),
         ]
     )
+}
+
+extension ShotScene {
+    /// The reads of the page the board draws for `person`.
+    static func personPage(
+        _ person: BoardPerson,
+        otherNames: [BridgeOtherName]? = nil,
+        onAlbums: @escaping @Sendable () -> Void = {}
+    ) -> PersonReads {
+        let tiles = person.sections.map { section in
+            (
+                kind: section.kind,
+                albums: section.tiles.map { tile in
+                    BridgeAlbumAppearance(
+                        album: gridAlbum(tile.title, person.name, tile.year),
+                        primaryReleaseUnplayable: false,
+                        displayArtistLine: tile.artist.map { .named($0) }
+                    )
+                }
+            )
+        }
+        return PersonReads.fixed(
+            head: BridgePersonHead(
+                personId: person.name,
+                name: person.name,
+                picture: person.hasPicture ? cover(person.name) : nil,
+                alsoKnownAs: otherNames,
+                linked: [
+                    BridgeLinkedRecord(
+                        catalog: .discogs,
+                        recordId: "284731",
+                        url: "https://example.com/discogs/284731"
+                    )
+                ],
+                unlinked: [.musicBrainz]
+            ),
+            sections: person.sections.map(pageSection),
+            shownText: BridgePersonShownText(
+                bio: person.bio.isEmpty
+                    ? nil
+                    : BridgePersonBio(text: person.bio, source: .wikipedia),
+                links: person.links.isEmpty ? nil : person.webLinks
+            ),
+            albums: { kind in
+                onAlbums()
+                return tiles.first { $0.kind == kind }?.albums ?? []
+            },
+            members: person.sections.flatMap { $0.members }
+                .map { member in
+                    BridgePersonMember(
+                        personId: member.name,
+                        name: member.name,
+                        picture: member.hasPicture ? cover(member.name) : nil,
+                        instruments: [member.plays]
+                    )
+                },
+            works: workRows(person)
+        )
+    }
+
+    private static func pageSection(
+        _ section: BoardPerson.Section
+    ) -> BridgePersonSection {
+        let shown = UInt64(
+            section.kind.isWorks
+                ? section.works.count
+                : section.kind.isMembers
+                    ? section.members.count : section.tiles.count
+        )
+        return BridgePersonSection(
+            kind: section.kind,
+            count: section.count,
+            shown: shown,
+            showsSeeAll: section.count > shown
+        )
+    }
+
+    private static func workRows(_ person: BoardPerson)
+        -> [BridgePersonWork]
+    {
+        person.sections.flatMap { $0.works }
+            .enumerated()
+            .map { index, work in
+                BridgePersonWork(
+                    id: Int64(index),
+                    work: BridgeWorkSummary(
+                        workId: "work-\(index)",
+                        title: work.title,
+                        composerNames: work.composers ?? person.name,
+                        representativeCover: cover(work.art)
+                    ),
+                    part: work.part,
+                    pageWorkId: "work-\(index)"
+                )
+            }
+    }
 }

@@ -9,6 +9,7 @@ bae_swift_test_library(
     srcs = [
         "Artwork.swift",
         "Avatar.swift",
+        "BoardPerson.swift",
         "Heart.swift",
         "Logo.swift",
         "MacAccentPicker.swift",
@@ -106,6 +107,7 @@ bae_swift_test_library(
         "MacOtherNames.swift",
         "MacPageHeading.swift",
         "MacPeoplePicker.swift",
+        "MacPersonPage.swift",
         "MacPersonTag.swift",
         "MacPickList.swift",
         "MacPictureChoice.swift",

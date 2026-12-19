@@ -387,3 +387,21 @@ private struct MenuWindowMark: NSViewRepresentable {
 
     func updateNSView(_ view: NSView, context: Context) {}
 }
+
+extension ShotScene {
+    /// The labels of the elements the component under `host` shows, in a
+    /// scene `size` points big: none before the view is in its window. A
+    /// scene whose view reads before it draws waits on them.
+    static func elementLabels(in host: NSView, size: CGSize) -> [String] {
+        guard let window = host.window,
+            let list = try? ShotElementList.read(
+                board: "the component's reads",
+                window: window,
+                overlays: [],
+                size: size,
+                scale: ShotRenderer.scale
+            )
+        else { return [] }
+        return list.elements.compactMap(\.label)
+    }
+}
