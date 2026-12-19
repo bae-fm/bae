@@ -440,34 +440,14 @@ private struct MainWindowOverDelegate {
         _ body: (MainWindowOverDelegate) async throws -> Result
     ) async throws -> Result {
         let delegate = app.appDelegate()
-        let temporary = try TemporaryRecorder()
-        defer { temporary.removeFolder() }
-        let controller = MainWindowController(
-            appDelegate: delegate,
-            library: { [unowned delegate] in
-                delegate.appService?.mainAppMenuTarget
-            },
-            motionRecorder: temporary.recorder,
-            filePanels: SystemPanel.Asked(),
-            allowsAnimations: false,
-            onClose: {}
-        )
-        let window = try #require(controller.window)
-        defer {
-            // The window keeps no reference to its controller.
-            withExtendedLifetime(controller) {}
-            delegate.prepareForLibraryShutdown()
-            if let sheet = window.attachedSheet { window.endSheet(sheet) }
-            window.close()
-            window.contentViewController = nil
-        }
-        try await HarnessWindow.show(window)
-        return try await body(
-            MainWindowOverDelegate(
-                delegate: delegate,
-                window: window,
-                counter: temporary.recorder.viewWork
+        return try await PrimaryWindow.with(over: delegate) { window, counter in
+            try await body(
+                MainWindowOverDelegate(
+                    delegate: delegate,
+                    window: window,
+                    counter: counter
+                )
             )
-        )
+        }
     }
 }

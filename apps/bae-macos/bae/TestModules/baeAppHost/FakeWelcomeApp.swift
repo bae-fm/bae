@@ -31,73 +31,23 @@ struct FakeWelcomeApp {
     ) async throws -> Result {
         try await GridHost.alone {
             defer { host.line.close() }
-            let delegate = welcomeDelegate(
-                over: host,
+            let delegate = AppDelegate.overFake(
+                host,
                 wiring: wiring,
+                restoresPlaybackOnLaunch: true,
                 openLocalHandle: openLocalHandle
             )
-            let temporary = try TemporaryRecorder()
-            defer { temporary.removeFolder() }
-            let controller = MainWindowController(
-                appDelegate: delegate,
-                library: { [unowned delegate] in
-                    delegate.appService?.mainAppMenuTarget
-                },
-                motionRecorder: temporary.recorder,
-                filePanels: SystemPanel.Asked(),
-                clockNow: Date(timeIntervalSince1970: 0),
-                allowsAnimations: false,
-                onClose: {}
-            )
-            guard let window = controller.window else {
-                preconditionFailure(
-                    "the primary window controller has its window"
+            delegate.presentWelcome(mode: nil)
+            return try await PrimaryWindow.with(
+                over: delegate,
+                afterShutdown: {
+                    delegate.appService?.deactivateMediaControls()
+                }
+            ) { window, counter in
+                try await body(
+                    Self(window: window, counter: counter, delegate: delegate)
                 )
             }
-            defer {
-                delegate.prepareForLibraryShutdown()
-                delegate.appService?.deactivateMediaControls()
-                if let sheet = window.attachedSheet { window.endSheet(sheet) }
-                window.close()
-                window.contentViewController = nil
-            }
-            window.holdsSpinnersStill = true
-            // The window opens in the inactive app, and a case takes the key
-            // focus only for its steps that need it (`KeyFocusScope`).
-            try await HarnessWindow.show(window)
-            return try await body(
-                Self(
-                    window: window,
-                    counter: temporary.recorder.viewWork,
-                    delegate: delegate
-                )
-            )
         }
-    }
-
-    private static func welcomeDelegate(
-        over host: FakeBridgeHost,
-        wiring: HostWiring,
-        openLocalHandle: @escaping OpenHandle
-    ) -> AppDelegate {
-        let delegate = AppDelegate(
-            runtime: .application,
-            bugReports: .recording(),
-            restoresPlaybackOnLaunch: { true },
-            makeApplicationServices: { bugReports in
-                ApplicationServices(
-                    host: host,
-                    wiring: wiring,
-                    diagnostics: BaeDiagnostics.disabled(
-                        bugReporter: bugReports
-                    ),
-                    deviceName: "Test Mac",
-                    bugReports: bugReports,
-                    openLocalHandle: openLocalHandle
-                )
-            }
-        )
-        delegate.presentWelcome(mode: nil)
-        return delegate
     }
 }
