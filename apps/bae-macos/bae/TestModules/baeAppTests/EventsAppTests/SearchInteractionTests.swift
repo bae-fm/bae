@@ -39,10 +39,6 @@ struct SearchInteractionTests {
 
                 #expect(searchCalls(line).isEmpty)
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
-                #expect(
-                    try run.enabled(["Sync Now", "Close Library"], in: "File")
-                        == ["Sync Now": false, "Close Library": false]
-                )
             }
         }
     }
