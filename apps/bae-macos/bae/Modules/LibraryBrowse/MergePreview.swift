@@ -97,6 +97,8 @@ struct MergePreview: View {
                     .strokeBorder(Theme.accent, lineWidth: 1.5)
             }
         }
+        // One person's card reads whole before the next one's.
+        .accessibilityElement(children: .contain)
     }
 
     @ViewBuilder
