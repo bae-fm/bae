@@ -190,7 +190,6 @@ struct FindOnlineAutomaticSection: View {
                 // Right under the offered rows, above the ones agreement set
                 // aside: the answer for a person who cannot tell them apart.
                 linkSharedAlbum
-                    .padding(.leading, ThemeSpace.group)
                 narrowedOut
                 ForEach(
                     state.failureLines?.missingSearches ?? [],
@@ -199,7 +198,6 @@ struct FindOnlineAutomaticSection: View {
                     MacPressingNote(text: Self.missingText($0))
                 }
                 keepOwnDraft
-                    .padding(.leading, ThemeSpace.group)
             }
         case .nothingFound:
             FindOnlineEmptyZone {
