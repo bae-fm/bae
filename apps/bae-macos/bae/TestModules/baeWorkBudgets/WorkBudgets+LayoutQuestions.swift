@@ -130,8 +130,8 @@ extension WorkBudgets {
         .createPlaylist: 1065,
         .playPlaylist: 14,
         .shufflePlaylist: 14,
-        // a ceiling: the highest of the runs, whose counts differ
-        .savePlaylist: 449,
+        // Repeats count 412 or 413.
+        .savePlaylist: 413,
         .deletePlaylist: 1176,
         .playPlaylistEntry: 0,
         .removePlaylistEntry: 180,
