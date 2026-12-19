@@ -106,54 +106,6 @@ struct LibraryModeScrollTests {
         )
     }
 
-    /// Hosts the Library over the app's service, with a test-owned fake
-    /// and a recorder when the test counts heading input, and runs `body`
-    /// once the Library has settled with the app active. Each case's steps
-    /// open the heading's pop-up menu and count in the active app, with only
-    /// waits for layout between them, so one key focus scope covers them.
-    /// The window is borderless and never becomes key.
-    private func open(
-        _ library: FakeAppHandle,
-        recorder: MotionRecorder? = nil,
-        _ body: (FakeApp, NSWindow, NSView, ViewWorkCounter) async throws ->
-            Void
-    ) async throws {
-        try await GridHost.alone {
-            try await FakeApp.with(handle: library) { app in
-                app.service.mainAppMenuTarget.uiStore.navigateToLibraryRoot()
-                let counter = recorder?.viewWork ?? ViewWorkCounter()
-                let view = LibraryView()
-                    .hostedAsMainContent()
-                    .layerEnvironment { content in
-                        app.service.installEnvironment(content)
-                            .environment(\.motionRecorder, recorder)
-                            .environment(\.viewWorkCounter, counter)
-                    }
-                try await SnapshotTestSupport.withHostedWindow(
-                    view,
-                    size: Self.size
-                ) {
-                    window,
-                    host in
-                    try AppHostedWindow.putOnDisplay(window)
-                    try await Wait.untilSettled(window: window, fake: app.line)
-                    try await KeyFocusScope.run(
-                        window,
-                        makesKey: false,
-                        settle: {
-                            try await Wait.untilSettled(
-                                window: window,
-                                fake: app.line
-                            ) { !NSApp.isActive }
-                        }
-                    ) {
-                        try await body(app, window, host, counter)
-                    }
-                }
-            }
-        }
-    }
-
     /// Shows the artists list at its top and scrolls it down until the
     /// heading has collapsed; returns where its clip view stands.
     private func scrollArtists(
@@ -333,6 +285,56 @@ struct LibraryModeScrollTests {
                 given == 0,
                 "SwiftUI gave the heading new input \(given) times while the list scrolled"
             )
+        }
+    }
+}
+
+extension LibraryModeScrollTests {
+    /// Hosts the Library over the app's service, with a test-owned fake
+    /// and a recorder when the test counts heading input, and runs `body`
+    /// once the Library has settled with the app active. Each case's steps
+    /// open the heading's pop-up menu and count in the active app, with only
+    /// waits for layout between them, so one key focus scope covers them.
+    /// The window is borderless and never becomes key.
+    private func open(
+        _ library: FakeAppHandle,
+        recorder: MotionRecorder? = nil,
+        _ body: (FakeApp, NSWindow, NSView, ViewWorkCounter) async throws ->
+            Void
+    ) async throws {
+        try await GridHost.alone {
+            try await FakeApp.with(handle: library) { app in
+                app.service.mainAppMenuTarget.uiStore.navigateToLibraryRoot()
+                let counter = recorder?.viewWork ?? ViewWorkCounter()
+                let view = LibraryView()
+                    .hostedAsMainContent()
+                    .layerEnvironment { content in
+                        app.service.installEnvironment(content)
+                            .environment(\.motionRecorder, recorder)
+                            .environment(\.viewWorkCounter, counter)
+                    }
+                try await SnapshotTestSupport.withHostedWindow(
+                    view,
+                    size: Self.size
+                ) {
+                    window,
+                    host in
+                    try AppHostedWindow.putOnDisplay(window)
+                    try await Wait.untilSettled(window: window, fake: app.line)
+                    try await KeyFocusScope.run(
+                        window,
+                        makesKey: false,
+                        settle: {
+                            try await Wait.untilSettled(
+                                window: window,
+                                fake: app.line
+                            ) { !NSApp.isActive }
+                        }
+                    ) {
+                        try await body(app, window, host, counter)
+                    }
+                }
+            }
         }
     }
 }

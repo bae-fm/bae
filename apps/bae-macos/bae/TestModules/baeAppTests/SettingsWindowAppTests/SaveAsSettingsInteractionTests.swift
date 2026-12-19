@@ -194,7 +194,10 @@ struct SaveAsSettingsInteractionTests {
             }
         }
     }
+}
 
+/// The format editor's name field and its Done button.
+extension SaveAsSettingsInteractionTests {
     @Test("Submitting a format name shows it in the list")
     func renamingAFormatShowsTheNewName() async throws {
         try await SettingsInteractionWindow.open(.formats) { settings in

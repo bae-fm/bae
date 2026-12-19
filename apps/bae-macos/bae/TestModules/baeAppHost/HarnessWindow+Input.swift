@@ -273,14 +273,6 @@ extension HarnessWindow {
 
     // MARK: Focus
 
-    /// Makes the window, or `sheet` while one is attached to it, the
-    /// application's key window, which the main menu's commands and typed keys
-    /// reach, inside a key focus scope (`withKeyFocus`) that already holds the
-    /// case's turn, as when a sheet opens in the scope.
-    func focus(_ sheet: NSWindow? = nil) async throws {
-        try await KeyFocusScope.makeKey(sheet ?? window)
-    }
-
     /// Fails the case unless one of the app's windows is key: `step` reaches
     /// the key window's responder chain, and a window of the app becomes key
     /// only in a key focus scope (`withKeyFocus`), or as one of the app's

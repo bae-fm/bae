@@ -80,15 +80,7 @@ struct EditMenuSelectAllTests {
 
                 // One row selected: the all-rows selection is gone. The click
                 // waits for the table to draw the rows selected.
-                try await run.settled("the table to draw the selection") {
-                    try run.importTable().selectedRowIndexes.count > 1
-                }
-                try await run.clickTopRowOfImportListToSelectItAlone()
-                try await run.settled(
-                    "\(selectedAll) to go; \(run.selectionState())"
-                ) {
-                    try !run.lists(selectedAll)
-                }
+                try await run.selectTopRowAlone(after: selectedAll)
                 try await run.settled("Select All to be enabled") {
                     try run.enabled(["Select All"], in: "Edit") == [
                         "Select All": true
@@ -102,15 +94,7 @@ struct EditMenuSelectAllTests {
                 // One row selected again: the import screen shows its filter
                 // field beside the list, which it does not with several rows
                 // selected.
-                try await run.settled("the table to draw the selection") {
-                    try run.importTable().selectedRowIndexes.count > 1
-                }
-                try await run.clickTopRowOfImportListToSelectItAlone()
-                try await run.settled(
-                    "\(selectedAll) to go; \(run.selectionState())"
-                ) {
-                    try !run.lists(selectedAll)
-                }
+                try await run.selectTopRowAlone(after: selectedAll)
                 try await run.assertCommandAInTheFilterFieldSelectsItsText(
                     total: Self.total
                 )
@@ -120,6 +104,19 @@ struct EditMenuSelectAllTests {
 }
 
 extension HarnessWindow {
+    /// Clicks the top row once the table draws all its rows selected, and
+    /// returns once `selectedAll`, the count of the selection of every row,
+    /// has gone.
+    fileprivate func selectTopRowAlone(after selectedAll: String) async throws {
+        try await settled("the table to draw the selection") {
+            try importTable().selectedRowIndexes.count > 1
+        }
+        try await clickTopRowOfImportListToSelectItAlone()
+        try await settled("\(selectedAll) to go; \(selectionState())") {
+            try !lists(selectedAll)
+        }
+    }
+
     /// Command-A in the filter field selects the field's text, which the next
     /// key replaces; the field is emptied after.
     func assertCommandAInTheFilterFieldSelectsItsText(total: Int)

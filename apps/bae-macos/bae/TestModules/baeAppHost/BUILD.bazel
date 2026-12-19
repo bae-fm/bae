@@ -13,6 +13,7 @@ bae_swift_test_library(
         "HarnessWindow+Credits.swift",
         "HarnessWindow+FieldEditors.swift",
         "HarnessWindow+Input.swift",
+        "HarnessWindow+KeyFocus.swift",
         "HarnessWindow+Layers.swift",
         "HarnessWindow+Library.swift",
         "HarnessWindow+NowPlaying.swift",
