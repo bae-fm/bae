@@ -29,12 +29,6 @@ extension WorkBudgets {
                     "IosPageHead": [.body: 2],
                 ]
             ),
-            (
-                "the library's screen under the page runs again as the push changes the search values in its environment and as the answers the fake hands on while the page opens reach it",
-                [
-                    "IosLibraryScreen": [.body: 2]
-                ]
-            ),
         ]
     )
 }

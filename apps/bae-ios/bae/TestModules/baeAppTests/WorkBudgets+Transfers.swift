@@ -6,35 +6,6 @@ extension WorkBudgets {
 
     private static let activityExceptions: [Exception] =
         exceptions(
-            of: .openTransferActivity,
-            [
-                (
-                    "presenting the sheet changes the library screen's environment",
-                    [
-                        "IosLibraryScreen": [.body: 2]
-                    ]
-                )
-            ]
-        )
-        + exceptions(
-            of: .closeTransferActivity,
-            [
-                (
-                    "dismissing the sheet restores the library's environment",
-                    ["IosLibraryScreen": [.body: 2]]
-                )
-            ]
-        )
-        + exceptions(
-            of: .showActivityProblem,
-            [
-                (
-                    "dismissing the sheet restores the library's environment",
-                    ["IosLibraryScreen": [.body: 2]]
-                )
-            ]
-        )
-        + exceptions(
             of: .dismissActivityProblem,
             [
                 (
@@ -68,12 +39,6 @@ extension WorkBudgets {
             of: .openSyncFromActivity,
             [
                 (
-                    "the library stays in the navigation stack as the sheet dismisses and Settings, Library and Sync appear",
-                    [
-                        "IosLibraryScreen": [.body: 4]
-                    ]
-                ),
-                (
                     "the settings stack installs the new pages and their Back controls",
                     [
                         "IosNavBar": [.body: 4],
@@ -97,7 +62,6 @@ extension WorkBudgets {
                 (
                     "the sheet dismisses and the screen's dismissal action reaches its bar",
                     [
-                        "IosLibraryScreen": [.body: 4],
                         "IosNavBar": [.body: 3],
                         "IosScreen": [.body: 2],
                         "IosSwipeBack": [.body: 2],
@@ -115,17 +79,6 @@ extension WorkBudgets {
                         "PaginatedListContainer": [.body: 2],
                     ]
                 ),
-            ]
-        )
-        + exceptions(
-            of: .leavePinning,
-            [
-                (
-                    "popping the Pinning screen restores the library's screen",
-                    [
-                        "IosLibraryScreen": [.body: 2]
-                    ]
-                )
             ]
         )
         + exceptions(

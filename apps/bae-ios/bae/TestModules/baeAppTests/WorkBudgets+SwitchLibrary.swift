@@ -6,10 +6,9 @@ extension WorkBudgets {
         of: .switchLibrary,
         [
             (
-                "the session replaces the open library's screen with the opening's steps, the closing's steps and the new library's screen, and each replacement runs the root view and the library screen again; the new library's grid and its list state run as their reads answer",
+                "the session replaces the open library's screen with the opening's steps, the closing's steps and the new library's screen, and each replacement runs the root view again; the new library's grid and its list state run as their reads answer",
                 [
                     "ContentView": [.body: 3],
-                    "IosLibraryScreen": [.body: 10],
                     "LibraryListState": [.body: 2],
                     "PaginatedListContainer": [.body: 2],
                 ]

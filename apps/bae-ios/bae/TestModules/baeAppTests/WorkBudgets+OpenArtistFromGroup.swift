@@ -14,10 +14,6 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "The push updates the library underneath the page",
-                ["IosLibraryScreen": [.body: 2]]
-            ),
-            (
                 "The bio and sections reads fill the page, and the bio measures its text to decide when to show More",
                 [
                     "IosPersonBio": [.body: 2],

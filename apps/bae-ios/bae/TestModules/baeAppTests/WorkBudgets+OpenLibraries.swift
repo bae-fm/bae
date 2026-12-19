@@ -6,9 +6,8 @@ extension WorkBudgets {
         of: .openLibraries,
         [
             (
-                "the push updates the library screen beneath Libraries, and the listing fills the new screen's rows",
+                "the push runs the new screen's bar and swipe back again, and the listing fills the new screen's rows",
                 [
-                    "IosLibraryScreen": [.body: 2],
                     "IosNavBar": [.body: 2],
                     "IosSwipeBack": [.body: 2],
                 ]

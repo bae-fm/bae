@@ -3,10 +3,6 @@ extension WorkBudgets {
         of: .cancelSearch,
         [
             (
-                "Cancel clears the text and ends search focus as IosLibraryScreen restores the library bar",
-                ["IosLibraryScreen": [.body: 4]]
-            ),
-            (
                 "LibraryListState builds its rows when the list count and visible window answer",
                 ["LibraryListState": [.body: 2]]
             ),

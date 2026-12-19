@@ -9,7 +9,7 @@ extension WorkBudgets {
             (
                 "The navigation push, the person header and the album section update the page.",
                 [
-                    "IosDetailScreen": [.body: 2], "IosLibraryScreen": [.body: 2],
+                    "IosDetailScreen": [.body: 2],
                     "IosNavBar": [.body: 3], "IosPersonPage": [.body: 3], "IosScreen": [.body: 2],
                     "IosSwipeBack": [.body: 2], "PersonPage": [.body: 2],
                 ]

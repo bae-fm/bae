@@ -12,10 +12,9 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "the library's screen under History runs again as the push changes the values in its environment",
+                "the swipe back runs again as the push changes the values in its environment",
                 [
-                    "IosLibraryScreen": [.body: 2],
-                    "IosSwipeBack": [.body: 2],
+                    "IosSwipeBack": [.body: 2]
                 ]
             ),
             (

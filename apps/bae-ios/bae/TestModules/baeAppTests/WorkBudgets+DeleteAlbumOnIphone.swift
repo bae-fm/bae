@@ -11,11 +11,7 @@ extension WorkBudgets {
                     "IosMoreMenu": [.body: 2], "IosNavBar": [.body: 2], "IosPageHead": [.body: 2],
                     "IosScreen": [.body: 2],
                 ]
-            ),
-            (
-                "The pop updates the library screen after the delete.",
-                ["IosLibraryScreen": [.body: 3]]
-            ),
+            )
         ]
     )
 }

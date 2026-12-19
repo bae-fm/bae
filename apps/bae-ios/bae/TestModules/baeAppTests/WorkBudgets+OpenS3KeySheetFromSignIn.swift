@@ -6,9 +6,8 @@ extension WorkBudgets {
         of: .openS3KeySheetFromSignIn,
         [
             (
-                "the sheet's presentation makes its views as it opens, and the answers the fake hands on while it opens run them and the screen under it again",
+                "the sheet's presentation makes its views as it opens, and the answers the fake hands on while it opens run them again",
                 [
-                    "IosLibraryScreen": [.body: 2],
                     "IosList": [.body: 3],
                     "IosRow": [.body: 2],
                     "IosSection": [.body: 3],

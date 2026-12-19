@@ -19,16 +19,8 @@ extension WorkBudgets {
                 ["IosAlbumHeader": [.body: 2]]
             ),
             (
-                "The detail builds its buttons as the album and release reads answer",
-                ["IosButton": [.body: 4]]
-            ),
-            (
                 "The album and storage answers update the detail screen and what it passes to its bar",
                 ["IosDetailScreen": [.body: 3]]
-            ),
-            (
-                "The album push changes search focus and the environment that the library screen reads",
-                ["IosLibraryScreen": [.body: 2]]
             ),
             (
                 "The release storage answer changes the actions the album menu offers",

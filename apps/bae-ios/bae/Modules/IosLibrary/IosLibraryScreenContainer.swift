@@ -24,8 +24,7 @@ public struct IosLibraryScreenContainer: View {
     public var body: some View {
         IosLibraryScreen(
             browse.view.title,
-            searching: $browse.searching,
-            searchText: $browse.searchText
+            search: browse.search
         ) {
             IosActivityButtonContainer()
             IosMoreMenu {
@@ -41,9 +40,9 @@ public struct IosLibraryScreenContainer: View {
                 EmptyView()
             }
             .pickerStyle(.inline)
-        } content: {
-            if browse.searching, !browse.searchText.isEmpty {
-                SearchResultsContainer(text: browse.searchText)
+        } content: { [browse] in
+            if browse.search.isOpen, !browse.search.text.isEmpty {
+                SearchResultsContainer(text: browse.search.text)
             }
             else {
                 switch browse.view {

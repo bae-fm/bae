@@ -9,7 +9,7 @@ extension WorkBudgets {
             (
                 "The push draws the new page, followed by the person head and text and sections reads.",
                 [
-                    "IosDetailScreen": [.body: 2], "IosLibraryScreen": [.body: 2],
+                    "IosDetailScreen": [.body: 2],
                     "IosNavBar": [.body: 3], "IosPersonPage": [.body: 3], "IosScreen": [.body: 2],
                     "IosSwipeBack": [.body: 2], "PersonPage": [.body: 2],
                 ]

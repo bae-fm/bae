@@ -8,9 +8,9 @@ import SwiftUI
 /// search field under it; the content; and the mini player over the foot
 /// (`nowPlaying`). Once the content scrolls under the bar, the title moves
 /// into the bar and the search field scrolls away. A tap on the search field
-/// opens Search (`searching`): the field, with what the person types
-/// (`searchText`), and Cancel take the bar's place, and the title leaves;
-/// Cancel clears the text and closes Search. Content that fills what is
+/// opens Search (`search`): the field, with what the person types, and
+/// Cancel take the bar's place, and the title leaves; Cancel clears the
+/// text and closes Search. Content that fills what is
 /// left of the screen, such as a notice centred in it, takes
 /// `iosFillsScreen()`.
 public struct IosLibraryScreen<
@@ -25,50 +25,51 @@ public struct IosLibraryScreen<
     private let title: Text
     private let trailing: Trailing
     private let viewMenu: ViewMenu
-    private let content: Content
+    /// The content, which the screen builds in its geometry reader's
+    /// closure with the height left under the header. SwiftUI runs that
+    /// closure apart from the screen's body, so what the content reads, such
+    /// as Search's text, and the header's height run the closure alone.
+    private let content: () -> Content
     private let nowPlaying: NowPlaying
-    @Binding
-    private var isSearching: Bool
-    @Binding
-    private var searchText: String
+    /// Search, which the screen reads whether it is open from and the
+    /// search bar reads the text from. The screen takes the object, not
+    /// bindings to its values: SwiftUI updates a view's bindings in each
+    /// update of the window while the screen appears and runs the body
+    /// again for each, though nothing the screen shows changed.
+    private let search: IosLibrarySearch
 
-    /// Whether the search field takes the keyboard.
-    @FocusState
-    private var searchFocused: Bool
     /// Whether the content scrolled the large title under the bar.
     @State
     private var isCollapsed = false
-    /// The height of the title and the search field over the content.
+    /// The height of the title and the search field over the content,
+    /// which only the geometry reader's closure and the scroll's collapse
+    /// read, so that its changes run no body of the screen.
     @State
-    private var headerHeight: CGFloat = 0
+    private var headerHeight = IosMeasuredHeight()
 
-    /// The search field's height, as the board draws it.
-    private static var searchFieldHeight: CGFloat { 36 }
     /// The bar's height, as UIKit's navigation bar draws it.
     private static var barHeight: CGFloat { 44 }
 
     public init(
         _ title: Text,
-        searching: Binding<Bool>,
-        searchText: Binding<String>,
+        search: IosLibrarySearch,
         @ViewBuilder trailing: () -> Trailing,
         @ViewBuilder viewMenu: () -> ViewMenu,
-        @ViewBuilder content: () -> Content,
+        @ViewBuilder content: @escaping () -> Content,
         @ViewBuilder nowPlaying: () -> NowPlaying
     ) {
         self.title = title
-        _isSearching = searching
-        _searchText = searchText
+        self.search = search
         self.trailing = trailing()
         self.viewMenu = viewMenu()
-        self.content = content()
+        self.content = content
         self.nowPlaying = nowPlaying()
     }
 
     public var body: some View {
         VStack(spacing: 0) {
-            if isSearching {
-                activeSearch
+            if search.isOpen {
+                IosLibrarySearchBar(search: search)
             }
             else {
                 bar
@@ -79,24 +80,24 @@ public struct IosLibraryScreen<
                         header
                             .onGeometryChange(for: CGFloat.self) {
                                 $0.size.height
-                            } action: {
-                                headerHeight = $0
+                            } action: { [headerHeight] in
+                                headerHeight.value = $0
                             }
-                        content
+                        content()
                             .frame(maxWidth: .infinity, alignment: .top)
                             .environment(
                                 \.iosScreenRemainingHeight,
-                                max(0, screen.size.height - headerHeight)
+                                max(0, screen.size.height - headerHeight.value)
                             )
                     }
                 }
                 // Never collapsed before the header has measured itself: the
                 // content starts at its top, so the answer is false until the
                 // first scroll, which reads the measured height.
-                .onScrollGeometryChange(for: Bool.self) { geometry in
-                    !isSearching && headerHeight > 0
+                .onScrollGeometryChange(for: Bool.self) { [headerHeight] geometry in
+                    !search.isOpen && headerHeight.value > 0
                         && geometry.contentOffset.y + geometry.contentInsets.top
-                            > headerHeight - Self.searchFieldHeight
+                            > headerHeight.value - IosSearchField.height
                 } action: { _, collapsed in
                     isCollapsed = collapsed
                 }
@@ -131,7 +132,7 @@ public struct IosLibraryScreen<
 
     @ViewBuilder
     private var header: some View {
-        if !isSearching {
+        if !search.isOpen {
             VStack(alignment: .leading, spacing: 0) {
                 titleMenu(large: true)
                     .padding(.horizontal, ThemeSpace.edge)
@@ -167,7 +168,7 @@ public struct IosLibraryScreen<
     /// The search field with its placeholder, which opens Search.
     private var searchField: some View {
         Button {
-            isSearching = true
+            search.isOpen = true
         } label: {
             HStack(spacing: ThemeSpace.compact) {
                 Image(systemName: "magnifyingglass")
@@ -178,7 +179,7 @@ public struct IosLibraryScreen<
             .themeText(.body)
             .foregroundStyle(Theme.textTertiary)
             .padding(.horizontal, ThemeSpace.related)
-            .frame(maxWidth: .infinity, minHeight: Self.searchFieldHeight, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: IosSearchField.height, alignment: .leading)
             .background(Theme.tile, in: .rect(cornerRadius: ThemeRadius.control))
             .contentShape(.rect)
         }
@@ -188,10 +189,52 @@ public struct IosLibraryScreen<
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isSearchField)
     }
+}
 
-    /// Search open in the bar's place: the field, which takes the keyboard,
-    /// with Clear while it has text, then Cancel.
-    private var activeSearch: some View {
+/// Search on a library screen: whether it holds the bar's place and the
+/// text it finds, for as long as the screen's library is open.
+@MainActor
+@Observable
+public final class IosLibrarySearch {
+    /// Whether Search holds the bar's place.
+    public var isOpen: Bool
+    /// The text Search finds.
+    public var text: String
+
+    public init(isOpen: Bool = false, text: String = "") {
+        self.isOpen = isOpen
+        self.text = text
+    }
+
+    /// Clear the text and close Search, as Cancel does.
+    public func close() {
+        text = ""
+        isOpen = false
+    }
+}
+
+/// The library screen's search field.
+private enum IosSearchField {
+    /// The field's height, as the board draws it.
+    static let height: CGFloat = 36
+}
+
+/// Search open in the library screen's bar's place: the field, which takes
+/// the keyboard, with Clear while it has text, then Cancel, which clears the
+/// text and closes Search. Its own view, so that the text and the keyboard
+/// run its body alone.
+private struct IosLibrarySearchBar: View {
+    @CountsBody(IosLibrarySearchBar.self)
+    private var countsBody
+
+    @Bindable
+    var search: IosLibrarySearch
+
+    /// Whether the field takes the keyboard.
+    @FocusState
+    private var focused: Bool
+
+    var body: some View {
         HStack(spacing: ThemeSpace.related) {
             HStack(spacing: ThemeSpace.compact) {
                 Image(systemName: "magnifyingglass")
@@ -199,7 +242,7 @@ public struct IosLibraryScreen<
                     .foregroundStyle(Theme.textTertiary)
                     .accessibilityHidden(true)
                 TextField(
-                    text: $searchText,
+                    text: $search.text,
                     prompt: Text("Search albums, tracks, composers, and works")
                         .foregroundStyle(Theme.textTertiary)
                 ) {
@@ -210,13 +253,13 @@ public struct IosLibraryScreen<
                 .tint(Theme.accent)
                 // A field with a prompt gives VoiceOver none of its label.
                 .accessibilityLabel(Text("Search"))
-                .focused($searchFocused)
+                .focused($focused)
                 .submitLabel(.search)
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
-                if !searchText.isEmpty {
+                if !search.text.isEmpty {
                     Button {
-                        searchText = ""
+                        search.text = ""
                     } label: {
                         Image(systemName: "xmark.circle.fill")
                             .themeIcon(.medium)
@@ -227,16 +270,25 @@ public struct IosLibraryScreen<
                 }
             }
             .padding(.horizontal, ThemeSpace.related)
-            .frame(maxWidth: .infinity, minHeight: Self.searchFieldHeight, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: IosSearchField.height, alignment: .leading)
             .background(Theme.tile, in: .rect(cornerRadius: ThemeRadius.control))
             IosButton(Text("Cancel"), kind: .plain) {
-                searchText = ""
-                isSearching = false
+                search.close()
             }
         }
         .padding(.top, ThemeSpace.compact)
         .padding(.horizontal, ThemeSpace.edge)
         .padding(.bottom, ThemeSpace.related)
-        .onAppear { searchFocused = true }
+        .onAppear { focused = true }
+        .countsLayout(countsBody)
     }
+}
+
+/// The height of a view that a view measures into it, which only the
+/// closures that use it read, so that its changes run no body of the view
+/// that holds it.
+@MainActor
+@Observable
+private final class IosMeasuredHeight {
+    var value: CGFloat = 0
 }

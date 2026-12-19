@@ -6,11 +6,10 @@ extension WorkBudgets {
         of: .skipToQueueRow,
         [
             (
-                "the sheet closes as the core skips, and the player and the screen under it run again",
+                "the sheet closes as the core skips, and the player runs again",
                 [
                     "IosFullPlayer": [.body: 2],
                     "IosFullPlayerScreen": [.body: 2],
-                    "IosLibraryScreen": [.body: 2],
                     "IosTrackMore": [.body: 2],
                     "PlayerSeekLine": [.body: 2],
                 ]

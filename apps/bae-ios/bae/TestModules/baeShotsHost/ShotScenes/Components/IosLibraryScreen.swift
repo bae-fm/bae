@@ -102,8 +102,7 @@ extension ShotScene {
     ) -> some View {
         IosLibraryScreen(
             Text("Albums"),
-            searching: .constant(search != nil),
-            searchText: .constant(search ?? "")
+            search: IosLibrarySearch(isOpen: search != nil, text: search ?? "")
         ) {
             if let activity {
                 IosActivityButton(activity) {}

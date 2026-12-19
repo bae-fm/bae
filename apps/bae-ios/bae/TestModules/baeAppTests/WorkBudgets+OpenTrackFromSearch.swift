@@ -23,16 +23,8 @@ extension WorkBudgets {
                 ["IosAlbumHeader": [.body: 2]]
             ),
             (
-                "The destination and the search bar update their buttons during the push",
-                ["IosButton": [.body: 4]]
-            ),
-            (
                 "The detail answers update the page's content and what it passes to its bar",
                 ["IosDetailScreen": [.body: 3]]
-            ),
-            (
-                "The push updates the library's navigation and focus environment behind the new page",
-                ["IosLibraryScreen": [.body: 2]]
             ),
             (
                 "The storage answer changes the actions the album menu offers",

@@ -99,8 +99,8 @@ extension ShotScene {
     private static func searchScreen(_ shot: ShotLibrary, text: String) -> ShotStage {
         shot.playing()
         let browse = LibraryBrowse()
-        browse.searching = true
-        browse.searchText = text
+        browse.search.isOpen = true
+        browse.search.text = text
         return shot.stage(IosLibraryScreenContainer(browse: browse))
     }
 }

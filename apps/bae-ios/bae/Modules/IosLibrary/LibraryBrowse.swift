@@ -1,4 +1,5 @@
 import BaeKit
+import IosComponents
 import SwiftUI
 
 /// A view of the library screen, which its large title names.
@@ -25,10 +26,8 @@ public final class LibraryBrowse {
     public init() {}
 
     public var view = LibraryView.albums
-    /// Whether Search holds the bar's place.
-    var searching = false
-    /// The text Search finds.
-    var searchText = ""
+    /// Search, closed with no text until the person opens it.
+    let search = IosLibrarySearch()
     var albumSort = BridgeSortCriterion(field: .dateAdded, direction: .descending)
     var groupByArtist = false
     var artistSort = BridgeArtistSortCriterion(field: .name, direction: .ascending)
