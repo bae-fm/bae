@@ -8,10 +8,13 @@ use crate::types::BridgeAlbumDetailRequest;
 use bae_records::test_fixtures::aggregate_ordering::aggregate_db;
 use bae_records::test_fixtures::live_query::{live_db, ALBUM_ID, RELEASE_ID};
 use bae_records::test_fixtures::{
-    delete_release, person_album_release, test_records, ALBUM_A, RELEASE_A, RELEASE_B, RELEASE_Z,
-    TRACK_A, TRACK_B,
+    delete_release, person_album_release, test_records, ALBUM_A, PERSON_PRIMARY, RELEASE_A,
+    RELEASE_B, RELEASE_Z, TRACK_A, TRACK_B, TRACK_ROLE_A,
 };
 use bae_util::test_channels::HANG_GUARD;
+
+/// An album beside `ALBUM_A`, for a current track the page's album lacks.
+const OTHER_ALBUM: &str = "3f1d9c52-7a0e-4b8e-9d55-2c6a1e4b7f10";
 
 fn request(chosen: Option<&str>, track: Option<&str>) -> BridgeAlbumDetailRequest {
     BridgeAlbumDetailRequest {
@@ -166,7 +169,8 @@ async fn holds_current_track(
 }
 
 /// The release that holds the track playback names says so, and the mark
-/// follows playback to another release's track and goes when it stops.
+/// follows playback to another release's track. No release is marked while
+/// the track is another album's, or once playback stops.
 #[tokio::test]
 async fn the_release_of_the_current_track_holds_it() {
     use bae_playback::tables::PlaybackNowRow;
@@ -176,6 +180,9 @@ async fn the_release_of_the_current_track_holds_it() {
         .release(ALBUM_A, RELEASE_B)
         .tracks(RELEASE_A, &[(TRACK_A, "Opening")])
         .tracks(RELEASE_B, &[(TRACK_B, "Opening")])
+        .album(OTHER_ALBUM, "Album Title B", None, &[PERSON_PRIMARY])
+        .release(OTHER_ALBUM, RELEASE_Z)
+        .tracks(RELEASE_Z, &[(TRACK_ROLE_A, "Opening")])
         .write(&test_records(&db))
         .await;
     let mut live = subscribe_album_release_choices(&db);
@@ -193,6 +200,14 @@ async fn the_release_of_the_current_track_holds_it() {
         PlaybackState::Paused { track: track(TRACK_B), reason: PlaybackPauseReason::Manual };
     playback.apply(&PlaybackChange::State(paused)).await.unwrap();
     assert_eq!(holds_current_track(&mut live).await, holding(false, true));
+
+    let elsewhere = PlaybackState::Playing { track: track(TRACK_ROLE_A) };
+    playback.apply(&PlaybackChange::State(elsewhere)).await.unwrap();
+    assert_eq!(holds_current_track(&mut live).await, holding(false, false));
+
+    let playing = PlaybackState::Playing { track: track(TRACK_A) };
+    playback.apply(&PlaybackChange::State(playing)).await.unwrap();
+    assert_eq!(holds_current_track(&mut live).await, holding(true, false));
 
     playback.apply(&PlaybackChange::State(PlaybackState::Stopped)).await.unwrap();
     assert_eq!(holds_current_track(&mut live).await, holding(false, false));
