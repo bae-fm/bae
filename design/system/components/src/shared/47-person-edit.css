@@ -7,6 +7,7 @@
 .bae-picturetile-round.bae-picturetile-sel::after { border-radius: 50%; }
 .bae-picturetile-chip { position: absolute; left: var(--space-compact); bottom: var(--space-compact); padding: var(--space-line) var(--space-compact); border-radius: var(--radius-chip); background: var(--scrim); color: var(--on-fill); font-style: normal; font: var(--type-chip-weight) var(--type-chip-size)/var(--type-chip-line-height) var(--font-sans); }
 .bae-picturetile-chip-main { background: var(--accent-fill); color: var(--on-accent-fill); }
+.bae-picturetile-chip-ios { font: var(--type-chip-ios-weight) var(--type-chip-ios-size)/var(--type-chip-ios-line-height) var(--font-sans); }
 .bae-picvar-2 .bae-picturetile-art { filter: grayscale(1) contrast(1.1); }
 .bae-picvar-3 .bae-picturetile-art { filter: sepia(.35); }
 .bae-picvar-4 .bae-picturetile-art { transform: scaleX(-1); filter: brightness(.85); }

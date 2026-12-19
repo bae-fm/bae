@@ -23,7 +23,7 @@
         var tiles = [];
         for (var i = 1; i <= s.n; i++) {
           var isKept = s.name === 'Kept';
-          tiles.push(h(PictureTile, { key: i, title: title, variant: pictureVariant(si, i), size: 116, label: p.named ? (isKept ? 'Kept in your library' : copied && copied[0] === s.name && Number(copied[1]) === i ? 'Kept' : 'From ' + s.name + ', not kept') : null, main: isKept && i === main, chip: !isKept && copied && copied[0] === s.name && Number(copied[1]) === i ? 'Kept' : (isKept && i === kept && props.added ? 'From this Mac' : null) }));
+          tiles.push(h(PictureTile, { key: i, title: title, variant: pictureVariant(si, i), size: 116, platform: p.platform, label: p.named ? (isKept ? 'Kept in your library' : copied && copied[0] === s.name && Number(copied[1]) === i ? 'Kept' : 'From ' + s.name + ', not kept') : null, main: isKept && i === main, chip: !isKept && copied && copied[0] === s.name && Number(copied[1]) === i ? 'Kept' : (isKept && i === kept && props.added ? 'From this Mac' : null) }));
         }
         return h(React.Fragment, { key: s.name }, h(p.Heading, { title: s.name, count: s.n }), h('div', { className: 'bae-pp-pics-grid' }, tiles));
       }),

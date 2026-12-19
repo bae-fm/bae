@@ -1,10 +1,10 @@
-  // One picture of a person, as the kept pictures, the picture sheet and the viewer draw it: a square or round tile of the picture (`title`, the person whose picture it stands for; `variant`, 2 to 9, another picture of them), `size` points across (72 unless given), `main` the chip of the page's main picture, `chip` another chip (Kept), `square` a tile with square corners, `selected` the accent ring, `label` makes the tile a button that VoiceOver reads by that name, as the pictures sheet's tiles are (a click picks the picture).
+  // One picture of a person, as the kept pictures, the picture sheet and the viewer draw it: a square or round tile of the picture (`title`, the person whose picture it stands for; `variant`, 2 to 9, another picture of them), `size` points across (72 unless given), `main` the chip of the page's main picture, `chip` another chip (Kept), `square` a tile with square corners, `selected` the accent ring, `platform` ios sets the chip in iOS's chip type, `label` makes the tile a button that VoiceOver reads by that name, as the pictures sheet's tiles are (a click picks the picture).
   function PictureTile(props) {
     var size = Number(props.size || 72);
     var chip = props.main ? 'Main' : props.chip;
     return h(props.label ? 'button' : 'span', Object.assign({ className: cx('bae-picturetile', props.label && 'bae-picturetile-btn', props.selected && 'bae-picturetile-sel', props.round && 'bae-picturetile-round', props.variant && 'bae-picvar-' + props.variant), style: { width: size, height: size } }, props.label ? { type: 'button', 'aria-label': props.label } : null),
       h(Artwork, { title: props.title, className: 'bae-picturetile-art', round: props.round, radius: props.square ? 0 : 'radius-artwork' }),
-      chip ? h('em', { className: cx('bae-picturetile-chip', props.main && 'bae-picturetile-chip-main') }, chip) : null);
+      chip ? h('em', { className: cx('bae-picturetile-chip', props.main && 'bae-picturetile-chip-main', props.platform === 'ios' && 'bae-picturetile-chip-ios') }, chip) : null);
   }
 
   // A person's field in the phone editor: the label with the source's pop-up at its end, then the value as text the person can't type into; `menu`, `sources`, `source`, `none` and `offline` as `MacSourceField`'s.
@@ -31,7 +31,7 @@
   function keptPicturesPhone(p, props) {
     var pics = list(props.pictures || '1'), main = Number(props.main || 1);
     return h('div', { className: 'bae-pp-kept' },
-      h('div', { className: 'bae-pp-kept-tiles' }, pics.map(function (v, i) { return h(PictureTile, { key: i, title: props.title, variant: v === '1' ? null : v, round: true, size: 64, main: i + 1 === main, selected: i + 1 === main }); })),
+      h('div', { className: 'bae-pp-kept-tiles' }, pics.map(function (v, i) { return h(PictureTile, { key: i, title: props.title, variant: v === '1' ? null : v, round: true, size: 64, platform: p.platform, main: i + 1 === main, selected: i + 1 === main }); })),
       h('div', { className: 'bae-pp-kept-buttons' }, h(p.Button, null, 'Browse sources…'), h(p.Button, null, 'Add picture…')));
   }
 
