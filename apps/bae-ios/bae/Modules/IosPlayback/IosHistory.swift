@@ -40,9 +40,10 @@ public struct IosHistory: View {
         ) {
             // The viewport takes the screen's proposed height while the
             // scroll view switches between plays and the empty state.
-            GeometryReader { _ in
+            GeometryReader { screen in
                 ScrollView {
                     HistoryContents(store: store)
+                        .environment(\.iosScreenRemainingHeight, screen.size.height)
                 }
             }
             // The track's height is a lower bound even when a day heading
