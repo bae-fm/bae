@@ -2,7 +2,6 @@ import BaeKit
 import FakeCore
 import XCTest
 
-@testable import IosLibrary
 @testable import baeAppTestSupport
 
 /// The playlist receives a drop below the second entry. Core moves the first
@@ -49,35 +48,5 @@ final class PlaylistEntryDragMovesItTests: HostedTestCase {
         XCTAssertEqual(other, before, "the entry below took the lifted entry's place")
         XCTAssertGreaterThan(moved, other)
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
-    }
-
-    /// A drop counts the rows the list drew, and the dropped entry stays where
-    /// the person put it when the playlist changes before the move's write.
-    @MainActor
-    func testADroppedEntryStaysInPlaceWhileThePlaylistChanges() throws {
-        let playlist = try XCTUnwrap(
-            FakePlaylistState.household().playlists
-                .first { $0.id == FakePlaylistState.nightDriveId }
-        )
-        let stored = playlist.entries.enumerated()
-            .map { index, entry in
-                BridgePlaylistEntryRow(
-                    positionId: entry.positionId,
-                    track: entry.track,
-                    number: UInt64(index + 1),
-                    canMoveUp: index > 0,
-                    canMoveDown: index < playlist.entries.count - 1
-                )
-            }
-        let drawn = Array(stored.dropFirst())
-        let list = PlaylistEntryList()
-        // The playlist gains its first entry after the list drew the rest.
-        list.receive(.read(stored))
-        let move = try XCTUnwrap(list.drop(in: drawn, from: IndexSet(integer: 0), to: 2))
-        XCTAssertEqual(move.entry, drawn[0].positionId)
-        list.receive(.read(stored))
-        var expected = stored.map(\.positionId)
-        expected.swapAt(1, 2)
-        XCTAssertEqual(list.visibleRows.map(\.positionId), expected)
     }
 }

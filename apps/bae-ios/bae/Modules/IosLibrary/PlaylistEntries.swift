@@ -226,7 +226,7 @@ final class PlaylistEntryList {
         guard let stored = answer.value else { return [] }
         guard let pending, let moved = stored.first(where: { $0.positionId == pending.entry })
         else { return stored }
-        guard var placed = pending.beside.order(stored, moving: moved, id: \.positionId) else {
+        guard var placed = pending.beside.order(stored, moving: moved) else {
             return stored
         }
         // Core's move flags describe the stored order, so the order the move

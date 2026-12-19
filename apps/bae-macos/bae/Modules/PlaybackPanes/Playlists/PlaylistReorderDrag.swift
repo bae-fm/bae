@@ -150,7 +150,7 @@ struct PlaylistEntryTarget: Equatable {
         moving moved: BridgePlaylistEntryRow,
         in rows: [BridgePlaylistEntryRow]
     ) -> [String] {
-        if let order = place.order(rows, moving: moved, id: \.positionId) {
+        if let order = place.order(rows, moving: moved) {
             return order.map(\.positionId)
         }
         // The row the drop is beside left the list, so the entry goes last.
