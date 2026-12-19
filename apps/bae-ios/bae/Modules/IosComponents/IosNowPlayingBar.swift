@@ -12,10 +12,19 @@ public enum IosNowPlayingBarTrack {
     case failed(String)
 }
 
+extension IosNowPlayingBar {
+    /// The bar inset from its screen's sides and foot, as the boards place it
+    /// over a screen. A screen with nothing playing gets no bar and so no
+    /// margin.
+    public func iosMiniPlayerMargins() -> some View {
+        padding(.horizontal, ThemeSpace.related)
+            .padding(.bottom, ThemeSpace.related)
+    }
+}
+
 extension View {
-    /// The mini player placed over the foot of a screen, inset from its
-    /// sides and foot as the boards place an `IosNowPlayingBar`, and gone
-    /// while the keyboard is open, which covers the foot.
+    /// The mini player placed over the foot of a screen, and gone while the
+    /// keyboard is open, which covers the foot.
     public func iosMiniPlayerPlacement() -> some View {
         modifier(IosMiniPlayerPlacement())
     }
@@ -31,13 +40,7 @@ private struct IosMiniPlayerPlacement: ViewModifier {
     func body(content: Content) -> some View {
         VStack(spacing: 0) {
             if !isKeyboardOpen {
-                // The margins go on each view the content draws, so a
-                // screen with nothing playing gives its foot none.
-                ForEach(subviews: content) { bar in
-                    bar
-                        .padding(.horizontal, ThemeSpace.related)
-                        .padding(.bottom, ThemeSpace.related)
-                }
+                content
             }
             // Listens while the bar is gone: a view with no content may
             // never receive the notification that the keyboard closed.

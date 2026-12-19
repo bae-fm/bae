@@ -56,5 +56,6 @@ struct IosNowPlayingBarContainer: View {
             onNext: { playback.nextTrack() },
             onOpen: { screens.openFullPlayer() }
         )
+        .iosMiniPlayerMargins()
     }
 }

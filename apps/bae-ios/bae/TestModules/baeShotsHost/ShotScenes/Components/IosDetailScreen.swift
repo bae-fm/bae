@@ -88,7 +88,7 @@ extension ShotScene {
                 PreviewSlot("Content")
             }
         } nowPlaying: {
-            nowPlayingBar(.boardTrack())
+            nowPlayingBar(.boardTrack()).iosMiniPlayerMargins()
         }
     }
 }

@@ -132,7 +132,7 @@ extension ShotScene {
             }
         } nowPlaying: {
             if let track {
-                nowPlayingBar(track, waiting: waiting)
+                nowPlayingBar(track, waiting: waiting).iosMiniPlayerMargins()
             }
         }
     }
