@@ -104,7 +104,7 @@ public struct MacPictureGallery: View {
     }
 
     private func content(_ kept: BridgePersonPictures) -> some View {
-        HStack(alignment: .top, spacing: ThemeSpace.section) {
+        HStack(alignment: .top, spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: ThemeSpace.section) {
                     PictureSection(title: Text("Kept"), count: kept.count) {
@@ -123,10 +123,16 @@ public struct MacPictureGallery: View {
                 .padding(PictureTile.ring)
             }
             .padding(-PictureTile.ring)
+            .padding(ThemeSpace.section)
+            MacHairline(axis: .vertical)
+            // The picked picture's panel: a well the height of the sheet's
+            // body, as the board draws it.
             detail
-                .frame(width: 320)
+                .frame(width: 400)
+                .frame(maxHeight: .infinity, alignment: .top)
+                .padding(ThemeSpace.section)
+                .background(Theme.well)
         }
-        .padding(ThemeSpace.section)
     }
 
     private static let detailSize: CGFloat = 300
@@ -274,7 +280,7 @@ public struct MacPictureGallery: View {
         from source: Text,
         @ViewBuilder actions: () -> some View
     ) -> some View {
-        VStack(alignment: .center, spacing: ThemeSpace.related) {
+        VStack(alignment: .center, spacing: ThemeSpace.compact) {
             picture
                 .frame(width: Self.detailSize, height: Self.detailSize)
                 .clipShape(RoundedRectangle(cornerRadius: ThemeRadius.cover))
@@ -283,7 +289,8 @@ public struct MacPictureGallery: View {
             source
                 .themeText(.detail)
                 .foregroundStyle(Theme.textSecondary)
-            HStack { actions() }
+            HStack(spacing: ThemeSpace.related) { actions() }
+                .padding(.top, ThemeSpace.group)
         }
     }
 
