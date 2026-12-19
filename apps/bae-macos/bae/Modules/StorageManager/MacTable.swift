@@ -495,14 +495,19 @@ extension MacTable.Coordinator {
 
     // MARK: Context menu
 
-    /// Opens bae's menu for a right click on `row` of `tableView`, at the
-    /// pointer. A click below the rows opens none.
-    func showContextMenu(forRow row: Int, in tableView: NSTableView) {
+    /// Opens bae's menu for the right click `event` on `row` of
+    /// `tableView`, where the click happened. A click below the rows opens
+    /// none.
+    func showContextMenu(
+        forRow row: Int,
+        in tableView: NSTableView,
+        at event: NSEvent
+    ) {
         guard let window = tableView.window else { return }
         MacMenus.present(
             contextEntries(forRow: row),
             over: window,
-            at: .atPointer,
+            at: .atClick(event),
             appearance: appearance
         )
     }
@@ -672,7 +677,7 @@ final class StorageTable: HeaderFirstTableView {
 
     override func menu(for event: NSEvent) -> NSMenu? {
         let row = row(at: convert(event.locationInWindow, from: nil))
-        menus?.showContextMenu(forRow: row, in: self)
+        menus?.showContextMenu(forRow: row, in: self, at: event)
         return nil
     }
 }
@@ -682,7 +687,7 @@ final class StorageTableHeader: MacTableHeader {
     weak var menus: MacTable.Coordinator?
 
     override func menu(for event: NSEvent) -> NSMenu? {
-        menus?.showColumnsMenu(in: self)
+        menus?.showColumnsMenu(in: self, at: event)
         return nil
     }
 }

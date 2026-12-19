@@ -283,9 +283,7 @@ import BaeKit
                 return nil
             }
             if event.window === panel { return event }
-            let point =
-                event.window?.convertPoint(toScreen: event.locationInWindow)
-                ?? NSEvent.mouseLocation
+            let point = event.screenPoint
             if panel.frame
                 .insetBy(
                     dx: MacPopoverMetrics.shadowRoom,

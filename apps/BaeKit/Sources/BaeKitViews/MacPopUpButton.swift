@@ -406,11 +406,11 @@ import BaeKit
         }
 
         override func rightMouseDown(with event: NSEvent) {
-            onClick?(NSEvent.mouseLocation)
+            onClick?(event.screenPoint)
         }
 
         override func mouseDown(with event: NSEvent) {
-            onClick?(NSEvent.mouseLocation)
+            onClick?(event.screenPoint)
         }
     }
 
@@ -475,8 +475,9 @@ import BaeKit
     public enum MacMenuAnchoring {
         /// Under a view, their left edges together.
         case below(NSView)
-        /// Its top left corner at the pointer, as a context menu opens.
-        case atPointer
+        /// Its top left corner where the click `event` happened, as a
+        /// context menu opens.
+        case atClick(NSEvent)
     }
 
     /// An open menu, which its opener can change or close.
@@ -523,8 +524,8 @@ import BaeKit
                         view.convert(view.bounds, to: nil)
                     )
                 )
-            case .atPointer:
-                placement = .at(NSEvent.mouseLocation)
+            case .atClick(let event):
+                placement = .at(event.screenPoint)
             }
             return
                 MacMenuSession.present(

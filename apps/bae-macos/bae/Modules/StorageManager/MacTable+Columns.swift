@@ -173,13 +173,13 @@ extension MacTable.Coordinator {
 
     // MARK: Header menu
 
-    /// Opens bae's columns menu at the pointer.
-    func showColumnsMenu(in header: NSTableHeaderView) {
+    /// Opens bae's columns menu where the right click `event` happened.
+    func showColumnsMenu(in header: NSTableHeaderView, at event: NSEvent) {
         guard let window = header.window else { return }
         MacMenus.present(
             columnEntries(),
             over: window,
-            at: .atPointer,
+            at: .atClick(event),
             appearance: appearance
         )
     }

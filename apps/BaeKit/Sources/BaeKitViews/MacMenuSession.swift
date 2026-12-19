@@ -509,9 +509,7 @@ import BaeKit
             }
             // A click anywhere outside the menus' faces closes it, and goes
             // no further.
-            let screenPoint =
-                event.window?.convertPoint(toScreen: event.locationInWindow)
-                ?? NSEvent.mouseLocation
+            let screenPoint = event.screenPoint
             if levels.contains(where: {
                 $0.placement.face.contains(screenPoint)
             }) {
@@ -813,6 +811,14 @@ import BaeKit
                 parent.makeKey()
             }
             onClose()
+        }
+    }
+
+    extension NSEvent {
+        /// Where the event happened on the screen: a click's point, which
+        /// the pointer may have left by the time the app handles the click.
+        var screenPoint: NSPoint {
+            window?.convertPoint(toScreen: locationInWindow) ?? locationInWindow
         }
     }
 #endif
