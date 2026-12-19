@@ -121,9 +121,7 @@ final class WelcomeFlowTests: HostedTestCase {
         // state brings, so each run counts the same draws.
         try await screen.checkWork(.restoreFromCode) {
             try await screen.activate(continueButton)
-            try await screen.untilSettled("the connecting state to show Cancel") {
-                screen.find(.button("Cancel")) != nil
-            }
+            _ = try await screen.element(.button("Cancel"))
         }
         try await screen.gone(.field("Restore code or invite"))
         XCTAssertEqual(opened, 0)

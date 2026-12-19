@@ -268,6 +268,7 @@ extension WorkBudgets {
         .deleteSavedCode: 693,
         .openWelcomeLibraryDetails: 485,
         .askToRemoveWelcomeLibrary: 1026,
+        // the count of each of 10 repeats of the case
         .removeWelcomeLibrary: 1046,
         .people(.openPeople): 534,
         .people(.addDeviceFromMenu): 705,
