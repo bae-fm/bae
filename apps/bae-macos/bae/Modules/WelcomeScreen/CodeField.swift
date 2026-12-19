@@ -113,7 +113,15 @@ private struct CodeEditor: NSViewRepresentable {
         context: Context
     ) -> CGSize? {
         let width = proposal.width ?? 0
-        guard let cell = nsView.cell?.copy() as? NSCell else { return nil }
+        // A text field's cell always copies to a cell. Anything else is a
+        // bug, and SwiftUI then gives the field its own size.
+        guard let cell = nsView.cell?.copy() as? NSCell else {
+            let detail =
+                "the code field's cell \(String(describing: nsView.cell)) copied to no cell"
+            logger.error("\(detail)")
+            bugReporter.report(operation: "size the code field", detail: detail)
+            return nil
+        }
         cell.stringValue = code
         let lines = cell.cellSize(
             forBounds: NSRect(
