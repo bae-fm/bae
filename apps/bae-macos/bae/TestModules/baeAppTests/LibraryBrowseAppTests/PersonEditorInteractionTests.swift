@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import FakeCore
 import Testing
 
 @testable import LibraryKit
@@ -8,6 +9,7 @@ import Testing
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
+@testable import baeTestSupport
 @testable import baeWorkBudgets
 
 /// The person opens a person's editor from the page's menu and works in it, in
@@ -50,6 +52,35 @@ struct PersonEditorInteractionTests {
                 }
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
+        }
+    }
+
+    @Test("Edit… edits the person the page shows now")
+    func editFollowsTheShownPerson() async throws {
+        try await PeopleWindow.open(.artists, listing: "Artist") { run in
+            try await run.pickPerson("Artist", showing: "Albums")
+            run.handle.fakePeople.publishHead(
+                BridgePersonHead(
+                    personId: FakePeopleState.personId("Composer 01"),
+                    name: "Composer 01",
+                    picture: nil,
+                    alsoKnownAs: nil,
+                    linked: [],
+                    unlinked: [.musicBrainz, .discogs]
+                ),
+                for: FakePeopleState.personId("Artist")
+            )
+            try await run.settled("the page to show Composer 01") {
+                try run.listsHeading("Composer 01")
+            }
+
+            try await run.withKeyFocus {
+                _ = try await run.openPersonEditor()
+            }
+
+            let edited = run.calls("personEditText.setId")
+            #expect(edited.count == 1)
+            #expect(edited.first?.hasPrefix("person-composer-01,") == true)
         }
     }
 

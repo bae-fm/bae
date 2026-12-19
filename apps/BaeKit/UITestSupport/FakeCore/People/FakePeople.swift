@@ -530,7 +530,9 @@
             )
         }
 
-        private func publishHead(_ head: BridgePersonHead, for id: String) {
+        /// Makes the page opened under `id` read as `head`, which names
+        /// another person once core has merged the two.
+        public func publishHead(_ head: BridgePersonHead, for id: String) {
             heads.change { $0[id] = head }
             for read in headReads.all { read.changed(id: id) }
         }

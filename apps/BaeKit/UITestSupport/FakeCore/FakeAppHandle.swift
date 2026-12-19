@@ -30,7 +30,7 @@
             public let fakeImport: FakeImport
         #endif
         private let searchResults: [String: BridgeSearchResults]
-        private let peopleArea: FakePeople
+        public let fakePeople: FakePeople
         private let pictures: FakeImages
         private let albumTrackIds: [String]?
         let history: FakeHistory?
@@ -92,7 +92,7 @@
             self.libraryId = libraryId
             self.removed = removed
             self.searchResults = searchResults
-            peopleArea = FakePeople(
+            fakePeople = FakePeople(
                 line: line,
                 state: people,
                 mergeAnswers: mergeCandidates,
@@ -254,7 +254,7 @@
         }
 
         public override func people() -> BridgePeople {
-            peopleArea.accessed()
+            fakePeople.accessed()
         }
 
         public override func playlists() -> BridgePlaylists {
