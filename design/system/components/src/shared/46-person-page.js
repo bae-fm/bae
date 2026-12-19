@@ -61,7 +61,7 @@
       links.length ? h(p.Heading, { title: 'Links' }) : null,
       links.map(function (l) { return phoneSiteLink(p.platform, l); }));
     if (!props.scrolled) return page;
-    return h('div', { className: 'bae-pp-scroll' },
+    return h('div', { className: cx('bae-pp-scroll', 'bae-pp-scroll-' + p.platform) },
       stuck,
       h('div', { style: { marginTop: -Number(props.scrolled) } }, page));
   }
