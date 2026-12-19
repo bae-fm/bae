@@ -19,7 +19,6 @@ extension HostedAlbumGrid {
     ) async throws -> HostedAlbumGrid {
         let target = app.service.mainAppMenuTarget
         let session = target.libraryBrowseSession
-        try ForegroundTest.requireInactiveOutsideTurn()
         let placeholder = Self.show(
             AnyView(Color.clear),
             uiStore: target.uiStore

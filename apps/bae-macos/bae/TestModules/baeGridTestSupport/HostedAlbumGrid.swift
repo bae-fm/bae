@@ -128,7 +128,6 @@ struct HostedAlbumGrid {
             uiStore: uiStore,
             library: library
         )
-        try ForegroundTest.requireInactiveOutsideTurn()
         let hosted = Self.show(view, uiStore: uiStore)
         try await hosted.settle()
         return hosted

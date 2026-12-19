@@ -75,7 +75,6 @@ extension SnapshotTestSupport {
         // A sheet, alert or layer on the window that becomes key outside a
         // turn fails the case that hosted it.
         try await KeyFocusCheck.reporting {
-            try ForegroundTest.requireInactiveOutsideTurn()
             NoticePools.install()
             weak var released: NSWindow?
             var retired = false

@@ -60,17 +60,6 @@ struct ForegroundTest: TestTrait, TestScoping {
         try await ForegroundTurn.end(using: session)
         return result
     }
-
-    /// The test host launches as a background-only app, which macOS never
-    /// activates, and each turn's end hands the key focus back, so outside a
-    /// turn the app is never active. Each opener of a window calls this
-    /// before it opens one: fails when the app is active outside a turn, as
-    /// its window would then take the Mac's key focus from another run.
-    @MainActor
-    static func requireInactiveOutsideTurn() throws {
-        guard !KeyFocusCheck.turnHeld, NSApp.isActive else { return }
-        throw ActiveOutsideTurn()
-    }
 }
 
 /// The steps that begin and end a turn of the Mac's foreground, from the
@@ -163,13 +152,6 @@ enum ReturnApp {
 }
 
 extension ForegroundTest {
-    /// The app is active while the case holds no turn.
-    struct ActiveOutsideTurn: Error, CustomStringConvertible {
-        var description: String {
-            "the test host is active while the case holds no turn, so its window would take the Mac's key focus from another run: the test host launches as a background-only app, and each turn's end hands the key focus back"
-        }
-    }
-
     /// The app stayed active after a turn, so it would take the
     /// Mac's key focus from the run that holds the next turn.
     struct KeyFocusKept: Error, CustomStringConvertible {

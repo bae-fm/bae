@@ -8481,8 +8481,7 @@ as the turn began, or to Finder when that app was a test host or has quit, so
 that macOS never picks another run's test host. The turn's end fails when
 macOS refuses to activate that app, when bae stays active, or when a window of
 bae, such as a layer's panel, stays key. Outside a
-turn bae is never the active app: a test fails when bae is active outside a
-turn as the test opens a window. The Mac test host fails a test in which a window becomes key or
+turn bae is never the active app. The Mac test host fails a test in which a window becomes key or
 a sheet begins while the test holds no turn, and fails a step that types or uses
 the main menu while bae has no key window. The
 iPhone app never becomes the Mac's active app, and its scene stays

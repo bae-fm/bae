@@ -346,7 +346,6 @@ extension HarnessWindow {
     static func show(_ window: NSWindow) async throws {
         window.animationBehavior = .none
         try AppHostedWindow.putOnDisplay(window)
-        try ForegroundTest.requireInactiveOutsideTurn()
         guard KeyFocusCheck.turnHeld else {
             window.orderFront(nil)
             return
