@@ -28,7 +28,6 @@ extension ShotScene {
         component(id, width: 284, height: 60) {
             MacReleasePicker(
                 detail: panelDetail(releases: names, shown: shown),
-                currentReleaseId: nil,
                 onSelect: { _ in }
             )
             .frame(width: 284, alignment: .leading)

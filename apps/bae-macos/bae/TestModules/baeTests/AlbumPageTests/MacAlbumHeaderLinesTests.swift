@@ -33,7 +33,6 @@ struct MacAlbumHeaderLinesTests {
                 year: nil,
                 onOpenArtist: { _ in },
                 detail: PreviewData.boardAlbumDetail().detail,
-                currentReleaseId: nil,
                 albumHeadDetail: .less,
                 onSelectRelease: { _ in },
                 onPlay: {},

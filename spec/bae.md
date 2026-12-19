@@ -259,8 +259,11 @@ The person picks which of an album's releases its page shows: from the
 release picker on macOS, from the menu that the release button in the page's
 head opens on iOS, and from the sheet that the button opens on Android. Each
 lists the album's releases. The Android sheet has the title Release, checks the
-release the page shows, and closes when the person picks one. The page shows
-the picked release while the album holds it, and the primary release otherwise.
+release the page shows, and closes when the person picks one. The macOS picker
+draws a speaker on the release that holds the current track, which the read of
+the album's releases marks as it marks the current track's row (§9.7). The page
+shows the picked release while the album holds it, and the primary release
+otherwise.
 
 On macOS, VoiceOver reads each row of the album page's track list as one
 group, in the order its number, title, artists and length, before moving to the
@@ -7962,14 +7965,15 @@ playlist's entries, search's tracks and a work's recordings) joins the track
 that playback names while it loads, plays or is paused (§9.4) onto its rows.
 That track's row carries what playback does with it, loading, playing or
 paused, and every other row carries no mark. The app draws the row's mark: it
-never compares a row with the now-playing row. The current track's title is in
-the accent. On the phones, on a row that shows a position, the speaker
-replaces the number while the track plays and the play mark replaces it while
-the track is paused. On macOS the speaker replaces the current track's number
-whether the track plays or is paused, and under the pointer Pause replaces it
-while the track plays and Play while it is paused. Each app draws the row of a
-track that loads as playing, as the transport draws playback through a track
-change. A change of track or of state reruns these
+never compares a row with the now-playing row. The read of an album's releases
+marks the release that holds the current track in the same way. The current
+track's title is in the accent. On the phones, on a row that shows a position,
+the speaker replaces the number while the track plays and the play mark
+replaces it while the track is paused. On macOS the speaker replaces the
+current track's number whether the track plays or is paused, and under the
+pointer Pause replaces it while the track plays and Play while it is paused.
+Each app draws the row of a track that loads as playing, as the transport draws
+playback through a track change. A change of track or of state reruns these
 reads, and a change of the volume or of where playback goes does not.
 
 A track's Credits open from the track's id alone, so any list can open them:

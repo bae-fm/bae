@@ -4,17 +4,34 @@ use crate::types::BridgeAlbumDetailRequest;
 use bae_store::{DbError, Store};
 use bae_views::album_detail::ReleaseName;
 
+// The release that holds the track playback names, while it names one.
+coven::fragment!(
+    CurrentTrackRelease { current_release_id: sql },
+    r#"
+    SELECT track.release_id AS current_release_id
+    FROM @bae_bridge_shared::reads::current_track::CurrentTrackMark AS current
+    JOIN @bae_records::records::browse_fragments::TrackRecord AS track
+      ON track.track_id = current.current_track_id
+"#
+);
+
 // A release as the album's release picker lists it: its id, the name the
 // person gave it, its year, its media and its number in its album, which name
-// it where it has no name.
+// it where it has no name, and whether it holds the track playback names.
 coven::fragment!(
     ListedReleaseChoice {
         media: json<Vec<bae_types::pressing::MediaCount>>,
         release_number: Option<i64>,
+        holds_current_track: bool,
     },
     r#"
     SELECT choice.choice_release_id, choice.release_name, choice.year, choice.media,
-           choice.release_number
+           choice.release_number,
+           EXISTS (
+               SELECT 1
+               FROM @crate::reads::album_release_choices::CurrentTrackRelease AS playing
+               WHERE playing.current_release_id = choice.choice_release_id
+           ) AS holds_current_track
     FROM @bae_records::records::release_detail::ReleaseChoice AS choice
 "#
 );
@@ -55,6 +72,7 @@ coven::read!(
                     choice.choice_release_id, choice.release_name, choice.year, choice.media,
                     choice.release_number
                 )?,
+            holds_current_track = choice.holds_current_track,
         },
         shown_release_index: u32 = checked head.shown_release_index,
         shown_release_can_become_primary = head.shown_release_can_become_primary,

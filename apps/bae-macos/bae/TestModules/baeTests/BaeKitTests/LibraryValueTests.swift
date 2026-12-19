@@ -53,7 +53,11 @@ func makeAlbumPage(
         ),
         choices: BridgeAlbumReleaseChoices(
             releases: releases.map {
-                BridgeReleaseChoice(id: $0.id, name: $0.name)
+                BridgeReleaseChoice(
+                    id: $0.id,
+                    name: $0.name,
+                    holdsCurrentTrack: false
+                )
             },
             shownReleaseIndex: UInt32(shownReleaseIndex),
             shownReleaseCanBecomePrimary: shownReleaseIndex > 0,

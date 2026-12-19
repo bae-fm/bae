@@ -117,8 +117,8 @@ private fun twoReleases(release: BridgeRelease): AlbumPage =
             harborDetail.choices.copy(
                 releases =
                     listOf(
-                        BridgeReleaseChoice(id = release.id, name = release.name),
-                        BridgeReleaseChoice(id = "rel-other", name = BridgeReleaseName.Named("LP")),
+                        BridgeReleaseChoice(id = release.id, name = release.name, holdsCurrentTrack = false),
+                        BridgeReleaseChoice(id = "rel-other", name = BridgeReleaseName.Named("LP"), holdsCurrentTrack = false),
                     ),
                 showsReleaseChoices = true,
             ),

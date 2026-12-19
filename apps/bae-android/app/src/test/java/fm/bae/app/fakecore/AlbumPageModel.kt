@@ -67,7 +67,14 @@ internal class AlbumPageModel(
                 head = head(),
                 choices =
                     BridgeAlbumReleaseChoices(
-                        releases = ordered.map { BridgeReleaseChoice(id = it.release.id, name = it.release.name) },
+                        releases =
+                            ordered.map {
+                                BridgeReleaseChoice(
+                                    id = it.release.id,
+                                    name = it.release.name,
+                                    holdsCurrentTrack = false,
+                                )
+                            },
                         shownReleaseIndex = ordered.indexOf(shown).toUInt(),
                         shownReleaseCanBecomePrimary = shown !== primary,
                         showsReleaseChoices = releases.size > 1,

@@ -80,7 +80,8 @@ extension PageAlbum {
                 id: id,
                 name: .named(
                     name: id == releaseId ? "First edition" : "Second edition"
-                )
+                ),
+                holdsCurrentTrack: false
             )
         }
         return choices.enumerated()

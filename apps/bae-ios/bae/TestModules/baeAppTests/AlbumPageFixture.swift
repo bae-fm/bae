@@ -77,9 +77,14 @@ enum AlbumPageFixture {
         )
         let primary = BridgeReleaseChoice(
             id: album.primaryReleaseId,
-            name: .named(name: "Studio pressing")
+            name: .named(name: "Studio pressing"),
+            holdsCurrentTrack: false
         )
-        let second = BridgeReleaseChoice(id: alternateRelease, name: .named(name: "Field pressing"))
+        let second = BridgeReleaseChoice(
+            id: alternateRelease,
+            name: .named(name: "Field pressing"),
+            holdsCurrentTrack: false
+        )
         return FakeAlbumPage(
             page: AlbumPageValue(
                 head: BridgeAlbumHead(album: album, rating: rating),

@@ -52,7 +52,6 @@ struct MacAlbumHeader: View {
         year: Int32?,
         onOpenArtist: @escaping (BridgePersonLink) -> Void,
         detail: AlbumDetail,
-        currentReleaseId: String?,
         albumHeadDetail: BridgeAlbumHeadDetail,
         onSelectRelease: @escaping (String) -> Void,
         onPlay: @escaping () -> Void,
@@ -68,7 +67,6 @@ struct MacAlbumHeader: View {
         self.under = .page(
             MacAlbumActions(
                 detail: detail,
-                currentReleaseId: currentReleaseId,
                 onSelectRelease: onSelectRelease,
                 onPlay: onPlay,
                 onShowDetails: onShowDetails,
@@ -224,8 +222,6 @@ private struct MacAlbumActions: View {
 
     /// The album and its releases as its detail read returned them.
     let detail: AlbumDetail
-    /// The release of the track playing now, which the release picker marks.
-    let currentReleaseId: String?
     /// Show the release with this id, which the person picked in the release
     /// picker.
     let onSelectRelease: (String) -> Void
@@ -243,7 +239,6 @@ private struct MacAlbumActions: View {
 
     init(
         detail: AlbumDetail,
-        currentReleaseId: String?,
         onSelectRelease: @escaping (String) -> Void,
         onPlay: @escaping () -> Void,
         onShowDetails: @escaping () -> Void,
@@ -252,7 +247,6 @@ private struct MacAlbumActions: View {
         @MacMenuBuilder menu: @escaping () -> [MacMenuEntry]
     ) {
         self.detail = detail
-        self.currentReleaseId = currentReleaseId
         self.onSelectRelease = onSelectRelease
         self.onPlay = onPlay
         self.onShowDetails = onShowDetails
@@ -266,7 +260,6 @@ private struct MacAlbumActions: View {
             if detail.showsReleaseChoices {
                 MacReleasePicker(
                     detail: detail,
-                    currentReleaseId: currentReleaseId,
                     onSelect: onSelectRelease
                 )
                 // The room the header gives the picker, as the board's

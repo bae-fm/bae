@@ -164,7 +164,6 @@ extension ShotScene {
                 detail: detail,
                 onBrowseImages: {},
                 onSelectRelease: { _ in },
-                currentReleaseId: nil,
                 onClose: {},
                 onOpenArtist: { _ in },
                 onPlay: {},

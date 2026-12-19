@@ -153,8 +153,12 @@ class AlbumBoardShots : BaeBoardShot() {
                         album.choices.copy(
                             releases =
                                 listOf(
-                                    BridgeReleaseChoice(album.shownRelease.id, album.shownRelease.name),
-                                    BridgeReleaseChoice("rel-other", BridgeReleaseName.Named("LP · 2014 reissue")),
+                                    BridgeReleaseChoice(album.shownRelease.id, album.shownRelease.name, holdsCurrentTrack = false),
+                                    BridgeReleaseChoice(
+                                        "rel-other",
+                                        BridgeReleaseName.Named("LP · 2014 reissue"),
+                                        holdsCurrentTrack = false,
+                                    ),
                                 ),
                             showsReleaseChoices = true,
                         ),
@@ -253,8 +257,8 @@ internal fun twoReleases(
             detail.choices.copy(
                 releases =
                     listOf(
-                        BridgeReleaseChoice(shown.id, shown.name),
-                        BridgeReleaseChoice("rel-other", BridgeReleaseName.Named("LP · 2014 reissue")),
+                        BridgeReleaseChoice(shown.id, shown.name, holdsCurrentTrack = false),
+                        BridgeReleaseChoice("rel-other", BridgeReleaseName.Named("LP · 2014 reissue"), holdsCurrentTrack = false),
                     ),
                 showsReleaseChoices = true,
                 shownReleaseCanBecomePrimary = !shownIsPrimary,

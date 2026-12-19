@@ -250,7 +250,8 @@ extension HostedAlbumGrid {
                             releases: [
                                 BridgeReleaseChoice(
                                     id: release.id,
-                                    name: release.name
+                                    name: release.name,
+                                    holdsCurrentTrack: false
                                 )
                             ],
                             shownReleaseIndex: 0,

@@ -138,7 +138,7 @@ object BridgeFixtures {
             head = BridgeAlbumHead(album = album, rating = BridgeAlbumRating.Stars(mine = null, raters = null)),
             choices =
                 BridgeAlbumReleaseChoices(
-                    releases = releases.map { BridgeReleaseChoice(id = it.id, name = it.name) },
+                    releases = releases.map { BridgeReleaseChoice(id = it.id, name = it.name, holdsCurrentTrack = false) },
                     shownReleaseIndex = 0u,
                     shownReleaseCanBecomePrimary = false,
                     showsReleaseChoices = releases.size > 1,

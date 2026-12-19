@@ -69,7 +69,6 @@ extension ShotScene {
                 year: detail.album.year,
                 onOpenArtist: { _ in },
                 detail: detail,
-                currentReleaseId: nil,
                 albumHeadDetail: .less,
                 onSelectRelease: { _ in },
                 onPlay: {},

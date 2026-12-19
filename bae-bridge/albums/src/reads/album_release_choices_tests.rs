@@ -1,12 +1,16 @@
 //! The releases the album page's picker lists: which release it shows, the
-//! name it gives each and whether the album offers a choice.
+//! name it gives each, whether the album offers a choice and which release
+//! holds the current track.
 
 use super::{find_album_release_choices, subscribe_album_release_choices};
 use crate::reads::album_release::find_album_release;
 use crate::types::BridgeAlbumDetailRequest;
 use bae_records::test_fixtures::aggregate_ordering::aggregate_db;
 use bae_records::test_fixtures::live_query::{live_db, ALBUM_ID, RELEASE_ID};
-use bae_records::test_fixtures::{delete_release, test_records, ALBUM_A, RELEASE_B, RELEASE_Z};
+use bae_records::test_fixtures::{
+    delete_release, person_album_release, test_records, ALBUM_A, RELEASE_A, RELEASE_B, RELEASE_Z,
+    TRACK_A, TRACK_B,
+};
 use bae_util::test_channels::HANG_GUARD;
 
 fn request(chosen: Option<&str>, track: Option<&str>) -> BridgeAlbumDetailRequest {
@@ -140,4 +144,56 @@ async fn a_releases_number_is_its_place_in_its_album() {
     // The last release moves first: the others follow it.
     test_records(&db).set_album_primary_release(ALBUM_A, expected[2].0).await.unwrap();
     check(vec![(expected[2].0, 1), (expected[0].0, 2), (expected[1].0, 3)]).await;
+}
+
+/// Which releases hold the current track, in the album's order, from the
+/// next answer of `live`.
+async fn holds_current_track(
+    live: &mut coven::ReconfigurableLiveQuery<
+        Option<BridgeAlbumDetailRequest>,
+        Option<crate::types::BridgeAlbumReleaseChoices>,
+        bae_store::DbError,
+    >,
+) -> Vec<(String, bool)> {
+    let choices = tokio::time::timeout(HANG_GUARD, live.next_inline())
+        .await
+        .expect("each change of the current track reruns the choices")
+        .expect("the query stays open")
+        .result
+        .unwrap()
+        .expect("the album has releases");
+    choices.releases.into_iter().map(|release| (release.id, release.holds_current_track)).collect()
+}
+
+/// The release that holds the track playback names says so, and the mark
+/// follows playback to another release's track and goes when it stops.
+#[tokio::test]
+async fn the_release_of_the_current_track_holds_it() {
+    use bae_playback::tables::PlaybackNowRow;
+    use bae_playback::{PlaybackChange, PlaybackPauseReason, PlaybackState, PlayingTrack};
+    let (db, _temp) = bae_store::test_fixtures::temp_db(bae_app_base::SCHEMA).await;
+    person_album_release()
+        .release(ALBUM_A, RELEASE_B)
+        .tracks(RELEASE_A, &[(TRACK_A, "Opening")])
+        .tracks(RELEASE_B, &[(TRACK_B, "Opening")])
+        .write(&test_records(&db))
+        .await;
+    let mut live = subscribe_album_release_choices(&db);
+    live.requests().set(Some(request(None, None))).unwrap();
+    let holding = |a: bool, b: bool| vec![(RELEASE_A.to_string(), a), (RELEASE_B.to_string(), b)];
+    assert_eq!(holds_current_track(&mut live).await, holding(false, false));
+
+    let playback = PlaybackNowRow::new(db.clone());
+    let track = |id: &str| PlayingTrack { track_id: id.to_string(), duration_ms: None };
+    let playing = PlaybackState::Playing { track: track(TRACK_A) };
+    playback.apply(&PlaybackChange::State(playing)).await.unwrap();
+    assert_eq!(holds_current_track(&mut live).await, holding(true, false));
+
+    let paused =
+        PlaybackState::Paused { track: track(TRACK_B), reason: PlaybackPauseReason::Manual };
+    playback.apply(&PlaybackChange::State(paused)).await.unwrap();
+    assert_eq!(holds_current_track(&mut live).await, holding(false, true));
+
+    playback.apply(&PlaybackChange::State(PlaybackState::Stopped)).await.unwrap();
+    assert_eq!(holds_current_track(&mut live).await, holding(false, false));
 }

@@ -236,7 +236,9 @@ struct BoardAlbumDetail {
     /// What the release choices read returns.
     var choices: BridgeAlbumReleaseChoices {
         BridgeAlbumReleaseChoices(
-            releases: releases.map { BridgeReleaseChoice(id: $0.id, name: $0.name) },
+            releases: releases.map {
+                BridgeReleaseChoice(id: $0.id, name: $0.name, holdsCurrentTrack: false)
+            },
             shownReleaseIndex: shownReleaseIndex,
             shownReleaseCanBecomePrimary: shownReleaseCanBecomePrimary,
             showsReleaseChoices: showsReleaseChoices
