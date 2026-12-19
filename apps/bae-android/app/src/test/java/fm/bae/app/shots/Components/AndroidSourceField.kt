@@ -36,7 +36,7 @@ class AndroidSourceFieldShots : BaeBoardShot() {
 
     @Test
     fun androidComponentSourceFieldAskingEachSource() =
-        component("android.component.source-field.asking-each-source") {
+        component("android.component.source-field.asking-each-source", enterMillis = SPINNER_ARC_MILLIS) {
             OpenBioMenu(
                 220.dp,
                 BridgeTextMenu(
