@@ -30,6 +30,7 @@
         private let removalState = Recorded(
             BridgeDeviceRemoval(instruction: nil, offersCutOff: false)
         )
+        private let cutOffState = Recorded(BridgeDeviceCutOff.confirmed)
 
         public override func subscribeMembers() -> MembersSubscription {
             record("members")
@@ -131,6 +132,10 @@
             }
             changePeople { view in
                 view.own?.membership.activeDevices.removeAll { $0.id == device }
+                for index in view.others.indices {
+                    view.others[index].membership.activeDevices
+                        .removeAll { $0.id == device }
+                }
             }
             return answer
         }
@@ -139,13 +144,16 @@
             -> BridgeDeviceCutOff
         {
             try await line.call("confirmDeviceCutOff", "\(device)") {
-                .confirmed
+                cutOffState.value
             }
         }
 
         /// The fake's people have no picture bytes.
         public override func avatar(member: String) async throws -> Data? {
-            nil
+            try await line.call(
+                OwedAnswers.ImageFetch.avatar.rawValue,
+                member
+            ) { nil }
         }
 
         public override func renameProfile(name: String) async throws {
@@ -249,22 +257,6 @@
             try await line.call("endAddDevice", pairing) {}
         }
 
-        /// Applies a write to the people, as core does, and tells their reads.
-        private func changePeople(_ change: (inout BridgeMembersView) -> Void) {
-            guard var view = peopleState.value else {
-                preconditionFailure("The test must give the fake the people")
-            }
-            change(&view)
-            deliverPeople(view)
-        }
-
-        private func member(_ id: String, in view: BridgeMembersView?)
-            -> BridgeLibraryMember?
-        {
-            ((view?.own.map { [$0] } ?? []) + (view?.others ?? []))
-                .first { $0.membership.id == id }
-        }
-
         public init(
             line: OwedAnswers,
             people: BridgeMembersView?,
@@ -314,6 +306,12 @@
             set { removalState.change { $0 = newValue } }
         }
 
+        /// What confirming a device's cut-off answers.
+        public var deviceCutOff: BridgeDeviceCutOff {
+            get { cutOffState.value }
+            set { cutOffState.change { $0 = newValue } }
+        }
+
         /// The people changed to `view`, which every read of them and of one
         /// of them hears.
         public func deliverPeople(_ view: BridgeMembersView) {
@@ -334,6 +332,22 @@
         /// The pairing's status moved to `status`.
         public func deliverAddDeviceStatus(_ status: BridgeAddDeviceStatus) {
             for read in addDeviceReadList.all { read.values.deliver(status) }
+        }
+
+        /// Applies a write to the people, as core does, and tells their reads.
+        private func changePeople(_ change: (inout BridgeMembersView) -> Void) {
+            guard var view = peopleState.value else {
+                preconditionFailure("The test must give the fake the people")
+            }
+            change(&view)
+            deliverPeople(view)
+        }
+
+        private func member(_ id: String, in view: BridgeMembersView?)
+            -> BridgeLibraryMember?
+        {
+            ((view?.own.map { [$0] } ?? []) + (view?.others ?? []))
+                .first { $0.membership.id == id }
         }
 
         func record(_ name: String) {

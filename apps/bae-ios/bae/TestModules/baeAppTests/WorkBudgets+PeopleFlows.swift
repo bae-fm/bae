@@ -40,6 +40,20 @@ enum PeopleInteraction {
     case askToRemoveDevice
     /// A tap on Remove in that question removes the device.
     case removeDevice
+    /// A tap on I cut off this device confirms the step at the provider.
+    case confirmCutOff
+    /// A tap on I cut off this device before the removal has synced says so.
+    case confirmCutOffTooEarly
+    /// A tap on I cut off this device while the device syncs says to wait.
+    case confirmCutOffWhileSyncing
+    /// A tap on Not yet closes the step at the provider.
+    case putOffCutOff
+    /// A tap on Retry confirms the step once the removal has synced.
+    case retryCutOff
+    /// A tap on Not yet closes the message that asks to retry.
+    case putOffCutOffRetry
+    /// A tap on Close closes the step left to another person.
+    case closeProviderStep
     /// A tap on Invite opens the invite form.
     case openInviteForm
     /// A tap on Create invite shows the new invite's code.
@@ -161,12 +175,6 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "the push changes the dismiss action, which the page's close on leaving reads",
-                [
-                    "PageLeaves": [.body: 2]
-                ]
-            ),
-            (
                 "the page is made empty and fills with the person, their name in the bar, as the read answers",
                 [
                     "IosScreen": [.body: 2],
@@ -262,13 +270,31 @@ extension WorkBudgets {
                     "IosScreen": [.body: 2],
                     "PersonScreen": [.body: 3],
                 ]
-            ),
+            )
+        ]
+    )
+
+    static let confirmCutOffTooEarlyExceptions: [Exception] = exceptions(
+        of: .people(.confirmCutOffTooEarly),
+        [
             (
-                "the page's close on leaving runs as the person leaves and as the pop changes the dismiss action",
+                "the step closes on the tap, and the message that asks to retry shows as core answers",
                 [
-                    "PageLeaves": [.body: 3]
+                    "DeviceRemovalAlerts": [.body: 2]
                 ]
-            ),
+            )
+        ]
+    )
+
+    static let confirmCutOffWhileSyncingExceptions: [Exception] = exceptions(
+        of: .people(.confirmCutOffWhileSyncing),
+        [
+            (
+                "the step closes on the tap, and the message that asks to retry shows as core answers",
+                [
+                    "DeviceRemovalAlerts": [.body: 2]
+                ]
+            )
         ]
     )
 }

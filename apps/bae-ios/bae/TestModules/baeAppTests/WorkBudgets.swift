@@ -570,6 +570,8 @@ enum WorkBudgets: WorkBudgetTable {
             openDevicesExceptions,
             addDeviceExceptions,
             openInviteExceptions,
+            confirmCutOffTooEarlyExceptions,
+            confirmCutOffWhileSyncingExceptions,
             createInviteExceptions,
             openPlaylistsFromMenuExceptions,
             openQueueExceptions,

@@ -8,6 +8,7 @@ bae_ios_swift_test_library(
         "AlbumGalleryFixture.swift",
         "AlbumPageFixture.swift",
         "AlbumPageTests.swift",
+        "DeviceCutOffFlowTests.swift",
         "DeviceFlowTests.swift",
         "FakeLibrary+Playlists.swift",
         "FakePlaylistWritesTests.swift",

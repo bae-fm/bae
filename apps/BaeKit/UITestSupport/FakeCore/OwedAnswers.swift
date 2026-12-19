@@ -365,7 +365,7 @@
         /// Tile requests come from the zoom view outside that load.
         enum ImageFetch: String {
             case fetchLibraryImageBytes, fetchReleaseImageBytes
-            case fetchRemoteImageBytes, picture
+            case fetchRemoteImageBytes, picture, avatar
         }
 
         typealias Resume = CheckedContinuation<Void, any Error>
