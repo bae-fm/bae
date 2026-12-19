@@ -36,7 +36,7 @@ struct ImportListGroupTests {
 
     private func changeFold(_ fold: ImportListFold) async throws {
         try await ImportListFixture.open(answers: Self.fixture) { run in
-            try await run.withKeyFocus {
+            let steps: @MainActor () async throws -> Void = {
                 let counts = run.handle.fakeImport.list.countRequests
                 let initial = try #require(counts.all.last)
                 let from = try await startingFolds(for: fold, in: run)
@@ -88,6 +88,16 @@ struct ImportListGroupTests {
                     run.handle.fakeImport.list.selectionWrites.all == selection
                 )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+            // Each fold but a click on an open group's header uses the import
+            // menu, for its command or to fold the groups first, and a menu
+            // takes the key focus while it is open. The click reaches the
+            // header in the inactive app.
+            if fold == .collapseGroup {
+                try await steps()
+            }
+            else {
+                try await run.withKeyFocus(steps)
             }
         }
     }
