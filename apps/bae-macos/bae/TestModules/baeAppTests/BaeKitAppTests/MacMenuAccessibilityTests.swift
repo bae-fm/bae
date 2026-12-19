@@ -21,21 +21,7 @@ struct MacMenuAccessibilityTests {
     )
     func aPointOnALineIsTheLine() throws {
         let window = Self.openWindow()
-        let session = try #require(
-            MacMenuSession.present(
-                [
-                    .item(MacMenuItem(verbatim: "First") {}),
-                    .item(MacMenuItem(verbatim: "Second") {}),
-                ],
-                over: window,
-                placement: .at(NSPoint(x: 300, y: 450)),
-                appearance: HostedAppearance(
-                    tone: .standard,
-                    accent: .standard
-                ),
-                kind: .menu
-            )
-        )
+        let session = try #require(Self.present(over: window))
         defer {
             session.close(.byOpener)
             window.close()
@@ -67,21 +53,7 @@ struct MacMenuAccessibilityTests {
     )
     func eachLineIsWhereTheMenuDrawsIt() throws {
         let window = Self.openWindow()
-        let session = try #require(
-            MacMenuSession.present(
-                [
-                    .item(MacMenuItem(verbatim: "First") {}),
-                    .item(MacMenuItem(verbatim: "Second") {}),
-                ],
-                over: window,
-                placement: .at(NSPoint(x: 300, y: 450)),
-                appearance: HostedAppearance(
-                    tone: .standard,
-                    accent: .standard
-                ),
-                kind: .menu
-            )
-        )
+        let session = try #require(Self.present(over: window))
         defer {
             session.close(.byOpener)
             window.close()
@@ -131,7 +103,7 @@ struct MacMenuAccessibilityTests {
         defer { session.close(.byOpener) }
         try await KeyFocusScope.makeKey(window)
         #expect(
-            Self.openMenu != nil,
+            OpenMenu.lines() != nil,
             "the menu closed when its window took the keys"
         )
     }
@@ -150,10 +122,10 @@ struct MacMenuAccessibilityTests {
         try await KeyFocusScope.makeKey(window)
         let session = try #require(Self.present(over: window))
         defer { session.close(.byOpener) }
-        #expect(Self.openMenu != nil)
+        #expect(OpenMenu.lines() != nil)
         try await KeyFocusScope.makeKey(other)
         #expect(
-            Self.openMenu == nil,
+            OpenMenu.lines() == nil,
             "the menu stayed open over a window that lost the keys"
         )
     }
@@ -197,9 +169,10 @@ struct MacMenuAccessibilityTests {
                 AXUIElementPerformAction(control, kAXPressAction as CFString)
                     == .success
             )
-            let menu = NSApp.windows.compactMap(\.contentView)
-                .first { $0.accessibilityRole() == .menu }
-            #expect(menu != nil, "pressing the pop-up opens no menu")
+            #expect(
+                OpenMenu.lines() != nil,
+                "pressing the pop-up opens no menu"
+            )
             try HostedMenus.close()
         }
     }
@@ -262,12 +235,6 @@ struct MacMenuAccessibilityTests {
             appearance: HostedAppearance(tone: .standard, accent: .standard),
             kind: .menu
         )
-    }
-
-    /// The content of the open menu's panel, or nil when no menu is open.
-    private static var openMenu: NSView? {
-        NSApp.windows.compactMap(\.contentView)
-            .first { $0.accessibilityRole() == .menu }
     }
 
     /// The roles the accessibility API gives a pop-up and a pull-down.
