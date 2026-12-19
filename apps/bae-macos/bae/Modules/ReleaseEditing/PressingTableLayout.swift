@@ -1,9 +1,6 @@
 import BaeKit
 import BaeKitViews
 import SwiftUI
-import os.log
-
-private let pressingTableLogger = Logger.bae("PressingTableLayout")
 
 /// Views that share a line of the table.
 private struct PressingTableLine {
@@ -113,12 +110,10 @@ struct PressingTableLayout: Layout {
                 .chevron?, .rowFooter?:
                 break
             }
-            if lines.isEmpty {
-                pressingTableLogger.error(
-                    "the pressing table's first view starts no line; it takes a full-width line"
-                )
-                lines.append(PressingTableLine(kind: .full))
-            }
+            precondition(
+                !lines.isEmpty,
+                "the pressing table's first view starts no line"
+            )
             lines[lines.count - 1].views
                 .append(
                     PressingTableLine.View(piece: piece, subview: view)
@@ -171,25 +166,38 @@ struct PressingTableLayout: Layout {
             table: width,
             details: max(Self.detailsLeastWidth, width - fixed - labelWidth)
         )
+        place(&result, widths: widths)
+        return result
+    }
+
+    /// Sets where each column starts, from the width of each, which has every
+    /// column of the table.
+    private func place(
+        _ result: inout PressingColumnWidths,
+        widths: [PressingColumn: CGFloat]
+    ) {
+        func columnWidth(of column: PressingColumn) -> CGFloat {
+            guard let width = widths[column] else {
+                preconditionFailure(
+                    "the pressing table has no column \(column)"
+                )
+            }
+            return width
+        }
         var x = MacPressingRow.horizontalPadding
         for column in PressingColumn.beforeDetails {
-            result.extents[column] = .init(
-                start: x,
-                width: widths[column, default: 0]
-            )
-            x += widths[column, default: 0] + ThemeSpace.edge
+            let placed = columnWidth(of: column)
+            result.extents[column] = .init(start: x, width: placed)
+            x += placed + ThemeSpace.edge
         }
         result.detailsStart = x
         x += result.details + ThemeSpace.edge
         for kind in kinds {
-            result.extents[.kind(kind)] = .init(
-                start: x,
-                width: widths[.kind(kind), default: 0]
-            )
-            x += widths[.kind(kind), default: 0] + ThemeSpace.edge
+            let placed = columnWidth(of: .kind(kind))
+            result.extents[.kind(kind)] = .init(start: x, width: placed)
+            x += placed + ThemeSpace.edge
         }
         result.chevronEnd = x + chevronColumnWidth
-        return result
     }
 
     private func arrange(

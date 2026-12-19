@@ -6,7 +6,6 @@ import BaeKitStore
 import BaeKitViews
 import MacServices
 import SwiftUI
-import os.log
 
 /// The track list under an album's detail card. Each side or disc lays out in
 /// two column slots (core says where a side splits across both), so every row
@@ -119,8 +118,6 @@ struct MacTrackColumns: View {
         .accessibilityElement(children: .contain)
     }
 }
-
-private let trackColumnsLogger = Logger.bae("MacTrackColumns")
 
 /// A column of track rows that builds the rows in the visible part of its
 /// scroll and a margin around it, and the row of the track a reveal names.
@@ -255,12 +252,10 @@ private struct VisibleSpanReader: NSViewRepresentable {
         /// the last report.
         func measure() {
             guard window != nil else { return }
-            guard rowHeight > 0 else {
-                trackColumnsLogger.error(
-                    "a track column has a row height of \(rowHeight), so it reports no visible span"
-                )
-                return
-            }
+            precondition(
+                rowHeight > 0,
+                "a track column's row height is not positive"
+            )
             // The visible rectangle reaches past this view's own bounds.
             let rect = visibleRect.intersection(bounds)
             let block = VisibleSpanReader.block
