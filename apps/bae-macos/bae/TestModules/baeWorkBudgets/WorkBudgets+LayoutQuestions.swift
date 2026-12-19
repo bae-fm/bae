@@ -388,10 +388,15 @@ extension WorkBudgets {
         // Repeats count from 2285 to 2817.
         .openArtistFromDetails: 2817,
         .openDetails: 328,
-        // The popover closes as the work page lays out and takes its reads.
-        .openFromTrackCredits: 908,
-        // Repeats count from 1098 to 1463.
-        .openWorkFromDetails: 1463,
+        // The popover closes, and the work's page lays out once for its
+        // head, once for its other reads and once for the Back button's
+        // title, which the fake core answers in frames of their own. Repeats
+        // count 1245 or 1273, as the popover's close lands in the click's
+        // turn or the next.
+        .openFromTrackCredits: 1273,
+        // As for Credits, with the sheet in place of the popover. Repeats
+        // count 1481 or 1509.
+        .openWorkFromDetails: 1509,
         .pickTrack: 0,
         .pickTrackRange: 0,
         .saveAlbumAs: 0,

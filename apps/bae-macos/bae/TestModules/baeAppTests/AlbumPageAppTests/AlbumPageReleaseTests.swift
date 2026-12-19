@@ -20,8 +20,9 @@ import Testing
 /// Spec, §2.4, *The album page*: each artist the page names is a link that
 /// opens the person's page; the release picker chooses the shown release;
 /// §2.4, *Details*: the Details button opens the release's sheet, whose names
-/// and works are links that close the sheet and open their pages; §4: the
-/// album's cover opens the release's pictures.
+/// and works are links that close the sheet and open their pages (a work's,
+/// in the work page's tests); §4: the album's cover opens the release's
+/// pictures.
 @MainActor
 @Suite("Looking at a release from an album's page", .serialized)
 struct AlbumPageReleaseTests {
@@ -94,25 +95,6 @@ struct AlbumPageReleaseTests {
                 )
                 #expect(try run.lists(PageAlbum.artist))
                 #expect(!run.target.uiStore.libraryPages.isEmpty)
-                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
-            }
-        }
-    }
-
-    @Test("A work's title in Details opens the work's page")
-    func workInDetailsOpensItsPage() async throws {
-        try await GridWindow.open(.landscape) { run in
-            try await run.withKeyFocus {
-                try await run.openDetails()
-                let work = try await run.layerElement(PageAlbum.work)
-                let over = try await run.overBudget(.openWorkFromDetails) {
-                    try run.press(work, at: .wordsStart)
-                }
-                #expect(run.window.attachedSheet == nil)
-                #expect(
-                    try run.element(startingWith: "Back", as: .button) != nil
-                )
-                #expect(try run.lists(PageAlbum.work))
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }

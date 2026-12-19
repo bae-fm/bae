@@ -11,11 +11,11 @@ import Testing
 @testable import baeWorkBudgets
 
 /// The person opens what a track's menu offers on an album's page: its
-/// Credits, a name in them, Save as… and New playlist…. The tests that stay on
-/// the page open it alone over a fake core, and the tests that open another
-/// page or use the title bar's search open it in a window of the running app.
-/// Each test checks what the app then shows, and each view's work against its
-/// budget.
+/// Credits, Save as… and New playlist…. The work page's tests open a work from
+/// the Credits. The tests that stay on the page open it alone over a fake
+/// core, and the test that uses the New playlist sheet's Cancel opens it in a
+/// window of the running app. Each test checks what the app then shows, and
+/// each view's work against its budget.
 ///
 /// Spec, §2.4, *A track's credits*: each track's menu offers Credits, a
 /// popover titled with the track's title and number; §5.3 and §9.7, the track
@@ -41,26 +41,6 @@ struct AlbumPageTrackMenuTests {
                         "the popover does not show \(expected): \(words)"
                     )
                 }
-                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
-            }
-        }
-    }
-
-    @Test("A work's title in a track's Credits opens the work's page")
-    func workInCreditsOpensItsPage() async throws {
-        try await GridWindow.open(.landscape) { run in
-            try await run.openPage(of: PageAlbum.title)
-            let row = try await run.pageText(PageAlbum.track)
-            try await run.withKeyFocus {
-                try await run.openCredits(at: row.center)
-                let work = try await run.layerElement(PageAlbum.work)
-                let over = try await run.overBudget(.openFromTrackCredits) {
-                    try run.press(work, at: .wordsStart)
-                }
-                #expect(
-                    try run.element(startingWith: "Back", as: .button) != nil
-                )
-                #expect(try run.lists(PageAlbum.work))
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }

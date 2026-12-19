@@ -3,9 +3,9 @@ import BaeKitViews
 extension WorkBudgets {
     static let openFromTrackCreditsTurns = TurnException(
         interaction: .openFromTrackCredits,
-        turns: 5,
+        turns: 7,
         reason:
-            "the window lays out again at each step as the popover closes and the work's page opens and reads; some runs split the steps over two turns more; repeats count from 4 to 5 turns"
+            "the window lays out as the popover closes, then for the work page's head, its other reads, the Back button's title and the covers, which the fake core answers in frames of their own; repeats count 6 or 7 turns, as the popover's close lands in the click's turn or the next"
     )
 
     static let openFromTrackCreditsExceptions = exceptions(
@@ -14,7 +14,8 @@ extension WorkBudgets {
             (
                 "these views run their bodies again at each step as the popover closes and the work's page opens and reads",
                 [
-                    "Artwork": [.body: 6],
+                    // Repeats count 7 or 8.
+                    "Artwork": [.body: 8],
                     "LibraryView": [.body: 3],
                     "MacBackButton": [.body: 2],
                     "MacLibraryBack": [.body: 2],

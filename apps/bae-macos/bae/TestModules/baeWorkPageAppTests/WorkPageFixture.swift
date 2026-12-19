@@ -7,7 +7,8 @@ import FakeCore
 /// composer "Composer 01", whose page lists the work "Work 01" and its part
 /// "Movement One"; the work's page, which lists the part, the release "Album
 /// 05" and the recordings "Album 05 Track 1" and "Album 05 Track 2"; and the
-/// credits of the first recording, which name the work.
+/// album's Details and the credits of the first recording, which name the
+/// work.
 enum WorkPageFixture {
     static let composer = "Composer 01"
     static let work = "Work 01"
@@ -112,6 +113,8 @@ enum WorkPageFixture {
             }
     }
 
+    /// `page` with the work in its Details and in the credits of the
+    /// recording.
     private static func withCredits(_ page: FakeAlbumPage) -> FakeAlbumPage {
         guard
             let track = page.page.trackList.trackGroups.flatMap(\.tracks)
@@ -143,7 +146,21 @@ enum WorkPageFixture {
         return FakeAlbumPage(
             page: page.page,
             storage: page.storage,
-            details: page.details,
+            details: BridgeReleaseDetails(
+                albumId: page.album.id,
+                title: page.album.title,
+                artistLine: page.album.artistLine,
+                cover: nil,
+                head: BridgeReleaseHead(
+                    year: nil,
+                    edition: nil,
+                    phoneEdition: nil,
+                    copy: nil,
+                    audio: nil,
+                    catalogs: nil
+                ),
+                creditSections: [performed]
+            ),
             credits: [
                 track.id: BridgeTrackCredits(
                     trackId: track.id,

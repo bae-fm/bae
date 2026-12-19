@@ -12,8 +12,9 @@ import Testing
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 
-/// The person opens a work's page from a composer's page and uses it, in a
-/// window of the test's own over a fake core (`WorkPageFixture`): its parts, releases and recordings, and Back.
+/// The person opens a work's page from a composer's page, an album's Details
+/// or a track's Credits, and uses it, in a window of the test's own over a
+/// fake core (`WorkPageFixture`): its parts, releases and recordings, and Back.
 /// The library's first work has a part, a release and two recordings, and its
 /// composer's page lists them.
 ///
@@ -22,8 +23,8 @@ import Testing
 /// work it is part of; a work's page lists its parts, releases and recordings,
 /// and a part on it opens its own page; a release opens its album; a recording
 /// opens its album at the track on a double click and offers the track menu
-/// (§9.7); a work's page opens in place of what the Library showed, with Back
-/// (§2.1).
+/// (§9.7); a work's page opens from Details and other pages in place of what
+/// the Library showed, with Back (§2.1).
 @MainActor
 @Suite("A work's page")
 struct WorkPageInteractionTests {
@@ -167,6 +168,49 @@ struct WorkPageInteractionTests {
         }
     }
 
+    @Test("A work's title in an album's Details opens the work's page")
+    func workInDetailsOpensItsPage() async throws {
+        try await open { run, app in
+            try await run.withKeyFocus {
+                try await run.openDetails()
+                let work = try await run.layerElement(Fixture.work)
+                let over = try await run.overBudget(.openWorkFromDetails) {
+                    try run.press(work, at: .wordsStart)
+                }
+
+                #expect(run.window.attachedSheet == nil)
+                #expect(
+                    try run.element(startingWith: "Back", as: .button) != nil
+                )
+                #expect(try run.lists(Fixture.recording))
+                #expect(workHeads(app) == [Fixture.workId])
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test("A work's title in a track's Credits opens the work's page")
+    func workInCreditsOpensItsPage() async throws {
+        try await open { run, app in
+            try await run.openPage(of: Fixture.album)
+            let row = try await run.pageText(Fixture.recording)
+            try await run.withKeyFocus {
+                try await run.openCredits(at: row.center)
+                let work = try await run.layerElement(Fixture.work)
+                let over = try await run.overBudget(.openFromTrackCredits) {
+                    try run.press(work, at: .wordsStart)
+                }
+
+                #expect(
+                    try run.element(startingWith: "Back", as: .button) != nil
+                )
+                #expect(try run.lists(Fixture.recording))
+                #expect(workHeads(app) == [Fixture.workId])
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
     @Test("Back on a work's page shows the composer's page again")
     func backShowsThePageTheWorkWasOpenedFrom() async throws {
         try await open { run, _ in
@@ -222,6 +266,20 @@ extension GridWindow {
             target.uiStore.libraryPages.count == 1
         }
         _ = try await row(WorkPageFixture.work)
+    }
+
+    /// Opens the album's page and its Details sheet, and returns once the
+    /// sheet shows the work.
+    fileprivate func openDetails() async throws {
+        try await openPage(of: WorkPageFixture.album)
+        // The sheet takes the Mac's key focus, in the case's key focus scope.
+        try await focus()
+        try click(centerOf: try pageControl("Details"))
+        try await settled("the Details sheet to show the work") {
+            guard let sheet = window.attachedSheet else { return false }
+            return try layerWords(in: sheet)
+                .contains { $0.contains(WorkPageFixture.work) }
+        }
     }
 
     /// Opens the page of the first work from its composer's page.
