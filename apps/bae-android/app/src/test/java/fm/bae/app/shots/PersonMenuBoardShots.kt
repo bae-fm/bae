@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -15,8 +14,6 @@ import androidx.compose.ui.unit.dp
 import fm.bae.app.BridgeFixtures
 import fm.bae.app.R
 import fm.bae.app.creditLineNamed
-import fm.bae.app.data.ImageStore
-import fm.bae.app.data.LocalImageStore
 import fm.bae.app.session.LibraryListing
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.appearance.ThemeSpace
@@ -158,7 +155,7 @@ class PersonMenuBoardShots : BaeBoardShot() {
 
     /** History with Ana's and Ben's plays under Today and Yesterday, whoever's the bar says. */
     @Test
-    fun androidHistoryPage() = shot("android.history.page") { ScreenScene { Covers { HistoryWithPlays() } } }
+    fun androidHistoryPage() = shot("android.history.page") { ScreenScene { HistoryWithPlays() } }
 
     @Composable
     private fun HistoryWithPlays() =
@@ -179,7 +176,7 @@ class PersonMenuBoardShots : BaeBoardShot() {
         shown: BridgeHistoryShown,
         body: @Composable () -> Unit,
     ) {
-        CompositionLocalProvider(LocalImageStore provides ImageStore.unresolved()) {
+        Covers {
             AndroidScreen(
                 title = stringResource(R.string.history),
                 onBack = {},
@@ -197,7 +194,7 @@ class PersonMenuBoardShots : BaeBoardShot() {
         shot("android.history.track-menu") {
             ScreenScene {
                 Box {
-                    Covers { HistoryWithPlays() }
+                    HistoryWithPlays()
                     TrackRowMenu(top = HISTORY_TRACK_MENU_TOP)
                 }
             }

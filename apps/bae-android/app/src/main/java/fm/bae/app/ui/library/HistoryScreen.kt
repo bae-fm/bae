@@ -243,7 +243,8 @@ private fun PlayRow(
 ) {
     Column(modifier = Modifier.countsLayout("PlayRow")) {
         if (play.opensDay) {
-            Box(modifier = Modifier.padding(horizontal = ThemeSpace.edge)) {
+            // The list's rows have no gap between them, so the heading takes the related gap above and below here.
+            Box(modifier = Modifier.padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.related)) {
                 AndroidSection(text = dayHeading(context, play.playedOn, today))
             }
         }
