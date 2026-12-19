@@ -76,6 +76,9 @@ public struct PictureTile: View {
                         .padding([.leading, .bottom], ThemeSpace.compact)
                 }
             }
+            // The chip reads right after its picture, before whatever sits
+            // beside the tile.
+            .accessibilityElement(children: .contain)
             .countsLayout(countsBody)
     }
 }
