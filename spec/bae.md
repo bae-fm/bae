@@ -2405,7 +2405,11 @@ loses the " (2)" Discogs adds to tell two of one name apart: the
 id tells them apart, and the name is what a release prints. Either catalog can be
 switched off, but not the last one asked. A library left asking none, its
 last asked catalog having lost its key, has nothing to search, and Find online
-says so. A catalog switched off is asked nothing: a read
+says so. On a Mac, the ⓘ after each catalog's search setting in Import settings
+opens a popover that says what the catalog is, with its name a link to its
+site; Discogs's also links to the page that gives a free API key. VoiceOver
+reads each of these links as a link, and a link underlines under the pointer.
+A catalog switched off is asked nothing: a read
 of a release asks its own catalog, and of the documents its pages link, only
 those on a catalog switched on; the rest it names as not asked, and a later
 read asks them once their catalog is switched on. MusicBrainz is asked no more than once every 1.2 seconds, under

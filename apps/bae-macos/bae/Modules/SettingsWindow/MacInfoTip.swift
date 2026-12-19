@@ -71,8 +71,14 @@ struct MusicBrainzInfoText: View {
 
     var body: some View {
         Group {
-            Text(
-                "[MusicBrainz](https://musicbrainz.org) is an open music database that anyone can add to and edit."
+            MacLinkedText(
+                AttributedString(
+                    localized:
+                        "[MusicBrainz](https://musicbrainz.org) is an open music database that anyone can add to and edit."
+                ),
+                text: .body,
+                linkColor: Theme.accent,
+                wordColor: Theme.textSecondary
             )
             Text("It needs no account or key.")
         }
@@ -100,12 +106,24 @@ struct DiscogsInfoText: View {
 
     var body: some View {
         Group {
-            Text(
-                "[Discogs](https://www.discogs.com) is a music database with detailed release info."
+            MacLinkedText(
+                AttributedString(
+                    localized:
+                        "[Discogs](https://www.discogs.com) is a music database with detailed release info."
+                ),
+                text: .body,
+                linkColor: Theme.accent,
+                wordColor: Theme.textSecondary
             )
             VStack(alignment: .leading, spacing: 0) {
-                Text(
-                    "To connect, [get your free API key](https://www.discogs.com/settings/developers)."
+                MacLinkedText(
+                    AttributedString(
+                        localized:
+                            "To connect, [get your free API key](https://www.discogs.com/settings/developers)."
+                    ),
+                    text: .body,
+                    linkColor: Theme.accent,
+                    wordColor: Theme.textSecondary
                 )
                 Text("Your key is kept in this Mac’s keychain.")
             }
