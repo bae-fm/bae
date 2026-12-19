@@ -36,10 +36,10 @@ struct PlaylistEntries: View, Equatable {
 
     var body: some View {
         let yours = head.yours
-        let onMove: ((IndexSet, Int) -> Void)? = yours ? { move(from: $0, to: $1) } : nil
         let rows = entries.visibleRows
-        let first = rows.first?.positionId
-        let last = rows.last?.positionId
+        // The offsets a drop gives count the rows drawn here.
+        let onMove: ((IndexSet, Int) -> Void)? =
+            yours ? { move(in: rows, from: $0, to: $1) } : nil
         List {
             VStack(spacing: 0) {
                 PlaylistDeleteFailureNotice(playlistId: playlistId, options: options)
@@ -49,14 +49,9 @@ struct PlaylistEntries: View, Equatable {
             .background { IosPageScrollAnchor(scroll: scroll) }
             .playlistListRow()
             ForEach(rows, id: \.positionId) { entry in
-                row(
-                    entry,
-                    yours: yours,
-                    canMoveUp: entry.positionId != first,
-                    canMoveDown: entry.positionId != last
-                )
-                .playlistListRow()
-                .moveDisabled(!yours)
+                row(entry, yours: yours)
+                    .playlistListRow()
+                    .moveDisabled(!yours)
             }
             .onTrackMove(perform: onMove)
         }
@@ -93,12 +88,7 @@ struct PlaylistEntries: View, Equatable {
         )
     }
 
-    private func row(
-        _ entry: BridgePlaylistEntryRow,
-        yours: Bool,
-        canMoveUp: Bool,
-        canMoveDown: Bool
-    ) -> some View {
+    private func row(_ entry: BridgePlaylistEntryRow, yours: Bool) -> some View {
         let positionId = entry.positionId
         return TrackRow(
             listed: entry.track,
@@ -110,17 +100,17 @@ struct PlaylistEntries: View, Equatable {
             }
         )
         .accessibilityActions {
-            if yours, canMoveUp {
+            if yours, entry.canMoveUp {
                 Button("Move up") { step(positionId, up: true) }
             }
-            if yours, canMoveDown {
+            if yours, entry.canMoveDown {
                 Button("Move down") { step(positionId, up: false) }
             }
         }
     }
 
-    private func move(from: IndexSet, to destination: Int) {
-        guard let move = entries.drop(from: from, to: destination) else { return }
+    private func move(in rows: [BridgePlaylistEntryRow], from: IndexSet, to destination: Int) {
+        guard let move = entries.drop(in: rows, from: from, to: destination) else { return }
         entries.write(
             move,
             playlistId: playlistId,
@@ -208,19 +198,24 @@ final class PlaylistEntryList {
         guard let stored = answer.value else { return [] }
         guard let pending, let moved = stored.first(where: { $0.positionId == pending.entry })
         else { return stored }
-        return pending.beside.order(stored, moving: moved, id: \.positionId) ?? stored
+        guard var placed = pending.beside.order(stored, moving: moved, id: \.positionId) else {
+            return stored
+        }
+        // Core's move flags describe the stored order, so the order the move
+        // places carries the flags its own ends give.
+        for index in placed.indices {
+            placed[index].canMoveUp = index > placed.startIndex
+            placed[index].canMoveDown = index < placed.endIndex - 1
+        }
+        return placed
     }
 
     func receive(_ answer: DetailReadState<[BridgePlaylistEntryRow]>) {
-        updateRows(answer: answer, placing: pending)
+        // A move that waits for a read has stopped the old subscription and
+        // started another, so this answer comes after the move's write.
+        updateRows(answer: answer, placing: pending?.awaitingRead == true ? nil : pending)
         let status = PlaylistReadStatus(answer)
         if status != self.status { self.status = status }
-    }
-
-    func finishAwaitingMove() {
-        // The reader stops the old subscription before it starts the
-        // post-write one. Its first answer ends the local placement.
-        if pending?.awaitingRead == true { updateRows(answer: answer, placing: nil) }
     }
 
     private func updateRows(
@@ -235,7 +230,10 @@ final class PlaylistEntryList {
         let next = rows(in: answer, placing: move)
         if previous.elementsEqual(
             next,
-            by: { $0.positionId == $1.positionId && $0.track == $1.track }
+            by: {
+                $0.positionId == $1.positionId && $0.track == $1.track
+                    && $0.canMoveUp == $1.canMoveUp && $0.canMoveDown == $1.canMoveDown
+            }
         ) {
             update()
         }
@@ -244,12 +242,16 @@ final class PlaylistEntryList {
         }
     }
 
-    func drop(from offsets: IndexSet, to destination: Int) -> Move? {
-        guard let rows = answer.value, offsets.count == 1, let from = offsets.first,
+    /// The move a drop asks for, whose offsets count `rows`, the rows the
+    /// list drew.
+    func drop(in rows: [BridgePlaylistEntryRow], from offsets: IndexSet, to destination: Int)
+        -> Move?
+    {
+        guard offsets.count == 1, let from = offsets.first,
             rows.indices.contains(from), (0...rows.count).contains(destination)
         else {
             logger.warning(
-                "Ignored playlist drop from \(String(describing: offsets)) to \(destination) with \(self.answer.value?.count ?? 0) entries"
+                "Ignored playlist drop from \(String(describing: offsets)) to \(destination) with \(rows.count) entries"
             )
             return nil
         }
@@ -274,7 +276,9 @@ final class PlaylistEntryList {
 
     private func beginMove(in rows: [BridgePlaylistEntryRow], from: Int, to: Int) -> Move? {
         guard pending == nil else {
-            logger.debug("Ignored playlist drop while a move is pending")
+            logger.debug(
+                "Ignored move of playlist entry \(rows[from].positionId) from \(from) to \(to) while a move is pending"
+            )
             return nil
         }
         guard from != to else { return nil }

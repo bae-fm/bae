@@ -50,7 +50,6 @@ public struct PlaylistPageContainer: View {
             id: playlistId,
             open: library.playlistReads.playlistEntries,
             retry: entries.retry,
-            afterFirstAnswer: entries.finishAwaitingMove,
             receive: entries.receive
         )
         .countsLayout(countsBody)

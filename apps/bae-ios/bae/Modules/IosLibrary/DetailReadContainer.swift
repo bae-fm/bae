@@ -148,22 +148,11 @@ extension View {
         id: Id,
         open: @escaping @MainActor @Sendable () -> KeyedDetailQuery<Value, Id>,
         retry: DetailReadRetry,
-        afterFirstAnswer: @escaping @MainActor @Sendable () -> Void = {},
         receive: @escaping @MainActor @Sendable (DetailReadState<Value>) -> Void
     ) -> some View {
         readTaskOnAppearance(id: id) {
-            var firstAnswer = true
-            let reader = detailReader(open: open) { answer in
-                receive(answer)
-                if firstAnswer {
-                    firstAnswer = false
-                    afterFirstAnswer()
-                }
-            }
-            let requests = retry.requests.sink {
-                firstAnswer = true
-                reader.retry()
-            }
+            let reader = detailReader(open: open, receive: receive)
+            let requests = retry.requests.sink { reader.retry() }
             defer {
                 requests.cancel()
                 reader.close()
