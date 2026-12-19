@@ -86,7 +86,8 @@ class PersonEditBoardShots : BaeBoardShot() {
 
     /** The pictures screen: the kept pictures and each source's. */
     @Test
-    fun androidLibraryPersonPictures() = shot("android.library.person-pictures") { Covers { ScreenScene { Pictures(pictureSources()) } } }
+    fun androidLibraryPersonPictures() =
+        shot("android.library.person-pictures") { Portraits { ScreenScene { Pictures(pictureSources()) } } }
 
     /** A kept picture open over the pictures screen. */
     @Test
@@ -126,7 +127,7 @@ class PersonEditBoardShots : BaeBoardShot() {
     @Test
     fun androidLibraryPersonPicturesOffline() =
         shot("android.library.person-pictures.offline") {
-            Covers { ScreenScene { Pictures(unreachablePictures()) } }
+            Portraits { ScreenScene { Pictures(unreachablePictures()) } }
         }
 
     /** The screen that links a MusicBrainz record, with the artists the search found. */
