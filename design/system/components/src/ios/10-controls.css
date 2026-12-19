@@ -86,8 +86,11 @@
 .bae-i-field-title { flex: none; width: 120px; }
 .bae-i-field-text { flex: 1; min-width: 0; min-height: 1lh; overflow-wrap: anywhere; }
 .bae-i-field-placeholder { color: var(--text-tertiary); }
-.bae-i-field-caret-first { margin: 0 var(--space-hairline) 0 0; }
-.bae-i-field-code .bae-i-field-text { white-space: pre-wrap; word-spacing: var(--space-inline); font: var(--type-mono-ios-weight) var(--type-mono-ios-size)/var(--type-mono-ios-line-height) var(--font-mono); }
+/* The app's one-line field keeps its placeholder on one line. */
+.bae-i-field:not(.bae-i-field-code) .bae-i-field-text { overflow: hidden; white-space: nowrap; }
+/* iOS draws the caret over the placeholder's start, so it takes no width. */
+.bae-i-field-caret-first { margin: 0 -2px 0 0; }
+.bae-i-field-code .bae-i-field-text { white-space: pre-wrap; font: var(--type-mono-ios-weight) var(--type-mono-ios-size)/var(--type-mono-ios-line-height) var(--font-mono); }
 .bae-i-field-caret { display: inline-block; vertical-align: text-bottom; width: 2px; height: 1lh; margin-left: var(--space-hairline); border-radius: 999px; background: var(--accent); }
 
 /* An alert: 270 points wide, its words centred over its buttons, a hairline above the buttons and between them. */
