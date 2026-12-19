@@ -22,7 +22,7 @@
 .bae-a-seg-btn { position: relative; isolation: isolate; flex: 1; height: 40px; display: flex; align-items: center; justify-content: center; gap: var(--space-compact); font: var(--type-android-label-weight) var(--type-android-label-size)/var(--type-android-label-line-height) var(--font-android); color: var(--text-primary); fill: currentColor; }
 /* Each segment draws its whole outline and overlaps the one before it by the outline's 1px, as Material draws them: the segments widen to fill the row, and the two translucent lines make each divider brighter than the outline. */
 .bae-a-seg-btn::before { content: ''; position: absolute; z-index: -1; inset: 0; border: 1px solid var(--hairline-strong); }
-.bae-a-seg-btn + .bae-a-seg-btn { margin-left: -1px; }
+.bae-a-seg-btn + .bae-a-seg-btn { margin-left: calc(-1 * var(--space-hairline)); }
 .bae-a-seg-btn:first-child::before { border-radius: 999px 0 0 999px; }
 .bae-a-seg-btn:last-child::before { border-radius: 0 999px 999px 0; }
 .bae-a-seg-on::before { background: var(--accent-tint); }
