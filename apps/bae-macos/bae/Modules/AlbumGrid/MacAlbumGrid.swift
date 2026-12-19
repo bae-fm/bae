@@ -637,7 +637,8 @@ extension MacAlbumGrid {
                 showRevealedRow(row)
                 return
             }
-            if uiStore.selectedAlbumId == reveal.albumId,
+            if reveal.trackId != nil,
+                uiStore.selectedAlbumId == reveal.albumId,
                 viewport.isBuilt(detailOf: reveal.albumId)
             {
                 // The album's detail is open and laid out: its row arrives
