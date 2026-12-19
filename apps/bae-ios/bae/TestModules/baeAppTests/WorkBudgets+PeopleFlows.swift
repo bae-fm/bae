@@ -54,6 +54,18 @@ enum PeopleInteraction {
     case putOffCutOffRetry
     /// A tap on Close closes the step left to another person.
     case closeProviderStep
+    /// A tap on Keep in the question about an invite keeps it.
+    case keepInvite
+    /// A tap on Done on an invite's sheet closes it.
+    case closeInvite
+    /// A tap on Dismiss on a refused invite removes its notice.
+    case dismissRefusedInvite
+    /// A tap on Cancel in the question about a person keeps them.
+    case keepPerson
+    /// A tap on Cancel in the question about a device keeps it.
+    case keepDevice
+    /// A tap on Done on Add a device closes it.
+    case closeAddDevice
     /// A tap on Invite opens the invite form.
     case openInviteForm
     /// A tap on Create invite shows the new invite's code.

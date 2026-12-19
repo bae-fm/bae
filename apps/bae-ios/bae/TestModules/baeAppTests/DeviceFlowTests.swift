@@ -88,6 +88,25 @@ final class DeviceFlowTests: PeopleScreenTestCase {
         XCTAssertFalse(people.calls.contains(RecordedCall("removeDevice", "2")))
     }
 
+    func testCancelInTheQuestionKeepsTheDevice() async throws {
+        let people = try await openDevices()
+        let screen = people.screen
+        try await screen.tap(.button("Options for \(Fixture.otherDevice)"))
+        try await screen.settledTap(.button("Remove…"))
+        try await screen.checkWork(.people(.keepDevice), activating: .button("Cancel"))
+        try await screen.gone(.button("Cancel"))
+        XCTAssertFalse(people.calls.contains(RecordedCall("removeDevice", "2")))
+    }
+
+    func testDoneOnAddADeviceEndsThePairing() async throws {
+        let people = try await openDevices()
+        let screen = people.screen
+        try await screen.settledTap(.button("Add device"))
+        try await screen.checkWork(.people(.closeAddDevice), activating: .button("Done"))
+        XCTAssertTrue(people.calls.contains(RecordedCall("endAddDevice", "1")))
+        try await screen.gone(.button("Done"))
+    }
+
     func testConfirmingTheRemovalRemovesTheDevice() async throws {
         let people = try await openDevices()
         let screen = people.screen

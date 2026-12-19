@@ -90,6 +90,34 @@ final class InviteFlowTests: PeopleScreenTestCase {
         try await people.screen.gone(.button(starting: Fixture.address))
     }
 
+    func testKeepInTheQuestionKeepsTheInvite() async throws {
+        let people = try await openInviteSheet()
+        try await people.screen.settledTap(.button("Cancel invite"))
+        try await people.screen.checkWork(.people(.keepInvite), activating: .button("Keep"))
+        try await people.screen.gone(.button("Keep"))
+        XCTAssertFalse(people.calls.contains(RecordedCall("cancelInvite", "invite-1")))
+    }
+
+    func testDoneOnAnInvitesSheetClosesIt() async throws {
+        let people = try await openInviteSheet()
+        try await people.screen.checkWork(.people(.closeInvite), activating: .button("Done"))
+        try await people.screen.gone(.button("Cancel invite"))
+        _ = try await people.screen.element(.button(starting: Fixture.address))
+    }
+
+    func testDismissOnARefusedInviteRemovesItsNotice() async throws {
+        let people = try await openPeople()
+        people.settings.deliverInvites([], refused: [Fixture.refused])
+        _ = try await people.screen.element(.button("Dismiss"))
+        try await people.screen.untilSettled()
+        try await people.screen.checkWork(
+            .people(.dismissRefusedInvite),
+            activating: .button("Dismiss")
+        )
+        XCTAssertTrue(people.calls.contains(RecordedCall("dismissRefusedInvite", "7")))
+        try await people.screen.gone(.button("Dismiss"))
+    }
+
     /// People with a join request's alert showing.
     private func openJoinRequest() async throws -> PeopleScreenRun {
         let people = try await openPeople()

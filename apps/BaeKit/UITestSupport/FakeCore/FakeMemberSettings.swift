@@ -191,6 +191,13 @@
             invites.values.deliver([])
         }
 
+        public override func dismissRefusedInvite(operation: Int64)
+            async throws
+        {
+            try await line.call("dismissRefusedInvite", "\(operation)") {}
+            invites.values.deliver([])
+        }
+
         public override func approveJoinRequest(request: BridgeJoinRequest)
             async throws
         {

@@ -128,6 +128,16 @@ final class PeopleFlowTests: PeopleScreenTestCase {
         XCTAssertFalse(people.calls.contains(RecordedCall("removeMember", "member-2")))
     }
 
+    func testCancelInTheQuestionKeepsThePerson() async throws {
+        let people = try await openPeople()
+        let screen = people.screen
+        try await screen.settledTap(.button(starting: Fixture.otherName))
+        try await screen.settledTap(.button("Remove from library"))
+        try await screen.checkWork(.people(.keepPerson), activating: .button("Cancel"))
+        try await screen.gone(.button("Cancel"))
+        XCTAssertFalse(people.calls.contains(RecordedCall("removeMember", "member-2")))
+    }
+
     func testConfirmingTheRemovalRemovesThePerson() async throws {
         let people = try await openOtherPerson()
         try await people.screen.settledTap(.button("Remove from library"))

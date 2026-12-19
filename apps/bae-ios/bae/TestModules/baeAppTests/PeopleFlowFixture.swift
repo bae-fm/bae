@@ -96,6 +96,14 @@ enum PeopleFlowFixture {
         )
     }
 
+    static let refused = BridgeRefusedInvite(
+        operation: 7,
+        address: address,
+        addressInitials: "S",
+        refusal: .invalidAddress,
+        reasonKey: "core.invite.refused.invalid_address"
+    )
+
     /// The invite once its person's request waits for a decision.
     static func requestingInvite() -> BridgeInvite {
         invite(
