@@ -90,7 +90,7 @@
 .bae-m-filename-label { font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); color: var(--text-primary); }
 .bae-m-filename-add { display: flex; gap: var(--space-compact); flex-wrap: wrap; align-items: center; font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-secondary); }
 .bae-m-filename-preview { font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-secondary); }
-/* The name sits in the preview's line, as the app sets both in one Text: at the line's top and on the detail line, so its taller mono line does not make the line taller than the detail line. */
-.bae-m-filename-name { font: var(--type-mono-weight) var(--type-mono-size)/var(--type-detail-line-height) var(--font-mono); vertical-align: top; }
+/* The name is monospaced in the preview's line, at the line's size, as the app sets both in one Text. */
+.bae-m-filename-name { font: var(--type-mono-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-mono); vertical-align: top; }
 /* The dashed edge is drawn inside the value, as the app strokes an overlay, so it adds nothing to its width. */
 .bae-m-tokenadd { padding: var(--space-hairline) var(--space-compact); border-radius: var(--radius-chip); outline: 1px dashed var(--hairline-strong); outline-offset: -1px; color: var(--text-primary); }
