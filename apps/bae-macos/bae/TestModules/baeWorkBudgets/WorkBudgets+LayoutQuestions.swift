@@ -363,7 +363,9 @@ extension WorkBudgets {
         .clearPickedTracks: 0,
         .closeDetails: 116,
         .exportRelease: 0,
-        .manageStorage: 318,
+        // The case counts in the active app, inside a key focus scope; the
+        // inactive app counted 318. Repeats give the same count.
+        .manageStorage: 331,
         // The sheet's fields lay out once as it opens.
         .newPlaylistWithTrack: 406,
         // Repeats count from 1923 to 2107.
