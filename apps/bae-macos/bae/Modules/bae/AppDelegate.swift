@@ -2,6 +2,7 @@ import AppKit
 import BaeKit
 import BaeKitConcurrency
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import MacComponents
 import MacServices
@@ -163,22 +164,39 @@ extension AppDelegate {
         }
         let libraryId = appService.libraryId
         let names = appService.libraryNameStore
-        renameSlot.replace(
-            "name read of \(libraryId)",
-            work: { try await names.current() },
-            onSuccess: { name in
+        // The read counts as unanswered from this call until the sheet's state
+        // is set, on every path: the span before the task calls into core and
+        // the span after core answers are outside core's own count. A count of
+        // its own feeds the process's total, which the live wiring's shared
+        // count (nil) does not.
+        #if DEBUG
+            let unanswered = UnansweredCount()
+            unanswered.change(by: 1)
+        #endif
+        renameSlot.replace {
+            #if DEBUG
+                defer { unanswered.change(by: -1) }
+            #endif
+            do {
+                let name = try await names.current()
+                try Task.checkCancellation()
                 self.renameLibrarySheet = RenameLibrarySheetState(
                     id: libraryId,
                     newName: name
                 )
-            },
-            onError: {
-                baeAppLogger.error(
-                    "Failed to read the name of \(libraryId): \(String(reflecting: $0))"
-                )
-                if let shown = DisplayError($0) { appService.showError(shown) }
             }
-        )
+            catch is CancellationError {
+                baeAppLogger.debug("name read of \(libraryId) cancelled")
+            }
+            catch {
+                baeAppLogger.error(
+                    "Failed to read the name of \(libraryId): \(String(reflecting: error))"
+                )
+                if let shown = DisplayError(error) {
+                    appService.showError(shown)
+                }
+            }
+        }
     }
 
     func syncNow() {
