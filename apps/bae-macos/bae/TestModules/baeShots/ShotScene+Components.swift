@@ -19,6 +19,8 @@ extension ShotScene {
             macActivityScenes,
             macActivityButtonScenes,
             macAlbumArtistFieldScenes,
+            mergePreviewScenes,
+            pictureTileScenes,
             macAvatarButtonScenes,
             macAlbumGridScenes,
             macAlbumHeaderScenes,

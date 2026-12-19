@@ -190,6 +190,8 @@ bae_swift_test_library(
         "MacWelcomeLibraries.swift",
         "MacWelcomeWindow.swift",
         "MacWorkDetail.swift",
+        "MergePreview.swift",
+        "PictureTile.swift",
         "PlaylistPicture.swift",
         "SiteMark.swift",
         "Stars.swift",
