@@ -115,16 +115,16 @@
     var kind = props.kind || 'uploads', wait = props.wait, paused = wait === 'Paused', label = QUEUE_PAUSE[kind];
     return h('span', { className: 'bae-m-storefoot-q' },
       h(Glyph, { set: 'mac', name: kind === 'exports' ? 'export' : kind === 'uploads' ? 'arrowUp' : 'arrowDown', size: 'small', frame: [11, 11], className: kind === 'exports' ? null : 'bae-accent', label: QUEUE_NAME[kind] }),
-      wait ? h('span', null, wait) : props.rate ? h('span', { className: 'bae-num bae-m-storefoot-rate' }, h('span', { 'aria-hidden': true }, QUEUE_WIDEST[kind]), h('span', null, props.rate)) : null,
+      wait ? h('span', null, wait) : props.rate != null ? h('span', { className: 'bae-num bae-m-storefoot-rate' }, h('span', { 'aria-hidden': true }, QUEUE_WIDEST[kind]), h('span', null, props.rate)) : null,
       h(Glyph, { set: 'mac', name: paused ? 'play' : 'pause', size: 'chip', weight: 'bold', button: paused ? label.replace('Pause', 'Resume') : label }));
   }
-  // Under the list: how many releases, the total, then each queue with work (`uploads`, `pins`, `exports`: its rate) as MacQueueRate, with what holds it back (`uploadsWait`, `pinsWait`, `exportsWait`).
+  // Under the list: how many releases, the total, then each queue with work (`uploads`, `pins`, `exports`: its rate; `pins` is empty while the queue runs a move to This Mac, which reports no rate, and its place stays) as MacQueueRate, with what holds it back (`uploadsWait`, `pinsWait`, `exportsWait`).
   function MacStorageFooter(props) {
     return h('div', { className: 'bae-m-storefoot' },
       h('span', null, props.releases || '8 releases', props.total ? ' · Total: ' + props.total : ''),
       h('span', { style: { flex: 1 } }),
       props.uploads ? h(MacQueueRate, { kind: 'uploads', rate: props.uploads, wait: props.uploadsWait }) : null,
-      props.pins ? h(MacQueueRate, { kind: 'pins', rate: props.pins, wait: props.pinsWait }) : null,
+      props.pins != null ? h(MacQueueRate, { kind: 'pins', rate: props.pins, wait: props.pinsWait }) : null,
       props.exports ? h(MacQueueRate, { kind: 'exports', rate: props.exports, wait: props.exportsWait }) : null);
   }
   // A release's upload, pin or move to This Mac in the inspector: the counts line with Cancel, then bytes, rate and a bar. The first count is strong in the accent when its files are moving, and plain while the transfer only waits (`waiting`); the last of several is muted.
