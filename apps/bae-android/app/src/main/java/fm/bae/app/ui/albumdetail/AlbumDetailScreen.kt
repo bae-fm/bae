@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -98,9 +99,10 @@ fun AlbumDetailScreen(
     backLabel: String,
     detailsOpens: DetailsOpens,
 ) {
-    var selectedReleaseId by remember(albumId, initialReleaseId) { mutableStateOf(initialReleaseId) }
+    // Saved, so that the page comes back on the release it showed after a screen that covered it leaves.
+    var selectedReleaseId by rememberSaveable(albumId, initialReleaseId) { mutableStateOf(initialReleaseId) }
     // The page scrolls to the track it opened at, not to it again on the release the person picks.
-    var requestedTrackId by remember(albumId, initialTrackId) { mutableStateOf(initialTrackId) }
+    var requestedTrackId by rememberSaveable(albumId, initialTrackId) { mutableStateOf(initialTrackId) }
     val request =
         BridgeAlbumDetailRequest(albumId = albumId, chosenReleaseId = selectedReleaseId, trackId = requestedTrackId)
     val query = collectAlbumPage(session.libraryQueries, albumId, request).value

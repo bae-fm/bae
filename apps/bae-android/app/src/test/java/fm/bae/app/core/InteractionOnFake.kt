@@ -26,9 +26,9 @@ abstract class InteractionOnFake {
 
     private val app get() = compose.activity.application as FakeCoreTestApp
 
-    private val coveredReads = CoveredReads { app }
+    private val coveredReads = CoveredReads({ app }) { shownContent(compose.activity) }
 
-    /** Fails the test when a screen the person covered or left kept reading, or an uncovered one didn't read again. */
+    /** Fails the test when a screen the person covered or left kept reading, or an uncovered one didn't read again or showed other content. */
     @After
     fun checkCoveredReads() {
         compose.waitForIdle()
@@ -40,7 +40,9 @@ abstract class InteractionOnFake {
 
     /** Hands on the fake's answers one at a time until the app settles on its first screen. */
     protected fun settleLaunch() {
-        compose.registerIdlingResource(FakeAnswered(app.answerLine, app.fakeWaits, coveredReads::settled))
+        compose.registerIdlingResource(
+            FakeAnswered(app.answerLine, app.fakeWaits, coveredReads::settled, coveredReads::beforeAnswers),
+        )
         compose.waitForIdle()
     }
 

@@ -76,7 +76,8 @@ internal fun PersonMergeScreen(
         found.screenRows = screenRows
         found.activate(PersonMergeSearch(person.personId, text))
     }
-    DisposableEffect(found) { onDispose(found::deactivate) }
+    // The candidates are one person's, so the next person's merge starts with none.
+    DisposableEffect(found) { onDispose(found::end) }
     BackHandler(onBack = onBack)
     PersonMergePage(
         personName = person.name,

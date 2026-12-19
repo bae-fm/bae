@@ -21,9 +21,11 @@ import fm.bae.app.DisplayError
 import fm.bae.app.ErrorDisplays
 import fm.bae.app.R
 import fm.bae.app.coreString
+import fm.bae.app.data.Shown
 import fm.bae.app.data.at
 import fm.bae.app.performBridgeAction
 import fm.bae.app.session.OpenLibrary
+import fm.bae.app.ui.Kept
 import fm.bae.app.ui.components.AndroidButton
 import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.components.AndroidRow
@@ -74,6 +76,13 @@ sealed interface PeopleRead {
     ) : PeopleRead
 }
 
+/** What a [MembersModel] read last, which a screen keeps to show again after another covered it. */
+class MembersKept {
+    var people by mutableStateOf<PeopleRead>(PeopleRead.Loading)
+    var selfIsAdmin by mutableStateOf(false)
+    val adminChanges = Kept<Shown<BridgeAdminChangePlace, BridgeAdminChanges>>()
+}
+
 /**
  * The library's people as core joins them: this device's person, the others and how many people and devices there
  * are, one subscription that follows membership and profiles; and the page of one person, a subscription keyed by
@@ -83,11 +92,10 @@ class MembersModel(
     private val settings: BridgeSettingsInterface,
     private val errors: ErrorDisplays,
     private val scope: CoroutineScope,
+    private val kept: MembersKept = MembersKept(),
 ) {
-    var people by mutableStateOf<PeopleRead>(PeopleRead.Loading)
-        private set
-    var selfIsAdmin by mutableStateOf(false)
-        private set
+    val people: PeopleRead get() = kept.people
+    val selfIsAdmin: Boolean get() = kept.selfIsAdmin
 
     /** The people once the read has answered; null while it runs or has failed. */
     fun loadedPeople(): BridgeMembersView? = (people as? PeopleRead.Loaded)?.people
@@ -111,6 +119,7 @@ class MembersModel(
             "the library's admin changes",
             { place -> settings.subscribeAdminChanges(place).let { pulled(it::next, it::cancel) } },
             ::showReadError,
+            kept = kept.adminChanges,
         )
 
     /** The admin changes the read returned for [place]; null while it has returned none for [place]. */
@@ -154,18 +163,18 @@ class MembersModel(
     /** Follow the library's people, replacing any subscription already running; a failed read shows Retry. */
     fun watchPeople() {
         stopWatchingPeople()
-        people = PeopleRead.Loading
+        if (people !is PeopleRead.Loaded) kept.people = PeopleRead.Loading
         val generation = peopleGeneration
         peopleSubscription =
             ScreenSubscription(
                 settings.subscribeMembersView().let { pulled(it::next, it::cancel) },
                 scope,
-                onValue = { value -> if (generation == peopleGeneration) people = PeopleRead.Loaded(value) },
+                onValue = { value -> if (generation == peopleGeneration) kept.people = PeopleRead.Loaded(value) },
                 onError = { error ->
                     logger.error("reading the library's people failed", error)
                     // A cancelled read shows nothing: the list stays as it was.
                     val shown = errors.display(error)
-                    if (generation == peopleGeneration && shown != null) people = PeopleRead.Failed(shown)
+                    if (generation == peopleGeneration && shown != null) kept.people = PeopleRead.Failed(shown)
                 },
             )
     }
@@ -188,7 +197,7 @@ class MembersModel(
             ScreenSubscription(
                 settings.subscribeMembers().let { pulled(it::next, it::cancel) },
                 scope,
-                onValue = { value -> selfIsAdmin = value.selfIsAdmin },
+                onValue = { value -> kept.selfIsAdmin = value.selfIsAdmin },
                 onError = { error ->
                     logger.error("reading the library's members failed", error)
                     this@MembersModel.error = errors.display(error)
@@ -212,7 +221,7 @@ class MembersModel(
             waitingRequest.hide()
             invite.hide()
             open.stop()
-            adminChanges.hide()
+            adminChanges.stopReading()
         }
     }
 

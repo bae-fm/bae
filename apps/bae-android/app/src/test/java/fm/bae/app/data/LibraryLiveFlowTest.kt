@@ -137,6 +137,14 @@ class LibraryLiveFlowTest {
             )
             assertEquals(LiveQueryState.Waiting, store.state.value.shownFor("album-2"))
             store.deactivate("album-1")
+            assertEquals(
+                "a read that ended keeps its item's answer",
+                "detail of album-1",
+                store.state.value
+                    .shownFor("album-1")
+                    .answer,
+            )
+            store.cancel()
             assertEquals(LiveQueryState.Waiting, store.state.value.shownFor("album-1"))
             scope.cancel()
         }

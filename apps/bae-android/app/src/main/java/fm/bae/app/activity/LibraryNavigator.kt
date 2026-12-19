@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.Modifier
 import fm.bae.app.session.LibraryListing
 import fm.bae.app.session.OpenLibrary
+import fm.bae.app.ui.ScreenKeeps
 import fm.bae.app.ui.SessionActions
 import fm.bae.app.ui.albumdetail.AlbumDetailScreen
 import fm.bae.app.ui.credits.rememberDetailsOpens
@@ -36,11 +37,14 @@ import uniffi.bae_bridge_shared.BridgePersonLink
  * for the composition lifetime and keys the entry's saved UI state (scroll
  * positions) in the [androidx.compose.runtime.saveable.SaveableStateHolder],
  * so revisiting the same destination twice never resurrects stale state.
+ * [keeps] holds its screen's last answers while other screens cover it.
  */
 data class LibraryStackEntry(
     val key: Long,
     val destination: LibraryDestination,
-)
+) {
+    val keeps = ScreenKeeps()
+}
 
 /**
  * In-memory back stack over the library browser. An empty stack shows the

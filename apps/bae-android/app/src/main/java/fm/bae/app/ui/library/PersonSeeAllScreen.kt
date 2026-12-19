@@ -7,7 +7,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import fm.bae.app.data.ListPageState
@@ -15,6 +14,7 @@ import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.components.AndroidScreen
 import fm.bae.app.ui.components.PageErrorNotice
 import fm.bae.app.ui.navigation.PersonSeeAll
+import fm.bae.app.ui.rememberKept
 import fm.bae.app.ui.rememberScreenRows
 import fm.bae.app.ui.work.countsLayout
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -32,7 +32,7 @@ fun PersonSeeAllScreen(
     opens: PersonOpens,
     modifier: Modifier = Modifier,
 ) {
-    val rows = remember(session) { session.browserPages.personSection() }
+    val rows = rememberKept(session, seeAll.request) { session.browserPages.personSection() }
     val screenRows = rememberScreenRows()
     DisposableEffect(rows, seeAll.request) {
         rows.screenRows = screenRows

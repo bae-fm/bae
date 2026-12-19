@@ -114,7 +114,11 @@ abstract class ListBrowserPageStore<Parameter, Row>(
         reads.start(0, maxOf(screenRows, 1) - 1)
     }
 
-    fun deactivate() = pages.close()
+    /** Stops the list's reads and keeps its rows, which it shows when the screen reads again. */
+    fun deactivate() = pages.stopReading()
+
+    /** Stops the list's reads and forgets its rows. */
+    fun end() = pages.close()
 
     fun reportVisibleRange(
         first: Int,

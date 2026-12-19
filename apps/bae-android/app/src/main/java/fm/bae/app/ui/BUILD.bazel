@@ -9,6 +9,7 @@ kt_jvm_library(
         "LocalNowMs.kt",
         "PreviewData.kt",
         "ReportVisibleRows.kt",
+        "ScreenKeeps.kt",
         "ScreenRows.kt",
         "ScreenScope.kt",
         "SessionActions.kt",

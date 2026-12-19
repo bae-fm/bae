@@ -8,7 +8,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import fm.bae.app.ErrorDisplays
 import fm.bae.app.data.LiveValue
+import fm.bae.app.data.Shown
 import fm.bae.app.session.OpenLibrary
+import fm.bae.app.ui.Kept
+import fm.bae.app.ui.rememberKept
 import fm.bae.app.ui.rememberScreenScope
 import fm.bae.screensubscription.PulledSubscription
 import fm.bae.screensubscription.pulled
@@ -20,17 +23,25 @@ class SettingsRead<Value>(
     what: String,
     private val errors: ErrorDisplays,
     scope: CoroutineScope,
+    kept: Kept<Shown<Unit, Value>> = Kept(),
     subscribe: suspend () -> PulledSubscription<Value>,
 ) {
     private var failure by mutableStateOf<BridgeException?>(null)
-    private val read =
-        KeyedRead<Unit, Value>(
+    private val read: KeyedRead<Unit, Value> =
+        KeyedRead(
             scope,
             what,
             subscribe = { subscribe() },
-            onError = { error -> if (error !is BridgeException.Cancelled) failure = error },
+            onError = { error -> if (error !is BridgeException.Cancelled) fail(error) },
             onValue = { failure = null },
+            kept = kept,
         )
+
+    /** A failed read's last value is no longer known to be current, so a retry doesn't show it. */
+    private fun fail(error: BridgeException) {
+        read.forget()
+        failure = error
+    }
 
     val state: LiveValue<Value>?
         get() {
@@ -45,8 +56,9 @@ class SettingsRead<Value>(
         read.show(Unit)
     }
 
+    /** End the read and keep its last value, which shows until the next read returns. */
     fun stop() {
-        read.hide()
+        read.stopReading()
         failure = null
     }
 }
@@ -74,7 +86,8 @@ private fun <Value> rememberSettingsRead(
     subscribe: suspend () -> PulledSubscription<Value>,
 ): SettingsRead<Value> {
     val scope = rememberScreenScope()
-    val read = remember(session, scope) { SettingsRead(what, session.errors, scope, subscribe) }
+    val kept = rememberKept(session, what) { Kept<Shown<Unit, Value>>() }
+    val read = remember(session, scope, kept) { SettingsRead(what, session.errors, scope, kept, subscribe) }
     DisposableEffect(read) {
         read.watch()
         onDispose(read::stop)

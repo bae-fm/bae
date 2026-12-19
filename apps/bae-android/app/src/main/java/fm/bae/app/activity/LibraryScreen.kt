@@ -16,6 +16,7 @@ import fm.bae.app.session.BaeApp
 import fm.bae.app.session.LibraryListing
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.AppProblem
+import fm.bae.app.ui.LocalScreenKeeps
 import fm.bae.app.ui.SessionActions
 import fm.bae.app.ui.library.AndroidLibraryScreenContainer
 import fm.bae.app.ui.library.LibraryBrowserState
@@ -114,17 +115,19 @@ private fun LibraryScreenContent(
 
         else -> {
             stateHolder.SaveableStateProvider(entry.key) {
-                LibraryDestinationScreen(
-                    modifier = modifier.countsLayout("LibraryScreenContent"),
-                    session = session,
-                    destination = entry.destination,
-                    libraries = libraries,
-                    onBack = popEntry,
-                    backLabel =
-                        stringResource(backLabelOf(entry.destination, atTop = navigator.entries.size == 1)),
-                    onPush = navigator::push,
-                    actions = actions,
-                )
+                CompositionLocalProvider(LocalScreenKeeps provides entry.keeps) {
+                    LibraryDestinationScreen(
+                        modifier = modifier.countsLayout("LibraryScreenContent"),
+                        session = session,
+                        destination = entry.destination,
+                        libraries = libraries,
+                        onBack = popEntry,
+                        backLabel =
+                            stringResource(backLabelOf(entry.destination, atTop = navigator.entries.size == 1)),
+                        onPush = navigator::push,
+                        actions = actions,
+                    )
+                }
             }
         }
     }

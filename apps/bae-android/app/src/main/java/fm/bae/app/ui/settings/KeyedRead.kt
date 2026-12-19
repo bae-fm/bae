@@ -1,10 +1,8 @@
 package fm.bae.app.ui.settings
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import fm.bae.app.BaeLogger
 import fm.bae.app.data.Shown
+import fm.bae.app.ui.Kept
 import fm.bae.screensubscription.PulledSubscription
 import fm.bae.screensubscription.ScreenSubscription
 import kotlinx.coroutines.CoroutineScope
@@ -28,13 +26,14 @@ class KeyedRead<Key, Value>(
     private val subscribe: suspend (Key) -> PulledSubscription<Value>,
     private val onError: (BridgeException) -> Unit,
     private val onValue: () -> Unit = {},
+    /** Where [shown] is, which a screen keeps to show again after another covered it. */
+    private val kept: Kept<Shown<Key, Value>> = Kept(),
 ) {
     /**
      * The value the read returned last, with the key it asked for; null before the first read returns, and after
-     * [hide].
+     * [hide] or [forget].
      */
-    var shown by mutableStateOf<Shown<Key, Value>?>(null)
-        private set
+    val shown: Shown<Key, Value>? get() = kept.value
 
     /** The key the running read asks for, while one runs. */
     private var key: Key? = null
@@ -80,7 +79,7 @@ class KeyedRead<Key, Value>(
         scope,
         onValue = { value ->
             if (generation == this.generation) {
-                shown = Shown(key, value)
+                kept.value = Shown(key, value)
                 onValue()
             }
         },
@@ -92,9 +91,19 @@ class KeyedRead<Key, Value>(
 
     /** End the read and forget what it returned, once no screen shows it. */
     fun hide() {
+        stopReading()
+        forget()
+    }
+
+    /** End the read and keep what it returned, which shows until the next read returns. */
+    fun stopReading() {
         stop()
         key = null
-        shown = null
+    }
+
+    /** Forget what the read returned, as when it failed. */
+    fun forget() {
+        kept.value = null
     }
 
     private fun stop() {

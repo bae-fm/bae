@@ -35,7 +35,7 @@ internal class FakeCoreWaits : OneShotWaits {
  * app's work has settled, this hands on the first owed answer. The rule asks again once the app has taken it, so the
  * app takes one answer at a time in the same order in every run.
  *
- * Each time the app has settled, this calls [onSettled].
+ * Before it hands on an answer, this calls [onHandOn], and each time the app has settled, [onSettled].
  *
  * A read that waits in the fake for its next value, and a call or an open that waits in it for its answer, keep the
  * app from nothing: the test changes the fake's state, or hands the answer on.
@@ -44,10 +44,12 @@ internal class FakeAnswered(
     private val line: AnswerLine,
     private val waits: FakeCoreWaits = FakeCoreWaits(),
     private val onSettled: () -> Unit = {},
+    private val onHandOn: () -> Unit = {},
 ) : IdlingResource {
     override val isIdleNow: Boolean
         get() {
             if (line.hasAnswerOnItsWay || waits.hasCallerWaitingOutside(line.owedAnsweringCalls)) return false
+            onHandOn()
             val settled =
                 !line.handOn() &&
                     waits.core.lifecycle.running

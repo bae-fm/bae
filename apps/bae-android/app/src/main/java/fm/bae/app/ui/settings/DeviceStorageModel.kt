@@ -2,14 +2,13 @@ package fm.bae.app.ui.settings
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import fm.bae.app.BaeLogger
 import fm.bae.app.ErrorDisplays
 import fm.bae.app.data.LiveValue
 import fm.bae.app.session.OpenLibrary
+import fm.bae.app.ui.Kept
+import fm.bae.app.ui.rememberKept
 import fm.bae.app.ui.rememberScreenScope
 import fm.bae.screensubscription.ScreenSubscription
 import fm.bae.screensubscription.pulled
@@ -27,9 +26,9 @@ class DeviceStorageModel(
     private val settings: BridgeSettingsInterface,
     private val errors: ErrorDisplays,
     private val scope: CoroutineScope,
+    private val kept: Kept<LiveValue<BridgeDeviceStorage>> = Kept(),
 ) {
-    var read by mutableStateOf<LiveValue<BridgeDeviceStorage>?>(null)
-        private set
+    val read: LiveValue<BridgeDeviceStorage>? get() = kept.value
 
     private var subscription: ScreenSubscription<BridgeDeviceStorage>? = null
 
@@ -40,11 +39,11 @@ class DeviceStorageModel(
             ScreenSubscription(
                 settings.subscribeDeviceStorage().let { pulled(it::next, it::cancel) },
                 scope,
-                onValue = { read = LiveValue.Current(it) },
+                onValue = { kept.value = LiveValue.Current(it) },
                 onError = { error ->
                     logger.error("reading what this phone keeps failed", error)
                     // A cancelled read shows nothing and leaves the value as it was.
-                    errors.display(error)?.let { read = LiveValue.Failed(it) }
+                    errors.display(error)?.let { kept.value = LiveValue.Failed(it) }
                 },
             )
     }
@@ -59,7 +58,8 @@ class DeviceStorageModel(
 @Composable
 internal fun rememberDeviceStorageModel(session: OpenLibrary): DeviceStorageModel {
     val scope = rememberScreenScope()
-    val model = remember(session) { DeviceStorageModel(session.appHandle.settingsArea, session.errors, scope) }
+    val kept = rememberKept(session) { Kept<LiveValue<BridgeDeviceStorage>>() }
+    val model = remember(session) { DeviceStorageModel(session.appHandle.settingsArea, session.errors, scope, kept) }
     DisposableEffect(model) {
         model.watch()
         onDispose { model.stop() }

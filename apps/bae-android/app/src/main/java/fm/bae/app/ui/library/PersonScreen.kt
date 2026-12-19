@@ -22,9 +22,11 @@ import fm.bae.app.data.Library
 import fm.bae.app.data.ListPageState
 import fm.bae.app.data.LiveValue
 import fm.bae.app.data.PersonSectionRequest
+import fm.bae.app.data.Shown
 import fm.bae.app.data.answer
 import fm.bae.app.data.collectShownFor
 import fm.bae.app.session.OpenLibrary
+import fm.bae.app.ui.Kept
 import fm.bae.app.ui.components.AndroidDetailScreen
 import fm.bae.app.ui.components.AndroidDialog
 import fm.bae.app.ui.components.BarPicture
@@ -34,6 +36,7 @@ import fm.bae.app.ui.components.DialogParts
 import fm.bae.app.ui.components.rememberPageLinks
 import fm.bae.app.ui.navigation.PersonSeeAll
 import fm.bae.app.ui.playback.AndroidNowPlayingBarContainer
+import fm.bae.app.ui.rememberKept
 import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.settings.ReadFailure
 import fm.bae.app.ui.settings.SettingsRead
@@ -153,9 +156,13 @@ private fun PersonPageOf(
     var asking by remember(head.personId) { mutableStateOf<BridgeWebLink?>(null) }
     val id = head.personId
     val name = head.name
-    val sections = rememberPersonRead(session, id, "a person's sections") { it.personSections(id) }
+    val sections =
+        rememberPersonRead(session, id, "a person's sections", keptWithScreen = true) { it.personSections(id) }
     val deviceLanguage = LocalConfiguration.current.locales[0].toLanguageTag()
-    val text = rememberPersonRead(session, id, "a person's text") { it.personShownText(id, deviceLanguage) }
+    val text =
+        rememberPersonRead(session, id, "a person's text", listOf(deviceLanguage), keptWithScreen = true) {
+            it.personShownText(id, deviceLanguage)
+        }
     // Derived, so that the page runs again only when a read fails: the answers go to the list, which reads them.
     val failure by remember(sections, text) {
         derivedStateOf { listOf(sections, text).firstNotNullOfOrNull { it.state as? LiveValue.Failed } }
@@ -213,12 +220,21 @@ internal fun <Value> rememberPersonRead(
     personId: String,
     what: String,
     keys: List<Any?> = emptyList(),
+    keptWithScreen: Boolean = false,
     subscribe: suspend (Library) -> PulledSubscription<Value>,
 ): SettingsRead<Value> {
     val scope = rememberScreenScope()
+    // The page's own reads show their last answers when a screen that covered the page leaves. An editor or a
+    // dialog opens its reads afresh, so that its draft starts from no earlier answer.
+    val kept =
+        if (keptWithScreen) {
+            rememberKept(session, what, personId, keys) { Kept<Shown<Unit, Value>>() }
+        } else {
+            remember(session, personId, keys) { Kept<Shown<Unit, Value>>() }
+        }
     val read =
-        remember(session, scope, personId, keys) {
-            SettingsRead(what, session.errors, scope) { subscribe(session.library) }
+        remember(session, scope, kept) {
+            SettingsRead(what, session.errors, scope, kept) { subscribe(session.library) }
         }
     DisposableEffect(read) {
         read.watch()
@@ -265,7 +281,7 @@ private fun rememberSectionShown(
     section: BridgePersonSection,
     title: String,
 ): PersonSectionShown {
-    val store = remember(session) { session.browserPages.personSection() }
+    val store = rememberKept(session, personId, section.kind) { session.browserPages.personSection() }
     DisposableEffect(store, personId, section.kind) {
         store.screenRows = maxOf(section.shown.toInt(), 1)
         store.activate(PersonSectionRequest(personId, section.kind))

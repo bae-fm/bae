@@ -135,11 +135,11 @@ class DetailQueryStore<Id, Value>(
         request(current)
     }
 
-    /** End the read when it still shows the item [value] names. */
+    /** End the read when it still shows the item [value] names, and keep its answer for the next read of that item. */
     fun deactivate(value: Id) {
         val shown = parameter ?: return
         if (!sameItem(shown, value)) return
-        cancel()
+        closeRead()
     }
 
     fun cancel() {
@@ -239,6 +239,7 @@ class SearchQueryStore(
             }
     }
 
+    /** End the search and keep its results, which show until the next search answers. */
     fun deactivate() {
         debounce?.cancel()
         debounce = null
@@ -246,7 +247,6 @@ class SearchQueryStore(
         deliveries = null
         query = null
         search = null
-        mutableState.value = LiveQueryState.Waiting
     }
 
     /** Open the standing query again, on a new search, after it failed. */
@@ -256,7 +256,10 @@ class SearchQueryStore(
         standing?.let(::activate)
     }
 
-    fun cancel() = deactivate()
+    fun cancel() {
+        deactivate()
+        mutableState.value = LiveQueryState.Waiting
+    }
 
     private fun open(): LibrarySearch {
         search?.let { return it }

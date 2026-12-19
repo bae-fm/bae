@@ -21,6 +21,11 @@ class ListReadSwitch<Read : Any>(
             val shown: Read,
             val pending: Read,
         ) : State<Read>
+
+        /** A stopped list that stays visible until the reads of another open. */
+        data class Stopped<Read>(
+            val shown: Read,
+        ) : State<Read>
     }
 
     private var state: State<Read> by mutableStateOf(State.Inactive)
@@ -30,11 +35,14 @@ class ListReadSwitch<Read : Any>(
             State.Inactive -> null
             is State.Showing -> current.shown
             is State.Switching -> current.shown
+            is State.Stopped -> current.shown
         }
     }
 
     val pending: Read? get() = (state as? State.Switching)?.pending
-    val current: Read? get() = pending ?: shown
+
+    /** The list whose reads run: the pending one, else the visible one; none once stopped. */
+    val current: Read? get() = if (state is State.Stopped) null else pending ?: shown
 
     fun contains(read: Read): Boolean = pending === read || shown === read
 
@@ -51,7 +59,7 @@ class ListReadSwitch<Read : Any>(
         ready: Boolean,
     ): Boolean =
         when (val current = state) {
-            State.Inactive -> {
+            State.Inactive, is State.Stopped -> {
                 false
             }
 
@@ -82,6 +90,15 @@ class ListReadSwitch<Read : Any>(
         val switching = state as? State.Switching ?: return
         state = State.Showing(switching.shown)
         stop(switching.pending)
+    }
+
+    /** Stops every read and keeps the visible list. */
+    fun stopReading() {
+        val visible = shown ?: return
+        val replaced = pending
+        state = State.Stopped(visible)
+        replaced?.let(stop)
+        stop(visible)
     }
 
     fun close() {

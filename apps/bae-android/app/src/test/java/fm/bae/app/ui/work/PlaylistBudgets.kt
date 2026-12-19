@@ -33,6 +33,7 @@ internal object PlaylistBudgets {
                 2,
                 LIST_RETURNS_WITH_CAN_CREATE_READ,
             ),
+            WorkBudgets.Exception("PlaylistRows", Interaction.DELETE_PLAYLIST, Work.COMPOSITIONS, 2, LIST_SHOWS_LAST_ROWS_THEN_ANSWER),
             WorkBudgets.Exception("PlaylistScreen", Interaction.DELETE_PLAYLIST, Work.COMPOSITIONS, 2, MEASURED),
             WorkBudgets.Exception("AndroidButton", Interaction.CREATE_PLAYLIST, Work.COMPOSITIONS, 3, PLAY_AFTER_CREATE),
             WorkBudgets.Exception("PlaylistScreen", Interaction.CREATE_PLAYLIST, Work.COMPOSITIONS, 3, PAGE_OPENS_BEFORE_ITS_ANSWERS),

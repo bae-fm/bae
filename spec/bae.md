@@ -7592,6 +7592,12 @@ screen, it reads again and shows its last content until the new answers
 arrive, never its loading state. The screen under a sheet stays partly in view,
 so it goes on reading.
 
+On Android, a screen reads only while it shows. A screen that a push hides
+stops its reads. When Back uncovers the screen, it reads again and shows its
+last content until the new answers arrive, never its loading state; an album's
+page comes back on the release it showed. The screen under a sheet or a dialog
+goes on reading.
+
 On Android, moving progress bars, the logo on the welcome screen and About, a
 downloading picture's pulsing tile in the gallery's strip and the arc that
 turns around play/pause while a track waits on storage hold still when the
@@ -8334,8 +8340,10 @@ cancels it. Each time the app settles, an Android interaction test compares the
 screens on the library's back stack. After a push, the app has cancelled the
 reads of the covered screen. The reads that the open library keeps for its whole
 life stay open. After Back, the app has cancelled the reads of the screen it left
-and reads again what the uncovered screen read, by name and arguments. A sheet
-or a dialog covers nothing.
+and reads again what the uncovered screen read, by name and arguments. Before
+the fake hands on the new answers, the words, descriptions and progress that the
+uncovered screen shows are the ones it showed when covered, or the ones it shows
+once they arrive. A sheet or a dialog covers nothing.
 
 The Android smoke tests run a debug build on the real core. The test process
 keeps the library's keys in memory. The grid, rating and playback tests share

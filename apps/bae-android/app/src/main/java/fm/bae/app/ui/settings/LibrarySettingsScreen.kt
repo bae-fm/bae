@@ -37,6 +37,7 @@ import fm.bae.app.ui.components.RowIcon
 import fm.bae.app.ui.components.SomethingWentWrongNotice
 import fm.bae.app.ui.components.StatusTone
 import fm.bae.app.ui.navigation.LibraryDestination
+import fm.bae.app.ui.rememberKept
 import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge_settings.BridgeAdminChange
@@ -60,7 +61,8 @@ fun LibrarySettingsScreen(
     val scope = rememberScreenScope()
     val libraryName = rememberLibraryNameRead(session)
     val ratingSystems = rememberRatingSystemsRead(session)
-    val members = remember(session) { MembersModel(session.appHandle.settingsArea, session.errors, scope) }
+    val kept = rememberKept(session) { MembersKept() }
+    val members = remember(session) { MembersModel(session.appHandle.settingsArea, session.errors, scope, kept) }
     DisposableEffect(members) { onDispose(members.subscribe()) }
     LaunchedEffect(members) { members.adminChanges.show(BridgeAdminChangePlace.Library) }
     val line = session.syncStatusStore.line.collectAsState()

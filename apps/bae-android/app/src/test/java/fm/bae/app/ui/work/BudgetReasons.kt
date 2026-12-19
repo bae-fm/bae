@@ -212,6 +212,9 @@ internal const val DRAWS_AFTER_ADMIN_READ =
         "empty read and again for the answer"
 
 /** Why the playlists' page content may run again as the list returns. */
+internal const val LIST_SHOWS_LAST_ROWS_THEN_ANSWER =
+    "the list shows its last rows when the deleted playlist's page leaves, then the rows its read answers without it"
+
 internal const val LIST_RETURNS_WITH_CAN_CREATE_READ =
     "the list opens again on return and passes LibraryPageContent a new message, action and rows when its read of " +
         "whether the person can make a playlist answers; the cause of a third run is not found"
