@@ -19,6 +19,14 @@ export CREATE_XCRESULT_BUNDLE=1 KEEP_XCRESULT_ON_SUCCESS=1
 if [[ -n "${BUILDS_DISPLAY:-}" ]]; then
     export TEST_RUNNER_BUILDS_DISPLAY="$BUILDS_DISPLAY"
 fi
+# A test that Bazel runs in shards reads its shard from Bazel's variables, and
+# touches the shard status file to say that it runs its shard's part alone,
+# such as the shots test (ShotPart in the shots harness).
+for name in TEST_TOTAL_SHARDS TEST_SHARD_INDEX TEST_SHARD_STATUS_FILE; do
+    if [[ -n "${!name:-}" ]]; then
+        export "TEST_RUNNER_$name=${!name}"
+    fi
+done
 set -o pipefail
 
 # When a run reaches its time limit, its executor sends SIGTERM to each of its

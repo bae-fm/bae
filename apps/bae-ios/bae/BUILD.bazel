@@ -398,6 +398,11 @@ ios_unit_test(
     features = TEST_BUNDLE_FEATURES,
     minimum_os_version = MINIMUM_OS,
     runner = SIMULATOR_RUNNER,
+    # A whole capture runs in three parts, each a shard on a simulator of its
+    # own, which take their parts of the scenes (ShotPart in the shots
+    # harness) at once on as many simulators as the Macs offer, and in turn
+    # on one.
+    shard_count = 3,
     tags = shots_tags("ios") + ["simulator"],
     timeout = "long",
     test_host = ":baeShotsHost",

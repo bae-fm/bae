@@ -545,8 +545,10 @@ bae_mac_test(
     opens_windows = True,
     principal_class = "ShotsHostRegistered",
     shots = "baeShots.CaptureSceneTests",
+    # A whole capture runs in four parts at once, each on a display of its
+    # own, and leaves the other displays of a Mac for the window tests.
+    shots_parts = 4,
     test_host = ":bae",
-    # The capture takes every scene in one test.
     timeout = "long",
     deps = [
         "//apps/bae-macos/bae/TestModules/baeShots",

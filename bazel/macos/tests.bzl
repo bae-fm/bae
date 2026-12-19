@@ -53,7 +53,8 @@ def bae_mac_test(
         ci = False,
         by_name = False,
         launch_per_run = False,
-        shots = None):
+        shots = None,
+        shots_parts = 1):
     """A Mac test bundle hosted in `test_host`, and its `bazel test` target.
 
     `bazel test` runs the bundle's tests in the host through xcodebuild, with
@@ -96,6 +97,11 @@ def bae_mac_test(
             bundle's Mac shots (bazel/shots.bzl), if it has one. The target `name` then runs that
             type alone, which Bazel's `timeout` alone limits, and the target
             `name`Tests runs the bundle's other tests.
+        shots_parts: the parts a whole capture of the shots runs in, each a
+            shard of the target `name` that launches the host on a display of
+            its own and takes its part of the scenes (ShotPart in the shots
+            harness). `builds shots take` runs a take of fewer scenes in fewer
+            parts.
     """
     # The bundle's resources, which rules_apple takes from its libraries'
     # data.
@@ -205,6 +211,7 @@ def bae_mac_test(
             infoplists = infoplists,
             minimum_os_version = "15.0",
             runner = name + "_runner",
+            shard_count = shots_parts,
             tags = _tags(opens_windows) + shots_tags("mac"),
             test_cases = [test_cases[name]],
             test_host = test_host,
