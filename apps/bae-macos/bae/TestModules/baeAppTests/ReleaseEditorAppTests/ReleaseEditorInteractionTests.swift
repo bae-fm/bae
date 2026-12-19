@@ -308,11 +308,14 @@ extension ReleaseEditorInteractionTests {
                 Issue.record("The form stayed open after Save: \(words)")
                 return
             }
-            let names = try run.windowWords()
+            let links = try run.elements(of: .link).flatMap(run.names)
             for expected in EditorFixture.kept + [
                 EditorFixture.removed, EditorFixture.addedArtist,
             ] {
-                #expect(names.contains { $0.contains(expected) })
+                #expect(
+                    links.contains(expected),
+                    "The page's links: \(links)"
+                )
             }
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
@@ -611,12 +614,14 @@ extension EditorFixture {
         let rows = tracks.enumerated()
             .map { index, entry in
                 let (track, artist) = entry
-                var row = PreviewData.releaseEditRow(
+                let row = PreviewData.tableRow(
                     track,
-                    index: index,
-                    source: .file(name: "Track \(index + 1).flac")
+                    source: .file(name: "Track \(index + 1).flac"),
+                    audition: .libraryTrack,
+                    position: String(index + 1),
+                    lengthMs: FakeAlbumPage.runTrackDurationMs,
+                    artist: artist
                 )
-                row.artist = artist
                 return BridgeTrackTableRun.track(row: row)
             }
         return [BridgeTrackTableSide(side: .flat, runs: rows)]
@@ -775,14 +780,29 @@ extension EditorFixture {
         acceptsTrackDataLoss: Bool
     ) throws -> (albumId: String, form: FakeReleaseEditSnapshot) {
         var updated = album.album
-        updated.artistLine = bridgeCreditLine(
-            credits: form.values.albumPersonAssignments
-        )
+        updated.artistLine = linkedLine(form.values.albumPersonAssignments)
         albums.publishAlbum(updated)
         var saved = form
         saved.changed = false
         saved.changedParts = []
         return (album.album.id, saved)
+    }
+
+    /// The credit line of a saved album: core links each name to its
+    /// artist's page, and saving a typed name adds that artist.
+    private static func linkedLine(_ credits: [BridgeCredited])
+        -> BridgeCreditLine
+    {
+        var line = bridgeCreditLine(credits: credits)
+        for (index, credited) in credits.enumerated() {
+            let personId =
+                switch credited.artist {
+                case .picked(let artist, _): artist.personId
+                case .credit(let credit): "credit-\(credit.name)"
+                }
+            line.names[index].link = .artist(id: personId)
+        }
+        return line
     }
 
     static func artistSearch() -> FakePeopleState {

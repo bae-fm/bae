@@ -193,6 +193,26 @@ extension PreviewData {
         )
     }
 
+    /// The row of the unsaved track that plays the whole file `name` once
+    /// its CUE sheet is ignored, made from `track`.
+    static func wholeFileRow(
+        _ track: BridgeRawTrackEdit,
+        fileId: String,
+        name: String,
+        lengthMs: UInt64
+    ) -> BridgeTrackTableRow {
+        var whole = track
+        whole.id = fileId
+        whole.title = (name as NSString).deletingPathExtension
+        return tableRow(
+            whole,
+            source: .file(name: name),
+            audition: .unsaved,
+            position: "1",
+            lengthMs: lengthMs
+        )
+    }
+
     /// An editor over a library holding `release`.
     @MainActor
     public static func releaseEditor(
@@ -623,19 +643,15 @@ extension PreviewReleaseLibrary {
         let length = PreviewData.northboundTracks.reduce(0) {
             $0 + $1.durationMs
         }
-        var track = release.tracks[0]
-        track.id = played.fileId
-        track.title = (played.name as NSString).deletingPathExtension
         release.draft.sides = [
             BridgeTrackTableSide(
                 side: side.side,
                 runs: [
                     .track(
-                        row: PreviewData.tableRow(
-                            track,
-                            source: .file(name: played.name),
-                            audition: .unsaved,
-                            position: "1",
+                        row: PreviewData.wholeFileRow(
+                            release.tracks[0],
+                            fileId: played.fileId,
+                            name: played.name,
                             lengthMs: length
                         )
                     )

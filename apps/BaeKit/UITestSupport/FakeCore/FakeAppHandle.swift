@@ -366,6 +366,11 @@
                 releaseEditing.change { $0 = area }
             }
 
+            /// A cover read of `image` answers `bytes`.
+            public func seedCover(_ bytes: Data, of image: BridgeImageRef) {
+                pictures.seededCovers.change { $0[image] = bytes }
+            }
+
             public func seedReleaseCoverRefresh(releaseId: String) {
                 fakeImport.seedReleaseCoverRefresh(releaseId: releaseId)
             }
@@ -448,6 +453,8 @@
         let tiles: BridgePictureTiles?
         let cover: Data?
         let coversById: [String: Data]
+        /// The covers a test seeds for one version of a picture.
+        let seededCovers = Recorded<[BridgeImageRef: Data]>([:])
 
         /// A cover or portrait the app draws: the fake answers with the one
         /// picture its test gave, or with none.
@@ -460,7 +467,8 @@
                 "\(image.id), \(image.version), \(image.imageType), \(String(describing: pixels))"
             ) {
                 switch image.imageType {
-                case .cover: coversById[image.id] ?? cover
+                case .cover:
+                    seededCovers.value[image] ?? coversById[image.id] ?? cover
                 case .artist, .personPicture: picture
                 }
             }

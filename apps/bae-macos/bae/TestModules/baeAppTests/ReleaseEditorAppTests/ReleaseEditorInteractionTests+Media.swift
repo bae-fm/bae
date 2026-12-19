@@ -25,8 +25,8 @@ extension ReleaseEditorInteractionTests {
             )
             try run.press(cover)
             _ = try await run.layerControl(
-                named: "Use as cover",
-                "the cover picker"
+                named: "Done",
+                "the cover picker's Done button"
             )
             let picker = try #require(cover.window.attachedSheet)
             let done = try EditorMedia.control("Done", in: picker, run: run)
@@ -121,13 +121,18 @@ extension ReleaseEditorInteractionTests {
                 try run.press(cover)
             }
             _ = try await run.layerControl(
-                named: "Use as cover",
-                "the cover picker's Use as cover button"
+                named: "Done",
+                "the cover picker's Done button"
             )
             let picker = try #require(cover.window.attachedSheet)
             let words = try run.layerWords(in: picker)
             #expect(words.contains("Change cover"))
             #expect(words.contains(EditorMedia.front.name))
+            // The picker opens on the saved cover, so it offers no change.
+            #expect(
+                try run.enabledLayerControl(named: "Use as cover", in: picker)
+                    == nil
+            )
             EditorMedia.expectGallery(nil, in: run)
             #expect(run.calls("changeCover").isEmpty)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
@@ -143,11 +148,27 @@ extension ReleaseEditorInteractionTests {
                 "the editor's cover"
             )
             try run.press(cover)
-            let use = try await run.layerControl(
-                named: "Use as cover",
-                "the cover picker's Use as cover button"
+            _ = try await run.layerControl(
+                named: "Done",
+                "the cover picker's Done button"
             )
             let picker = try #require(cover.window.attachedSheet)
+            // The picker opens on the saved cover, so choose the other one.
+            try await run.settled()
+            try run.press(
+                try EditorMedia.control(
+                    EditorMedia.back.name,
+                    in: picker,
+                    run: run
+                )
+            )
+            try await run.settled()
+            let use = try EditorMedia.control(
+                "Use as cover",
+                in: picker,
+                run: run
+            )
+            #expect(try !EditorMedia.drawsNewCover(in: cover.window))
             #expect(EditorMedia.fetched(EditorMedia.openingCover, in: run))
             #expect(!EditorMedia.fetched(EditorMedia.cover, in: run))
             let over = try await run.overBudget(
@@ -162,7 +183,7 @@ extension ReleaseEditorInteractionTests {
             }
             let order = run.calls("changeCover")
             let selection = BridgeCoverSelection.releaseImage(
-                fileId: EditorMedia.front.fileId
+                fileId: EditorMedia.back.fileId
             )
             #expect(order == ["\(EditorMedia.releaseId), \(selection)"])
             #expect(run.calls("saveReleaseEdit").isEmpty)
@@ -170,6 +191,9 @@ extension ReleaseEditorInteractionTests {
             let words = try run.layerWords(in: cover.window)
             #expect(words.contains("Edit release"))
             #expect(EditorMedia.fetched(EditorMedia.cover, in: run))
+            try await run.settled("the editor to draw the new cover") {
+                try EditorMedia.drawsNewCover(in: cover.window)
+            }
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
@@ -365,6 +389,11 @@ private enum EditorMedia {
         opening.head = head
         head.cover = cover
         let savedHead = head
+        let newCover = try PngFixture.bytes(
+            width: 64,
+            height: 64,
+            color: CGColor(srgbRed: 1, green: 0, blue: 1, alpha: 1)
+        )
         return EditorFixture.handle(
             opening: opening,
             gallery: gallery,
@@ -372,6 +401,7 @@ private enum EditorMedia {
             tileLevels: tileLevels,
             prepare: { handle, albums, editing in
                 handle.seedReleaseCoverRefresh(releaseId: releaseId)
+                handle.seedCover(newCover, of: cover)
                 albums.seedReleaseMedia(
                     releaseId: releaseId,
                     documents: ["release-file-rip.log": document]
@@ -388,6 +418,41 @@ private enum EditorMedia {
         run.calls("fetchLibraryImageBytes")
             .contains {
                 $0.hasPrefix("\(cover.id), \(cover.version), ")
+            }
+    }
+
+    /// Whether `window`'s layers hold the magenta of the new cover.
+    @MainActor
+    static func drawsNewCover(in window: NSWindow) throws -> Bool {
+        let layer = try #require(window.contentView?.layer)
+        let width = Int(layer.bounds.width)
+        let height = Int(layer.bounds.height)
+        let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
+        let context = try #require(
+            CGContext(
+                data: nil,
+                width: width,
+                height: height,
+                bitsPerComponent: 8,
+                bytesPerRow: width * 4,
+                space: space,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            )
+        )
+        layer.render(in: context)
+        let drawn = NSBitmapImageRep(
+            cgImage: try #require(context.makeImage())
+        )
+        return (0..<height)
+            .contains { y in
+                (0..<width)
+                    .contains { x in
+                        guard let color = drawn.colorAt(x: x, y: y)
+                        else { return false }
+                        return color.redComponent > 0.9
+                            && color.greenComponent < 0.2
+                            && color.blueComponent > 0.9
+                    }
             }
     }
 
@@ -440,7 +505,7 @@ private enum EditorMedia {
                     ),
                     name: .file(name: image.name),
                     selection: .releaseImage(fileId: image.fileId),
-                    isCover: false
+                    isCover: image.key == front.key
                 )
             }
         return BridgeReleaseGallery(
@@ -455,7 +520,7 @@ private enum EditorMedia {
             pending: [],
             catalogLinked: false,
             waiting: false,
-            cover: nil,
+            cover: front.key,
             showsStrip: true,
             shown: nil
         )

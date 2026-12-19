@@ -358,18 +358,13 @@ enum EditorCue {
                 "The ignored CUE sheet needs its bound audio file."
             )
         }
-        let track = BridgeRawTrackEdit(
-            id: bound.fileId,
-            title: "Disc audio",
-            personAssignments: .albumPeople,
-            file: nil
+        let row = PreviewData.wholeFileRow(
+            EditorFixture.tracks[0],
+            fileId: bound.fileId,
+            name: bound.name,
+            lengthMs: UInt64(EditorFixture.tracks.count)
+                * FakeAlbumPage.runTrackDurationMs
         )
-        var row = PreviewData.releaseEditRow(
-            track,
-            index: 0,
-            source: .file(name: bound.name)
-        )
-        row.audition = .unsaved
         answer.tracks = [
             BridgeTrackTableSide(
                 side: .disc(disc: 1),
