@@ -38,9 +38,7 @@ struct WelcomeCodeInteractionTests {
                 ]
             )
             #expect(!welcome.app.libraryIsOpen)
-            #expect(
-                welcome.host.line.handOnHeld(call: "restoreFromCode") != nil
-            )
+            #expect(welcome.host.line.handOnHeld(call: "restoreFromCode"))
             try await welcome.settle { welcome.app.libraryIsOpen }
         }
     }
@@ -133,7 +131,7 @@ struct WelcomeCodeInteractionTests {
                 ]
             )
             #expect(!welcome.app.libraryIsOpen)
-            #expect(welcome.host.line.handOnHeld(call: "joinWithInvite") != nil)
+            #expect(welcome.host.line.handOnHeld(call: "joinWithInvite"))
             try await welcome.settle { welcome.app.libraryIsOpen }
         }
     }
