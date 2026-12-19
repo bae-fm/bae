@@ -351,7 +351,7 @@ struct TitleSearchChip<Trailing: View>: View {
         artist: String,
         style: MacIdentifierChipStyle = .found,
         isWaiting: Bool = false,
-        hasTrailing: Bool = false,
+        hasTrailing: Bool,
         onCommit: @escaping (_ album: String, _ artist: String) -> Void,
         @ViewBuilder trailing: () -> Trailing
     ) {

@@ -82,6 +82,7 @@ extension ShotScene {
                 album: "Low Tide Hours",
                 artist: "Mara Quill",
                 style: .on,
+                hasTrailing: false,
                 onCommit: { _, _ in }
             ) { EmptyView() }
         },
