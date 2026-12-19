@@ -1,6 +1,7 @@
 import AppKit
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import Observation
 import SwiftUI
 import Testing
@@ -111,6 +112,48 @@ struct PersonSeeAllVirtualizationTests {
 
         func record(_ imageId: String) {
             requested.insert(imageId)
+        }
+    }
+}
+
+@Suite("A person's See all that reads no rows")
+struct PersonSeeAllReadFailureTests {
+    private struct ReadFailed: Error {}
+
+    @MainActor
+    @Test("a failed read of the rows offers Retry")
+    func reportsAFailedRead() async throws {
+        let answers = UnansweredCount()
+        let reads = PersonReads(
+            works: { _ in .failing(ReadFailed(), answers: answers) }
+        )
+        try await SnapshotTestSupport.withHostedWindow(
+            MacPersonSeeAll(
+                seeAll: PersonSeeAll(
+                    personId: "composer-0",
+                    personName: "Composer Name",
+                    section: .works
+                ),
+                list: nil,
+                columns: nil
+            )
+            .environment(BugReports.recording())
+            .environment(Library(personReads: reads))
+            .environment(UiStore())
+            .environment(
+                ImageStore(fetchLibraryImageBytes: { _, _ in nil })
+            ),
+            size: NSSize(width: 620, height: 720)
+        ) { window, host in
+            // The rows' read starts from a task of the view's own, which the
+            // first wait lets run.
+            try await SnapshotTestSupport.settle(host)
+            try await SnapshotTestSupport.settle(host, answering: answers)
+            let tree = try AccessibilityTree.read(
+                of: window,
+                subject: "See all"
+            )
+            #expect(tree.nodes.contains { $0.names.contains("Retry") })
         }
     }
 }
