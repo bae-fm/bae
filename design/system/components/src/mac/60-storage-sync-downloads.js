@@ -127,13 +127,13 @@
       props.pins ? h(MacQueueRate, { kind: 'pins', rate: props.pins, wait: props.pinsWait }) : null,
       props.exports ? h(MacQueueRate, { kind: 'exports', rate: props.exports, wait: props.exportsWait }) : null);
   }
-  // A release's upload or pin in the inspector: the counts line with Cancel, then bytes, rate and a bar.
+  // A release's upload or pin in the inspector: the counts line with Cancel, then bytes, rate and a bar. The first count is strong in the accent when its files are moving, and plain while the transfer only waits (`waiting`); the last of several is muted.
   function MacTransferSummary(props) {
     var kind = props.kind || 'upload';
     var parts = list(props.counts);
     return h('div', { className: 'bae-m-tsum' },
       h('div', { className: 'bae-m-tsum-line' },
-        h('span', { className: 'bae-m-tsum-counts' }, parts.map(function (p, i) { return h(React.Fragment, { key: i }, i ? h('span', { className: 'bae-muted' }, ' · ') : null, h('span', { className: i === 0 ? 'bae-strong bae-accent' : i === parts.length - 1 ? 'bae-muted' : null }, p)); })),
+        h('span', { className: 'bae-m-tsum-counts' }, parts.map(function (p, i) { return h(React.Fragment, { key: i }, i ? h('span', { className: 'bae-muted' }, ' · ') : null, h('span', { className: i === 0 && !props.waiting ? 'bae-strong bae-accent' : i > 0 && i === parts.length - 1 ? 'bae-muted' : null }, p)); })),
         h('span', { style: { flex: 1 } }), props.cancel === false ? null : h(MacButton, { size: 'small' }, 'Cancel')),
       props.bytes ? h(MacTransferReadout, { kind: kind, bytes: props.bytes, rate: props.rate, progress: props.progress }) : null);
   }
