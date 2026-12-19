@@ -133,41 +133,4 @@ extension ShotScene {
                 && detailAnswered.answered && answered.answered
         }
     }
-
-    // MARK: - Details for the component's shots
-
-    // MARK: - Fixtures
-
-    /// The Credits of the board's fourth track.
-    private static func boardTrackCredits() -> BridgeTrackCredits {
-        BridgeTrackCredits(
-            trackId: "track-4",
-            title: "Low Tide Hours",
-            positionText: "4",
-            sections: [
-                .works(
-                    heading: .work,
-                    works: [
-                        work(
-                            "work-ebb",
-                            "Low Tide Suite: I. Ebb",
-                            0,
-                            ["Ada Lindqvist"]
-                        )
-                    ]
-                ),
-                .musicians(credits: [
-                    credit("Piano", ["Juno Vale"]),
-                    credit("Double bass", ["Tomas Reye"]),
-                    credit("Strings", ["Northlight String Quartet"]),
-                ]),
-                .production(credits: [
-                    credit("Producer", ["Ines Varga"]),
-                    credit("Engineer", ["Pell Marsh"]),
-                    credit("Mixer", ["Pell Marsh"]),
-                    credit("Mastering", ["Leo Brandt"]),
-                ]),
-            ]
-        )
-    }
 }

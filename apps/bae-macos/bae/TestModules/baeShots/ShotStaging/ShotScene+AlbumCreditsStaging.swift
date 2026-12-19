@@ -215,4 +215,42 @@ extension ShotScene {
             tracks: tracks
         )
     }
+
+    /// The Credits of the board's fourth track, with the work it performs
+    /// or without.
+    static func boardTrackCredits(work performed: Bool = true)
+        -> BridgeTrackCredits
+    {
+        let works: [BridgeCreditsSection] = [
+            .works(
+                heading: .work,
+                works: [
+                    work(
+                        "work-ebb",
+                        "Low Tide Suite: I. Ebb",
+                        0,
+                        ["Ada Lindqvist"]
+                    )
+                ]
+            )
+        ]
+        return BridgeTrackCredits(
+            trackId: "track-4",
+            title: "Low Tide Hours",
+            positionText: "4",
+            sections: (performed ? works : []) + [
+                .musicians(credits: [
+                    credit("Piano", ["Juno Vale"]),
+                    credit("Double bass", ["Tomas Reye"]),
+                    credit("Strings", ["Northlight String Quartet"]),
+                ]),
+                .production(credits: [
+                    credit("Producer", ["Ines Varga"]),
+                    credit("Engineer", ["Pell Marsh"]),
+                    credit("Mixer", ["Pell Marsh"]),
+                    credit("Mastering", ["Leo Brandt"]),
+                ]),
+            ]
+        )
+    }
 }

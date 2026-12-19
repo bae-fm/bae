@@ -191,6 +191,7 @@ bae_swift_test_library(
         "MacTitleBar.swift",
         "MacToken.swift",
         "MacTrackColumns.swift",
+        "MacTrackCredits.swift",
         "MacTrackLead.swift",
         "MacTrackRow.swift",
         "MacTransferLine.swift",

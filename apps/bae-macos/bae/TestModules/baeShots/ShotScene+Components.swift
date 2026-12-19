@@ -197,6 +197,7 @@ extension ShotScene {
             macTitleBarScenes,
             macTokenScenes,
             macTrackColumnsScenes,
+            macTrackCreditsScenes,
             macTrackLeadScenes,
             macTrackRowScenes,
             macTransferLineScenes,
