@@ -242,7 +242,7 @@
     var codeHint = props.placeholder || (hidden ? props.label : null);
     // `selected`: focused with its whole value selected, as AppKit selects a sheet's first field when the sheet opens, so typing replaces it. An input can't hold a selection that a still picture shows, so the field is a textbox drawn by hand, as a code field is.
     var selected = state === 'selected' && !props.code;
-    // A typed secret draws as AppKit's secure field draws it: a 6-point dot for each character, 8 points apart. A browser's password box draws smaller dots closer together at every size, so the box's own dots are hidden and these are drawn over it, while the box still names the field and holds its value.
+    // A typed secret draws as AppKit's secure field draws it: a 6-point dot for each character, 8.11 points apart. A browser's password box draws smaller dots closer together at every size, so the box's own dots are hidden and these are drawn over it, while the box still names the field and holds its value.
     var dots = props.secret && props.value && !selected && !props.code;
     var input = selected ? h('div', { role: 'textbox', 'aria-label': props.label, className: 'bae-m-input bae-m-input-focused bae-m-input-selected' },
       h('span', { className: 'bae-m-selection' }, props.value || '')) : props.code ? h('div', { role: 'textbox', 'aria-multiline': true, 'aria-label': props.label, 'aria-placeholder': codeHint || null,
