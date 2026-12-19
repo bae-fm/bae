@@ -73,10 +73,11 @@ struct TitleBarInteractionTests {
         }
     }
 
-    @Test("Full-Width Library in the View menu asks core for the full width")
-    func fullWidthLibraryIsSaved() async throws {
+    @Test("Full-Width Library in the View menu widens the albums")
+    func fullWidthLibraryWidensTheAlbums() async throws {
         try await Self.open { app, run in
             try await run.withKeyFocus {
+                let capped = try Self.firstRowSpan(run)
                 try await run.checkInteraction(
                     .fullWidthFromViewMenu,
                     on: app.line,
@@ -85,6 +86,16 @@ struct TitleBarInteractionTests {
                     try run.choose("Full-Width Library", in: "View")
                 }
                 #expect(run.target.configStore.config.libraryFullWidth)
+                try await run.settled("the albums to widen") {
+                    let row = try Self.firstRowSpan(run)
+                    return row.lowerBound < capped.lowerBound
+                        && row.upperBound > capped.upperBound
+                }
+                let menu = try run.menu("View")
+                menu.update()
+                #expect(
+                    menu.item(withTitle: "Full-Width Library")?.state == .on
+                )
             }
         }
     }
@@ -123,6 +134,17 @@ struct TitleBarInteractionTests {
     /// The title of the first album the grid draws.
     private static func firstAlbum(_ run: GridWindow) throws -> String {
         try #require(run.recording.cardRows().first?.first).title
+    }
+
+    /// From the left edge of the first card to the right edge of the last one
+    /// in the grid's top row.
+    private static func firstRowSpan(
+        _ run: GridWindow
+    ) throws -> ClosedRange<CGFloat> {
+        let row = try #require(run.recording.cardRows().first)
+        let first = try #require(row.first)
+        let last = try #require(row.last)
+        return first.frame.minX...last.frame.maxX
     }
 
     /// The main window over a fake core with a grid of albums and the
