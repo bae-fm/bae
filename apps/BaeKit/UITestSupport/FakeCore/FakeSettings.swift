@@ -28,6 +28,7 @@
         public var membership: BridgeMembership?
         let membershipReads = CallLog<SilentMembers>()
         private let ratingState = Recorded<BridgeRatingSystems?>(nil)
+        private let ratingSaveFailureState = Recorded<BridgeError?>(nil)
         let nameReads = CallLog<SilentLibraryName>()
         let storageReads = CallLog<FakeDeviceStorage>()
         let ratingReads = CallLog<FakeRatingSystems>()
@@ -193,6 +194,7 @@
             system: BridgeRatingSystem
         ) async throws {
             try await line.call("setRatingSystem", "\(items), \(system)") {
+                if let failure = self.ratingSaveFailure { throw failure }
                 self.changeRatingSystem(for: items, to: system)
             }
         }
@@ -333,6 +335,12 @@
         public var ratingSystems: BridgeRatingSystems? {
             get { ratingState.value }
             set { ratingState.change { $0 = newValue } }
+        }
+
+        /// The error `setRatingSystem` answers with instead of saving.
+        public var ratingSaveFailure: BridgeError? {
+            get { ratingSaveFailureState.value }
+            set { ratingSaveFailureState.change { $0 = newValue } }
         }
 
         private func changeRatingSystem(

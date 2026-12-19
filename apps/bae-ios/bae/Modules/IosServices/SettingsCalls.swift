@@ -10,11 +10,7 @@ import Foundation
 public final class SettingsCalls: Sendable, Observable {
     public let libraryName: @MainActor @Sendable () -> PulledValues<String>
     public let ratingSystems: @MainActor @Sendable () -> PulledValues<BridgeRatingSystems>
-    /// Show the ratings of the items with the system, for everyone in the
-    /// library. Only an admin can.
-    public let setRatingSystem:
-        @Sendable (BridgeRatedItems, BridgeRatingSystem) async throws -> Void
-    public let ratingSaves = RatingSystemSaves()
+    public let ratingSaves: RatingSystemSaves
     public let unmeteredOnly: @MainActor @Sendable () -> PulledValues<Bool>
     public let setUnmeteredOnly: @Sendable (Bool) async throws -> Void
     public let downloadCounts: @MainActor @Sendable () -> PulledValues<BridgeDownloadCounts>
@@ -43,7 +39,7 @@ public final class SettingsCalls: Sendable, Observable {
     ) {
         self.libraryName = libraryName
         self.ratingSystems = ratingSystems
-        self.setRatingSystem = setRatingSystem
+        ratingSaves = RatingSystemSaves(write: setRatingSystem)
         self.unmeteredOnly = unmeteredOnly
         self.setUnmeteredOnly = setUnmeteredOnly
         self.downloadCounts = downloadCounts

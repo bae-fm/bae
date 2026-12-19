@@ -140,29 +140,6 @@ final class SettingsInteractionTests: HostedTestCase {
         XCTAssertFalse(settings.library.line.calls.all.contains { $0.name == "renameLibrary" })
     }
 
-    func testChoosingStarsForTracksChecksItAndSetsTheRatingSystem() async throws {
-        let settings = try await SettingsFixture.open(for: self, page: "Library", storage: true)
-        let screen = settings.screen
-        let tracks = try await screen.element(.button(starting: "Tracks"))
-        let over = try await screen.performing(
-            .chooseTrackRatings,
-            settling: "Stars to be checked",
-            until: { screen.find(.button("Stars"))?.isSelected == true }
-        ) {
-            try await screen.activate(tracks)
-            try await screen.untilSettled("the Tracks choices to show")
-            let heart = try XCTUnwrap(screen.find(.button("Heart")))
-            XCTAssertTrue(heart.isSelected)
-            let stars = try XCTUnwrap(screen.find(.button("Stars")))
-            try await screen.activate(stars)
-        }
-        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
-        XCTAssertTrue(
-            settings.calls.contains("setRatingSystem(tracks, stars)"),
-            "\(settings.calls)"
-        )
-    }
-
     func testTurningPauseBetweenSidesOffTurnsResumeAutomaticallyOff() async throws {
         let settings = try await SettingsFixture.open(
             for: self,
@@ -370,26 +347,57 @@ struct SettingsFixture {
 
 extension SettingsInteractionTests {
     /// Spec, §9.5: the app disables the choices while it saves a new rating
-    /// system, also on a choices screen the person opens again.
-    func testRatingChoicesStayOffWhenOpenedAgainDuringASave() async throws {
+    /// system, also on a choices screen the person opens again and during a
+    /// Retry.
+    func testChoosingStarsForTracksChecksItAndSetsTheRatingSystem() async throws {
         let settings = try await SettingsFixture.open(for: self, page: "Library", storage: true)
         let screen = settings.screen
-        let tracks = HostedQuery.button(starting: "Tracks")
-        let stars = HostedQuery.button("Stars")
-        let save = "setRatingSystem"
-        settings.library.line.hold(call: save)
-        try await screen.settledTap(tracks)
-        try await screen.settledTap(stars)
-        try await screen.untilSettled("the rating system write to reach core") {
-            settings.library.calls(startingWith: save).count == 1
+        let tracks = try await screen.element(.button(starting: "Tracks"))
+        let over = try await screen.performing(
+            .chooseTrackRatings,
+            settling: "Stars to be checked",
+            until: { screen.find(.button("Stars"))?.isSelected == true }
+        ) {
+            try await screen.activate(tracks)
+            try await screen.untilSettled("the Tracks choices to show")
+            let heart = try XCTUnwrap(screen.find(.button("Heart")))
+            XCTAssertTrue(heart.isSelected)
+            let stars = try XCTUnwrap(screen.find(.button("Stars")))
+            try await screen.activate(stars)
         }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        XCTAssertTrue(
+            settings.calls.contains("setRatingSystem(tracks, stars)"),
+            "\(settings.calls)"
+        )
+
+        let line = settings.library.line
+        let save = "setRatingSystem"
+        let heart = HostedQuery.button("Heart")
+        line.hold(call: save)
+        try await screen.settledTap(heart)
         try await screen.settledTap(.button("Library"))
-        try await screen.settledTap(tracks)
-        let reopened = try await screen.element(stars)
+        try await screen.settledTap(.button(starting: "Tracks"))
+        let reopened = try await screen.element(heart)
         XCTAssertFalse(reopened.isEnabled)
-        XCTAssertTrue(settings.library.line.handOnHeld(call: save))
+        let library = settings.library
+        library.handle.fakeSettings.ratingSaveFailure = .Diagnostic(
+            category: .databaseBusy,
+            detail: "The rating system cannot be saved."
+        )
+        XCTAssertTrue(line.handOnHeld(call: save))
+        let retry = HostedQuery.button("Retry")
+        try await screen.untilSettled("the failed save to offer Retry") {
+            screen.find(retry) != nil
+        }
+        library.handle.fakeSettings.ratingSaveFailure = nil
+        try await screen.settledTap(retry)
+        XCTAssertEqual(library.calls(startingWith: save).count, 3)
+        let retrying = try await screen.element(heart)
+        XCTAssertFalse(retrying.isEnabled)
+        XCTAssertTrue(line.handOnHeld(call: save))
         try await screen.untilSettled("the choices to turn on") {
-            screen.find(stars)?.isEnabled == true
+            screen.find(heart)?.isEnabled == true
         }
     }
 }

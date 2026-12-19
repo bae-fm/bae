@@ -247,11 +247,8 @@ private struct RatingSystemChoicesContent: View {
     }
 
     private func choose(_ system: BridgeRatingSystem) {
-        let saves = calls.ratingSaves
-        saves.begin(items)
         messages.perform("set the rating system") {
-            defer { saves.end(items) }
-            try await calls.setRatingSystem(items, system)
+            try await calls.ratingSaves.save(items, system)
         }
     }
 }
