@@ -51,7 +51,7 @@ final class LibraryScreenTests: HostedTestCase {
     func testResizingTheGridRunsNoBody() async throws {
         let (_, screen) = try await browseScreen()
 
-        let bodies = screen.bodiesWhileShortening(steps: 10)
+        let bodies = screen.bodiesWhileShortening()
 
         XCTAssertEqual(bodies, [:], "a resize ran these bodies")
         XCTAssertNotNil(screen.find(Self.twelveDiscsTile))

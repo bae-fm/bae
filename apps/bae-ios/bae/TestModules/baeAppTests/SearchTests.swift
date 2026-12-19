@@ -454,7 +454,7 @@ extension SearchTests {
         let (_, screen) = try await searchScreen(typing: Self.absentQuery)
         let before = try await screen.element(notice).frame
 
-        let bodies = screen.bodiesWhileShortening(steps: 10, step: 8)
+        let bodies = screen.bodiesWhileShortening()
 
         XCTAssertEqual(bodies, [:], "a resize ran these bodies")
         let after = try XCTUnwrap(screen.find(notice)).frame

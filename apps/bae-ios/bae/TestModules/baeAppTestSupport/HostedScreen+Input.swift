@@ -156,16 +156,16 @@ extension HostedScreen {
         }
     }
 
-    /// Shortens the screen's window by `step` points `steps` times, as a
-    /// live resize of the window does, laying it out after each step, and
-    /// gives the views that ran their body in those steps, each with how
+    /// Shortens the screen's window by 8 points 10 times, 80 points in all,
+    /// as a live resize of the window does, laying it out after each step,
+    /// and gives the views that ran their body in those steps, each with how
     /// many times it ran.
-    func bodiesWhileShortening(steps: Int, step: CGFloat = 8) -> [String: Int] {
+    func bodiesWhileShortening() -> [String: Int] {
         window.layoutIfNeeded()
         work.startInteraction()
-        for _ in 0..<steps {
+        for _ in 0..<10 {
             var frame = window.frame
-            frame.size.height -= step
+            frame.size.height -= 8
             window.frame = frame
             window.layoutIfNeeded()
         }
