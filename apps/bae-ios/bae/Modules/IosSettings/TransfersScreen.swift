@@ -31,25 +31,23 @@ struct TransfersScreen: View {
 
     var body: some View {
         IosScreen(Text("Transfers"), back: back) {
-            ScrollView {
-                VStack(spacing: 0) {
-                    IosSection(
-                        note: Text(
-                            "Pinned releases wait for Wi-Fi. Playing a track that is not pinned still uses mobile data."
-                        )
-                    ) {
-                        IosList {
-                            wifiOnlyRow
-                        }
+            iosSectionScroll {
+                IosSection(
+                    note: Text(
+                        "Pinned releases wait for Wi-Fi. Playing a track that is not pinned still uses mobile data."
+                    )
+                ) {
+                    IosList {
+                        wifiOnlyRow
                     }
-                    IosSection(note: Text("How many files are pinned at once.")) {
-                        IosList {
-                            IosRow(
-                                Text("Pins at once"),
-                                value: Text(verbatim: pinsAtOnce.formatted()),
-                                press: .opens { isChoosing = true }
-                            )
-                        }
+                }
+                IosSection(note: Text("How many files are pinned at once.")) {
+                    IosList {
+                        IosRow(
+                            Text("Pins at once"),
+                            value: Text(verbatim: pinsAtOnce.formatted()),
+                            press: .opens { isChoosing = true }
+                        )
                     }
                 }
             }

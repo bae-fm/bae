@@ -39,47 +39,45 @@ struct LibrarySettingsScreen: View {
 
     var body: some View {
         IosScreen(Text("Library"), back: back) {
-            ScrollView {
-                VStack(spacing: 0) {
-                    failures
-                    IosSection {
-                        IosList {
-                            if let current = name.value {
-                                IosRow(
-                                    Text("Name"),
-                                    value: Text(verbatim: current),
-                                    press: membership.selfIsAdmin
-                                        ? .opens { isRenaming = true } : nil
-                                )
-                            }
+            iosSectionScroll {
+                failures
+                IosSection {
+                    IosList {
+                        if let current = name.value {
                             IosRow(
-                                Text("Sync"),
-                                value: syncWords,
-                                tone: syncTone,
-                                press: .opens { open(.sync) }
+                                Text("Name"),
+                                value: Text(verbatim: current),
+                                press: membership.selfIsAdmin
+                                    ? .opens { isRenaming = true } : nil
                             )
-                            if hasStorage {
-                                IosRow(
-                                    Text("People and devices"),
-                                    value: peopleAndDevices,
-                                    press: .opens { open(.people(inviting: false)) }
-                                )
-                            }
+                        }
+                        IosRow(
+                            Text("Sync"),
+                            value: syncWords,
+                            tone: syncTone,
+                            press: .opens { open(.sync) }
+                        )
+                        if hasStorage {
+                            IosRow(
+                                Text("People and devices"),
+                                value: peopleAndDevices,
+                                press: .opens { open(.people(inviting: false)) }
+                            )
                         }
                     }
-                    if let systems = ratingSystems.value {
-                        IosSection(
-                            Text("Ratings"),
-                            note: Text("Applies to everyone in this library")
-                        ) {
-                            IosList {
-                                ratingRow(Text("Albums"), items: .albums, systems: systems)
-                                ratingRow(Text("Tracks"), items: .tracks, systems: systems)
-                            }
-                        }
-                    }
-                    AdminChangesList(place: .library)
                 }
+                if let systems = ratingSystems.value {
+                    IosSection(
+                        Text("Ratings"),
+                        note: Text("Applies to everyone in this library")
+                    ) {
+                        IosList {
+                            ratingRow(Text("Albums"), items: .albums, systems: systems)
+                            ratingRow(Text("Tracks"), items: .tracks, systems: systems)
+                        }
+                    }
+                }
+                AdminChangesList(place: .library)
             }
         }
         .onAppear { membership.showAdminChanges(at: .library) }

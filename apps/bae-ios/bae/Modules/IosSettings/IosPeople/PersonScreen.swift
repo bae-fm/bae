@@ -45,12 +45,10 @@ public struct PersonScreen: View {
 
     public var body: some View {
         IosScreen(title, back: back) {
-            ScrollView {
-                VStack(spacing: 0) {
-                    MembershipFailure()
-                    if let person {
-                        PersonPage(person: person, removal: removal) { isRemoving = true }
-                    }
+            iosSectionScroll {
+                MembershipFailure()
+                if let person {
+                    PersonPage(person: person, removal: removal) { isRemoving = true }
                 }
             }
         }
