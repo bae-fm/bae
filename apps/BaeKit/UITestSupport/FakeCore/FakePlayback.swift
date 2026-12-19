@@ -64,7 +64,7 @@
         public override func playLibraryShuffled() async throws
             -> BridgePlayOutcome
         {
-            try await line.call("playLibraryShuffled") {
+            try await line.call(.playLibraryShuffled) {
                 try play(call: "playLibraryShuffled")
             }
         }
@@ -77,7 +77,7 @@
             async throws -> BridgePlayOutcome
         {
             try await line.call(
-                "playRelease",
+                .playRelease,
                 "\(releaseId), \(String(describing: startTrackId)), \(shuffle)"
             ) {
                 try play(call: "playRelease")
@@ -87,7 +87,7 @@
         public override func playReleases(releaseIds: [String]) async throws
             -> BridgePlayOutcome
         {
-            try await line.call("playReleases", "\(releaseIds)") {
+            try await line.call(.playReleases, "\(releaseIds)") {
                 try play(call: "playReleases")
             }
         }
@@ -95,14 +95,14 @@
         public override func addToQueue(trackIds: [String]) async throws
             -> UInt32
         {
-            try await line.call("addToQueue", "\(trackIds)") {
+            try await line.call(.addToQueue, "\(trackIds)") {
                 tracksAdded(trackIds)
             }
         }
 
         public override func addNext(trackIds: [String]) async throws -> UInt32
         {
-            try await line.call("addNext", "\(trackIds)") {
+            try await line.call(.addNext, "\(trackIds)") {
                 tracksAdded(trackIds)
             }
         }
@@ -110,7 +110,7 @@
         public override func insertInQueue(trackIds: [String], index: UInt32)
             async throws -> UInt32
         {
-            try await line.call("insertInQueue", "\(trackIds), \(index)") {
+            try await line.call(.insertInQueue, "\(trackIds), \(index)") {
                 tracksAdded(trackIds)
             }
         }
@@ -119,7 +119,7 @@
             list: BridgeTrackList,
             trackIds: [String]
         ) async throws -> UInt32 {
-            try await line.call("addPickedToQueue", "\(list), \(trackIds)") {
+            try await line.call(.addPickedToQueue, "\(list), \(trackIds)") {
                 UInt32(trackIds.count)
             }
         }
@@ -128,14 +128,14 @@
             list: BridgeTrackList,
             trackIds: [String]
         ) async throws -> UInt32 {
-            try await line.call("addPickedNext", "\(list), \(trackIds)") {
+            try await line.call(.addPickedNext, "\(list), \(trackIds)") {
                 UInt32(trackIds.count)
             }
         }
 
         /// The window stops any preview when it appears.
         public override func previewStop() {
-            line.record("previewStop")
+            line.record(.previewStop)
         }
 
         public override func subscribePlaybackTimeline()
@@ -151,37 +151,37 @@
 
         // MARK: Transport
 
-        public override func pause() { line.record("pause") }
+        public override func pause() { line.record(.pause) }
 
-        public override func resume() { line.record("resume") }
+        public override func resume() { line.record(.resume) }
 
-        public override func nextTrack() { line.record("nextTrack") }
+        public override func nextTrack() { line.record(.nextTrack) }
 
-        public override func previousTrack() { line.record("previousTrack") }
+        public override func previousTrack() { line.record(.previousTrack) }
 
         public override func seekByRatio(ratio: Double) {
-            line.record("seekByRatio", "\(ratio)")
+            line.record(.seekByRatio, "\(ratio)")
         }
 
         public override func setVolumeLive(volume: Float) {
-            line.record("setVolumeLive", "\(volume)")
+            line.record(.setVolumeLive, "\(volume)")
         }
 
         public override func setMuted(muted: Bool) {
-            line.record("setMuted", "\(muted)")
+            line.record(.setMuted, "\(muted)")
         }
 
         public override func setVolume(volume: Float) async throws {
-            try await line.call("setVolume", "\(volume)") {}
+            try await line.call(.setVolume, "\(volume)") {}
         }
 
         public override func setRepeatMode(mode: BridgeRepeatMode) async throws
         {
-            try await line.call("setRepeatMode", "\(mode)") {}
+            try await line.call(.setRepeatMode, "\(mode)") {}
         }
 
         public override func setShuffle(on: Bool) async throws {
-            try await line.call("setShuffle", "\(on)") {}
+            try await line.call(.setShuffle, "\(on)") {}
         }
 
         // MARK: Queue
@@ -206,11 +206,11 @@
         }
 
         public override func skipToEntry(entryId: String) async throws {
-            try await line.call("skipToEntry", entryId) {}
+            try await line.call(.skipToEntry, entryId) {}
         }
 
         public override func removeEntry(entryId: String) async throws {
-            try await line.call("removeEntry", entryId) {}
+            try await line.call(.removeEntry, entryId) {}
         }
 
         public override func reorderEntry(
@@ -219,7 +219,7 @@
             position: UInt64
         ) async throws -> Bool {
             try await line.call(
-                "reorderEntry",
+                .reorderEntry,
                 "\(entryId), \(lane), \(position)"
             ) {
                 true
@@ -227,11 +227,11 @@
         }
 
         public override func clearUpNext() async throws {
-            try await line.call("clearUpNext") {}
+            try await line.call(.clearUpNext) {}
         }
 
         public override func clearPlayingFrom() async throws {
-            try await line.call("clearPlayingFrom") {}
+            try await line.call(.clearPlayingFrom) {}
         }
 
         public override func startCastDiscovery(asker: BridgeBrowsingFor) {
@@ -299,19 +299,61 @@
         }
     }
 
+    /// The commands that the app sends the playback area. The area's fakes
+    /// record a command only under one of these, so `commandNames` has each.
+    enum PlaybackCommand: String, CaseIterable {
+        case playLibraryShuffled
+        case playRelease
+        case playReleases
+        case addToQueue
+        case addNext
+        case insertInQueue
+        case addPickedToQueue
+        case addPickedNext
+        case previewStop
+        case pause
+        case resume
+        case nextTrack
+        case previousTrack
+        case seekByRatio
+        case setVolumeLive
+        case setMuted
+        case setVolume
+        case setRepeatMode
+        case setShuffle
+        case skipToEntry
+        case removeEntry
+        case reorderEntry
+        case clearUpNext
+        case clearPlayingFrom
+        case startCastDiscovery
+        case stopCastDiscovery
+        case stopCasting
+        case setCastEnabled
+        case setCastTranscodeFormat
+        case castTo
+    }
+
+    extension OwedAnswers {
+        func record(_ command: PlaybackCommand, _ arguments: String = "") {
+            record(command.rawValue, arguments)
+        }
+
+        func call<Value: Sendable>(
+            _ command: PlaybackCommand,
+            _ arguments: String = "",
+            answer: @Sendable () throws -> Value
+        ) async throws -> Value {
+            try await call(command.rawValue, arguments, answer: answer)
+        }
+    }
+
     extension FakePlayback {
         /// The names under which this area records the commands that the app
         /// sends it. Its other records are reads and setup.
-        public static let commandNames: Set<String> = [
-            "playLibraryShuffled", "playRelease", "playReleases", "addToQueue",
-            "addNext", "insertInQueue", "addPickedToQueue", "addPickedNext",
-            "previewStop", "pause", "resume", "nextTrack", "previousTrack",
-            "seekByRatio", "setVolumeLive", "setMuted", "setVolume",
-            "setRepeatMode", "setShuffle", "skipToEntry", "removeEntry",
-            "reorderEntry", "clearUpNext", "clearPlayingFrom",
-            "startCastDiscovery", "stopCastDiscovery", "stopCasting",
-            "setCastEnabled", "setCastTranscodeFormat", "castTo",
-        ]
+        public static let commandNames = Set(
+            PlaybackCommand.allCases.map(\.rawValue)
+        )
 
         public func owePlaybackValues(_ values: BridgePlaybackValues) {
             playbackValues.owe(values)

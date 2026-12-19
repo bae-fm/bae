@@ -49,20 +49,20 @@
         }
 
         func startCastDiscovery(asker: BridgeBrowsingFor) {
-            line.record("startCastDiscovery", "\(asker)")
+            line.record(.startCastDiscovery, "\(asker)")
         }
 
         func stopCastDiscovery(asker: BridgeBrowsingFor) {
-            line.record("stopCastDiscovery", "\(asker)")
+            line.record(.stopCastDiscovery, "\(asker)")
         }
 
         func stopCasting() {
-            line.record("stopCasting")
+            line.record(.stopCasting)
             stopCurrentCast()
         }
 
         func setCastEnabled(enabled: Bool) async throws {
-            try await line.call("setCastEnabled", "\(enabled)") {}
+            try await line.call(.setCastEnabled, "\(enabled)") {}
             onCastEnabled(enabled)
             if !enabled { stopCurrentCast() }
         }
@@ -72,7 +72,7 @@
         )
             async throws
         {
-            try await line.call("setCastTranscodeFormat", "\(format)") {}
+            try await line.call(.setCastTranscodeFormat, "\(format)") {}
             onCastTranscodeFormat(format)
         }
 
@@ -100,7 +100,7 @@
 
         func castTo(deviceId: String) async throws {
             let stopsAtStart = stops.value
-            try await line.call("castTo", deviceId) {
+            try await line.call(.castTo, deviceId) {
                 guard stops.value == stopsAtStart else {
                     throw BridgeError.Cancelled
                 }
