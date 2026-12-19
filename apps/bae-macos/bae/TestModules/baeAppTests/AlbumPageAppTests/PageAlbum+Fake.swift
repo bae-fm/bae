@@ -10,15 +10,17 @@ import Foundation
 @testable import baeGridTestSupport
 @testable import baeTestSupport
 
-/// The album page's album over a fake core, with the names the bundle's
-/// library gives it: two releases, a work that the first track performs, the
-/// work's composer, Details and the files the Storage sheet lists.
+/// The album page's album over a fake core: two releases, a work that the
+/// first release's tracks perform, the work's composer, Details and the files
+/// the Storage sheet lists.
 extension PageAlbum {
     static let albumId = "album-30"
+    static let artistId = "person-artist"
+    static let workId = "work-album-30"
+    static let releaseId = "release-30"
     static let otherReleaseId = "release-30-other"
     /// The first release's tracks, in order.
     static let tracks = (1...4).map { "\(title) Track \($0)" }
-    static let releaseId = "release-30"
     /// The id of the first release's track at `index`.
     static func trackId(_ index: Int) -> String {
         "\(releaseId)-track-\(index + 1)"
@@ -47,126 +49,116 @@ extension PageAlbum {
     /// A fake core whose library holds the album and its two releases.
     @MainActor
     static func fake() -> FakeAppHandle {
-        let pages = [page(shown: 0), page(shown: 1)]
+        let pages = releases(order: [releaseId, otherReleaseId])
         return FakeAppHandle(
             albumRows: [pages[0].appearance],
             albumPages: pages,
             coverBytes: FakeAlbumPage.runCover,
             transfers: .init(suggestedNames: [
-                "\(album.primaryReleaseId)-track-1": "01 \(track)"
+                trackId(0): "01 \(track)"
             ]),
             playlists: FakePlaylistState()
         )
     }
 
-    private static let album = makeBridgeAlbum(
-        id: albumId,
-        title: title,
-        artistNames: artist,
-        primaryReleaseId: "release-30"
-    )
-
-    private static let releases = [
-        makeBridgeRelease(id: album.primaryReleaseId, albumId: albumId),
-        makeBridgeRelease(
-            id: otherReleaseId,
-            albumId: albumId,
-            displayName: "Release Two"
-        ),
-    ]
-
-    /// The page as its reads answer it while it shows release `shown`.
-    private static func page(shown: Int) -> FakeAlbumPage {
-        let release = releases[shown]
-        let titles = shown == 0 ? tracks : ["\(title) Other 1"]
-        let trackList = titles.enumerated()
-            .map { index, title in
-                BridgeTrack(
-                    id: "\(release.id)-track-\(index + 1)",
-                    title: title,
-                    durationClock: .length(ms: 180_000),
-                    displayArtist: nil,
-                    positionText: "\(index + 1)",
-                    rating: .stars(mine: nil)
+    /// The album's page as its reads answer it while it shows each release,
+    /// in `order`, whose first is the primary release.
+    @MainActor
+    static func releases(
+        order: [String],
+        rating: BridgeAlbumRating = .stars(mine: nil, raters: nil),
+        trackRating: BridgeTrackRating = .stars(mine: nil)
+    ) -> [FakeAlbumPage] {
+        let base = FakeAlbumPage.album(number: 30, tracks: tracks.count)
+        var album = base.album
+        album.artistLine = BridgeCreditLine(
+            names: [.init(name: artist, join: nil, link: .artist(id: artistId))]
+        )
+        album.primaryReleaseId = order[0]
+        let choices = order.map { id in
+            BridgeReleaseChoice(
+                id: id,
+                name: .named(
+                    name: id == releaseId ? "First edition" : "Second edition"
                 )
-            }
-        let choices = releases.map {
-            BridgeReleaseChoice(id: $0.id, name: $0.name)
+            )
         }
-        return FakeAlbumPage(
-            page: AlbumPageValue(
-                head: BridgeAlbumHead(
-                    album: album,
-                    rating: .stars(mine: nil, raters: nil)
-                ),
-                choices: BridgeAlbumReleaseChoices(
-                    releases: choices,
-                    shownReleaseIndex: UInt32(shown),
-                    shownReleaseCanBecomePrimary: shown != 0,
-                    showsReleaseChoices: true
-                ),
-                release: release,
-                trackList: BridgeAlbumTrackList(
-                    trackGroups: [
-                        BridgeTrackGroup(
-                            heading: nil,
-                            tracks: trackList,
-                            totalDuration: nil,
-                            secondColumnStart: PreviewData.secondColumnStart(
-                                trackList
-                            )
+        return choices.enumerated()
+            .map { index, choice in
+                var release = base.release
+                release.id = choice.id
+                release.name = choice.name
+                release.galleryItemCount = 1
+                var list = base.page.trackList
+                for row in list.trackGroups[0].tracks.indices {
+                    list.trackGroups[0].tracks[row].id =
+                        "\(choice.id)-track-\(row + 1)"
+                    list.trackGroups[0].tracks[row].rating = trackRating
+                    if choice.id == otherReleaseId {
+                        list.trackGroups[0].tracks[row].title =
+                            "\(title) Other \(row + 1)"
+                    }
+                }
+                return FakeAlbumPage(
+                    page: AlbumPageValue(
+                        head: BridgeAlbumHead(album: album, rating: rating),
+                        choices: BridgeAlbumReleaseChoices(
+                            releases: choices,
+                            shownReleaseIndex: UInt32(index),
+                            shownReleaseCanBecomePrimary: index != 0,
+                            showsReleaseChoices: choices.count > 1
+                        ),
+                        release: release,
+                        trackList: list
+                    ),
+                    details: details(of: album),
+                    credits: [
+                        list.trackGroups[0].tracks[0].id: credits(
+                            of: list.trackGroups[0].tracks[0]
                         )
                     ],
-                    revealedItemIndex: nil
+                    files: PreviewData.previewReleaseFiles
                 )
-            ),
-            details: details(of: release),
-            credits: shown == 0
-                ? [trackList[0].id: credits(of: trackList[0])] : [:],
-            files: PreviewData.previewReleaseFiles
-        )
+            }
     }
 
-    /// The work the first track performs, with its composer.
-    private static let performed = BridgeCreditsSection.works(
-        heading: .work,
-        works: [
-            BridgeDetailsWork(
-                workId: "work-title",
-                title: work,
-                depth: 0,
-                pageWorkId: "work-title",
-                composers: BridgePeopleLine(
-                    people: [
-                        BridgeNameLink(
-                            name: composer,
-                            link: .artist(id: "composer"),
-                            picture: nil
-                        )
-                    ]
-                ),
-                tracks: nil
-            )
-        ]
+    private static let workCredit = BridgeDetailsWork(
+        workId: workId,
+        title: work,
+        depth: 0,
+        pageWorkId: workId,
+        composers: BridgePeopleLine(
+            people: [
+                .init(
+                    name: composer,
+                    link: .artist(id: "person-composer"),
+                    picture: nil
+                )
+            ]
+        ),
+        tracks: nil
     )
 
-    private static func details(of release: BridgeRelease)
-        -> BridgeReleaseDetails
-    {
+    private static func details(of album: BridgeAlbum) -> BridgeReleaseDetails {
         BridgeReleaseDetails(
-            albumId: albumId,
-            title: title,
+            albumId: album.id,
+            title: album.title,
             artistLine: album.artistLine,
-            cover: nil,
+            cover: album.cover,
             head: BridgeReleaseHead(
-                year: nil,
+                year: album.year,
                 edition: nil,
                 phoneEdition: nil,
                 copy: nil,
-                audio: nil,
-                catalogs: nil
+                audio: .uniform(
+                    descriptor: .init(
+                        layout: .file,
+                        format: PreviewData.previewReleaseAudioFormat
+                    )
+                ),
+                catalogs: []
             ),
-            creditSections: [performed]
+            creditSections: [.works(heading: .works, works: [workCredit])]
         )
     }
 
@@ -175,7 +167,7 @@ extension PageAlbum {
             trackId: track.id,
             title: track.title,
             positionText: track.positionText,
-            sections: [performed]
+            sections: [.works(heading: .work, works: [workCredit])]
         )
     }
 }

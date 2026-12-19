@@ -31,6 +31,9 @@ extension WorkBudgets {
                     "AlbumDetailView": [.body: 3],
                     // a ceiling: the highest of the runs, whose counts differ
                     "Artwork": [.body: 13],
+                    // one of the four covers draws a third time as what plays
+                    // changes
+                    "ArtworkPicture": [.body: 9],
                     "LinkedNamesText": [.body: 3],
                     "MacAlbumActions": [.body: 3],
                     "MacAlbumHeader": [.body: 3],

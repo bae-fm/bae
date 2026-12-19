@@ -142,8 +142,8 @@ struct AlbumPageRatingTests {
     }
 
     private func target(_ track: Int?) -> BridgeRatingTarget {
-        track.map { .track(id: WindowAlbum.trackId($0)) }
-            ?? .album(id: WindowAlbum.albumId)
+        track.map { .track(id: PageAlbum.trackId($0)) }
+            ?? .album(id: PageAlbum.albumId)
     }
 
     private func albumStars(_ stars: BridgeStars?) -> BridgeAlbumRating {
@@ -163,8 +163,8 @@ extension GridWindow {
         call: RecordedCall,
         choose: () async throws -> Void
     ) async throws {
-        try await openPage(of: WindowAlbum.title)
-        let title = track.map { WindowAlbum.tracks[$0] }
+        try await openPage(of: PageAlbum.title)
+        let title = track.map { PageAlbum.tracks[$0] }
         func words() throws -> [String] {
             if let title { return try rowNames(title) }
             return try pageWords()

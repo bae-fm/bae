@@ -26,15 +26,15 @@ struct AlbumPageChangeTests {
     @Test("A playlist in a track menu's Add to playlist gets the track")
     func addingATrackToAPlaylist() async throws {
         try await WindowAlbum.open { run, _ in
-            try await run.openPage(of: WindowAlbum.title)
-            let track = WindowAlbum.tracks[1]
+            try await run.openPage(of: PageAlbum.title)
+            let track = PageAlbum.tracks[1]
             let row = try await run.pageText(track)
             try await run.withKeyFocus {
                 try await run.checkAlbumInteraction(
                     .addTrackToPlaylist,
                     call: RecordedCall(
                         "appendPickedToPlaylist",
-                        "\(WindowAlbum.rowPlaylistId), \(BridgeTrackList.release), \([WindowAlbum.trackId(1)])"
+                        "\(WindowAlbum.rowPlaylistId), \(BridgeTrackList.release), \([PageAlbum.trackId(1)])"
                     )
                 ) {
                     try run.rightClick(at: row.center)
@@ -50,8 +50,8 @@ struct AlbumPageChangeTests {
     @Test("A playlist in the picked tracks' Add to playlist gets them")
     func addingPickedTracksToAPlaylist() async throws {
         try await WindowAlbum.open { run, _ in
-            try await run.openPage(of: WindowAlbum.title)
-            let tracks = WindowAlbum.tracks
+            try await run.openPage(of: PageAlbum.title)
+            let tracks = PageAlbum.tracks
             try await run.pick([tracks[2], tracks[1]])
             let row = try await run.pageText(tracks[2])
             try await run.withKeyFocus {
@@ -59,7 +59,7 @@ struct AlbumPageChangeTests {
                     .addPickedToPlaylist,
                     call: RecordedCall(
                         "appendPickedToPlaylist",
-                        "\(WindowAlbum.pickedPlaylistId), \(BridgeTrackList.release), \([WindowAlbum.trackId(1), WindowAlbum.trackId(2)])"
+                        "\(WindowAlbum.pickedPlaylistId), \(BridgeTrackList.release), \([PageAlbum.trackId(1), PageAlbum.trackId(2)])"
                     )
                 ) {
                     try run.rightClick(at: row.center)
@@ -77,20 +77,20 @@ struct AlbumPageChangeTests {
     func settingThePrimaryRelease() async throws {
         try await WindowAlbum.open(
             change: .primaryRelease(
-                WindowAlbum.releases(order: [
-                    WindowAlbum.otherReleaseId, WindowAlbum.releaseId,
+                PageAlbum.releases(order: [
+                    PageAlbum.otherReleaseId, PageAlbum.releaseId,
                 ])
             )
         ) { run, _ in
-            try await run.openPage(of: WindowAlbum.title)
-            try await run.showSecondRelease(of: WindowAlbum.title)
+            try await run.openPage(of: PageAlbum.title)
+            try await run.showSecondRelease(of: PageAlbum.title)
             let options = try run.pageControl("Album options")
             try await run.withKeyFocus {
                 try await run.checkAlbumInteraction(
                     .setPrimaryRelease,
                     call: RecordedCall(
                         "setPrimaryRelease",
-                        "\(WindowAlbum.albumId), \(WindowAlbum.otherReleaseId)"
+                        "\(PageAlbum.albumId), \(PageAlbum.otherReleaseId)"
                     )
                 ) {
                     try run.click(centerOf: options)
@@ -111,15 +111,15 @@ struct AlbumPageChangeTests {
     func deletingARelease() async throws {
         try await WindowAlbum.open(
             change: .deleteRelease(
-                WindowAlbum.releases(order: [WindowAlbum.otherReleaseId])
+                PageAlbum.releases(order: [PageAlbum.otherReleaseId])
             )
         ) { run, _ in
-            try await run.openPage(of: WindowAlbum.title)
+            try await run.openPage(of: PageAlbum.title)
             let options = try run.pageControl("Album options")
             try await run.withKeyFocus {
                 try await run.checkAlbumInteraction(
                     .deleteRelease,
-                    call: RecordedCall("deleteRelease", WindowAlbum.releaseId)
+                    call: RecordedCall("deleteRelease", PageAlbum.releaseId)
                 ) {
                     try run.click(centerOf: options)
                     try await run.chooseInMenu("Delete release")
@@ -128,10 +128,10 @@ struct AlbumPageChangeTests {
             }
             let closed = run.showsDetail(of: nil)
             #expect(closed, "\(run.detailState())")
-            try await run.openPage(of: WindowAlbum.title)
+            try await run.openPage(of: PageAlbum.title)
             #expect(
                 try run.pageWords()
-                    .contains("\(WindowAlbum.title) Other 1")
+                    .contains("\(PageAlbum.title) Other 1")
             )
         }
     }
@@ -139,12 +139,12 @@ struct AlbumPageChangeTests {
     @Test("Delete album…, then Delete, takes the album off the grid")
     func deletingTheAlbum() async throws {
         try await WindowAlbum.open(change: .delete) { run, _ in
-            try await run.openPage(of: WindowAlbum.title)
+            try await run.openPage(of: PageAlbum.title)
             let options = try run.pageControl("Album options")
             try await run.withKeyFocus {
                 try await run.checkAlbumInteraction(
                     .deleteAlbumFromPage,
-                    call: RecordedCall("deleteAlbum", WindowAlbum.albumId)
+                    call: RecordedCall("deleteAlbum", PageAlbum.albumId)
                 ) {
                     try run.click(centerOf: options)
                     try await run.chooseInMenu("Delete album…")
@@ -153,8 +153,8 @@ struct AlbumPageChangeTests {
             }
             let closed = run.showsDetail(of: nil)
             #expect(closed, "\(run.detailState())")
-            #expect(run.recording.card(WindowAlbum.title) == nil)
-            #expect(try !run.lists(WindowAlbum.title))
+            #expect(run.recording.card(PageAlbum.title) == nil)
+            #expect(try !run.lists(PageAlbum.title))
         }
     }
 }

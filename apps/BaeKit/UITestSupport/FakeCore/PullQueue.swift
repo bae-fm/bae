@@ -186,13 +186,19 @@
         }
 
         /// The read now reads `arguments`: the id or query it moved to. The app
-        /// counts a read that moves as unanswered until the moved read's first
-        /// answer, so the read waits for a first answer again.
-        public func reads(_ arguments: String) {
+        /// counts a detail read that moves as unanswered until the moved read's
+        /// first answer, so with `awaitsFirstAnswer` the read waits for a first
+        /// answer again. A search read's new query is not counted.
+        public func reads(
+            _ arguments: String,
+            awaitsFirstAnswer: Bool = true
+        ) {
             slot.line.locked {
                 guard slot.arguments != arguments else { return }
                 slot.arguments = arguments
-                slot.open?.hasAnswered = false
+                if awaitsFirstAnswer {
+                    slot.open?.hasAnswered = false
+                }
                 slot.line.recount()
             }
         }

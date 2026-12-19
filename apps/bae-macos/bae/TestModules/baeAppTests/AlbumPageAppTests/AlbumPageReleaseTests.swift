@@ -110,7 +110,7 @@ struct AlbumPageReleaseTests {
                 #expect(!run.target.uiStore.libraryPages.isEmpty)
                 #expect(
                     run.calls("personHead.setId")
-                        == [WindowAlbum.artistId]
+                        == [PageAlbum.artistId]
                 )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
@@ -133,7 +133,7 @@ struct AlbumPageReleaseTests {
                 #expect(!run.target.uiStore.libraryPages.isEmpty)
                 #expect(
                     run.calls("personHead.setId")
-                        == [WindowAlbum.artistId]
+                        == [PageAlbum.artistId]
                 )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
@@ -143,7 +143,7 @@ struct AlbumPageReleaseTests {
     @Test("A click on the cover opens the release's pictures on it")
     func coverOpensThePictures() async throws {
         try await WindowAlbum.open { run, _ in
-            run.handle.seedReleaseCoverRefresh(releaseId: WindowAlbum.releaseId)
+            run.handle.seedReleaseCoverRefresh(releaseId: PageAlbum.releaseId)
             try await run.openPage(of: PageAlbum.title)
             // The cover, 340 points wide, is left of the header's column,
             // whose Play button stands level with its lower half.
@@ -159,7 +159,7 @@ struct AlbumPageReleaseTests {
                 #expect(
                     run.calls("releaseGallery.setRelease")
                         == [
-                            "\(BridgeReleaseGalleryRequest(releaseId: WindowAlbum.releaseId, focus: nil))"
+                            "\(BridgeReleaseGalleryRequest(releaseId: PageAlbum.releaseId, focus: nil))"
                         ]
                 )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")

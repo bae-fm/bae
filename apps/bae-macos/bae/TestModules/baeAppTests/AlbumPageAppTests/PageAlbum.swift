@@ -7,8 +7,7 @@ import Testing
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 
-/// The names of the album that the tests of the page alone read over a fake
-/// core (`fake()`).
+/// The names of the album that the album page's tests read over a fake core.
 enum PageAlbum {
     /// Holds a second release, and its first track performs a work.
     static let title = "Album 30"

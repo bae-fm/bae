@@ -124,16 +124,16 @@ struct AlbumPagePlaybackTests {
         shuffled: Bool = false
     ) async throws {
         let track = WindowAlbum.listedTracks[index]
-        let first = start.map { WindowAlbum.trackId($0) }
+        let first = start.map { PageAlbum.trackId($0) }
         let call =
             action.usesPicks
             ? RecordedCall(
                 "playPickedTracks",
-                "\(BridgeTrackList.release), \([WindowAlbum.trackId(1), WindowAlbum.trackId(2)])"
+                "\(BridgeTrackList.release), \([PageAlbum.trackId(1), PageAlbum.trackId(2)])"
             )
             : RecordedCall(
                 "playRelease",
-                "\(WindowAlbum.releaseId), \(String(describing: first)), \(shuffled)"
+                "\(PageAlbum.releaseId), \(String(describing: first)), \(shuffled)"
             )
         func seed(_ playback: FakePlayback) {
             playback.queueStatus.owe(.fake())
@@ -144,7 +144,7 @@ struct AlbumPagePlaybackTests {
             prepare: seed
         ) { run, app in
             if action.usesPicks { try await run.openQueue() }
-            try await run.openPage(of: WindowAlbum.title)
+            try await run.openPage(of: PageAlbum.title)
             let perform = try await action.prepare(in: run)
             try await run.scoped(keyFocus: action.needsKeyFocus) {
                 try await run.checkAlbumInteraction(
@@ -210,7 +210,7 @@ struct AlbumPagePlaybackTests {
         }
         try await WindowAlbum.open(prepare: seed) { run, app in
             try await run.openQueue()
-            try await run.openPage(of: WindowAlbum.title)
+            try await run.openPage(of: PageAlbum.title)
             #expect(try run.upNext() == [initial.track.display.title])
             let perform = try await action.prepare(in: run)
             try await run.scoped(keyFocus: action.needsKeyFocus) {
@@ -268,7 +268,7 @@ extension AlbumPagePlaybackTests {
         var status = BridgeQueueStatus.fake(
             hasContext: true,
             shuffled: shuffled,
-            sourceTitle: WindowAlbum.title
+            sourceTitle: PageAlbum.title
         )
         if usesPicks {
             status.context = BridgePlaybackContext(
@@ -320,16 +320,16 @@ extension AlbumPagePlaybackTests {
                     try await run.chooseInMenu(title)
                 }
             case .doubleClick(let index):
-                let row = try await run.pageText(WindowAlbum.tracks[index])
+                let row = try await run.pageText(PageAlbum.tracks[index])
                 return { try run.doubleClick(at: row.center) }
             case .trackMenu(let index, let title):
-                let row = try await run.pageText(WindowAlbum.tracks[index])
+                let row = try await run.pageText(PageAlbum.tracks[index])
                 return { try await choose(title, from: row, in: run) }
             case .pickedMenu(let title):
                 try await run.pick([
-                    WindowAlbum.tracks[2], WindowAlbum.tracks[1],
+                    PageAlbum.tracks[2], PageAlbum.tracks[1],
                 ])
-                let row = try await run.pageText(WindowAlbum.tracks[2])
+                let row = try await run.pageText(PageAlbum.tracks[2])
                 return { try await choose(title, from: row, in: run) }
             }
         }

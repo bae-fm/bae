@@ -340,11 +340,14 @@ extension WorkBudgets {
         .deleteRelease: 5786,
         .heartAlbum: 2757,
         .heartTrack: 2610,
-        // a ceiling: the highest of the runs, whose counts differ
-        .playAlbum: 1115,
+        // the release picker marks the playing release with a speaker, and
+        // the now playing bar shows the album's cover; a ceiling, as some runs
+        // split the play's steps over two turns more
+        .playAlbum: 1129,
         // a ceiling: the highest of the runs, whose counts differ
         .playAlbumNext: 3272,
-        // a ceiling: the highest of the runs, whose counts differ
+        // the release picker marks the playing release with a speaker; a
+        // ceiling, as some runs split the play's steps over two turns more
         .playFromTrack: 1035,
         // a ceiling: the highest of the runs, whose counts differ
         .playPickedNext: 2968,
@@ -375,7 +378,8 @@ extension WorkBudgets {
         .chooseTrackRatingSystem: 105,
         // Repeats count from 404 to 456.
         .cancelNewPlaylist: 456,
-        .chooseRelease: 98,
+        // the picked release lists four tracks
+        .chooseRelease: 170,
         .clearPickedTracks: 0,
         .closeDetails: 116,
         .exportRelease: 0,
@@ -402,7 +406,8 @@ extension WorkBudgets {
         .pickTrackRange: 0,
         .saveAlbumAs: 0,
         .saveTrackAs: 0,
-        .showTrackCredits: 158,
+        // a ceiling: some runs draw the popover's credits a second time
+        .showTrackCredits: 261,
         // Repeats count from 484 to 496.
         .openHistory: 496,
         .showHistoryOfPerson: 166,

@@ -9,37 +9,15 @@ import Testing
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 
-/// The album page's library has one album with two releases, a credited work,
-/// and two editable playlists. Each window starts with its own copy.
+/// The library of a window on the album page: the album of `PageAlbum` among
+/// others, its artist and work, and two editable playlists. Each window starts
+/// with its own copy.
 @MainActor
 enum WindowAlbum {
-    static let title = "Album 30"
-    static let artist = "Artist"
-    static let artistId = "person-artist"
-    static let work = "Work Title"
-    static let workId = "work-album-30"
-    static let composer = "Composer"
-    static let albumId = "album-30"
-    static let releaseId = "release-30"
-    static let otherReleaseId = "release-30-other"
     static let rowPlaylistId = "row-playlist"
     static let pickedPlaylistId = "picked-playlist"
 
     private static let grid = Array(FakeAlbumPage.runLibrary().prefix(12))
-
-    static let tracks = (1...4).map { "\(title) Track \($0)" }
-    static var track: String { tracks[0] }
-    static let otherTrack = "Album 30 Other 1"
-
-    static func trackId(_ index: Int) -> String { "track-30-\(index + 1)" }
-
-    static func request(release: String) -> BridgeAlbumDetailRequest {
-        BridgeAlbumDetailRequest(
-            albumId: albumId,
-            chosenReleaseId: release,
-            trackId: nil
-        )
-    }
 
     static func open(
         rating: BridgeAlbumRating = .stars(mine: nil, raters: nil),
@@ -54,13 +32,13 @@ enum WindowAlbum {
         prepare: (FakePlayback) -> Void = { _ in },
         _ body: (GridWindow, FakeApp) async throws -> Void
     ) async throws {
-        let pages = releases(
-            order: [releaseId, otherReleaseId],
+        let pages = PageAlbum.releases(
+            order: [PageAlbum.releaseId, PageAlbum.otherReleaseId],
             rating: rating,
             trackRating: trackRating
         )
         let albums = grid.map {
-            $0.album.id == albumId ? pages[0] : $0
+            $0.album.id == PageAlbum.albumId ? pages[0] : $0
         }
         let cover = try #require(pages[0].release.cover)
         let readGallery:
@@ -94,69 +72,12 @@ enum WindowAlbum {
         }
     }
 
-    static func releases(
-        order: [String],
-        rating: BridgeAlbumRating = .stars(mine: nil, raters: nil),
-        trackRating: BridgeTrackRating = .stars(mine: nil)
-    ) -> [FakeAlbumPage] {
-        let base = FakeAlbumPage.album(number: 30, tracks: tracks.count)
-        var album = base.album
-        album.artistLine = BridgeCreditLine(
-            names: [.init(name: artist, join: nil, link: .artist(id: artistId))]
-        )
-        album.primaryReleaseId = order[0]
-        let choices = order.map { id in
-            BridgeReleaseChoice(
-                id: id,
-                name: .named(
-                    name: id == releaseId ? "First edition" : "Second edition"
-                )
-            )
-        }
-        return choices.enumerated()
-            .map { index, choice in
-                var release = base.release
-                release.id = choice.id
-                release.name = choice.name
-                release.galleryItemCount = 1
-                var list = base.page.trackList
-                for row in list.trackGroups[0].tracks.indices {
-                    list.trackGroups[0].tracks[row].rating = trackRating
-                    if choice.id == otherReleaseId {
-                        list.trackGroups[0].tracks[row].id += "-other"
-                        list.trackGroups[0].tracks[row].title =
-                            "\(title) Other \(row + 1)"
-                    }
-                }
-                return FakeAlbumPage(
-                    page: AlbumPageValue(
-                        head: BridgeAlbumHead(album: album, rating: rating),
-                        choices: BridgeAlbumReleaseChoices(
-                            releases: choices,
-                            shownReleaseIndex: UInt32(index),
-                            shownReleaseCanBecomePrimary: index != 0,
-                            showsReleaseChoices: choices.count > 1
-                        ),
-                        release: release,
-                        trackList: list
-                    ),
-                    details: details(of: album),
-                    credits: [
-                        list.trackGroups[0].tracks[0].id: credits(
-                            of: list.trackGroups[0].tracks[0]
-                        )
-                    ],
-                    files: [audioFile]
-                )
-            }
-    }
-
     private static let people = FakePeopleState(
         persons: [
             FakePerson(
                 head: BridgePersonHead(
-                    personId: artistId,
-                    name: artist,
+                    personId: PageAlbum.artistId,
+                    name: PageAlbum.artist,
                     picture: nil,
                     alsoKnownAs: nil,
                     linked: [],
@@ -167,95 +88,21 @@ enum WindowAlbum {
         works: [
             FakeWorkPage(
                 work: FakeWorkPage.summary(
-                    id: workId,
-                    title: work,
-                    composer: composer
+                    id: PageAlbum.workId,
+                    title: PageAlbum.work,
+                    composer: PageAlbum.composer
                 )
             )
         ]
     )
 
-    static let listedTracks = tracks.enumerated()
-        .map { index, title in
-            BridgeListedTrack(
-                trackId: trackId(index),
-                display: BridgeTrackDisplay(
-                    title: title,
-                    artistLine: .named(artist),
-                    albumId: albumId,
-                    releaseId: releaseId,
-                    albumTitle: Self.title,
-                    coverImage: nil
-                ),
-                durationClock: .length(ms: FakeAlbumPage.runTrackDurationMs),
-                durationMs: FakeAlbumPage.runTrackDurationMs,
-                rating: .stars(mine: nil)
-            )
-        }
-
-}
-
-extension WindowAlbum {
-    private static let audioFile = BridgeFile(
-        id: "track-file",
-        originalFilename: "track-1.wav",
-        name: "track-1.wav",
-        folder: nil,
-        kind: .audio(format: "WAV"),
-        fileSize: 5_292_044,
-        contentType: "audio/wav",
-        isImage: false,
-        audioFormat: PreviewData.previewReleaseAudioFormat
-    )
-
-    private static let workCredit = BridgeDetailsWork(
-        workId: workId,
-        title: work,
-        depth: 0,
-        pageWorkId: workId,
-        composers: BridgePeopleLine(
-            people: [
-                .init(
-                    name: composer,
-                    link: .artist(id: "person-composer"),
-                    picture: nil
-                )
-            ]
-        ),
-        tracks: nil
-    )
-
-    private static func details(of album: BridgeAlbum) -> BridgeReleaseDetails {
-        BridgeReleaseDetails(
-            albumId: album.id,
-            title: album.title,
-            artistLine: album.artistLine,
-            cover: album.cover,
-            head: BridgeReleaseHead(
-                year: album.year,
-                edition: nil,
-                phoneEdition: nil,
-                copy: nil,
-                audio: .uniform(
-                    descriptor: .init(
-                        layout: .file,
-                        format: PreviewData.previewReleaseAudioFormat
-                    )
-                ),
-                catalogs: []
-            ),
-            creditSections: [.works(heading: .works, works: [workCredit])]
-        )
-    }
-
-    private static func credits(of track: BridgeTrack) -> BridgeTrackCredits {
-        BridgeTrackCredits(
-            trackId: track.id,
-            title: track.title,
-            positionText: track.positionText,
-            sections: [.works(heading: .work, works: [workCredit])]
-        )
-    }
+    static let listedTracks: [BridgeListedTrack] = {
+        let page = PageAlbum.releases(order: [PageAlbum.releaseId])[0]
+        return page.page.trackList.trackGroups[0].tracks
+            .map {
+                page.listedTrack($0)
+            }
+    }()
 
     nonisolated private static func gallery(
         cover: BridgeImageRef
