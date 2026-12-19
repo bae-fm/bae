@@ -99,7 +99,9 @@ extension WorkBudgets {
         .showAlbumTrackCredits: 237,
         .closeAlbumTrackCredits: 247,
         .openAlbumRatingChoices: 0,
-        .rateAlbumOnIphone: 157,
+        // The count runs until the rating's write ends and the page draws
+        // the stars it reads back.
+        .rateAlbumOnIphone: 163,
         .clearAlbumRatingOnIphone: 138,
         // The album's head counts the questions asked of its own layer, 6 in
         // each of its 3 layouts.

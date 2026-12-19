@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import Foundation
 import os.log
 
@@ -85,7 +86,9 @@ public final class SessionMessages {
         receive: (@MainActor (Result<Void, any Error>) -> Bool)? = nil,
         _ work: @escaping @MainActor () async throws -> Void
     ) {
+        let sent = UnansweredCommand()
         Task {
+            defer { withExtendedLifetime(sent) {} }
             do {
                 try await work()
                 _ = receive?(.success(()))

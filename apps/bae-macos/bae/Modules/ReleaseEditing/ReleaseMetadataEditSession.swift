@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitConcurrency
+import BaeKitStore
 import MacComponents
 import MacServices
 import Observation
@@ -255,7 +256,9 @@ public final class ReleaseMetadataEditSession {
     ) {
         let serial = begin(.saving)
         failure = nil
+        let sent = UnansweredCommand()
         operationTask = Task { @MainActor in
+            defer { withExtendedLifetime(sent) {} }
             await editingCommands.commitActiveEdits()
             guard !Task.isCancelled else {
                 finish(serial)
@@ -291,7 +294,9 @@ public final class ReleaseMetadataEditSession {
     /// as the library holds it.
     func cancelChanges() {
         let serial = begin(.cancelling)
+        let sent = UnansweredCommand()
         operationTask = Task { @MainActor in
+            defer { withExtendedLifetime(sent) {} }
             await editingCommands.commitActiveEdits()
             guard !Task.isCancelled else {
                 finish(serial)
@@ -352,6 +357,8 @@ public final class ReleaseMetadataEditSession {
             @escaping @MainActor (ReleaseEditFormCommands) async throws ->
             BridgeRawReleaseEdit
     ) async {
+        let sent = UnansweredCommand()
+        defer { withExtendedLifetime(sent) {} }
         do {
             values = try await serially { [form] in try await change(form) }
             failure = nil
@@ -445,7 +452,9 @@ extension ReleaseMetadataEditSession {
     ) {
         let serial = begin(operation)
         failure = nil
+        let sent = UnansweredCommand()
         operationTask = Task { @MainActor in
+            defer { withExtendedLifetime(sent) {} }
             if committingEdits {
                 await editingCommands.commitActiveEdits()
                 guard !Task.isCancelled else {

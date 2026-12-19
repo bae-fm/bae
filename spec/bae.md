@@ -8687,6 +8687,11 @@ views appear, until their tasks start.
 The welcome's startup reads count until they process their results. A name
 sheet's save counts from submission until the sheet handles success or shows
 the error. The settle wait can hand on fake answers while these tasks run.
+A command that the app sends core after a press, such as a play, a change
+of the queue, a rating, a heart, a change of the release editor's form or an
+iPhone screen's command, counts from the press until it ends. On the fake
+core, the app has settled once each such command has ended or waits for a
+call that the test holds.
 
 An iOS hosted test on the real core waits for its result on screen. A Mac hosted test that counts an
 interaction fails when bae's activation changes while it counts, since the

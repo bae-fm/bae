@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 
 /// Run a command nobody waits on, and show why it failed: a cancellation has
 /// nothing to show.
@@ -16,7 +17,9 @@ func answerCommand<Answer: Sendable>(
     _ command: @escaping @Sendable () async throws -> Answer,
     confirm: @escaping @MainActor @Sendable (Answer) -> Void
 ) {
+    let sent = UnansweredCommand()
     Task { @MainActor in
+        defer { withExtendedLifetime(sent) {} }
         do {
             confirm(try await command())
         }

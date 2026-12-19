@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 import Observation
 
 /// A heart choice that the view shows until the library finishes writing it.
@@ -15,9 +16,11 @@ public final class PendingHeart {
     ) {
         guard choice == nil else { return }
         choice = hearted
+        let sent = UnansweredCommand()
         // Keep the choice even if the person leaves the album before the
         // library finishes writing it.
         Task {
+            defer { withExtendedLifetime(sent) {} }
             defer { choice = nil }
             await write(hearted)
         }

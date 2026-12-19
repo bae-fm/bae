@@ -239,16 +239,9 @@ public final class Playback: Sendable, Observable {
         _ show: @escaping @MainActor @Sendable (DisplayError) -> Void,
         _ play: @escaping @Sendable () async throws -> BridgePlayOutcome
     ) {
-        Task { @MainActor in
-            do {
-                if let shown = try await play().shown {
-                    show(shown)
-                }
-            }
-            catch {
-                if let shown = DisplayError(error) {
-                    show(shown)
-                }
+        answerCommand(show, play) { outcome in
+            if let shown = outcome.shown {
+                show(shown)
             }
         }
     }

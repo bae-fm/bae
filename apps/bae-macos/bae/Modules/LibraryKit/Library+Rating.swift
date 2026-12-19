@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import MacServices
 
 extension Library {
@@ -12,9 +13,11 @@ extension Library {
         showingErrorsIn uiStore: UiStore
     ) {
         let albumWrites = albumWrites
+        let sent = UnansweredCommand()
         // Nothing keeps or cancels this task: the library saves the
         // person's rating even when they leave the page right away.
         Task {
+            defer { withExtendedLifetime(sent) {} }
             do {
                 try await albumWrites.setRating(target, stars)
             }
