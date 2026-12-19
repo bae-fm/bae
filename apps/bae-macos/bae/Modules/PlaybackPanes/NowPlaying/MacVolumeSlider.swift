@@ -145,7 +145,8 @@ struct VolumeSliderInput: NSViewRepresentable {
         private var accent = NSColor.clear
         private var storedLevel = 0.0
         private var shownLevel = 0.0
-        private var gesture: UUID?
+        private var gesture: Int?
+        private var gestures = 0
         private static let step = 5.0
 
         override init(frame: NSRect) {
@@ -159,7 +160,7 @@ struct VolumeSliderInput: NSViewRepresentable {
         required init?(coder _: NSCoder) { fatalError() }
 
         func apply(level: Float, accent: NSColor) {
-            storedLevel = max(0, min(1, Double(level)))
+            storedLevel = Double(level)
             if gesture == nil { show(storedLevel) }
             if self.accent != accent {
                 self.accent = accent
@@ -190,7 +191,7 @@ struct VolumeSliderInput: NSViewRepresentable {
         override func mouseDown(with event: NSEvent) {
             let track = trackRect
             guard isEnabled, track.width > 0 else { return }
-            let id = UUID()
+            let id = nextGesture()
             gesture = id
             var previous: Double?
             trackHorizontalPointer(from: event, in: track) { level, released in
@@ -210,7 +211,13 @@ struct VolumeSliderInput: NSViewRepresentable {
             bar.show(fraction: level)
         }
 
-        private func commit(_ level: Double, gesture id: UUID = UUID()) {
+        private func nextGesture() -> Int {
+            gestures += 1
+            return gestures
+        }
+
+        private func commit(_ level: Double, gesture id: Int? = nil) {
+            let id = id ?? nextGesture()
             gesture = id
             show(level)
             let write = set
