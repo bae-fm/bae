@@ -32,8 +32,6 @@ private struct IosMiniPlayerPlacement: ViewModifier {
         VStack(spacing: 0) {
             if !isKeyboardOpen {
                 content
-                    .padding(.horizontal, ThemeSpace.related)
-                    .padding(.bottom, ThemeSpace.related)
             }
             // Listens while the bar is gone: a view with no content may
             // never receive the notification that the keyboard closed.
