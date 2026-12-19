@@ -88,7 +88,7 @@ export declare function MacAccentPicker(props: MacAccentPickerProps): React.Reac
 export interface MacMenuProps { children?: React.ReactNode }
 export declare function MacMenu(props: MacMenuProps): React.ReactElement;
 /** The system stepper: an up and a down arrow in a small rounded box, named by what it counts (label). */
-export declare function MacStepper(props: { label: string }): React.ReactElement;
+export declare function MacStepper(props: { label: string; value?: number | string; off?: boolean }): React.ReactElement;
 
 /** One choice in a MacMenu: checked marks the current choice, highlighted the one under the pointer. */
 export interface MacMenuItemProps { checked?: boolean; highlighted?: boolean; divider?: boolean; children?: React.ReactNode; /** Can't be chosen now: greyed, as NSMenu disables an item. */ off?: boolean; /** Heads the group below. */ heading?: boolean; /** A › opens more items. */ submenu?: boolean; /** On a submenu, the glyph before the ›. */ accessory?: 'problem' | 'scanning' | 'network'; /** The accessory's hover text. */ help?: string }

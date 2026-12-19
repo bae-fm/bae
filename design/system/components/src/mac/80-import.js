@@ -234,7 +234,7 @@
     // `media`: each carrier with how many of it there are, as "2×CD", comma-separated; a carrier alone is one. Each is its name, ×count, a MacStepper and ⊗, on one line, then Add, a menu of the carriers not yet listed; with no carrier it says Add medium.
     var media = list(props.media).map(function (m) { var p = m.split('×'); return p.length > 1 ? { count: p[0], carrier: p[1] } : { count: '1', carrier: p[0] }; });
     var mediaLine = h('span', { className: 'bae-m-idraft-entry bae-m-idraft-media' },
-      media.map(function (m) { return h('span', { key: m.carrier, className: 'bae-m-idraft-entry' }, h('span', null, m.carrier), h('span', { className: 'bae-muted bae-num' }, '×' + m.count), h(MacStepper, { label: 'Number of ' + m.carrier, off: off }), removeEntry(m.carrier, off)); }),
+      media.map(function (m) { return h('span', { key: m.carrier, className: 'bae-m-idraft-entry' }, h('span', null, m.carrier), h('span', { className: 'bae-muted bae-num' }, '×' + m.count), h(MacStepper, { label: 'Number of ' + m.carrier, value: m.count, off: off }), removeEntry(m.carrier, off)); }),
       addEntry('Add medium', true, media.length > 0, off));
     // `countryOpen`: the countries the Country menu lists, drawn open under its face, with the dash for none first and the countries under their heading.
     var country = props.countryOpen

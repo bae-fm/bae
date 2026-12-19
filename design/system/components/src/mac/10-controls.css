@@ -181,6 +181,7 @@
 .bae-m-stepper { flex: none; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; width: 16px; height: 22px; border-radius: var(--radius-chip); background: var(--control); box-shadow: 0 0 0 0.5px var(--control-edge); fill: var(--text-secondary); }
 .bae-m-stepper > button { display: flex; height: 11px; align-items: center; padding: 0; }
 .bae-m-stepper-up { transform: rotate(180deg); }
+.bae-m-stepper:not(.bae-off) > button:disabled { opacity: var(--opacity-off); }
 .bae-m-popupbutton:disabled { opacity: var(--opacity-off); }
 
 /* macOS's disclosure: its own box; the chevron leads inside the row and turns down when open; the rows it shows line up with the label. */
