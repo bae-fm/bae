@@ -2,20 +2,23 @@
 
 swiftc emits a module in one job and compiles its files in up to one job for
 each file, one job at a time unless `-j` says otherwise. Each compile asks
-NativeLink for as many cores as it has jobs, up to builds' limit for one
-action, and passes swiftc the same number. A rules_swift patch gives the
-compile the exec group `swift_compile`, so the archive step asks for no more
-than it did.
+NativeLink for as many cores as it has jobs, up to _CORES, and passes swiftc the
+same number. A rules_swift patch gives the compile the exec group
+`swift_compile`, so the archive step asks for no more than it did.
 """
 
 load("@rules_swift//swift:swift.bzl", "swift_library")
 
-# The most cores builds lets one action ask for (`builds help`, NATIVELINK).
-_MAX_CORES = 4
+# The most cores one compile asks for and runs jobs on. Builds lets an action
+# ask for 4 (`builds help`, NATIVELINK), but the Macs' action logs of December
+# 18-19, 2026 show that 14,364 compiles at -j4 used 2.1 cores at the median, 2.8
+# at the 90th percentile and 3.1 at the 99th (CPU time over wall time), so a
+# fourth core sat reserved and idle.
+_CORES = 3
 
 # A source_count for srcs with at least this many files, past which the count
 # changes nothing.
-SEVERAL_FILES = _MAX_CORES - 1
+SEVERAL_FILES = _CORES - 1
 
 def parallel_swift_library(name, srcs, copts, source_count = None, **kwargs):
     """A swift_library whose compile runs its jobs on several cores.
@@ -36,7 +39,7 @@ def parallel_swift_library(name, srcs, copts, source_count = None, **kwargs):
         source_count = len(srcs)
 
     # One job emits the module, beside the jobs that compile the files.
-    cores = min(_MAX_CORES, source_count + 1)
+    cores = min(_CORES, source_count + 1)
     swift_library(
         name = name,
         srcs = srcs,
