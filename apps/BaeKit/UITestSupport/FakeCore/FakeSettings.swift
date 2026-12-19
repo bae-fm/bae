@@ -8,6 +8,7 @@
         #if os(macOS)
             private let subsonic = Recorded<SilentSubsonic?>(nil)
             public let subsonicState = Recorded<BridgeSubsonicView?>(nil)
+            private let passwordAnswer = Recorded<BridgeSubsonicView?>(nil)
         #endif
 
         private let ratingChanged: @Sendable (BridgeRatingTarget) -> Void
@@ -131,15 +132,12 @@
                 async throws
             {
                 try await line.call("setSubsonicPassword", password) {
-                    guard var view = subsonicState.value else {
-                        throw BridgeError.Diagnostic(
-                            category: .internal,
-                            detail:
-                                "setSubsonicPassword has no Subsonic fixture"
+                    guard let answer = passwordAnswer.value else {
+                        throw line.fail(
+                            "The test gave no answer for setSubsonicPassword"
                         )
                     }
-                    view.passwordSaved = true
-                    oweSubsonic(view)
+                    oweSubsonic(answer)
                 }
             }
 
@@ -318,6 +316,11 @@
         }
 
         #if os(macOS)
+            /// Publish this status when the person saves a password.
+            public func answerPassword(with view: BridgeSubsonicView) {
+                passwordAnswer.change { $0 = view }
+            }
+
             /// The answer the test gives the running Subsonic status read.
             public func oweSubsonic(_ view: BridgeSubsonicView) {
                 subsonicState.change { $0 = view }

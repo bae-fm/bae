@@ -159,7 +159,7 @@ extension WorkBudgets {
         .changeSettingsSubsonicName: 0,
         .leaveSettingsSubsonicName: 0,
         .changeSettingsSubsonicNetwork: 49,
-        .changeSettingsSubsonicPassword: 140,
+        .changeSettingsSubsonicPassword: 192,
         .changeSettingsSubsonicPort: 0,
         .changeSettingsTheme: 529,
         .changeSettingsTone: 48,

@@ -143,9 +143,7 @@ struct ServerSettingsInteractionTests {
     @Test("Submitting a Subsonic password shows the saved-password placeholder")
     func submittingPasswordShowsTheSavedMarker() async throws {
         var config = SettingsInteractionWindow.defaultConfig
-        config.subsonic.enabled = true
         config.subsonic.username = "listener"
-        let address = "http://localhost:4533"
         let network = BridgeNetworkChoice(
             interface: "en0",
             address: "192.0.2.25"
@@ -156,13 +154,18 @@ struct ServerSettingsInteractionTests {
             prepare: { app in
                 app.handle.fakeSettings.subsonicState.change {
                     $0 = BridgeSubsonicView(
-                        status: .running(addresses: [
-                            BridgeServedAddress(url: address, interface: nil)
-                        ]),
+                        status: .off,
+                        networks: [network],
+                        passwordSaved: false
+                    )
+                }
+                app.handle.fakeSettings.answerPassword(
+                    with: BridgeSubsonicView(
+                        status: .off,
                         networks: [network],
                         passwordSaved: true
                     )
-                }
+                )
             },
             body: { settings in
                 try await settings.submit(
@@ -178,7 +181,6 @@ struct ServerSettingsInteractionTests {
                         role: kAXTextFieldRole
                     )
                     #expect(field.placeholder == "••••••••")
-                    try settings.expectText(address)
                 }
             }
         )

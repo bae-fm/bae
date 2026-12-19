@@ -23,7 +23,7 @@
                     canDeleteSavePreset: false,
                     filenamePattern: BridgeSaveFilenamePattern(
                         pieces: [],
-                        note: .preview(parts: [.text(text: ".flac")]),
+                        note: .invalid(error: .empty),
                         addValues: [
                             .trackNumber, .title, .artist, .album, .albumYear,
                             .releaseYear, .discNumber, .trackTotal,
@@ -31,7 +31,7 @@
                     ),
                     folderPattern: BridgeSaveFolderPattern(
                         pieces: [],
-                        note: .preview(parts: []),
+                        note: .invalid(error: .empty),
                         addValues: [
                             .artist, .album, .albumYear, .releaseYear, .label,
                             .catalogNumber,

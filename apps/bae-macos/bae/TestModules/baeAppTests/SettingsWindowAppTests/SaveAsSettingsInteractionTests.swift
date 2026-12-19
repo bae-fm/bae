@@ -317,31 +317,44 @@ extension SaveAsSettingsInteractionTests {
         "Confirming deletion removes the format and uses the remaining extension"
     )
     func confirmingDeletionUpdatesFormatsAndThePreview() async throws {
-        try await SettingsInteractionWindow.open(.formats, seed: twoFormats) {
-            settings in
-            try await settings.withKeyFocus {
-                try settings.click(firstFormatMenu(in: settings))
-                try settings.pressMenuItem("Delete…")
-                try await settings.settled()
-                let sheet = try #require(settings.window.attachedSheet)
-                let delete = try settings.control(
-                    "Delete",
-                    role: kAXButtonRole,
-                    in: sheet
+        var mp3Pattern = twoFormats.saving.filenamePattern
+        mp3Pattern.note = .preview(parts: [
+            .trackTitle, .text(text: ".mp3"),
+        ])
+        try await SettingsInteractionWindow.open(
+            .formats,
+            seed: twoFormats,
+            prepare: { app in
+                app.handle.fakeSettings.answerFilenamePreview(
+                    of: .mp3(bitrateKbps: 320),
+                    with: mp3Pattern
                 )
-                try await settings.interact(
-                    .deleteSettingsSaveFormat,
-                    calls: [RecordedCall("deleteSavePreset", "flac")]
-                ) {
-                    try settings.click(delete, in: sheet)
-                } check: {
-                    let nodes = try settings.nodes()
-                    #expect(!nodes.contains { $0.textWords == "FLAC" })
-                    try settings.expectText("MP3")
-                    try settings.expectLabel(containing: ".mp3")
+            },
+            body: { settings in
+                try await settings.withKeyFocus {
+                    try settings.click(firstFormatMenu(in: settings))
+                    try settings.pressMenuItem("Delete…")
+                    try await settings.settled()
+                    let sheet = try #require(settings.window.attachedSheet)
+                    let delete = try settings.control(
+                        "Delete",
+                        role: kAXButtonRole,
+                        in: sheet
+                    )
+                    try await settings.interact(
+                        .deleteSettingsSaveFormat,
+                        calls: [RecordedCall("deleteSavePreset", "flac")]
+                    ) {
+                        try settings.click(delete, in: sheet)
+                    } check: {
+                        let nodes = try settings.nodes()
+                        #expect(!nodes.contains { $0.textWords == "FLAC" })
+                        try settings.expectText("MP3")
+                        try settings.expectLabel(containing: ".mp3")
+                    }
                 }
             }
-        }
+        )
     }
 
     private func firstFormatMenu(in settings: SettingsInteractionWindow) throws

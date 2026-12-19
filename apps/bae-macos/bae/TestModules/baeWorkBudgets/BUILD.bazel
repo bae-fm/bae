@@ -31,6 +31,7 @@ bae_swift_test_library(
         "WorkBudgets+ChangeSettingsSaveBitDepth.swift",
         "WorkBudgets+ChangeSettingsSaveBitrate.swift",
         "WorkBudgets+ChangeSettingsSaveCodec.swift",
+        "WorkBudgets+ChangeSettingsSubsonicPassword.swift",
         "WorkBudgets+CheckSettingsDiscogsKey.swift",
         "WorkBudgets+ChooseAlbumRatingSystem.swift",
         "WorkBudgets+ChooseTrackRatingSystem.swift",

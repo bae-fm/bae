@@ -13,6 +13,8 @@
             var read: SilentSaving?
             var presetReads: [String: [FakeSavePreset]] = [:]
             var heldPreset: String?
+            var codecPreviews: [BridgeSaveCodec: BridgeSaveFilenamePattern] =
+                [:]
             var filenameWrites:
                 [[BridgeSaveFilenamePiece]: BridgeSaveFilenamePattern] = [:]
             var folderWrites:
@@ -75,7 +77,7 @@
             async throws -> BridgeSavePresetWrite
         {
             try await line.call("addSavePreset", presetArguments(preset)) {
-                updateSaving { value in
+                try updateSaving { value in
                     guard
                         !value.savePresets.contains(where: {
                             $0.name == preset.name
@@ -130,7 +132,7 @@
                         "The test gave no answer for setFilenamePieces: \(pieces)"
                     )
                 }
-                updateSaving { $0.filenamePattern = answer }
+                try updateSaving { $0.filenamePattern = answer }
             }
         }
 
@@ -143,7 +145,7 @@
                         "The test gave no answer for setFolderPieces: \(pieces)"
                     )
                 }
-                updateSaving { $0.folderPattern = answer }
+                try updateSaving { $0.folderPattern = answer }
             }
         }
 
@@ -184,6 +186,14 @@
             saving.change { $0.filenameWrites[pattern.pieces] = pattern }
         }
 
+        /// Publish this pattern when the last used format changes to `codec`.
+        public func answerFilenamePreview(
+            of codec: BridgeSaveCodec,
+            with pattern: BridgeSaveFilenamePattern
+        ) {
+            saving.change { $0.codecPreviews[codec] = pattern }
+        }
+
         /// Publish this read value when the field writes its pieces.
         public func answerFolderWrite(with pattern: BridgeSaveFolderPattern) {
             saving.change { $0.folderWrites[pattern.pieces] = pattern }
@@ -208,7 +218,7 @@
 
         private func updateSaving<Result>(
             _ change: (inout BridgeSaving) throws -> Result
-        ) rethrows -> Result {
+        ) throws -> Result {
             try saving.change { state in
                 guard let previous = state.state else {
                     preconditionFailure("the test gave no saving settings")
@@ -216,14 +226,16 @@
                 var value = previous
                 let result = try change(&value)
                 value.canDeleteSavePreset = value.savePresets.count > 1
-                if value.lastSavePreset.codec != previous.lastSavePreset.codec,
-                    case .preview(var parts) = value.filenamePattern.note
+                let codec = value.lastSavePreset.codec
+                if codec != previous.lastSavePreset.codec,
+                    case .preview = value.filenamePattern.note
                 {
-                    let suffix = bridgeSaveCodecExtension(
-                        codec: value.lastSavePreset.codec
-                    )
-                    parts[parts.count - 1] = .text(text: "." + suffix)
-                    value.filenamePattern.note = .preview(parts: parts)
+                    guard let pattern = state.codecPreviews[codec] else {
+                        throw line.fail(
+                            "The test gave no file name preview for \(codec)"
+                        )
+                    }
+                    value.filenamePattern = pattern
                 }
                 guard value != previous else { return result }
                 state.state = value
