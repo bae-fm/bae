@@ -134,18 +134,19 @@
     return h('div', { className: 'bae-m-portfield' }, h(MacTextField, { label: props.label || 'Port', labelHidden: true, value: props.value, state: props.state }));
   }
 
-  // A code the person reads off a receiver's screen and types: one box per digit (`digits`, which core states). The field rings the box where the next digit goes while the field is `focused`, and shows each digit as the person types it. `state`: normal, focused, error, off. What's wrong goes under the boxes, in red.
+  // A code the person reads off a receiver's screen and types: one box per digit (`digits`, which core states). The field rings the box where the next digit goes while the field is `focused`, and shows each digit as the person types it. `state`: normal, focused, error, off. What's wrong goes under the boxes, in red. `selected`, with `error`: the field has the keyboard again with the refused digits selected, so typing replaces them; the red boxes draw neither a ring nor the selection, as the app's hidden editor draws nothing, so only the marks for the shots' check say so.
   function MacPinField(props) {
     var state = props.state || 'normal';
     var n = props.digits || 4;
     var value = String(props.value || '');
     var isError = state === 'error';
+    var selected = isError && !!props.selected;
     var cells = [];
     for (var i = 0; i < n; i++) {
       cells.push(h('span', { key: i, className: cx('bae-m-pin-cell', state === 'focused' && i === Math.min(value.length, n - 1) && 'bae-m-pin-cell-focused', isError && 'bae-m-pin-cell-error') }, value.charAt(i)));
     }
     return h('div', { className: cx('bae-m-pin', state === 'off' && 'bae-off') },
-      h('div', { role: 'textbox', 'aria-label': props.label || 'PIN', 'aria-disabled': state === 'off' ? true : null, className: 'bae-m-pin-cells' }, cells),
+      h('div', { role: 'textbox', 'aria-label': props.label || 'PIN', 'aria-disabled': state === 'off' ? true : null, className: cx('bae-m-pin-cells', selected && 'bae-m-pin-focused', selected && 'bae-m-pin-selected') }, cells),
       isError && props.error ? h(MacErrorLine, null, props.error) : null);
   }
 
