@@ -253,13 +253,10 @@ final class PlaylistPageHead {
             previous?.card.trackCount != next?.card.trackCount
             || previous?.totalDuration != next?.totalDuration
             || previous?.headerSharing != next?.headerSharing
-        let navigationChanged =
-            previous?.card.name != next?.card.name
-            || previous?.card.cover != next?.card.cover || previous?.yours != next?.yours
-        let presentationChanged =
-            previous?.card.id != next?.card.id
-            || previous?.card.name != next?.card.name
-            || previous?.card.cover != next?.card.cover || previous?.owner != next?.owner
+        let pictureOrNameChanged =
+            previous?.card.name != next?.card.name || previous?.card.cover != next?.card.cover
+        let navigationChanged = pictureOrNameChanged || previous?.yours != next?.yours
+        let presentationChanged = pictureOrNameChanged || previous?.owner != next?.owner
         changing(\.facts, if: factsChanged) {
             changing(\.navigation, if: navigationChanged) {
                 changing(\.presentation, if: presentationChanged) {
