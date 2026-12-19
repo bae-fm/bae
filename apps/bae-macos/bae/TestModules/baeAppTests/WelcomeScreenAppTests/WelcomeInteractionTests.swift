@@ -234,7 +234,7 @@ struct WelcomeInteractionTests {
     /// the field.
     @Test("A code edit with no editor says that something went wrong")
     func codeEditWithNoEditorSaysSomethingWentWrong() async throws {
-        try await withWelcome { welcome in
+        try await WelcomeWindow.with { welcome in
             try await welcome.withKeyFocus {
                 try await welcome.openCodeSheet()
                 let field = try #require(
