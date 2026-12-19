@@ -51,7 +51,7 @@
 /* A title's chip is centred on its words, as iOS centres it: `middle` alone sets it 2 points low. */
 .bae-i-row-title .bae-chip { position: relative; top: calc(-1 * var(--space-line)); margin-left: var(--space-related); vertical-align: middle; }
 .bae-i-row-lines { flex: 1; min-width: 0; }
-.bae-i-row-title { overflow: hidden; text-overflow: ellipsis; }
+.bae-i-row-title { overflow: hidden; text-overflow: ellipsis; text-wrap: pretty; }
 .bae-i-row-action { color: var(--accent); }
 .bae-i-row-destructive { color: var(--danger); }
 .bae-i-row-subtitle { color: var(--text-secondary); font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
