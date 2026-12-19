@@ -217,8 +217,12 @@ struct MacImportQueuedLine: View {
     private var countsBody
 
     var body: some View {
-        Label(String(localized: "Queued to import"), systemImage: "clock")
-            .foregroundStyle(Theme.textSecondary)
-            .countsLayout(countsBody)
+        HStack(spacing: ThemeSpace.inline) {
+            Image(systemName: "clock")
+                .accessibilityHidden(true)
+            Text("Queued to import")
+        }
+        .foregroundStyle(Theme.textSecondary)
+        .countsLayout(countsBody)
     }
 }
