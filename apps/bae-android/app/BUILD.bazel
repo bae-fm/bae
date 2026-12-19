@@ -302,6 +302,9 @@ android_unit_tests(
             "classes": ANDROID_SHOT_CLASSES["app"],
             "env_inherit": shots_env_inherit("android"),
             "exec_properties": shots_properties("android", {}),
+            # One JVM draws every board, and the code it compiles has
+            # outgrown the 48 MB code cache the JVM chose for itself.
+            "jvm_flags": ["-XX:ReservedCodeCacheSize=256m"],
             "native_libs": ["//bazel/android:host_bridge"],
             "on_the_mac": True,
             "size": "large",
