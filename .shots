@@ -6,6 +6,10 @@
 app-folders mac apps/bae-macos apps/BaeKit
 app-folders ios apps/bae-ios apps/BaeKit
 app-folders android apps/bae-android
+# The rules of the optimized apps and the flag that optimizes a build: builds
+# refuses an agent's build, test or run that names one (`builds help`, BAZEL).
+release-rules release_app local_release_app
+release-settings compilation_mode=opt
 # The files that configure only an app's compiles. Swift builds only in the Mac and iPhone apps.
 # The macros of the Mac and Android test targets declare only that app's tests.
 app-plumbing mac bazel/swift.bazelrc bazel/swift.MODULE.bazel bazel/macos/tests.bzl
