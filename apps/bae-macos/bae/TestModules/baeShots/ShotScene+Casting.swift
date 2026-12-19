@@ -47,6 +47,40 @@ extension ShotScene {
             }
         },
         ShotScene(
+            id: "mac.playback.cast-picker",
+            size: CGSize(width: 1200, height: 760),
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            libraryWindowStage(castStore: receiversCastStore(), held: []) {
+                window in
+                AnyView(
+                    OverWindow.popover(
+                        MacCastPopover(
+                            receivers: ownerDecidingReceivers,
+                            listsNothing: false,
+                            endedFailure: nil,
+                            onDisconnect: {}
+                        )
+                        .environment(CastStart.stub()),
+                        bottom: 76,
+                        trailing: 96,
+                        arrowFromTrailing: 132,
+                        over: window
+                    )
+                )
+            }
+        },
+        ShotScene(
+            id: "mac.playback.casting",
+            size: CGSize(width: 1200, height: 760),
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            // A receiver fetches the track itself, so this Mac holds none.
+            libraryWindowStage(castStore: receiversCastStore(), held: []) {
+                $0
+            }
+        },
+        ShotScene(
             id: "mac.playback.casting.no-volume",
             size: CGSize(width: 1200, height: 760),
             frame: .window(title: "bae", titleBar: .hidden)
