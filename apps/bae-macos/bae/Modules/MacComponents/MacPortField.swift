@@ -1,59 +1,87 @@
 import BaeKit
 import BaeKitViews
+import FormFields
 import SwiftUI
 
-/// A port number for a server bae runs: a field five digits wide, at the
-/// row's trailing edge, that takes digits only. It saves on Return or on
-/// leaving the field, and takes what is wrong with it from its row, which says
-/// so on its second line.
+/// A port number for a server bae runs: a field five digits wide that takes
+/// digits only. As made with a stored value, it saves on Return or on leaving
+/// the field. As made with a draft, it edits the caller's text, which the
+/// caller saves with its own button and on Return, with `onSubmit`. It takes what is wrong with
+/// the port from its row, which says so on its second line.
 public struct MacPortField: View {
     @CountsBody(MacPortField.self)
     private var countsBody
 
-    /// The port as stored.
-    let value: String
-    /// The server can't use this port: the field's edge turns red.
-    var invalid = false
-    /// Send the typed port to wherever it lives.
-    let onCommit: @MainActor (String) async -> Void
+    /// Where the typed port goes.
+    private enum Commit {
+        /// The field edits a copy of the stored port and sends it on commit.
+        case stored(String, onCommit: @MainActor (String) async -> Void)
+        /// The field edits the caller's text.
+        case draft(Binding<String>)
+    }
 
+    private let commit: Commit
+    /// The server can't use this port: the field's edge turns red.
+    private let invalid: Bool
+
+    /// A field over the port as stored, `value`, that sends the typed port to
+    /// `onCommit`.
     public init(
         value: String,
         invalid: Bool = false,
         onCommit: @escaping @MainActor (String) async -> Void
     ) {
-        self.value = value
+        commit = .stored(value, onCommit: onCommit)
         self.invalid = invalid
-        self.onCommit = onCommit
+    }
+
+    /// A field over the caller's text.
+    public init(draft: Binding<String>) {
+        commit = .draft(draft)
+        invalid = false
     }
 
     /// The most digits a port has.
     private static let digits = 5
 
     /// Five digits wide, as the widest digits set.
-    public static let width: CGFloat = {
+    private static let width: CGFloat = {
         let widest = String(repeating: "0", count: digits) as NSString
         let text = widest.size(withAttributes: [.font: ThemeText.body.nsFont])
         return ceil(text.width) + 2 * ThemeSpace.fieldInset + 4
     }()
 
     /// What typing leaves of the text: the first five digits.
-    public static func digitsOnly(_ text: String) -> String {
+    private static func digitsOnly(_ text: String) -> String {
         text.asciiDigits(upTo: digits)
     }
 
     public var body: some View {
-        CommittedTextField(
-            placeholder: "",
-            value: value,
-            fillsWidth: true,
-            invalid: invalid,
-            filter: Self.digitsOnly,
-            onCommit: onCommit
-        )
-        .monospacedDigit()
-        .frame(width: Self.width)
-        .accessibilityLabel(Text("Port"))
-        .countsLayout(countsBody)
+        field
+            .monospacedDigit()
+            .frame(width: Self.width)
+            .accessibilityLabel(Text("Port"))
+            .countsLayout(countsBody)
+    }
+
+    @ViewBuilder
+    private var field: some View {
+        switch commit {
+        case .stored(let value, let onCommit):
+            CommittedTextField(
+                placeholder: "",
+                value: value,
+                fillsWidth: true,
+                invalid: invalid,
+                filter: Self.digitsOnly,
+                onCommit: onCommit
+            )
+        case .draft(let text):
+            BoxedField(text: text)
+                .onChange(of: text.wrappedValue) { _, typed in
+                    let digits = Self.digitsOnly(typed)
+                    if digits != typed { text.wrappedValue = digits }
+                }
+        }
     }
 }

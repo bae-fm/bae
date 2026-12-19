@@ -151,7 +151,7 @@ extension WorkBudgets {
         .changeSettingsDownloadLimit: 48,
         .importSettings(.changeDestination): 53,
         .changeSettingsLoudness: 66,
-        .changeSettingsMcpPort: 192,
+        .changeSettingsMcpPort: 224,
         .changeSettingsSaveBitDepth: 236,
         .changeSettingsSaveBitrate: 236,
         .changeSettingsSaveCodec: 409,

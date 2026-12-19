@@ -127,14 +127,7 @@ struct AutomationSettingsContent: View {
                     )
                 }
                 MacFieldRow("Port") {
-                    BoxedField(text: $portText)
-                        .monospacedDigit()
-                        .accessibilityLabel("Port")
-                        .frame(width: MacPortField.width)
-                        .onChange(of: portText) { _, typed in
-                            let digits = MacPortField.digitsOnly(typed)
-                            if digits != typed { portText = digits }
-                        }
+                    MacPortField(draft: $portText)
                         .onSubmit(applyPort)
                     MacButton("Save", action: applyPort)
                         .disabled(isWorking)
