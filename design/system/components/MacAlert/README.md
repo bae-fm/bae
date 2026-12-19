@@ -10,8 +10,6 @@ Two buttons sit side by side at equal width with the default on the right; three
 
 macOS draws the alert's face, its words, its corners, its buttons' grey and red and its checkbox, and the app cannot colour them. The face is macOS's glass: the `glass` token over a blur of what is behind it (`size-glass-blur`), so a cover behind the alert tints it. The words and buttons use the colours macOS draws on its glass (`on-glass`, `glass-control`, `glass-danger`, `glass-danger-wash`), which the Mac shots measure of an alert on macOS 27, and the default button uses bae's accent (`accent-selection`), which macOS gives bae's alert on a Mac set to the multicolour accent. A message with a blank line in it starts further under the title, where AppKit puts it.
 
-`longMessage`: a message of more lines than four breaks line by line, as NSAlert breaks it, and may leave one word on its last line.
-
 `overSheet`: the alert is raised over a sheet and hangs from it. macOS then dims only that sheet: the window keeps the dimming of the sheet under, so a board gives that sheet `dimmed`, as it does under a nested sheet. `undimmed`: macOS greys nothing behind an alert on the Storage Manager window, so a board over that window sets it. VoiceOver reads the alert and its icon as "alert", then the words, then the buttons in the order they show.
 
 **In the code:** macOS: BaeKit's `.macAlert(item:)`, `.macAlert(isPresented:)` and `AlertAsker` (`apps/BaeKit/Sources/BaeKitViews/SystemAlert.swift`), which present an `NSAlert` with `beginSheetModal(for:)`; `details` is the `MacAlertWords` details, and `suppress` its suppression.
