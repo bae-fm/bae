@@ -118,18 +118,17 @@ private struct SourceFieldMenuReader: View {
             model: model,
             isOpen: $isOpen
         )
-        .readTask(id: isOpen ? request : nil, reads: isOpen) {
+        .readTask(
+            id: isOpen ? [request.personId, displayedLanguage] : nil,
+            reads: isOpen
+        ) {
             guard !Task.isCancelled else { return }
             reader.close()
             if isOpen {
-                let (sources, request) = (sources, request)
+                let (sources, personId) = (sources, request.personId)
+                let language = displayedLanguage
                 reader.open(
-                    {
-                        try await sources.menus(
-                            request.personId,
-                            request.language
-                        )
-                    },
+                    { try await sources.menus(personId, language) },
                     onError: { [uiStore] in uiStore.showError($0) }
                 )
             }
@@ -139,9 +138,7 @@ private struct SourceFieldMenuReader: View {
     }
 
     private var model: SourceMenuModel? {
-        guard isOpen, let menus = reader.value,
-            menus.language == displayedLanguage
-        else { return nil }
+        guard isOpen, let menus = reader.value else { return nil }
         return menu(menus)
     }
 }

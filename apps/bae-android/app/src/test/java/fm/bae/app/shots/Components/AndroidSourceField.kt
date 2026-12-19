@@ -95,7 +95,7 @@ private fun OpenBioMenu(
     height: Dp,
     bio: BridgeTextMenu,
 ) {
-    val data = BridgePersonSourceMenus("en", BridgeTextMenu(emptyList(), null), bio, BridgeLinksMenu(emptyList(), null))
+    val data = BridgePersonSourceMenus(BridgeTextMenu(emptyList(), null), bio, BridgeLinksMenu(emptyList(), null))
     InScreenColumn(ThemeSpace.section) {
         Box(modifier = Modifier.height(height)) {
             AndroidSourceField("Bio", BIO, "Wikipedia", expanded = false, onExpand = {}) {}

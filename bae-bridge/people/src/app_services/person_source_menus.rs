@@ -42,7 +42,6 @@ pub struct FieldMenu<V> {
 /// order the source gives them.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SourceMenus {
-    pub language: String,
     pub name: FieldMenu<String>,
     pub bio: FieldMenu<String>,
     pub links: FieldMenu<Vec<String>>,
@@ -91,7 +90,6 @@ impl SourceMenus {
     /// canonical tag.
     pub fn of(snapshot: &SourcesSnapshot, language: &str) -> Self {
         Self {
-            language: language.to_string(),
             name: menu(snapshot, |values| values.name.clone()),
             bio: menu(snapshot, |values| values.bios.get(language).cloned()),
             links: menu(snapshot, |values| {

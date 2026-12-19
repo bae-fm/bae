@@ -340,7 +340,6 @@ extension ShotScene {
             unreachable: unreachable
         )
         return BridgePersonSourceMenus(
-            language: "en",
             name: text,
             bio: text,
             links: links
@@ -363,7 +362,6 @@ extension ShotScene {
             BridgeTextMenu(rows: rows, unreachable: nil)
         }
         return BridgePersonSourceMenus(
-            language: "en",
             name: menu([
                 row(.wikipedia, .nothing),
                 row(.discogs, .gives(value: "Juno Vale")),
