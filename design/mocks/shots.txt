@@ -211,6 +211,7 @@ mac.album.storage
 mac.album.storage.on-another-mac
 mac.album.storage.unpin
 mac.album.storage.uploading
+mac.album.track-menu-rate
 mac.errors.alert
 mac.errors.alert.own-titles
 mac.errors.alert.play-outcome
@@ -275,6 +276,7 @@ mac.playback.side-history.empty
 mac.playback.side-history.none-from-person
 mac.playback.side-history.track-menu
 mac.playback.side-playlists
+mac.playlists.add-to-playlist
 mac.playlists.delete
 mac.playlists.edit
 mac.playlists.list

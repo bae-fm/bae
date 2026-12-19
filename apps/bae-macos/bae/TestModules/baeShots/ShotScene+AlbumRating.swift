@@ -54,6 +54,20 @@ extension ShotScene {
         ) {
             ratingSystemStage(system: .hidden, menu: .track(highlighted: nil))
         },
+        ShotScene(
+            id: "mac.album.track-menu-rate",
+            size: albumRatingSize,
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            ratingSystemStage(system: .stars, menu: .trackRate)
+        },
+        ShotScene(
+            id: "mac.playlists.add-to-playlist",
+            size: albumRatingSize,
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            ratingSystemStage(system: .stars, menu: .addToPlaylist)
+        },
     ]
 
     /// The menu a rating-system scene holds open, and which line the pointer
@@ -63,6 +77,11 @@ extension ShotScene {
         /// The album's menu with the pointer on Rate, whose submenu is open.
         case albumRate
         case track(highlighted: Int?)
+        /// A track's menu with the pointer on Rate, whose submenu is open.
+        case trackRate
+        /// A track's menu with the pointer on Add to playlist, whose submenu
+        /// is open.
+        case addToPlaylist
     }
 
     private static let albumRatingSize = CGSize(width: 1_200, height: 1_020)
@@ -77,6 +96,14 @@ extension ShotScene {
         let size = albumRatingSize
         let uiStore = UiStore()
         var detail = boardAlbum(ratedUnder: system)
+        // These two boards leave the album and its tracks unrated, but for
+        // the first track's five stars on the one that rates it.
+        if case .trackRate = menu {
+            detail = unratedBoardAlbum(trackStars: [0: .five])
+        }
+        if case .addToPlaylist = menu {
+            detail = unratedBoardAlbum(trackStars: [:])
+        }
         if case .track = menu, case .heart = detail.rating {
             // The track menu boards draw the album unhearted.
             detail.rating = .heart(hearted: false, hearters: [])
@@ -102,11 +129,12 @@ extension ShotScene {
                 )
                 openMenu(menu, album: rated)
             },
-            images: images
-        ) {
-            backing.session.albums.list?.delivered != nil
-                && detailAnswered.answered
-        }
+            images: images,
+            isReady: {
+                backing.session.albums.list?.delivered != nil
+                    && detailAnswered.answered
+            }
+        )
     }
 
     /// The board's album and its tracks as the person and Ana rated them,
@@ -135,6 +163,15 @@ extension ShotScene {
         }
     }
 
+    private static func unratedBoardAlbum(
+        trackStars: [Int: BridgeStars]
+    ) -> PreviewAlbum {
+        ratedBoardAlbum(
+            albumRating: .stars(mine: nil, raters: []),
+            trackStars: trackStars
+        )
+    }
+
     @ViewBuilder
     private static func openMenu(
         _ menu: OpenMenu,
@@ -151,28 +188,77 @@ extension ShotScene {
                 .padding(.leading, 626)
                 .padding(.top, 696)
         case .track(let highlighted):
-            MacMenuInPlace(
-                {
-                    TrackMenu(
-                        trackId: album.tracks[0].id,
-                        targets: [album.tracks[0].id],
-                        picking: nil,
-                        onPlay: {},
-                        onAddNext: { _ in },
-                        onAddToQueue: { _ in },
-                        onExportTrack: { _ in },
-                        onShowCredits: {},
-                        rating: album.tracks[0].rating,
-                        onRate: { _ in },
-                        onSetHearted: { _ in },
-                        playlists: playlistChoices
-                    )
-                },
-                highlighted: highlighted
+            trackMenuInPlace(
+                trackMenu(album, playlists: playlistChoices),
+                highlighted: highlighted,
+                top: 668
             )
-            .padding(.leading, 520)
-            .padding(.top, 668)
+        case .trackRate:
+            // Rate is the menu's fifth line, its submenu open beside it.
+            let lines = trackMenu(album, playlists: playlistChoices)
+            trackMenuInPlace(lines, highlighted: 4, top: 668)
+            submenu(String(localized: "Rate"), of: lines.entries, top: 740)
+        case .addToPlaylist:
+            // Add to playlist is the line under Rate.
+            let lines = trackMenu(album, playlists: boardPlaylists)
+            trackMenuInPlace(lines, highlighted: 5, top: 668)
+            submenu(
+                String(localized: "Add to playlist"),
+                of: lines.entries,
+                top: 764
+            )
         }
+    }
+
+    /// The menu of the album's first track.
+    private static func trackMenu(
+        _ album: AlbumDetail,
+        playlists: TrackPlaylistChoices
+    ) -> TrackMenu {
+        TrackMenu(
+            trackId: album.tracks[0].id,
+            targets: [album.tracks[0].id],
+            picking: nil,
+            onPlay: {},
+            onAddNext: { _ in },
+            onAddToQueue: { _ in },
+            onExportTrack: { _ in },
+            onShowCredits: {},
+            rating: album.tracks[0].rating,
+            onRate: { _ in },
+            onSetHearted: { _ in },
+            playlists: playlists
+        )
+    }
+
+    private static func trackMenuInPlace(
+        _ menu: TrackMenu,
+        highlighted: Int?,
+        top: CGFloat
+    ) -> some View {
+        MacMenuInPlace({ menu.entries }, highlighted: highlighted)
+            .padding(.leading, 520)
+            .padding(.top, top)
+    }
+
+    /// The submenu titled `title` of `entries`, open beside its menu.
+    private static func submenu(
+        _ title: String,
+        of entries: [MacMenuEntry],
+        top: CGFloat
+    ) -> some View {
+        let lines = entries.lazy.compactMap { entry -> [MacMenuEntry]? in
+            guard case .submenu(title, let items, _) = entry else {
+                return nil
+            }
+            return items
+        }
+        guard let items = lines.first else {
+            preconditionFailure("the track's menu has a \(title) submenu")
+        }
+        return MacMenuInPlace({ items })
+            .padding(.leading, 672)
+            .padding(.top, top)
     }
 
     /// The album's menu, open under its ⋯, with the pointer on the line at
@@ -221,6 +307,30 @@ extension ShotScene {
 
     /// The playlists a track menu offers to add its track to: none made yet,
     /// so the menu ends in New playlist….
+    /// The board's four playlists as Add to playlist lists them.
+    private static var boardPlaylists: TrackPlaylistChoices {
+        let cards = ["Late night", "Kitchen radio", "Running", "For Ana"]
+            .map { name in
+                BridgePlaylistCard(
+                    id: name,
+                    name: name,
+                    sharing: .household,
+                    trackCount: BridgeCountLabel(
+                        key: "core.library.track_count",
+                        count: 1
+                    ),
+                    cover: .single(cover: cover("Copper Sky"))
+                )
+            }
+        return TrackPlaylistChoices(
+            targets: cards,
+            targetCount: UInt64(cards.count),
+            canCreate: true,
+            onAdd: { _, _ in },
+            onNewPlaylist: { _ in }
+        )
+    }
+
     private static let playlistChoices = TrackPlaylistChoices(
         targets: [],
         targetCount: 0,
