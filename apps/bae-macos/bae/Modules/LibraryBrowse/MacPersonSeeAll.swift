@@ -47,17 +47,12 @@ struct MacPersonSeeAll: View {
                         .foregroundStyle(Theme.textSecondary)
                 }
                 if let list {
-                    personSectionReadNotice(for: list)
-                    if let layout = MacPersonSectionRows.Layout(
-                        kind: seeAll.section,
+                    PersonSectionReadNotice(list: list)
+                    MacPersonSectionRows(
+                        list: list,
+                        previewPositions: nil,
                         columns: columns
-                    ) {
-                        MacPersonSectionRows(
-                            list: list,
-                            previewPositions: nil,
-                            layout: layout
-                        )
-                    }
+                    )
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

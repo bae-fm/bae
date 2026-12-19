@@ -65,14 +65,22 @@ private struct PersonSectionRead: ViewModifier {
     }
 }
 
-/// Show an initial read failure beside the section's rows.
-@MainActor
-@ViewBuilder
-func personSectionReadNotice(for list: PersonSectionList) -> some View {
-    if let error = list.initialLoadError {
-        MacNotice(
-            error: error,
-            action: error.retryAction { list.startInitialLoad() }
-        )
+/// Shows an initial read failure beside the section's rows.
+struct PersonSectionReadNotice: View {
+    @CountsBody(PersonSectionReadNotice.self)
+    private var countsBody
+
+    let list: PersonSectionList
+
+    var body: some View {
+        Group {
+            if let error = list.initialLoadError {
+                MacNotice(
+                    error: error,
+                    action: error.retryAction { list.startInitialLoad() }
+                )
+            }
+        }
+        .countsLayout(countsBody)
     }
 }

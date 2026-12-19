@@ -14,7 +14,7 @@ struct MacPersonSection: View {
     let personId: String
     let personName: String
     let section: BridgePersonSection
-    private let layout: MacPersonSectionRows.Layout?
+    private let columns: Int?
 
     private let showAll: (PersonSeeAll, PersonSectionList?) -> Void
     @State
@@ -35,10 +35,7 @@ struct MacPersonSection: View {
         self.personName = personName
         self.section = section
         self.showAll = showAll
-        self.layout = MacPersonSectionRows.Layout(
-            kind: section.kind,
-            columns: columns > 0 ? columns : nil
-        )
+        self.columns = columns > 0 ? columns : nil
         _list = State(
             initialValue: PersonSectionList(
                 reads: reads,
@@ -63,14 +60,12 @@ struct MacPersonSection: View {
 
     private var rows: some View {
         VStack(spacing: 0) {
-            personSectionReadNotice(for: list)
-            if let layout {
-                MacPersonSectionRows(
-                    list: list,
-                    previewPositions: Int(section.shown),
-                    layout: layout
-                )
-            }
+            PersonSectionReadNotice(list: list)
+            MacPersonSectionRows(
+                list: list,
+                previewPositions: Int(section.shown),
+                columns: columns
+            )
         }
         .padding(.bottom, ThemeSpace.section)
         .readTaskOnAppearance(id: section.kind) {

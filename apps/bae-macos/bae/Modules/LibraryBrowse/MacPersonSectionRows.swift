@@ -14,47 +14,34 @@ struct MacPersonSectionRows: View {
     let list: PersonSectionList
     /// The positions core assigns to the preview, or nil for the full section.
     let previewPositions: Int?
-    let layout: Layout
-
-    enum Layout {
-        case albums(columns: Int)
-        case rows
-
-        init?(kind: BridgePersonSectionKind, columns: @autoclosure () -> Int?) {
-            if kind.isWorks || kind.isMembers {
-                self = .rows
-            }
-            else if let columns = columns() {
-                self = .albums(columns: columns)
-            }
-            else {
-                return nil
-            }
-        }
-    }
+    /// How many tiles a row of albums holds, or nil until the section has a
+    /// width.
+    let columns: Int?
 
     var body: some View {
         Group {
-            switch (list, layout) {
-            case (.albums(let albums), .albums(let columns)):
-                MacArtistAlbumGrid(
-                    positions: { previewPositions ?? albums.positionCount },
-                    columns: columns,
-                    epoch: albums.loadEpoch,
-                    entry: { albums.row(at: $0) },
-                    hold: { await albums.holdPage(containing: $0) }
-                )
-            case (.members(let members), _):
+            switch list {
+            case .albums(let albums):
+                if let columns {
+                    MacArtistAlbumGrid(
+                        positions: {
+                            previewPositions ?? albums.positionCount
+                        },
+                        columns: columns,
+                        epoch: albums.loadEpoch,
+                        entry: { albums.row(at: $0) },
+                        hold: { await albums.holdPage(containing: $0) }
+                    )
+                }
+            case .members(let members):
                 PositionRows(list: members, previewPositions: previewPositions)
                 {
                     MacPersonMemberRow(row: $0)
                 }
-            case (.works(let works), _):
+            case .works(let works):
                 PositionRows(list: works, previewPositions: previewPositions) {
                     MacPersonWorkRow(row: $0)
                 }
-            case (.albums, .rows):
-                preconditionFailure("an album section requires a grid layout")
             }
         }
         .countsLayout(countsBody)
