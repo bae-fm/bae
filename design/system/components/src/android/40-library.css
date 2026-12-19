@@ -7,7 +7,7 @@
 .bae-a-libheader-collapsed .bae-a-libhead-title { font: var(--type-android-title-weight) var(--type-android-title-size)/var(--type-android-title-line-height) var(--font-android); letter-spacing: -0.3px; }
 .bae-a-libhead-chevron { color: var(--text-secondary); fill: currentColor; }
 /* Android measures the display type's tracked name 1.5px wider than CSS does, so the chevron follows it that much further on. */
-.bae-a-libheader:not(.bae-a-libheader-collapsed) .bae-a-libhead-chevron { margin-left: 1.5px; }
+.bae-a-libheader:not(.bae-a-libheader-collapsed) .bae-a-libhead-chevron { position: relative; left: 1.5px; }
 .bae-a-iconbtn .bae-glyph { fill: currentColor; }
 .bae-a-iconbtn { color: var(--text-primary); }
 /* tonal: Material's filled tonal icon button at its extra-small size, a 32dp tinted container (the touch target stays 48dp), for a control inside a line, such as the Activity sheet's Pause. */
