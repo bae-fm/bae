@@ -107,19 +107,22 @@ extension ShotScene {
                 .overlay(alignment: .topLeading) {
                     if countryMenuOpen {
                         // The Country menu under its button, a few of its
-                        // countries, as the board draws it.
+                        // countries under their heading, as the board draws
+                        // it. The heading counts as a line of the menu.
                         MacMenuInPlace(
                             {
                                 MacMenuItem(verbatim: "—") {}
-                                MacMenuItem(verbatim: "Canada") {}
-                                MacMenuItem(verbatim: "Japan") {}
-                                MacMenuItem(verbatim: "United Kingdom") {}
-                                MacMenuItem(
-                                    verbatim: "United States",
-                                    checked: true
-                                ) {}
+                                MacMenuSection("Countries") {
+                                    MacMenuItem(verbatim: "Canada") {}
+                                    MacMenuItem(verbatim: "Japan") {}
+                                    MacMenuItem(verbatim: "United Kingdom") {}
+                                    MacMenuItem(
+                                        verbatim: "United States",
+                                        checked: true
+                                    ) {}
+                                }
                             },
-                            highlighted: 4
+                            highlighted: 5
                         )
                         .padding(.leading, 68.5)
                         .padding(.top, 175)
