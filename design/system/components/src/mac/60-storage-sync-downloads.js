@@ -141,7 +141,7 @@
   function MacTransferReadout(props) {
     var name = props.kind === 'pin' ? 'Pinning' : props.kind === 'moveToThisDevice' ? 'Moving to This Mac…' : 'Uploading';
     return h('div', { className: 'bae-m-readout' },
-      h('div', { className: 'bae-m-readout-line bae-num' }, h('span', null, props.bytes), h('span', null, props.rate)),
+      h('div', { className: 'bae-m-readout-line' }, h('span', null, props.bytes), h('span', null, props.rate)),
       h('div', { className: 'bae-m-readout-bar' }, h(ProgressBar, { value: Number(props.progress || 0.3), label: name })));
   }
   var filenameGraphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });

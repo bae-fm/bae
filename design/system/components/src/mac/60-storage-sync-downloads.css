@@ -42,7 +42,8 @@
 .bae-m-tsum { display: flex; flex-direction: column; gap: calc(var(--space-related) + var(--space-line)); padding: calc(var(--space-group) + var(--space-line)) var(--space-edge); font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); border-bottom: 1px solid var(--hairline); }
 .bae-m-tsum-line { display: flex; align-items: center; gap: var(--space-related); }
 .bae-m-readout { display: flex; flex-direction: column; gap: calc(var(--space-related) + var(--space-line)); }
-.bae-m-readout-line { display: flex; justify-content: space-between; font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-secondary); }
+/* Tabular figures, as TransferReadoutNSView draws them: the font shorthand resets the figures, so the rule sets them after it. */
+.bae-m-readout-line { display: flex; justify-content: space-between; font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); font-variant-numeric: tabular-nums; color: var(--text-secondary); }
 .bae-m-readout-bar .bae-progress-track { height: 4px; }
 .bae-m-filerow { padding: var(--space-related) var(--space-edge); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); }
 .bae-m-filerow-name { position: relative; display: flex; white-space: pre; }
