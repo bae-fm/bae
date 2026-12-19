@@ -298,7 +298,9 @@ extension WorkBudgets {
         // Extending a range lays out the table's keyboard selection and the bulk pane.
         .importList(.shiftClickRow): 80,
         .importList(.shiftArrowRow): 80,
-        // Repeats count 1332 or 1340.
+        // Repeats count 1332 or 1340: in some runs the window lays out its
+        // root once more in the same turns (MacImportWindow and
+        // MainWindowChrome asked 14 times instead of 13, 4 questions each).
         .importList(.skipSelection): 1340,
         .importList(.separateRow): 207,
         .importList(.showAllFound): 457,
