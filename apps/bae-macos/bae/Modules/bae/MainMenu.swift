@@ -124,7 +124,7 @@ enum MainMenu {
         [
             item(
                 "Import Folder…",
-                #selector(MainWindowController.importFolder(_:)),
+                #selector(LibraryWindowController.importFolder(_:)),
                 "i"
             ),
             .separator(),

@@ -10,10 +10,11 @@ import SwiftUI
 @testable import baeAppTestSupport
 
 extension FakeApp {
-    /// The primary window over this fake core's library: the content the
+    /// A library window over this fake core's library: the content the
     /// primary window shows once a library is open, with the window's size
     /// limits and the recorder and file panels a test gives it. The window is
-    /// of the test's own, not the started bae's.
+    /// of the test's own, not the started bae's, and has no app session, so
+    /// it takes none of the File menu's session commands.
     func mainWindow(
         motionRecorder: MotionRecorderHandle?,
         filePanels: any FilePanelPresenter,
@@ -21,8 +22,7 @@ extension FakeApp {
     ) -> HostingWindowController {
         let service = service
         let searchFocusRequests = PassthroughSubject<Void, Never>()
-        return MainWindowController(
-            appDelegate: nil,
+        return LibraryWindowController(
             library: { service.mainAppMenuTarget },
             libraryIsVisible: { true },
             searchFocusRequests: searchFocusRequests,

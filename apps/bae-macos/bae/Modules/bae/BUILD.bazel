@@ -17,6 +17,7 @@ bae_swift_library(
         "HostingWindowController.swift",
         "KeychainUnlockRetry.swift",
         "LibraryShutdownCoordinator.swift",
+        "LibraryWindowController.swift",
         "MacActivity.swift",
         "MacActivityButton.swift",
         "MacAvatarButton.swift",

@@ -9,39 +9,39 @@ extension MainMenu {
             [
                 item(
                     "Play / Pause",
-                    #selector(MainWindowController.playPause(_:)),
+                    #selector(LibraryWindowController.playPause(_:)),
                     " ",
                     []
                 ),
                 item(
                     "Next Track",
-                    #selector(MainWindowController.nextTrack(_:)),
+                    #selector(LibraryWindowController.nextTrack(_:)),
                     rightArrowKey,
                     [.command, .option]
                 ),
                 item(
                     "Previous Track",
-                    #selector(MainWindowController.previousTrack(_:)),
+                    #selector(LibraryWindowController.previousTrack(_:)),
                     leftArrowKey,
                     [.command, .option]
                 ),
                 item(
                     "Mute",
-                    #selector(MainWindowController.mute(_:)),
+                    #selector(LibraryWindowController.mute(_:)),
                     "m",
                     [.command, .option]
                 ),
                 .separator(),
                 item(
                     "Cycle Repeat Mode",
-                    #selector(MainWindowController.cycleRepeatMode(_:)),
+                    #selector(LibraryWindowController.cycleRepeatMode(_:)),
                     "r"
                 ),
                 repeatItem(),
                 .separator(),
                 item(
                     "Pause Between Sides and Discs",
-                    #selector(MainWindowController.pauseBetweenSides(_:))
+                    #selector(LibraryWindowController.pauseBetweenSides(_:))
                 ),
                 item(
                     "Restore on Launch",
@@ -50,7 +50,7 @@ extension MainMenu {
                 .separator(),
                 item(
                     "Shuffle Library",
-                    #selector(MainWindowController.shuffleLibrary(_:))
+                    #selector(LibraryWindowController.shuffleLibrary(_:))
                 ),
             ]
         )
@@ -64,7 +64,7 @@ extension MainMenu {
                 let item = NSMenuItem(
                     title: choice.title,
                     action: #selector(
-                        MainWindowController.chooseRepeatMode(_:)
+                        LibraryWindowController.chooseRepeatMode(_:)
                     ),
                     keyEquivalent: ""
                 )

@@ -9,12 +9,12 @@ extension MainMenu {
             [
                 item(
                     "Library",
-                    #selector(MainWindowController.showLibrarySection(_:)),
+                    #selector(LibraryWindowController.showLibrarySection(_:)),
                     "1"
                 ),
                 item(
                     "Import",
-                    #selector(MainWindowController.showImportSection(_:)),
+                    #selector(LibraryWindowController.showImportSection(_:)),
                     "2"
                 ),
                 item(
@@ -27,24 +27,24 @@ extension MainMenu {
                 .separator(),
                 item(
                     "Full-Width Library",
-                    #selector(MainWindowController.fullWidthLibrary(_:))
+                    #selector(LibraryWindowController.fullWidthLibrary(_:))
                 ),
                 .separator(),
                 item(
                     "Search",
-                    #selector(MainWindowController.focusSearch(_:)),
+                    #selector(LibraryWindowController.focusSearch(_:)),
                     "/",
                     []
                 ),
                 .separator(),
                 item(
                     "Go to Now Playing",
-                    #selector(MainWindowController.goToNowPlaying(_:)),
+                    #selector(LibraryWindowController.goToNowPlaying(_:)),
                     "l"
                 ),
                 item(
                     "Toggle Queue",
-                    #selector(MainWindowController.toggleQueue(_:)),
+                    #selector(LibraryWindowController.toggleQueue(_:)),
                     "s",
                     [.command, .shift]
                 ),
@@ -66,7 +66,7 @@ extension MainMenu {
                 let item = NSMenuItem(
                     title: mode.displayName,
                     action: #selector(
-                        MainWindowController.chooseLibraryBrowserMode(_:)
+                        LibraryWindowController.chooseLibraryBrowserMode(_:)
                     ),
                     keyEquivalent: ""
                 )
