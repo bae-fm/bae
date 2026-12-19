@@ -97,6 +97,14 @@ import BaeKit
         }
     }
 
+    /// Where `position` put a face: its frame, the tallest face its screen
+    /// allows and the screen's visible frame.
+    private struct FacePlacement {
+        let face: NSRect
+        let tallest: CGFloat
+        let visible: NSRect
+    }
+
     /// One open menu or submenu.
     private struct OpenLevel {
         let model: MacMenuLevel
@@ -104,6 +112,8 @@ import BaeKit
         let host: MenuHostingView
         /// The tallest the face can be on the screen `position` chose.
         let tallest: CGFloat
+        /// The visible frame of the screen `position` chose.
+        let visible: NSRect
         /// The face, in screen coordinates.
         let face: NSRect
     }
@@ -241,14 +251,15 @@ import BaeKit
                 width: fitting.width - 2 * room,
                 height: MacMenuMetrics.faceHeight(of: entries)
             )
-            let (face, tallest) = position(
+            let placed = position(
                 size,
                 placement: placement,
                 entries: entries
             )
+            let face = placed.face
             model.scrollingHeight = MacMenuMetrics.scrollingHeight(
                 of: entries,
-                tallest: tallest
+                tallest: placed.tallest
             )
             let panel = MacMenuPanel(
                 contentRect: face.insetBy(dx: -room, dy: -room),
@@ -275,7 +286,8 @@ import BaeKit
                 model: model,
                 panel: panel,
                 host: host,
-                tallest: tallest,
+                tallest: placed.tallest,
+                visible: placed.visible,
                 face: face
             )
         }
@@ -287,19 +299,21 @@ import BaeKit
             _ fullSize: NSSize,
             placement: MacMenuPlacement,
             entries: [MacMenuEntry]
-        ) -> (face: NSRect, tallest: CGFloat) {
+        ) -> FacePlacement {
             let screens = NSScreen.screens
             let screen =
                 placement.displayIndex(in: screens.map(\.frame))
                 .map {
                     screens[$0]
                 } ?? parent.screen ?? fallbackScreen
-            return Self.face(
+            let visible = screen.visibleFrame
+            let (face, tallest) = Self.face(
                 fullSize,
                 placement: placement,
                 entries: entries,
-                visible: screen.visibleFrame
+                visible: visible
             )
+            return FacePlacement(face: face, tallest: tallest, visible: visible)
         }
 
         private func accessibilityItems(
@@ -447,6 +461,7 @@ import BaeKit
                 panel: level.panel,
                 host: level.host,
                 tallest: level.tallest,
+                visible: level.visible,
                 face: face
             )
             levels[0] = resized
@@ -728,12 +743,7 @@ import BaeKit
             _ level: OpenLevel,
             parentLevel: OpenLevel
         ) -> OpenLevel {
-            let screens = NSScreen.screens
-            let point = NSPoint(x: level.face.midX, y: level.face.midY)
-            let screen =
-                screens.first { $0.frame.contains(point) } ?? parent.screen
-                ?? fallbackScreen
-            let visible = screen.visibleFrame
+            let visible = level.visible
             guard
                 level.face.maxX > visible.maxX - 4
                     || level.face.minX < parentLevel.face.maxX - 8
@@ -754,6 +764,7 @@ import BaeKit
                 panel: level.panel,
                 host: level.host,
                 tallest: level.tallest,
+                visible: level.visible,
                 face: face
             )
         }

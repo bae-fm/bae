@@ -11,6 +11,8 @@ import Testing
 
 /// A menu taller than the screen: its panel fits the screen, and its lines
 /// scroll.
+private let menuTestAnchor = NSRect(x: -3000, y: 500, width: 120, height: 24)
+
 @MainActor
 @Suite("Mac menu taller than the screen")
 struct MacMenuScrollTests {
@@ -35,31 +37,27 @@ struct MacMenuScrollTests {
         #expect(MacMenuMetrics.tallestFace(onScreenOf: 800) == 792)
     }
 
-    @Test("a menu opens on the display of its anchor, not the pointer's")
-    func menuOpensOnTheAnchorsDisplay() throws {
+    @Test(
+        "a menu opens on the display of its anchor, not the pointer's",
+        arguments: [
+            MacMenuPlacement.below(anchor: menuTestAnchor),
+            .underTrailing(anchor: menuTestAnchor),
+            .over(anchor: menuTestAnchor, chosen: 1),
+            .at(NSPoint(x: menuTestAnchor.minX, y: menuTestAnchor.maxY)),
+        ]
+    )
+    func menuOpensOnTheAnchorsDisplay(placement: MacMenuPlacement) throws {
         let first = NSRect(x: 0, y: 0, width: 1600, height: 1000)
         let second = NSRect(x: -3200, y: 0, width: 1600, height: 1000)
-        let anchor = NSRect(x: -3000, y: 500, width: 120, height: 24)
-        let placements: [MacMenuPlacement] = [
-            .below(anchor: anchor),
-            .underTrailing(anchor: anchor),
-            .over(anchor: anchor, chosen: 1),
-            .at(NSPoint(x: anchor.minX, y: anchor.maxY)),
-        ]
-        let entries = Self.lines(5)
-        for placement in placements {
-            let index = try #require(
-                placement.displayIndex(in: [first, second])
-            )
-            #expect(index == 1)
-            let (face, _) = MacMenuSession.face(
-                NSSize(width: 200, height: 100),
-                placement: placement,
-                entries: entries,
-                visible: [first, second][index]
-            )
-            #expect(second.contains(face), "\(placement) gave \(face)")
-        }
+        let index = try #require(placement.displayIndex(in: [first, second]))
+        #expect(index == 1)
+        let (face, _) = MacMenuSession.face(
+            NSSize(width: 200, height: 100),
+            placement: placement,
+            entries: Self.lines(5),
+            visible: [first, second][index]
+        )
+        #expect(second.contains(face), "\(placement) gave \(face)")
     }
 
     @Test("a menu with no room below its anchor flips above it")
