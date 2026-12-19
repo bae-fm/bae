@@ -62,8 +62,8 @@ extension ShotScene {
                             },
                             highlighted: 1
                         )
-                        .padding(.leading, 881.5)
-                        .padding(.top, 231)
+                        .padding(.leading, 883.5)
+                        .padding(.top, 230)
                     }
                 )
             }
