@@ -136,7 +136,7 @@
 .bae-m-prow-details-line { display: flex; align-items: center; column-gap: var(--space-compact); }
 /* The details line and its words are rows that stackFit lays out as the app's HStacks do, and each word or the notes takes the width stackFit gives it (MacPressingRow). */
 .bae-m-prow-words { display: flex; column-gap: var(--space-related); }
-.bae-m-prow-words > span, .bae-m-prow-notes, .bae-m-prow-inlib { position: relative; flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bae-m-prow-words > span, .bae-m-prow-notes, .bae-m-prow-inlib { flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bae-m-prow-notes { font-style: italic; }
 .bae-m-prow-inlib { display: inline-flex; align-items: center; gap: var(--space-inline); }
 .bae-m-prow-mark { justify-self: center; }

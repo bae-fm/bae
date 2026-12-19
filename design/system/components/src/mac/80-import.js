@@ -374,12 +374,10 @@
     place(node(row), row.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight));
     return fits;
   }
-  // A cut text's words: the cut words drawn, and the whole text for assistive technology, as AppKit names a cut label by its whole text. Its element is positioned, so the whole text's clipped box stays inside it.
+  // A cut text's words: the cut words drawn, named by the whole text, as AppKit names a cut label by its whole text.
   function CutWords(props) {
     if (!props.cut) return props.text;
-    return h(React.Fragment, null,
-      h('span', { 'aria-hidden': true }, props.cut),
-      h('span', { style: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' } }, props.text));
+    return h('span', { 'aria-label': props.text }, props.cut);
   }
   // A `data-cut` text as `stackFit` measures it, drawn whole: its width, and how it cuts to an offer. Words in several runs (a sourced value's catalogs) cut at the offer's edge.
   function cutText(el) {
@@ -411,7 +409,7 @@
   function MacImportSheetCaption(props) {
     var stack = useStackFit(), bound = props.bound || 'Choose audio…';
     // A name draws as `stackFit` cuts it, and its whole text names it.
-    var name = function (key) { var f = stack.fit(key); return { 'data-cut': 'middle', 'data-key': key, style: { position: 'relative', flex: 'none', overflow: 'hidden', whiteSpace: 'pre', width: f ? f.width : null } }; };
+    var name = function (key) { var f = stack.fit(key); return { 'data-cut': 'middle', 'data-key': key, style: { flex: 'none', overflow: 'hidden', whiteSpace: 'pre', width: f ? f.width : null } }; };
     var words = function (key, text) { var f = stack.fit(key); return h(CutWords, { text: text, cut: f && f.cut }); };
     return h('div', { ref: stack.ref, 'data-stack': true, className: 'bae-m-icue' },
       h('button', { type: 'button', role: 'combobox', 'aria-label': 'Side or disc', 'aria-expanded': false, className: 'bae-plainbtn bae-m-icue-disc' }, h('span', { className: 'bae-strong' }, props.disc), h(Glyph, { set: 'mac', name: 'down', size: 'badge' })),
