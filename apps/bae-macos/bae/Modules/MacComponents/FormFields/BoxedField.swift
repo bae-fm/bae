@@ -7,7 +7,7 @@ import SwiftUI
 /// the tertiary colour, which a plain `TextField` on macOS would draw in the
 /// system's own. A field under a visible label has no placeholder, since the
 /// label names it; its label names it to assistive technology.
-/// `multiline` is for a field of several lines; `invalid` turns its edge red.
+/// `invalid` turns its edge red.
 /// A field that owns its focus can take the keyboard whenever it is on: as
 /// it appears, and again each time it turns back on, since turning a field
 /// off takes the keyboard from it and AppKit gives it back to no field.
@@ -29,7 +29,6 @@ public struct BoxedField<Focus: Hashable>: View {
     let text: Binding<String>
     let font: ThemeText
     let secret: Bool
-    let multiline: Bool
     let invalid: Bool
     let owner: FocusOwner
 
@@ -37,11 +36,7 @@ public struct BoxedField<Focus: Hashable>: View {
         Group {
             let box =
                 textField.modifier(
-                    BoxedFieldFocus(
-                        owner: owner,
-                        multiline: multiline,
-                        invalid: invalid
-                    )
+                    BoxedFieldFocus(owner: owner, invalid: invalid)
                 )
             if let placeholder {
                 box.accessibilityLabel(Text(placeholder))
@@ -68,10 +63,6 @@ public struct BoxedField<Focus: Hashable>: View {
         if secret {
             SecureField(String(), text: text, prompt: prompt)
         }
-        else if multiline {
-            TextField(String(), text: text, prompt: prompt, axis: .vertical)
-                .lineLimit(3...)
-        }
         else {
             TextField(String(), text: text, prompt: prompt)
         }
@@ -90,7 +81,6 @@ public struct BoxedField<Focus: Hashable>: View {
         text: Binding<String>,
         font: ThemeText = .body,
         secret: Bool = false,
-        multiline: Bool = false,
         invalid: Bool = false,
         focusesWhenOn: Bool = false
     ) where Focus == Bool {
@@ -98,7 +88,6 @@ public struct BoxedField<Focus: Hashable>: View {
         self.text = text
         self.font = font
         self.secret = secret
-        self.multiline = multiline
         self.invalid = invalid
         owner = .own(whenOn: focusesWhenOn)
     }
@@ -117,7 +106,6 @@ public struct BoxedField<Focus: Hashable>: View {
         self.text = text
         font = .body
         self.secret = secret
-        multiline = false
         self.invalid = invalid
         owner = .shared(focus, value: value)
     }
@@ -126,7 +114,6 @@ public struct BoxedField<Focus: Hashable>: View {
 /// Gives the editor its focus binding and updates the chrome when focus moves.
 private struct BoxedFieldFocus<Focus: Hashable>: ViewModifier {
     let owner: BoxedField<Focus>.FocusOwner
-    let multiline: Bool
     let invalid: Bool
 
     @FocusState
@@ -134,9 +121,8 @@ private struct BoxedFieldFocus<Focus: Hashable>: ViewModifier {
     @Environment(\.isEnabled)
     private var isEnabled
 
-    init(owner: BoxedField<Focus>.FocusOwner, multiline: Bool, invalid: Bool) {
+    init(owner: BoxedField<Focus>.FocusOwner, invalid: Bool) {
         self.owner = owner
-        self.multiline = multiline
         self.invalid = invalid
     }
 
@@ -161,17 +147,8 @@ private struct BoxedFieldFocus<Focus: Hashable>: ViewModifier {
     }
 
     private func chrome(_ content: some View, focused: Bool) -> some View {
-        content
-            .frame(
-                minHeight: multiline ? 3 * 20 : nil,
-                alignment: .topLeading
-            )
-            .modifier(
-                FieldChrome(
-                    focused: focused,
-                    style: multiline ? .boxedMultiline : .boxed,
-                    invalid: invalid
-                )
-            )
+        content.modifier(
+            FieldChrome(focused: focused, style: .boxed, invalid: invalid)
+        )
     }
 }
