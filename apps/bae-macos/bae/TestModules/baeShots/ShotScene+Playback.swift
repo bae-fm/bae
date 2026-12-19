@@ -4,6 +4,7 @@ import BaeKitStore
 import SwiftUI
 
 @testable import ComponentShots
+@testable import LibraryScreen
 @testable import MacServices
 @testable import ShotStaging
 @testable import ShotsHarness
@@ -113,6 +114,20 @@ extension ShotScene {
             )
         },
         ShotScene(
+            id: "mac.playback.queue.tail-failed",
+            size: CGSize(width: 1200, height: 760),
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            queueStage(
+                hoversRow: false,
+                content: QueueShot(
+                    manual: [],
+                    upcoming: Array(boardUpcoming.prefix(3)),
+                    unreadFrom: 2
+                )
+            )
+        },
+        ShotScene(
             id: "mac.playback.queue.these-tracks",
             size: CGSize(width: 1200, height: 760),
             frame: .window(title: "bae", titleBar: .hidden)
@@ -157,6 +172,9 @@ extension ShotScene {
         )
         var manual = ShotScene.manualQueue
         var upcoming = ShotScene.boardUpcoming
+        /// Where the context's tracks stop reading: the rows before it are
+        /// read, and the read of the rest fails. `nil` when all of them read.
+        var unreadFrom: Int?
     }
 
     /// The queue open over the library window, with a track playing, the
@@ -180,8 +198,20 @@ extension ShotScene {
         let images = coverStore()
         let answers = UnansweredCount()
         let upcoming = content.upcoming
+        let unreadFrom = content.unreadFrom
         let queue = Queue(upcomingQueries: { _ in
-            .fixed(upcoming, answers: answers)
+            guard let unreadFrom else {
+                return .fixed(upcoming, answers: answers)
+            }
+            return .failing(
+                BridgeError.Diagnostic(
+                    category: .databaseBusy,
+                    detail: LibraryView.unreadableDetail
+                ),
+                after: unreadFrom,
+                of: upcoming,
+                answers: answers
+            )
         })
         let window = ShotScenes.libraryWindow(
             uiStore: uiStore,
@@ -203,8 +233,11 @@ extension ShotScene {
                 && answers.value == 0
                 && (content.context == nil
                     || playbackStore.upcomingTotal == upcoming.count
-                        && playbackStore.upcomingItem(at: upcoming.count - 1)
-                            != nil)
+                        && playbackStore.upcomingItem(
+                            at: (unreadFrom ?? upcoming.count) - 1
+                        ) != nil
+                        && (unreadFrom == nil
+                            || playbackStore.upcomingFailure != nil))
         }
     }
 

@@ -252,6 +252,38 @@ import BaeKitStore
             )
         }
 
+        /// A list of `rows` whose first view read answers only the first
+        /// `readable` of them and whose next fails with `error`, for shots
+        /// and tests of the screen that shows a list bae failed to read to
+        /// its end.
+        public static func failing(
+            _ error: any Error & Sendable,
+            after readable: Int,
+            of rows: [Row],
+            answers: UnansweredCount
+        ) -> BridgeListQueries<Row> {
+            let fixed = BridgeListQueries<Row>.fixed(rows, answers: answers)
+            return BridgeListQueries<Row>(
+                view: { _, _ -> ListViewQuery<Row> in
+                    let first = ListViewDelivery(
+                        start: 0,
+                        rows: Array(rows.prefix(readable))
+                    )
+                    let answered = FixedAnswer()
+                    return ListViewQuery(
+                        setVisible: { _, _ in },
+                        values: PulledValues<ListViewDelivery<Row>>(
+                            read: {
+                                if answered.take() { return first }
+                                throw error
+                            }
+                        )
+                    )
+                },
+                count: fixed.count
+            )
+        }
+
         /// A list whose every view read fails with `error`, for shots and
         /// tests of the screen that shows a list bae failed to read.
         public static func failing(

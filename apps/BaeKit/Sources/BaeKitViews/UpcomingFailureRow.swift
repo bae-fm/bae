@@ -24,6 +24,9 @@ public struct UpcomingFailureRow: View {
             look: .centered,
             action: failure.retryAction(perform: onRetry)
         )
+        // A table's row offers an unbounded height, which a centred notice
+        // fills; the row is as tall as the notice.
+        .fixedSize(horizontal: false, vertical: true)
         .padding(.vertical, ThemeSpace.group)
         .padding(.horizontal, ThemeSpace.inline)
         .countsLayout(countsBody)
