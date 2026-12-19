@@ -87,15 +87,13 @@ final class HostedScreen {
         debounceClock: (any Clock<Duration>)? = nil,
         for test: HostedTestCase
     ) async throws -> HostedScreen {
-        let screen = try await shownOnFakeLibrary(
-            LibraryOpenScreen(service: library.service, animatesFullPlayer: false),
-            in: library,
-            customize: environment(openURL: openURL, debounceClock: debounceClock),
+        try await fakeLibrary(
+            library,
+            showing: .button(containing: album),
+            openURL: openURL,
+            debounceClock: debounceClock,
             for: test
         )
-        try await screen.untilSettled("the grid to settle")
-        _ = try XCTUnwrap(screen.find(.button(containing: album)), "The grid should show \(album).")
-        return screen
     }
 
     /// Puts `debounceClock` and `openURL`, when given, in the environment of
