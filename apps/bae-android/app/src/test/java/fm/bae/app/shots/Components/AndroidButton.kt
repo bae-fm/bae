@@ -95,6 +95,12 @@ class AndroidButtonShots : BaeBoardShot() {
         }
 
     @Test
+    fun androidComponentButtonSmall() = component("android.component.button.small") { JoinButton(small = true) }
+
+    @Test
+    fun androidComponentButtonMenu() = component("android.component.button.menu") { JoinButton(menu = true) }
+
+    @Test
     fun androidComponentButtonNeutral() =
         component("android.component.button.neutral") { JoinButton(ButtonKind.TEXT, tone = ButtonTone.NEUTRAL) }
 }
@@ -106,6 +112,8 @@ private fun JoinButton(
     large: Boolean = false,
     enabled: Boolean = true,
     stage: Boolean = false,
+    small: Boolean = false,
+    menu: Boolean = false,
 ) = AndroidButton(
     onClick = {},
     modifier = if (large) Modifier.fillMaxWidth() else Modifier,
@@ -114,4 +122,6 @@ private fun JoinButton(
     large = large,
     enabled = enabled,
     stage = stage,
+    small = small,
+    menu = menu,
 ) { Text("Join library") }

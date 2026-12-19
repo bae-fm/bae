@@ -48,34 +48,7 @@ class AlbumDetailsBoardShots : BaeBoardShot() {
         shot("android.album.track-credits") {
             val detail = boardAlbum()
             val track = detail.trackGroups.flatMap { it.tracks }[3]
-            val credits =
-                BridgeTrackCredits(
-                    trackId = track.id,
-                    title = track.title,
-                    positionText = track.positionText,
-                    sections =
-                        listOf(
-                            BridgeCreditsSection.Works(
-                                BridgeWorksHeading.WORK,
-                                listOf(work("Low Tide Suite: I. Ebb", "Ada Lindqvist")),
-                            ),
-                            BridgeCreditsSection.Musicians(
-                                listOf(
-                                    credit("Piano", "Juno Vale"),
-                                    credit("Double bass", "Tomas Reye"),
-                                    credit("Strings", "Northlight String Quartet"),
-                                ),
-                            ),
-                            BridgeCreditsSection.Production(
-                                listOf(
-                                    credit("Producer", "Ines Varga"),
-                                    credit("Engineer", "Pell Marsh"),
-                                    credit("Mixer", "Pell Marsh"),
-                                    credit("Mastering", "Leo Brandt"),
-                                ),
-                            ),
-                        ),
-                )
+            val credits = trackCreditsOf(track.id, track.title, track.positionText, withWork = true)
             SheetScene(
                 heading = AndroidSheetHeading(track.title, stringResource(R.string.track_one, track.positionText)),
                 top = 330.dp,
@@ -87,6 +60,41 @@ class AlbumDetailsBoardShots : BaeBoardShot() {
 }
 
 private val opens = noDetailsOpens
+
+/** The credits of a track of Low Tide Hours as its board lists them: its work when [withWork], then musicians and production. */
+internal fun trackCreditsOf(
+    trackId: String,
+    title: String,
+    positionText: String,
+    withWork: Boolean,
+) = BridgeTrackCredits(
+    trackId = trackId,
+    title = title,
+    positionText = positionText,
+    sections =
+        listOfNotNull(
+            BridgeCreditsSection
+                .Works(
+                    BridgeWorksHeading.WORK,
+                    listOf(work("Low Tide Suite: I. Ebb", "Ada Lindqvist")),
+                ).takeIf { withWork },
+            BridgeCreditsSection.Musicians(
+                listOf(
+                    credit("Piano", "Juno Vale"),
+                    credit("Double bass", "Tomas Reye"),
+                    credit("Strings", "Northlight String Quartet"),
+                ),
+            ),
+            BridgeCreditsSection.Production(
+                listOf(
+                    credit("Producer", "Ines Varga"),
+                    credit("Engineer", "Pell Marsh"),
+                    credit("Mixer", "Pell Marsh"),
+                    credit("Mastering", "Leo Brandt"),
+                ),
+            ),
+        ),
+)
 
 private fun person(name: String) = BridgeNameLink(name, BridgePersonLink.Artist("art-$name"), null)
 

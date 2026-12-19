@@ -63,6 +63,11 @@ class PersonEditBoardShots : BaeBoardShot() {
             Portraits { ScreenScene { Editor(otherNames = listOf("J. Vale", "Juno V.")) } }
         }
 
+    /** The editor of the same person with Svenska picked: the bio in Swedish, the other fields as they were. */
+    @Test
+    fun androidLibraryPersonEditSvenska() =
+        shot("android.library.person-edit.svenska") { Portraits { ScreenScene { Editor(text = svenskaText) } } }
+
     /** The editor with the bio's menu open on every source's answer. */
     @Test
     fun androidLibraryPersonEditSources() =
@@ -167,7 +172,7 @@ private const val ENGLISH_BIO =
  * The board's tiles run through the looks in a fixed order: the viewer's picture is look 2, Wikimedia Commons' three are
  * 4, 5 and 6, and Discogs' four are 7, 3, 8 and 2.
  */
-private fun sourcePicture(look: Int) = "https://example.test/pictures/$look.jpg"
+internal fun sourcePicture(look: Int) = "https://example.test/pictures/$look.jpg"
 
 private val COMMONS_PICTURES = listOf(4, 5, 6).map(::sourcePicture)
 private val DISCOGS_PICTURES = listOf(7, 3, 8, 2).map(::sourcePicture)
@@ -308,8 +313,22 @@ private val text =
         languages = languages,
     )
 
+private val svenskaText =
+    text.copy(
+        language = "sv",
+        bio =
+            BridgePersonBio(
+                "Juno Vale är en sångerska och pianist som skriver långsamma, nära sånger för röst och piano.",
+                BridgePersonSource.WIKIPEDIA,
+            ),
+        languages = languages.map { it.copy(selected = it.tag == "sv") },
+    )
+
 @Composable
-private fun Editor(otherNames: List<String> = emptyList()) {
+private fun Editor(
+    otherNames: List<String> = emptyList(),
+    text: BridgePersonEditText = fm.bae.app.shots.text,
+) {
     PersonEditPage(
         shown =
             PersonEditShown(
@@ -359,3 +378,32 @@ private fun Pictures(sources: BridgePersonSourcePictures) {
         sources = { SourceSections(sources, onOpen = { _, _ -> }) },
     )
 }
+
+// What the picture sections' component shots draw, from this file's fixtures.
+
+/** The kept pictures of Juno Vale: [count] of them, the first the main picture. */
+internal fun previewKeptPictures(count: Int) =
+    BridgePersonPictures(pictures = (1..count).map { kept(it, isMain = it == 1) }, count = count.toUInt())
+
+/** Wikimedia Commons' and Discogs' pictures, the third of Discogs' four a picture the library holds a copy of. */
+internal fun previewPictureSources() = pictureSources()
+
+/** The pictures screen when no source can be reached. */
+internal fun previewUnreachablePictures() = unreachablePictures()
+
+/** Both sources still answering. */
+internal fun previewFetchingPictures() =
+    BridgePersonSourcePictures(
+        sections =
+            listOf(
+                BridgePictureSection(BridgeFetchedSource.COMMONS, BridgePictureSectionState.Asking),
+                BridgePictureSection(BridgeFetchedSource.DISCOGS, BridgePictureSectionState.Asking),
+            ),
+        asking = null,
+        unreachable = null,
+    )
+
+internal fun previewKeptPicture(
+    number: Int,
+    isMain: Boolean,
+) = kept(number, isMain)

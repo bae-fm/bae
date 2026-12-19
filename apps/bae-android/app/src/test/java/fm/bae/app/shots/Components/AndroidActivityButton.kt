@@ -3,6 +3,7 @@ package fm.bae.app.shots
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import fm.bae.app.data.SyncActivityStore
+import fm.bae.app.ui.AppProblem
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.sync.AndroidActivityButton
 import org.junit.Test
@@ -28,7 +29,10 @@ class AndroidActivityButtonShots : BaeBoardShot() {
 
 /** The Activity button over [activity], as the library's header holds it. */
 @Composable
-internal fun ActivityButton(activity: PreviewActivity) {
+internal fun ActivityButton(
+    activity: PreviewActivity,
+    app: List<AppProblem> = emptyList(),
+) {
     val store =
         remember {
             SyncActivityStore().also {
@@ -40,7 +44,7 @@ internal fun ActivityButton(activity: PreviewActivity) {
         }
     AndroidActivityButton(
         store = store,
-        app = emptyList(),
+        app = app,
         dismissed = emptySet(),
         onDismissProblem = {},
         onOpenSettings = {},

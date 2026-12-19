@@ -1,8 +1,10 @@
 package fm.bae.app.shots
 
 import fm.bae.app.ui.settings.AddDeviceFace
+import fm.bae.app.ui.settings.CutOffStep
 import fm.bae.app.ui.settings.addDeviceParts
 import fm.bae.app.ui.settings.cutOffRetryParts
+import fm.bae.app.ui.settings.signOutParts
 import org.junit.Test
 import uniffi.bae_bridge_settings.BridgeActiveDevice
 import uniffi.bae_bridge_settings.BridgeAddDevice
@@ -10,7 +12,9 @@ import uniffi.bae_bridge_settings.BridgeAdminChangeState
 import uniffi.bae_bridge_settings.BridgeDeviceCutOff
 import uniffi.bae_bridge_settings.BridgeInviteShown
 import uniffi.bae_bridge_settings.BridgeMemberRole
+import uniffi.bae_bridge_settings.BridgeProviderSignOut
 import uniffi.bae_bridge_settings.BridgeRefusedInvite
+import uniffi.bae_bridge_shared.BridgeCloudProvider
 import uniffi.bae_bridge_shared.BridgeSharingRefusal
 
 /** The shots of the ready android.settings.people*, person*, devices* and add-device* boards: the pages of People and devices. */
@@ -114,6 +118,24 @@ class SettingsPeopleShots : BaeBoardShot() {
     fun androidSettingsDevices() =
         shot("android.settings.devices") { ScreenScene { DevicesPageScene(ana(formerDevices = removedDevices)) } }
 
+    /** A device of the person's is removed: where to cut it off at the provider, with I cut off this device. */
+    @Test
+    fun androidSettingsDevicesCutOff() =
+        shot("android.settings.devices.cut-off") {
+            InPlaceDialogScene(behind = { DevicesPageScene(ana()) }) {
+                signOutParts(CutOffStep(CUT_OFF_DEVICE, dropboxSignOut, offersCutOff = true), onConfirm = {}, onDismiss = {})
+            }
+        }
+
+    /** Someone else's device is removed: the same instruction, with Close and no cut-off to confirm. */
+    @Test
+    fun androidSettingsDevicesCutOffOther() =
+        shot("android.settings.devices.cut-off-other") {
+            InPlaceDialogScene(behind = { DevicesPageScene(ana()) }) {
+                signOutParts(CutOffStep(CUT_OFF_DEVICE, dropboxSignOut, offersCutOff = false), onConfirm = {}, onDismiss = {})
+            }
+        }
+
     /** The removal of a device hasn't reached this device yet. */
     @Test
     fun androidSettingsDevicesCutOffNotHere() =
@@ -197,6 +219,10 @@ class SettingsPeopleShots : BaeBoardShot() {
             }
         }
 }
+
+private const val CUT_OFF_DEVICE = 5uL
+
+private val dropboxSignOut = BridgeProviderSignOut.RemoveAppAccess(BridgeCloudProvider.DROPBOX)
 
 private val addingDevice =
     BridgeAddDevice(

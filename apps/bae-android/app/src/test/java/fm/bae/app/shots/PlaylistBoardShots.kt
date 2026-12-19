@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
@@ -16,6 +17,8 @@ import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.albumdetail.AlbumPlaybackState
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidDetailScreen
+import fm.bae.app.ui.components.AndroidDivider
+import fm.bae.app.ui.components.AndroidMenuEntry
 import fm.bae.app.ui.components.AndroidMenuItemStyle
 import fm.bae.app.ui.components.AndroidSheetHeading
 import fm.bae.app.ui.components.TrackMenuItems
@@ -156,6 +159,45 @@ class PlaylistBoardShots : BaeBoardShot() {
             }
         }
 
+    /** The page's Playlist options menu open: Shuffle, then Edit playlist… and Delete playlist…. */
+    @Test
+    fun androidPlaylistsMenu() =
+        shot("android.playlists.menu") {
+            ScreenScene {
+                Box {
+                    Page()
+                    OpenMenu(top = OPTIONS_MENU_TOP, end = 8.dp) {
+                        AndroidMenuItemStyle {
+                            AndroidMenuEntry(text = { Text(stringResource(R.string.shuffle)) }, onClick = {})
+                            AndroidDivider()
+                            AndroidMenuEntry(text = { Text(stringResource(R.string.playlist_edit_menu)) }, onClick = {})
+                            AndroidMenuEntry(text = { Text(stringResource(R.string.playlist_delete_menu)) }, onClick = {})
+                        }
+                    }
+                }
+            }
+        }
+
+    /** The New playlist dialog over the playlists, its name typed and its sharing on the first choice. */
+    @Test
+    fun androidPlaylistsNewPlaylist() =
+        shot("android.playlists.new-playlist") {
+            InPlaceDialogScene(behind = { PlaylistsList() }) {
+                playlistDialogParts(
+                    title = stringResource(R.string.playlist_new),
+                    confirmLabel = stringResource(R.string.playlist_create),
+                    name = { "Late night" },
+                    sharing = SHARING_CHOICES.first(),
+                    error = null,
+                    canConfirm = { true },
+                    onNameChange = {},
+                    onSharingChange = {},
+                    onConfirm = {},
+                    onDismiss = {},
+                )
+            }
+        }
+
     /** The Add to playlist sheet over an album's page, with New playlist… over the person's playlists. */
     @Test
     fun androidPlaylistsAddToPlaylist() =
@@ -188,3 +230,6 @@ class PlaylistBoardShots : BaeBoardShot() {
 
 /** Where the board draws an entry's open menu, from the top of the screen: over its row, as the row is near the foot. */
 private val TRACK_MENU_TOP = 245.5.dp
+
+/** Where the board draws the page's options menu, from the top of the screen: under the bar's ⋮. */
+private val OPTIONS_MENU_TOP = 48.dp

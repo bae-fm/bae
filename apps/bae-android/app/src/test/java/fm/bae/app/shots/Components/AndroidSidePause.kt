@@ -5,6 +5,7 @@ import androidx.compose.ui.platform.LocalContext
 import fm.bae.app.coreString
 import fm.bae.app.playback.SidePausePrompt
 import fm.bae.app.ui.PreviewData
+import fm.bae.app.ui.components.DialogParts
 import fm.bae.app.ui.playback.sidePauseParts
 import org.junit.Test
 
@@ -35,17 +36,22 @@ private fun side() = PreviewData.sidePausePrompt()
 private fun SidePause(
     wording: SidePausePrompt,
     keepPausing: Boolean = true,
-) {
+) = DialogInCell(sidePauseDialogParts(wording, keepPausing))
+
+/** The parts of the side-pause dialog for [wording]. */
+@Composable
+internal fun sidePauseDialogParts(
+    wording: SidePausePrompt,
+    keepPausing: Boolean = true,
+): DialogParts {
     val context = LocalContext.current
-    DialogInCell(
-        sidePauseParts(
-            title = wording.title(context),
-            countdown = wording.prompt.countdown,
-            keepPausingLabel = context.coreString(wording.keepPausingKey),
-            keepPausing = keepPausing,
-            onKeepPausingChange = {},
-            onPlay = {},
-            onClose = {},
-        ),
+    return sidePauseParts(
+        title = wording.title(context),
+        countdown = wording.prompt.countdown,
+        keepPausingLabel = context.coreString(wording.keepPausingKey),
+        keepPausing = keepPausing,
+        onKeepPausingChange = {},
+        onPlay = {},
+        onClose = {},
     )
 }

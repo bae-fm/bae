@@ -11,8 +11,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
 import fm.bae.app.ui.appearance.ThemeSpace
+import fm.bae.app.ui.components.AndroidButton
 import fm.bae.app.ui.components.AndroidScreen
 import fm.bae.app.ui.components.AndroidTextField
+import fm.bae.app.ui.components.ButtonKind
 import fm.bae.app.ui.components.DialogAction
 import fm.bae.app.ui.components.DialogParts
 import fm.bae.app.ui.library.WhoseMenu
@@ -44,6 +46,21 @@ class AndroidScreenShots : BaeBoardShot() {
                         onChoose = {},
                     )
                 },
+            ) {
+                Text("The screen’s content", modifier = Modifier.padding(ThemeSpace.edge))
+            }
+        }
+
+    @Test
+    fun androidComponentScreenEdit() =
+        component("android.component.screen.edit") {
+            AndroidScreen(
+                title = "Edit",
+                onBack = {},
+                backLabel = "Close",
+                closes = true,
+                modifier = Modifier.height(360.dp),
+                actions = { AndroidButton(onClick = {}, kind = ButtonKind.TEXT) { Text("Save") } },
             ) {
                 Text("The screen’s content", modifier = Modifier.padding(ThemeSpace.edge))
             }

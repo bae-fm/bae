@@ -171,6 +171,7 @@ internal fun PlayingLibraryScreen(
     state: LibraryBrowserState = remember { LibraryBrowserState() },
     albums: List<BridgeAlbumAppearance> = boardAlbums,
     nowPlayingBar: @Composable () -> Unit = { Bar(playing) },
+    syncActivity: @Composable () -> Unit = {},
 ) {
     Covers {
         AndroidLibraryScreen(
@@ -178,7 +179,7 @@ internal fun PlayingLibraryScreen(
             onShuffleLibrary = {},
             onLibraries = {},
             person = { BoardLibraryPerson(state) },
-            syncActivity = {},
+            syncActivity = syncActivity,
             nowPlayingBar = nowPlayingBar,
         ) { modifier ->
             Box(modifier) {

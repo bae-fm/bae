@@ -1,8 +1,6 @@
 package fm.bae.app.shots
 
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
@@ -15,10 +13,7 @@ import fm.bae.app.activity.showSessionMessageSnackbar
 import fm.bae.app.coreString
 import fm.bae.app.data.CastStart
 import fm.bae.app.data.SessionMessage
-import fm.bae.app.ui.components.AndroidSnackbarOverlay
 import fm.bae.app.ui.components.DialogParts
-import fm.bae.app.ui.components.LocalSnackbarLift
-import fm.bae.app.ui.components.SnackbarLift
 import fm.bae.app.ui.playback.CastBarButton
 import fm.bae.app.ui.playback.CastPickerContent
 import fm.bae.app.ui.playback.castCodeDialogParts
@@ -63,6 +58,15 @@ class CastPinBoardShots : BaeBoardShot() {
                 receivers = playingReceivers,
                 attemptState = CastStart.Connecting(kitchen, ownerDeciding = true),
             )
+        }
+
+    /** The library with the bar's cast button on, playing on Living Room. */
+    @Test
+    fun androidPlaybackCasting() =
+        shot("android.playback.casting") {
+            ScreenScene {
+                PlayingLibraryScreen(nowPlayingBar = { Bar(playing, castButton = { CastBarButton(casting = true, onClick = {}) }) })
+            }
         }
 
     @Test
@@ -147,20 +151,6 @@ class CastPinBoardShots : BaeBoardShot() {
                 LaunchedEffect(host) { showSessionMessageSnackbar(host, SessionMessage(error, retry = null), retry) }
             }
         }
-
-    /** The library and its snackbar host after the cast picker has closed. */
-    @Composable
-    private fun LibraryWithSnackbar(show: @Composable (SnackbarHostState) -> Unit) {
-        val host = remember { SnackbarHostState() }
-        val lift = remember { SnackbarLift() }
-        ScreenScene {
-            CompositionLocalProvider(LocalSnackbarLift provides lift) {
-                PlayingLibraryScreen(nowPlayingBar = { Bar(playingLowTideHours) })
-            }
-            AndroidSnackbarOverlay(state = host, lift = lift)
-            show(host)
-        }
-    }
 
     @Composable
     private fun lockedOutError() =

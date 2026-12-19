@@ -1,6 +1,15 @@
 package fm.bae.app.shots
 
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import fm.bae.app.ui.appearance.ThemeSpace
+import fm.bae.app.ui.components.AndroidMenuItemStyle
 import fm.bae.app.ui.components.TrackMenuCommands
+import fm.bae.app.ui.components.TrackMenuItems
+import fm.bae.app.ui.components.TrackRemoval
+import fm.bae.app.ui.navigation.AlbumTarget
 import fm.bae.app.ui.navigation.CatalogOpens
 import fm.bae.app.ui.tracks.TrackActions
 
@@ -70,3 +79,28 @@ internal val lateNightTracks =
         BoardTrack("Salt Glass", glassHarbor, 3, 31),
         BoardTrack("Morning Tide", lowTideHours, 3, 15),
     )
+
+/** A track's open menu as the boards draw it, [top] from the top of the screen: Go to album when [withAlbum], then [removal]. */
+@Composable
+internal fun BoxScope.TrackRowMenu(
+    top: Dp,
+    end: Dp = ROW_MENU_END,
+    withAlbum: Boolean = true,
+    removal: TrackRemoval? = null,
+) = OpenMenu(top = top, end = end) {
+    AndroidMenuItemStyle {
+        TrackMenuItems(
+            noTrackActions.menu(
+                trackId = "menu-track",
+                title = "Track",
+                onPlay = {},
+                album = AlbumTarget("menu-album").takeIf { withAlbum },
+                removal = removal,
+            ),
+            close = {},
+        )
+    }
+}
+
+/** How far the boards draw a row menu from the screen's right edge. */
+private val ROW_MENU_END = 8.dp

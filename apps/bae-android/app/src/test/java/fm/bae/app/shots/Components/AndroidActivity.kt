@@ -20,12 +20,12 @@ import uniffi.bae_bridge_sync.BridgeTransferBatch
 /** The component shots of `AndroidActivity`, one for each row of its preview. */
 class AndroidActivityShots : BaeBoardShot() {
     @Test
-    fun androidComponentActivityUpToDate() = component("android.component.activity.up-to-date") { Sheet(activity = idleActivity) }
+    fun androidComponentActivityUpToDate() = component("android.component.activity.up-to-date") { ActivityContent(activity = idleActivity) }
 
     @Test
     fun androidComponentActivityTransfers() =
         component("android.component.activity.transfers") {
-            Sheet(activity = PreviewData.syncActivity(needsAttention = false), uploads = 0.43, pins = 0.3)
+            ActivityContent(activity = PreviewData.syncActivity(needsAttention = false), uploads = 0.43, pins = 0.3)
         }
 
     @Test
@@ -40,19 +40,19 @@ class AndroidActivityShots : BaeBoardShot() {
                             ),
                     )
                 }
-            Sheet(activity = paused, pins = 0.3, words = ActivityWords(failure = null, uploadsWait = null, pinsWait = "Paused"))
+            ActivityContent(activity = paused, pins = 0.3, words = ActivityWords(failure = null, uploadsWait = null, pinsWait = "Paused"))
         }
 
     @Test
     fun androidComponentActivityStatusUnknown() =
         component("android.component.activity.status-unknown") {
-            Sheet(activity = null, error = DisplayError("bae couldn’t read the sync status."))
+            ActivityContent(activity = null, error = DisplayError("bae couldn’t read the sync status."))
         }
 
     @Test
     fun androidComponentActivitySyncNeedsYou() =
         component("android.component.activity.sync-needs-you") {
-            Sheet(
+            ActivityContent(
                 activity = PreviewData.syncActivity(needsAttention = true),
                 words = ActivityWords(failure = DisplayError("Sync cannot send a change."), uploadsWait = null, pinsWait = null),
             )
@@ -61,12 +61,12 @@ class AndroidActivityShots : BaeBoardShot() {
     @Test
     fun androidComponentActivityAScreenSProblem() =
         component("android.component.activity.a-screen-s-problem") {
-            Sheet(activity = idleActivity, app = listOf(screenProblem))
+            ActivityContent(activity = idleActivity, app = listOf(screenProblem))
         }
 }
 
 @Composable
-private fun Sheet(
+internal fun ActivityContent(
     activity: PreviewActivity?,
     uploads: Double = 0.0,
     pins: Double = 0.0,
@@ -101,7 +101,7 @@ private fun Sheet(
 }
 
 /** The problem a screen reported, which the preview's row draws as a quiet danger notice with its dismiss button. */
-private val screenProblem =
+internal val screenProblem =
     AppProblem(
         id = ActivityProblemId.SIGN_IN_SETTINGS,
         title = "Could not pin Glass Harbor",

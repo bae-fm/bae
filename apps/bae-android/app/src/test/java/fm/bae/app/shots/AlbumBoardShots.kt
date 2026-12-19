@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import fm.bae.app.BridgeFixtures
+import fm.bae.app.DisplayError
 import fm.bae.app.R
 import fm.bae.app.data.LiveQueryState
 import fm.bae.app.heartersText
@@ -36,12 +37,14 @@ import fm.bae.app.ui.albumdetail.PlayMenuActions
 import fm.bae.app.ui.albumdetail.ReleaseSheetChoices
 import fm.bae.app.ui.albumdetail.StorageRead
 import fm.bae.app.ui.albumdetail.albumRatingHeading
+import fm.bae.app.ui.albumdetail.deleteAlbumParts
 import fm.bae.app.ui.albumdetail.releaseSheetHeading
 import fm.bae.app.ui.albumdetail.unavailableReleaseHeading
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidDetailScreen
 import fm.bae.app.ui.components.AndroidMenuItemStyle
 import fm.bae.app.ui.components.BarSubject
+import fm.bae.app.ui.components.PageDeletionError
 import fm.bae.app.ui.credits.DetailsOpens
 import org.junit.Test
 import uniffi.bae_bridge_albums.BridgeAlbumRating
@@ -63,12 +66,25 @@ import uniffi.bae_bridge_shared.BridgeMessage
 import uniffi.bae_bridge_shared.BridgeMessageArg
 import uniffi.bae_bridge_shared.BridgeOtherDevice
 import uniffi.bae_bridge_shared.BridgeReleaseName
+import uniffi.bae_bridge_shared.BridgeSideHeading
 import uniffi.bae_bridge_shared.BridgeStars
 import uniffi.bae_bridge_shared.BridgeTrackDisplay
 import uniffi.bae_bridge_shared.BridgeTrackRating
 
 /** The shots of the album page's boards: the page with its rating and its Play and Details buttons. */
 class AlbumBoardShots : BaeBoardShot() {
+    /** A track's menu open over the page, on the fifth row: Play, Play next, Add to queue, Add to playlist… and Credits. */
+    @Test
+    fun androidAlbumTrackMenu() =
+        shot("android.album.track-menu") {
+            ScreenScene {
+                Box {
+                    AlbumPageContent(boardAlbum(), playingLowTideHours) { AlbumOptionsMenu(boardMenu) }
+                    TrackRowMenu(top = ALBUM_TRACK_MENU_TOP, withAlbum = false)
+                }
+            }
+        }
+
     @Test
     fun androidAlbumMenu() =
         shot("android.album.menu") {
@@ -160,6 +176,88 @@ class AlbumBoardShots : BaeBoardShot() {
             val message = BridgeMessage("core.release.on_device", listOf(BridgeMessageArg("device", unavailableDevice.name)))
             SheetScene(heading = unavailableReleaseHeading(message), behind = { UnavailableAlbumPage() }) {}
         }
+
+    @Test
+    fun androidAlbumDelete() =
+        shot("android.album.delete") {
+            InPlaceDialogScene(behind = { PageBehind() }) { deleteAlbumParts(onConfirm = {}, onDismiss = {}) }
+        }
+
+    @Test
+    fun androidAlbumDeleteFailed() =
+        shot("android.album.delete.failed") {
+            ScreenScene {
+                AlbumPageContent(
+                    detail = boardAlbum(),
+                    bar = playingLowTideHours,
+                    overlays = { PageDeletionError { DisplayError("Could not delete the album.") } },
+                ) { AlbumOptionsMenu(boardMenu) }
+            }
+        }
+
+    @Test
+    fun androidAlbumRecordSides() =
+        shot("android.album.record-sides") {
+            val detail = boardAlbum()
+            val sides =
+                detail.trackList.trackGroups
+                    .single()
+                    .tracks
+                    .chunked(SIDE_LENGTH)
+                    .mapIndexed { side, tracks ->
+                        PreviewData
+                            .trackGroup(
+                                tracks.mapIndexed {
+                                    index,
+                                    track,
+                                    ->
+                                    track.copy(positionText = (index + 1).toString())
+                                },
+                            ).copy(
+                                heading = BridgeSideHeading.Sided(('A' + side).toString()),
+                            )
+                    }
+            ScreenScene {
+                AlbumPageContent(
+                    detail = detail.copy(trackList = detail.trackList.copy(trackGroups = sides)),
+                    bar = playingLowTideHours,
+                    playback = AlbumPlaybackState(playingLowTideHours.track.trackId, isPlaying = true),
+                ) { AlbumOptionsMenu(boardMenu) }
+            }
+        }
+
+    @Test
+    fun androidAlbumSetPrimaryRelease() =
+        shot("android.album.set-primary-release") {
+            val detail = twoReleases(boardAlbum(), shownIsPrimary = false)
+            AlbumPageWithMenu(detail, rating = AlbumRatingAction.Rate {}, onSetPrimaryRelease = {})
+        }
+}
+
+@Composable
+private fun PageBehind() = AlbumPageContent(boardAlbum(), playingLowTideHours) { AlbumOptionsMenu(boardMenu) }
+
+private const val SIDE_LENGTH = 5
+
+/** [detail] as an album of two releases, the shown one a CD and the other an LP, primary or not. */
+internal fun twoReleases(
+    detail: AlbumPage,
+    shownIsPrimary: Boolean = true,
+): AlbumPage {
+    val shown = detail.shownRelease.copy(name = BridgeReleaseName.Named("CD"))
+    return detail.copy(
+        release = shown,
+        choices =
+            detail.choices.copy(
+                releases =
+                    listOf(
+                        BridgeReleaseChoice(shown.id, shown.name),
+                        BridgeReleaseChoice("rel-other", BridgeReleaseName.Named("LP · 2014 reissue")),
+                    ),
+                showsReleaseChoices = true,
+                shownReleaseCanBecomePrimary = !shownIsPrimary,
+            ),
+    )
 }
 
 private val ALBUM_MENU_TOP = 48.dp
@@ -306,13 +404,14 @@ internal val boardMenu =
 private fun AlbumPageWithMenu(
     detail: AlbumPage,
     rating: AlbumRatingAction?,
+    onSetPrimaryRelease: (() -> Unit)? = null,
 ) {
     val menu =
         AlbumMenuActions(
             play = boardMenu.play,
             rating = { rating },
             pin = { PinMenuItem(pinned = true, onClick = {}) },
-            onSetPrimaryRelease = null,
+            onSetPrimaryRelease = onSetPrimaryRelease,
             onDelete = {},
         )
     ScreenScene {
@@ -362,6 +461,9 @@ internal fun AlbumPageContent(
     details: BridgeReleaseDetails? = null,
     state: LazyListState = rememberLazyListState(),
     barSubject: BarSubject? = null,
+    storage: BridgeReleaseStorageBand = BridgeFixtures.releaseStorage(),
+    downloadControl: @Composable (BridgeReleaseStorageBand) -> Unit = {},
+    overlays: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit,
 ) {
     Covers {
@@ -373,14 +475,15 @@ internal fun AlbumPageContent(
             listState = state,
             actions = actions,
         ) {
+            overlays()
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 AlbumDetailPage(
                     detail = detail,
                     cover = detail.shownRelease.cover,
                     playback = { playback },
                     callbacks = noAlbumCallbacks,
-                    storage = storageRead(BridgeFixtures.releaseStorage()),
-                    releaseDownloadControl = {},
+                    storage = storageRead(storage),
+                    releaseDownloadControl = downloadControl,
                     gallery = { GalleryAccess(read = { null }, focus = {}) },
                     shownRating = { detail.rating },
                     details = detailsRead(details),
@@ -420,3 +523,6 @@ internal val shotWording =
         catalogSite = { if (it == BridgeCatalog.DISCOGS) BridgeLinkSite.DISCOGS else BridgeLinkSite.MUSIC_BRAINZ },
         audioChannelsKey = { "core.audio.channels.stereo" },
     )
+
+/** Where the board draws the fifth track's open menu, from the top of the screen. */
+private val ALBUM_TRACK_MENU_TOP = 742.dp

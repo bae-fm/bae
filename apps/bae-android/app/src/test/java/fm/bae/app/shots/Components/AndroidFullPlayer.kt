@@ -1,10 +1,15 @@
 package fm.bae.app.shots
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import fm.bae.app.ui.appearance.ThemeSpace
+import fm.bae.app.ui.components.AndroidMenuItemStyle
+import fm.bae.app.ui.components.TrackMenuItems
 import fm.bae.app.ui.playback.AndroidFullPlayer
 import fm.bae.app.ui.playback.AndroidTransport
 import fm.bae.app.ui.playback.AndroidVolumeRow
@@ -38,6 +43,12 @@ class AndroidFullPlayerShots : BaeBoardShot() {
     @Test
     fun androidComponentFullPlayerVolumeOnTheReceiver() =
         shot("android.component.full-player.volume-on-the-receiver") { FullPlayer(playing, receiverWithoutVolume = "Living Room") }
+
+    @Test
+    fun androidComponentFullPlayerRemovedFromLibrary() = shot("android.component.full-player.removed-from-library") { FullPlayer(removed) }
+
+    @Test
+    fun androidComponentFullPlayerMenu() = shot("android.component.full-player.menu") { FullPlayer(playing, menuOpen = true) }
 }
 
 /** The full player as the boards draw it: [staging]'s track, playing or not, at [volume], with repeat set to [repeatMode]. */
@@ -48,21 +59,31 @@ internal fun FullPlayer(
     repeatMode: BridgeRepeatMode = BridgeRepeatMode.OFF,
     volume: Float = 0.7f,
     receiverWithoutVolume: String? = null,
+    menuOpen: Boolean = false,
 ) = ScreenScene {
     Covers {
-        Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-            AndroidFullPlayer(
-                track = staging.track,
-                menu = noTrackActions.nowPlayingMenu(staging.track),
-                failure = null,
-                onCollapse = {},
-                seek = { staging.SeekRow(SeekLineLook.LARGE) },
-                transport = {
-                    AndroidTransport(isPlaying, staging.waitsOnStorage, onPrevious = {}, onPlayPause = {}, onNext = {}, full = true)
-                },
-                secondaryControls = { ExpandedSecondaryControls(repeatMode, onCycleRepeat = {}) },
-                volumeRow = { AndroidVolumeRow(volume, false, {}, {}, {}, receiverWithoutVolume) },
-            )
+        Box {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                AndroidFullPlayer(
+                    track = staging.track,
+                    menu = noTrackActions.nowPlayingMenu(staging.track),
+                    failure = null,
+                    onCollapse = {},
+                    seek = { staging.SeekRow(SeekLineLook.LARGE) },
+                    transport = {
+                        AndroidTransport(isPlaying, staging.waitsOnStorage, onPrevious = {}, onPlayPause = {}, onNext = {}, full = true)
+                    },
+                    secondaryControls = { ExpandedSecondaryControls(repeatMode, onCycleRepeat = {}) },
+                    volumeRow = { AndroidVolumeRow(volume, false, {}, {}, {}, receiverWithoutVolume) },
+                )
+            }
+            if (menuOpen) {
+                OpenMenu(top = MENU_TOP, end = ThemeSpace.related) {
+                    AndroidMenuItemStyle { noTrackActions.nowPlayingMenu(staging.track)?.let { TrackMenuItems(it, close = {}) } }
+                }
+            }
         }
     }
 }
+
+private val MENU_TOP = 56.dp

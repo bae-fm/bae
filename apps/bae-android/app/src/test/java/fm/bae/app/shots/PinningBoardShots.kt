@@ -5,16 +5,43 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import fm.bae.app.BridgeFixtures
 import fm.bae.app.ui.PreviewData
+import fm.bae.app.ui.albumdetail.AlbumOptionsMenu
+import fm.bae.app.ui.albumdetail.AlbumPage
+import fm.bae.app.ui.albumdetail.AndroidPinControl
+import fm.bae.app.ui.albumdetail.unpinParts
 import fm.bae.app.ui.downloads.AndroidStoragePinning
 import fm.bae.app.ui.downloads.DownloadsEmpty
 import fm.bae.app.ui.downloads.DownloadsList
 import org.junit.Test
+import uniffi.bae_bridge_albums.BridgeReleaseDownloadStatus
 import uniffi.bae_bridge_transfers.BridgeDownloadOp
 import uniffi.bae_bridge_transfers.BridgeDownloadState
 
 /** The shots of the android.storage.pinning.* boards: the Pinning screen with a queue, with a failure, and empty. */
 class PinningBoardShots : BaeBoardShot() {
+    @Test
+    fun androidAlbumPagePinFailed() =
+        shot("android.album.page.pin-failed") {
+            AlbumPinning(BridgeReleaseDownloadStatus.Failed("Network unreachable"))
+        }
+
+    @Test
+    fun androidAlbumPagePinQueued() = shot("android.album.page.pin-queued") { AlbumPinning(BridgeReleaseDownloadStatus.Queued) }
+
+    @Test
+    fun androidAlbumPageTwoReleasesPinning() =
+        shot("android.album.page.two-releases-pinning") { AlbumPinning(BridgeReleaseDownloadStatus.Downloading, twoReleases(boardAlbum())) }
+
+    @Test
+    fun androidAlbumUnpin() =
+        shot("android.album.unpin") {
+            InPlaceDialogScene(behind = { AlbumPageContent(boardAlbum(), playingLowTideHours) { AlbumOptionsMenu(boardMenu) } }) {
+                unpinParts(dontShowAgain = false, onDontShowAgainChange = {}, onConfirm = {}, onDismiss = {})
+            }
+        }
+
     @Test
     fun androidStoragePinning() =
         shot("android.storage.pinning") {
@@ -54,6 +81,27 @@ class PinningBoardShots : BaeBoardShot() {
         shot("android.storage.pinning.none") {
             ScreenScene { Pinning(failed = false, summary = "", ops = emptyList()) }
         }
+}
+
+/** The album page whose pin control shows [status], for [detail]. */
+@Composable
+private fun AlbumPinning(
+    status: BridgeReleaseDownloadStatus,
+    detail: AlbumPage = boardAlbum(),
+) = ScreenScene {
+    AlbumPageContent(
+        detail = detail,
+        bar = playingLowTideHours,
+        storage = BridgeFixtures.releaseStorage(showsTransferLines = true),
+        downloadControl = {
+            AndroidPinControl(
+                status = status,
+                progress = PreviewData.downloadStore(downloadingReleaseId = "rel-1").latestProgress("rel-1"),
+                onCancel = {},
+                onRetry = {},
+            )
+        },
+    ) { AlbumOptionsMenu(boardMenu) }
 }
 
 private fun op(

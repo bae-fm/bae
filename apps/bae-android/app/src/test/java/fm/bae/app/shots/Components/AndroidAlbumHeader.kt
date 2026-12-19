@@ -72,6 +72,16 @@ class AndroidAlbumHeaderShots : BaeBoardShot() {
         }
 
     @Test
+    fun androidComponentAlbumHeaderTwoLineTitle() =
+        component("android.component.album-header.two-line-title") {
+            Header(
+                harborDetail.copy(
+                    head = harborDetail.head.copy(album = harborDetail.album.copy(title = "Low Tide Hours and Other Harbor Songs")),
+                ),
+            )
+        }
+
+    @Test
     fun androidComponentAlbumHeaderTwoReleases() =
         component("android.component.album-header.two-releases") {
             Header(twoReleases(harborRelease.copy(name = BridgeReleaseName.Named("CD"))))

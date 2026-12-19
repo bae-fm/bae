@@ -1,5 +1,6 @@
 package fm.bae.app.shots
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberUpdatedState
@@ -14,11 +15,13 @@ import fm.bae.app.data.PersonRow
 import fm.bae.app.playback.NowPlaying
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.components.AndroidDetailScreen
+import fm.bae.app.ui.components.AndroidMenuItemStyle
 import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.components.BarPicture
 import fm.bae.app.ui.components.BarSubject
 import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.retryAction
+import fm.bae.app.ui.library.ArtistMenuItems
 import fm.bae.app.ui.library.ArtistOptionsMenu
 import fm.bae.app.ui.library.MergeCandidateRows
 import fm.bae.app.ui.library.PersonMergePage
@@ -110,6 +113,27 @@ class PersonBoardShots : BaeBoardShot() {
     fun androidLibraryPersonScrolledHalf() =
         shot("android.library.person.scrolled-half") {
             ScreenScene { Page(junoVale, scrolled = 127f) }
+        }
+
+    /** The page scrolled as far, for a name too long for the bar: it shortens and keeps its line. */
+    @Test
+    fun androidLibraryPersonScrolledLongName() =
+        shot("android.library.person.scrolled-long-name") {
+            ScreenScene { Page(northlight, firstItem = 1, scrolled = 154f) }
+        }
+
+    /** The page's ⋮ menu open under the bar: Edit artist and Merge artist. */
+    @Test
+    fun androidLibraryPersonMenu() =
+        shot("android.library.person.menu") {
+            ScreenScene {
+                Box {
+                    Page(junoVale)
+                    OpenMenu(top = PERSON_MENU_TOP, end = PERSON_MENU_END) {
+                        AndroidMenuItemStyle { ArtistMenuItems(onEdit = {}, onMerge = {}, close = {}) }
+                    }
+                }
+            }
         }
 
     /** The page scrolled until the header is gone, the bar's picture and name fully shown. */
@@ -249,6 +273,9 @@ private class PersonFixture(
     val text: BridgePersonShownText,
     val sections: List<PersonSectionShown>,
 )
+
+private val PERSON_MENU_TOP = 112.dp
+private val PERSON_MENU_END = 16.dp
 
 /** Every site, in the order the page of Juno Vale lists them. */
 private val allSites =
@@ -625,3 +652,39 @@ private val northlight =
                 section(roleGuitar, "Strings", albums(listOf("Glass Weather" to 2003), line = "Juno Vale")),
             ),
     )
+
+// What the person page's component shots draw, from this file's fixtures.
+
+/** Juno Vale's bio, as the page of Juno Vale draws it. */
+internal val previewPersonBio = junoVale.text.bio
+
+/** Juno Vale's header, with [otherNames] and, unless [withPicture] is false, his picture. */
+internal fun previewPersonHead(
+    otherNames: List<String>? = null,
+    withPicture: Boolean = true,
+): BridgePersonHead = head("Juno Vale", otherNames).let { if (withPicture) it else it.copy(picture = null) }
+
+/** The links of Juno Vale's page that the component's preview lists: Wikipedia, Website and Discogs. */
+internal val previewPersonLinks: List<BridgeWebLink> =
+    links(arrayOf(BridgeLinkSite.WIKIPEDIA, BridgeLinkSite.WEBSITE, BridgeLinkSite.DISCOGS))
+
+/** A section of [kind] titled [title], showing [rows] of its [count]. */
+internal fun previewPersonSection(
+    kind: BridgePersonSectionKind,
+    title: String,
+    rows: List<PersonRow?>,
+    count: Int = rows.size,
+) = section(kind, title, rows, count)
+
+internal fun previewPersonAlbums(
+    titles: List<Pair<String, Int>>,
+    line: String? = null,
+) = albums(titles, line)
+
+internal fun previewPersonWorks(vararg titles: String) = works("Juno Vale", *titles.map { WorkFixture(it, "Glass Weather") }.toTypedArray())
+
+internal fun previewPersonMember(
+    name: String,
+    plays: String,
+    withPicture: Boolean,
+) = member(name, plays, withPicture)

@@ -1,10 +1,17 @@
 package fm.bae.app.shots
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import fm.bae.app.DisplayError
 import fm.bae.app.FailedStep
 import fm.bae.app.LocaleErrorDisplays
@@ -14,7 +21,10 @@ import fm.bae.app.activity.FailedScreen
 import fm.bae.app.activity.InProgressScreen
 import fm.bae.app.activity.ResetOfferedScreen
 import fm.bae.app.activity.ResetUnfinishedScreen
+import fm.bae.app.coreString
 import fm.bae.app.session.AppScreen
+import fm.bae.app.ui.components.AndroidMenuEntry
+import fm.bae.app.ui.components.AndroidQRScanner
 import fm.bae.app.ui.components.AndroidSheetHeading
 import fm.bae.app.ui.components.RemovalLoss
 import fm.bae.app.ui.components.removeLibraryParts
@@ -29,23 +39,31 @@ import fm.bae.app.ui.onboarding.OnboardingProgress
 import fm.bae.app.ui.onboarding.OnboardingStep
 import fm.bae.app.ui.onboarding.PairingEndedStep
 import fm.bae.app.ui.onboarding.PairingWaitingStep
+import fm.bae.app.ui.onboarding.PasteDialogText
 import fm.bae.app.ui.onboarding.RestoreText
 import fm.bae.app.ui.onboarding.S3KeyInput
 import fm.bae.app.ui.onboarding.StandingRead
 import fm.bae.app.ui.onboarding.WelcomeDamagedJoinScene
 import fm.bae.app.ui.onboarding.WelcomeLibrariesScene
+import fm.bae.app.ui.onboarding.WelcomeLibrariesSceneContent
+import fm.bae.app.ui.onboarding.WelcomeLibrariesView
 import fm.bae.app.ui.onboarding.WelcomeRemovingScene
 import fm.bae.app.ui.onboarding.WelcomeSavedCodesScene
 import fm.bae.app.ui.onboarding.deleteSavedCodeParts
+import fm.bae.app.ui.onboarding.discardInstallationParts
+import fm.bae.app.ui.onboarding.pasteCodeParts
 import fm.bae.app.ui.onboarding.removalFailedParts
 import fm.bae.app.ui.onboarding.s3KeyDialogParts
 import fm.bae.app.ui.onboarding.sceneSavedEntries
+import fm.bae.app.ui.settings.deviceResetParts
 import fm.bae.app.ui.testRecoveryLines
 import fm.bae.fastvalues.LatestStream
 import fm.bae.fastvalues.only
 import org.junit.Test
 import uniffi.bae_bridge.BridgeCodeMetadata
 import uniffi.bae_bridge.BridgeInviteInfo
+import uniffi.bae_bridge.BridgeLibrary
+import uniffi.bae_bridge.BridgeLibraryState
 import uniffi.bae_bridge_shared.BridgeBootstrapState
 import uniffi.bae_bridge_shared.BridgeBootstrapStatus
 import uniffi.bae_bridge_shared.BridgeBootstrapStep
@@ -194,17 +212,104 @@ class WelcomeShots : BaeBoardShot() {
 
     /** Sync found another installation in this device's place: the reset's line, centred, with Reset from cloud…. */
     @Test
-    fun androidWelcomeResetOffered() =
-        shot("android.welcome.reset.offered") {
+    fun androidWelcomeResetOffered() = shot("android.welcome.reset.offered") { ScreenScene { ResetOffered() } }
+
+    /** The confirmation that Reset from cloud… opens: the edits the reset discards, with Cancel and Reset. */
+    @Test
+    fun androidWelcomeResetConfirm() =
+        shot("android.welcome.reset.confirm") {
+            InPlaceDialogScene(behind = { ResetOffered() }) {
+                deviceResetParts(LocalContext.current.coreString("core.sync.reset_device.warning"), onConfirm = {}, onDismiss = {})
+            }
+        }
+
+    /** The welcome with an unfinished join this phone can't read, and the confirmation to discard it. */
+    @Test
+    fun androidWelcomeLibrariesDiscardJoin() =
+        shot("android.welcome.libraries.discard-join") {
+            InPlaceDialogScene(behind = { WelcomeDamagedJoinScene() }) { discardInstallationParts(onConfirm = {}, onDismiss = {}) }
+        }
+
+    /** The welcome listing a library whose name this phone can't read, which only Remove… can end. */
+    @Test
+    fun androidWelcomeLibrariesUnreadable() =
+        shot("android.welcome.libraries.unreadable") {
             ScreenScene {
-                ResetOfferedScreen(
-                    libraryId = "home",
-                    error = null,
-                    lines = testRecoveryLines,
-                    prepare = { error("a shot was tapped") },
-                    errors = LocaleErrorDisplays(LocalContext.current),
-                    onReset = {},
-                    onLeave = {},
+                AndroidWelcomeHome(
+                    libraries =
+                        WelcomeLibrariesView(listed = { true }) { onAdd ->
+                            WelcomeLibrariesSceneContent(
+                                onAdd,
+                                extra =
+                                    listOf(
+                                        BridgeLibrary(
+                                            "6f1c2a9e-4b7d-4e21-9a0c-3d5e8b2f7c14",
+                                            null,
+                                            "/tmp/lib-3",
+                                            BridgeLibraryState.NameUnreadable,
+                                            isActive = false,
+                                            offersOpen = false,
+                                        ),
+                                    ),
+                            )
+                        },
+                )
+            }
+        }
+
+    /** A library's ⋮ menu open on the welcome's list: Details… and Remove…. */
+    @Test
+    fun androidWelcomeLibraryMenu() =
+        shot("android.welcome.library-menu") {
+            ScreenScene {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    WelcomeLibrariesScene()
+                    OpenMenu(top = LIBRARY_MENU_TOP, end = LIBRARY_MENU_END) {
+                        AndroidMenuEntry(text = { Text(stringResource(R.string.details_menu)) }, onClick = {})
+                        AndroidMenuEntry(text = { Text(stringResource(R.string.library_remove_menu)) }, onClick = {})
+                    }
+                }
+            }
+        }
+
+    /** Opening a library with a step that counts nothing: the spinner under the words that name the wait. */
+    @Test
+    fun androidWelcomeOpeningUncounted() =
+        shot("android.welcome.opening.uncounted") {
+            ScreenScene { InProgressScreen(AppScreen.Opening(LatestStream.openProgress().only)) }
+        }
+
+    /** The Enter code dialog with a restore code typed in its field. */
+    @Test
+    fun androidWelcomeAddCodeEntering() =
+        shot("android.welcome.add-code.entering") {
+            InPlaceDialogScene(behind = { AndroidWelcomeHome() }, keyboardUp = true) {
+                pasteCodeParts(
+                    text =
+                        PasteDialogText(
+                            title = stringResource(R.string.onboarding_enter_code),
+                            instructions = stringResource(R.string.onboarding_enter_code_instructions),
+                            label = stringResource(R.string.onboarding_code_label),
+                            confirmLabel = stringResource(R.string.continue_action),
+                        ),
+                    code = "CVR1UJZDEGXDNCF32EPF3DHODZDOCIS2JHTLGMXGEDN73U55XT",
+                    onCodeChange = {},
+                    canConfirm = { true },
+                    onConfirm = {},
+                    onDismiss = {},
+                )
+            }
+        }
+
+    /** The QR scanner before the camera gives a frame: the black picture under the instructions. */
+    @Test
+    fun androidWelcomeAddCodeScanning() =
+        shot("android.welcome.add-code.scanning") {
+            ScreenScene {
+                AndroidQRScanner(
+                    onScanned = {},
+                    onDismiss = {},
+                    camera = { Box(Modifier.fillMaxSize().background(Color.Black)) },
                 )
             }
         }
@@ -440,6 +545,22 @@ private fun loadingSteps(
             ),
         ),
     ).only
+
+/** The reset's offer: the line that this device cannot sync, with Reset from cloud…. */
+@Composable
+private fun ResetOffered() =
+    ResetOfferedScreen(
+        libraryId = "home",
+        error = null,
+        lines = testRecoveryLines,
+        prepare = { error("a shot was tapped") },
+        errors = LocaleErrorDisplays(LocalContext.current),
+        onReset = {},
+        onLeave = {},
+    )
+
+private val LIBRARY_MENU_TOP = 458.dp
+private val LIBRARY_MENU_END = 24.dp
 
 @Composable
 private fun LibraryDetailsScene(state: BridgeStandingState) {
