@@ -46,7 +46,7 @@ extension ShotScene {
             lead: .list(canCreate: true) {}
         ) {
             let playlists = panelPlaylists
-            PlaylistList(list: playlists, count: UInt64(playlists.count))
+            PlaylistList(list: playlists, isEmpty: playlists.isEmpty)
                 .environment(LibraryProjectionStore(library: Library()))
         },
         sidePanel(

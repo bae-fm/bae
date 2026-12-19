@@ -142,6 +142,7 @@ extension WorkBudgets {
         .selectHistoryTab: 319,
         .selectPlaylistsTab: 308,
         .openPlaylist: 830,
+        // 607: each PlaylistListEntry view counts its own layout questions.
         .backToPlaylists: 607,
         .openNewPlaylist: 636,
         .createPlaylist: 1065,
