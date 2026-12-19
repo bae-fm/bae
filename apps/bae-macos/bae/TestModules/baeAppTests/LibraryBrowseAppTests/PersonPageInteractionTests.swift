@@ -94,7 +94,7 @@ struct PersonPageInteractionTests {
     func albumOfTheSectionOpens() async throws {
         try await PeopleWindow.open(.artists, listing: "Artist") { run in
             try await run.pickPerson("Artist", showing: "Albums")
-            let name = "Album "
+            let name = "Album 01"
             let uiStore = run.target.uiStore
 
             let over = try await run.overBudget(

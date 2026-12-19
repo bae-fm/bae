@@ -39,6 +39,17 @@ enum GridLibraryFixture {
         }
     }
 
+    private static func isCredited(_ artist: String, on albumId: String)
+        -> Bool
+    {
+        guard let artists = creditsByAlbum[albumId] else {
+            preconditionFailure(
+                "The grid fixture has no credits for \(albumId)."
+            )
+        }
+        return artists.contains(artist)
+    }
+
     private static let covers = Result {
         try Dictionary(
             uniqueKeysWithValues: albums.map { page in
@@ -75,33 +86,28 @@ enum GridLibraryFixture {
     ) throws -> FakeAppHandle {
         let rows = albums.map(\.appearance)
         let (grouped, sections) = artistGroups(rows)
-        var people = FakePeopleState.runLibrary(albums: albums)
-        people.persons.removeAll {
-            $0.personId == FakePeopleState.personId("Artist")
-        }
-        people.artists = sections.map {
-            let start = Int($0.firstPosition)
-            let end = start + Int($0.albumCount)
-            let appearances = grouped[start..<end]
-                .map { appearance in
-                    BridgeAlbumAppearance(
-                        album: appearance.album,
-                        primaryReleaseUnplayable: appearance
-                            .primaryReleaseUnplayable,
-                        displayArtistLine: appearance.album.artistLine
-                    )
-                }
-            people.persons.append(
-                FakePeopleState.albumArtist($0.title, albums: appearances)
-            )
-            return BridgeArtistSummary(
-                personId: $0.id,
-                name: $0.title,
-                countLine: .init(
-                    key: "core.library.album_count",
-                    count: $0.albumCount
-                ),
-                image: nil
+        var people = FakePeopleState.runLibrary(
+            albums: albums.filter { isCredited("Artist", on: $0.album.id) }
+        )
+        people.persons += sections.filter { $0.title != "Artist" }
+            .map { section in
+                FakePeopleState.albumArtist(
+                    section.title,
+                    albums: rows.filter {
+                        isCredited(section.title, on: $0.album.id)
+                    }
+                )
+            }
+        people.artists = sections.map { section in
+            guard
+                let person = people.persons.first(where: {
+                    $0.personId == section.id
+                })
+            else { preconditionFailure("\(section.title) has no page.") }
+            return FakePeopleState.summary(
+                of: person,
+                key: "core.library.album_count",
+                count: section.albumCount
             )
         }
         return FakeAppHandle(
@@ -173,6 +179,28 @@ enum GridLibraryFixture {
         return (grouped, sections)
     }
 
+    /// `rows`, newest first, in the order core gives a sort led by artist:
+    /// albums of one artist line go newest first when the sort then says so,
+    /// and by id otherwise.
+    nonisolated private static func sortedByArtist(
+        _ rows: [BridgeAlbumAppearance],
+        criteria: [BridgeSortCriterion]
+    ) -> [BridgeAlbumAppearance] {
+        let ascending = criteria.first?.direction == .ascending
+        let then = criteria.dropFirst().first
+        let ties =
+            then?.field == .dateAdded && then?.direction == .descending
+            ? rows : rows.sorted { $0.album.id < $1.album.id }
+        return ties.enumerated()
+            .sorted { one, other in
+                let oneLine = one.element.album.artistLine.text
+                let otherLine = other.element.album.artistLine.text
+                if oneLine == otherLine { return one.offset < other.offset }
+                return ascending ? oneLine < otherLine : oneLine > otherLine
+            }
+            .map(\.element)
+    }
+
     /// The row answers used by the sort and grouping interactions.
     private static func browseRows(
         _ rows: [BridgeAlbumAppearance],
@@ -180,12 +208,6 @@ enum GridLibraryFixture {
         artists: [BridgeArtistSummary],
         composers: [BridgeComposerSummary]
     ) -> @Sendable (BridgeAlbumsList) -> BridgeAlbumsListRows {
-        let albumsByArtistAscending = rows.sorted {
-            $0.album.artistLine.text < $1.album.artistLine.text
-        }
-        let albumsByArtistDescending = rows.sorted {
-            $0.album.artistLine.text > $1.album.artistLine.text
-        }
         let artistsByCountAscending = artists.sorted {
             $0.countLine.count < $1.countLine.count
         }
@@ -198,8 +220,7 @@ enum GridLibraryFixture {
                 if byArtist { return .albums(rows: grouped) }
                 if criteria.first?.field == .artist {
                     return .albums(
-                        rows: criteria.first?.direction == .ascending
-                            ? albumsByArtistAscending : albumsByArtistDescending
+                        rows: sortedByArtist(rows, criteria: criteria)
                     )
                 }
                 return .albums(

@@ -59,10 +59,17 @@ extension FakePeopleState {
         )
     }
 
+    /// An artist's page of `albums`, which it lists as core orders them: by
+    /// year, an unknown year last, then title and id.
     static func albumArtist(
         _ name: String,
         albums: [BridgeAlbumAppearance]
     ) -> FakePerson {
+        let inPageOrder = albums.sorted {
+            (
+                $0.album.year ?? .max, $0.album.title, $0.album.id
+            ) < ($1.album.year ?? .max, $1.album.title, $1.album.id)
+        }
         let count = UInt64(albums.count)
         return person(
             name,
@@ -74,7 +81,7 @@ extension FakePeopleState {
                     showsSeeAll: count > 12
                 )
             ],
-            albums: [.albums: albums]
+            albums: [.albums: inPageOrder]
         )
     }
 
@@ -119,7 +126,7 @@ extension FakePeopleState {
         )
     }
 
-    private static func summary<Summary>(
+    static func summary<Summary>(
         of person: FakePerson,
         key: String,
         count: UInt64
