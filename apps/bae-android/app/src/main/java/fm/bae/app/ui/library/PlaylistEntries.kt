@@ -152,6 +152,7 @@ internal fun rememberPlaylistReorder(
  * The playlist's entries, each with its options menu. The playlist's owner holds a row to lift it and
  * drags it to another place: the rows between make room, and letting go writes the move.
  */
+@Suppress("LongParameterList")
 fun LazyListScope.playlistEntries(
     summary: BridgePlaylistSummary,
     actions: PlaylistEntryActions,
