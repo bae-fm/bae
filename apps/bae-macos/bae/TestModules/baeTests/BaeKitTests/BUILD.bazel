@@ -28,6 +28,7 @@ bae_swift_test_library(
         "FileSizeTextTests.swift",
         "FlowLayoutTests.swift",
         "HandlelessFakeTests.swift",
+        "HeldWhileWritingTests.swift",
         "HistoryStoreTests.swift",
         "ImageStoreTests.swift",
         "LatestFeedTests.swift",

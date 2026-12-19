@@ -48,7 +48,7 @@ struct PlaylistEntryList: View {
     /// returns. Then the list draws the playlist's rows, in the order the
     /// library stores.
     @State
-    private var held: HeldOrder?
+    private var held: HeldWhileWriting<[String]>?
     /// Where the tracks dragged in from the window would go, while the
     /// pointer holds them over a row.
     @State
@@ -147,7 +147,7 @@ struct PlaylistEntryList: View {
         let byId = Dictionary(
             uniqueKeysWithValues: entries.map { ($0.positionId, $0) }
         )
-        return held.order.compactMap { byId[$0] }
+        return held.value.compactMap { byId[$0] }
     }
 
     /// The person's drag of `entry`.
@@ -166,19 +166,14 @@ struct PlaylistEntryList: View {
         .onEnded { _ in
             guard let moved = reorder.end() else { return }
             let order = moved.target.order(moving: moved.entry, in: shown)
-            held = HeldOrder(order: order, writes: (held?.writes ?? 0) + 1)
+            HeldWhileWriting.start(&held, holding: order)
             Task {
                 await move(
                     moved.entry.positionId,
                     .beside(place: moved.target.place)
                 )
                 // An earlier write's return leaves a later drop's order drawn.
-                if let writes = held?.writes, writes > 1 {
-                    held?.writes = writes - 1
-                }
-                else {
-                    held = nil
-                }
+                HeldWhileWriting.end(&held)
             }
         }
     }
@@ -396,10 +391,4 @@ private struct PlaylistEntryCopy: View {
         )
         .countsLayout(countsBody)
     }
-}
-
-/// The order a drop wrote and the number of moves' writes that still run.
-private struct HeldOrder {
-    var order: [String]
-    var writes: Int
 }

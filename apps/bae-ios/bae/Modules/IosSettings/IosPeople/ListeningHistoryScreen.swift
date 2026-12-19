@@ -26,12 +26,7 @@ public struct ListeningHistoryScreen: View {
     /// still run, which the screen checks until the last write returns. Then
     /// the people's read gives the checked choice.
     @State
-    private var tapped: Tapped?
-
-    private struct Tapped {
-        var sharing: BridgeHistorySharing
-        var writes: Int
-    }
+    private var tapped: HeldWhileWriting<BridgeHistorySharing>?
 
     public init(
         back: Text
@@ -46,7 +41,7 @@ public struct ListeningHistoryScreen: View {
                     title: Text("Listening history"),
                     back: back,
                     choices: [BridgeHistorySharing.off, .private, .household],
-                    chosen: tapped?.sharing ?? current,
+                    chosen: tapped?.value ?? current,
                     note: Text(
                         "Who sees what you play, or Off to keep no record. A change applies to plays from now on; earlier plays keep who could see them."
                     ),
@@ -62,19 +57,12 @@ public struct ListeningHistoryScreen: View {
     }
 
     private func choose(_ sharing: BridgeHistorySharing) {
-        tapped = Tapped(sharing: sharing, writes: tapped?.writes ?? 0)
+        HeldWhileWriting.show(&tapped, sharing)
         messages.perform("set history sharing") {
             // The count rises here, not in `choose`, because a retry of a
             // failed write runs this closure again and so counts again.
-            tapped = Tapped(sharing: sharing, writes: (tapped?.writes ?? 0) + 1)
-            defer {
-                if let writes = tapped?.writes, writes > 1 {
-                    tapped?.writes = writes - 1
-                }
-                else {
-                    tapped = nil
-                }
-            }
+            HeldWhileWriting.start(&tapped, holding: sharing)
+            defer { HeldWhileWriting.end(&tapped) }
             try await sync.setHistorySharing(sharing)
         }
     }

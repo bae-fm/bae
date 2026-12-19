@@ -122,6 +122,7 @@ baekit_swift_library(
         "DurationClock.swift",
         "Exports.swift",
         "FactList.swift",
+        "HeldWhileWriting.swift",
         "HistoryWords.swift",
         "ImageDecodeQueue.swift",
         "ImageLoader.swift",
