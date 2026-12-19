@@ -10,6 +10,7 @@ bae_swift_test_library(
         "AlbumPagePlaybackTests.swift",
         "AlbumPageRatingTests.swift",
         "AlbumPageReleaseTests.swift",
+        "AlbumPageStorageActionTests.swift",
         "AlbumPageTrackMenuTests.swift",
         "GoToNowPlayingTests.swift",
         "GridWindow+PageAndQueue.swift",

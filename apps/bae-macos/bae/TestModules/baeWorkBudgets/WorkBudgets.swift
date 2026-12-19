@@ -593,6 +593,7 @@ enum Interaction: Hashable, Sendable {
     case releaseEditor(ReleaseEditorInteraction)
     case syncPage(SyncPageInteraction)
     case peoplePage(PeoplePageInteraction)
+    case storageAction(StorageActionInteraction)
 }
 
 // swiftlint:enable type_body_length

@@ -176,6 +176,7 @@ bae_swift_test_library(
         "WorkBudgets+ShowWelcomeOpenFailureDetails.swift",
         "WorkBudgets+ShuffleAlbum.swift",
         "WorkBudgets+StartNewLibrary.swift",
+        "WorkBudgets+StorageActions.swift",
         "WorkBudgets+SwitchAlbumDetailInRow.swift",
         "WorkBudgets+SwitchAlbumDetailToAnotherRow.swift",
         "WorkBudgets+SyncAndPeople.swift",

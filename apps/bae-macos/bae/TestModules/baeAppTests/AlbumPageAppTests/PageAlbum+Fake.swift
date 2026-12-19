@@ -40,20 +40,33 @@ extension PageAlbum {
 
     /// Opens the album's page alone over `fake()` and runs `body`.
     @MainActor
-    static func open(_ body: (HarnessWindow) async throws -> Void)
-        async throws
-    {
-        try await AlbumPageScreen.open(albumId: albumId, handle: fake(), body)
+    static func open(
+        storage: BridgeReleaseStorageBand = .fakeOnOneDevice,
+        change: FakeAlbumChange? = nil,
+        _ body: (HarnessWindow) async throws -> Void
+    ) async throws {
+        try await AlbumPageScreen.open(
+            albumId: albumId,
+            handle: fake(storage: storage, change: change),
+            body
+        )
     }
 
     /// A fake core whose library holds the album and its two releases.
     @MainActor
-    static func fake() -> FakeAppHandle {
-        let pages = releases(order: [releaseId, otherReleaseId])
+    static func fake(
+        storage: BridgeReleaseStorageBand = .fakeOnOneDevice,
+        change: FakeAlbumChange? = nil
+    ) -> FakeAppHandle {
+        let pages = releases(
+            order: [releaseId, otherReleaseId],
+            storage: storage
+        )
         return FakeAppHandle(
             albumRows: [pages[0].appearance],
             albumPages: pages,
             coverBytes: FakeAlbumPage.runCover,
+            albumChange: change,
             transfers: .init(suggestedNames: [
                 trackId(0): "01 \(track)"
             ]),
@@ -67,7 +80,8 @@ extension PageAlbum {
     static func releases(
         order: [String],
         rating: BridgeAlbumRating = .stars(mine: nil, raters: nil),
-        trackRating: BridgeTrackRating = .stars(mine: nil)
+        trackRating: BridgeTrackRating = .stars(mine: nil),
+        storage: BridgeReleaseStorageBand = .fakeOnOneDevice
     ) -> [FakeAlbumPage] {
         let base = FakeAlbumPage.album(number: 30, tracks: tracks.count)
         var album = base.album
@@ -112,6 +126,7 @@ extension PageAlbum {
                         release: release,
                         trackList: list
                     ),
+                    storage: storage,
                     details: details(of: album),
                     credits: [
                         list.trackGroups[0].tracks[0].id: credits(

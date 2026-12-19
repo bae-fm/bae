@@ -211,6 +211,20 @@
             }
         }
 
+        public override func uploadReleases(releaseIds: [String]) async throws
+            -> BridgeUploadReleasesOutcome
+        {
+            try await line.call(
+                "uploadReleases",
+                String(reflecting: releaseIds)
+            ) {
+                for id in releaseIds { storageChanged(id) }
+                return .complete(
+                    receipt: BridgeUploadReceipt(releaseIds: releaseIds)
+                )
+            }
+        }
+
         public override func unpinReleases(releaseIds: [String]) async throws {
             try await line.call("unpinReleases", String(reflecting: releaseIds))
             {
