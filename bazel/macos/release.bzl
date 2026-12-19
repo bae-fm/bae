@@ -2,9 +2,10 @@
 
 A release target is a Mac app, or a file made from one, built in the release's
 configuration: the edition (`bae` or `baeium`), the kind `release` and the
-compiler settings of its profile: `prod`, a shipped build, or `local`, a quick one. A rule here sets them on the whole graph
-of its target with a transition, so that `bazel build //apps/bae-macos/bae:bae_release_prod`
-builds what the release ships with no flag.
+release's compiler settings. A rule here sets them on the whole graph of its
+target with a transition, so that `bazel build //apps/bae-macos/bae:bae_release_prod`
+builds what the release ships with no flag. local_release.bzl has the
+optimized dev app that a developer installs on their own Mac.
 """
 
 load("@rules_apple//apple:providers.bzl", "AppleBundleInfo")
@@ -23,24 +24,16 @@ _DEVELOPMENT_ONLY = [
     "-Cdebuginfo=0",
 ]
 
-# The compiler settings of each release profile. `prod` is what ships: fat LTO
-# and one codegen unit make the smallest, fastest app and the slowest compile.
-# `local` is a release build for a developer's own Mac: thin LTO and many
-# codegen units let rustc use every core.
-_PROFILES = {
-    "local": struct(codegen_units = 64, lto = "thin"),
-    "prod": struct(codegen_units = 1, lto = "fat"),
-}
-
 def _release_transition_impl(settings, attr):
-    profile = _PROFILES[attr.profile]
     return {
         "//command_line_option:apple_generate_dsym": True,
         "//command_line_option:compilation_mode": "opt",
         EDITION: attr.edition,
         KIND: "release",
-        _CODEGEN_UNITS: profile.codegen_units,
-        _LTO: profile.lto,
+        # Fat LTO and one codegen unit make the smallest, fastest app and the
+        # slowest compile.
+        _CODEGEN_UNITS: 1,
+        _LTO: "fat",
         _PER_CRATE_FLAGS: [
             flag
             for flag in settings[_PER_CRATE_FLAGS]
@@ -95,11 +88,6 @@ is this target's one file, and its dSYM is in the `dsyms` output group.""",
     implementation = _release_app_impl,
     attrs = dict(
         _COMMON_ATTRS,
-        profile = attr.string(
-            mandatory = True,
-            values = ["local", "prod"],
-            doc = "`prod` builds what ships; `local` builds quickly, for a developer's own Mac.",
-        ),
         app = attr.label(
             mandatory = True,
             providers = [AppleBundleInfo],

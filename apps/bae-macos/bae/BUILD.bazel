@@ -8,6 +8,7 @@ load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel:mac.bzl", "mac_sh_test", "mac_test_tool")
 load("//bazel:swift_package.bzl", "edition_independent_swift_package")
 load("//bazel/macos:python_step.bzl", "python_step")
+load("//bazel/macos:local_release.bzl", "local_release_app")
 load("//bazel/macos:release.bzl", "release_app", "release_features_files")
 load("//bazel/macos:resources.bzl", "apple_verbatim_resources")
 load("//bazel/macos:swift.bzl", "MACOS_ONLY", "SWIFT_COPTS")
@@ -124,8 +125,17 @@ macos_application(
     provisioning_profile = ":signing_profile",
     resources = [":app_resources"],
     tags = ["manual"],
-    visibility = ["//apps/bae-macos:__pkg__"],
     deps = ["//apps/bae-macos/bae/Modules/bae:bae"],
+)
+
+# The person's app as a local release: the signed dev app, optimized, with the
+# compiler settings that compile fast (local_release.bzl).
+# `bazel run //apps/bae-macos:install-local-release` installs it.
+local_release_app(
+    name = "bae_release_local",
+    app = ":bae_signed",
+    tags = ["manual"],
+    visibility = ["//apps/bae-macos:__pkg__"],
 )
 
 # The version of a release app, from `--embed_label=<version>_<build number>`
@@ -147,9 +157,7 @@ apple_bundle_version(
 # The apps the release ships, one for each edition (spec §1.2): the full
 # edition's and baeium's, built as the release builds them (release_app) and
 # unsigned, which the release's build job signs, as Sparkle's nested helpers
-# need signing inside out with Developer ID and rules_apple does not. Each
-# edition has a `_prod` target, what ships (fat LTO, one codegen unit), and a
-# `_local` target for a developer's own Mac (thin LTO, many codegen units).
+# need signing inside out with Developer ID and rules_apple does not.
 [
     [
         macos_application(
@@ -169,7 +177,6 @@ apple_bundle_version(
             name = name,
             app = ":%s_app" % name,
             edition = edition,
-            profile = profile,
             tags = ["manual"],
             visibility = ["//apps/bae-macos:__pkg__"],
         ),
@@ -192,10 +199,9 @@ apple_bundle_version(
             ],
         ),
     ]
-    for profile in ["local", "prod"]
     for name, edition, product, bundle_id, plist in [
-        ("bae_release_" + profile, "bae", "bae", "fm.bae.desktop", "release_info_plist"),
-        ("baeium_release_" + profile, "baeium", "baeium", "fm.bae.desktop.baeium", "baeium_release_info_plist"),
+        ("bae_release_prod", "bae", "bae", "fm.bae.desktop", "release_info_plist"),
+        ("baeium_release_prod", "baeium", "baeium", "fm.bae.desktop.baeium", "baeium_release_info_plist"),
     ]
 ]
 

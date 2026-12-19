@@ -12,11 +12,13 @@ Build the development app that hosts the tests.
 builds bazel build //apps/bae-macos/bae:bae
 ```
 
-Install the signed development app and open it. The install uses the development
+Install the local release and open it. The local release is the signed
+development app, optimized, with thin LTO and 64 codegen units, which compile
+faster than the shipped release's settings. The install uses the development
 provisioning profile for `fm.bae.desktop`.
 
 ```sh
-builds bazel run //apps/bae-macos:person-app
+builds bazel run //apps/bae-macos:install-local-release
 open "$HOME/Applications/bae-test/bae.app"
 ```
 
@@ -47,7 +49,7 @@ install boto3`): it aborts every unfinished upload in the bucket and deletes
 every object in it, whatever wrote them, 1,000 keys per request, and prints
 how many of each went. Any failure there stops the script before the app
 launches. A versioned bucket keeps the deleted objects' earlier versions. It
-then launches the dev build that `builds bazel run //apps/bae-macos:person-app` installed (or the build the script's `--app` names) with
+then launches the dev build that `builds bazel run //apps/bae-macos:install-local-release` installed (or the build the script's `--app` names) with
 `--dev-reset <profile>`. Before any library opens, the app removes every library
 the way Remove Library does, deletes their saved restore codes, deletes
 `~/.bae`, then creates the profile's library and sets its Discogs token,

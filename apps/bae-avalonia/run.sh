@@ -17,7 +17,7 @@ Builds and launches the Avalonia skeleton on macOS, including .NET and FFmpeg.
 
 Requires dotnet, cargo, the pinned uniffi-bindgen-cs, and macOS signing tools.
 For bae, signing uses the profile in ~/Applications/bae-test/bae.app, which
-builds bazel run //apps/bae-macos:person-app installs.
+builds bazel run //apps/bae-macos:install-local-release installs.
 Set BAE_AVALONIA_PROVISIONING_PROFILE to use a different profile or to sign
 baeium. The login keychain needs the profile's signing certificate and private key.
 FFMPEG_DIR selects the FFmpeg distribution (default: bae-ffmpeg/dist).
