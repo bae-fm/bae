@@ -18,12 +18,9 @@ extension WorkBudgets {
             (
                 "the view runs as the page is made and again as the page's reads answer, which change what the page, its bar and its More menu show",
                 [
-                    "AlbumOptionsMenu": [.body: 2],
+                    "AlbumOptionsMenu": [.body: 2], "AlbumOptionsMenuFace": [.body: 2],
                     "AlbumPage": [.body: 2],
-                    "IosAlbumHeader": [.body: 2],
-                    "IosButton": [.body: 2],
                     "IosMoreMenu": [.body: 2],
-                    "IosPageHead": [.body: 2],
                 ]
             ),
         ]

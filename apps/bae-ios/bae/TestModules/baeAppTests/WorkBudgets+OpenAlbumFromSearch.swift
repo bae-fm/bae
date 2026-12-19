@@ -4,7 +4,7 @@ extension WorkBudgets {
         [
             (
                 "The release storage read changes the actions AlbumOptionsMenu offers",
-                ["AlbumOptionsMenu": [.body: 2]]
+                ["AlbumOptionsMenu": [.body: 2], "AlbumOptionsMenuFace": [.body: 2]]
             ),
             (
                 "The release storage read updates AlbumPage after it draws the tracks",
@@ -13,10 +13,6 @@ extension WorkBudgets {
             (
                 "AlbumScreen builds for the push and updates as the album and release reads answer",
                 ["AlbumScreen": [.body: 4]]
-            ),
-            (
-                "The storage answer updates playback controls in the album header",
-                ["IosAlbumHeader": [.body: 2]]
             ),
             (
                 "The album and storage answers update the detail screen and what it passes to its bar",
@@ -29,10 +25,6 @@ extension WorkBudgets {
             (
                 "The album and storage answers update the bar's subject and menu",
                 ["IosNavBar": [.body: 4]]
-            ),
-            (
-                "The release and storage answers update the header's controls",
-                ["IosPageHead": [.body: 2]]
             ),
             (
                 "The album and storage answers update the screen's content and bar",

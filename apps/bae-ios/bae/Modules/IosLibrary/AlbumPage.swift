@@ -145,7 +145,9 @@ struct AlbumPage<Notice: View>: View {
 
 /// The album page's head: the album's cover, title, artist, year and rating,
 /// the pop-up of its releases and Play. It reads the heart the person chose
-/// itself, so a choice redraws the head and not the page around it.
+/// itself, so a choice redraws the head and not the page around it, and
+/// hands its face what the head shows, so a read's answer that leaves the
+/// head as it was, such as the storage read's, redraws nothing.
 private struct AlbumPageHead: View {
     @CountsBody(AlbumPageHead.self)
     private var countsBody
@@ -156,19 +158,56 @@ private struct AlbumPageHead: View {
     let onCover: (() -> Void)?
     let unplayable: (() -> Void)?
 
-    @Environment(Playback.self)
-    private var playback
+    var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
+        AlbumPageHeadFace(
+            album: detail.head.album,
+            releaseId: detail.release.id,
+            cover: detail.release.cover.map(ImageContent.libraryImage),
+            choices: detail.choices,
+            rating: pendingHeart.shown(detail.head.rating),
+            onPickRelease: onPickRelease,
+            onCover: onCover,
+            unplayable: unplayable
+        )
+    }
+}
+
+/// The album page's head as it shows the album, the release and the heart
+/// the album shows.
+private struct AlbumPageHeadFace: View, Equatable {
+    @CountsBody(AlbumPageHeadFace.self)
+    private var countsBody
+
+    let album: BridgeAlbum
+    let releaseId: String
+    let cover: ImageContent?
+    let choices: BridgeAlbumReleaseChoices
+    let rating: BridgeAlbumRating
+    let onPickRelease: (_ releaseId: String) -> Void
+    let onCover: (() -> Void)?
+    let unplayable: (() -> Void)?
+
+    /// Whether the face shows what `other` shows. Its actions act on the
+    /// release it shows through the page's state, which stays while the page
+    /// shows the album, so two faces of the same values act alike.
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.album == rhs.album && lhs.releaseId == rhs.releaseId && lhs.cover == rhs.cover
+            && lhs.choices == rhs.choices && lhs.rating == rhs.rating
+            && (lhs.onCover == nil) == (rhs.onCover == nil)
+            && (lhs.unplayable == nil) == (rhs.unplayable == nil)
+    }
 
     var body: some View {
-        let shown = detail.release
-        let album = detail.head.album
-        let choices = detail.choices
+        let choices = choices
+        let releaseId = releaseId
         IosAlbumHeader(
             title: album.title,
             artist: album.artistLine.text,
             year: album.year.map { PressingText.year($0) },
-            rating: pendingHeart.shown(detail.head.rating),
-            cover: shown.cover.map(ImageContent.libraryImage),
+            rating: rating,
+            cover: cover,
             releases: choices.showsReleaseChoices
                 ? IosAlbumReleaseChoice(
                     names: choices.releases.map(\.displayName),
@@ -178,11 +217,30 @@ private struct AlbumPageHead: View {
             onCover: onCover,
             unplayable: unplayable
         ) {
-            IosButton(Text("Play"), large: true) {
-                playback.playRelease(shown.id, nil, false)
-            }
+            AlbumPlayButton(releaseId: releaseId)
         }
         .countsLayout(countsBody)
+    }
+}
+
+/// The album head's Play, which plays the shown release from its first
+/// track. It takes only the release's id, so a change of the heart or the
+/// cover around it leaves it as it was.
+private struct AlbumPlayButton: View {
+    @CountsBody(AlbumPlayButton.self)
+    private var countsBody
+
+    let releaseId: String
+
+    @Environment(Playback.self)
+    private var playback
+
+    var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
+        IosButton(Text("Play"), large: true) {
+            playback.playRelease(releaseId, nil, false)
+        }
     }
 }
 

@@ -14,12 +14,12 @@ extension WorkBudgets {
         .submitInvalidWelcomeCode: 197,
         .openWelcomeScanner: 153,
         .closeWelcomeScanner: 267,
-        .openAlbumDetail: 480,
+        .openAlbumDetail: 473,
         .openHistory: 369,
         .openEmptyHistory: 240,
         .showAPersonsPlays: 139,
         .showAPersonWithNoPlays: 144,
-        .openPlayedAlbum: 605,
+        .openPlayedAlbum: 548,
         .openLibraries: 345,
         .leaveLibraries: 128,
         .openLibraryDetails: 481,
@@ -50,7 +50,7 @@ extension WorkBudgets {
         .leaveStorageReleases: 145,
         .pinAlbumRelease: 116,
         .askToUnpinAlbumRelease: 236,
-        .unpinAlbumRelease: 130,
+        .unpinAlbumRelease: 10,
         .closeAlbumByBackButton: 124,
         .closeAlbumBySwipe: 124,
         // With Search open, the totals of Search's interactions count the
@@ -62,7 +62,7 @@ extension WorkBudgets {
         .replaceSearchQuery: 73,
         .clearSearch: 310,
         .cancelSearch: 361,
-        .openAlbumFromSearch: 475,
+        .openAlbumFromSearch: 474,
         .showAlbums: 315,
         .showArtists: 199,
         .showComposers: 199,
@@ -106,11 +106,9 @@ extension WorkBudgets {
         // the stars it reads back.
         .rateAlbumOnIphone: 163,
         .clearAlbumRatingOnIphone: 144,
-        // The album's head counts the questions asked of its own layer, 6 in
-        // each of its 3 layouts.
+        // The album's head face and its menu's face count the questions
+        // asked of their own layers in each of their 3 layouts.
         .heartAlbumOnIphone: 238,
-        // The album's head counts the questions asked of its own layer, 6 in
-        // each of its 3 layouts.
         .unheartAlbumOnIphone: 219,
         .cancelAlbumPin: 17,
         .retryAlbumPin: 51,
@@ -118,7 +116,7 @@ extension WorkBudgets {
         .pickAlbumRelease: 101,
         .askToDeleteAlbumOnIphone: 227,
         .deleteAlbumOnIphone: 297,
-        .reportAlbumDeleteFailure: 196,
+        .reportAlbumDeleteFailure: 172,
         .showAlbumDevice: 146,
         .showAlbumReleaseDetails: 86,
         .openArtistFromAlbumDetails: 448,
@@ -131,7 +129,7 @@ extension WorkBudgets {
         .openListedComposer: 331,
         .seeAllPersonAlbums: 326,
         .closePersonSection: 94,
-        .openAlbumFromPerson: 532,
+        .openAlbumFromPerson: 525,
         .openBandMember: 401,
         .openWorkFromPerson: 253,
         .openPartFromPerson: 248,
@@ -222,7 +220,7 @@ extension WorkBudgets {
         .retryFailedStep: 0,
         .showFailureDetails: 24,
         .openWorkPart: 163,
-        .openWorkRelease: 412,
+        .openWorkRelease: 405,
         .openNewPlaylistSheet: 206,
         .cancelNewPlaylist: 106,
         .openPlaylist: 439,

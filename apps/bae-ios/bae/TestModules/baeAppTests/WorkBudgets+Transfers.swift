@@ -125,16 +125,14 @@ extension WorkBudgets {
             (
                 "the confirmation closes and the album changes its menu while the unpin call runs",
                 [
-                    "AlbumOptionsMenu": [.body: 3],
-                    "AlbumPage": [.body: 3],
-                    "AlbumScreen": [.body: 3],
-                    "IosAlbumHeader": [.body: 3],
-                    "IosButton": [.body: 3],
-                    "IosDetailScreen": [.body: 3],
-                    "IosMoreMenu": [.body: 3],
-                    "IosNavBar": [.body: 3],
-                    "IosPageHead": [.body: 3],
-                    "IosScreen": [.body: 3],
+                    "AlbumOptionsMenu": [.body: 2],
+                    "AlbumOptionsMenuFace": [.body: 2],
+                    "AlbumPage": [.body: 2],
+                    "AlbumScreen": [.body: 2],
+                    "IosDetailScreen": [.body: 2],
+                    "IosMoreMenu": [.body: 2],
+                    "IosNavBar": [.body: 2],
+                    "IosScreen": [.body: 2],
                 ]
             )
         ]

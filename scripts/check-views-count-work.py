@@ -14,9 +14,11 @@ once.
 The views in BODY_ONLY count their body runs only: the layout that counts
 wraps each view of a body, and the parent of each of those views reads
 something of it that the wrapper hides, or the wrapper changes what the
-window builds. Such a body opens with `let _ = countsBody`, which swiftlint
-allows only under its exception comment for that one line. The check reads
-the tracked Swift files there, or the files named as arguments.
+window builds, or the body is one equatable view, which counts the same
+questions itself, or one view that counts its own work. Such a body opens
+with `let _ = countsBody`, which swiftlint allows only under its exception
+comment for that one line. The check reads the tracked Swift files there, or
+the files named as arguments.
 """
 
 from __future__ import annotations
@@ -46,6 +48,14 @@ MENU_ITEMS = "its body is the items of a menu, which UIKit builds and SwiftUI ne
 MOVING_ROW = (
     "its body is a row of a list whose rows move, which the list reads one "
     "row at a time"
+)
+ONE_FACE = (
+    "its body is one equatable view, whose own count counts the same size, "
+    "placement and alignment questions"
+)
+ONE_COUNTED_VIEW = (
+    "its body is one view that counts its own work, so a counting layout "
+    "around it adds a layer that only counts"
 )
 HOSTED_ROOT = (
     "its body is the root of a hosting view, and the counting layout there "
@@ -83,6 +93,9 @@ BODY_ONLY = {
     f"{IOS}IosComponents/IosNavBar.swift:IosBarSubjectTitleContent": HOSTED_ROOT,
     f"{IOS}IosComponents/IosTrackMore.swift:IosTrackMenuItems": MENU_ITEMS,
     f"{IOS}IosLibrary/IosLibraryScreenContainer.swift:LibraryMoreMenu": MENU_ITEMS,
+    f"{IOS}IosLibrary/AlbumPage.swift:AlbumPageHead": ONE_FACE,
+    f"{IOS}IosLibrary/AlbumOptionsMenu.swift:AlbumOptionsMenu": ONE_FACE,
+    f"{IOS}IosLibrary/AlbumPage.swift:AlbumPlayButton": ONE_COUNTED_VIEW,
     f"{IOS}IosLibrary/TrackRow.swift:TrackRow": MOVING_ROW,
     f"{IOS}IosComponents/IosTrackRow.swift:IosTrackRow": MOVING_ROW,
     f"{IOS}IosPlayback/IosPlaybackQueue.swift:QueuedTrack": MOVING_ROW,

@@ -5,10 +5,10 @@ extension WorkBudgets {
             (
                 "The push opens the album page and the album and storage reads fill its header and tracks.",
                 [
-                    "AlbumOptionsMenu": [.body: 2], "AlbumPage": [.body: 2],
-                    "AlbumScreen": [.body: 4], "IosAlbumHeader": [.body: 2],
-                    "IosButton": [.body: 2], "IosDetailScreen": [.body: 3],
-                    "IosMoreMenu": [.body: 2], "IosNavBar": [.body: 5], "IosPageHead": [.body: 2],
+                    "AlbumOptionsMenu": [.body: 2], "AlbumOptionsMenuFace": [.body: 2],
+                    "AlbumPage": [.body: 2],
+                    "AlbumScreen": [.body: 4], "IosDetailScreen": [.body: 3],
+                    "IosMoreMenu": [.body: 2], "IosNavBar": [.body: 5],
                     "IosScreen": [.body: 3], "IosSwipeBack": [.body: 3],
                 ]
             ),
