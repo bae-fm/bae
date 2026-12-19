@@ -50,19 +50,6 @@
     var pin = props.pinned ? String(props.pinned).split(':') : null;
     var stuck = pin && props.scrolled ? h('div', { key: 'pin', className: 'bae-pp-pin' }, h(p.Heading, { title: pin[0], count: pin[1] })) : null;
     var sections = props.children;
-    // iOS lists a stuck pinned heading right after the rows of its own section, before the next heading; it draws at the top either way (`.bae-pp-pin` is absolute).
-    if (stuck && p.platform === 'ios') {
-      var kids = React.Children.toArray(props.children), at = -1, end = kids.length;
-      kids.forEach(function (c, i) {
-        var q = inner(c);
-        if (q && q.type === IosListHeading) {
-          if (at < 0 && q.props.title === pin[0]) at = i;
-          else if (at >= 0 && end === kids.length) end = i;
-        }
-      });
-      sections = kids.slice(0, end).concat([stuck], kids.slice(end));
-      stuck = null;
-    }
     var page = h('div', { className: cx('bae-pp', 'bae-pp-' + p.platform) },
       h('div', { className: 'bae-pp-head' },
         h(Artwork, { title: props.name, size: 96, round: true, missing: props.noImage }),
