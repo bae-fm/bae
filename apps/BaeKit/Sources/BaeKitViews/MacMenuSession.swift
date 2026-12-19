@@ -818,6 +818,19 @@ import BaeKit
             guard Self.current === self else { return }
             Self.current = nil
             menuLog.debug("closed the menu: \(closing)")
+            if case .keyboardWindowResignedKey = closing {
+                // AppKit posts a window's resign-key before the app's
+                // resign-active, so the holder read in the notification
+                // still names bae and its window; after the event that
+                // took the keys, it names what holds them.
+                DispatchQueue.main.async {
+                    MainActor.assumeIsolated {
+                        menuLog.debug(
+                            "after the key loss that closed the menu, \(KeyHolder.now)"
+                        )
+                    }
+                }
+            }
             hoverTask?.cancel()
             if let eventMonitor { NSEvent.removeMonitor(eventMonitor) }
             eventMonitor = nil
