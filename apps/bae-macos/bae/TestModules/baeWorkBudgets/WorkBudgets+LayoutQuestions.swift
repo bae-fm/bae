@@ -171,6 +171,9 @@ extension WorkBudgets {
         // Repeats count 422 or 436.
         .artistsFromViewMenu: 436,
         .shuffleLibraryFromMenu: 14,
+        // Six runs count 501 each: MacTrackRow and PlaylistEntryRow 84 each,
+        // MacPlaylistPage and PlaylistsContent 48 each, MacQueuePanel 32, the
+        // rest in the window's containers.
         .movePlaylistEntry: 501,
         .selectQueueTab: 215,
         .resumeFromQueueCard: 249,
