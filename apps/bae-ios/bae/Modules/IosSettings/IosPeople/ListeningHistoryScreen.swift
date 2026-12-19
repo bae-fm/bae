@@ -62,8 +62,11 @@ public struct ListeningHistoryScreen: View {
     }
 
     private func choose(_ sharing: BridgeHistorySharing) {
-        tapped = Tapped(sharing: sharing, writes: (tapped?.writes ?? 0) + 1)
+        tapped = Tapped(sharing: sharing, writes: tapped?.writes ?? 0)
         messages.perform("set history sharing") {
+            // The count rises here, not in `choose`, because a retry of a
+            // failed write runs this closure again and so counts again.
+            tapped = Tapped(sharing: sharing, writes: (tapped?.writes ?? 0) + 1)
             defer {
                 if let writes = tapped?.writes, writes > 1 {
                     tapped?.writes = writes - 1
