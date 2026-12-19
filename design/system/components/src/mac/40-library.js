@@ -96,10 +96,18 @@
 
   // The main window's frame, its own as in the app (MainWindowChrome): the rounded window with the traffic lights, the title bar over the library or Import and the side pane, then the now playing bar.
   function MacMainWindow(props) {
+    var isType = function (c, t) { var p = inner(c); return p && p.type === t; };
+    var all = kids(props.children);
+    var queue = all.filter(function (c) { return isType(c, MacQueuePanel); });
+    var pause = all.filter(function (c) { return isType(c, MacSidePause); });
+    var content = all.filter(function (c) { return !isType(c, MacQueuePanel) && !isType(c, MacSidePause); });
+    // The side's end card is modal: VoiceOver reads nothing of the window behind it.
+    var behind = function (key, child) { return h('div', { key: key, style: { display: 'contents' }, 'aria-hidden': pause.length ? true : undefined }, child); };
     return h('div', { className: 'bae-m-mainwin', style: { width: Number(props.width || 1200), height: Number(props.height || 760), flex: 'none' } }, macLights(false, props.inactive),
-      h(MacTitleBar, { section: props.section, search: props.search, searchFocused: props.searchFocused, sync: props.sync, avatar: props.avatar, avatarImage: props.avatarImage }),
-      h('div', { className: 'bae-m-main-body' }, h('div', { className: 'bae-m-main-content' }, kids(props.children).filter(function (c) { var p = inner(c); return !(p && p.type === MacQueuePanel); })), kids(props.children).filter(function (c) { var p = inner(c); return p && p.type === MacQueuePanel; })),
-      h(MacNowPlayingBar, { title: props.trackTitle, artist: props.trackArtist, album: props.trackAlbum, noCover: props.trackNoCover, playing: props.playing, waiting: props.waiting, held: props.held, elapsed: props.elapsed, duration: props.duration, shuffle: props.shuffle, repeat: props.repeat, casting: props.casting, noVolume: props.noVolume, queueOpen: props.queueOpen }));
+      behind('bar', h(MacTitleBar, { section: props.section, search: props.search, searchFocused: props.searchFocused, sync: props.sync, avatar: props.avatar, avatarImage: props.avatarImage })),
+      behind('body', h('div', { className: 'bae-m-main-body' }, h('div', { className: 'bae-m-main-content' }, content), queue)),
+      behind('player', h(MacNowPlayingBar, { title: props.trackTitle, artist: props.trackArtist, album: props.trackAlbum, noCover: props.trackNoCover, playing: props.playing, waiting: props.waiting, held: props.held, elapsed: props.elapsed, duration: props.duration, shuffle: props.shuffle, repeat: props.repeat, casting: props.casting, noVolume: props.noVolume, queueOpen: props.queueOpen })),
+      pause);
   }
 
   // The Library's heading, above what the Library shows. `view`: the view's name, a menu of the library's views (Albums, Artists, Composers), 46pt at the top and 22pt once scrolled (`collapsed`), with the sort controls as children on the right. `back`: Back, named Back to and where it goes back to (`albums`, `artists` or `composers` for that view, else a title), first in the heading: before the view's name while a person picked in the Artists or Composers list shows beside the list, and alone in the heading, with no view and no controls, while a person's or a work's page opened in place fills the Library (`MacLibraryPage`).
