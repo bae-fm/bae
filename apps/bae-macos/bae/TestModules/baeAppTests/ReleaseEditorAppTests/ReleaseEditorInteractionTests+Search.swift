@@ -68,7 +68,7 @@ extension ReleaseEditorInteractionTests {
 
     /// A search that settles at once with the manual search fixture's
     /// sources and releases, for the query the form asked.
-    private static let settledSearch:
+    static let settledSearch:
         @Sendable (BridgeSearchQuery) -> FakeCandidateSearch.Answer = { query in
             FakeCandidateSearch.Answer(
                 head: BridgeTypedSearchHead(

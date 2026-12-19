@@ -79,7 +79,7 @@ extension ReleaseEditorInteractionTests {
         try await EditorFixture.open(
             handle: EditorFixture.handle(prepare: { handle, _, _ in
                 handle.fakeImport.candidateSearch.answer.change {
-                    $0 = Self.pickableSearch
+                    $0 = Self.settledSearch
                 }
             })
         ) { run in
@@ -130,18 +130,4 @@ extension ReleaseEditorInteractionTests {
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
-
-    /// A search that settles at once with the manual search fixture.
-    private static let pickableSearch:
-        @Sendable (BridgeSearchQuery) -> FakeCandidateSearch.Answer = { query in
-            FakeCandidateSearch.Answer(
-                head: BridgeTypedSearchHead(
-                    query: query,
-                    unusableBarcode: nil,
-                    status: .found
-                ),
-                sources: PreviewData.manualSearchRun.sources,
-                groups: PreviewData.manualSearchRun.groups
-            )
-        }
 }
