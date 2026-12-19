@@ -99,17 +99,7 @@
                             $0.id != preset.id && $0.name == preset.name
                         })
                     else { return .nameTaken }
-                    guard
-                        let index = value.savePresets.firstIndex(where: {
-                            $0.id == preset.id
-                        })
-                    else {
-                        throw BridgeError.Diagnostic(
-                            category: .config,
-                            detail:
-                                "invalid configuration: no export preset \(preset.id)"
-                        )
-                    }
+                    let index = try presetIndex(preset.id, in: value)
                     value.savePresets[index] = preset
                     if value.lastSavePreset.id == preset.id {
                         value.lastSavePreset = preset
@@ -117,6 +107,22 @@
                     return .saved
                 }
             }
+        }
+
+        private func presetIndex(_ id: String, in saving: BridgeSaving)
+            throws -> Int
+        {
+            guard
+                let index = saving.savePresets.firstIndex(where: {
+                    $0.id == id
+                })
+            else {
+                throw BridgeError.Diagnostic(
+                    category: .config,
+                    detail: "invalid configuration: no export preset \(id)"
+                )
+            }
+            return index
         }
 
         private func presetArguments(_ preset: BridgeSavePreset) -> String {
@@ -152,18 +158,8 @@
         public override func deleteSavePreset(id: String) async throws {
             try await line.call("deleteSavePreset", id) {
                 try updateSaving { value in
-                    guard
-                        let index = value.savePresets.firstIndex(where: {
-                            $0.id == id
-                        })
-                    else {
-                        throw BridgeError.Diagnostic(
-                            category: .config,
-                            detail:
-                                "invalid configuration: no export preset \(id)"
-                        )
-                    }
-                    guard value.savePresets.count > 1 else {
+                    let index = try presetIndex(id, in: value)
+                    guard value.canDeleteSavePreset else {
                         throw BridgeError.Diagnostic(
                             category: .config,
                             detail:
