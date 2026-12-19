@@ -52,6 +52,7 @@ enum class RowIcon(
     EDIT(SymbolIcons.Edit, ThemeIcon.medium),
     EXPAND_MORE(SymbolIcons.ExpandMore, ThemeIcon.large),
     EXPAND_LESS(SymbolIcons.ExpandLess, ThemeIcon.large),
+    ADD(SymbolIcons.Add, ThemeIcon.large),
 }
 
 /** Where a row sits in its card. A row given one draws the tile the card would draw behind it. */

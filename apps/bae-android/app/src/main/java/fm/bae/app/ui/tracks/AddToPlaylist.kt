@@ -21,7 +21,6 @@ import fm.bae.app.data.LiveValueStore
 import fm.bae.app.data.PageError
 import fm.bae.app.factsLine
 import fm.bae.app.session.OpenLibrary
-import fm.bae.app.ui.appearance.SymbolIcons
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidLibraryRow
 import fm.bae.app.ui.components.AndroidNotice
@@ -29,6 +28,7 @@ import fm.bae.app.ui.components.AndroidRow
 import fm.bae.app.ui.components.AndroidSheet
 import fm.bae.app.ui.components.AndroidSheetHeading
 import fm.bae.app.ui.components.AndroidSpinner
+import fm.bae.app.ui.components.RowIcon
 import fm.bae.app.ui.components.retryAction
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge_playlists.BridgePlaylistCard
@@ -132,8 +132,7 @@ fun PlaylistAddRows(
 ) {
     AndroidRow(
         title = stringResource(R.string.playlist_new_row),
-        action = true,
-        leadingIcon = SymbolIcons.Add,
+        icon = RowIcon.ADD,
         onClick = onNew,
     )
     val targets = targets()
