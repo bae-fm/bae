@@ -10,7 +10,7 @@ import SwiftUI
 /// suggests, each source's part of the typed search and its match cards,
 /// which three reads return. The sources and the cards are empty while the key
 /// holds no typed search.
-struct CandidateSearchRead {
+struct CandidateSearchRead: Equatable {
     let head: BridgeSearchHead
     let sources: BridgeSearchSources
     let cards: BridgeSearchCards
@@ -37,8 +37,9 @@ struct TypedSearch {
 
 /// What one key's pane shows of identification: what is in flight for it,
 /// the match cards of its identify state and its search, which five reads
-/// return.
-struct CandidateIdentifyRead {
+/// return. A read that answers with what the pane shows already changes
+/// nothing the pane draws, and equal values notify no view.
+struct CandidateIdentifyRead: Equatable {
     let runtime: BridgeCandidateRuntimeSnapshot
     let cards: BridgeCandidateCards
     let search: CandidateSearchRead

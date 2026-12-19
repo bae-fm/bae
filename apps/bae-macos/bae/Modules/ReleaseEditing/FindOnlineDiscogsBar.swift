@@ -4,7 +4,7 @@ import SwiftUI
 
 /// The notice that Discogs is not among the sources Find online can ask,
 /// shown above both sections because it holds for each of them.
-struct FindOnlineDiscogsBar: View {
+struct FindOnlineDiscogsBar: View, Equatable {
     @CountsBody(FindOnlineDiscogsBar.self)
     private var countsBody
 
@@ -12,6 +12,13 @@ struct FindOnlineDiscogsBar: View {
     let onOpenSettings: () -> Void
     /// Put the bar away for the rest of this run of the app.
     let onDismiss: () -> Void
+
+    /// Every bar shows the same words, and its two actions open the same
+    /// settings page and put away the same bar, so SwiftUI can skip the body
+    /// of the bar when the pane runs its own.
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        true
+    }
 
     private var discogs: String {
         bridgeCatalogName(catalog: .discogs)

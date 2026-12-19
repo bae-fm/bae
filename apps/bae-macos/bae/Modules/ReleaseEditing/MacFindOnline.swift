@@ -126,6 +126,7 @@ struct MacFindOnline: View {
                 ),
                 onOpen: { onOpenSection(.automatic) }
             )
+            .equatable()
             if openSection == .automatic {
                 FindOnlineAutomaticSection(
                     state: state,
@@ -163,6 +164,7 @@ struct MacFindOnline: View {
                 glyph: .none,
                 onOpen: { onOpenSection(.search) }
             )
+            .equatable()
             if openSection == .search {
                 searchContent
                     .frame(
@@ -184,6 +186,7 @@ struct MacFindOnline: View {
                 onOpenSettings: onOpenSettings,
                 onDismiss: onDismissDiscogsBar
             )
+            .equatable()
         }
     }
 

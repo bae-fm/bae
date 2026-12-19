@@ -53,7 +53,7 @@ enum FindOnlineSectionGlyph: Equatable {
 
 /// A section's header: its open-or-closed chevron, name, and status glyph.
 /// Clicking a collapsed header opens that section.
-struct FindOnlineSectionHeader: View {
+struct FindOnlineSectionHeader: View, Equatable {
     @CountsBody(FindOnlineSectionHeader.self)
     private var countsBody
 
@@ -64,6 +64,15 @@ struct FindOnlineSectionHeader: View {
 
     @State
     private var isHovered = false
+
+    /// Whether the header shows what `other` shows. Opening a section always
+    /// opens this header's section, so two headers of the same values act
+    /// alike, and SwiftUI can skip the body of a header whose values stay
+    /// when the pane runs its own.
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.section == rhs.section && lhs.isOpen == rhs.isOpen
+            && lhs.glyph == rhs.glyph
+    }
 
     private var dimmed: Bool {
         !isOpen && glyph.isVacant
