@@ -8,6 +8,7 @@ bae_swift_test_library(
         "LightboxImageLoadTests.swift",
         "LineCutTests.swift",
         "MacTableHeaderTests.swift",
+        "MacTokenTests.swift",
         "SaveFormatPickerTests.swift",
         "SidePaneMotionTests.swift",
         "SiteMarkTests.swift",

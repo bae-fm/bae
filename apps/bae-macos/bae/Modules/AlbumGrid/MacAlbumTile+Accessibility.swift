@@ -142,6 +142,17 @@ extension MacAlbumTile {
         return screenFrame(of: frame)
     }
 
+    /// The line `part` draws, as the tile last laid it out; none for the
+    /// cover, and for a line the tile has not drawn.
+    fileprivate func drawnLine(of part: AlbumCardPart) -> AlbumCardLine? {
+        switch part {
+        case .title: title.line
+        case .artistLine: artistLine.line
+        case .year: year.line
+        case .cover: nil
+        }
+    }
+
     /// `frame`, in the card's points where the rows put the card, on the
     /// screen.
     private func screenFrame(of frame: CGRect) -> NSRect {
@@ -238,6 +249,27 @@ final class AlbumCardElement: NSObject, NSAccessibilityElementProtocol {
     func accessibilityValue() -> Any? {
         guard case .line(let words, _) = kind else { return nil }
         return words
+    }
+
+    // A line's words in the font and colour the tile draws them in; none
+    // for a button, and for a line the tile has not drawn. No protocol
+    // requirement declares it, so it runs on the main actor, where
+    // VoiceOver asks.
+    // periphery:ignore - VoiceOver calls it by name.
+    @MainActor
+    @objc(accessibilityAttributedStringForRange:)
+    func accessibilityAttributedString(
+        for range: NSRange
+    ) -> NSAttributedString? {
+        guard case .line = kind, let line = card?.drawnLine(of: part) else {
+            return nil
+        }
+        return .accessibilityWords(
+            line.words,
+            font: line.font,
+            color: line.color,
+            in: range
+        )
     }
 
     // periphery:ignore - VoiceOver calls it by name.

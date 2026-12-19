@@ -93,4 +93,16 @@ public final class MacToken: NSTextAttachmentCell {
     public override func accessibilityLabel() -> String? {
         label
     }
+
+    /// The name's words in the font and accent the chip draws them in.
+    public override func accessibilityAttributedString(
+        for range: NSRange
+    ) -> NSAttributedString? {
+        .accessibilityWords(
+            label,
+            font: Self.font,
+            color: accent.cgColor,
+            in: range
+        )
+    }
 }

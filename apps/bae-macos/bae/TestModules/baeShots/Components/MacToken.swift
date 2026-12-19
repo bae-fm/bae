@@ -66,5 +66,12 @@ private struct TokenShot: NSViewRepresentable {
             let text = token.textRect(in: bounds)
             return window.convertToScreen(convert(text, to: nil))
         }
+
+        /// The name's words with the look the token draws them in.
+        override func accessibilityAttributedString(
+            for range: NSRange
+        ) -> NSAttributedString? {
+            token?.accessibilityAttributedString(for: range)
+        }
     }
 }
