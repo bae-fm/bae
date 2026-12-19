@@ -73,7 +73,8 @@ extension ShotScene {
         libraryRow(
             "mac.component.library-row.chip-after-the-name",
             title: "Juno Vale",
-            chip: "New"
+            chip: "New",
+            removes: true
         ),
         libraryRow(
             "mac.component.library-row.ending-in-a-chevron",
@@ -102,9 +103,11 @@ extension ShotScene {
     ]
 
     /// One state of `MacLibraryRow`, across the preview's wide cell. A row
-    /// that opens something sits in the button `MacLibraryRowButton` puts it
-    /// in, with `hover` given rather than read from the pointer; a credit
-    /// opens nothing and stands alone.
+    /// that opens something, such as one ending in a chevron, sits in the
+    /// button `MacLibraryRowButton` puts it in, with `hover` given rather
+    /// than read from the pointer; a credit opens nothing and stands alone,
+    /// and so does a row ending in a remove button, the only row with a
+    /// chip.
     private static func libraryRow(
         _ id: String,
         title: String? = nil,
@@ -126,14 +129,13 @@ extension ShotScene {
                 BridgeImageRef(id: $0, version: "1", imageType: .cover)
             }
             Group {
-                if removes || chip != nil || chevron {
+                if removes {
                     MacLibraryRow(
                         picture: picture,
                         title: title,
                         subtitle: subtitle,
                         chip: chip,
-                        chevron: chevron,
-                        remove: removes ? {} : nil
+                        remove: {}
                     )
                 }
                 else if credit {
@@ -149,6 +151,7 @@ extension ShotScene {
                         picture: picture,
                         title: title,
                         subtitle: subtitle,
+                        chevron: chevron,
                         selected: selected,
                         dropping: dropping,
                         loading: loading,
