@@ -43,7 +43,7 @@ public struct PlaylistsScreenContainer: View {
                             }
                         }
                     }
-                    .environment(\.iosScreenRemainingHeight, screen.size.height)
+                    .environment(\.iosScreenFill, .height(screen.size.height))
                 }
             }
         }

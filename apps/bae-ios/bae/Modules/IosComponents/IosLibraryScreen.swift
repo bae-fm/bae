@@ -86,8 +86,8 @@ public struct IosLibraryScreen<
                         content()
                             .frame(maxWidth: .infinity, alignment: .top)
                             .environment(
-                                \.iosScreenRemainingHeight,
-                                max(0, screen.size.height - headerHeight.value)
+                                \.iosScreenFill,
+                                .height(max(0, screen.size.height - headerHeight.value))
                             )
                     }
                 }

@@ -68,7 +68,7 @@ public struct DownloadsScreen: View {
                         DownloadsList(summary: Self.summary(counts))
                     }
                 }
-                .environment(\.iosScreenRemainingHeight, screen.size.height)
+                .environment(\.iosScreenFill, .height(screen.size.height))
             }
         }
         .task { await counts.follow(calls.downloadCounts) }

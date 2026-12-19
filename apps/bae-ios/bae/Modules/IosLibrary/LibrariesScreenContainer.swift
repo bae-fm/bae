@@ -112,7 +112,7 @@ private struct LibrariesContents: View {
                         error: error,
                         retry: retry
                     )
-                    .environment(\.iosScreenRemainingHeight, screen.size.height)
+                    .environment(\.iosScreenFill, .height(screen.size.height))
                 }
             case .loaded(let listed):
                 ScrollView {

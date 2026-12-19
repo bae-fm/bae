@@ -34,7 +34,7 @@ struct StorageScreen: View {
                         SettingsReadFailure(error: error, retry: store.retry)
                     }
                 }
-                .environment(\.iosScreenRemainingHeight, screen.size.height)
+                .environment(\.iosScreenFill, .height(screen.size.height))
             }
         }
         .task { await store.follow() }

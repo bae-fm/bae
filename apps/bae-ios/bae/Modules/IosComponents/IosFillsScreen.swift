@@ -1,15 +1,17 @@
 import SwiftUI
 
-extension EnvironmentValues {
-    /// The height a screen's scrolling content has under its bar and header,
-    /// which content that fills the screen takes.
-    @Entry
-    public var iosScreenRemainingHeight: CGFloat = 0
+/// Where content that fills a screen takes its height from.
+public enum IosScreenFill: Equatable, Sendable {
+    /// The height a screen's scrolling content has under its bar and header.
+    case height(CGFloat)
+    /// The scroll view's height, which SwiftUI's layout gives, as under a bar
+    /// with no header.
+    case scrollView
+}
 
-    /// Whether content that fills the screen takes its scroll view's height
-    /// from SwiftUI's layout, as under a bar with no header.
+extension EnvironmentValues {
     @Entry
-    public var iosFillsScrollView = false
+    public var iosScreenFill = IosScreenFill.height(0)
 }
 
 extension View {
@@ -22,13 +24,12 @@ extension View {
 }
 
 private struct IosFillsScreen: ViewModifier {
-    @Environment(\.iosScreenRemainingHeight)
-    private var height
-    @Environment(\.iosFillsScrollView)
-    private var fillsScrollView
+    @Environment(\.iosScreenFill)
+    private var fill
 
     func body(content: Content) -> some View {
-        if fillsScrollView {
+        switch fill {
+        case .scrollView:
             // The clear view takes the scroll view's height, so the stack
             // is at least that tall and no view reads the height.
             ZStack {
@@ -36,8 +37,7 @@ private struct IosFillsScreen: ViewModifier {
                 content
             }
             .frame(maxWidth: .infinity)
-        }
-        else {
+        case .height(let height):
             content.frame(maxWidth: .infinity, minHeight: height)
         }
     }

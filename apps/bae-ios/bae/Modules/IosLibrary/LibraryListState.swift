@@ -150,11 +150,14 @@ private struct FitsWindow: ViewModifier {
     let rowHeight: () -> CGFloat?
     let sizeWindow: (CGFloat, CGFloat) -> Void
 
-    @Environment(\.iosScreenRemainingHeight)
-    private var height
+    @Environment(\.iosScreenFill)
+    private var fill
 
     func body(content: Content) -> some View {
-        content.onChange(of: [height, rowHeight() ?? 0], initial: true) { _, measured in
+        let height: CGFloat =
+            if case .height(let measured) = fill { measured }
+            else { 0 }
+        return content.onChange(of: [height, rowHeight() ?? 0], initial: true) { _, measured in
             sizeWindow(measured[0], measured[1])
         }
     }

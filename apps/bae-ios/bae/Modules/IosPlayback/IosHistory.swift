@@ -43,7 +43,7 @@ public struct IosHistory: View {
             GeometryReader { _ in
                 ScrollView {
                     HistoryContents(store: store)
-                        .environment(\.iosFillsScrollView, true)
+                        .environment(\.iosScreenFill, .scrollView)
                 }
             }
             // The track's height is a lower bound even when a day heading

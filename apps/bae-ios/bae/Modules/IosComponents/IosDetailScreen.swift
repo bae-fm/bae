@@ -39,7 +39,7 @@ public struct IosDetailScreen<Trailing: View, Content: View, NowPlaying: View>: 
                 ScrollView {
                     content
                         .frame(maxWidth: .infinity, alignment: .top)
-                        .environment(\.iosScreenRemainingHeight, page.size.height)
+                        .environment(\.iosScreenFill, .height(page.size.height))
                         .background {
                             if let scroll {
                                 IosPageScrollAnchor(scroll: scroll)

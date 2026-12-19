@@ -43,7 +43,7 @@ public struct StorageReleasesScreen: View {
                     ScrollView {
                         ReleaseList(filter: filter)
                     }
-                    .environment(\.iosScreenRemainingHeight, screen.size.height)
+                    .environment(\.iosScreenFill, .height(screen.size.height))
                 }
             }
         }

@@ -230,7 +230,7 @@ private struct RatingSystemChoicesContent: View {
                     ScrollView {
                         SettingsReadFailure(error: error, retry: ratingSystems.retry)
                     }
-                    .environment(\.iosScreenRemainingHeight, screen.size.height)
+                    .environment(\.iosScreenFill, .height(screen.size.height))
                 }
             case .loaded(let systems):
                 ScrollView {
