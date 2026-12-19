@@ -40,7 +40,8 @@ extension ShotScene {
             "mac.component.table.loading",
             size: CGSize(width: fullTableWidth, height: 180),
             rows: threeReleases(),
-            loading: 2
+            loading: 2,
+            uploading: "rel-shot-2"
         ),
     ]
 
