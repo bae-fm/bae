@@ -68,6 +68,32 @@ final class SettingsComponentTests: HostedTestCase {
     }
 
     @MainActor
+    func testARowValueTakesItsWidthBesideShortWords() async throws {
+        let value = "Signed out of Dropbox"
+        var ownWidth: CGFloat?
+        let screen = try await HostedScreen.viewOnFakeHost(
+            VStack {
+                IosList {
+                    IosRow(Text("Account"), value: Text(verbatim: value))
+                }
+                // The value alone, at the width it takes uncut.
+                Text(verbatim: value)
+                    .themeText(.body)
+                    .fixedSize()
+                    .accessibilityHidden(true)
+                    .onGeometryChange(for: CGFloat.self) {
+                        $0.size.width
+                    } action: {
+                        ownWidth = $0
+                    }
+            },
+            for: self
+        )
+        let shown = try await screen.element(.text(value))
+        XCTAssertEqual(shown.frame.width, try XCTUnwrap(ownWidth), accuracy: 1)
+    }
+
+    @MainActor
     func testARenameThatFailsWhileClosingShowsAnAlert() async throws {
         try await assertRenameFailureShowsAlert { screen in
             try await screen.tap(.button("Cancel"))

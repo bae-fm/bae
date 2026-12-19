@@ -57,8 +57,8 @@ public struct LibraryRow: View, Equatable {
 
     /// Red for what went wrong. A library whose name can't be read shows its
     /// id there, which is no error message.
-    private var stateTone: StatusTone? {
-        switch library.state {
+    static func stateTone(_ state: BridgeLibraryState) -> StatusTone? {
+        switch state {
         case .openable, .nameUnreadable: nil
         case .unreadable, .replacementUnfinished, .deletionUnfinished: .danger
         }
@@ -68,7 +68,7 @@ public struct LibraryRow: View, Equatable {
         IosRow(
             Text(verbatim: library.title),
             subtitle: library.stateLine.map { Text(verbatim: $0) } ?? subtitle,
-            tone: stateTone,
+            tone: Self.stateTone(library.state),
             press: library.offersOpen ? .runs { actions.onOpen(library) } : nil
         ) {
             if case .nameUnreadable = library.state {

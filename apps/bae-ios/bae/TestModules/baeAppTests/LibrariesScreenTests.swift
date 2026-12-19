@@ -2,6 +2,7 @@ import BaeKit
 import FakeCore
 import XCTest
 
+@testable import IosWelcome
 @testable import baeAppTestSupport
 
 /// The Libraries screen, which the library screen's More menu opens, over a
@@ -121,6 +122,19 @@ final class LibrariesScreenTests: HostedTestCase {
         _ = try await screen.element(.button("Options for Practice"))
         XCTAssertNil(screen.find(.button(starting: unnamed.title)))
         XCTAssertNil(screen.find(.button(starting: unreadable.title)))
+    }
+
+    @MainActor
+    func testALibraryWhoseNameCantBeReadHasNoDangerTone() {
+        XCTAssertNil(LibraryRow.stateTone(.nameUnreadable))
+        XCTAssertEqual(
+            LibraryRow.stateTone(
+                .unreadable(
+                    error: .Diagnostic(category: .config, detail: "Unreadable settings")
+                )
+            ),
+            .danger
+        )
     }
 
     @MainActor
