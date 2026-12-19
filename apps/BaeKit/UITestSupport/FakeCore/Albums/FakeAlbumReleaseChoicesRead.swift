@@ -25,7 +25,8 @@
             values = PullQueue(
                 line: line,
                 name: "AlbumReleaseChoicesSubscription",
-                arguments: .nothing
+                arguments: .nothing,
+                owesFirstAnswer: true
             )
             super.init(noHandle: AlbumReleaseChoicesSubscription.NoHandle())
         }

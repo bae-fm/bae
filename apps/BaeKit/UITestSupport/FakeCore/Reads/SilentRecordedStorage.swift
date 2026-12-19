@@ -14,7 +14,8 @@
             values = PullQueue(
                 line: line,
                 name: "RecordedStorageSubscription",
-                arguments: .nothing
+                arguments: .nothing,
+                owesFirstAnswer: true
             )
             super.init(noHandle: RecordedStorageSubscription.NoHandle())
         }

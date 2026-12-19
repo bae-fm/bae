@@ -12,7 +12,8 @@
                 line: line,
                 name: "SyncingSubscription",
                 arguments: .nothing,
-                registered: false
+                registered: false,
+                owesFirstAnswer: true
             )
             super.init(noHandle: SyncingSubscription.NoHandle())
         }

@@ -20,7 +20,8 @@
             values = PullQueue(
                 line: line,
                 name: "releaseEdit.\(part)",
-                arguments: .nothing
+                arguments: .nothing,
+                owesFirstAnswer: true
             )
         }
 

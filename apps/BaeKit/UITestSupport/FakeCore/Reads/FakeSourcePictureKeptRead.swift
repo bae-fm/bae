@@ -15,7 +15,8 @@
             values = PullQueue(
                 line: line,
                 name: "SourcePictureKeptSubscription",
-                arguments: arguments
+                arguments: arguments,
+                owesFirstAnswer: true
             )
             super.init(noHandle: SourcePictureKeptSubscription.NoHandle())
             values.owe(result)

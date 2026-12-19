@@ -14,7 +14,8 @@
                 line: line,
                 name: "QueueStatusSubscription",
                 arguments: .nothing,
-                registered: false
+                registered: false,
+                owesFirstAnswer: true
             )
             super.init(noHandle: QueueStatusSubscription.NoHandle())
         }

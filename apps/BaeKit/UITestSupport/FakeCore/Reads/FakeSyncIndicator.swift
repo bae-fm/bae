@@ -14,7 +14,8 @@
                 line: line,
                 name: "SyncIndicatorSubscription",
                 arguments: .nothing,
-                registered: false
+                registered: false,
+                owesFirstAnswer: true
             )
             super.init(noHandle: SyncIndicatorSubscription.NoHandle())
         }

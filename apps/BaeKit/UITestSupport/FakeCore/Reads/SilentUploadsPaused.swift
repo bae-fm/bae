@@ -13,7 +13,8 @@
             values = PullQueue(
                 line: line,
                 name: "UploadsPausedSubscription",
-                arguments: .nothing
+                arguments: .nothing,
+                owesFirstAnswer: true
             )
             super.init(noHandle: UploadsPausedSubscription.NoHandle())
         }

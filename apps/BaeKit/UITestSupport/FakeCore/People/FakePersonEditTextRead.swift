@@ -25,7 +25,8 @@
             values = PullQueue(
                 line: line,
                 name: "PersonEditTextSubscription",
-                arguments: .nothing
+                arguments: .nothing,
+                owesFirstAnswer: true
             )
             super.init(noHandle: PersonEditTextSubscription.NoHandle())
         }

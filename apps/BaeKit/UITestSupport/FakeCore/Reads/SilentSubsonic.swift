@@ -15,7 +15,8 @@
                 values = PullQueue(
                     line: line,
                     name: "SubsonicSubscription",
-                    arguments: .nothing
+                    arguments: .nothing,
+                    owesFirstAnswer: true
                 )
                 super.init(noHandle: SubsonicSubscription.NoHandle())
             }

@@ -25,7 +25,12 @@
             self.setIdCall = setIdCall
             self.snapshot = snapshot
             self.describeId = describeId
-            values = PullQueue(line: line, name: name, arguments: .nothing)
+            values = PullQueue(
+                line: line,
+                name: name,
+                arguments: .nothing,
+                owesFirstAnswer: true
+            )
         }
 
         func setId(_ id: ID) {

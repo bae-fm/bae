@@ -12,7 +12,8 @@
                 line: line,
                 name: "PreviewSubscription",
                 arguments: .nothing,
-                registered: false
+                registered: false,
+                owesFirstAnswer: true
             )
             super.init(noHandle: PreviewSubscription.NoHandle())
         }

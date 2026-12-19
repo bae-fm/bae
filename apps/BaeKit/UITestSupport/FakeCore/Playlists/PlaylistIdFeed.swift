@@ -21,7 +21,8 @@
             values = PullQueue<Snapshot>(
                 line: line,
                 name: name,
-                arguments: .nothing
+                arguments: .nothing,
+                owesFirstAnswer: true
             )
             self.snapshot = snapshot
             state.observe { [self] in

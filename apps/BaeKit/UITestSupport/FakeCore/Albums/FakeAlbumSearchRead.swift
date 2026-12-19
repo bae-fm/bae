@@ -12,7 +12,8 @@
             values = PullQueue(
                 line: line,
                 name: "ListPageSubscription",
-                arguments: arguments
+                arguments: arguments,
+                owesFirstAnswer: true
             )
             values.owe(result)
             super.init(noHandle: ListPageSubscription.NoHandle())

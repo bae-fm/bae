@@ -14,7 +14,8 @@
             values = PullQueue(
                 line: line,
                 name: "CastReceiversSubscription",
-                arguments: .nothing
+                arguments: .nothing,
+                owesFirstAnswer: true
             )
             if let receivers { values.owe(receivers) }
             super.init(noHandle: CastReceiversSubscription.NoHandle())
@@ -46,7 +47,8 @@
             values = PullQueue(
                 line: line,
                 name: "CastPickerListsNothingSubscription",
-                arguments: .nothing
+                arguments: .nothing,
+                owesFirstAnswer: true
             )
             if let listsNothing { values.owe(listsNothing) }
             super.init(noHandle: CastPickerListsNothingSubscription.NoHandle())

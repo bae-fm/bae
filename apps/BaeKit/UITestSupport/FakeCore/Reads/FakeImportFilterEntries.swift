@@ -14,7 +14,8 @@
                 values = PullQueue(
                     line: line,
                     name: "ImportFilterEntriesSubscription",
-                    arguments: .nothing
+                    arguments: .nothing,
+                    owesFirstAnswer: true
                 )
                 super.init(noHandle: ImportFilterEntriesSubscription.NoHandle())
             }

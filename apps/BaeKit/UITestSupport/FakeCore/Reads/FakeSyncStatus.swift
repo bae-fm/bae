@@ -15,7 +15,8 @@
                 line: line,
                 name: "SyncStatusSubscription",
                 arguments: .nothing,
-                registered: false
+                registered: false,
+                owesFirstAnswer: true
             )
             super.init(noHandle: SyncStatusSubscription.NoHandle())
         }

@@ -12,7 +12,8 @@
             keys = PullQueue(
                 line: line,
                 name: "TrackBufferedStream",
-                arguments: .nothing
+                arguments: .nothing,
+                owesFirstAnswer: false
             )
             super.init(noHandle: TrackBufferedStream.NoHandle())
         }

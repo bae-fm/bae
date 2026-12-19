@@ -13,7 +13,8 @@
             values = PullQueue(
                 line: line,
                 name: "PlaylistCountSubscription",
-                arguments: arguments
+                arguments: arguments,
+                owesFirstAnswer: true
             )
             super.init(noHandle: PlaylistCountSubscription.NoHandle())
         }

@@ -14,7 +14,8 @@
             values = PullQueue(
                 line: line,
                 name: "RatingSystemsSubscription",
-                arguments: .nothing
+                arguments: .nothing,
+                owesFirstAnswer: true
             )
             if let systems { values.owe(systems) }
             super.init(noHandle: RatingSystemsSubscription.NoHandle())

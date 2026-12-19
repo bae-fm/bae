@@ -14,7 +14,8 @@
             let values = PullQueue<[BridgePlaylistCard]>(
                 line: line,
                 name: "PlaylistAddTargetsSubscription",
-                arguments: .nothing
+                arguments: .nothing,
+                owesFirstAnswer: true
             )
             self.values = values
             values.owe(state.addTargets)

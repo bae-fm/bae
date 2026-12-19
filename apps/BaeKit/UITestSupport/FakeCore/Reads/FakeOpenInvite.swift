@@ -13,7 +13,8 @@
             values = PullQueue(
                 line: line,
                 name: "OpenInviteSubscription",
-                arguments: arguments
+                arguments: arguments,
+                owesFirstAnswer: true
             )
             super.init(noHandle: OpenInviteSubscription.NoHandle())
         }

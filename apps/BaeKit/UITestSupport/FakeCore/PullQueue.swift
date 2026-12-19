@@ -21,12 +21,9 @@
         /// Whether the app counts the read as unanswered until its first
         /// answer, as it counts every read but a stream of changes.
         let owesFirstAnswer: Bool
-        /// Whether the read has handed its reader an answer since the app
-        /// made it.
-        var hasAnswered = false
         enum State {
             case open(Open)
-            case waitingForTurn
+            case waitingForTurn(hasAnswered: Bool)
             case ended
         }
 
@@ -37,6 +34,9 @@
             var authorized = 0
             /// Whether the last answer handed on has not been taken yet.
             var isOnItsWay = false
+            /// Whether the read has handed its reader an answer since the app
+            /// made it.
+            var hasAnswered = false
         }
 
         var state = State.open(Open())
@@ -91,7 +91,12 @@
         var isWaiting: Bool { number >= 0 && puller != nil }
 
         var waitsForFirstAnswer: Bool {
-            owesFirstAnswer && !hasAnswered && isWaiting
+            guard owesFirstAnswer, isWaiting else { return false }
+            switch state {
+            case .open(let open): return !open.hasAnswered
+            case .waitingForTurn(let hasAnswered): return !hasAnswered
+            case .ended: return false
+            }
         }
 
         var openRead: OpenFakeRead? {
@@ -126,7 +131,7 @@
             let result = open.pending.removeFirst()
             if open.authorized > 0 { open.authorized -= 1 }
             open.isOnItsWay = true
-            hasAnswered = true
+            open.hasAnswered = true
             return { puller?.resume(with: result) }
         }
     }
@@ -145,14 +150,14 @@
         /// A read of the fake core, named `name` in the failure of a read made
         /// off the main thread. The line numbers it now, or when `made()` says
         /// the app made it when `registered` is false, for a read that outlives
-        /// the app's calls for it. A stream of changes, which the app reads
-        /// with no first value owed, passes `owesFirstAnswer: false`.
+        /// the app's calls for it. `owesFirstAnswer` is false for a stream of
+        /// changes, which the app reads with no first value owed.
         public init(
             line: OwedAnswers,
             name: String = "\(Value.self)",
             arguments: ReadArguments,
             registered: Bool = true,
-            owesFirstAnswer: Bool = true
+            owesFirstAnswer: Bool
         ) {
             slot = ReadSlot(
                 line: line,
@@ -168,7 +173,6 @@
             slot.line.locked {
                 if slot.open == nil {
                     slot.state = .open(.init())
-                    slot.hasAnswered = false
                 }
             }
             slot.line.register(slot, named: slot.name)
@@ -269,8 +273,10 @@
                 "",
                 whenParked: {
                     self.takeLast()
-                    if case .open = self.slot.state {
-                        self.slot.state = .waitingForTurn
+                    if let open = self.slot.open {
+                        self.slot.state = .waitingForTurn(
+                            hasAnswered: open.hasAnswered
+                        )
                     }
                 },
                 answer: {

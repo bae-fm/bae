@@ -19,7 +19,8 @@
             values = PullQueue(
                 line: line,
                 name: "AlbumPlaceSubscription",
-                arguments: arguments
+                arguments: arguments,
+                owesFirstAnswer: true
             )
             values.owe(result)
             super.init(noHandle: AlbumPlaceSubscription.NoHandle())

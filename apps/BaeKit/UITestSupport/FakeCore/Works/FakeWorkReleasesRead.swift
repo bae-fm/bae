@@ -25,7 +25,8 @@
             values = PullQueue(
                 line: line,
                 name: "WorkReleasesSubscription",
-                arguments: .nothing
+                arguments: .nothing,
+                owesFirstAnswer: true
             )
             super.init(noHandle: WorkReleasesSubscription.NoHandle())
         }

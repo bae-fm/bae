@@ -144,7 +144,8 @@
             deliveries = PullQueue(
                 line: line,
                 name: "ListViewSubscription",
-                arguments: arguments
+                arguments: arguments,
+                owesFirstAnswer: true
             )
             deliveries.owe(BridgeListView(start: 0, rows: .history(rows: rows)))
             super.init(noHandle: ListViewSubscription.NoHandle())
@@ -179,7 +180,8 @@
             values = PullQueue(
                 line: line,
                 name: "ListCountSubscription",
-                arguments: arguments
+                arguments: arguments,
+                owesFirstAnswer: true
             )
             values.owe(count)
             super.init(noHandle: ListCountSubscription.NoHandle())

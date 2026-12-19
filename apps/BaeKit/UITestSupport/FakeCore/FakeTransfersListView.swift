@@ -26,7 +26,8 @@
             values = PullQueue(
                 line: line,
                 name: "TransfersListViewSubscription",
-                arguments: arguments
+                arguments: arguments,
+                owesFirstAnswer: true
             )
             let initial = Self.windowRange(first: first, last: last)
             range = initial
@@ -102,7 +103,8 @@
             values = PullQueue(
                 line: line,
                 name: "TransfersListCountSubscription",
-                arguments: arguments
+                arguments: arguments,
+                owesFirstAnswer: true
             )
             values.owe(count)
             super.init(noHandle: TransfersListCountSubscription.NoHandle())

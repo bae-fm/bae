@@ -13,7 +13,8 @@
             values = PullQueue(
                 line: line,
                 name: "PlaylistAddTargetsSubscription",
-                arguments: .nothing
+                arguments: .nothing,
+                owesFirstAnswer: true
             )
             values.owe([])
             super.init(noHandle: PlaylistAddTargetsSubscription.NoHandle())

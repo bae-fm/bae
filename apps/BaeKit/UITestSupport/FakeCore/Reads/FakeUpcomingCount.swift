@@ -13,7 +13,8 @@
             values = PullQueue(
                 line: line,
                 name: "UpcomingCountSubscription",
-                arguments: arguments
+                arguments: arguments,
+                owesFirstAnswer: true
             )
             values.owe(count)
             super.init(noHandle: UpcomingCountSubscription.NoHandle())

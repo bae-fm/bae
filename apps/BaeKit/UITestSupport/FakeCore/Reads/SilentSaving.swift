@@ -11,7 +11,8 @@
             values = PullQueue(
                 line: line,
                 name: "SavingSubscription",
-                arguments: .nothing
+                arguments: .nothing,
+                owesFirstAnswer: true
             )
             super.init(noHandle: SavingSubscription.NoHandle())
         }
@@ -33,7 +34,8 @@
             values = PullQueue(
                 line: line,
                 name: "SavePresetSubscription",
-                arguments: arguments
+                arguments: arguments,
+                owesFirstAnswer: true
             )
             super.init(noHandle: SavePresetSubscription.NoHandle())
         }
@@ -62,7 +64,8 @@
             values = PullQueue(
                 line: line,
                 name: "SaveChoiceSubscription",
-                arguments: .of(selected)
+                arguments: .of(selected),
+                owesFirstAnswer: true
             )
             super.init(noHandle: SaveChoiceSubscription.NoHandle())
             values.owe(rows(selected: selected))

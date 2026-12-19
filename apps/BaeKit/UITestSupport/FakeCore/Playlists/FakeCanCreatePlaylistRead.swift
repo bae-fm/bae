@@ -14,7 +14,8 @@
             let values = PullQueue<BridgeCanCreatePlaylist>(
                 line: line,
                 name: "CanCreatePlaylistSubscription",
-                arguments: .nothing
+                arguments: .nothing,
+                owesFirstAnswer: true
             )
             self.values = values
             values.owe(BridgeCanCreatePlaylist(canCreate: true))

@@ -13,7 +13,8 @@
             values = PullQueue(
                 line: line,
                 name: "AdminChangesSubscription",
-                arguments: arguments
+                arguments: arguments,
+                owesFirstAnswer: true
             )
             super.init(noHandle: AdminChangesSubscription.NoHandle())
         }

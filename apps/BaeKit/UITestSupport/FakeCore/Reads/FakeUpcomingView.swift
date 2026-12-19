@@ -19,7 +19,8 @@
             values = PullQueue(
                 line: line,
                 name: "UpcomingViewSubscription",
-                arguments: arguments
+                arguments: arguments,
+                owesFirstAnswer: true
             )
             super.init(noHandle: UpcomingViewSubscription.NoHandle())
             owe(rows: rows)

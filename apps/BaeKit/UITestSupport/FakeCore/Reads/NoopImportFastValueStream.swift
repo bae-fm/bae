@@ -16,7 +16,8 @@
                     line: line,
                     name: "ImportFastValueStream",
                     arguments: .nothing,
-                    registered: registered
+                    registered: registered,
+                    owesFirstAnswer: false
                 )
                 super.init(noHandle: ImportFastValueStream.NoHandle())
             }

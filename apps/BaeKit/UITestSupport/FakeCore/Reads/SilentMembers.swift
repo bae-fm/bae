@@ -11,7 +11,8 @@
             values = PullQueue(
                 line: line,
                 name: "MembersSubscription",
-                arguments: .nothing
+                arguments: .nothing,
+                owesFirstAnswer: true
             )
             if let initial { values.owe(initial) }
             super.init(noHandle: MembersSubscription.NoHandle())

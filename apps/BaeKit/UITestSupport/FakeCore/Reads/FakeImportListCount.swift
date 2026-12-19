@@ -14,7 +14,8 @@
                 values = PullQueue(
                     line: line,
                     name: "ImportListCountSubscription",
-                    arguments: arguments
+                    arguments: arguments,
+                    owesFirstAnswer: true
                 )
                 super.init(noHandle: ImportListCountSubscription.NoHandle())
             }

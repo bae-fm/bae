@@ -14,7 +14,8 @@
                 values = PullQueue(
                     line: line,
                     name: "ScanningFoldersSubscription",
-                    arguments: .nothing
+                    arguments: .nothing,
+                    owesFirstAnswer: true
                 )
                 super.init(noHandle: ScanningFoldersSubscription.NoHandle())
             }

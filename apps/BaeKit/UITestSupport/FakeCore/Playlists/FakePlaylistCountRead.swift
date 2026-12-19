@@ -18,7 +18,8 @@
             let values = PullQueue<UInt64>(
                 line: line,
                 name: "PlaylistCountSubscription",
-                arguments: arguments
+                arguments: arguments,
+                owesFirstAnswer: true
             )
             self.values = values
             values.owe(UInt64(state.listRows.count))

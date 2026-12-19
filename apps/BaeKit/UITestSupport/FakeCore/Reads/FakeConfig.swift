@@ -12,7 +12,8 @@
                 line: line,
                 name: "ConfigSubscription",
                 arguments: .nothing,
-                registered: false
+                registered: false,
+                owesFirstAnswer: true
             )
             super.init(noHandle: ConfigSubscription.NoHandle())
         }

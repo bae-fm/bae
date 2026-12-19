@@ -12,7 +12,8 @@
                 line: line,
                 name: "UpNextSubscription",
                 arguments: .nothing,
-                registered: false
+                registered: false,
+                owesFirstAnswer: true
             )
             super.init(noHandle: UpNextSubscription.NoHandle())
         }

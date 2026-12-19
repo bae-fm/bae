@@ -14,7 +14,8 @@
             keys = PullQueue(
                 line: line,
                 name: "TransfersFastValueStream",
-                arguments: .nothing
+                arguments: .nothing,
+                owesFirstAnswer: false
             )
             super.init(noHandle: TransfersFastValueStream.NoHandle())
         }

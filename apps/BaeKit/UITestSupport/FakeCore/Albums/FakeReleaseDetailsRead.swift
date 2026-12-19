@@ -20,7 +20,8 @@
             values = PullQueue(
                 line: line,
                 name: "ReleaseDetailsSubscription",
-                arguments: .nothing
+                arguments: .nothing,
+                owesFirstAnswer: true
             )
             super.init(noHandle: ReleaseDetailsSubscription.NoHandle())
         }

@@ -14,7 +14,8 @@
                 values = PullQueue(
                     line: line,
                     name: "ImportListViewSubscription",
-                    arguments: arguments
+                    arguments: arguments,
+                    owesFirstAnswer: true
                 )
                 super.init(noHandle: ImportListViewSubscription.NoHandle())
             }

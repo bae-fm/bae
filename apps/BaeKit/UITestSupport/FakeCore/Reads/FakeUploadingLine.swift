@@ -14,7 +14,8 @@
                 line: line,
                 name: "UploadingLineSubscription",
                 arguments: .nothing,
-                registered: false
+                registered: false,
+                owesFirstAnswer: true
             )
             super.init(noHandle: UploadingLineSubscription.NoHandle())
         }

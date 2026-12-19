@@ -14,7 +14,8 @@
                 line: line,
                 name: "PinningLineSubscription",
                 arguments: .nothing,
-                registered: false
+                registered: false,
+                owesFirstAnswer: true
             )
             super.init(noHandle: PinningLineSubscription.NoHandle())
         }

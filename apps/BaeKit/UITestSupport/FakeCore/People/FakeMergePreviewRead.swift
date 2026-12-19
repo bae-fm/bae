@@ -17,7 +17,8 @@
             values = PullQueue(
                 line: line,
                 name: "MergePreviewSubscription",
-                arguments: arguments
+                arguments: arguments,
+                owesFirstAnswer: true
             )
             values.owe(result)
             super.init(noHandle: MergePreviewSubscription.NoHandle())

@@ -64,7 +64,8 @@
             values = PullQueue(
                 line: line,
                 name: "LibrarySearchSubscription",
-                arguments: .nothing
+                arguments: .nothing,
+                owesFirstAnswer: true
             )
             super.init(noHandle: LibrarySearchSubscription.NoHandle())
         }

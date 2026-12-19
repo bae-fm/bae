@@ -14,7 +14,8 @@
             values = PullQueue(
                 line: line,
                 name: "MovingToThisDeviceLineSubscription",
-                arguments: .nothing
+                arguments: .nothing,
+                owesFirstAnswer: true
             )
             super.init(noHandle: MovingToThisDeviceLineSubscription.NoHandle())
         }

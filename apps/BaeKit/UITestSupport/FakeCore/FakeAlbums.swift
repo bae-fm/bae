@@ -534,7 +534,8 @@
             values = PullQueue(
                 line: line,
                 name: "AlbumSelectionSubscription",
-                arguments: .nothing
+                arguments: .nothing,
+                owesFirstAnswer: true
             )
             super.init(noHandle: AlbumSelectionSubscription.NoHandle())
             values.owe(.init(requested: [], gone: []))
@@ -567,7 +568,8 @@
             deliveries = PullQueue(
                 line: line,
                 name: "AlbumsListViewSubscription",
-                arguments: arguments
+                arguments: arguments,
+                owesFirstAnswer: true
             )
             super.init(noHandle: AlbumsListViewSubscription.NoHandle())
         }
@@ -612,7 +614,8 @@
             values = PullQueue(
                 line: line,
                 name: "AlbumSectionsSubscription",
-                arguments: arguments
+                arguments: arguments,
+                owesFirstAnswer: true
             )
             values.owe(result)
             super.init(noHandle: AlbumSectionsSubscription.NoHandle())
@@ -647,7 +650,8 @@
             values = PullQueue(
                 line: line,
                 name: "TrackCreditsSubscription",
-                arguments: .nothing
+                arguments: .nothing,
+                owesFirstAnswer: true
             )
             super.init(noHandle: TrackCreditsSubscription.NoHandle())
         }
@@ -690,7 +694,8 @@
             values = PullQueue(
                 line: line,
                 name: "ReleaseGallerySubscription",
-                arguments: .nothing
+                arguments: .nothing,
+                owesFirstAnswer: true
             )
             super.init(noHandle: ReleaseGallerySubscription.NoHandle())
         }

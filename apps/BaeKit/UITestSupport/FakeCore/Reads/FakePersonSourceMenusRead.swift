@@ -15,7 +15,8 @@
             values = PullQueue(
                 line: line,
                 name: "PersonSourceMenusSubscription",
-                arguments: arguments
+                arguments: arguments,
+                owesFirstAnswer: true
             )
             values.owe(value)
             super.init(noHandle: PersonSourceMenusSubscription.NoHandle())

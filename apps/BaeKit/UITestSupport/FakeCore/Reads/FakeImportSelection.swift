@@ -22,7 +22,8 @@
                 values = PullQueue(
                     line: line,
                     name: "ImportSelectionSubscription",
-                    arguments: .nothing
+                    arguments: .nothing,
+                    owesFirstAnswer: true
                 )
                 super.init(noHandle: ImportSelectionSubscription.NoHandle())
             }

@@ -14,7 +14,8 @@
                 line: line,
                 name: "PlaybackValuesSubscription",
                 arguments: .nothing,
-                registered: false
+                registered: false,
+                owesFirstAnswer: true
             )
             super.init(noHandle: PlaybackValuesSubscription.NoHandle())
         }

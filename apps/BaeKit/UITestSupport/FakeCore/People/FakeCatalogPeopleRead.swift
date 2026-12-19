@@ -15,7 +15,8 @@
             values = PullQueue(
                 line: line,
                 name: "CatalogPeopleSubscription",
-                arguments: arguments
+                arguments: arguments,
+                owesFirstAnswer: true
             )
             values.owe(answer)
             super.init(noHandle: CatalogPeopleSubscription.NoHandle())

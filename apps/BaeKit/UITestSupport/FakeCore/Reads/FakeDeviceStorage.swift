@@ -14,7 +14,8 @@
             values = PullQueue(
                 line: line,
                 name: "DeviceStorageSubscription",
-                arguments: .nothing
+                arguments: .nothing,
+                owesFirstAnswer: true
             )
             if let storage { values.owe(storage) }
             super.init(noHandle: DeviceStorageSubscription.NoHandle())
