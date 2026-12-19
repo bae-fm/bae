@@ -34,6 +34,53 @@ final class InviteFlowTests: PeopleScreenTestCase {
         )
     }
 
+    /// People with the invite form showing.
+    private func openInviteForm() async throws -> PeopleScreenRun {
+        let people = try await openPeople()
+        try await people.screen.settledTap(.button("Invite"))
+        return people
+    }
+
+    func testCancelOnTheInviteFormClosesIt() async throws {
+        let people = try await openInviteForm()
+        try await people.screen.checkWork(
+            .people(.cancelInviteForm),
+            activating: .button("Cancel")
+        )
+        try await people.screen.gone(.button("Create invite"))
+    }
+
+    func testAdminOnTheInviteFormChoosesTheRole() async throws {
+        let people = try await openInviteForm()
+        try await people.screen.checkWork(.people(.setInviteRole), activating: .button("Admin"))
+        let admin = try await people.screen.element(.button("Admin"))
+        XCTAssertTrue(admin.isSelected)
+    }
+
+    func testThirtyDaysOnTheInviteFormChoosesHowLongItLasts() async throws {
+        let people = try await openInviteForm()
+        try await people.screen.checkWork(
+            .people(.setInviteLifetime),
+            activating: .button("30 days")
+        )
+        let thirty = try await people.screen.element(.button("30 days"))
+        XCTAssertTrue(thirty.isSelected)
+    }
+
+    func testUseMyKeyInsteadSaysTheyWillUseIt() async throws {
+        let people = try await openInviteForm()
+        try await people.screen.checkWork(
+            .people(.useOwnInviteKey),
+            activating: .button("Use my key instead")
+        )
+        _ = try await people.screen.element(
+            .text(
+                "They will use your key. To remove them later, you make a new key for yourself and enter it on each of your devices."
+            )
+        )
+        _ = try await people.screen.element(.button("Use their own key instead"))
+    }
+
     private func openPeopleWithAnInvite() async throws -> PeopleScreenRun {
         let people = try await openPeople()
         people.settings.deliverInvites([Fixture.invite()])

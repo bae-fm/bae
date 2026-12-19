@@ -68,6 +68,14 @@ enum PeopleInteraction {
     case closeAddDevice
     /// A tap on Invite opens the invite form.
     case openInviteForm
+    /// A tap on Cancel closes the invite form.
+    case cancelInviteForm
+    /// A tap on a role on the invite form chooses it.
+    case setInviteRole
+    /// A tap on a length on the invite form chooses it.
+    case setInviteLifetime
+    /// A tap on Use my key instead says the person will use it.
+    case useOwnInviteKey
     /// A tap on Create invite shows the new invite's code.
     case createInvite
     /// A tap on an open invite's row shows its code.
