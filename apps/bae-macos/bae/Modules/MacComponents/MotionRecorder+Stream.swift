@@ -1,6 +1,10 @@
+import BaeKit
+
 // periphery:ignore:all - baeAppTests makes the recorder, starts and stops it
 // and reads what it records.
 #if DEBUG
+    private let streamLogger = Logger.bae("MotionRecorder")
+
     import AppKit
     import CoreMedia
     import CoreVideo
@@ -153,18 +157,33 @@
             didOutputSampleBuffer buffer: CMSampleBuffer,
             of type: SCStreamOutputType
         ) {
-            guard type == .screen, buffer.isValid,
+            guard type == .screen else { return }
+            guard buffer.isValid,
                 let attachments = CMSampleBufferGetSampleAttachmentsArray(
                     buffer,
                     createIfNecessary: false
                 ) as? [[SCStreamFrameInfo: Any]],
-                let status = attachments.first?[.status] as? Int,
-                SCFrameStatus(rawValue: status) == .complete,
-                let pixels = CMSampleBufferGetImageBuffer(buffer)
-            else { return }
+                let status = attachments.first?[.status] as? Int
+            else {
+                streamLogger.error(
+                    "Dropped a screen sample with no frame status"
+                )
+                return
+            }
+            guard SCFrameStatus(rawValue: status) == .complete else {
+                streamLogger.debug(
+                    "Dropped a screen sample of status \(status)"
+                )
+                return
+            }
+            guard let pixels = CMSampleBufferGetImageBuffer(buffer) else {
+                streamLogger.error("A complete screen sample has no picture")
+                return
+            }
             CVPixelBufferLockBaseAddress(pixels, .readOnly)
             defer { CVPixelBufferUnlockBaseAddress(pixels, .readOnly) }
             guard let base = CVPixelBufferGetBaseAddress(pixels) else {
+                streamLogger.error("A screen sample's picture has no bytes")
                 return
             }
             let width = CVPixelBufferGetWidth(pixels)
