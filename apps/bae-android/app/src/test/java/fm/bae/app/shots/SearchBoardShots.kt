@@ -59,7 +59,7 @@ class SearchBoardShots : BaeBoardShot() {
         withSearch(
             "android.search.results.failed",
             "low tide",
-            error = BridgeException.Diagnostic(BridgeErrorCategory.Database, "SqliteFailure(DatabaseBusy)"),
+            error = BridgeException.Diagnostic(BridgeErrorCategory.DatabaseBusy, "SqliteFailure(DatabaseBusy)"),
         ) { session -> shot("android.search.results.failed") { SearchScene(session, "low tide") } }
 
     /** A track result's menu open over the results: Play, Play next, Add to queue, Add to playlist…, Credits and Go to album. */
