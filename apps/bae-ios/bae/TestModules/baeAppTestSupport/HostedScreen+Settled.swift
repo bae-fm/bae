@@ -41,6 +41,7 @@ extension HostedScreen {
                     isTransitioning
                     ? "a view controller is in transition"
                     : Settled.windowWork(shownWindows, pending: pendingWork)
+                        ?? opening?()
                 let running =
                     handingOnAnswers
                     ? try FakeSettling.unsettled(line: fake, windowWork: windowWork)

@@ -33,6 +33,9 @@ final class HostedScreen {
     /// The fake core whose answers this screen's wait hands on, one at a
     /// time; nil where the screen reads the started bae's library.
     let fake: OwedAnswers?
+    /// Work a fake session's open still owes before its first call reaches
+    /// the fake; nil once none is owed.
+    var opening: (@MainActor () -> String?)?
     /// The device preferences this screen reads and writes, a store of its own
     /// that starts empty; nil where the screen reads the app's own.
     let defaults: UserDefaults?
@@ -140,13 +143,11 @@ final class HostedScreen {
             for: test
         )
         test.addTeardownBlock { await session.close() }
-        // The open starts on a task of its own, and the fake owes nothing
-        // until the open's first call reaches it, so a settle that reads
-        // before that returns on the opening screen. Settling again lets the
-        // open reach the fake and the fake hand on its answers.
-        let end = ContinuousClock.now.advanced(by: .seconds(5))
-        while screen.find(.button(containing: album)) == nil, ContinuousClock.now < end {
-            try await screen.untilSettled("the grid to show \(album)")
+        // The open runs on a task the view starts, and the fake owes nothing
+        // until that task's first call reaches it, so the settle counts the
+        // open as work until the fake has recorded a call.
+        screen.opening = { [line = session.line] in
+            line.calls.all.isEmpty ? "the library's open has not called the fake" : nil
         }
         try await screen.untilSettled("the grid to show \(album)") {
             screen.find(.button(containing: album)) != nil
