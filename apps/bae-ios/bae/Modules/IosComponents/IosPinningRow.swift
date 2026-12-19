@@ -51,9 +51,9 @@ public struct IosPinningRow: View {
                     // reaches above it.
                     .accessibilitySortPriority(1)
                 Button(action: onCancel) {
-                    Image(systemName: "xmark.circle.fill")
+                    Image(systemName: "xmark.circle")
                         .themeIcon(.medium)
-                        .foregroundStyle(Theme.textTertiary)
+                        .foregroundStyle(Theme.textSecondary)
                         .frame(minWidth: ThemeSize.hitTarget, minHeight: ThemeSize.hitTarget)
                         .contentShape(.rect)
                 }
