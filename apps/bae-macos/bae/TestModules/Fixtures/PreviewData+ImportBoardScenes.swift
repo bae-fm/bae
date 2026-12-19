@@ -217,8 +217,8 @@ extension PreviewData {
             ]
         case .found(_, .lowTideHoursMatches(let matches)?):
             [
-                BoardFolder.lowTideHours.key: try lowTideHoursMatchesRuntime(
-                    matches
+                BoardFolder.lowTideHours.key: try lowTideHoursLookupRuntime(
+                    .found(matches)
                 )
             ]
         case .found, .several, .severalIdentifying, .imported, .skipped:
