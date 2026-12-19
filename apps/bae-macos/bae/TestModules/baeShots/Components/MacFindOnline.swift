@@ -76,26 +76,6 @@ extension ShotScene {
             )
         },
         component(
-            "mac.component.find-online.error",
-            width: 842,
-            height: 200,
-            images: PreviewData.artImageStore()
-        ) {
-            findOnline(
-                height: 200,
-                state: PreviewData.searchState(
-                    identifyState: .error(
-                        failure: BridgeInternalFailure(
-                            detail: "checking the library: the store is locked"
-                        )
-                    ),
-                    signals: PreviewData.settledSignals
-                ),
-                showsDiscogsBar: false,
-                atContentHeight: true
-            )
-        },
-        component(
             "mac.component.find-online.sentence",
             width: 842,
             height: 381,
@@ -174,9 +154,10 @@ extension ShotScene {
                 )
             )
         ),
+        // The board draws the whole pane, Search's heading at its foot.
         findOnlineScene(
             "mac.component.find-online.error",
-            height: 200,
+            height: 408,
             state: PreviewData.searchState(
                 identifyState: .error(
                     failure: BridgeInternalFailure(
