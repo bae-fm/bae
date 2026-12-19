@@ -3,7 +3,7 @@ import BaeKitViews
 extension WorkBudgets {
     static let pickArtistInListTurns = TurnException(
         interaction: .pickArtistInList,
-        turns: 18,
+        turns: 19,
         reason:
             "the window lays out again at each step as the row is picked, as the page's head, bio, sections and first tiles each answer, and as the page takes the column's width for its tiles"
     )

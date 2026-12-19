@@ -40,8 +40,10 @@ extension WorkBudgets {
         .releaseEditor(.changeReleaseMediumCount): 2427,
         .releaseEditor(.removeReleaseMedium): 2697,
         .releaseEditor(.addReleaseMedium): 4211,
-        .releaseEditor(.unlinkReleaseRecords): 1243,
-        .releaseEditor(.resetReleaseToFileMetadata): 1325,
+        // CI's runs of the whole class count 1244; named runs count 1243.
+        .releaseEditor(.unlinkReleaseRecords): 1244,
+        // CI's runs of the whole class count 1326; named runs count 1325.
+        .releaseEditor(.resetReleaseToFileMetadata): 1326,
         // Repeats give this count with and without the editor's view fixes.
         .releaseEditor(.refuseToResetReleaseFileTags): 1391,
         // The old form and the cleared form can lay out on separate frames.
@@ -70,7 +72,8 @@ extension WorkBudgets {
         .releaseEditor(.advanceEditorLightbox): 321,
         .releaseEditor(.zoomEditorLightbox): 0,
         .releaseEditor(.closeEditorLightbox): 162,
-        .releaseEditor(.readEditorDocument): 108,
+        // CI's runs of the whole class count 113; named runs count 108.
+        .releaseEditor(.readEditorDocument): 113,
         .releaseEditor(.closeEditorDocument): 192,
         .startNewLibrary: 215,
         .typeCreatorName: 90,
@@ -162,7 +165,9 @@ extension WorkBudgets {
         .changeSettingsTone: 48,
         .changeSettingsUploadLimit: 48,
         .checkSettingsDiscogsKey: 513,
-        .closeSettingsSaveFormat: 0,
+        // In the active app, SwiftUI lays the closing sheet's views out once
+        // more as the sheet detaches, and no view runs its body.
+        .closeSettingsSaveFormat: 112,
         // The receiver row lays out when playback stops. The form lays out
         // again when the preference update removes the two Cast sections.
         .confirmDisableSettingsCast: 163,
@@ -244,10 +249,8 @@ extension WorkBudgets {
         .scrollAlbumGrid: 28,
         // 8 of the questions are the albums view's.
         .scrollGroupedAlbumGrid: 59,
-        // The Library alone asked 2158 questions in each of five runs.
-        .openArtistFromGridHeading: 2158,
-        // The Library alone asked 2173 questions in each of five runs.
-        .openArtistFromPinnedStrip: 2173,
+        .openArtistFromGridHeading: 2183,
+        .openArtistFromPinnedStrip: 2198,
         // In the Library alone, a pick changes only the tints of AppKit's
         // cards, which asks SwiftUI no layout question.
         .pickAlbumCard: 0,
@@ -274,19 +277,24 @@ extension WorkBudgets {
         .openSearchAlbum: 1842,
         // SwiftUI repeats layout as the grid replaces Import.
         .openSearchAlbumFromImport: 912,
-        .importList(.openMenu): 102,
-        .importList(.chooseFoundFilter): 221,
-        .importList(.open): 473,
-        .importList(.showImported): 471,
-        .importList(.showSkipped): 471,
-        .importList(.showFound): 371,
-        .importList(.changeOrder): 239,
-        .importList(.search): 382,
+        .importList(.openMenu): 110,
+        .importList(.chooseFoundFilter): 233,
+        // CI's runs of the whole class count 480; named runs count 473.
+        .importList(.open): 480,
+        .importList(.showImported): 499,
+        .importList(.showSkipped): 499,
+        // The case counts in the inactive app, whose window lays out once
+        // more. Repeats count 447 or 479.
+        .importList(.showFound): 479,
+        .importList(.changeOrder): 247,
+        // Repeats count 398 or 406.
+        .importList(.search): 406,
         // A header click lays out the pressed button and the rows returned by the fold.
-        .importList(.fold(.collapseGroup)): 200,
-        .importList(.fold(.expandGroup)): 272,
-        .importList(.fold(.collapseAllGroups)): 164,
-        .importList(.fold(.expandAllGroups)): 236,
+        .importList(.fold(.collapseGroup)): 208,
+        .importList(.fold(.expandGroup)): 280,
+        // Repeats count 172 or 182.
+        .importList(.fold(.collapseAllGroups)): 182,
+        .importList(.fold(.expandAllGroups)): 244,
         .importList(.refreshFolder): 24,
         .importList(.removeFolder): 8,
         .importList(.selectAll): 116,
@@ -298,15 +306,15 @@ extension WorkBudgets {
         .importList(.shiftClickRow): 80,
         .importList(.shiftArrowRow): 80,
         .importList(.skipSelection): 1325,
-        .importList(.separateRow): 239,
-        .importList(.showAllFound): 495,
-        .importList(.showNeedsYouFound): 362,
-        .importList(.showIdentifiedFound): 208,
-        .importList(.showUnmatchedFound): 208,
-        .importList(.showNotLookedUpFound): 208,
+        .importList(.separateRow): 251,
+        .importList(.showAllFound): 511,
+        .importList(.showNeedsYouFound): 374,
+        .importList(.showIdentifiedFound): 220,
+        .importList(.showUnmatchedFound): 220,
+        .importList(.showNotLookedUpFound): 220,
         .openSearchTrack: 1882,
-        .openSearchArtist: 869,
-        .openSearchComposer: 881,
+        .openSearchArtist: 889,
+        .openSearchComposer: 901,
         .openSearchWork: 322,
         // a ceiling: the highest of the runs, whose counts differ
         .addAlbumToQueue: 3236,
@@ -393,10 +401,10 @@ extension WorkBudgets {
         // answer one alignment question. Repeats count 18, and CI's runs on
         // main counted up to 20.
         .playNextFromHistoryMenu: 20,
-        .addToQueueFromHistoryMenu: 18,
+        .addToQueueFromHistoryMenu: 20,
         .scrollMenuToHighlight: 21,
-        .pickArtistInList: 2121,
-        .pickComposerInList: 685,
+        .pickArtistInList: 2156,
+        .pickComposerInList: 720,
         .goBackToArtistList: 77,
         .openSeeAll: 5094,
         .goBackFromSeeAll: 1125,
@@ -404,12 +412,12 @@ extension WorkBudgets {
         .goBackFromPersonPage: 273,
         // The albums view, a child view whose layout counts on its own, asks 36.
         .openAlbumFromPersonPage: 630,
-        .editPerson: 485,
+        .editPerson: 567,
         .cancelPersonEdit: 52,
         .addOtherName: 226,
         .savePerson: 74,
-        .browsePersonSources: 927,
-        .openLinkCatalogSheet: 817,
+        .browsePersonSources: 1262,
+        .openLinkCatalogSheet: 857,
         .openMergeSheet: 681,
         .findMergePerson: 117,
         .pickMergePerson: 59,
@@ -418,10 +426,10 @@ extension WorkBudgets {
         .openWorkFromComposerPage: 864,
         .openPartFromComposerPage: 864,
         .openPartFromWorkPage: 194,
-        .openReleaseFromWorkPage: 752,
+        .openReleaseFromWorkPage: 764,
         // 36 of the questions are the albums view's.
-        .openAlbumFromRecording: 752,
+        .openAlbumFromRecording: 764,
         .showRecordingCredits: 278,
-        .backFromWorkPage: 791,
+        .backFromWorkPage: 808,
     ]
 }

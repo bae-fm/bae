@@ -827,6 +827,7 @@ extension WorkBudgets {
     private static let settingsTurnExceptions: [TurnException] = [
         chooseAlbumRatingSystemTurns,
         renameLibraryTurns,
+        openRenameLibraryTurns,
         chooseTrackRatingSystemTurns,
         addSettingsSaveFormatTurns,
         changeAlbumDetailTurns,

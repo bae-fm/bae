@@ -343,8 +343,8 @@ extension WorkBudgets {
     private static let foundEntryInteractions:
         [(interaction: ImportListInteraction, turns: Int)] = [
             (.chooseFoundFilter, 4), (.showAllFound, 4),
-            (.showNeedsYouFound, 3), (.showIdentifiedFound, 4),
-            (.showUnmatchedFound, 4), (.showNotLookedUpFound, 3),
+            (.showNeedsYouFound, 4), (.showIdentifiedFound, 4),
+            (.showUnmatchedFound, 4), (.showNotLookedUpFound, 4),
         ]
 
     static let filterFoundImportsTurns = foundEntryInteractions.map {

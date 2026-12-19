@@ -3,9 +3,9 @@ import BaeKitViews
 extension WorkBudgets {
     static let openWorkFromDetailsTurns = TurnException(
         interaction: .openWorkFromDetails,
-        turns: 4,
+        turns: 6,
         reason:
-            "the window lays out again at each step as the sheet closes and the work's page opens and reads; some runs split the steps over two turns more"
+            "the window lays out again at each step as the sheet closes and the work's page opens and reads; some runs split the steps over two turns more; repeats count from 4 to 6 turns"
     )
 
     static let openWorkFromDetailsExceptions = exceptions(
@@ -20,7 +20,8 @@ extension WorkBudgets {
             (
                 "these views run their bodies again at each step as the sheet closes and the work's page opens and reads",
                 [
-                    "Artwork": [.body: 5],
+                    // Repeats count 5 or 6.
+                    "Artwork": [.body: 6],
                     "LibraryView": [.body: 3],
                     "MacBackButton": [.body: 2],
                     "MacLibraryBack": [.body: 2],
