@@ -25,7 +25,10 @@ extension WorkBudgets {
         .openLibraryDetails: 481,
         .askToRemoveLibrary: 391,
         .removeLibrary: 362,
+        // 2 of the questions are from `IosScreen`'s stack of its content.
         .switchLibrary: 402,
+        // As for switching, 2 are from `IosScreen`'s stack, and the busy row's
+        // spinner, which has no frame of its own, asks 8.
         .removeOpenLibrary: 1900,
         .openTransferActivity: 310,
         .closeTransferActivity: 186,
