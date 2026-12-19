@@ -132,11 +132,8 @@ private struct PinEditor: NSViewRepresentable {
         let coordinator = context.coordinator
         let field = EditingTextField()
         field.onEditingChange = { [coordinator] editing in
-            // AppKit reports the focus while SwiftUI lays the field out.
-            Task { @MainActor in
-                if coordinator.parent.focused != editing {
-                    coordinator.parent.focused = editing
-                }
+            if coordinator.parent.focused != editing {
+                coordinator.parent.focused = editing
             }
         }
         field.alphaValue = 0
