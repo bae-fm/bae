@@ -237,12 +237,14 @@
     var codeHint = props.placeholder || (hidden ? props.label : null);
     // `selected`: focused with its whole value selected, as AppKit selects a sheet's first field when the sheet opens, so typing replaces it. An input can't hold a selection that a still picture shows, so the field is a textbox drawn by hand, as a code field is.
     var selected = state === 'selected' && !props.code;
+    // A typed secret draws as AppKit's secure field draws it: a 6-point dot for each character, 8 points apart. A browser's password box draws smaller dots closer together at every size, so the box's own dots are hidden and these are drawn over it, while the box still names the field and holds its value.
+    var dots = props.secret && props.value && !selected && !props.code;
     var input = selected ? h('div', { role: 'textbox', 'aria-label': props.label, className: 'bae-m-input bae-m-input-focused bae-m-input-selected' },
       h('span', { className: 'bae-m-selection' }, props.value || '')) : props.code ? h('div', { role: 'textbox', 'aria-multiline': true, 'aria-label': props.label, 'aria-placeholder': codeHint || null,
       className: cx('bae-m-input', 'bae-m-codetext', state === 'focused' && 'bae-m-input-focused', isError && 'bae-m-input-error') },
       props.value ? groupCode(props.value) : [state === 'focused' ? h('span', { key: 'caret', className: 'bae-m-caret', 'aria-hidden': true }) : null,
         h('span', { key: 'hint', className: 'bae-m-codetext-placeholder', 'aria-hidden': true }, codeHint)]) : h('input', {
-      className: cx('bae-m-input', state === 'focused' && 'bae-m-input-focused', isError && 'bae-m-input-error'),
+      className: cx('bae-m-input', dots && 'bae-m-input-dotted', state === 'focused' && 'bae-m-input-focused', isError && 'bae-m-input-error'),
       id: props.inputId, type: props.secret ? 'password' : 'text',
       defaultValue: props.value || '',
       // A hidden label still names the field to VoiceOver; the placeholder, when given, is what shows.
@@ -251,6 +253,8 @@
       disabled: state === 'off',
       spellCheck: false
     });
+    if (dots) input = h('span', { className: 'bae-m-secret' }, input,
+      h('span', { className: 'bae-m-secret-dots', 'aria-hidden': true }, Array.from(props.value, function (_, i) { return h('span', { key: i, className: 'bae-m-secret-dot' }); })));
     return h('div', { className: cx('bae-m-field', auto && !bare && 'bae-m-field-auto', state === 'off' && 'bae-off') },
       h('div', { className: 'bae-m-field-line' },
         bare ? null : h('span', { className: 'bae-m-field-label', style: auto ? null : { width: lw } }, props.label),

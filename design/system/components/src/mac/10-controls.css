@@ -151,6 +151,11 @@
 .bae-m-input[type="password"] { font-size: var(--type-content-title-size); line-height: var(--type-body-line-height); }
 /* A placeholder of dots is words, which AppKit sets at the body size; only a typed secret draws as the large dots. */
 .bae-m-input[type="password"]::placeholder { font-size: var(--type-body-size); line-height: var(--type-body-line-height); }
+/* A typed secret's dots, as AppKit's secure field draws them: 6 points across and 8 apart, the first a point past the field's inset, centred in the field, over the box, whose own dots are hidden. */
+.bae-m-secret { position: relative; flex: 1; min-width: 0; display: flex; }
+.bae-m-input.bae-m-input-dotted { color: transparent; }
+.bae-m-secret-dots { position: absolute; inset: 0; display: flex; align-items: center; gap: 2px; padding-left: calc(var(--space-field-inset) + 1px); color: var(--text-primary); pointer-events: none; }
+.bae-m-secret-dot { flex: none; width: 6px; height: 6px; border-radius: 999px; background: currentColor; }
 .bae-m-input:focus, .bae-m-input-focused { background: var(--field-hover); box-shadow: inset 0 0 0 1px var(--field-edge), 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent); }
 /* Selected text spans the text's advance and one line's height, centred in the field as the field centres its text. */
 .bae-m-input-selected { display: flex; align-items: center; }
