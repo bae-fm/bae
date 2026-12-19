@@ -73,7 +73,7 @@
             // An animation of no end, such as UIKit's match-bounds, which a
             // layer keeps for as long as its view stands, repeats until its
             // view goes.
-            guard !BarFill.runsWithPlayback(animation) else { return false }
+            guard !UnwaitedMotion.isMarked(animation) else { return false }
             // A repeat count of the largest float is how AppKit's indeterminate
             // progress asks to repeat for as long as its view stands, and one
             // of the largest 32-bit integer how UIKit's spinner asks, under

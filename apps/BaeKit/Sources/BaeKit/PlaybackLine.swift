@@ -151,21 +151,11 @@ public enum BarFill: Equatable, Sendable {
         // ends its end, until the next line replaces it.
         animation.fillMode = .both
         animation.isRemovedOnCompletion = false
-        #if DEBUG
-            animation.setValue(true, forKey: Self.runsWithPlaybackKey)
-        #endif
+        // The fill runs with what plays and ends when that does, so it keeps
+        // no app from settling.
+        UnwaitedMotion.mark(animation)
         return animation
     }
-
-    #if DEBUG
-        private static let runsWithPlaybackKey = "bae.runsWithPlayback"
-
-        /// Whether `animation` is a bar's fill running with what plays, which
-        /// ends when that does and so keeps no app from settling.
-        public static func runsWithPlayback(_ animation: CAAnimation) -> Bool {
-            animation.value(forKey: runsWithPlaybackKey) != nil
-        }
-    #endif
 }
 
 /// A seek a person made on a bar, which the bar shows until playback takes

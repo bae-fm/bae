@@ -94,6 +94,9 @@ private final class FlashFillNSView: NSView {
         fade.toValue = 0
         fade.duration = 3
         fade.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        // The fill already stands at no opacity, and the fade's end does no
+        // work, so nothing waits for it.
+        UnwaitedMotion.mark(fade)
         fill.add(fade, forKey: Self.fadeKey)
     }
 }

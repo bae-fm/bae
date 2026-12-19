@@ -316,7 +316,7 @@ extension WorkBudgets {
         .importList(.showIdentifiedFound): 178,
         .importList(.showUnmatchedFound): 178,
         .importList(.showNotLookedUpFound): 178,
-        .openSearchTrack: 1882,
+        .openSearchTrack: 1841,
         // The artist's page lays the window out again as each read and cover
         // answers. 4 of the questions place the strip that covers the gap
         // above the page's section headings.

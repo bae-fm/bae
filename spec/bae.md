@@ -8659,7 +8659,8 @@ Core Animation animations of the window's layers, such as the side pane's and
 the album grid's springs, and every SwiftUI animation. Animations that repeat until their view goes, such as the
 progress bar's march, the storage wait's arc, the logo and the text caret's
 blink, never keep the app from settling, and neither does a seek bar's fill
-while it runs with the track or preview clip that plays. BaeKit counts the unanswered reads in its read path, in debug
+while it runs with the track or preview clip that plays, nor the fade of a
+revealed row's flash, whose end does no work. BaeKit counts the unanswered reads in its read path, in debug
 builds only: each screen read until its first value or failure, each item a
 detail read moves to until the value of that item arrives, each image
 until it is decoded or fails, and each answer a fixture owes. A read that
@@ -8692,8 +8693,8 @@ active as a count in a turn begins, the test first activates bae and waits for
 it to settle, so the count holds the interaction's work and none of the
 activation's. The app announces an event of a change's end only where the settled signal
 cannot see the end: AppKit ends a scroll of the person's wheel on its own
-schedule, and a track's reveal ends as its row's flash begins, which the signal
-waits out. The app also announces the start of the side pane's spring, which the
+schedule, and a track's reveal ends as its row's flash begins, which the
+signal leaves out. The app also announces the start of the side pane's spring, which the
 test's recorder times against the grid's springs. An optimized build counts
 nothing. A debug build of the Mac app opens a hosted test's fixture library on
 storage that it keeps in memory when the fixture asks for storage, and a second
