@@ -242,6 +242,98 @@ extension BoardPerson {
         )
     }
 
+    /// Juno's page with no sections under the bio.
+    static var junoWithoutSections: BoardPerson {
+        BoardPerson(
+            name: juno.name,
+            bio: juno.bio,
+            links: juno.links,
+            composer: juno.composer,
+            list: juno.list,
+            sections: []
+        )
+    }
+
+    /// The quartet's page, with the people who play in it.
+    static let quartet = BoardPerson(
+        name: "Northlight String Quartet",
+        bio:
+            "Northlight String Quartet is a string quartet that plays new music and records with singers. Its members met as students and have kept the same line-up since their first concert. They rehearse four days a week in a converted schoolroom, and they play from memory whenever the music allows it. Their records of new music have been commissioned by festivals across the country, and they give one open rehearsal each month. They also teach young quartets, and several of their students now play in orchestras and chamber groups of their own.",
+        links: ["Wikipedia", "Website", "Discogs"],
+        composer: false,
+        list: artists,
+        sections: [
+            Section(
+                kind: .members,
+                count: 4,
+                members: [
+                    Member("Mara Quill", "First violin"),
+                    Member("Elin Sand", "Second violin", hasPicture: false),
+                    Member("Petter Holm", "Viola", hasPicture: false),
+                    Member("Saga Lind", "Cello", hasPicture: false),
+                ]
+            ),
+            Section(
+                kind: .albums,
+                count: 1,
+                tiles: [Tile("Bowed Light", nil, 2001)]
+            ),
+            Section(
+                kind: .role(
+                    heading: .word("Strings"),
+                    role: BridgePersonRoleKey(role: "strings", roleWords: nil)
+                ),
+                count: 1,
+                tiles: [Tile("Glass Weather", "Juno Vale", 2003)]
+            ),
+        ]
+    )
+
+    /// Mara's page after the other spelling of the name merged into it: one
+    /// more guitar credit and a production credit, and no bands.
+    static var maraMerged: BoardPerson {
+        var shown: [Section] = mara.sections.compactMap { section in
+            var section = section
+            switch section.kind {
+            case .albums:
+                section.tiles = Array(section.tiles.prefix(4))
+            case .works:
+                section.works = Array(section.works.prefix(2))
+            case .memberOf:
+                return nil
+            case .members:
+                break
+            case .role:
+                return Section(
+                    kind: section.kind,
+                    count: 15,
+                    tiles: section.tiles
+                )
+            }
+            return section
+        }
+        shown.append(
+            Section(
+                kind: .role(
+                    heading: .word("Producer"),
+                    role: BridgePersonRoleKey(role: "producer", roleWords: nil)
+                ),
+                count: 1,
+                tiles: [Tile("Harbor Bells", "Ines Varga Trio", 1988)]
+            )
+        )
+        return BoardPerson(
+            name: mara.name,
+            bio: mara.bio,
+            links: [
+                "Wikipedia", "Website", "Discogs", "MusicBrainz", "Wikidata",
+            ],
+            composer: mara.composer,
+            list: mara.list,
+            sections: shown
+        )
+    }
+
     /// A person with no bio or picture, whom the album's Details opened in
     /// place of the album.
     static let leo = BoardPerson(

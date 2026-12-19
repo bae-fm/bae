@@ -21,7 +21,8 @@ extension ShotScene {
         + importListScenes + importListMenuScenes
         + importPaneScenes + importLightboxScenes
         + adminChangeScenes + menuScenes + playlistScenes + historyScenes
-        + personMenuScenes + personPageScenes + castingScenes
+        + personMenuScenes + personPageScenes + personStateScenes
+        + castingScenes
         + settingsPlaybackScenes + settingsAppearanceScenes
         + subsonicSettingsScenes + automationSettingsScenes
         + peopleScenes + peopleNameScenes + albumCoverScenes

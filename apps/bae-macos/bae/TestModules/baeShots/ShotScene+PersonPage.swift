@@ -560,7 +560,7 @@ extension ShotScene {
 
     /// Show `person`'s page: in the Artists or Composers list, or with
     /// `inPlace` over the album it was opened from.
-    private static func open(
+    static func open(
         _ person: BoardPerson,
         inPlace: Bool,
         in uiStore: UiStore,
@@ -598,7 +598,7 @@ extension ShotScene {
 
     /// The now-playing bar the person boards draw.
     @MainActor
-    private static func playingGlassWeather() -> PlaybackStore {
+    static func playingGlassWeather() -> PlaybackStore {
         boardPlayback(
             held: [BridgeTrackSpan(start: 0, end: 0.4)],
             playing: BoardNowPlaying(
