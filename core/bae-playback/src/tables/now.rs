@@ -639,6 +639,40 @@ coven::fragment!(
 "#
 );
 
+/// What playback does with the track it names.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CurrentTrackState {
+    /// Playback prepares the track or waits on its audio.
+    Loading,
+    Playing,
+    Paused,
+}
+
+impl rusqlite::types::FromSql for CurrentTrackState {
+    /// The state a `playback_now.state` column holds while it names a track.
+    fn column_result(value: rusqlite::types::ValueRef<'_>) -> rusqlite::types::FromSqlResult<Self> {
+        match value.as_str()? {
+            "loading" => Ok(Self::Loading),
+            "playing" => Ok(Self::Playing),
+            "paused" => Ok(Self::Paused),
+            other => Err(rusqlite::types::FromSqlError::Other(
+                format!("playback state {other} names no current track").into(),
+            )),
+        }
+    }
+}
+
+// The track playback names, while it names one, and whether it loads, plays or
+// is paused.
+coven::fragment!(
+    CurrentTrack complete { current_track_id: String, current_state: CurrentTrackState },
+    r#"
+    SELECT now.track_id AS current_track_id, now.state AS current_state
+    FROM playback_now AS now
+    WHERE now.track_id IS NOT NULL
+"#
+);
+
 // The receiver playback is on or lost its link to, if any.
 coven::fragment!(
     PlaybackRemote complete {
@@ -666,6 +700,15 @@ coven::fragment!(
            now.failure_receiver_kind, now.failure_receiver_model, now.failure_receiver_address,
            now.failure_receiver_takes_volume
     FROM playback_now AS now
+"#
+);
+
+#[cfg(test)]
+coven::read!(
+    CurrentTrackNow,
+    r#"
+    SELECT current.*
+    FROM @crate::tables::now::CurrentTrack AS current
 "#
 );
 

@@ -251,3 +251,40 @@ async fn preview_now(store: &Store) -> Result<PreviewState, DbError> {
     bae_store::at_most_one::<PreviewNowParams, _>(rows)?
         .map_or(Ok(PreviewState::Idle), |row| row.previewed.into_state())
 }
+
+async fn current(db: &Store) -> Option<(String, CurrentTrackState)> {
+    let rows = db.read_rows(CurrentTrackNowParams {}).await.unwrap();
+    assert!(rows.len() <= 1, "one row names one current track");
+    rows.into_iter().next().map(|row| (row.current.current_track_id, row.current.current_state))
+}
+
+/// The fragment names the track each state names, with its state, and no
+/// track while playback is stopped.
+#[tokio::test]
+async fn names_the_track_of_each_state_and_none_while_stopped() {
+    let (db, _tmp, tracks) = release_db(2).await;
+    let row = PlaybackNowRow::new(db.clone());
+    let track = |index: usize| PlayingTrack { track_id: tracks[index].clone(), duration_ms: None };
+    assert_eq!(current(&db).await, None, "a library opens stopped");
+    for (state, expected) in [
+        (
+            PlaybackState::Loading {
+                track: LoadingTrack::Unprepared(tracks[0].clone()),
+                waits_on_storage: false,
+            },
+            Some((tracks[0].clone(), CurrentTrackState::Loading)),
+        ),
+        (
+            PlaybackState::Playing { track: track(0) },
+            Some((tracks[0].clone(), CurrentTrackState::Playing)),
+        ),
+        (
+            PlaybackState::Paused { track: track(1), reason: PlaybackPauseReason::Manual },
+            Some((tracks[1].clone(), CurrentTrackState::Paused)),
+        ),
+        (PlaybackState::Stopped, None),
+    ] {
+        row.apply(&PlaybackChange::State(state.clone())).await.unwrap();
+        assert_eq!(current(&db).await, expected, "{state:?}");
+    }
+}
