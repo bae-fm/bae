@@ -43,6 +43,7 @@ baekit_swift_library(
         "BridgeArtistSortField+CaseIterable.swift",
         "BridgeArtistSummary+Identifiable.swift",
         "BridgeAudioFormat+Format.swift",
+        "BridgeBesideEntry+Order.swift",
         "BridgeCatalogSays+Line.swift",
         "BridgeCloudProvider+DisplayName.swift",
         "BridgeCloudProvider+Setup.swift",

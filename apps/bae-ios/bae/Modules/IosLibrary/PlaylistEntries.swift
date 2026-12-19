@@ -206,23 +206,9 @@ final class PlaylistEntryList {
         placing pending: Move?
     ) -> [BridgePlaylistEntryRow] {
         guard let stored = answer.value else { return [] }
-        guard let pending, let from = stored.firstIndex(where: { $0.positionId == pending.entry })
+        guard let pending, let moved = stored.first(where: { $0.positionId == pending.entry })
         else { return stored }
-        var visible = stored
-        let row = visible.remove(at: from)
-        switch pending.beside {
-        case .before(let id):
-            guard let target = visible.firstIndex(where: { $0.positionId == id }) else {
-                return stored
-            }
-            visible.insert(row, at: target)
-        case .after(let id):
-            guard let target = visible.firstIndex(where: { $0.positionId == id }) else {
-                return stored
-            }
-            visible.insert(row, at: target + 1)
-        }
-        return visible
+        return pending.beside.order(stored, moving: moved, id: \.positionId) ?? stored
     }
 
     func receive(_ answer: DetailReadState<[BridgePlaylistEntryRow]>) {
