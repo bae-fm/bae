@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitViews
+import IosServices
 import SwiftUI
 import UIKit
 import os.log
@@ -252,11 +253,10 @@ struct IosSheetWindow: Equatable {
     let width: CGFloat
     let indicator: CGFloat
 
+    /// The window's geometry, or `nil` for a window with no width, which
+    /// has no geometry to fit a sheet to.
     init?(_ window: UIWindow) {
-        guard window.bounds.width > 0 else {
-            logger.error("The window presenting a sheet has no width")
-            return nil
-        }
+        guard window.bounds.width > 0 else { return nil }
         width = window.bounds.width
         indicator = window.safeAreaInsets.bottom
     }
@@ -268,18 +268,36 @@ private struct IosSheetWindowReader: UIViewRepresentable {
     @Binding
     var window: IosSheetWindow?
 
+    @Environment(BugReports.self)
+    private var bugReports
+    @Environment(SessionMessages.self)
+    private var messages
+
     func makeUIView(context _: Context) -> Reader {
         Reader()
     }
 
     func updateUIView(_ view: Reader, context _: Context) {
         view.measure = { window = $0 }
+        view.reportNoWidth = { [bugReports, messages] in
+            BugReports.reportAndTell(
+                "measure the window presenting a sheet",
+                detail: "the window has no width",
+                reporter: bugReports,
+                messages: messages,
+                logger: logger
+            )
+        }
         view.publishWindow()
     }
 
     final class Reader: UIView {
         var measure: ((IosSheetWindow) -> Void)?
+        /// Reports a window with no width once: the sheet then keeps the
+        /// detents it had.
+        var reportNoWidth: (() -> Void)?
         private var published: IosSheetWindow?
+        private var reported = false
 
         override func didMoveToWindow() {
             super.didMoveToWindow()
@@ -294,9 +312,15 @@ private struct IosSheetWindowReader: UIViewRepresentable {
         func publishWindow() {
             // SwiftUI can update the reader before UIKit attaches the sheet.
             Task { @MainActor [weak self] in
-                guard let self, let window, let measure,
-                    let geometry = IosSheetWindow(window), geometry != published
-                else { return }
+                guard let self, let window, let measure else { return }
+                guard let geometry = IosSheetWindow(window) else {
+                    if !reported {
+                        reported = true
+                        reportNoWidth?()
+                    }
+                    return
+                }
+                guard geometry != published else { return }
                 published = geometry
                 measure(geometry)
             }
