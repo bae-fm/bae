@@ -176,7 +176,7 @@ extension ForegroundTest {
     /// The app stayed active after a turn or its launch, so it would take the
     /// Mac's key focus from the run that holds the next turn.
     struct KeyFocusKept: Error, CustomStringConvertible {
-        let returnApp: String
+        let returnApp: NSRunningApplication
 
         var description: String {
             "the test host stayed active after it handed the key focus to \(returnApp), so it would take the Mac's key focus from the run that holds the next turn"
@@ -194,11 +194,30 @@ extension ForegroundTest {
         }
     }
 
+    /// No app could take the key focus: the app in front as the turn began
+    /// has quit, and Finder is not running.
+    struct NoReturnApp: Error, CustomStringConvertible {
+        var description: String {
+            "the app in front as the turn began has quit and Finder is not running, so the test host has no app to hand the key focus to"
+        }
+    }
+
+    /// macOS refused to activate the app the turn's end handed the key
+    /// focus to.
+    struct HandBackRefused: Error, CustomStringConvertible {
+        let returnApp: NSRunningApplication
+
+        var description: String {
+            "macOS refused to activate \(returnApp) as the turn ended, so the test host would keep the Mac's key focus"
+        }
+    }
+
     /// Makes the app inactive by activating `returnApp`, or Finder when that
     /// has quit, and returns once AppKit says the app is inactive: an active
     /// app holds the Mac's key focus. macOS activates the app as it launches,
-    /// and a case activates it during its turn. Throws when the app stays
-    /// active, or when one of its windows stays key.
+    /// and a case activates it during its turn. Throws when macOS refuses
+    /// the activation, when the app stays active, or when one of its windows
+    /// stays key.
     @MainActor
     static func leaveKeyFocus(
         to returnApp: NSRunningApplication?,
@@ -206,10 +225,12 @@ extension ForegroundTest {
     ) async throws {
         let app = NSApplication.shared
         if app.isActive {
-            let handed =
-                returnApp?.activate(from: .current, options: []) ?? false
-            if !handed {
-                ReturnApp.finder?.activate(from: .current, options: [])
+            let running = returnApp.flatMap { $0.isTerminated ? nil : $0 }
+            guard let handedTo = running ?? ReturnApp.finder else {
+                throw NoReturnApp()
+            }
+            guard handedTo.activate(from: .current, options: []) else {
+                throw HandBackRefused(returnApp: handedTo)
             }
             do {
                 try await Wait.until(
@@ -225,9 +246,7 @@ extension ForegroundTest {
                 }
             }
             catch is Wait.TimedOut {
-                throw KeyFocusKept(
-                    returnApp: returnApp?.bundleIdentifier ?? "Finder"
-                )
+                throw KeyFocusKept(returnApp: handedTo)
             }
         }
         if let key = app.keyWindow { throw KeyWindowKept(window: key) }
