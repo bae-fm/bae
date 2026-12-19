@@ -178,8 +178,8 @@
         props.children));
   }
 
-  // A screen with nothing to show: its one sentence (`title`) centred in what's left of the screen, and its actions (the children) under it.
+  // A screen with nothing to show: its one sentence (`title`) centred in what's left of the screen, and its actions (the children) under it. `inSheet` centres it in a sheet's height, as iOS does.
   function IosContentUnavailable(props) {
     var actions = kids(props.children);
-    return h('div', { className: 'bae-i-cu' }, h('div', { className: 'bae-i-cu-title' }, props.title), actions.length ? h('div', { className: 'bae-i-cu-actions' }, actions) : null);
+    return h('div', { className: cx('bae-i-cu', props.inSheet && 'bae-i-cu-in-sheet') }, h('div', { className: 'bae-i-cu-title' }, props.title), actions.length ? h('div', { className: 'bae-i-cu-actions' }, actions) : null);
   }

@@ -128,8 +128,6 @@
 .bae-i-sheet-action { justify-self: end; font: var(--type-heading-ios-weight) var(--type-heading-ios-size)/var(--type-heading-ios-line-height) var(--font-sans); }
 .bae-i-sheet-action:disabled { color: var(--text-tertiary); }
 .bae-i-sheet-content { flex: 1; min-height: 0; overflow: hidden; }
-/* A sheet that shows only that it has nothing centres the words in its height, as iOS does. */
-.bae-i-sheet-content > .bae-i-cu, .bae-i-sheet-content > .sc-host-x > .bae-i-cu { box-sizing: border-box; height: 100%; padding-bottom: calc(var(--space-page) + var(--space-page)); }
 
 /* The keyboard, drawn plainly: keys 42 points tall on the keyboard's fill. */
 .bae-i-keyboard-over { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; }
