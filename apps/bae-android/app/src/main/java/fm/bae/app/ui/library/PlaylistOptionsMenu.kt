@@ -9,10 +9,10 @@ import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
 import fm.bae.app.ui.appearance.SymbolIcons
 import fm.bae.app.ui.components.AndroidDialog
-import fm.bae.app.ui.components.AndroidDivider
 import fm.bae.app.ui.components.AndroidIconButton
 import fm.bae.app.ui.components.AndroidMenu
 import fm.bae.app.ui.components.AndroidMenuAction
+import fm.bae.app.ui.components.AndroidMenuDivider
 import fm.bae.app.ui.components.DialogAction
 import fm.bae.app.ui.components.DialogParts
 import fm.bae.app.ui.components.WIDE_DIALOG_WIDTH
@@ -43,17 +43,23 @@ fun PlaylistOptionsMenu(
             onClick = { expanded.value = true },
         )
         AndroidMenu(expanded = expanded, onDismissRequest = { expanded.value = false }) {
-            AndroidMenuAction(stringResource(R.string.shuffle), { expanded.value = false }, onShuffle)
-            if (owner != null) {
-                AndroidDivider()
-                AndroidMenuAction(stringResource(R.string.playlist_edit_menu), { expanded.value = false }, owner.onEdit)
-                AndroidMenuAction(
-                    stringResource(R.string.playlist_delete_menu),
-                    { expanded.value = false },
-                    owner.onDelete,
-                )
-            }
+            PlaylistOptionsItems(onShuffle, owner, close = { expanded.value = false })
         }
+    }
+}
+
+/** The items of [PlaylistOptionsMenu]'s menu; [close] closes the menu. */
+@Composable
+fun PlaylistOptionsItems(
+    onShuffle: () -> Unit,
+    owner: PlaylistOwnerActions?,
+    close: () -> Unit,
+) {
+    AndroidMenuAction(stringResource(R.string.shuffle), close, onShuffle)
+    if (owner != null) {
+        AndroidMenuDivider()
+        AndroidMenuAction(stringResource(R.string.playlist_edit_menu), close, owner.onEdit)
+        AndroidMenuAction(stringResource(R.string.playlist_delete_menu), close, owner.onDelete)
     }
 }
 

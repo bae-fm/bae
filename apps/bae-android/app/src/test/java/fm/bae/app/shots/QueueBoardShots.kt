@@ -2,7 +2,9 @@ package fm.bae.app.shots
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -12,16 +14,15 @@ import fm.bae.app.R
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidEyebrow
-import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.components.AndroidSheetHeading
 import fm.bae.app.ui.components.AndroidTrackRow
-import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.TrackListing
 import fm.bae.app.ui.components.TrackMark
 import fm.bae.app.ui.components.TrackRemoval
 import fm.bae.app.ui.components.TrackRowData
-import fm.bae.app.ui.components.retryAction
+import fm.bae.app.ui.navigation.AlbumTarget
 import fm.bae.app.ui.playback.AndroidQueueSection
+import fm.bae.app.ui.playback.UpcomingFailure
 import org.junit.Test
 
 /** The shots of the android.playback.queue boards: the Queue sheet over the albums library screen. */
@@ -63,6 +64,9 @@ private fun row(
     listing = TrackListing(PreviewData.imageRef(album)),
 )
 
+/** The menu a long press opens on a row of the queue. */
+private val rowMenu = noTrackActions.menu(trackId = "menu-track", title = "Track", onPlay = {}, album = AlbumTarget("menu-album"))
+
 /** The Queue sheet, [top] 100 points from the screen's top, over the library with the bar playing. */
 @Composable
 private fun QueueOverLibrary(
@@ -74,48 +78,47 @@ private fun QueueOverLibrary(
         PlayingLibraryScreen()
         SheetOverScrim(AndroidSheetHeading(stringResource(R.string.queue)), top = 100.dp) {
             Covers {
-                AndroidEyebrow(
-                    text = stringResource(R.string.queue_section_now_playing),
-                    spaceAbove = 0.dp,
-                    modifier =
-                        Modifier.padding(
-                            start = ThemeSpace.edge,
-                            top = ThemeSpace.related,
-                            end = ThemeSpace.edge,
-                            bottom = ThemeSpace.inline,
-                        ),
-                )
-                AndroidTrackRow(row("Low Tide Hours", "Low Tide Hours", "5:03", TrackMark.CURRENT), menu = null)
-                if (upNext) {
-                    AndroidQueueSection(
-                        title = stringResource(R.string.queue_section_up_next),
-                        clearDescription = stringResource(R.string.queue_clear_up_next),
-                        onClear = {},
-                    )
-                    AndroidTrackRow(row("Margins", "Northbound", "4:55"), menu = null)
-                    AndroidTrackRow(row("Night Ferry", "Driftwood", "4:36"), menu = null)
-                }
-                AndroidQueueSection(
-                    title = stringResource(R.string.queue_section_playing_from),
-                    clearDescription = stringResource(R.string.queue_clear_playing_from),
-                    onClear = {},
-                    shuffled = false,
-                    onShuffle = {},
-                )
-                AndroidTrackRow(row("Tin Roof", "Low Tide Hours", "5:41"), menu = null)
-                AndroidTrackRow(row("Margins", "Low Tide Hours", "4:55"), menu = null)
-                if (tailFailed) {
-                    val failure = DisplayError("Could not read the rest of the queue", "QueueReadFailed", true)
-                    AndroidNotice(
-                        title = failure.line,
-                        advice = null,
-                        error = failure,
-                        modifier = Modifier.padding(horizontal = ThemeSpace.group, vertical = ThemeSpace.related),
-                        look = NoticeLook.CENTERED,
-                        action = failure.retryAction(onClick = {}),
-                    )
-                } else {
-                    AndroidTrackRow(row("Weather Report Card", "Low Tide Hours", "4:36"), menu = null)
+                // The app's QueueScreen is a lazy list, which gives the failed tail's notice no height to fill.
+                LazyColumn(modifier = Modifier.fillMaxWidth()) {
+                    item {
+                        AndroidEyebrow(
+                            text = stringResource(R.string.queue_section_now_playing),
+                            spaceAbove = 0.dp,
+                            modifier =
+                                Modifier.padding(
+                                    start = ThemeSpace.edge,
+                                    top = ThemeSpace.related,
+                                    end = ThemeSpace.edge,
+                                    bottom = ThemeSpace.inline,
+                                ),
+                        )
+                        AndroidTrackRow(row("Low Tide Hours", "Low Tide Hours", "5:03", TrackMark.CURRENT), menu = rowMenu)
+                        if (upNext) {
+                            AndroidQueueSection(
+                                title = stringResource(R.string.queue_section_up_next),
+                                clearDescription = stringResource(R.string.queue_clear_up_next),
+                                onClear = {},
+                            )
+                            AndroidTrackRow(row("Margins", "Northbound", "4:55"), menu = rowMenu)
+                            AndroidTrackRow(row("Night Ferry", "Driftwood", "4:36"), menu = rowMenu)
+                        }
+                        AndroidQueueSection(
+                            title = stringResource(R.string.queue_section_playing_from),
+                            clearDescription = stringResource(R.string.queue_clear_playing_from),
+                            onClear = {},
+                            shuffled = false,
+                            onShuffle = {},
+                        )
+                        AndroidTrackRow(row("Tin Roof", "Low Tide Hours", "5:41"), menu = rowMenu)
+                        AndroidTrackRow(row("Margins", "Low Tide Hours", "4:55"), menu = rowMenu)
+                    }
+                    item {
+                        if (tailFailed) {
+                            UpcomingFailure(DisplayError("Could not read the rest of the queue", "QueueReadFailed", true), onRetry = {})
+                        } else {
+                            AndroidTrackRow(row("Weather Report Card", "Low Tide Hours", "4:36"), menu = rowMenu)
+                        }
+                    }
                 }
             }
         }

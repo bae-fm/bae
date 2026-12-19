@@ -93,15 +93,8 @@ fun ContentView(
     // and, on any screen, a bug reported without crashing.
     val snackbarHostState = remember { SnackbarHostState() }
     val snackbarLift = remember { SnackbarLift() }
-    val somethingWentWrong = context.coreString("core.error.category.internal")
     LaunchedEffect(bugs, snackbarHostState) {
-        bugs.reported.collect {
-            snackbarHostState.showSnackbar(
-                message = somethingWentWrong,
-                withDismissAction = true,
-                duration = SnackbarDuration.Long,
-            )
-        }
+        bugs.reported.collect { showBugSnackbar(snackbarHostState, context) }
     }
     val launchProblems =
         remember(oauthProvidersError) {
@@ -464,6 +457,18 @@ private fun LibraryOpenScreen(
             actions = actions,
         )
     }
+}
+
+/** A reported bug as a snackbar: "Something went wrong", which the person can only dismiss. */
+suspend fun showBugSnackbar(
+    host: SnackbarHostState,
+    context: Context,
+) {
+    host.showSnackbar(
+        message = context.coreString("core.error.category.internal"),
+        withDismissAction = true,
+        duration = SnackbarDuration.Long,
+    )
 }
 
 /** [message] as a snackbar: its Retry runs the failed action again; otherwise it only dismisses. */

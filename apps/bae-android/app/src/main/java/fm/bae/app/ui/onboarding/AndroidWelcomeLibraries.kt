@@ -273,25 +273,36 @@ private fun LibraryMenu(
     onRemove: (BridgeLibrary) -> Unit,
 ) {
     AndroidMoreMenu(enabled = !busy, modifier = modifier.countsLayout("LibraryMenu")) { close ->
-        if (library.state is BridgeLibraryState.Openable) {
-            AndroidMenuEntry(
-                text = { Text(stringResource(R.string.details_menu)) },
-                onClick = {
-                    close()
-                    onDetails(library)
-                },
-            )
-        }
+        LibraryMenuItems(library, onDetails, onRemove, close)
+    }
+}
+
+/** The items of a library row's ⋮ menu; [close] closes the menu. */
+@Composable
+fun LibraryMenuItems(
+    library: BridgeLibrary,
+    onDetails: (BridgeLibrary) -> Unit,
+    onRemove: (BridgeLibrary) -> Unit,
+    close: () -> Unit,
+) {
+    if (library.state is BridgeLibraryState.Openable) {
         AndroidMenuEntry(
-            text = {
-                Text(stringResource(R.string.library_remove_menu))
-            },
+            text = { Text(stringResource(R.string.details_menu)) },
             onClick = {
                 close()
-                onRemove(library)
+                onDetails(library)
             },
         )
     }
+    AndroidMenuEntry(
+        text = {
+            Text(stringResource(R.string.library_remove_menu))
+        },
+        onClick = {
+            close()
+            onRemove(library)
+        },
+    )
 }
 
 /**

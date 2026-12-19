@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
@@ -17,14 +16,13 @@ import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.albumdetail.AlbumPlaybackState
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidDetailScreen
-import fm.bae.app.ui.components.AndroidDivider
-import fm.bae.app.ui.components.AndroidMenuEntry
 import fm.bae.app.ui.components.AndroidMenuItemStyle
 import fm.bae.app.ui.components.AndroidSheetHeading
 import fm.bae.app.ui.components.TrackMenuItems
 import fm.bae.app.ui.components.TrackRemoval
 import fm.bae.app.ui.library.PlaylistContent
 import fm.bae.app.ui.library.PlaylistEntryActions
+import fm.bae.app.ui.library.PlaylistOptionsItems
 import fm.bae.app.ui.library.PlaylistOptionsMenu
 import fm.bae.app.ui.library.PlaylistOwnerActions
 import fm.bae.app.ui.library.deletePlaylistParts
@@ -168,10 +166,7 @@ class PlaylistBoardShots : BaeBoardShot() {
                     Page()
                     OpenMenu(top = OPTIONS_MENU_TOP, end = 8.dp) {
                         AndroidMenuItemStyle {
-                            AndroidMenuEntry(text = { Text(stringResource(R.string.shuffle)) }, onClick = {})
-                            AndroidDivider()
-                            AndroidMenuEntry(text = { Text(stringResource(R.string.playlist_edit_menu)) }, onClick = {})
-                            AndroidMenuEntry(text = { Text(stringResource(R.string.playlist_delete_menu)) }, onClick = {})
+                            PlaylistOptionsItems(onShuffle = {}, owner = PlaylistOwnerActions(onEdit = {}, onDelete = {}), close = {})
                         }
                     }
                 }

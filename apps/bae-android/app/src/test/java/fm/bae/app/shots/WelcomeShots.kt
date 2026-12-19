@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
@@ -23,7 +22,7 @@ import fm.bae.app.activity.ResetOfferedScreen
 import fm.bae.app.activity.ResetUnfinishedScreen
 import fm.bae.app.coreString
 import fm.bae.app.session.AppScreen
-import fm.bae.app.ui.components.AndroidMenuEntry
+import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.components.AndroidQRScanner
 import fm.bae.app.ui.components.AndroidSheetHeading
 import fm.bae.app.ui.components.RemovalLoss
@@ -35,6 +34,7 @@ import fm.bae.app.ui.onboarding.JoinEndedStep
 import fm.bae.app.ui.onboarding.JoinNameStep
 import fm.bae.app.ui.onboarding.JoinStart
 import fm.bae.app.ui.onboarding.LibraryDetailsRows
+import fm.bae.app.ui.onboarding.LibraryMenuItems
 import fm.bae.app.ui.onboarding.OnboardingProgress
 import fm.bae.app.ui.onboarding.OnboardingStep
 import fm.bae.app.ui.onboarding.PairingEndedStep
@@ -265,8 +265,8 @@ class WelcomeShots : BaeBoardShot() {
                 Box(modifier = Modifier.fillMaxSize()) {
                     WelcomeLibrariesScene()
                     OpenMenu(top = LIBRARY_MENU_TOP, end = LIBRARY_MENU_END) {
-                        AndroidMenuEntry(text = { Text(stringResource(R.string.details_menu)) }, onClick = {})
-                        AndroidMenuEntry(text = { Text(stringResource(R.string.library_remove_menu)) }, onClick = {})
+                        val library = PreviewData.library(id = "lib-1", name = "Home music", isActive = false)
+                        LibraryMenuItems(library, onDetails = {}, onRemove = {}, close = {})
                     }
                 }
             }
