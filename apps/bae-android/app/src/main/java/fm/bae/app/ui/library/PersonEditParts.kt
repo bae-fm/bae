@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -42,6 +43,7 @@ import fm.bae.app.ui.components.AndroidSegmentedControl
 import fm.bae.app.ui.components.AndroidTextField
 import fm.bae.app.ui.components.ButtonKind
 import fm.bae.app.ui.components.ButtonTone
+import fm.bae.app.ui.components.wholeLink
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge_people.BridgeLinkedRecord
 import uniffi.bae_bridge_people.BridgePersonPicture
@@ -257,7 +259,8 @@ fun LinkedRecords(
                         Modifier
                             .clip(RoundedCornerShape(ThemeRadius.chip))
                             .background(BaeTheme.surfaces.well)
-                            .clickable(role = Role.Button) { uriHandler.openUri(record.url) }
+                            .clickable { uriHandler.openUri(record.url) }
+                            .wholeLink()
                             .padding(
                                 start = ThemeSpace.fieldInset,
                                 end = ThemeSpace.related,
@@ -269,7 +272,13 @@ fun LinkedRecords(
                 ) {
                     Text(text = record.catalog.catalogName(), style = ThemeText.heading.style)
                     Text(text = record.recordId, style = ThemeText.detail.style, color = BaeTheme.colors.textTertiary)
-                    Text(text = "↗", style = ThemeText.detail.style, color = BaeTheme.colors.textTertiary)
+                    // The arrow only marks the chip as a link, so a screen reader skips it.
+                    Text(
+                        text = "↗",
+                        style = ThemeText.detail.style,
+                        color = BaeTheme.colors.textTertiary,
+                        modifier = Modifier.clearAndSetSemantics {},
+                    )
                 }
             }
             unlinked.forEach { catalog ->
@@ -277,7 +286,11 @@ fun LinkedRecords(
                     text = stringResource(R.string.person_edit_link_catalog, catalog.catalogName()),
                     style = ThemeText.body.style,
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.clickable(role = Role.Button) { onLink(catalog) },
+                    modifier =
+                        Modifier
+                            .align(
+                                Alignment.CenterVertically,
+                            ).clickable(role = Role.Button) { onLink(catalog) },
                 )
             }
         }

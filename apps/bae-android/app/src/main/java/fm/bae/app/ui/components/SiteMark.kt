@@ -67,6 +67,9 @@ fun SiteMark(
  */
 private val IsLink = SemanticsPropertyKey<Unit>("IsLink")
 
+/** Marks the node as one link as a whole. */
+fun Modifier.wholeLink(): Modifier = semantics { this[IsLink] = Unit }
+
 /** A row that opens a site from a tap anywhere on it: the [site]'s mark and its [name] in the accent. */
 @Composable
 fun SiteLinkRow(
@@ -80,7 +83,7 @@ fun SiteLinkRow(
             modifier
                 .fillMaxWidth()
                 .clickable(onClick = onClick)
-                .semantics { this[IsLink] = Unit }
+                .wholeLink()
                 .padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.compact)
                 .countsLayout("SiteLinkRow"),
         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.group),
