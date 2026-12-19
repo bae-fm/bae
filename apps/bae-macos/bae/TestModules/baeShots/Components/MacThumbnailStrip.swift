@@ -134,28 +134,35 @@ extension ShotScene {
             images: pending ? nil : images,
             // A store with pictures that never arrive is never idle: the
             // strip is ready once it has asked for them.
-            isReady: { !pending || images.unansweredImages > 0 }
-        ) {
-            MacThumbnailStrip(
-                groups: groups,
-                current: current,
-                onSelect: { _ in },
-                onClickBeside: {}
-            ) { item in
-                Artwork(
-                    content: item.image,
-                    contentMode: .fit,
-                    pointSize: 2 * MacThumbnailStripLayout.thumbnailHeight,
-                    cornerRadius: nil,
-                    turn: item.id == current
-                        ? .focused : .visible,
-                    pulsesWhileLoading: true
-                )
-            }
-            // The board's strip sits at the top of its cell.
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .background(Theme.backdrop)
-            .environment(images)
+            isReady: { !pending || images.unansweredImages > 0 },
+            view: { strip(groups: groups, current: current, images: images) }
+        )
+    }
+
+    private static func strip(
+        groups: [LightboxGroup<LightboxItem>],
+        current: String,
+        images: ImageStore
+    ) -> some View {
+        MacThumbnailStrip(
+            groups: groups,
+            current: current,
+            onSelect: { _ in },
+            onClickBeside: {}
+        ) { item in
+            Artwork(
+                content: item.image,
+                contentMode: .fit,
+                pointSize: 2 * MacThumbnailStripLayout.thumbnailHeight,
+                cornerRadius: nil,
+                turn: item.id == current
+                    ? .focused : .visible,
+                pulsesWhileLoading: true
+            )
         }
+        // The board's strip sits at the top of its cell.
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(Theme.backdrop)
+        .environment(images)
     }
 }
