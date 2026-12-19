@@ -296,7 +296,7 @@ private struct CommittedTextEditor: NSViewRepresentable {
             field = SecureEditorField(onEditingChange: reportEditing)
         }
         else {
-            let editor = EditingTextField()
+            let editor = UndimmedTextField()
             editor.onEditingChange = reportEditing
             field = editor
         }
@@ -431,6 +431,18 @@ private struct CommittedTextEditor: NSViewRepresentable {
 
     /// A secure field that says what `EditingTextField` says, with the typed
     /// characters shown as dots.
+    /// A field AppKit never dims: the view that disables it dims it, and
+    /// `updateNSView` keeps it from taking the keyboard. SwiftUI turns a
+    /// representable's control off with its environment, so the field
+    /// refuses that.
+    final class UndimmedTextField: EditingTextField {
+        override var isEnabled: Bool {
+            didSet {
+                if !isEnabled { isEnabled = true }
+            }
+        }
+    }
+
     final class SecureEditorField: NSSecureTextField, EditingField {
         let onEditingChange: (Bool) -> Void
 
@@ -441,6 +453,13 @@ private struct CommittedTextEditor: NSViewRepresentable {
 
         @available(*, unavailable)
         required init?(coder: NSCoder) { fatalError("not from a nib") }
+
+        /// Never dimmed by AppKit, as `UndimmedTextField`.
+        override var isEnabled: Bool {
+            didSet {
+                if !isEnabled { isEnabled = true }
+            }
+        }
 
         override func becomeFirstResponder() -> Bool {
             let became = super.becomeFirstResponder()
