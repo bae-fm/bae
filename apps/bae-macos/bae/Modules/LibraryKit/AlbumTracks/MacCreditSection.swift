@@ -54,14 +54,12 @@ struct MacDetailsCreditRow: View {
 
     let credit: BridgeDetailsCredit
     var narrow = false
-    var pointerOver: String?
     let onOpen: (BridgePersonLink) -> Void
 
     var body: some View {
         MacCreditRow(narrow: narrow, tracks: credit.tracks?.text) {
             MacPeopleText(
                 people: credit.people,
-                pointerOver: pointerOver,
                 onOpen: onOpen
             )
         } role: {
@@ -78,8 +76,6 @@ struct MacCreditSections: View {
 
     let sections: [BridgeCreditsSection]
     var narrow = false
-    /// The name or work title drawn as under the pointer.
-    var pointerOver: String?
     let onOpen: (BridgePersonLink) -> Void
     let onOpenWork: (String) -> Void
 
@@ -95,7 +91,6 @@ struct MacCreditSections: View {
                         MacDetailsCreditRow(
                             credit: credit,
                             narrow: narrow,
-                            pointerOver: pointerOver,
                             onOpen: onOpen
                         )
                     }
@@ -115,10 +110,7 @@ struct MacCreditSections: View {
             depth: Int(work.depth),
             tracks: work.tracks?.text
         ) {
-            MacLinkText(
-                text: work.title,
-                drawsHover: pointerOver == work.title
-            ) { onOpenWork(work.pageWorkId) }
+            MacLinkText(text: work.title) { onOpenWork(work.pageWorkId) }
         } role: {
             if let composers = work.composers {
                 // The role column's grey, like the words between the writers.
@@ -126,7 +118,6 @@ struct MacCreditSections: View {
                     people: composers.people,
                     wordColor: Theme.textSecondary,
                     linkColor: Theme.textSecondary,
-                    pointerOver: pointerOver,
                     onOpen: onOpen
                 )
             }

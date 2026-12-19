@@ -154,9 +154,9 @@ private struct FitsWindow: ViewModifier {
     private var fill
 
     func body(content: Content) -> some View {
-        let height: CGFloat =
-            if case .height(let measured) = fill { measured }
-            else { 0 }
+        guard case .height(let height) = fill else {
+            preconditionFailure("A list's window fits a height, which its screen gives")
+        }
         return content.onChange(of: [height, rowHeight() ?? 0], initial: true) { _, measured in
             sizeWindow(measured[0], measured[1])
         }

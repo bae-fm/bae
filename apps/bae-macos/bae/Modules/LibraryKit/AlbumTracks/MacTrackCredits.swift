@@ -20,8 +20,6 @@ public struct MacTrackCredits: View {
 
     let reads: AlbumDetailsReads
     let trackId: String
-    /// The name or work title drawn as under the pointer, for a shot.
-    private let pointerOver: String?
     /// Open the page of a name, a work or the like, which also closes the
     /// popover.
     let onOpen: (BridgePersonLink) -> Void
@@ -31,14 +29,12 @@ public struct MacTrackCredits: View {
     public init(
         reads: AlbumDetailsReads,
         trackId: String,
-        pointerOver: String? = nil,
         onOpen: @escaping (BridgePersonLink) -> Void,
         onOpenWork: @escaping (String) -> Void,
         onClose: @escaping () -> Void
     ) {
         self.reads = reads
         self.trackId = trackId
-        self.pointerOver = pointerOver
         self.onOpen = onOpen
         self.onOpenWork = onOpenWork
         self.onClose = onClose
@@ -84,7 +80,6 @@ public struct MacTrackCredits: View {
                 MacCreditSections(
                     sections: credits.sections,
                     narrow: true,
-                    pointerOver: pointerOver,
                     onOpen: onOpen,
                     onOpenWork: onOpenWork
                 )

@@ -21,19 +21,13 @@ extension ShotScene {
             "mac.component.track-credits.no-work",
             boardTrackCredits(work: false)
         ),
-        trackCredits(
-            "mac.component.track-credits.a-link-under-the-pointer",
-            boardTrackCredits(),
-            pointerOver: "Ada Lindqvist"
-        ),
     ]
 
     /// The popover as its preview row draws it: its body 10 points from the
     /// row's top and flush with its right edge.
     private static func trackCredits(
         _ id: String,
-        _ credits: BridgeTrackCredits,
-        pointerOver: String? = nil
+        _ credits: BridgeTrackCredits
     ) -> ShotScene {
         let arrowFromTrailing: CGFloat = 40
         let answered = AlbumDetailAnswered()
@@ -60,7 +54,6 @@ extension ShotScene {
                     MacTrackCredits(
                         reads: reads,
                         trackId: credits.trackId,
-                        pointerOver: pointerOver,
                         onOpen: { _ in },
                         onOpenWork: { _ in },
                         onClose: {}

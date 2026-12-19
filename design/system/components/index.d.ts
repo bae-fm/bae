@@ -606,7 +606,7 @@ export interface PhoneReleaseDetailsProps { /** "label|value" entries separated 
 export declare function AndroidReleaseDetails(props: PhoneReleaseDetailsProps): React.ReactElement;
 export declare function IosReleaseDetails(props: PhoneReleaseDetailsProps): React.ReactElement;
 /** A track's credits: its title and number, its work, and the Musicians and Production credits that cover it. */
-export interface TrackCreditsProps { title: string; position: number | string; works?: string; musicians?: string; production?: string; plain?: string; hover?: string }
+export interface TrackCreditsProps { title: string; position: number | string; works?: string; musicians?: string; production?: string; plain?: string }
 export declare function MacTrackCredits(props: TrackCreditsProps & { top?: number; bottom?: number; right?: number; arrow?: number }): React.ReactElement;
 export declare function AndroidTrackCredits(props: TrackCreditsProps & { top?: number }): React.ReactElement;
 export declare function IosTrackCredits(props: TrackCreditsProps): React.ReactElement;
