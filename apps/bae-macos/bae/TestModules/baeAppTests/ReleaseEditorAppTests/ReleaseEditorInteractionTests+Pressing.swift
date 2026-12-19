@@ -58,7 +58,7 @@ extension ReleaseEditorInteractionTests {
 
     @Test("Remove drops the Discogs detail")
     func removesDiscogsDetail() async throws {
-        var opening = EditorFixture.opening()
+        var opening = EditorFixture.opening
         opening.values.pressing.facts.discogsDetails = [.remastered]
         opening.values.pressing.discogsDetailsAreEmpty = false
         opening.pressingOffers.discogsDetails = [.lp]
@@ -78,7 +78,7 @@ extension ReleaseEditorInteractionTests {
 
     @Test("Add label keeps the existing labels and opens a blank row")
     func addsReleaseLabel() async throws {
-        let opening = EditorFixture.opening()
+        let opening = EditorFixture.opening
         let labels =
             opening.values.pressing.labels.map(\.label) + [
                 BridgeRawLabelEdit(name: "", catalogNumber: "")
@@ -315,7 +315,7 @@ extension ReleaseEditorInteractionTests {
         shows: String,
         hides: String? = nil,
         fields: (name: String, count: Int)? = nil,
-        opening: FakeReleaseEditSnapshot = EditorFixture.opening()
+        opening: FakeReleaseEditSnapshot = EditorFixture.opening
     ) async throws {
         try await EditorFixture.open(
             handle: EditorFixture.handle(opening: opening)

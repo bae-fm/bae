@@ -664,7 +664,7 @@ extension ReleaseEditorInteractionTests {
     }
 
     private func linkedForm() -> FakeReleaseEditSnapshot {
-        var opening = EditorFixture.opening()
+        var opening = EditorFixture.opening
         opening.head?.records = PreviewData.boardRecords("fixture-release")
         return opening
     }

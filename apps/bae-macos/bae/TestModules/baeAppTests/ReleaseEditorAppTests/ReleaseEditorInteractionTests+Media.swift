@@ -358,7 +358,7 @@ private enum EditorMedia {
         withImages: Bool = true,
         tileLevels: BridgePictureTiles? = nil
     ) throws -> FakeAppHandle {
-        var opening = EditorFixture.opening()
+        var opening = EditorFixture.opening
         opening.images = withImages ? [front, back] : nil
         var head = try #require(opening.head)
         head.cover = openingCover

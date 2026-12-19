@@ -369,7 +369,7 @@ enum EditorFixture {
 
     @MainActor
     static func handle(
-        opening: FakeReleaseEditSnapshot = EditorFixture.opening(),
+        opening: FakeReleaseEditSnapshot = EditorFixture.opening,
         people: FakePeopleState? = nil,
         gallery: (
             @Sendable (BridgeReleaseGalleryRequest) -> BridgeReleaseGallery
@@ -422,7 +422,8 @@ enum EditorFixture {
         return handle
     }
 
-    static func opening() -> FakeReleaseEditSnapshot {
+    /// The form each case opens on, built once; a case edits its own copy.
+    static let opening: FakeReleaseEditSnapshot = {
         let preview = PreviewData.releaseEdit(trackCount: 2)
         var snapshot = FakeReleaseEditSnapshot(
             values: preview.values,
@@ -441,7 +442,7 @@ enum EditorFixture {
         )
         setPeople(credits(kept + [removed]), in: &snapshot)
         return snapshot
-    }
+    }()
 }
 
 extension EditorFixture {

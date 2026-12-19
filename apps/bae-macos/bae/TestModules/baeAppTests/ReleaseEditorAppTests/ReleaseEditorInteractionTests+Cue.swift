@@ -211,7 +211,7 @@ enum EditorCue {
         refusingShortFile: Bool = false,
         save: EditorFixture.Save? = nil
     ) throws -> FakeAppHandle {
-        var opening = EditorFixture.opening()
+        var opening = EditorFixture.opening
         opening.tracks =
             ReleaseEditorTests.twoTrackRelease(shared: true).draft.sides
         opening.files = [
