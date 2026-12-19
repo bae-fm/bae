@@ -238,6 +238,8 @@ extension WorkBudgets {
         .openWorkRelease: 405,
         .openNewPlaylistSheet: 206,
         .cancelNewPlaylist: 106,
+        // every run asks 447, so the total comes from the views of the page
+        // on this fixture, not from work that moves between run-loop turns
         .openPlaylist: 447,
         .renamePlaylist: 407,
         .deletePlaylist: 204,
