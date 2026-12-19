@@ -25,9 +25,14 @@ import SwiftUI
             // BaeKit's oldest systems lack.
             if let counter = counted.counter, #available(macOS 15, iOS 18, *) {
                 ForEach(subviews: content) { subview in
+                    let piece = subview.containerValues.layoutPiece
                     CountingLayout(counter: counter, view: counted.view) {
                         subview
                     }
+                    // The wrapping layout hides what the view inside says
+                    // about itself, so say it again around it.
+                    .containerValue(\.layoutPiece, piece)
+                    .layoutValue(key: LayoutPieceKey.self, value: piece)
                 }
             }
             else {

@@ -59,18 +59,16 @@ struct ReleaseGroupListContent<Trailing: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: ThemeSpace.group) {
             MacPressingTable(kinds: kinds) {
-                VStack(alignment: .leading, spacing: ThemeSpace.section) {
-                    ForEach(groups) { group in
-                        MacReleaseGroup(
-                            group: group,
-                            showsNarrowedOut: showsNarrowedOut,
-                            isImporting: isImporting,
-                            loadingPick: loadingPick,
-                            releaseSelectionFailure: releaseSelectionFailure,
-                            onRetryUnread: onRetryUnread,
-                            onSelect: onSelect,
-                        )
-                    }
+                ForEach(groups) { group in
+                    MacReleaseGroup(
+                        group: group,
+                        showsNarrowedOut: showsNarrowedOut,
+                        isImporting: isImporting,
+                        loadingPick: loadingPick,
+                        releaseSelectionFailure: releaseSelectionFailure,
+                        onRetryUnread: onRetryUnread,
+                        onSelect: onSelect,
+                    )
                 }
             }
             trailing()
@@ -163,10 +161,8 @@ struct MacReleaseGroup: View {
         Group {
             let sections = shownSections
             if sections.contains(where: { !$0.rows.isEmpty }) {
-                VStack(alignment: .leading, spacing: ThemeSpace.line) {
-                    MacReleaseCard(group: group)
-                    pressings(sections)
-                }
+                MacReleaseCard(group: group)
+                pressings(sections)
             }
         }
         .countsLayout(countsBody)
@@ -177,24 +173,22 @@ struct MacReleaseGroup: View {
     private func pressings(
         _ sections: [(album: BridgeAlbumHeading?, rows: [Pressing])]
     ) -> some View {
-        VStack(alignment: .leading, spacing: ThemeSpace.line) {
-            ForEach(Array(sections.enumerated()), id: \.offset) {
-                _,
-                section in
-                if let album = section.album, !section.rows.isEmpty {
-                    AlbumSectionHeading(album: album)
-                }
-                ForEach(section.rows) { pressing in
-                    MacPressingRow(
-                        pressing: pressing,
-                        isImporting: isImporting,
-                        isSelected: pressing.chosen,
-                        loading: loading(pressing),
-                        failure: releaseSelectionFailure,
-                        onRetryUnread: onRetryUnread,
-                        onSelect: onSelect,
-                    )
-                }
+        ForEach(Array(sections.enumerated()), id: \.offset) {
+            _,
+            section in
+            if let album = section.album, !section.rows.isEmpty {
+                AlbumSectionHeading(album: album)
+            }
+            ForEach(section.rows) { pressing in
+                MacPressingRow(
+                    pressing: pressing,
+                    isImporting: isImporting,
+                    isSelected: pressing.chosen,
+                    loading: loading(pressing),
+                    failure: releaseSelectionFailure,
+                    onRetryUnread: onRetryUnread,
+                    onSelect: onSelect,
+                )
             }
         }
     }

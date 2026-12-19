@@ -47,7 +47,7 @@ extension PressingKind {
 let pressingDotSize: CGFloat = 6
 
 /// A column of the table that takes the width of its widest cell.
-enum PressingColumn: Hashable {
+enum PressingColumn: Hashable, Sendable {
     case year
     case label
     case catalog
@@ -62,7 +62,7 @@ enum PressingColumn: Hashable {
 
     /// The least width the column takes, as wide as its widest cell
     /// otherwise.
-    fileprivate var leastWidth: CGFloat {
+    var leastWidth: CGFloat {
         switch self {
         // The board's 48 point column holds the row's 8 point inset.
         case .year: 40
@@ -73,61 +73,32 @@ enum PressingColumn: Hashable {
     }
 }
 
-/// What every row of a table shares: the identifier kinds it has columns for
-/// and how wide each column is.
-struct PressingTableColumns: Equatable {
-    var kinds: [PressingKind] = []
-    /// The widest each column's cells are drawn, as the rows last reported.
-    var measured: [PressingColumn: CGFloat] = [:]
-
-    /// The width the label column takes where the table's box has room.
-    static let labelRoomyWidth: CGFloat = 200
-
-    /// The column's width, the least one for the label column; `nil` until a
-    /// row has reported its cells.
-    func width(of column: PressingColumn) -> CGFloat? {
-        measured[column].map { max($0, column.leastWidth) }
-    }
+/// The part a view plays in the table's layout. A view that says none is a
+/// line of its own across the table.
+enum PressingPiece: Sendable {
+    /// A column's name over the first album.
+    case columnName(PressingColumn)
+    /// A release card's cover, which starts the card and its album.
+    case cover
+    /// A release card's title and artist, from the label column on.
+    case cardTitles
+    /// The rule under a release card.
+    case cardRule
+    /// The box behind a pressing's row, which starts the row.
+    case rowBackground
+    /// The control that picks a pressing, under its row's cells.
+    case rowControl
+    case cell(PressingColumn)
+    case details
+    case chevron
+    /// What a pressing's row says under its cells.
+    case rowFooter
 }
 
 extension EnvironmentValues {
+    /// The identifier kinds the table has columns for.
     @Entry
-    var pressingTable = PressingTableColumns()
-}
-
-extension View {
-    /// The view at `column`'s width in `table`. The label column grows from
-    /// its widest label to 200 points where the table's box has room, and
-    /// every other column keeps one width.
-    @ViewBuilder
-    fileprivate func pressingColumnFrame(
-        _ column: PressingColumn,
-        of table: PressingTableColumns,
-        alignment: Alignment = .center
-    ) -> some View {
-        let width = table.width(of: column)
-        if column == .label, let width {
-            frame(
-                minWidth: width,
-                maxWidth: max(width, PressingTableColumns.labelRoomyWidth),
-                alignment: alignment
-            )
-        }
-        else {
-            frame(width: width, alignment: alignment)
-        }
-    }
-}
-
-private struct PressingColumnWidths: PreferenceKey {
-    static let defaultValue: [PressingColumn: CGFloat] = [:]
-
-    static func reduce(
-        value: inout [PressingColumn: CGFloat],
-        nextValue: () -> [PressingColumn: CGFloat]
-    ) {
-        value.merge(nextValue(), uniquingKeysWith: max)
-    }
+    var pressingKinds: [PressingKind] = []
 }
 
 /// The pressings of Find online's results as one table: every row of every
@@ -138,69 +109,39 @@ struct MacPressingTable<Content: View>: View {
     private var countsBody
 
     let kinds: [PressingKind]
+    /// The release groups, each a `MacReleaseGroup` whose views the layout
+    /// places itself, so nothing may stack them in between.
     @ViewBuilder
     let content: Content
 
-    @State
-    private var measured: [PressingColumn: CGFloat] = [:]
-
     var body: some View {
-        VStack(alignment: .leading, spacing: ThemeSpace.line) {
-            if !kinds.isEmpty {
-                PressingTableRow { column in
-                    if case .kind(let kind) = column {
-                        PressingCell(column: column, alignment: .center) {
-                            Text(kind.title)
-                                .themeText(.detail)
-                                .foregroundStyle(Theme.textTertiary)
-                        }
-                    }
-                    else {
-                        Color.clear
-                            .frame(height: 0)
-                            .pressingColumnFrame(column, of: pressingTable)
-                    }
-                } details: {
-                    Color.clear.frame(height: 0)
-                } chevron: {
-                    Color.clear.frame(height: 0)
+        PressingTableLayout(kinds: kinds) {
+            ForEach(kinds, id: \.self) { kind in
+                PressingCell(piece: .columnName(.kind(kind))) {
+                    Text(kind.title)
+                        .themeText(.detail)
+                        .foregroundStyle(Theme.textTertiary)
                 }
-                .padding(.horizontal, MacPressingRow.horizontalPadding)
             }
             content
         }
-        // The table takes the width it is offered, so the pane keeps its
-        // place however wide the columns are together: columns past the
-        // pane's right edge go on past it, where the pane's scroll cuts them.
-        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
-        .environment(\.pressingTable, pressingTable)
-        .onPreferenceChange(PressingColumnWidths.self) { measured = $0 }
+        .environment(\.pressingKinds, kinds)
         .countsLayout(countsBody)
-    }
-
-    private var pressingTable: PressingTableColumns {
-        PressingTableColumns(kinds: kinds, measured: measured)
     }
 }
 
-/// One row of the table's grid: the columns before the details, the details,
-/// one column for each identifier kind, and the chevron. `cell` draws the
-/// column it is asked for.
+/// The cells of one pressing's row: the columns before the details, the
+/// details, one column for each identifier kind, and the chevron. `cell` draws
+/// the column it is asked for.
 struct PressingTableRow<Cell: View, Details: View, Chevron: View>: View {
     @CountsBody(PressingTableRow.self)
     private var countsBody
 
-    /// The least width of the details column.
-    private static var detailsLeastWidth: CGFloat { 100 }
-    /// The chevron's column: its 11 point frame and a section's space before
-    /// it, less the row's 8 point inset that the board's column holds.
-    private static var chevronColumnWidth: CGFloat {
-        11 + ThemeSpace.section - MacPressingRow.horizontalPadding
-    }
+    @Environment(\.pressingKinds)
+    private var kinds
 
-    @Environment(\.pressingTable)
-    private var table
-
+    /// What each cell's accessibility action does: picks the row.
+    let pick: () -> Void
     @ViewBuilder
     let cell: (PressingColumn) -> Cell
     @ViewBuilder
@@ -209,61 +150,56 @@ struct PressingTableRow<Cell: View, Details: View, Chevron: View>: View {
     let chevron: Chevron
 
     var body: some View {
-        HStack(spacing: ThemeSpace.edge) {
+        Group {
             ForEach(PressingColumn.beforeDetails, id: \.self) { column in
-                // The label column takes its room before the details do.
-                cell(column)
-                    .layoutPriority(column == .label ? 1 : 0)
+                PressingCell(piece: .cell(column), pick: pick) { cell(column) }
             }
             details
-                .frame(
-                    minWidth: Self.detailsLeastWidth,
-                    maxWidth: .infinity,
-                    alignment: .leading
-                )
-            ForEach(table.kinds, id: \.self) { kind in
-                cell(.kind(kind))
+                .accessibilityAction { pick() }
+                .layoutPiece(PressingPiece.details)
+            ForEach(kinds, id: \.self) { kind in
+                PressingCell(piece: .cell(.kind(kind)), pick: pick) {
+                    cell(.kind(kind))
+                }
             }
             chevron
-                .frame(width: Self.chevronColumnWidth, alignment: .trailing)
+                .layoutPiece(PressingPiece.chevron)
         }
         .countsLayout(countsBody)
     }
 }
 
-/// One cell of a column: drawn at the column's width, and reporting the width
-/// it needs so the column takes the widest cell's.
+/// One cell of a column, cut at the column's edge.
 struct PressingCell<Content: View>: View {
     @CountsBody(PressingCell.self)
     private var countsBody
 
-    let column: PressingColumn
-    var alignment: Alignment = .leading
+    let piece: PressingPiece
+    /// What the cell's accessibility action does; none for a column's name.
+    var pick: (() -> Void)?
     @ViewBuilder
     let content: Content
-
-    @Environment(\.pressingTable)
-    private var table
 
     var body: some View {
         content
             .cutLine(.prose)
-            .pressingColumnFrame(column, of: table, alignment: alignment)
-            .background(alignment: .leading) {
-                content
-                    .lineLimit(1)
-                    .fixedSize()
-                    .background(
-                        GeometryReader { proxy in
-                            Color.clear.preference(
-                                key: PressingColumnWidths.self,
-                                value: [column: proxy.size.width]
-                            )
-                        }
-                    )
-                    .opacity(0)
-                    .accessibilityHidden(true)
-            }
+            .modifier(PicksRow(pick: pick))
+            .layoutPiece(piece)
             .countsLayout(countsBody)
+    }
+}
+
+/// Gives a cell the accessibility action that picks its row, where it has one.
+private struct PicksRow: ViewModifier {
+    let pick: (() -> Void)?
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if let pick {
+            content.accessibilityAction { pick() }
+        }
+        else {
+            content
+        }
     }
 }

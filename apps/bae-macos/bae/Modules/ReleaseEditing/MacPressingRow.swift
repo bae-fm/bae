@@ -20,6 +20,9 @@ struct MacPressingRow: View {
     /// The space under that line: its own and the row's bottom padding.
     private static let stepDrop = ThemeSpace.related + ThemeSpace.compact
 
+    @Environment(\.pressingKinds)
+    private var kinds
+
     let pressing: Pressing
     let isImporting: Bool
     let isSelected: Bool
@@ -43,8 +46,47 @@ struct MacPressingRow: View {
     }
 
     var body: some View {
+        Group {
+            rowBackground
+                .layoutPiece(PressingPiece.rowBackground)
+            rowControl
+                .layoutPiece(PressingPiece.rowControl)
+            PressingTableRow(
+                pick: { if isPickable { onSelect(pressing) } }
+            ) { column in
+                cell(column)
+            } details: {
+                detailsCell
+            } chevron: {
+                chevron
+            }
+            .allowsHitTesting(false)
+            // An "In library" pressing is faded whole, marker included.
+            .opacity(isInLibrary ? 0.55 : 1)
+            footer
+                .layoutPiece(PressingPiece.rowFooter)
+        }
+        .countsLayout(countsBody)
+    }
+
+    /// The control that picks the pressing, under its cells, which the cells
+    /// stand over and let the click through.
+    private var rowControl: some View {
+        Button {
+            onSelect(pressing)
+        } label: {
+            Rectangle()
+                .fill(.clear)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.accentPlain)
+        .disabled(!isPickable)
+        // The cells beside it name the row, and each one's action picks it.
+        .accessibilityHidden(true)
+    }
+
+    private var footer: some View {
         VStack(alignment: .leading, spacing: 0) {
-            resultButton
             CatalogApplyStepLine(
                 apply: followedApply,
                 space: EdgeInsets(
@@ -58,42 +100,6 @@ struct MacPressingRow: View {
             unattendedLine
             failureLine
         }
-        .background(rowBackground)
-        .countsLayout(countsBody)
-    }
-
-    private var resultButton: some View {
-        ZStack {
-            Button {
-                onSelect(pressing)
-            } label: {
-                Rectangle()
-                    .fill(.clear)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.accentPlain)
-            .disabled(!isPickable)
-            // The text beside it names the row, and its action picks it.
-            .accessibilityHidden(true)
-
-            PressingTableRow { column in
-                cell(column)
-            } details: {
-                detailsCell
-            } chevron: {
-                chevron
-            }
-            // The cells read in order, as the row's one action picks it.
-            .accessibilityElement(children: .contain)
-            .accessibilityAction {
-                if isPickable { onSelect(pressing) }
-            }
-            .allowsHitTesting(false)
-            // An "In library" pressing is faded whole, marker included.
-            .opacity(isInLibrary ? 0.55 : 1)
-        }
-        .padding(.vertical, ThemeSpace.compact)
-        .padding(.horizontal, Self.horizontalPadding)
     }
 
     /// The apply of the person's pick being read on this row; `nil` while
@@ -175,63 +181,49 @@ struct MacPressingRow: View {
 
     // MARK: - What the pressing is
 
-    /// The cell of one column: the year in strong text, the label in
-    /// secondary text, then the rest in tertiary text, each cut at its edge;
-    /// a dot in the column of each kind that names the pressing.
+    /// The words of one column's cell: the year in strong text, the label in
+    /// secondary text, then the rest in tertiary text; a dot in the column of
+    /// each kind that names the pressing.
     @ViewBuilder
     private func cell(_ column: PressingColumn) -> some View {
         switch column {
         case .year:
-            PressingCell(column: column) {
-                MacSourcedValue(pressing.years)
-                    .themeText(.strong)
-                    .monospacedDigit()
-            }
+            MacSourcedValue(pressing.years)
+                .themeText(.strong)
+                .monospacedDigit()
         case .label:
-            PressingCell(column: column) {
-                Text(labelNames)
-                    .themeText(.body)
-                    .foregroundStyle(Theme.textSecondary)
-                    // The space after the label's words, inside its column.
-                    .padding(.trailing, ThemeSpace.related)
-            }
+            Text(labelNames)
+                .themeText(.body)
+                .foregroundStyle(Theme.textSecondary)
+                // The space after the label's words, inside its column.
+                .padding(.trailing, ThemeSpace.related)
         case .catalog:
             tertiaryCell(
-                column,
                 pressing.labels.flatMap(\.catalogNumbers).map(\.stated)
             )
         case .country:
-            tertiaryCell(column, pressing.areas)
+            tertiaryCell(pressing.areas)
         case .format:
-            tertiaryCell(column, pressing.media)
+            tertiaryCell(pressing.media)
         case .kind(let kind):
-            PressingCell(column: column, alignment: .center) {
-                // A cell with nothing in it still holds its place in the
-                // row, so the columns after it keep theirs.
-                if let agreements = pressing.agreements, kind.names(agreements)
-                {
-                    Circle()
-                        .fill(Theme.textSecondary)
-                        .frame(width: pressingDotSize, height: pressingDotSize)
-                        .accessibilityLabel(kind.title)
-                        .accessibilityAddTraits(.isImage)
-                }
-                else {
-                    Color.clear.frame(width: 0, height: 0)
-                }
+            // A cell with nothing in it still holds its place in the row.
+            if let agreements = pressing.agreements, kind.names(agreements) {
+                Circle()
+                    .fill(Theme.textSecondary)
+                    .frame(width: pressingDotSize, height: pressingDotSize)
+                    .accessibilityLabel(kind.title)
+                    .accessibilityAddTraits(.isImage)
+            }
+            else {
+                Color.clear.frame(width: 0, height: 0)
             }
         }
     }
 
-    private func tertiaryCell(
-        _ column: PressingColumn,
-        _ values: [StatedValue]
-    ) -> some View {
-        PressingCell(column: column) {
-            MacSourcedValue(values)
-                .themeText(.body)
-                .foregroundStyle(Theme.textTertiary)
-        }
+    private func tertiaryCell(_ values: [StatedValue]) -> some View {
+        MacSourcedValue(values)
+            .themeText(.body)
+            .foregroundStyle(Theme.textTertiary)
     }
 
     /// Every label the records state, which core lists each name once.

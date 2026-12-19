@@ -282,7 +282,7 @@ extension WorkBudgets {
         interaction: .releaseEditor(.searchCatalog),
         turns: 4,
         reason:
-            "The search's head, sources and cards reach the pane as three reads, and the pressing table lays its cells out again once they report their column widths."
+            "The search's head, sources and cards reach the pane as three reads."
     )
 
     static let searchCatalogExceptions = exceptions(
@@ -294,24 +294,15 @@ extension WorkBudgets {
                     "CandidateRuntimeReader": [.body: 4],
                     "MacFindOnline": [.body: 4],
                     "MacFindOnlineContainer": [.body: 4],
-                    "MacPressingTable": [.body: 4],
                 ]
             ),
             (
                 "The results show from the search's head, then run again for its sources and for its cards.",
                 [
                     "FindOnlineSearchResults": [.body: 3],
+                    "MacPressingTable": [.body: 3],
                     "ReleaseGroupListContent": [.body: 3],
                     "ReleaseGroupListView": [.body: 3],
-                ]
-            ),
-            (
-                "Each card, row and cell runs as the cards arrive, then again when the pressing table gives them the column widths its cells measured.",
-                [
-                    "Artwork": [.body: 4],
-                    "MacReleaseCard": [.body: 4],
-                    "PressingCell": [.body: 30],
-                    "PressingTableRow": [.body: 6],
                 ]
             ),
         ]

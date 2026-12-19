@@ -84,18 +84,16 @@ extension ShotScene {
             images: coverGalleryImages()
         ) {
             MacPressingTable(kinds: kinds) {
-                VStack(alignment: .leading, spacing: ThemeSpace.section) {
-                    MacReleaseGroup(
-                        group: first,
-                        isImporting: false,
-                        onSelect: { _ in }
-                    )
-                    MacReleaseGroup(
-                        group: later,
-                        isImporting: false,
-                        onSelect: { _ in }
-                    )
-                }
+                MacReleaseGroup(
+                    group: first,
+                    isImporting: false,
+                    onSelect: { _ in }
+                )
+                MacReleaseGroup(
+                    group: later,
+                    isImporting: false,
+                    onSelect: { _ in }
+                )
             }
             .frame(width: 900, alignment: .leading)
             // The preview's table is 900 points wide in a 842 point cell, which

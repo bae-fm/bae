@@ -16,57 +16,52 @@ struct MacReleaseCard: View {
 
     let group: ReleaseGroup
 
-    @Environment(\.pressingTable)
-    private var table
-
     var body: some View {
-        VStack(alignment: .leading, spacing: ThemeSpace.related) {
-            HStack(spacing: ThemeSpace.edge) {
-                Artwork(
-                    content: group.coverImageContent,
-                    pointSize: Self.coverSize,
-                    cornerRadius: nil
-                )
-                .frame(width: Self.coverSize, height: Self.coverSize)
-                .clipShape(RoundedRectangle(cornerRadius: ThemeRadius.artwork))
-                // As wide as the year's column, so the title starts at the
-                // label's.
-                .frame(
-                    width: table.width(of: .year),
-                    alignment: .leading
-                )
-
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(group.title)
-                        .themeText(.strong)
-                        .cutLine(.prose)
-                    if let artist = group.artist {
-                        Text(artist)
-                            .themeText(.body)
-                            .foregroundStyle(Theme.textSecondary)
-                            .cutLine(.prose)
-                    }
-                    ForEach(Array(group.sources.enumerated()), id: \.offset) {
-                        _,
-                        source in
-                        if source.albumLinksUnread {
-                            let name = bridgeCatalogName(catalog: source.source)
-                            Text(
-                                "Could not read this album’s links on \(name); it may also be listed separately."
-                            )
-                            .themeText(.detail)
-                            .foregroundStyle(Theme.textSecondary)
-                        }
-                    }
-                }
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, ThemeSpace.related)
+        Group {
+            Artwork(
+                content: group.coverImageContent,
+                pointSize: Self.coverSize,
+                cornerRadius: nil
+            )
+            .frame(width: Self.coverSize, height: Self.coverSize)
+            .clipShape(RoundedRectangle(cornerRadius: ThemeRadius.artwork))
+            .layoutPiece(PressingPiece.cover)
+            titles
+                .layoutPiece(PressingPiece.cardTitles)
             MacHairline()
                 .padding(.horizontal, ThemeSpace.related)
                 .padding(.bottom, ThemeSpace.line)
+                .layoutPiece(PressingPiece.cardRule)
         }
         .countsLayout(countsBody)
+    }
+
+    private var titles: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(group.title)
+                .themeText(.strong)
+                .cutLine(.prose)
+            if let artist = group.artist {
+                Text(artist)
+                    .themeText(.body)
+                    .foregroundStyle(Theme.textSecondary)
+                    .cutLine(.prose)
+            }
+            ForEach(Array(group.sources.enumerated()), id: \.offset) {
+                _,
+                source in
+                if source.albumLinksUnread {
+                    let name = bridgeCatalogName(catalog: source.source)
+                    Text(
+                        "Could not read this album’s links on \(name); it may also be listed separately."
+                    )
+                    .themeText(.detail)
+                    .foregroundStyle(Theme.textSecondary)
+                }
+            }
+        }
+        // The titles take the card's width, as a short title does too.
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
