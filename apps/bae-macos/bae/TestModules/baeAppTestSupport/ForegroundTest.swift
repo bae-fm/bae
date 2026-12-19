@@ -126,7 +126,7 @@ enum ReturnApp {
     /// The bundle identifiers of the apps that test runs host: the Mac window
     /// tests' and shots' host, the app the UI tests launch, and the hosted
     /// iPhone app. The person's own bae has another.
-    private static let testHosts: Set<String> = [
+    static let testHosts: Set<String> = [
         "fm.bae.desktop.xcode",
         "fm.bae.desktop.uitests",
         "fm.bae.bae",

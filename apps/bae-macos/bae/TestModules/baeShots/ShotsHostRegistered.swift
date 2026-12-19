@@ -53,6 +53,8 @@ final class ShotsHostRegistered: NSObject, XCTestObservation {
 struct RunnerTurns: ShotForeground {
     let session: HostForeground
 
+    var testHostBundleIdentifiers: Set<String> { ReturnApp.testHosts }
+
     func inTurn<Result>(
         _ body: @MainActor () async throws -> Result
     ) async throws -> Result {
