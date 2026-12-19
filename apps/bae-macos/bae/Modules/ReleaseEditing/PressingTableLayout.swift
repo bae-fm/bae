@@ -2,6 +2,8 @@ import BaeKit
 import BaeKitViews
 import SwiftUI
 
+private let pressingTableLogger = Logger.bae("PressingTableLayout")
+
 /// Views that share a line of the table.
 private struct PressingTableLine {
     enum Kind {
@@ -17,30 +19,27 @@ private struct PressingTableLine {
     var views: [View] = []
 }
 
-/// The width of each column in a table of one width.
+/// The width of each column in a table of one width, and where each starts.
 private struct PressingColumnWidths {
+    struct Extent {
+        let start: CGFloat
+        let width: CGFloat
+    }
+
     var table: CGFloat
-    var columns: [PressingColumn: CGFloat]
     var details: CGFloat
-    /// Where each column starts, and the details and the chevron's column.
-    var starts: [PressingColumn: CGFloat] = [:]
+    /// Each column of the table: the columns before the details and one for
+    /// each kind.
+    var extents: [PressingColumn: Extent] = [:]
     var detailsStart: CGFloat = 0
     var chevronEnd: CGFloat = 0
 
-    /// The width of `column`, which the table must have.
-    func width(of column: PressingColumn) -> CGFloat {
-        guard let width = columns[column] else {
+    /// The place of `column`, which the table must have.
+    func extent(of column: PressingColumn) -> Extent {
+        guard let extent = extents[column] else {
             preconditionFailure("the pressing table has no column \(column)")
         }
-        return width
-    }
-
-    /// The start of `column`, which the table must have.
-    func start(of column: PressingColumn) -> CGFloat {
-        guard let start = starts[column] else {
-            preconditionFailure("the pressing table has no column \(column)")
-        }
-        return start
+        return extent
     }
 }
 
@@ -113,10 +112,12 @@ struct PressingTableLayout: Layout {
                 .chevron?, .rowFooter?:
                 break
             }
-            precondition(
-                !lines.isEmpty,
-                "the pressing table's first view starts no line"
-            )
+            if lines.isEmpty {
+                pressingTableLogger.error(
+                    "the pressing table's first view starts no line; it takes a full-width line"
+                )
+                lines.append(PressingTableLine(kind: .full))
+            }
             lines[lines.count - 1].views
                 .append(
                     PressingTableLine.View(piece: piece, subview: view)
@@ -167,18 +168,23 @@ struct PressingTableLayout: Layout {
         widths[.label] = labelWidth
         var result = PressingColumnWidths(
             table: width,
-            columns: widths,
             details: max(Self.detailsLeastWidth, width - fixed - labelWidth)
         )
         var x = MacPressingRow.horizontalPadding
         for column in PressingColumn.beforeDetails {
-            result.starts[column] = x
+            result.extents[column] = .init(
+                start: x,
+                width: widths[column, default: 0]
+            )
             x += widths[column, default: 0] + ThemeSpace.edge
         }
         result.detailsStart = x
         x += result.details + ThemeSpace.edge
         for kind in kinds {
-            result.starts[.kind(kind)] = x
+            result.extents[.kind(kind)] = .init(
+                start: x,
+                width: widths[.kind(kind), default: 0]
+            )
             x += widths[.kind(kind), default: 0] + ThemeSpace.edge
         }
         result.chevronEnd = x + chevronColumnWidth
@@ -246,8 +252,9 @@ struct PressingTableLayout: Layout {
             var anchor = UnitPoint.leading
             switch entry.piece {
             case .cell(let column)?, .columnName(let column)?:
-                start = columns.start(of: column)
-                width = columns.width(of: column)
+                let extent = columns.extent(of: column)
+                start = extent.start
+                width = extent.width
                 if case .kind = column {
                     anchor = .center
                 }
@@ -294,7 +301,7 @@ extension PressingTableLayout {
         into placements: inout [PressingPlacement]
     ) -> CGFloat {
         let inset = MacPressingRow.horizontalPadding
-        let titlesStart = columns.start(of: .label)
+        let titlesStart = columns.extent(of: .label).start
         let titlesProposal = ProposedViewSize(
             width: max(
                 0,
