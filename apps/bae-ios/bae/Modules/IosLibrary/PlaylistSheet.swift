@@ -34,7 +34,7 @@ struct PlaylistSheet: View {
 
     enum Mode {
         case create
-        case edit(FocusState<Bool>.Binding)
+        case edit
     }
 
     /// The choices of who sees a playlist, in the order the control shows
@@ -84,7 +84,7 @@ struct PlaylistSheet: View {
                                 placeholder: Text(verbatim: ""),
                                 title: Text("Name")
                             )
-                            .focused(focus)
+                            .focused($nameFocused)
                         }
                     }
                     IosSection(Text("Who sees it"), note: Text(verbatim: sharing.note)) {
@@ -113,18 +113,11 @@ struct PlaylistSheet: View {
         return saving != nil
     }
 
-    private var focus: FocusState<Bool>.Binding {
-        switch mode {
-        case .create: $nameFocused
-        case .edit(let focus): focus
-        }
-    }
-
     private func done() {
         guard saving == nil else { return }
         let draftName = name
         let draftSharing = sharing
-        let focus = focus
+        let focus = $nameFocused
         let hadFocus = focus.wrappedValue
         focus.wrappedValue = false
         failure = nil
@@ -157,15 +150,12 @@ struct EditPlaylistSheet: View {
     let sharing: BridgeSharing
     let save: (_ name: String, _ sharing: BridgeSharing) async throws -> Void
 
-    @FocusState
-    private var nameFocused: Bool
-
     var body: some View {
         PlaylistSheet(
             title: Text("Edit playlist"),
             name: name,
             sharing: sharing,
-            mode: .edit($nameFocused),
+            mode: .edit,
             save: save
         )
         .countsLayout(countsBody)

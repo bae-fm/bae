@@ -126,10 +126,9 @@ extension View {
     /// sheet's content (`SheetEnvironment`).
     public func environmentSheet<Item: Identifiable>(
         item: Binding<Item?>,
-        onDismiss: (() -> Void)? = nil,
         @ViewBuilder content: @escaping (Item) -> some View
     ) -> some View {
-        modifier(EnvironmentItemSheet(item: item, onDismiss: onDismiss, sheet: content))
+        modifier(EnvironmentItemSheet(item: item, sheet: content))
     }
 }
 
@@ -156,7 +155,7 @@ private struct EnvironmentSheet<Sheet: View>: ViewModifier {
             }
         return
             content
-            .background { window.anchor.allowsHitTesting(false).accessibilityHidden(true) }
+            .background { window.anchor }
             .sheet(isPresented: binding, onDismiss: onDismiss) {
                 environment.install(sheet())
                     .environment(\.iosSheetPresentingWindow, window)
@@ -166,7 +165,6 @@ private struct EnvironmentSheet<Sheet: View>: ViewModifier {
 
 private struct EnvironmentItemSheet<Item: Identifiable, Sheet: View>: ViewModifier {
     let item: Binding<Item?>
-    let onDismiss: (() -> Void)?
     let sheet: (Item) -> Sheet
 
     @Environment(\.sheetEnvironment)
@@ -176,8 +174,8 @@ private struct EnvironmentItemSheet<Item: Identifiable, Sheet: View>: ViewModifi
 
     func body(content: Content) -> some View {
         content
-            .background { window.anchor.allowsHitTesting(false).accessibilityHidden(true) }
-            .sheet(item: item, onDismiss: onDismiss) { shown in
+            .background { window.anchor }
+            .sheet(item: item) { shown in
                 environment.install(sheet(shown))
                     .environment(\.iosSheetPresentingWindow, window)
             }
@@ -193,9 +191,13 @@ final class IosSheetWindowSource {
         view?.window.flatMap(IosSheetWindow.init)
     }
 
-    fileprivate var anchor: Anchor { Anchor(source: self) }
+    /// The view that finds the window, which takes no touches and which
+    /// VoiceOver skips.
+    fileprivate var anchor: some View {
+        Anchor(source: self).allowsHitTesting(false).accessibilityHidden(true)
+    }
 
-    fileprivate struct Anchor: UIViewRepresentable {
+    private struct Anchor: UIViewRepresentable {
         let source: IosSheetWindowSource
 
         func makeUIView(context _: Context) -> UIView {
