@@ -165,6 +165,7 @@ bae_ios_swift_test_library(
         "WorkBudgets+SortComposersByWorkCount.swift",
         "WorkBudgets+SwitchLibrary.swift",
         "WorkBudgets+Transfers.swift",
+        "WorkBudgets+TurnOffPlayOnOtherDevicesWhilePlaying.swift",
         "WorkBudgets+TypePersonCatalogSearch.swift",
         "WorkBudgets+UngroupAlbums.swift",
         "WorkBudgets+UnheartAlbumOnIphone.swift",

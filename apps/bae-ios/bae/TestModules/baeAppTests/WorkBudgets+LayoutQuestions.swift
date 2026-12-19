@@ -215,6 +215,7 @@ extension WorkBudgets {
         .turnOffRestoreOnLaunch: 66,
         .chooseLoudness: 0,
         .turnOnPlayOnOtherDevices: 104,
+        .turnOffPlayOnOtherDevicesWhilePlaying: 178,
         .turnOnPinOverWiFi: 39,
         .choosePinsAtOnceInSettings: 457,
         .chooseKeepUpTo: 376,

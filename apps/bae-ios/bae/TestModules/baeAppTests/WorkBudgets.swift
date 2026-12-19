@@ -125,6 +125,9 @@ enum Interaction: Hashable {
     case chooseLoudness
     /// A tap on Play on other devices turns it on.
     case turnOnPlayOnOtherDevices
+    /// A tap on Play on other devices while a receiver plays, then on Turn off,
+    /// turns it off.
+    case turnOffPlayOnOtherDevicesWhilePlaying
     /// A tap on Pin over Wi-Fi only turns it on.
     case turnOnPinOverWiFi
     /// A tap on Pins at once and then on a count checks the count.
@@ -622,6 +625,7 @@ enum WorkBudgets: WorkBudgetTable {
             sortComposersByReleaseCountExceptions,
             sortComposersByWorkCountExceptions,
             switchLibraryExceptions,
+            turnOffPlayOnOtherDevicesWhilePlayingExceptions,
             typePersonCatalogSearchExceptions,
             ungroupAlbumsExceptions,
             unheartAlbumOnIphoneExceptions,

@@ -226,15 +226,22 @@ final class SettingsInteractionTests: HostedTestCase {
             castReceivers: [BridgeListedCastReceiver(receiver: livingRoom, isCasting: true)]
         )
         let screen = settings.screen
-        try await screen.tap(.toggle("Play on other devices"))
-        try await screen.untilSettled("the page to ask before stopping Living Room") {
-            screen.find(.text("Stop playing on Living Room?")) != nil
+        let playOn = HostedQuery.toggle("Play on other devices")
+        _ = try await screen.element(playOn)
+        let over = try await screen.performing(
+            .turnOffPlayOnOtherDevicesWhilePlaying,
+            settling: "Play on other devices to turn off",
+            until: { screen.find(playOn)?.value == "0" }
+        ) {
+            try await screen.tap(playOn)
+            try await screen.untilSettled("the page to ask before stopping Living Room") {
+                screen.find(.text("Stop playing on Living Room?")) != nil
+            }
+            XCTAssertFalse(settings.calls.contains("setCastEnabled(false)"), "\(settings.calls)")
+            try await screen.tap(.button("Turn off"))
         }
-        XCTAssertFalse(settings.calls.contains("setCastEnabled(false)"), "\(settings.calls)")
-        try await screen.tap(.button("Turn off"))
-        try await screen.untilSettled("Play on other devices to turn off") {
-            settings.calls.contains("setCastEnabled(false)")
-        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        XCTAssertTrue(settings.calls.contains("setCastEnabled(false)"), "\(settings.calls)")
     }
 
     func testTurningPinOverWiFiOnSetsItAndTheSwitchReadsOn() async throws {
