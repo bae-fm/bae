@@ -4,8 +4,9 @@ import BaeKitStore
 /// What the form a release editor holds answers on its own, with no read of
 /// the library: whether a save would write anything the editor did not open
 /// on, why the form can't be saved, and the details the pressing's Add menus
-/// offer.
-struct ReleaseFormFacts: Sendable {
+/// offer. The session sets them after each change of the form, and equal
+/// facts notify no view that reads them.
+struct ReleaseFormFacts: Equatable, Sendable {
     var changed: Bool
     var invalid: BridgeValidationReason?
     var pressingOffers: BridgePressingOffers
