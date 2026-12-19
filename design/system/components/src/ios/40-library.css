@@ -75,6 +75,8 @@
 
 /* A screen with nothing to show: its sentence centred in the space in secondary text, its actions under it. */
 .bae-i-cu { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: var(--space-page); text-align: center; }
+/* Search draws its keyboard over the results, which scroll under it; a search with nothing to show, or a failed one, centres in the space above the keyboard. */
+.bae-i-screen-above:has(+ .bae-i-keyboard-over) .bae-i-main:has(.bae-i-cu, .bae-notice-centered)::after { content: ''; flex: none; height: 328px; }
 .bae-i-cu-title { color: var(--text-secondary); }
 .bae-i-cu-actions { display: flex; gap: var(--space-related); margin-top: var(--space-group); }
 .bae-i-np-casting { display: flex; align-items: center; gap: var(--space-inline); color: var(--accent); }
