@@ -55,8 +55,11 @@ struct LibrarySidePaneSpringTests {
                 opening: true,
                 pictures: true
             )
-            let middle = change.samples[change.samples.count / 2]
-            let slide = try Self.middle(of: change, at: middle.time)
+            let (slide, time) = try Self.middle(of: change)
+            let middle = try #require(
+                slide.samples.filter(\.motion)
+                    .min { abs($0.time - time) < abs($1.time - time) }
+            )
             #expect(
                 GridMotionChecks.coverProblems(
                     slide,
@@ -134,25 +137,43 @@ struct LibrarySidePaneSpringTests {
 
     /// The pictures of the middle of the slide, where the cards move
     /// fastest, and the samples from just before the first of them: the
-    /// check judges each picture against every sample it may show, so all of
-    /// the toggle's pictures take long.
-    private static func middle(of change: RecordedChange, at time: Double)
-        throws -> RecordedChange
+    /// picture nearest the middle of the samples that show the springs
+    /// running, and the pictures within 25 ms of it, with its time. The
+    /// change's samples run on from the click until the app has settled, and
+    /// the pictures come as often as the capture of the window delivers
+    /// them. The check judges each picture against every sample it may show,
+    /// so all of the toggle's pictures take long.
+    private static func middle(of change: RecordedChange)
+        throws -> (RecordedChange, Double)
     {
-        let frames = change.frames.filter { abs($0.time - time) < 0.025 }
-        let first = try #require(
-            frames.first,
-            "no picture of the middle of the slide"
+        let moving = change.samples.filter(\.motion)
+        let slide = try #require(
+            moving.first.flatMap { first in
+                moving.last.map { first.time...$0.time }
+            },
+            "no sample shows the slide's springs running"
         )
-        let cut = first.time - 0.05
-        return RecordedChange(
-            input: change.input,
-            windowRoots: change.windowRoots,
-            before: change.before,
-            sampleBefore: change.samples.last { $0.time < cut },
-            frames: frames,
-            passes: change.passes,
-            samples: change.samples.filter { $0.time >= cut }
+        let time = (slide.lowerBound + slide.upperBound) / 2
+        let nearest = try #require(
+            change.frames.filter { slide.contains($0.time) }
+                .min { abs($0.time - time) < abs($1.time - time) },
+            "no picture of the slide"
+        )
+        let frames = change.frames.filter {
+            abs($0.time - nearest.time) < 0.025
+        }
+        let cut = (frames.first ?? nearest).time - 0.05
+        return (
+            RecordedChange(
+                input: change.input,
+                windowRoots: change.windowRoots,
+                before: change.before,
+                sampleBefore: change.samples.last { $0.time < cut },
+                frames: frames,
+                passes: change.passes,
+                samples: change.samples.filter { $0.time >= cut }
+            ),
+            nearest.time
         )
     }
 
