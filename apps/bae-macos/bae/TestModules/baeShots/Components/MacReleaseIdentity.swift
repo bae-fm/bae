@@ -183,7 +183,6 @@ extension ShotScene {
                     if let album {
                         MacAlbumPicker(
                             album: album,
-                            canEdit: true,
                             actions: inertAlbumActions
                         )
                     }

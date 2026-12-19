@@ -30,7 +30,6 @@ struct MacAlbumPicker: View {
     private var countsBody
 
     let album: BridgeDraftAlbum
-    let canEdit: Bool
     let actions: DraftAlbumActions
 
     @Environment(\.debounceClock)
@@ -61,7 +60,6 @@ struct MacAlbumPicker: View {
                 .themeText(.body)
                 .foregroundStyle(Theme.textSecondary)
             albumPopUp
-                .disabled(!canEdit)
             Spacer(minLength: 0)
         }
         .countsLayout(countsBody)

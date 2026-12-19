@@ -77,11 +77,12 @@ extension ShotScene {
             height: open ? 146 : 40
         ) {
             ZStack(alignment: .topLeading) {
+                // The editor disables the picker with the card around it.
                 MacAlbumPicker(
                     album: album,
-                    canEdit: canEdit,
                     actions: inertAlbumActions
                 )
+                .disabled(!canEdit)
                 .frame(width: 380, alignment: .leading)
                 // The board's cell sets the picker in by the compact space.
                 .padding(.top, ThemeSpace.compact)

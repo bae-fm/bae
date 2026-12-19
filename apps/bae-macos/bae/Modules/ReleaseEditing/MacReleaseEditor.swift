@@ -525,11 +525,8 @@ private struct CardHeader: View {
             },
             albumRow: {
                 if let album = card.album() {
-                    // The card disables the picker while the form can't be
-                    // edited.
                     MacAlbumPicker(
                         album: album,
-                        canEdit: true,
                         actions: card.albumActions
                     )
                 }
