@@ -605,7 +605,7 @@ extension ShotScene {
         rejection: S3SetupFields.KeyRejection? = nil,
         atRest: Bool = false
     ) -> ShotStage {
-        sheet(
+        let stage = sheet(
             SyncSetupWizardStaging(
                 screen: .provider(
                     .s3,
@@ -621,6 +621,7 @@ extension ShotScene {
             ),
             atRest: atRest
         )
+        return atRest ? stage : stage.awaitingTypedText()
     }
 
     /// The setup running `step`, past its point of no return when

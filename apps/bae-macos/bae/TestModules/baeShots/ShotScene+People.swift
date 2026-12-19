@@ -234,6 +234,7 @@ extension ShotScene {
             peopleStage(sheet: {
                 inviteForm(.s3)
             })
+            .awaitingTypedText()
         },
         ShotScene(
             id: "mac.settings.invite.s3-own-key",
