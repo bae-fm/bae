@@ -46,14 +46,17 @@ public final class CancellableTaskSlot {
 
     /// Cancel the run in flight, await `work`, and deliver its result on the
     /// main actor. The operation itself owns the runtime on which it executes;
-    /// this slot owns only replacement and UI delivery.
+    /// this slot owns only replacement and UI delivery. `onFinish` runs last,
+    /// after the success, error or cancellation path has finished.
     public func replace<T: Sendable>(
         _ label: String,
         work: @escaping @MainActor @Sendable () async throws -> T,
         onSuccess: @escaping @MainActor (T) -> Void,
-        onError: @escaping @MainActor (Error) -> Void
+        onError: @escaping @MainActor (Error) -> Void,
+        onFinish: @escaping @MainActor () -> Void = {}
     ) {
         replace {
+            defer { onFinish() }
             do {
                 let value = try await work()
                 try Task.checkCancellation()

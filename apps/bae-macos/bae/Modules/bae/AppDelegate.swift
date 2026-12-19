@@ -166,37 +166,35 @@ extension AppDelegate {
         let names = appService.libraryNameStore
         // The read counts as unanswered from this call until the sheet's state
         // is set, on every path: the span before the task calls into core and
-        // the span after core answers are outside core's own count. A count of
-        // its own feeds the process's total, which the live wiring's shared
-        // count (nil) does not.
+        // the span after core answers are outside core's own count. The live
+        // wiring has no shared count, so the read then feeds the process's total.
         #if DEBUG
-            let unanswered = UnansweredCount()
+            let unanswered =
+                requiredApplicationServices.wiring.unanswered
+                ?? UnansweredCount()
             unanswered.change(by: 1)
         #endif
-        renameSlot.replace {
-            #if DEBUG
-                defer { unanswered.change(by: -1) }
-            #endif
-            do {
-                let name = try await names.current()
-                try Task.checkCancellation()
+        renameSlot.replace(
+            "name read of \(libraryId)",
+            work: { try await names.current() },
+            onSuccess: { name in
                 self.renameLibrarySheet = RenameLibrarySheetState(
                     id: libraryId,
                     newName: name
                 )
-            }
-            catch is CancellationError {
-                baeAppLogger.debug("name read of \(libraryId) cancelled")
-            }
-            catch {
+            },
+            onError: {
                 baeAppLogger.error(
-                    "Failed to read the name of \(libraryId): \(String(reflecting: error))"
+                    "Failed to read the name of \(libraryId): \(String(reflecting: $0))"
                 )
-                if let shown = DisplayError(error) {
-                    appService.showError(shown)
-                }
+                if let shown = DisplayError($0) { appService.showError(shown) }
+            },
+            onFinish: {
+                #if DEBUG
+                    unanswered.change(by: -1)
+                #endif
             }
-        }
+        )
     }
 
     func syncNow() {
