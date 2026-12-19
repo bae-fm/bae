@@ -128,7 +128,11 @@ extension WorkBudgets {
         .showAlbumReleaseDetails: 86,
         .openArtistFromAlbumDetails: 448,
         .openWorkFromAlbumDetails: 320,
+        // The cover's root view (CoverContent) asks 16 of the questions, as
+        // many as the gallery it wraps.
         .openAlbumGallery: 394,
+        // The cover's root view asks 8 of the questions, as many as the
+        // gallery it wraps.
         .pickAlbumPicture: 54,
         .zoomAlbumPicture: 0,
         .closeAlbumGallery: 49,
@@ -147,6 +151,8 @@ extension WorkBudgets {
         .pickPersonNameSource: 355,
         .savePersonEdit: 825,
         .openPersonPictures: 1044,
+        // The cover's root view (CoverContent) asks 28 of the questions, as
+        // many as the picture viewer it wraps.
         .viewSourcePersonPicture: 167,
         .closePersonPictures: 586,
         .openPersonMerge: 677,
@@ -172,6 +178,7 @@ extension WorkBudgets {
         .choosePersonMergeName: 43,
         .confirmPersonMerge: 293,
         .backToPersonMergeFinder: 297,
+        // As for a source's picture: the cover's root view asks 28.
         .viewKeptPersonPicture: 149,
         .closePersonPictureViewer: 24,
         .openPersonTrustedLink: 0,
