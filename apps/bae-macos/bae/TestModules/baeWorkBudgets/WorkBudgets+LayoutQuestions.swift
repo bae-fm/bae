@@ -114,11 +114,11 @@ extension WorkBudgets {
         .repeatOff: 175,
         .goToNowPlaying: 8,
         .openPlayOn: 81,
-        // Repeats count from 385 to 425 as the pane's tabs measure in one turn or two.
-        .openQueuePane: 425,
+        // The window asked 352 questions in each of three runs.
+        .openQueuePane: 352,
         .closeQueuePane: 78,
-        // Repeats count from 80 to 94.
-        .closeSidePane: 94,
+        // The window asked 68 questions in each of three runs.
+        .closeSidePane: 68,
         .selectHistoryTab: 319,
         .selectPlaylistsTab: 308,
         .selectQueueTab: 215,
@@ -232,14 +232,14 @@ extension WorkBudgets {
         .showUnreadableComposers: 394,
         .showEmptyAlbums: 804,
         .showUnreadableAlbums: 1286,
-        // The Library alone asked 80 questions in each of five runs.
-        .reverseAlbumSort: 80,
-        // The Library alone asked 284 questions in each of five runs.
-        .addAlbumSortCriterion: 284,
+        // The Library alone asked 64 questions in each of three runs.
+        .reverseAlbumSort: 64,
+        // The Library alone asked 268 questions in each of three runs.
+        .addAlbumSortCriterion: 268,
         // The Library alone asked 249 questions in each of three runs.
         .changeAlbumSortField: 249,
-        // The Library alone asked 240 questions in each of five runs.
-        .removeAlbumSortCriterion: 240,
+        // The Library alone asked 208 questions in each of three runs.
+        .removeAlbumSortCriterion: 208,
         .reverseArtistSort: 94,
         .changeArtistSortField: 306,
         .reverseComposerSort: 60,
@@ -261,7 +261,8 @@ extension WorkBudgets {
         .pickAlbumCard: 0,
         .unpickAlbumCard: 0,
         .pickAlbumCardRange: 0,
-        .playAlbumFromCardMenu: 262,
+        // The window asked 251 questions in each of three runs.
+        .playAlbumFromCardMenu: 251,
         // The add badge's overlay asks the queue button for its alignment
         // guides as the window lays out once.
         .addAlbumToQueueFromCardMenu: 32,

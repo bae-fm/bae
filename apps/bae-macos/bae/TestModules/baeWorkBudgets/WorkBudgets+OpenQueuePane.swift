@@ -3,9 +3,9 @@ import BaeKitViews
 extension WorkBudgets {
     static let openQueuePaneTurns = TurnException(
         interaction: .openQueuePane,
-        turns: 4,
+        turns: 3,
         reason:
-            "The grid narrows before the pane mounts. The new pane lays out its content and measures its tabs, in some runs in a turn more."
+            "The grid narrows before the pane mounts. The new pane lays out its content and measures its tabs."
     )
 
     static let openQueuePaneExceptions = exceptions(
