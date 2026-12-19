@@ -19,56 +19,57 @@ struct NowPlayingSettingsTests {
     @Test("Dragging Volume sends live levels and stores the drop level once")
     func volumeDragShowsAndStoresTheDropLevel() async throws {
         try await Fixture.open { playback, run, line in
-            try await run.focus()
-            let control = try #require(
-                run.window.contentView?
-                    .firstDescendant(ofType: VolumeSliderInput.Control.self)
-            )
-            _ = try run.control("Volume", as: .slider)
-            run.window.layoutIfNeeded()
-            let frame = control.bounds
-            let start = control.convert(
-                CGPoint(x: frame.width / 4, y: frame.midY),
-                to: nil
-            )
-            let end = control.convert(
-                CGPoint(x: frame.midX, y: frame.midY),
-                to: nil
-            )
-            let calls = line.calls
-            let mark = calls.all.count
-            line.hold(call: "setVolume")
-            try await run.checkPlaybackInteraction(
-                .changePlaybackVolume,
-                on: line
-            ) {
-                #expect(control.accessibilityValue() as? Int == 50)
-                playback.oweNowPlaying(
-                    Fixture.current,
-                    playing: false,
-                    volume: 0.5,
-                    muted: false
+            try await run.withKeyFocus {
+                let control = try #require(
+                    run.window.contentView?
+                        .firstDescendant(ofType: VolumeSliderInput.Control.self)
                 )
-                try await run.settled()
-                try #require(line.handOnHeld(call: "setVolume"))
-            } perform: {
-                try HostedInput.track(
-                    in: run.window,
-                    at: start,
-                    releasedAt: end
+                _ = try run.control("Volume", as: .slider)
+                run.window.layoutIfNeeded()
+                let frame = control.bounds
+                let start = control.convert(
+                    CGPoint(x: frame.width / 4, y: frame.midY),
+                    to: nil
                 )
-                try await Wait.until("the final volume write") {
-                    calls.all.dropFirst(mark)
-                        .contains { $0.name == "setVolume" }
+                let end = control.convert(
+                    CGPoint(x: frame.midX, y: frame.midY),
+                    to: nil
+                )
+                let calls = line.calls
+                let mark = calls.all.count
+                line.hold(call: "setVolume")
+                try await run.checkPlaybackInteraction(
+                    .changePlaybackVolume,
+                    on: line
+                ) {
+                    #expect(control.accessibilityValue() as? Int == 50)
+                    playback.oweNowPlaying(
+                        Fixture.current,
+                        playing: false,
+                        volume: 0.5,
+                        muted: false
+                    )
+                    try await run.settled()
+                    try #require(line.handOnHeld(call: "setVolume"))
+                } perform: {
+                    try HostedInput.track(
+                        in: run.window,
+                        at: start,
+                        releasedAt: end
+                    )
+                    try await Wait.until("the final volume write") {
+                        calls.all.dropFirst(mark)
+                            .contains { $0.name == "setVolume" }
+                    }
+                } shows: { () throws in
+                    try expectVolumeCalls(calls.all.dropFirst(mark))
+                    let visible = try run.control("Volume", as: .slider)
+                    guard case .number(let percent) = visible.value else {
+                        Issue.record("Volume has no displayed percentage")
+                        return
+                    }
+                    #expect(percent == 50)
                 }
-            } shows: { () throws in
-                try expectVolumeCalls(calls.all.dropFirst(mark))
-                let visible = try run.control("Volume", as: .slider)
-                guard case .number(let percent) = visible.value else {
-                    Issue.record("Volume has no displayed percentage")
-                    return
-                }
-                #expect(percent == 50)
             }
         }
     }
@@ -188,22 +189,26 @@ struct NowPlayingSettingsTests {
     func playOnShowsTheEmptyPicker() async throws {
         try await Fixture.open(castEnabled: true) { _, run, line in
             // The picker takes the Mac's key focus.
-            try await run.focus()
-            let point = try run.middle(of: "Play on…")
-            try await run.checkPlaybackInteraction(
-                .openPlayOn,
-                on: line,
-                call: RecordedCall("startCastDiscovery", "picker"),
-                perform: {
-                    try await run.pressAndRelease(at: point)
-                },
-                shows: {
-                    let empty = try await run.layerElement("No receivers found")
-                    #expect(
-                        try run.layerWords(in: empty.window).contains("Play on")
-                    )
-                }
-            )
+            try await run.withKeyFocus {
+                let point = try run.middle(of: "Play on…")
+                try await run.checkPlaybackInteraction(
+                    .openPlayOn,
+                    on: line,
+                    call: RecordedCall("startCastDiscovery", "picker"),
+                    perform: {
+                        try await run.pressAndRelease(at: point)
+                    },
+                    shows: {
+                        let empty = try await run.layerElement(
+                            "No receivers found"
+                        )
+                        #expect(
+                            try run.layerWords(in: empty.window)
+                                .contains("Play on")
+                        )
+                    }
+                )
+            }
         }
     }
 }

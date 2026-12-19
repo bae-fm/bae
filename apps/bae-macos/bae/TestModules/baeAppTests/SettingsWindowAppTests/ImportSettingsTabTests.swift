@@ -123,20 +123,21 @@ struct ImportSettingsTabTests {
                 }
             },
             body: { settings in
-                try await settings.focus()
-                let toggle = try settings.control(
-                    "Search Discogs",
-                    role: kAXCheckBoxRole
-                )
-                try await settings.interact(.askToDisableSettingsDiscogs) {
-                    try settings.click(toggle)
-                } check: {
-                    let sheet = try #require(settings.window.attachedSheet)
-                    try settings.expectText("Turn off Discogs?", in: sheet)
-                    try settings.expectText(
-                        "bae will delete your saved key.",
-                        in: sheet
+                try await settings.withKeyFocus {
+                    let toggle = try settings.control(
+                        "Search Discogs",
+                        role: kAXCheckBoxRole
                     )
+                    try await settings.interact(.askToDisableSettingsDiscogs) {
+                        try settings.click(toggle)
+                    } check: {
+                        let sheet = try #require(settings.window.attachedSheet)
+                        try settings.expectText("Turn off Discogs?", in: sheet)
+                        try settings.expectText(
+                            "bae will delete your saved key.",
+                            in: sheet
+                        )
+                    }
                 }
             }
         )
@@ -164,14 +165,15 @@ struct ImportSettingsTabTests {
             seed: cloudSeed,
             prepare: seedSavedKey
         ) { settings in
-            try await settings.focus()
-            try settings.expectChoice("Cloud", in: "Import to")
-            try await settings.choose(
-                "This Mac",
-                in: "Import to",
-                .importSettings(.changeDestination),
-                calls: [RecordedCall("setImportDestination", "thisDevice")]
-            )
+            try await settings.withKeyFocus {
+                try settings.expectChoice("Cloud", in: "Import to")
+                try await settings.choose(
+                    "This Mac",
+                    in: "Import to",
+                    .importSettings(.changeDestination),
+                    calls: [RecordedCall("setImportDestination", "thisDevice")]
+                )
+            }
         }
     }
 
@@ -213,32 +215,36 @@ extension ImportSettingsTabTests {
                 }
             },
             body: { settings in
-                try await settings.focus()
-                try settings.click(
-                    settings.control("Search Discogs", role: kAXCheckBoxRole)
-                )
-                try await settings.settled()
-                let sheet = try #require(settings.window.attachedSheet)
-                let turnOff = try settings.control(
-                    "Turn off",
-                    role: kAXButtonRole,
-                    in: sheet
-                )
-                try await settings.interact(
-                    .confirmDisableSettingsDiscogs,
-                    calls: [
-                        RecordedCall(
-                            "setMetadataSourceEnabled",
-                            "discogs, false"
-                        ),
-                        RecordedCall("revalidateDiscogsToken"),
-                    ]
-                ) {
-                    try settings.click(turnOff, in: sheet)
-                } check: {
-                    try settings.expectSwitch("Search Discogs", on: false)
-                    let words = try settings.nodes().compactMap(\.textWords)
-                    #expect(!words.contains("Key saved"))
+                try await settings.withKeyFocus {
+                    try settings.click(
+                        settings.control(
+                            "Search Discogs",
+                            role: kAXCheckBoxRole
+                        )
+                    )
+                    try await settings.settled()
+                    let sheet = try #require(settings.window.attachedSheet)
+                    let turnOff = try settings.control(
+                        "Turn off",
+                        role: kAXButtonRole,
+                        in: sheet
+                    )
+                    try await settings.interact(
+                        .confirmDisableSettingsDiscogs,
+                        calls: [
+                            RecordedCall(
+                                "setMetadataSourceEnabled",
+                                "discogs, false"
+                            ),
+                            RecordedCall("revalidateDiscogsToken"),
+                        ]
+                    ) {
+                        try settings.click(turnOff, in: sheet)
+                    } check: {
+                        try settings.expectSwitch("Search Discogs", on: false)
+                        let words = try settings.nodes().compactMap(\.textWords)
+                        #expect(!words.contains("Key saved"))
+                    }
                 }
             }
         )
@@ -287,13 +293,14 @@ extension ImportSettingsTabTests {
                 }
             },
             body: { settings in
-                try await settings.focus()
-                try await saveKey(
-                    "refused-key",
-                    .rejectSettingsDiscogsKey,
-                    shows: "Invalid key",
-                    in: settings
-                )
+                try await settings.withKeyFocus {
+                    try await saveKey(
+                        "refused-key",
+                        .rejectSettingsDiscogsKey,
+                        shows: "Invalid key",
+                        in: settings
+                    )
+                }
             }
         )
     }

@@ -31,12 +31,13 @@ struct LibrarySmokeTests {
     func aRatingShowsOnThePage() async throws {
         try await GridWindow.open(.landscape) { run in
             try await run.openPage(of: Self.rated)
-            try await run.focus()
-            try run.click(centerOf: try run.pageControl("Album options"))
-            try await run.chooseInMenu("Rate")
-            try await run.chooseInMenu("4 of 5 stars")
-            try await run.settled("the page to show the rating") {
-                try run.pageWords().contains("4 of 5 stars")
+            try await run.withKeyFocus {
+                try run.click(centerOf: try run.pageControl("Album options"))
+                try await run.chooseInMenu("Rate")
+                try await run.chooseInMenu("4 of 5 stars")
+                try await run.settled("the page to show the rating") {
+                    try run.pageWords().contains("4 of 5 stars")
+                }
             }
         }
     }

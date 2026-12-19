@@ -14,29 +14,30 @@ struct CloseLibraryTests {
     @Test("The Close Library command returns to the welcome chooser")
     func closeLibraryCommandReturnsToTheWelcomeChooser() async throws {
         try await GridWindow.open(.landscape) { run in
-            try await run.focus()
-            let titles = try #require(NSApp.mainMenu).items.map(\.title)
-            let file = try #require(titles.firstIndex(of: "File"))
-            let edit = try #require(titles.firstIndex(of: "Edit"))
-            #expect(file < edit)
-            #expect(
-                try run.enabled(["Close Library"], in: "File")
-                    == ["Close Library": true]
-            )
+            try await run.withKeyFocus {
+                let titles = try #require(NSApp.mainMenu).items.map(\.title)
+                let file = try #require(titles.firstIndex(of: "File"))
+                let edit = try #require(titles.firstIndex(of: "Edit"))
+                #expect(file < edit)
+                #expect(
+                    try run.enabled(["Close Library"], in: "File")
+                        == ["Close Library": true]
+                )
 
-            try await run.reopeningTheLibrary {
-                try run.choose("Close Library", in: "File")
+                try await run.reopeningTheLibrary {
+                    try run.choose("Close Library", in: "File")
 
-                try await run.settled(
-                    "the welcome chooser to show",
-                    within: 15
-                ) {
-                    try run.lists("Your music, everywhere")
-                }
-                try await run.settled(
-                    "the window to take the chooser's width"
-                ) {
-                    abs(run.window.frame.width - 690) <= 2
+                    try await run.settled(
+                        "the welcome chooser to show",
+                        within: 15
+                    ) {
+                        try run.lists("Your music, everywhere")
+                    }
+                    try await run.settled(
+                        "the window to take the chooser's width"
+                    ) {
+                        abs(run.window.frame.width - 690) <= 2
+                    }
                 }
             }
         }

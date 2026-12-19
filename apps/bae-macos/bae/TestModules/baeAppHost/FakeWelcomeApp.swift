@@ -29,7 +29,7 @@ struct FakeWelcomeApp {
         openLocalHandle: @escaping OpenHandle,
         _ body: (FakeWelcomeApp) async throws -> Result
     ) async throws -> Result {
-        try await GridHost.inForeground {
+        try await GridHost.alone {
             defer { host.line.close() }
             let delegate = welcomeDelegate(
                 over: host,
@@ -61,11 +61,10 @@ struct FakeWelcomeApp {
                 window.close()
                 window.contentViewController = nil
             }
-            try AppHostedWindow.putOnDisplay(window)
-            window.animationBehavior = .none
             window.holdsSpinnersStill = true
-            NSApp.activate(ignoringOtherApps: true)
-            controller.showWindow(nil)
+            // The window opens in the inactive app, and a case takes the key
+            // focus only for its steps that need it (`KeyFocusScope`).
+            try await HarnessWindow.show(window)
             return try await body(
                 Self(
                     window: window,

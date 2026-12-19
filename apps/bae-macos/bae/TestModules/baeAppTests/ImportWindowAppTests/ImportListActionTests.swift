@@ -147,13 +147,16 @@ struct ImportListActionTests {
             try run.press("Skipped, 1", as: .tab)
             try await run.settled("the skipped row to load")
             let command = "Keep as separate releases"
-            try await openFirstRowMenu(containing: command, in: run)
-            let over = try await run.overBudget(
-                .importList(.separateRow),
-                settling: "the separate rows to arrive",
-                until: { OpenMenu.lines() == nil }
-            ) {
-                try OpenMenu.press(command)
+            // The row's menu takes the Mac's key focus for its life.
+            let over = try await run.withKeyFocus {
+                try await openFirstRowMenu(containing: command, in: run)
+                return try await run.overBudget(
+                    .importList(.separateRow),
+                    settling: "the separate rows to arrive",
+                    until: { OpenMenu.lines() == nil }
+                ) {
+                    try OpenMenu.press(command)
+                }
             }
             #expect(try !run.lists(combined))
             #expect(try run.lists("Folder 01"))
@@ -170,14 +173,17 @@ struct ImportListActionTests {
 
     private func selectBothRows(in run: HarnessWindow) async throws {
         let table = try ImportSelectionInteractionTests.table(in: run)
-        try await run.focus()
-        try #require(HostedInput.focus(table, in: run.window))
-        try run.key(.a, modifiers: .command)
-        try await run.settled("the two rows to be selected") {
-            table.selectedRowIndexes == [0, 1]
+        try await run.withKeyFocus {
+            try #require(HostedInput.focus(table, in: run.window))
+            try run.key(.a, modifiers: .command)
+            try await run.settled("the two rows to be selected") {
+                table.selectedRowIndexes == [0, 1]
+            }
         }
     }
 
+    /// Opens the first row's menu, in the case's key focus scope: the menu
+    /// takes the Mac's key focus.
     private func openFirstRowMenu(
         containing command: String,
         in run: HarnessWindow
@@ -190,8 +196,6 @@ struct ImportListActionTests {
             NSPoint(x: bounds.midX, y: bounds.midY),
             to: nil
         )
-        // The row's menu takes the Mac's key focus.
-        try await run.focus()
         try run.rightClick(
             at: CGPoint(x: point.x, y: run.window.frame.height - point.y)
         )

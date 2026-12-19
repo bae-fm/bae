@@ -17,18 +17,28 @@ struct AppearanceSettingsTabTests {
     func choosingDarkShowsTheNewTheme() async throws {
         try await SettingsInteractionWindow.open(appearance: .light) {
             settings in
-            try await settings.focus()
-            try settings.expectChoice("Light", in: "Theme")
-            try await settings.choose("Dark", in: "Theme", .changeSettingsTheme)
+            try await settings.withKeyFocus {
+                try settings.expectChoice("Light", in: "Theme")
+                try await settings.choose(
+                    "Dark",
+                    in: "Theme",
+                    .changeSettingsTheme
+                )
+            }
         }
     }
 
     @Test("Choosing Slate shows Slate in the Tone pop-up")
     func choosingSlateShowsTheNewTone() async throws {
         try await SettingsInteractionWindow.open { settings in
-            try await settings.focus()
-            try settings.expectChoice("Plum", in: "Tone")
-            try await settings.choose("Slate", in: "Tone", .changeSettingsTone)
+            try await settings.withKeyFocus {
+                try settings.expectChoice("Plum", in: "Tone")
+                try await settings.choose(
+                    "Slate",
+                    in: "Tone",
+                    .changeSettingsTone
+                )
+            }
         }
     }
 
@@ -93,30 +103,31 @@ struct AppearanceSettingsTabTests {
                 }
             },
             body: { settings in
-                try await settings.focus()
-                #expect(
-                    try settings.radio("Less", in: "Detail")
-                        .isAccessibilitySelected()
-                )
-                let point = try settings.point(
-                    of: settings.radio("More", in: "Detail")
-                )
-                try await settings.interactHolding(
-                    .refuseAlbumDetail,
-                    call: RecordedCall("setAlbumHeadDetail", "more")
-                ) {
-                    try HostedInput.click(at: point, in: settings.window)
-                } whileHeld: { () throws in
-                    #expect(
-                        try settings.radio("More", in: "Detail")
-                            .isAccessibilitySelected()
-                    )
-                } check: { () throws in
+                try await settings.withKeyFocus {
                     #expect(
                         try settings.radio("Less", in: "Detail")
                             .isAccessibilitySelected()
                     )
-                    #expect(settings.window.attachedSheet != nil)
+                    let point = try settings.point(
+                        of: settings.radio("More", in: "Detail")
+                    )
+                    try await settings.interactHolding(
+                        .refuseAlbumDetail,
+                        call: RecordedCall("setAlbumHeadDetail", "more")
+                    ) {
+                        try HostedInput.click(at: point, in: settings.window)
+                    } whileHeld: { () throws in
+                        #expect(
+                            try settings.radio("More", in: "Detail")
+                                .isAccessibilitySelected()
+                        )
+                    } check: { () throws in
+                        #expect(
+                            try settings.radio("Less", in: "Detail")
+                                .isAccessibilitySelected()
+                        )
+                        #expect(settings.window.attachedSheet != nil)
+                    }
                 }
             }
         )

@@ -21,52 +21,55 @@ struct AlbumPageOutputTests {
     @Test("Save as… in the album's menu opens the folder panel with formats")
     func saveAsOpensTheFolderPanel() async throws {
         try await PageAlbum.open { run in
-            try await run.focus()
-            let options = try run.enabledElement(named: "Album options")
-            let asked = run.panels
-            let over = try await run.overBudget(.saveAlbumAs) {
-                try run.click(centerOf: options)
-                try await run.chooseInMenu("Save as…")
+            try await run.withKeyFocus {
+                let options = try run.enabledElement(named: "Album options")
+                let asked = run.panels
+                let over = try await run.overBudget(.saveAlbumAs) {
+                    try run.click(centerOf: options)
+                    try await run.chooseInMenu("Save as…")
+                }
+                let panel = asked.shown
+                #expect(panel?.prompt == "Export here")
+                #expect(panel?.hasAccessory == true)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            let panel = asked.shown
-            #expect(panel?.prompt == "Export here")
-            #expect(panel?.hasAccessory == true)
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
     @Test("Export… in the album's menu opens the folder panel")
     func exportOpensTheFolderPanel() async throws {
         try await PageAlbum.open { run in
-            try await run.focus()
-            let options = try run.enabledElement(named: "Album options")
-            let asked = run.panels
-            let over = try await run.overBudget(.exportRelease) {
-                try run.click(centerOf: options)
-                try await run.chooseInMenu("Export…")
+            try await run.withKeyFocus {
+                let options = try run.enabledElement(named: "Album options")
+                let asked = run.panels
+                let over = try await run.overBudget(.exportRelease) {
+                    try run.click(centerOf: options)
+                    try await run.chooseInMenu("Export…")
+                }
+                let panel = asked.shown
+                #expect(panel?.prompt == "Export here")
+                #expect(panel?.hasAccessory == false)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            let panel = asked.shown
-            #expect(panel?.prompt == "Export here")
-            #expect(panel?.hasAccessory == false)
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
     @Test("Manage storage… opens the release's Storage sheet")
     func manageStorageOpensTheSheet() async throws {
         try await PageAlbum.open { run in
-            try await run.focus()
-            let options = try run.enabledElement(named: "Album options")
-            let over = try await run.overBudget(.manageStorage) {
-                try run.click(centerOf: options)
-                try await run.chooseInMenu("Manage storage…")
+            try await run.withKeyFocus {
+                let options = try run.enabledElement(named: "Album options")
+                let over = try await run.overBudget(.manageStorage) {
+                    try run.click(centerOf: options)
+                    try await run.chooseInMenu("Manage storage…")
+                }
+                let sheet = try #require(run.window.attachedSheet)
+                let words = try run.layerWords(in: sheet)
+                for expected in ["Storage", PageAlbum.fileName] {
+                    #expect(words.contains(expected), "\(words)")
+                }
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            let sheet = try #require(run.window.attachedSheet)
-            let words = try run.layerWords(in: sheet)
-            for expected in ["Storage", PageAlbum.fileName] {
-                #expect(words.contains(expected), "\(words)")
-            }
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 }

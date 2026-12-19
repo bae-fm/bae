@@ -24,35 +24,43 @@ struct PersonSaveInteractionTests {
     func saveWritesTheAddedName() async throws {
         try await PeopleWindow.open(.artists, listing: "Artist") { run in
             try await run.pickPerson("Artist", showing: "Albums")
-            let editor = try await run.openPersonEditor()
-            try await run.type(
-                "Edited Alias",
-                intoFieldOf: editor,
-                named: "Another name"
-            )
-            try run.press(
-                try await run.layerControl(named: "+ Add", "the editor's + Add")
-            )
-            try await run.settled("the name to join the other names")
-            let save = try await run.layerControl(
-                named: "Save",
-                "the editor's Save"
-            )
+            try await run.withKeyFocus {
+                let editor = try await run.openPersonEditor()
+                try await run.type(
+                    "Edited Alias",
+                    intoFieldOf: editor,
+                    named: "Another name"
+                )
+                try run.press(
+                    try await run.layerControl(
+                        named: "+ Add",
+                        "the editor's + Add"
+                    )
+                )
+                try await run.settled("the name to join the other names")
+                let save = try await run.layerControl(
+                    named: "Save",
+                    "the editor's Save"
+                )
 
-            let over = try await run.overBudget(
-                .savePerson,
-                settling: "the editor to close on the saved name",
-                until: { run.window.attachedSheet == nil }
-            ) {
-                try run.press(save)
-            }
+                let over = try await run.overBudget(
+                    .savePerson,
+                    settling: "the editor to close on the saved name",
+                    until: { run.window.attachedSheet == nil }
+                ) {
+                    try run.press(save)
+                }
 
-            let saved = run.app.line.calls.all.filter {
-                $0.name == "editPerson"
+                let saved = run.app.line.calls.all.filter {
+                    $0.name == "editPerson"
+                }
+                #expect(
+                    saved.count == 1,
+                    "the calls: \(run.app.line.calls.all)"
+                )
+                #expect(saved.first?.arguments.contains("Edited Alias") == true)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            #expect(saved.count == 1, "the calls: \(run.app.line.calls.all)")
-            #expect(saved.first?.arguments.contains("Edited Alias") == true)
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
@@ -60,43 +68,52 @@ struct PersonSaveInteractionTests {
     func mergeAsksCoreToMerge() async throws {
         try await PeopleWindow.open(.artists, listing: "Artist") { run in
             try await run.pickPerson("Artist", showing: "Albums")
-            try await run.chooseFromPageMenu("Merge…")
-            let sheet = try await run.openSheet()
-            try await run.type("Composer 01", intoFieldOf: sheet, named: "Name")
-            try run.press(
-                try await run.layerControl(
-                    containing: "Composer 01",
-                    "the found Composer 01"
+            try await run.withKeyFocus {
+                try await run.chooseFromPageMenu("Merge…")
+                let sheet = try await run.openSheet()
+                try await run.type(
+                    "Composer 01",
+                    intoFieldOf: sheet,
+                    named: "Name"
                 )
-            )
-            try run.press(
-                try await run.layerControl(
-                    named: "Merge…",
-                    "the sheet's Merge…"
+                try run.press(
+                    try await run.layerControl(
+                        containing: "Composer 01",
+                        "the found Composer 01"
+                    )
                 )
-            )
-            let merge = try await run.layerControl(
-                named: "Merge",
-                "the sheet's Merge"
-            )
+                try run.press(
+                    try await run.layerControl(
+                        named: "Merge…",
+                        "the sheet's Merge…"
+                    )
+                )
+                let merge = try await run.layerControl(
+                    named: "Merge",
+                    "the sheet's Merge"
+                )
 
-            let over = try await run.overBudget(
-                .mergePerson,
-                settling: "the sheet to close on the merged person",
-                until: { run.window.attachedSheet == nil }
-            ) {
-                try run.press(merge)
-            }
+                let over = try await run.overBudget(
+                    .mergePerson,
+                    settling: "the sheet to close on the merged person",
+                    until: { run.window.attachedSheet == nil }
+                ) {
+                    try run.press(merge)
+                }
 
-            let merged = run.app.line.calls.all.filter {
-                $0.name == "mergePeople"
+                let merged = run.app.line.calls.all.filter {
+                    $0.name == "mergePeople"
+                }
+                #expect(
+                    merged.count == 1,
+                    "the calls: \(run.app.line.calls.all)"
+                )
+                #expect(
+                    merged.first?.arguments
+                        == "person-artist, person-composer-01, this"
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            #expect(merged.count == 1, "the calls: \(run.app.line.calls.all)")
-            #expect(
-                merged.first?.arguments
-                    == "person-artist, person-composer-01, this"
-            )
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 }

@@ -635,7 +635,9 @@ extension EditorFixture {
 
 extension EditorFixture {
     /// Opens the page of the fixture's album alone over a fake core on
-    /// `handle`, and runs `body`.
+    /// `handle`, and runs `body` with the window's key focus. Each case's
+    /// first step opens the editor, whose sheet takes the key focus for the
+    /// rest of the case.
     @MainActor
     static func open(
         handle: @autoclosure () throws -> FakeAppHandle,
@@ -645,18 +647,33 @@ extension EditorFixture {
         try await AlbumPageScreen.open(
             albumId: album.album.id,
             handle: handle(),
-            debounceClock: debounceClock,
-            body
-        )
+            debounceClock: debounceClock
+        ) { run in
+            try await run.withKeyFocus {
+                try await body(run)
+                try await run.closeSheetsAndViewerWithKeyFocus()
+            }
+        }
     }
 
-    /// Opens the album's page in the main window's grid, and its editor.
+    /// Opens the album's page in the main window's grid, then its editor,
+    /// and runs `body` while the editor's sheet takes the key focus.
     @MainActor
-    static func openEditorOnPage(in run: GridWindow) async throws {
+    static func withEditorOnPage(
+        in run: GridWindow,
+        _ body: () async throws -> Void
+    ) async throws {
         try await run.openPage(of: album.album.title)
         try await run.settled()
-        try await openEditMenu(from: run.pageControl("Album options"), in: run)
-        try await chooseEdit(in: run)
+        try await run.withKeyFocus {
+            try await openEditMenu(
+                from: run.pageControl("Album options"),
+                in: run
+            )
+            try await chooseEdit(in: run)
+            try await body()
+            try await run.closeSheetsAndViewerWithKeyFocus()
+        }
     }
 
     @MainActor
@@ -672,7 +689,7 @@ extension EditorFixture {
         from options: AccessibilityTree.Node,
         in run: HarnessWindow
     ) async throws {
-        // The editor's sheet takes the Mac's key focus.
+        // The menu and the editor's sheet take the Mac's key focus.
         try await run.focus()
         try run.click(centerOf: options)
         try await run.settled(

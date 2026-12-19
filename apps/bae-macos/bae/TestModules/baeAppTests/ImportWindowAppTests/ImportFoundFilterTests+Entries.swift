@@ -39,52 +39,55 @@ extension ImportFoundFilterTests {
         interaction: ImportListInteraction
     ) async throws {
         try await ImportListFixture.open(answers: Self.entriesFixture) { run in
-            try await run.focus()
-            let entry = try #require(Self.entries.first { $0.filter == filter })
-            try await run.openImportMenu(showing: "All (7)")
-            if filter == .all {
-                try OpenMenu.press("Needs you (4)")
-                try await run.settled("Needs you to apply") {
-                    OpenMenu.lines() == nil
-                }
+            try await run.withKeyFocus {
+                let entry = try #require(
+                    Self.entries.first { $0.filter == filter }
+                )
                 try await run.openImportMenu(showing: "All (7)")
-            }
-            for entry in Self.entries {
+                if filter == .all {
+                    try OpenMenu.press("Needs you (4)")
+                    try await run.settled("Needs you to apply") {
+                        OpenMenu.lines() == nil
+                    }
+                    try await run.openImportMenu(showing: "All (7)")
+                }
+                for entry in Self.entries {
+                    #expect(
+                        OpenMenu.line(entry.menuTitle)?.isAccessibilityEnabled()
+                            == !entry.titles.isEmpty
+                    )
+                }
+                let order = try run.checkedImportOrder()
+                let oldFilter: BridgePendingFilter =
+                    filter == .all ? .needsYou : .all
+                let old = ImportListFixture.request(oldFilter, order: order)
+                let requested = ImportListFixture.request(filter, order: order)
+                let item = try #require(OpenMenu.line(entry.menuTitle))
+                let before = run.calls("importList.viewChange").count
+                let over = try await run.overBudget(
+                    .importList(interaction),
+                    settling: "\(entry.name) to apply",
+                    until: {
+                        run.handle.fakeImport.list.countRequests.all.last
+                            == requested
+                    }
+                ) {
+                    try #require(item.accessibilityPerformPress())
+                }
+                reportBudget(over, in: run)
+                #expect(OpenMenu.lines() == nil)
+                let titles = Set(try run.texts().map(\.text))
+                #expect(titles.intersection(Self.titles) == Set(entry.titles))
+                #expect(try run.element(named: "Found, 7", as: .tab) != nil)
+                if filter != .all {
+                    #expect(titles.contains("\(entry.titles.count) of 7"))
+                }
+                run.expectImportReads(requested)
                 #expect(
-                    OpenMenu.line(entry.menuTitle)?.isAccessibilityEnabled()
-                        == !entry.titles.isEmpty
+                    Array(run.calls("importList.viewChange").dropFirst(before))
+                        == ["\(old), \(requested), []"]
                 )
             }
-            let order = try run.checkedImportOrder()
-            let oldFilter: BridgePendingFilter =
-                filter == .all ? .needsYou : .all
-            let old = ImportListFixture.request(oldFilter, order: order)
-            let requested = ImportListFixture.request(filter, order: order)
-            let item = try #require(OpenMenu.line(entry.menuTitle))
-            let before = run.calls("importList.viewChange").count
-            let over = try await run.overBudget(
-                .importList(interaction),
-                settling: "\(entry.name) to apply",
-                until: {
-                    run.handle.fakeImport.list.countRequests.all.last
-                        == requested
-                }
-            ) {
-                try #require(item.accessibilityPerformPress())
-            }
-            reportBudget(over, in: run)
-            #expect(OpenMenu.lines() == nil)
-            let titles = Set(try run.texts().map(\.text))
-            #expect(titles.intersection(Self.titles) == Set(entry.titles))
-            #expect(try run.element(named: "Found, 7", as: .tab) != nil)
-            if filter != .all {
-                #expect(titles.contains("\(entry.titles.count) of 7"))
-            }
-            run.expectImportReads(requested)
-            #expect(
-                Array(run.calls("importList.viewChange").dropFirst(before))
-                    == ["\(old), \(requested), []"]
-            )
         }
     }
 

@@ -43,17 +43,19 @@ struct AlbumPagePlaybackTests {
         try await PlaybackWindow.open { run in
             try await run.openPage(of: Self.album)
             let options = try run.pageControl("Album options")
-            try await run.focus()
-            let over = try await run.overBudget(.shuffleAlbum) {
-                try run.click(centerOf: options)
-                try await run.chooseInMenu("Shuffle")
+            try await run.withKeyFocus {
+                let over = try await run.overBudget(.shuffleAlbum) {
+                    try run.click(centerOf: options)
+                    try await run.chooseInMenu("Shuffle")
+                }
+                let tracks = run.tracks(of: Self.album)
+                #expect(try tracks.contains { try run.isPlaying($0) })
+                #expect(
+                    try run.element(named: "Turn off shuffle", as: .button)
+                        != nil
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            let tracks = run.tracks(of: Self.album)
-            #expect(try tracks.contains { try run.isPlaying($0) })
-            #expect(
-                try run.element(named: "Turn off shuffle", as: .button) != nil
-            )
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
@@ -63,16 +65,17 @@ struct AlbumPagePlaybackTests {
             try await run.openQueue()
             try await run.openPage(of: Self.album)
             let tracks = run.tracks(of: Self.album)
-            try await run.focus()
-            // A track already queued, which the album goes before.
-            try await run.queueFromRow(tracks[3])
-            let options = try run.pageControl("Album options")
-            let over = try await run.overBudget(.playAlbumNext) {
-                try run.click(centerOf: options)
-                try await run.chooseInMenu("Play next")
+            try await run.withKeyFocus {
+                // A track already queued, which the album goes before.
+                try await run.queueFromRow(tracks[3])
+                let options = try run.pageControl("Album options")
+                let over = try await run.overBudget(.playAlbumNext) {
+                    try run.click(centerOf: options)
+                    try await run.chooseInMenu("Play next")
+                }
+                #expect(try run.upNext() == tracks + [tracks[3]])
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            #expect(try run.upNext() == tracks + [tracks[3]])
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
@@ -82,15 +85,16 @@ struct AlbumPagePlaybackTests {
             try await run.openQueue()
             try await run.openPage(of: Self.album)
             let tracks = run.tracks(of: Self.album)
-            try await run.focus()
-            try await run.queueFromRow(tracks[3])
-            let options = try run.pageControl("Album options")
-            let over = try await run.overBudget(.addAlbumToQueue) {
-                try run.click(centerOf: options)
-                try await run.chooseInMenu("Add to queue")
+            try await run.withKeyFocus {
+                try await run.queueFromRow(tracks[3])
+                let options = try run.pageControl("Album options")
+                let over = try await run.overBudget(.addAlbumToQueue) {
+                    try run.click(centerOf: options)
+                    try await run.chooseInMenu("Add to queue")
+                }
+                #expect(try run.upNext() == [tracks[3]] + tracks)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            #expect(try run.upNext() == [tracks[3]] + tracks)
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
@@ -115,14 +119,15 @@ struct AlbumPagePlaybackTests {
             try await run.openPage(of: Self.album)
             let track = run.tracks(of: Self.album)[1]
             let row = try await run.pageText(track)
-            try await run.focus()
-            let over = try await run.overBudget(.playTrackFromMenu) {
-                try run.rightClick(at: row.center)
-                try await run.chooseInMenu("Play")
+            try await run.withKeyFocus {
+                let over = try await run.overBudget(.playTrackFromMenu) {
+                    try run.rightClick(at: row.center)
+                    try await run.chooseInMenu("Play")
+                }
+                #expect(try run.isPlaying(track))
+                #expect(try run.pageMarksPlaying(track))
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            #expect(try run.isPlaying(track))
-            #expect(try run.pageMarksPlaying(track))
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
@@ -132,15 +137,16 @@ struct AlbumPagePlaybackTests {
             try await run.openQueue()
             try await run.openPage(of: Self.album)
             let tracks = run.tracks(of: Self.album)
-            try await run.focus()
-            try await run.queueFromRow(tracks[3])
-            let row = try await run.pageText(tracks[1])
-            let over = try await run.overBudget(.playTrackNext) {
-                try run.rightClick(at: row.center)
-                try await run.chooseInMenu("Play next")
+            try await run.withKeyFocus {
+                try await run.queueFromRow(tracks[3])
+                let row = try await run.pageText(tracks[1])
+                let over = try await run.overBudget(.playTrackNext) {
+                    try run.rightClick(at: row.center)
+                    try await run.chooseInMenu("Play next")
+                }
+                #expect(try run.upNext() == [tracks[1], tracks[3]])
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            #expect(try run.upNext() == [tracks[1], tracks[3]])
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
@@ -150,15 +156,16 @@ struct AlbumPagePlaybackTests {
             try await run.openQueue()
             try await run.openPage(of: Self.album)
             let tracks = run.tracks(of: Self.album)
-            try await run.focus()
-            try await run.queueFromRow(tracks[3])
-            let row = try await run.pageText(tracks[1])
-            let over = try await run.overBudget(.addTrackToQueue) {
-                try run.rightClick(at: row.center)
-                try await run.chooseInMenu("Add to queue")
+            try await run.withKeyFocus {
+                try await run.queueFromRow(tracks[3])
+                let row = try await run.pageText(tracks[1])
+                let over = try await run.overBudget(.addTrackToQueue) {
+                    try run.rightClick(at: row.center)
+                    try await run.chooseInMenu("Add to queue")
+                }
+                #expect(try run.upNext() == [tracks[3], tracks[1]])
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            #expect(try run.upNext() == [tracks[3], tracks[1]])
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
@@ -170,14 +177,15 @@ struct AlbumPagePlaybackTests {
             let tracks = run.tracks(of: Self.album)
             try await run.pick([tracks[2], tracks[1]])
             let row = try await run.pageText(tracks[2])
-            try await run.focus()
-            let over = try await run.overBudget(.playPickedTracks) {
-                try run.rightClick(at: row.center)
-                try await run.chooseInMenu("Play 2 tracks")
+            try await run.withKeyFocus {
+                let over = try await run.overBudget(.playPickedTracks) {
+                    try run.rightClick(at: row.center)
+                    try await run.chooseInMenu("Play 2 tracks")
+                }
+                #expect(try run.isPlaying(tracks[1]))
+                #expect(try run.lists("These tracks"))
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            #expect(try run.isPlaying(tracks[1]))
-            #expect(try run.lists("These tracks"))
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
@@ -187,16 +195,17 @@ struct AlbumPagePlaybackTests {
             try await run.openQueue()
             try await run.openPage(of: Self.album)
             let tracks = run.tracks(of: Self.album)
-            try await run.focus()
-            try await run.queueFromRow(tracks[3])
-            try await run.pick([tracks[2], tracks[1]])
-            let row = try await run.pageText(tracks[2])
-            let over = try await run.overBudget(.playPickedNext) {
-                try run.rightClick(at: row.center)
-                try await run.chooseInMenu("Play next")
+            try await run.withKeyFocus {
+                try await run.queueFromRow(tracks[3])
+                try await run.pick([tracks[2], tracks[1]])
+                let row = try await run.pageText(tracks[2])
+                let over = try await run.overBudget(.playPickedNext) {
+                    try run.rightClick(at: row.center)
+                    try await run.chooseInMenu("Play next")
+                }
+                #expect(try run.upNext() == [tracks[1], tracks[2], tracks[3]])
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            #expect(try run.upNext() == [tracks[1], tracks[2], tracks[3]])
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
@@ -206,16 +215,17 @@ struct AlbumPagePlaybackTests {
             try await run.openQueue()
             try await run.openPage(of: Self.album)
             let tracks = run.tracks(of: Self.album)
-            try await run.focus()
-            try await run.queueFromRow(tracks[3])
-            try await run.pick([tracks[2], tracks[1]])
-            let row = try await run.pageText(tracks[2])
-            let over = try await run.overBudget(.addPickedToQueue) {
-                try run.rightClick(at: row.center)
-                try await run.chooseInMenu("Add to queue")
+            try await run.withKeyFocus {
+                try await run.queueFromRow(tracks[3])
+                try await run.pick([tracks[2], tracks[1]])
+                let row = try await run.pageText(tracks[2])
+                let over = try await run.overBudget(.addPickedToQueue) {
+                    try run.rightClick(at: row.center)
+                    try await run.chooseInMenu("Add to queue")
+                }
+                #expect(try run.upNext() == [tracks[3], tracks[1], tracks[2]])
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            #expect(try run.upNext() == [tracks[3], tracks[1], tracks[2]])
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 }

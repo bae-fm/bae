@@ -43,8 +43,10 @@ struct WelcomeInteractionTests {
     @Test("Create new library asks for the creator's name")
     func createNewLibraryAsksForAName() async throws {
         try await withWelcome { welcome in
-            try await welcome.count(.startNewLibrary) {
-                try HostedInput.keyDown(.return, in: welcome.window)
+            try await welcome.withKeyFocus {
+                try await welcome.count(.startNewLibrary) {
+                    try HostedInput.keyDown(.return, in: welcome.window)
+                }
             }
             #expect(try welcome.shows("Start a new library"))
             #expect(try welcome.shows("Your name"))
@@ -57,8 +59,10 @@ struct WelcomeInteractionTests {
         try await withWelcome { welcome in
             try welcome.press("Create new library…")
             try await welcome.settle()
-            try await welcome.count(.typeCreatorName) {
-                try welcome.type("N")
+            try await welcome.withKeyFocus {
+                try await welcome.count(.typeCreatorName) {
+                    try welcome.type("N")
+                }
             }
             #expect(try welcome.fieldValues().contains("N"))
             #expect(try welcome.control("Create")?.enabled == true)
@@ -82,8 +86,10 @@ struct WelcomeInteractionTests {
         try await withWelcome { welcome in
             try welcome.press("Create new library…")
             try await welcome.settle()
-            try welcome.type("Nora")
-            try await welcome.settle()
+            try await welcome.withKeyFocus {
+                try welcome.type("Nora")
+                try await welcome.settle()
+            }
             try await welcome.countPress(.createWelcomeLibrary, "Create") {
                 welcome.app.libraryIsOpen
             }
@@ -98,15 +104,18 @@ struct WelcomeInteractionTests {
     @Test("Add library offers creation and both ways of entering a code")
     func addLibraryShowsThreeActions() async throws {
         try await withWelcome(libraries: [Self.library]) { welcome in
-            try await welcome.countPress(
-                .showAddLibraryMenu,
-                "Add library…",
-                role: "AXPopUpButton"
-            )
+            let titles = try await welcome.withKeyFocus {
+                try await welcome.countPress(
+                    .showAddLibraryMenu,
+                    "Add library…",
+                    role: "AXPopUpButton"
+                )
+                let titles = OpenMenu.titles()
+                try HostedMenus.close()
+                return titles
+            }
             #expect(
-                OpenMenu.titles() == [
-                    "Create new library…", "Scan code…", "Enter code…",
-                ]
+                titles == ["Create new library…", "Scan code…", "Enter code…"]
             )
         }
     }
@@ -115,10 +124,12 @@ struct WelcomeInteractionTests {
     func clickingALibraryOpensItsGrid() async throws {
         try await withWelcome(libraries: [Self.library]) { welcome in
             let row = try #require(try welcome.libraryRow(Self.library.title))
-            try await welcome.count(.openWelcomeLibrary) {
-                try welcome.click(row)
-            } until: {
-                welcome.app.libraryIsOpen
+            try await welcome.withKeyFocus {
+                try await welcome.count(.openWelcomeLibrary) {
+                    try welcome.click(row)
+                } until: {
+                    welcome.app.libraryIsOpen
+                }
             }
             #expect(
                 welcome.calls("openLibrary") == ["\(Self.library.id), true"]
@@ -130,14 +141,20 @@ struct WelcomeInteractionTests {
     @Test("Details shows the library's last known sync status and storage")
     func detailsShowsStandingAndStorage() async throws {
         try await withWelcome(libraries: [Self.syncedLibrary]) { welcome in
-            try await welcome.openLibraryMenu()
-            try await welcome.count(.showWelcomeLibraryDetails) {
-                try OpenMenu.press("Details…")
-            } until: {
-                welcome.popover != nil
+            let words = try await welcome.withKeyFocus {
+                try await welcome.openLibraryMenu()
+                try await welcome.count(.showWelcomeLibraryDetails) {
+                    try OpenMenu.press("Details…")
+                } until: {
+                    welcome.popover != nil
+                }
+                let panel = try #require(welcome.popover)
+                let words = try welcome.words(in: panel)
+                // The popover's panel would stay key after the scope.
+                try HostedInput.dispatch(.escape, in: panel)
+                try await welcome.settle { welcome.popover == nil }
+                return words
             }
-            let panel = try #require(welcome.popover)
-            let words = try welcome.words(in: panel)
             #expect(
                 words.contains { $0.contains("Unsent changes") },
                 "\(words)"
@@ -154,15 +171,20 @@ struct WelcomeInteractionTests {
     @Test("Enter code shows a field and disables Continue")
     func enterCodeShowsTheEmptySheet() async throws {
         try await withWelcome { welcome in
-            try await welcome.countPress(.openWelcomeCodeEntry, "Enter code") {
-                welcome.window.attachedSheet != nil
-            }
-            #expect(
-                try welcome.shows(
-                    "Enter your restore code, or an invite to a library."
+            try await welcome.withKeyFocus {
+                try await welcome.countPress(
+                    .openWelcomeCodeEntry,
+                    "Enter code"
+                ) {
+                    welcome.window.attachedSheet != nil
+                }
+                #expect(
+                    try welcome.shows(
+                        "Enter your restore code, or an invite to a library."
+                    )
                 )
-            )
-            #expect(try welcome.control("Continue")?.enabled == false)
+                #expect(try welcome.control("Continue")?.enabled == false)
+            }
             welcome.expectChooserReads()
         }
     }
@@ -170,24 +192,28 @@ struct WelcomeInteractionTests {
     @Test("Typing a code groups its characters and turns on Continue")
     func typingCodeGroupsItAndTurnsOnContinue() async throws {
         try await withWelcome { welcome in
-            try await welcome.openCodeSheet()
-            try await welcome.count(.typeWelcomeCode) {
-                try welcome.type("abcde")
+            try await welcome.withKeyFocus {
+                try await welcome.openCodeSheet()
+                try await welcome.count(.typeWelcomeCode) {
+                    try welcome.type("abcde")
+                }
+                #expect(try welcome.fieldValues().contains("abcd e"))
+                #expect(try welcome.control("Continue")?.enabled == true)
             }
-            #expect(try welcome.fieldValues().contains("abcd e"))
-            #expect(try welcome.control("Continue")?.enabled == true)
         }
     }
 
     @Test("Cancel closes the Enter code sheet")
     func cancelClosesCodeEntry() async throws {
         try await withWelcome { welcome in
-            try await welcome.openCodeSheet()
-            let sheet = try #require(welcome.window.attachedSheet)
-            try await welcome.count(.cancelWelcomeCodeEntry) {
-                try HostedInput.dispatch(.escape, in: sheet)
-            } until: {
-                welcome.window.attachedSheet == nil
+            try await welcome.withKeyFocus {
+                try await welcome.openCodeSheet()
+                let sheet = try #require(welcome.window.attachedSheet)
+                try await welcome.count(.cancelWelcomeCodeEntry) {
+                    try HostedInput.dispatch(.escape, in: sheet)
+                } until: {
+                    welcome.window.attachedSheet == nil
+                }
             }
             #expect(try welcome.control("Enter code") != nil)
             welcome.expectChooserReads()
@@ -200,16 +226,18 @@ extension WelcomeInteractionTests {
     @Test("Remove asks to remove the named library from this Mac")
     func removeAsksBeforeRemoving() async throws {
         try await withWelcome(libraries: [Self.syncedLibrary]) { welcome in
-            try await welcome.openLibraryMenu()
-            try await welcome.count(.askToRemoveWelcomeLibrary) {
-                try OpenMenu.press("Remove…")
-            }
-            #expect(try welcome.shows("Remove Home library from this Mac?"))
-            #expect(
-                try welcome.shows(
-                    "The library will remain in the cloud and on your other devices."
+            try await welcome.withKeyFocus {
+                try await welcome.openLibraryMenu()
+                try await welcome.count(.askToRemoveWelcomeLibrary) {
+                    try OpenMenu.press("Remove…")
+                }
+                #expect(try welcome.shows("Remove Home library from this Mac?"))
+                #expect(
+                    try welcome.shows(
+                        "The library will remain in the cloud and on your other devices."
+                    )
                 )
-            )
+            }
             #expect(
                 welcome.calls("unsentBeforeRemoval") == [Self.syncedLibrary.id]
             )
@@ -220,9 +248,11 @@ extension WelcomeInteractionTests {
     @Test("Cancel leaves the library in the list")
     func cancelRemovalKeepsTheLibrary() async throws {
         try await withWelcome(libraries: [Self.syncedLibrary]) { welcome in
-            try await welcome.askToRemove()
-            try await welcome.countPress(.cancelWelcomeRemoval, "Cancel") {
-                welcome.window.attachedSheet == nil
+            try await welcome.withKeyFocus {
+                try await welcome.askToRemove()
+                try await welcome.countPress(.cancelWelcomeRemoval, "Cancel") {
+                    welcome.window.attachedSheet == nil
+                }
             }
             #expect(try welcome.libraryRow(Self.syncedLibrary.title) != nil)
             #expect(welcome.calls("removeLibrary").isEmpty)
@@ -236,38 +266,46 @@ extension WelcomeInteractionTests {
         try await withWelcome(libraries: [
             Self.syncedLibrary, Self.otherLibrary,
         ]) { welcome in
-            try await welcome.askToRemove()
             let call = "removeLibrary"
             let line = welcome.host.line
-            line.hold(call: call)
-            line.hold(call: "listLibraries")
-            try await welcome.count(.removeWelcomeLibrary) {
-                try welcome.press("Remove")
-                try await welcome.settle { !welcome.calls(call).isEmpty }
-                try welcome.host.showRemovalStep()
-                try await welcome.settle {
-                    try welcome.shows("Deleting this device’s files…")
-                }
-                #expect(try welcome.libraryRow(Self.syncedLibrary.title) != nil)
-                #expect(
-                    try welcome.libraryRow(Self.otherLibrary.title)?.enabled
-                        == false
-                )
-                #expect(
-                    try welcome.control("Add library…", role: "AXPopUpButton")?
+            try await welcome.withKeyFocus {
+                try await welcome.askToRemove()
+                line.hold(call: call)
+                line.hold(call: "listLibraries")
+                try await welcome.count(.removeWelcomeLibrary) {
+                    try welcome.press("Remove")
+                    try await welcome.settle { !welcome.calls(call).isEmpty }
+                    try welcome.host.showRemovalStep()
+                    try await welcome.settle {
+                        try welcome.shows("Deleting this device’s files…")
+                    }
+                    #expect(
+                        try welcome.libraryRow(Self.syncedLibrary.title) != nil
+                    )
+                    #expect(
+                        try welcome.libraryRow(Self.otherLibrary.title)?.enabled
+                            == false
+                    )
+                    #expect(
+                        try welcome.control(
+                            "Add library…",
+                            role: "AXPopUpButton"
+                        )?
                         .enabled == false
-                )
-                #expect(
-                    try welcome.controls("More", role: "AXPopUpButton").count
-                        == 1
-                )
-                try #require(line.handOnHeld(call: call))
-                try await welcome.settle {
-                    !welcome.calls("listLibraries").isEmpty
+                    )
+                    #expect(
+                        try welcome.controls("More", role: "AXPopUpButton")
+                            .count
+                            == 1
+                    )
+                    try #require(line.handOnHeld(call: call))
+                    try await welcome.settle {
+                        !welcome.calls("listLibraries").isEmpty
+                    }
+                    try #require(line.handOnHeld(call: "listLibraries"))
+                } until: {
+                    try welcome.libraryRow(Self.syncedLibrary.title) == nil
                 }
-                try #require(line.handOnHeld(call: "listLibraries"))
-            } until: {
-                try welcome.libraryRow(Self.syncedLibrary.title) == nil
             }
             #expect(
                 try welcome.libraryRow(Self.otherLibrary.title)?.enabled == true
@@ -284,18 +322,20 @@ extension WelcomeInteractionTests {
     @Test("Delete warns that the local library will be deleted for good")
     func deleteAsksBeforeDeleting() async throws {
         try await withWelcome(libraries: [Self.library]) { welcome in
-            try await welcome.openLibraryMenu()
-            try await welcome.count(.askToDeleteWelcomeLibrary) {
-                try OpenMenu.press("Delete…")
-            } until: {
-                welcome.window.attachedSheet != nil
-            }
-            #expect(try welcome.shows("Delete Home library?"))
-            #expect(
-                try welcome.shows(
-                    "This library is not synced, so it will be deleted for good. Your audio files stay in their folders."
+            try await welcome.withKeyFocus {
+                try await welcome.openLibraryMenu()
+                try await welcome.count(.askToDeleteWelcomeLibrary) {
+                    try OpenMenu.press("Delete…")
+                } until: {
+                    welcome.window.attachedSheet != nil
+                }
+                #expect(try welcome.shows("Delete Home library?"))
+                #expect(
+                    try welcome.shows(
+                        "This library is not synced, so it will be deleted for good. Your audio files stay in their folders."
+                    )
                 )
-            )
+            }
             #expect(welcome.calls("unsentBeforeRemoval") == [Self.library.id])
             #expect(welcome.calls("removeLibrary").isEmpty)
         }
@@ -304,9 +344,11 @@ extension WelcomeInteractionTests {
     @Test("Confirming Delete removes the local library from the list")
     func confirmingDeleteTakesTheLibraryOutOfTheList() async throws {
         try await withWelcome(libraries: [Self.library]) { welcome in
-            try await welcome.askToRemove("Delete…")
-            try await welcome.countPress(.deleteWelcomeLibrary, "Delete") {
-                try welcome.control("Create new library…") != nil
+            try await welcome.withKeyFocus {
+                try await welcome.askToRemove("Delete…")
+                try await welcome.countPress(.deleteWelcomeLibrary, "Delete") {
+                    try welcome.control("Create new library…") != nil
+                }
             }
             #expect(try welcome.libraryRow(Self.library.title) == nil)
             #expect(welcome.calls("removeLibrary") == [Self.library.id])
@@ -319,18 +361,20 @@ extension WelcomeInteractionTests {
     @Test("Remove warns about unsent changes when the library cannot open")
     func removeUnopenableLibraryWarnsOfUncountedLoss() async throws {
         try await withWelcome(libraries: [Self.unreadableLibrary]) { welcome in
-            try await welcome.openLibraryMenu()
-            try await welcome.count(.askToRemoveUnopenableWelcomeLibrary) {
-                try OpenMenu.press("Remove…")
-            } until: {
-                welcome.window.attachedSheet != nil
-            }
-            #expect(try welcome.shows("Remove Home library from this Mac?"))
-            #expect(
-                try welcome.shows(
-                    "This library cannot be opened, so any changes on this Mac that were not sent are lost. Its copy on this Mac is deleted; if the library is kept in the cloud, it stays there."
+            try await welcome.withKeyFocus {
+                try await welcome.openLibraryMenu()
+                try await welcome.count(.askToRemoveUnopenableWelcomeLibrary) {
+                    try OpenMenu.press("Remove…")
+                } until: {
+                    welcome.window.attachedSheet != nil
+                }
+                #expect(try welcome.shows("Remove Home library from this Mac?"))
+                #expect(
+                    try welcome.shows(
+                        "This library cannot be opened, so any changes on this Mac that were not sent are lost. Its copy on this Mac is deleted; if the library is kept in the cloud, it stays there."
+                    )
                 )
-            )
+            }
             #expect(welcome.calls("unsentBeforeRemoval").isEmpty)
             #expect(welcome.calls("removeUnopenableLibrary").isEmpty)
         }
@@ -339,12 +383,14 @@ extension WelcomeInteractionTests {
     @Test("Confirming Remove takes out the library that cannot open")
     func confirmingUnopenableRemovalTakesTheLibraryOutOfTheList() async throws {
         try await withWelcome(libraries: [Self.unreadableLibrary]) { welcome in
-            try await welcome.askToRemove()
-            try await welcome.countPress(
-                .removeUnopenableWelcomeLibrary,
-                "Remove"
-            ) {
-                try welcome.control("Create new library…") != nil
+            try await welcome.withKeyFocus {
+                try await welcome.askToRemove()
+                try await welcome.countPress(
+                    .removeUnopenableWelcomeLibrary,
+                    "Remove"
+                ) {
+                    try welcome.control("Create new library…") != nil
+                }
             }
             #expect(try welcome.libraryRow(Self.unreadableLibrary.title) == nil)
             #expect(welcome.calls("removeLibrary").isEmpty)
@@ -365,8 +411,10 @@ extension WelcomeInteractionTests {
         )
         try await withWelcome(libraries: [Self.library]) { welcome in
             welcome.host.openError.change { $0 = locked }
-            try welcome.clickLibrary(Self.library.title)
-            try await welcome.settle { try welcome.shows("Library locked") }
+            try await welcome.withKeyFocus {
+                try welcome.clickLibrary(Self.library.title)
+                try await welcome.settle { try welcome.shows("Library locked") }
+            }
             welcome.host.openError.change { $0 = nil }
             try await welcome.countPress(
                 .retryLockedWelcomeLibrary,
@@ -388,8 +436,10 @@ extension WelcomeInteractionTests {
         )
         try await withWelcome(libraries: [Self.library]) { welcome in
             welcome.host.openError.change { $0 = busy }
-            try welcome.clickLibrary(Self.library.title)
-            try await welcome.settle { try welcome.control("Retry") != nil }
+            try await welcome.withKeyFocus {
+                try welcome.clickLibrary(Self.library.title)
+                try await welcome.settle { try welcome.control("Retry") != nil }
+            }
             #expect(try welcome.shows("Could not open"))
             #expect(try welcome.control("Reset from cloud…") == nil)
             welcome.host.openError.change { $0 = nil }
@@ -411,20 +461,26 @@ extension WelcomeInteractionTests {
         )
         try await withWelcome(libraries: [Self.syncedLibrary]) { welcome in
             welcome.host.openError.change { $0 = damaged }
-            try welcome.clickLibrary(Self.syncedLibrary.title)
-            try await welcome.settle { try welcome.control("Details") != nil }
+            try await welcome.withKeyFocus {
+                try welcome.clickLibrary(Self.syncedLibrary.title)
+                try await welcome.settle {
+                    try welcome.control("Details") != nil
+                }
+            }
             #expect(try welcome.shows("Could not open"))
             #expect(try welcome.control("Reset from cloud…") != nil)
             #expect(try welcome.control("Retry") == nil)
-            try await welcome.countPress(
-                .showWelcomeOpenFailureDetails,
-                "Details"
-            ) {
-                welcome.window.attachedSheet != nil
+            try await welcome.withKeyFocus {
+                try await welcome.countPress(
+                    .showWelcomeOpenFailureDetails,
+                    "Details"
+                ) {
+                    welcome.window.attachedSheet != nil
+                }
+                let words = try welcome.words()
+                #expect(words.contains { $0.contains(detail) })
+                #expect(try welcome.control("OK") != nil)
             }
-            let words = try welcome.words()
-            #expect(words.contains { $0.contains(detail) })
-            #expect(try welcome.control("OK") != nil)
             #expect(welcome.calls("openLibrary").isEmpty)
         }
     }
@@ -611,6 +667,19 @@ private final class WelcomeWindow {
         )
     }
 
+    /// Runs `body` with the welcome window, or its sheet, as the active
+    /// app's key window, and returns what `body` returns (`KeyFocusScope`).
+    func withKeyFocus<Result>(_ body: () async throws -> Result)
+        async throws -> Result
+    {
+        try await KeyFocusScope.run(
+            window,
+            key: window.attachedSheet,
+            settle: { try await settle { !window.isKeyWindow } },
+            body
+        )
+    }
+
     func count(
         _ interaction: Interaction,
         _ act: () async throws -> Void,
@@ -665,6 +734,9 @@ extension WelcomeWindow {
         try await settle { window.attachedSheet?.isKeyWindow == true }
     }
 
+    /// Clicks the row of the library titled `title`. A click reaches the
+    /// welcome's rows only while the window is key, so a case clicks in a key
+    /// focus scope (`withKeyFocus`).
     func clickLibrary(_ title: String) throws {
         let node = try #require(try libraryRow(title))
         try click(node)

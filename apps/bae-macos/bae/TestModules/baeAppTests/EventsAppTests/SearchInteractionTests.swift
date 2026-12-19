@@ -26,43 +26,45 @@ struct SearchInteractionTests {
     @Test("Search in the View menu gives the search field the keyboard")
     func viewMenuSearchFocusesTheField() async throws {
         try await SearchFixture.open { run, line, _ in
-            try await run.focus()
-            #expect(!run.isEditingText)
+            try await run.withKeyFocus {
+                #expect(!run.isEditingText)
 
-            let over = try await run.overBudget(
-                .focusSearchFromViewMenu,
-                settling: "the search field to take the keys",
-                until: { run.isEditingText }
-            ) {
-                try run.choose("Search", in: "View")
+                let over = try await run.overBudget(
+                    .focusSearchFromViewMenu,
+                    settling: "the search field to take the keys",
+                    until: { run.isEditingText }
+                ) {
+                    try run.choose("Search", in: "View")
+                }
+
+                #expect(searchCalls(line).isEmpty)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+                #expect(
+                    try run.enabled(["Sync Now", "Close Library"], in: "File")
+                        == ["Sync Now": false, "Close Library": false]
+                )
             }
-
-            #expect(searchCalls(line).isEmpty)
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
-            #expect(
-                try run.enabled(["Sync Now", "Close Library"], in: "File")
-                    == ["Sync Now": false, "Close Library": false]
-            )
         }
     }
 
     @Test("A click on the search field gives it the keyboard")
     func clickFocusesTheField() async throws {
         try await SearchFixture.open { run, line, _ in
-            try await run.focus()
-            #expect(!run.isEditingText)
-            let field = try #require(try run.elements(of: .textField).first)
+            try await run.withKeyFocus {
+                #expect(!run.isEditingText)
+                let field = try #require(try run.elements(of: .textField).first)
 
-            let over = try await run.overBudget(
-                .focusSearchByClick,
-                settling: "the search field to take the keys",
-                until: { run.isEditingText }
-            ) {
-                try run.click(centerOf: field)
+                let over = try await run.overBudget(
+                    .focusSearchByClick,
+                    settling: "the search field to take the keys",
+                    until: { run.isEditingText }
+                ) {
+                    try run.click(centerOf: field)
+                }
+
+                #expect(searchCalls(line).isEmpty)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-
-            #expect(searchCalls(line).isEmpty)
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
@@ -70,19 +72,25 @@ struct SearchInteractionTests {
     func typingShowsTheResults() async throws {
         let query = "Album 0"
         try await SearchFixture.open(query: query) { run, line, clock in
-            try await type(
-                query,
-                as: .typeSearch,
-                in: run,
-                line: line,
-                clock: clock
-            )
-            #expect(try run.lists("Albums"))
-            #expect(try run.lists("Tracks"))
-            let buttons = try run.elements(of: .button)
-            #expect(result(SearchFixture.farTrack, in: buttons, on: run) != nil)
-            #expect(result(SearchFixture.farAlbum, in: buttons, on: run) != nil)
-            #expect(try !run.lists("No matches"))
+            try await run.withKeyFocus {
+                try await type(
+                    query,
+                    as: .typeSearch,
+                    in: run,
+                    line: line,
+                    clock: clock
+                )
+                #expect(try run.lists("Albums"))
+                #expect(try run.lists("Tracks"))
+                let buttons = try run.elements(of: .button)
+                #expect(
+                    result(SearchFixture.farTrack, in: buttons, on: run) != nil
+                )
+                #expect(
+                    result(SearchFixture.farAlbum, in: buttons, on: run) != nil
+                )
+                #expect(try !run.lists("No matches"))
+            }
         }
     }
 
@@ -90,15 +98,17 @@ struct SearchInteractionTests {
     func typingNothingToFindShowsNoMatches() async throws {
         let query = "zzz"
         try await SearchFixture.open(query: query) { run, line, clock in
-            try await type(
-                query,
-                as: .typeSearchWithNoMatches,
-                in: run,
-                line: line,
-                clock: clock
-            )
-            #expect(try run.lists("No matches"))
-            #expect(try !run.lists("Tracks"))
+            try await run.withKeyFocus {
+                try await type(
+                    query,
+                    as: .typeSearchWithNoMatches,
+                    in: run,
+                    line: line,
+                    clock: clock
+                )
+                #expect(try run.lists("No matches"))
+                #expect(try !run.lists("Tracks"))
+            }
         }
     }
 
@@ -107,29 +117,31 @@ struct SearchInteractionTests {
         let title = SearchFixture.farAlbum
         try await SearchFixture.open(query: title) { run, line, clock in
             #expect(run.recording.card(title) == nil)
-            let result = try await search(
-                for: title,
-                in: run,
-                line: line,
-                clock: clock
-            )
+            try await run.withKeyFocus {
+                let result = try await search(
+                    for: title,
+                    in: run,
+                    line: line,
+                    clock: clock
+                )
 
-            let over = try await run.overBudget(
-                .openSearchAlbum,
-                settling: "the picked album to be in view, open",
-                until: {
-                    run.recording.card(title) != nil
-                        && (run.recording.passes().last?.detail?.height ?? 0)
-                            > 40
+                let over = try await run.overBudget(
+                    .openSearchAlbum,
+                    settling: "the picked album to be in view, open",
+                    until: {
+                        run.recording.card(title) != nil
+                            && (run.recording.passes().last?.detail?.height ?? 0)
+                                > 40
+                    }
+                ) {
+                    try run.click(at: result)
                 }
-            ) {
-                try run.click(at: result)
-            }
 
-            #expect(try run.lists("\(title) Track 1"))
-            expectSelectedAlbum(title, line: line)
-            expectDismissedSearch(title, in: run, line: line)
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+                #expect(try run.lists("\(title) Track 1"))
+                expectSelectedAlbum(title, line: line)
+                expectDismissedSearch(title, in: run, line: line)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
         }
     }
 
@@ -138,37 +150,39 @@ struct SearchInteractionTests {
         let picked = SearchFixture.importResult
         try await SearchFixture.open(query: picked) { run, line, clock in
             try await run.showImport()
-            let result = try await search(
-                for: picked,
-                in: run,
-                line: line,
-                clock: clock
-            )
+            try await run.withKeyFocus {
+                let result = try await search(
+                    for: picked,
+                    in: run,
+                    line: line,
+                    clock: clock
+                )
 
-            let over = try await run.overBudget(
-                .openSearchAlbumFromImport,
-                settling: "the picked album to be in view, open",
-                until: {
-                    run.target.uiStore.activeSection == .library
-                        && (run.recording.passes().last?.detail?.height ?? 0)
-                            > 40
+                let over = try await run.overBudget(
+                    .openSearchAlbumFromImport,
+                    settling: "the picked album to be in view, open",
+                    until: {
+                        run.target.uiStore.activeSection == .library
+                            && (run.recording.passes().last?.detail?.height ?? 0)
+                                > 40
+                    }
+                ) {
+                    try run.click(at: result)
                 }
-            ) {
-                try run.click(at: result)
-            }
 
-            #expect(try run.gridShows(picked))
-            let library = try #require(
-                try run.element(named: "Library", as: .tab)
-            )
-            #expect(library.selected == true)
-            #expect(
-                run.recording.card(SearchFixture.topAlbum) != nil,
-                "the grid stays at its top"
-            )
-            expectSelectedAlbum(picked, line: line)
-            expectDismissedSearch(picked, in: run, line: line)
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+                #expect(try run.gridShows(picked))
+                let library = try #require(
+                    try run.element(named: "Library", as: .tab)
+                )
+                #expect(library.selected == true)
+                #expect(
+                    run.recording.card(SearchFixture.topAlbum) != nil,
+                    "the grid stays at its top"
+                )
+                expectSelectedAlbum(picked, line: line)
+                expectDismissedSearch(picked, in: run, line: line)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
         }
     }
 
@@ -177,38 +191,40 @@ struct SearchInteractionTests {
         let title = SearchFixture.farTrack
         try await SearchFixture.open(query: title) { run, line, clock in
             #expect(try !run.gridShows(title))
-            let result = try await search(
-                for: title,
-                in: run,
-                line: line,
-                clock: clock
-            )
-            let mark = run.recording.mark()
-
-            // The grid scrolls the album into view, opens its detail, reads
-            // its tracks and scrolls the row into view, then says so.
-            let over = try await run.overBudget(
-                .openSearchTrack,
-                settling: "the track's row to be revealed",
-                until: { run.recording.has(.trackRevealed, since: mark) }
-            ) {
-                try run.click(at: result)
-            }
-
-            #expect(try run.gridShows(title))
-            expectDismissedSearch(title, in: run, line: line)
-            let track = SearchFixture.farTrackRow
-            let request = BridgeAlbumDetailRequest(
-                albumId: track.display.albumId,
-                chosenReleaseId: track.display.releaseId,
-                trackId: nil
-            )
-            #expect(
-                line.calls.all.contains(
-                    .init("albumTrackList.setId", "\(request)")
+            try await run.withKeyFocus {
+                let result = try await search(
+                    for: title,
+                    in: run,
+                    line: line,
+                    clock: clock
                 )
-            )
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+                let mark = run.recording.mark()
+
+                // The grid scrolls the album into view, opens its detail, reads
+                // its tracks and scrolls the row into view, then says so.
+                let over = try await run.overBudget(
+                    .openSearchTrack,
+                    settling: "the track's row to be revealed",
+                    until: { run.recording.has(.trackRevealed, since: mark) }
+                ) {
+                    try run.click(at: result)
+                }
+
+                #expect(try run.gridShows(title))
+                expectDismissedSearch(title, in: run, line: line)
+                let track = SearchFixture.farTrackRow
+                let request = BridgeAlbumDetailRequest(
+                    albumId: track.display.albumId,
+                    chosenReleaseId: track.display.releaseId,
+                    trackId: nil
+                )
+                #expect(
+                    line.calls.all.contains(
+                        .init("albumTrackList.setId", "\(request)")
+                    )
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
         }
     }
 
@@ -321,28 +337,31 @@ extension SearchInteractionTests {
         calls expected: [RecordedCall]
     ) async throws {
         try await SearchFixture.open(query: title) { run, line, clock in
-            let result = try await search(
-                for: title,
-                in: run,
-                line: line,
-                clock: clock
-            )
-            let uiStore = run.target.uiStore
-            let over = try await run.overBudget(
-                interaction,
-                settling: "the page of \(title) to open",
-                until: { !uiStore.libraryPages.isEmpty }
-            ) {
-                try run.click(at: result)
-            }
+            try await run.withKeyFocus {
+                let result = try await search(
+                    for: title,
+                    in: run,
+                    line: line,
+                    clock: clock
+                )
+                let uiStore = run.target.uiStore
+                let over = try await run.overBudget(
+                    interaction,
+                    settling: "the page of \(title) to open",
+                    until: { !uiStore.libraryPages.isEmpty }
+                ) {
+                    try run.click(at: result)
+                }
 
-            try run.expectPage(of: title)
-            expectDismissedSearch(title, in: run, line: line)
-            let names = Set(expected.map(\.name))
-            #expect(
-                line.calls.all.filter { names.contains($0.name) } == expected
-            )
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+                try run.expectPage(of: title)
+                expectDismissedSearch(title, in: run, line: line)
+                let names = Set(expected.map(\.name))
+                #expect(
+                    line.calls.all.filter { names.contains($0.name) }
+                        == expected
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
         }
     }
 

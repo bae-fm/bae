@@ -26,20 +26,23 @@ struct AlbumPageTrackMenuTests {
     @Test("Credits shows the track's title, number and work")
     func creditsShowsTheTracksCredits() async throws {
         try await PageAlbum.open { run in
-            try await run.focus()
-            let row = try run.textFrame(PageAlbum.track)
-            let over = try await run.overBudget(.showTrackCredits) {
-                try await run.openCredits(at: row.center)
+            try await run.withKeyFocus {
+                let row = try run.textFrame(PageAlbum.track)
+                let over = try await run.overBudget(.showTrackCredits) {
+                    try await run.openCredits(at: row.center)
+                }
+                let work = try await run.layerElement(PageAlbum.work)
+                let words = try run.layerWords(in: work.window)
+                for expected in [
+                    PageAlbum.track, "Track 1", PageAlbum.composer,
+                ] {
+                    #expect(
+                        words.contains { $0.contains(expected) },
+                        "the popover does not show \(expected): \(words)"
+                    )
+                }
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            let work = try await run.layerElement(PageAlbum.work)
-            let words = try run.layerWords(in: work.window)
-            for expected in [PageAlbum.track, "Track 1", PageAlbum.composer] {
-                #expect(
-                    words.contains { $0.contains(expected) },
-                    "the popover does not show \(expected): \(words)"
-                )
-            }
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
@@ -48,48 +51,59 @@ struct AlbumPageTrackMenuTests {
         try await GridWindow.open(.landscape) { run in
             try await run.openPage(of: PageAlbum.title)
             let row = try await run.pageText(PageAlbum.track)
-            try await run.focus()
-            try await run.openCredits(at: row.center)
-            let work = try await run.layerElement(PageAlbum.work)
-            let over = try await run.overBudget(.openFromTrackCredits) {
-                try run.press(work, at: .wordsStart)
+            try await run.withKeyFocus {
+                try await run.openCredits(at: row.center)
+                let work = try await run.layerElement(PageAlbum.work)
+                let over = try await run.overBudget(.openFromTrackCredits) {
+                    try run.press(work, at: .wordsStart)
+                }
+                #expect(
+                    try run.element(startingWith: "Back", as: .button) != nil
+                )
+                #expect(try run.lists(PageAlbum.work))
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            #expect(try run.element(startingWith: "Back", as: .button) != nil)
-            #expect(try run.lists(PageAlbum.work))
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
     @Test("Save as… opens the save panel with the track's name")
     func saveAsOpensTheSavePanel() async throws {
         try await PageAlbum.open { run in
-            try await run.focus()
-            let row = try run.textFrame(PageAlbum.track)
-            let asked = run.panels
-            let over = try await run.overBudget(.saveTrackAs) {
-                try run.rightClick(at: row.center)
-                try await run.chooseInMenu("Save as…")
+            try await run.withKeyFocus {
+                let row = try run.textFrame(PageAlbum.track)
+                let asked = run.panels
+                let over = try await run.overBudget(.saveTrackAs) {
+                    try run.rightClick(at: row.center)
+                    try await run.chooseInMenu("Save as…")
+                }
+                let name = asked.shown?.name
+                #expect(
+                    name?.contains(PageAlbum.track) == true,
+                    "\(name ?? "")"
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            let name = asked.shown?.name
-            #expect(name?.contains(PageAlbum.track) == true, "\(name ?? "")")
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
     @Test("New playlist… in Add to playlist opens the sheet for a new one")
     func newPlaylistOpensTheSheet() async throws {
         try await PageAlbum.open { run in
-            try await run.focus()
-            let row = try run.textFrame(PageAlbum.track)
-            let over = try await run.overBudget(.newPlaylistWithTrack) {
-                try run.rightClick(at: row.center)
-                try await run.chooseInMenu("Add to playlist")
-                try await run.chooseInMenu("New playlist…")
+            try await run.withKeyFocus {
+                let row = try run.textFrame(PageAlbum.track)
+                let over = try await run.overBudget(.newPlaylistWithTrack) {
+                    try run.rightClick(at: row.center)
+                    try await run.chooseInMenu("Add to playlist")
+                    try await run.chooseInMenu("New playlist…")
+                }
+                let sheet = try #require(run.window.attachedSheet)
+                let words = try run.layerWords(in: sheet)
+                #expect(
+                    words.contains { $0.contains("Who sees it") },
+                    "\(words)"
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            let sheet = try #require(run.window.attachedSheet)
-            let words = try run.layerWords(in: sheet)
-            #expect(words.contains { $0.contains("Who sees it") }, "\(words)")
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
@@ -98,21 +112,25 @@ struct AlbumPageTrackMenuTests {
         try await GridWindow.open(.landscape) { run in
             try await run.openPage(of: PageAlbum.title)
             let row = try await run.pageText(PageAlbum.track)
-            try await run.focus()
-            try run.rightClick(at: row.center)
-            try await run.chooseInMenu("Add to playlist")
-            try await run.chooseInMenu("New playlist…")
-            let cancel = try await run.layerControl(named: "Cancel", "Cancel")
-            let over = try await run.overBudget(.cancelNewPlaylist) {
-                try run.press(cancel)
+            try await run.withKeyFocus {
+                try run.rightClick(at: row.center)
+                try await run.chooseInMenu("Add to playlist")
+                try await run.chooseInMenu("New playlist…")
+                let cancel = try await run.layerControl(
+                    named: "Cancel",
+                    "Cancel"
+                )
+                let over = try await run.overBudget(.cancelNewPlaylist) {
+                    try run.press(cancel)
+                }
+                #expect(run.window.attachedSheet == nil)
+                // Another field takes the keyboard, which ends the editing of
+                // the sheet's name field.
+                try await run.focusSearchField()
+                try await run.settled()
+                #expect(run.window.attachedSheet == nil)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            #expect(run.window.attachedSheet == nil)
-            // Another field takes the keyboard, which ends the editing of
-            // the sheet's name field.
-            try await run.focusSearchField()
-            try await run.settled()
-            #expect(run.window.attachedSheet == nil)
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 }

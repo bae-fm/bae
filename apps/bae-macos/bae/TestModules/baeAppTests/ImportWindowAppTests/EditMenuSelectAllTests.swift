@@ -71,49 +71,50 @@ struct EditMenuSelectAllTests {
                 try run.lists("Release 001")
             }
 
-            try await run.focus()
-            try run.clickTopRowOfImportList()
-            try run.key(.a, modifiers: .command)
-            try await run.settled("\(selectedAll) to show") {
-                try run.lists(selectedAll)
-            }
+            try await run.withKeyFocus {
+                try run.clickTopRowOfImportList()
+                try run.key(.a, modifiers: .command)
+                try await run.settled("\(selectedAll) to show") {
+                    try run.lists(selectedAll)
+                }
 
-            // One row selected: the all-rows selection is gone. The click
-            // waits for the table to draw the rows selected.
-            try await run.settled("the table to draw the selection") {
-                try run.importTable().selectedRowIndexes.count > 1
-            }
-            try await run.clickTopRowOfImportListToSelectItAlone()
-            try await run.settled(
-                "\(selectedAll) to go; \(run.selectionState())"
-            ) {
-                try !run.lists(selectedAll)
-            }
-            try await run.settled("Select All to be enabled") {
-                try run.enabled(["Select All"], in: "Edit") == [
-                    "Select All": true
-                ]
-            }
-            try run.choose("Select All", in: "Edit")
-            try await run.settled("\(selectedAll) to show") {
-                try run.lists(selectedAll)
-            }
+                // One row selected: the all-rows selection is gone. The click
+                // waits for the table to draw the rows selected.
+                try await run.settled("the table to draw the selection") {
+                    try run.importTable().selectedRowIndexes.count > 1
+                }
+                try await run.clickTopRowOfImportListToSelectItAlone()
+                try await run.settled(
+                    "\(selectedAll) to go; \(run.selectionState())"
+                ) {
+                    try !run.lists(selectedAll)
+                }
+                try await run.settled("Select All to be enabled") {
+                    try run.enabled(["Select All"], in: "Edit") == [
+                        "Select All": true
+                    ]
+                }
+                try run.choose("Select All", in: "Edit")
+                try await run.settled("\(selectedAll) to show") {
+                    try run.lists(selectedAll)
+                }
 
-            // One row selected again: the import screen shows its filter
-            // field beside the list, which it does not with several rows
-            // selected.
-            try await run.settled("the table to draw the selection") {
-                try run.importTable().selectedRowIndexes.count > 1
+                // One row selected again: the import screen shows its filter
+                // field beside the list, which it does not with several rows
+                // selected.
+                try await run.settled("the table to draw the selection") {
+                    try run.importTable().selectedRowIndexes.count > 1
+                }
+                try await run.clickTopRowOfImportListToSelectItAlone()
+                try await run.settled(
+                    "\(selectedAll) to go; \(run.selectionState())"
+                ) {
+                    try !run.lists(selectedAll)
+                }
+                try await run.assertCommandAInTheFilterFieldSelectsItsText(
+                    total: Self.total
+                )
             }
-            try await run.clickTopRowOfImportListToSelectItAlone()
-            try await run.settled(
-                "\(selectedAll) to go; \(run.selectionState())"
-            ) {
-                try !run.lists(selectedAll)
-            }
-            try await run.assertCommandAInTheFilterFieldSelectsItsText(
-                total: Self.total
-            )
         }
     }
 }

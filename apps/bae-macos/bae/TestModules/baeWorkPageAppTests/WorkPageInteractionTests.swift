@@ -149,20 +149,21 @@ struct WorkPageInteractionTests {
     @Test("Credits in a recording's menu opens the track's credits")
     func creditsInARecordingsMenuOpensTheCredits() async throws {
         try await open { run, _ in
-            try await run.focus()
-            try await run.openWorkPage()
-            let row = try await run.recordingRow(Fixture.recording)
-            let over = try await run.overBudget(.showRecordingCredits) {
-                try await run.openCredits(at: row)
+            try await run.withKeyFocus {
+                try await run.openWorkPage()
+                let row = try await run.recordingRow(Fixture.recording)
+                let over = try await run.overBudget(.showRecordingCredits) {
+                    try await run.openCredits(at: row)
+                }
+                try await run.reopenCredits(at: row)
+                let title = try await run.layerElement(Fixture.recording)
+                let words = try run.layerWords(in: title.window)
+                #expect(
+                    words.contains { $0.contains(Fixture.work) },
+                    "the popover does not show \(Fixture.work): \(words)"
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            try await run.reopenCredits(at: row)
-            let title = try await run.layerElement(Fixture.recording)
-            let words = try run.layerWords(in: title.window)
-            #expect(
-                words.contains { $0.contains(Fixture.work) },
-                "the popover does not show \(Fixture.work): \(words)"
-            )
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 

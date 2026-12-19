@@ -107,14 +107,18 @@ struct LibraryModeScrollTests {
     }
 
     /// Hosts the Library over the app's service, with a test-owned fake
-    /// and a recorder when the test counts heading input.
+    /// and a recorder when the test counts heading input, and runs `body`
+    /// once the Library has settled with the app active. Each case's steps
+    /// open the heading's pop-up menu and count in the active app, with only
+    /// waits for layout between them, so one key focus scope covers them.
+    /// The window is borderless and never becomes key.
     private func open(
         _ library: FakeAppHandle,
         recorder: MotionRecorder? = nil,
         _ body: (FakeApp, NSWindow, NSView, ViewWorkCounter) async throws ->
             Void
     ) async throws {
-        try await GridHost.inForeground {
+        try await GridHost.alone {
             try await FakeApp.with(handle: library) { app in
                 app.service.mainAppMenuTarget.uiStore.navigateToLibraryRoot()
                 let counter = recorder?.viewWork ?? ViewWorkCounter()
@@ -132,9 +136,19 @@ struct LibraryModeScrollTests {
                     window,
                     host in
                     try AppHostedWindow.putOnDisplay(window)
-                    try await ForegroundTest.activate()
                     try await Wait.untilSettled(window: window, fake: app.line)
-                    try await body(app, window, host, counter)
+                    try await KeyFocusScope.run(
+                        window,
+                        makesKey: false,
+                        settle: {
+                            try await Wait.untilSettled(
+                                window: window,
+                                fake: app.line
+                            ) { !NSApp.isActive }
+                        }
+                    ) {
+                        try await body(app, window, host, counter)
+                    }
                 }
             }
         }

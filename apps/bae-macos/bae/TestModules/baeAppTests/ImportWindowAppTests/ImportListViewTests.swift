@@ -17,24 +17,25 @@ struct ImportListViewTests {
             handle: ImportListFixture.handle(),
             minimumCardRows: 0
         ) { run in
-            try await run.focus()
-            let requests = run.calls("importList.subscribeListCount")
-            #expect(requests.count == 1)
-            let importTab = try run.control("Import", as: .tab)
-            let over = try await run.overBudget(
-                .importList(.open),
-                settling: "the Import section to open",
-                until: { true }
-            ) {
-                try run.click(centerOf: importTab)
+            try await run.withKeyFocus {
+                let requests = run.calls("importList.subscribeListCount")
+                #expect(requests.count == 1)
+                let importTab = try run.control("Import", as: .tab)
+                let over = try await run.overBudget(
+                    .importList(.open),
+                    settling: "the Import section to open",
+                    until: { true }
+                ) {
+                    try run.click(centerOf: importTab)
+                }
+                #expect(try run.lists("Release 01"))
+                #expect(try run.lists("Release 02"))
+                #expect(try run.lists("Release 03"))
+                #expect(try run.element(named: "Found, 3", as: .tab) != nil)
+                #expect(run.calls("importList.subscribeListCount") == requests)
+                #expect(run.calls("importList.viewChange").isEmpty)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            #expect(try run.lists("Release 01"))
-            #expect(try run.lists("Release 02"))
-            #expect(try run.lists("Release 03"))
-            #expect(try run.element(named: "Found, 3", as: .tab) != nil)
-            #expect(run.calls("importList.subscribeListCount") == requests)
-            #expect(run.calls("importList.viewChange").isEmpty)
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
@@ -95,70 +96,72 @@ struct ImportListViewTests {
     @Test("The folder order changes the order of visible rows")
     func changesOrder() async throws {
         try await ImportListFixture.open { run in
-            try await run.focus()
-            let menu = try run.importMenu()
-            try run.openImportMenu(menu)
-            try await run.settled("the import menu to open") {
-                OpenMenu.lines() != nil
-            }
-            let order = try run.checkedImportOrder()
-            let next = BridgeImportListOrder.pathDescending
-            let over = try await run.overBudget(
-                .importList(.changeOrder),
-                settling: "the folder order to change",
-                until: { OpenMenu.lines() == nil }
-            ) {
-                try OpenMenu.press("Folder name (Z–A)")
-            }
+            try await run.withKeyFocus {
+                let menu = try run.importMenu()
+                try run.openImportMenu(menu)
+                try await run.settled("the import menu to open") {
+                    OpenMenu.lines() != nil
+                }
+                let order = try run.checkedImportOrder()
+                let next = BridgeImportListOrder.pathDescending
+                let over = try await run.overBudget(
+                    .importList(.changeOrder),
+                    settling: "the folder order to change",
+                    until: { OpenMenu.lines() == nil }
+                ) {
+                    try OpenMenu.press("Folder name (Z–A)")
+                }
 
-            let rows = try run.texts()
-            let first = try #require(rows.first { $0.text == "Release 01" })
-            let last = try #require(rows.first { $0.text == "Release 03" })
-            #expect(last.frame.minY < first.frame.minY)
-            #expect(try run.element(named: "Found, 3", as: .tab) != nil)
-            let request = ImportListFixture.request(order: next)
-            let previous = ImportListFixture.request(order: order)
-            let top = ImportListFixture.key(for: "Release 01")
-                .base64EncodedString()
-            run.expectImportReads(request)
-            #expect(
-                run.calls("importList.viewChange") == [
-                    "\(previous), \(request), []"
-                ]
-            )
-            #expect(
-                run.calls("importList.candidatePosition")
-                    .contains(
-                        "\(request), \(top)"
-                    )
-            )
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+                let rows = try run.texts()
+                let first = try #require(rows.first { $0.text == "Release 01" })
+                let last = try #require(rows.first { $0.text == "Release 03" })
+                #expect(last.frame.minY < first.frame.minY)
+                #expect(try run.element(named: "Found, 3", as: .tab) != nil)
+                let request = ImportListFixture.request(order: next)
+                let previous = ImportListFixture.request(order: order)
+                let top = ImportListFixture.key(for: "Release 01")
+                    .base64EncodedString()
+                run.expectImportReads(request)
+                #expect(
+                    run.calls("importList.viewChange") == [
+                        "\(previous), \(request), []"
+                    ]
+                )
+                #expect(
+                    run.calls("importList.candidatePosition")
+                        .contains(
+                            "\(request), \(top)"
+                        )
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
         }
     }
 
     @Test("Typing in the filter narrows Found by text")
     func filtersByText() async throws {
         try await ImportListFixture.open { run in
-            try await run.focus()
-            let order = try run.importRequest().view.order
-            let field = try run.middle(of: "Filter", as: .textField)
-            try run.click(at: field)
-            try await run.settled()
-            let over = try await run.overBudget(
-                .importList(.search),
-                settling: "the text filter to apply",
-                until: { true }
-            ) {
-                try run.type("2")
+            try await run.withKeyFocus {
+                let order = try run.importRequest().view.order
+                let field = try run.middle(of: "Filter", as: .textField)
+                try run.click(at: field)
+                try await run.settled()
+                let over = try await run.overBudget(
+                    .importList(.search),
+                    settling: "the text filter to apply",
+                    until: { true }
+                ) {
+                    try run.type("2")
+                }
+                #expect(try !run.lists("Release 01"))
+                #expect(try run.lists("Release 02"))
+                #expect(try !run.lists("Release 03"))
+                #expect(try run.lists("1 of 3"))
+                run.expectImportReads(
+                    ImportListFixture.request(text: "2", order: order)
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            #expect(try !run.lists("Release 01"))
-            #expect(try run.lists("Release 02"))
-            #expect(try !run.lists("Release 03"))
-            #expect(try run.lists("1 of 3"))
-            run.expectImportReads(
-                ImportListFixture.request(text: "2", order: order)
-            )
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
@@ -170,22 +173,23 @@ struct ImportListViewTests {
         try await ImportListFixture.open { run in
             // The budget states the active app's work: in the inactive app
             // the window lays out once more.
-            try await run.focus()
-            let order = try run.importRequest().view.order
-            let over = try await run.overBudget(
-                .importList(interaction),
-                settling: "\(name) to open",
-                until: { true }
-            ) {
-                try run.press(name, as: .tab)
+            try await run.withKeyFocus {
+                let order = try run.importRequest().view.order
+                let over = try await run.overBudget(
+                    .importList(interaction),
+                    settling: "\(name) to open",
+                    until: { true }
+                ) {
+                    try run.press(name, as: .tab)
+                }
+                #expect(try run.lists("Nothing here yet"))
+                #expect(try run.element(named: "Found, 3", as: .tab) != nil)
+                #expect(try !run.lists("Release 01"))
+                run.expectImportReads(
+                    ImportListFixture.request(tab: tab, order: order)
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            #expect(try run.lists("Nothing here yet"))
-            #expect(try run.element(named: "Found, 3", as: .tab) != nil)
-            #expect(try !run.lists("Release 01"))
-            run.expectImportReads(
-                ImportListFixture.request(tab: tab, order: order)
-            )
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 }

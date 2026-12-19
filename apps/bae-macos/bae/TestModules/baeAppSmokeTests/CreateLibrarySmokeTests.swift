@@ -36,45 +36,46 @@ struct CreateLibrarySmokeTests {
     private func createAndOpen(in run: GridWindow, first: String) async throws {
         let delegate = AppHost.delegate
         try await run.reopeningTheLibrary {
-            try await run.focus()
-            try run.choose("Close Library", in: "File")
-            try await run.settled(
-                "the welcome to list the library",
-                within: 15
-            ) {
-                try run.lists("Your music, everywhere")
-            }
+            try await run.withKeyFocus {
+                try run.choose("Close Library", in: "File")
+                try await run.settled(
+                    "the welcome to list the library",
+                    within: 15
+                ) {
+                    try run.lists("Your music, everywhere")
+                }
 
-            try await run.settled("the welcome to offer Add library…") {
-                try run.element(named: "Add library…", as: .popUpButton)
-                    != nil
-            }
-            try run.press("Add library…", as: .popUpButton)
-            try await run.chooseInMenu("Create new library…")
-            try await run.settled("the name step to show") {
-                try run.lists("Start a new library")
-            }
-            try await run.focus()
-            try run.type("Smoke")
-            try await run.settled("Create to be enabled by the name") {
-                try run.enabledControl(
-                    of: .button,
-                    in: run.window,
-                    subject: "the window",
-                    named: { $0 == "Create" }
-                ) != nil
-            }
-            try run.press("Create")
+                try await run.settled("the welcome to offer Add library…") {
+                    try run.element(named: "Add library…", as: .popUpButton)
+                        != nil
+                }
+                try run.press("Add library…", as: .popUpButton)
+                try await run.chooseInMenu("Create new library…")
+                try await run.settled("the name step to show") {
+                    try run.lists("Start a new library")
+                }
+                try await run.focus()
+                try run.type("Smoke")
+                try await run.settled("Create to be enabled by the name") {
+                    try run.enabledControl(
+                        of: .button,
+                        in: run.window,
+                        subject: "the window",
+                        named: { $0 == "Create" }
+                    ) != nil
+                }
+                try run.press("Create")
 
-            try await run.settled(
-                "the app to open the new library",
-                within: 30
-            ) {
-                GridHost.libraryIsOpen
-                    && delegate.appService?.libraryId != first
-            }
-            try await run.settled("the new library's grid to show") {
-                try run.lists("No albums")
+                try await run.settled(
+                    "the app to open the new library",
+                    within: 30
+                ) {
+                    GridHost.libraryIsOpen
+                        && delegate.appService?.libraryId != first
+                }
+                try await run.settled("the new library's grid to show") {
+                    try run.lists("No albums")
+                }
             }
         }
     }

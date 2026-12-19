@@ -35,28 +35,32 @@ struct HistoryPaneInteractionTests {
     @Test("History in the person's menu lists the plays, newest first")
     func historyInThePersonsMenuListsThePlays() async throws {
         try await Self.openWindow { app, run in
-            try await run.focus()
-            let uiStore = run.target.uiStore
-            let avatar = try run.middle(of: "Your menu", as: .popUpButton)
+            try await run.withKeyFocus {
+                let uiStore = run.target.uiStore
+                let avatar = try run.middle(of: "Your menu", as: .popUpButton)
 
-            let over = try await run.overBudget(
-                .openHistory,
-                settling: "History to list the plays",
-                until: {
-                    uiStore.showSidePane && uiStore.sidePaneTab == .history
+                let over = try await run.overBudget(
+                    .openHistory,
+                    settling: "History to list the plays",
+                    until: {
+                        uiStore.showSidePane && uiStore.sidePaneTab == .history
+                    }
+                ) {
+                    try await run.choose("History", fromMenuAt: avatar)
                 }
-            ) {
-                try await run.choose("History", fromMenuAt: avatar)
-            }
 
-            #expect(try run.playTitles() == Self.titles)
-            #expect(
-                try run.element(named: HistoryWords.everyone, as: .popUpButton)
-                    != nil
-            )
-            try run.expectDayHeadings(for: Self.historyFixture.plays)
-            #expect(app.handle.line.calls.all.contains(Self.history(nil)))
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+                #expect(try run.playTitles() == Self.titles)
+                #expect(
+                    try run.element(
+                        named: HistoryWords.everyone,
+                        as: .popUpButton
+                    )
+                        != nil
+                )
+                try run.expectDayHeadings(for: Self.historyFixture.plays)
+                #expect(app.handle.line.calls.all.contains(Self.history(nil)))
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
         }
     }
 
@@ -70,19 +74,22 @@ struct HistoryPaneInteractionTests {
             )
             let guest = FakeHistory.runGuest
 
-            try await run.focus()
-            let over = try await run.overBudget(.showHistoryOfPerson) {
-                try await run.choose(guest.name, fromMenuAt: choice)
-            }
+            try await run.withKeyFocus {
+                let over = try await run.overBudget(.showHistoryOfPerson) {
+                    try await run.choose(guest.name, fromMenuAt: choice)
+                }
 
-            #expect(
-                try run.element(named: guest.name, as: .popUpButton) != nil
-            )
-            #expect(try run.playTitles() == [Self.titles[2]])
-            #expect(
-                app.handle.line.calls.all.contains(Self.history(guest.member))
-            )
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+                #expect(
+                    try run.element(named: guest.name, as: .popUpButton) != nil
+                )
+                #expect(try run.playTitles() == [Self.titles[2]])
+                #expect(
+                    app.handle.line.calls.all.contains(
+                        Self.history(guest.member)
+                    )
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
         }
     }
 
@@ -115,18 +122,19 @@ struct HistoryPaneInteractionTests {
             let row = try run.playRow(title)
             let reveals = RecordedReveals(of: run.target.uiStore)
 
-            try await run.focus()
-            let over = try await run.overBudget(
-                .openAlbumFromHistoryMenu,
-                settling: "the album of \(title) to open",
-                until: { run.target.uiStore.selectedAlbumId == "album-10" }
-            ) {
-                try run.rightClick(at: row.center)
-                try await run.chooseInMenu("Go to album")
-            }
+            try await run.withKeyFocus {
+                let over = try await run.overBudget(
+                    .openAlbumFromHistoryMenu,
+                    settling: "the album of \(title) to open",
+                    until: { run.target.uiStore.selectedAlbumId == "album-10" }
+                ) {
+                    try run.rightClick(at: row.center)
+                    try await run.chooseInMenu("Go to album")
+                }
 
-            try await reveals.expect(Self.firstPlayReveal)
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+                try await reveals.expect(Self.firstPlayReveal)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
         }
     }
 
@@ -142,22 +150,23 @@ struct HistoryPaneInteractionTests {
         )
         let start = String(describing: Optional(track.trackId))
         try await Self.open(playAnswer: .fakePlaying(playing)) { _, run in
-            try await run.focus()
-            try await run.historyMenuCall(
-                "Play",
-                of: track.display.title,
-                as: .playFromHistoryMenu,
-                calls: RecordedCall(
-                    "playRelease",
-                    "\(track.display.releaseId), \(start), false"
+            try await run.withKeyFocus {
+                try await run.historyMenuCall(
+                    "Play",
+                    of: track.display.title,
+                    as: .playFromHistoryMenu,
+                    calls: RecordedCall(
+                        "playRelease",
+                        "\(track.display.releaseId), \(start), false"
+                    )
                 )
-            )
-            #expect(
-                try run.element(
-                    startingWith: "Now playing, \(track.display.title) by ",
-                    as: .button
-                ) != nil
-            )
+                #expect(
+                    try run.element(
+                        startingWith: "Now playing, \(track.display.title) by ",
+                        as: .button
+                    ) != nil
+                )
+            }
         }
     }
 
@@ -197,24 +206,25 @@ struct HistoryPaneInteractionTests {
         let entries = atFront ? [added, existing] : [existing, added]
         let list = BridgeTrackList.release
         try await open { app, run in
-            try await run.focus()
-            let playback = app.handle.fakePlayback
-            playback.upNext.owe([existing])
-            playback.queueStatus.owe(.fake(upNextCount: 1))
-            try await run.historyMenuCall(
-                line,
-                of: track.display.title,
-                as: interaction,
-                calls: RecordedCall(name, "\(list), \([track.trackId])")
-            ) {
-                playback.upNext.owe(entries)
-                playback.queueStatus.owe(
-                    .fake(upNextCount: UInt32(entries.count))
-                )
+            try await run.withKeyFocus {
+                let playback = app.handle.fakePlayback
+                playback.upNext.owe([existing])
+                playback.queueStatus.owe(.fake(upNextCount: 1))
+                try await run.historyMenuCall(
+                    line,
+                    of: track.display.title,
+                    as: interaction,
+                    calls: RecordedCall(name, "\(list), \([track.trackId])")
+                ) {
+                    playback.upNext.owe(entries)
+                    playback.queueStatus.owe(
+                        .fake(upNextCount: UInt32(entries.count))
+                    )
+                }
+                run.target.uiStore.selectSidePaneTab(.queue)
+                try await run.settled("Up next to show its tracks")
+                #expect(try run.upNext() == entries.map(\.track.display.title))
             }
-            run.target.uiStore.selectSidePaneTab(.queue)
-            try await run.settled("Up next to show its tracks")
-            #expect(try run.upNext() == entries.map(\.track.display.title))
         }
     }
 

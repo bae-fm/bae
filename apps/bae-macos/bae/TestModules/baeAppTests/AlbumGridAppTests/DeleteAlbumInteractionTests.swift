@@ -32,28 +32,29 @@ struct DeleteAlbumInteractionTests {
             let title = top[2].title
             let id = try run.albumId(of: title)
             // The question takes the Mac's key focus.
-            try await run.focus()
-            try run.chooseFromCardMenu("Delete album…", of: title)
-            try await run.settled("the question to show") {
-                run.questionPanel != nil
-            }
-            let panel = try #require(run.questionPanel)
-            let delete = try run.button("Delete", of: panel)
-
-            let over = try await run.overBudget(
-                .deleteAlbum,
-                settling: "the album to leave the grid",
-                until: {
-                    run.questionPanel == nil
-                        && run.recording.card(title) == nil
+            try await run.withKeyFocus {
+                try run.chooseFromCardMenu("Delete album…", of: title)
+                try await run.settled("the question to show") {
+                    run.questionPanel != nil
                 }
-            ) {
-                HostedInput.press(delete)
-            }
+                let panel = try #require(run.questionPanel)
+                let delete = try run.button("Delete", of: panel)
 
-            #expect(try !run.lists(title))
-            #expect(run.calls("deleteAlbum") == [id])
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+                let over = try await run.overBudget(
+                    .deleteAlbum,
+                    settling: "the album to leave the grid",
+                    until: {
+                        run.questionPanel == nil
+                            && run.recording.card(title) == nil
+                    }
+                ) {
+                    HostedInput.press(delete)
+                }
+
+                #expect(try !run.lists(title))
+                #expect(run.calls("deleteAlbum") == [id])
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
         }
     }
 }

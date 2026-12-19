@@ -134,9 +134,10 @@ extension ImportSelectionInteractionTests {
             }
             let table = try Self.table(in: run)
             // The table takes the keyboard, which needs the Mac's key focus.
-            try await run.focus()
-            try #require(HostedInput.focus(table, in: run.window))
-            try await body(run, table)
+            try await run.withKeyFocus {
+                try #require(HostedInput.focus(table, in: run.window))
+                try await body(run, table)
+            }
         }
     }
 

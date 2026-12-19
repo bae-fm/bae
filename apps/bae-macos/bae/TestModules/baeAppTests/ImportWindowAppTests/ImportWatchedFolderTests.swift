@@ -35,44 +35,46 @@ struct ImportWatchedFolderTests {
     ) async throws {
         let prepare = { (fake: FakeImport) in configure(fake, for: action) }
         try await ImportListFixture.open(prepare: prepare) { run in
-            try await run.focus()
-            try await run.openImportMenu(showing: "Imports")
-            try OpenMenu.press(Self.folder.name)
-            try await run.settled("the watched folder commands to show") {
-                OpenMenu.line(command) != nil
-            }
-            try #require(
-                OpenMenu.line(command)?.isAccessibilityEnabled() == true
-            )
-            let over = try await run.overBudget(
-                .importList(interaction),
-                settling: "the watched folder command to finish",
-                until: { OpenMenu.lines() == nil }
-            ) {
-                try OpenMenu.press(command)
-            }
-            #expect(
-                run.handle.fakeImport.folderCalls.all == [
-                    .init(action: action, path: Self.folder.path)
-                ]
-            )
-            #expect(try run.lists("Release 01"))
-
-            try await run.openImportMenu(showing: "Imports")
-            if action == .refreshWatchedFolder {
+            try await run.withKeyFocus {
+                try await run.openImportMenu(showing: "Imports")
                 try OpenMenu.press(Self.folder.name)
-                try await run.settled("Refresh to be available again") {
-                    OpenMenu.line("Refresh")?.isAccessibilityEnabled() == true
+                try await run.settled("the watched folder commands to show") {
+                    OpenMenu.line(command) != nil
                 }
+                try #require(
+                    OpenMenu.line(command)?.isAccessibilityEnabled() == true
+                )
+                let over = try await run.overBudget(
+                    .importList(interaction),
+                    settling: "the watched folder command to finish",
+                    until: { OpenMenu.lines() == nil }
+                ) {
+                    try OpenMenu.press(command)
+                }
+                #expect(
+                    run.handle.fakeImport.folderCalls.all == [
+                        .init(action: action, path: Self.folder.path)
+                    ]
+                )
+                #expect(try run.lists("Release 01"))
+
+                try await run.openImportMenu(showing: "Imports")
+                if action == .refreshWatchedFolder {
+                    try OpenMenu.press(Self.folder.name)
+                    try await run.settled("Refresh to be available again") {
+                        OpenMenu.line("Refresh")?.isAccessibilityEnabled()
+                            == true
+                    }
+                }
+                else {
+                    #expect(OpenMenu.line(Self.folder.name) == nil)
+                }
+                try run.key(.escape)
+                try await run.settled("the watched folders menu to close") {
+                    OpenMenu.lines() == nil
+                }
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            else {
-                #expect(OpenMenu.line(Self.folder.name) == nil)
-            }
-            try run.key(.escape)
-            try await run.settled("the watched folders menu to close") {
-                OpenMenu.lines() == nil
-            }
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 

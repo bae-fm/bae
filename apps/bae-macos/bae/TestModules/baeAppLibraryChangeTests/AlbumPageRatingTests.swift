@@ -29,14 +29,15 @@ struct AlbumPageRatingTests {
         try await GridWindow.open(.landscape) { run in
             try await run.openPage(of: PageAlbum.rated)
             let options = try run.pageControl("Album options")
-            try await run.focus()
-            let over = try await run.overBudget(.rateAlbum) {
-                try run.click(centerOf: options)
-                try await run.chooseInMenu("Rate")
-                try await run.chooseInMenu("4 of 5 stars")
+            try await run.withKeyFocus {
+                let over = try await run.overBudget(.rateAlbum) {
+                    try run.click(centerOf: options)
+                    try await run.chooseInMenu("Rate")
+                    try await run.chooseInMenu("4 of 5 stars")
+                }
+                #expect(try run.pageWords().contains("4 of 5 stars"))
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            #expect(try run.pageWords().contains("4 of 5 stars"))
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
@@ -45,21 +46,22 @@ struct AlbumPageRatingTests {
         try await GridWindow.open(.landscape) { run in
             try await run.openPage(of: PageAlbum.ratingCleared)
             let options = try run.pageControl("Album options")
-            try await run.focus()
-            try run.click(centerOf: options)
-            try await run.chooseInMenu("Rate")
-            try await run.chooseInMenu("3 of 5 stars")
-            try await run.settled("the page to show the rating") {
-                try run.pageWords().contains("3 of 5 stars")
-            }
-            let rated = try run.pageControl("Album options")
-            let over = try await run.overBudget(.clearAlbumRating) {
-                try run.click(centerOf: rated)
+            try await run.withKeyFocus {
+                try run.click(centerOf: options)
                 try await run.chooseInMenu("Rate")
-                try await run.chooseInMenu("Clear rating")
+                try await run.chooseInMenu("3 of 5 stars")
+                try await run.settled("the page to show the rating") {
+                    try run.pageWords().contains("3 of 5 stars")
+                }
+                let rated = try run.pageControl("Album options")
+                let over = try await run.overBudget(.clearAlbumRating) {
+                    try run.click(centerOf: rated)
+                    try await run.chooseInMenu("Rate")
+                    try await run.chooseInMenu("Clear rating")
+                }
+                #expect(try !run.pageWords().contains("3 of 5 stars"))
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            #expect(try !run.pageWords().contains("3 of 5 stars"))
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
@@ -68,13 +70,14 @@ struct AlbumPageRatingTests {
         try await hearts(.albums) { run in
             try await run.openPage(of: PageAlbum.hearted)
             let options = try run.pageControl("Album options")
-            try await run.focus()
-            let over = try await run.overBudget(.heartAlbum) {
-                try run.click(centerOf: options)
-                try await run.chooseInMenu("Add heart")
+            try await run.withKeyFocus {
+                let over = try await run.overBudget(.heartAlbum) {
+                    try run.click(centerOf: options)
+                    try await run.chooseInMenu("Add heart")
+                }
+                #expect(try run.pageWords().contains("Hearted"))
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            #expect(try run.pageWords().contains("Hearted"))
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
@@ -82,19 +85,20 @@ struct AlbumPageRatingTests {
     func unheartingTheAlbumTakesTheHeartOff() async throws {
         try await hearts(.albums) { run in
             try await run.openPage(of: PageAlbum.unhearted)
-            try await run.focus()
-            try run.click(centerOf: try run.pageControl("Album options"))
-            try await run.chooseInMenu("Add heart")
-            try await run.settled("the page to show a heart") {
-                try run.pageWords().contains("Hearted")
+            try await run.withKeyFocus {
+                try run.click(centerOf: try run.pageControl("Album options"))
+                try await run.chooseInMenu("Add heart")
+                try await run.settled("the page to show a heart") {
+                    try run.pageWords().contains("Hearted")
+                }
+                let options = try run.pageControl("Album options")
+                let over = try await run.overBudget(.unheartAlbum) {
+                    try run.click(centerOf: options)
+                    try await run.chooseInMenu("Remove heart")
+                }
+                #expect(try !run.pageWords().contains("Hearted"))
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            let options = try run.pageControl("Album options")
-            let over = try await run.overBudget(.unheartAlbum) {
-                try run.click(centerOf: options)
-                try await run.chooseInMenu("Remove heart")
-            }
-            #expect(try !run.pageWords().contains("Hearted"))
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
@@ -104,14 +108,15 @@ struct AlbumPageRatingTests {
             try await run.openPage(of: PageAlbum.trackRated)
             let track = run.tracks(of: PageAlbum.trackRated)[0]
             let row = try await run.pageText(track)
-            try await run.focus()
-            let over = try await run.overBudget(.rateTrack) {
-                try run.rightClick(at: row.center)
-                try await run.chooseInMenu("Rate")
-                try await run.chooseInMenu("4 of 5 stars")
+            try await run.withKeyFocus {
+                let over = try await run.overBudget(.rateTrack) {
+                    try run.rightClick(at: row.center)
+                    try await run.chooseInMenu("Rate")
+                    try await run.chooseInMenu("4 of 5 stars")
+                }
+                #expect(try run.rowNames(track).contains("4 of 5 stars"))
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            #expect(try run.rowNames(track).contains("4 of 5 stars"))
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
@@ -121,20 +126,21 @@ struct AlbumPageRatingTests {
             try await run.openPage(of: PageAlbum.trackRated)
             let track = run.tracks(of: PageAlbum.trackRated)[1]
             let row = try await run.pageText(track)
-            try await run.focus()
-            try run.rightClick(at: row.center)
-            try await run.chooseInMenu("Rate")
-            try await run.chooseInMenu("3 of 5 stars")
-            try await run.settled("the row to show the rating") {
-                try run.rowNames(track).contains("3 of 5 stars")
-            }
-            let over = try await run.overBudget(.clearTrackRating) {
+            try await run.withKeyFocus {
                 try run.rightClick(at: row.center)
                 try await run.chooseInMenu("Rate")
-                try await run.chooseInMenu("Clear rating")
+                try await run.chooseInMenu("3 of 5 stars")
+                try await run.settled("the row to show the rating") {
+                    try run.rowNames(track).contains("3 of 5 stars")
+                }
+                let over = try await run.overBudget(.clearTrackRating) {
+                    try run.rightClick(at: row.center)
+                    try await run.chooseInMenu("Rate")
+                    try await run.chooseInMenu("Clear rating")
+                }
+                #expect(try !run.rowNames(track).contains("3 of 5 stars"))
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            #expect(try !run.rowNames(track).contains("3 of 5 stars"))
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
@@ -144,13 +150,14 @@ struct AlbumPageRatingTests {
             try await run.openPage(of: PageAlbum.trackRated)
             let track = run.tracks(of: PageAlbum.trackRated)[2]
             let row = try await run.pageText(track)
-            try await run.focus()
-            let over = try await run.overBudget(.heartTrack) {
-                try run.rightClick(at: row.center)
-                try await run.chooseInMenu("Add heart")
+            try await run.withKeyFocus {
+                let over = try await run.overBudget(.heartTrack) {
+                    try run.rightClick(at: row.center)
+                    try await run.chooseInMenu("Add heart")
+                }
+                #expect(try run.rowNames(track).contains("Hearted"))
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            #expect(try run.rowNames(track).contains("Hearted"))
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
@@ -160,18 +167,19 @@ struct AlbumPageRatingTests {
             try await run.openPage(of: PageAlbum.trackRated)
             let track = run.tracks(of: PageAlbum.trackRated)[3]
             let row = try await run.pageText(track)
-            try await run.focus()
-            try run.rightClick(at: row.center)
-            try await run.chooseInMenu("Add heart")
-            try await run.settled("the row to show a heart") {
-                try run.rowNames(track).contains("Hearted")
-            }
-            let over = try await run.overBudget(.unheartTrack) {
+            try await run.withKeyFocus {
                 try run.rightClick(at: row.center)
-                try await run.chooseInMenu("Remove heart")
+                try await run.chooseInMenu("Add heart")
+                try await run.settled("the row to show a heart") {
+                    try run.rowNames(track).contains("Hearted")
+                }
+                let over = try await run.overBudget(.unheartTrack) {
+                    try run.rightClick(at: row.center)
+                    try await run.chooseInMenu("Remove heart")
+                }
+                #expect(try !run.rowNames(track).contains("Hearted"))
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            #expect(try !run.rowNames(track).contains("Hearted"))
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 

@@ -58,14 +58,15 @@ struct TransfersSettingsTabTests {
     @Test("Changing uploads at once keeps the download limit")
     func changingUploadsLeavesTheDownloadLimit() async throws {
         try await SettingsInteractionWindow.open(.transfers) { settings in
-            try await settings.focus()
-            try await settings.choose(
-                "5",
-                in: "Uploads at once",
-                .changeSettingsUploadLimit,
-                calls: [RecordedCall("setMaxConcurrentUploads", "5")]
-            ) {
-                try settings.expectChoice("3", in: "Downloads at once")
+            try await settings.withKeyFocus {
+                try await settings.choose(
+                    "5",
+                    in: "Uploads at once",
+                    .changeSettingsUploadLimit,
+                    calls: [RecordedCall("setMaxConcurrentUploads", "5")]
+                ) {
+                    try settings.expectChoice("3", in: "Downloads at once")
+                }
             }
         }
     }
@@ -73,14 +74,15 @@ struct TransfersSettingsTabTests {
     @Test("Changing downloads at once keeps the upload limit")
     func changingDownloadsLeavesTheUploadLimit() async throws {
         try await SettingsInteractionWindow.open(.transfers) { settings in
-            try await settings.focus()
-            try await settings.choose(
-                "1",
-                in: "Downloads at once",
-                .changeSettingsDownloadLimit,
-                calls: [RecordedCall("setMaxConcurrentDownloads", "1")]
-            ) {
-                try settings.expectChoice("3", in: "Uploads at once")
+            try await settings.withKeyFocus {
+                try await settings.choose(
+                    "1",
+                    in: "Downloads at once",
+                    .changeSettingsDownloadLimit,
+                    calls: [RecordedCall("setMaxConcurrentDownloads", "1")]
+                ) {
+                    try settings.expectChoice("3", in: "Uploads at once")
+                }
             }
         }
     }

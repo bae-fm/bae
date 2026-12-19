@@ -27,15 +27,16 @@ struct AlbumPageChangeTests {
             try await run.openPage(of: PageAlbum.played)
             let track = run.tracks(of: PageAlbum.played)[1]
             let row = try await run.pageText(track)
-            try await run.focus()
-            let over = try await run.overBudget(.addTrackToPlaylist) {
-                try run.rightClick(at: row.center)
-                try await run.chooseInMenu("Add to playlist")
-                try await run.chooseInMenu("Row Playlist")
+            try await run.withKeyFocus {
+                let over = try await run.overBudget(.addTrackToPlaylist) {
+                    try run.rightClick(at: row.center)
+                    try await run.chooseInMenu("Add to playlist")
+                    try await run.chooseInMenu("Row Playlist")
+                }
+                try await run.openPlaylistPage("Row Playlist")
+                #expect(try run.sidePaneLists(track))
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            try await run.openPlaylistPage("Row Playlist")
-            #expect(try run.sidePaneLists(track))
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
@@ -46,16 +47,17 @@ struct AlbumPageChangeTests {
             let tracks = run.tracks(of: PageAlbum.played)
             try await run.pick([tracks[2], tracks[1]])
             let row = try await run.pageText(tracks[2])
-            try await run.focus()
-            let over = try await run.overBudget(.addPickedToPlaylist) {
-                try run.rightClick(at: row.center)
-                try await run.chooseInMenu("Add to playlist")
-                try await run.chooseInMenu("Picked Playlist")
+            try await run.withKeyFocus {
+                let over = try await run.overBudget(.addPickedToPlaylist) {
+                    try run.rightClick(at: row.center)
+                    try await run.chooseInMenu("Add to playlist")
+                    try await run.chooseInMenu("Picked Playlist")
+                }
+                try await run.openPlaylistPage("Picked Playlist")
+                #expect(try run.sidePaneLists(tracks[1]))
+                #expect(try run.sidePaneLists(tracks[2]))
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            try await run.openPlaylistPage("Picked Playlist")
-            #expect(try run.sidePaneLists(tracks[1]))
-            #expect(try run.sidePaneLists(tracks[2]))
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
@@ -65,19 +67,20 @@ struct AlbumPageChangeTests {
             try await run.openPage(of: PageAlbum.primaryChanged)
             try await run.showSecondRelease(of: PageAlbum.primaryChanged)
             let options = try run.pageControl("Album options")
-            try await run.focus()
-            let over = try await run.overBudget(.setPrimaryRelease) {
-                try run.click(centerOf: options)
-                try await run.chooseInMenu("Set as primary release")
+            try await run.withKeyFocus {
+                let over = try await run.overBudget(.setPrimaryRelease) {
+                    try run.click(centerOf: options)
+                    try await run.chooseInMenu("Set as primary release")
+                }
+                #expect(try run.releaseSegments().first?.selected == true)
+                try run.click(centerOf: try run.pageControl("Album options"))
+                try await run.settled("the album menu to open") {
+                    OpenMenu.line("Delete release") != nil
+                }
+                #expect(OpenMenu.line("Set as primary release") == nil)
+                try run.key(.escape)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            #expect(try run.releaseSegments().first?.selected == true)
-            try run.click(centerOf: try run.pageControl("Album options"))
-            try await run.settled("the album menu to open") {
-                OpenMenu.line("Delete release") != nil
-            }
-            #expect(OpenMenu.line("Set as primary release") == nil)
-            try run.key(.escape)
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
@@ -86,19 +89,20 @@ struct AlbumPageChangeTests {
         try await GridWindow.open(.landscape) { run in
             try await run.openPage(of: PageAlbum.releaseDeleted)
             let options = try run.pageControl("Album options")
-            try await run.focus()
-            let over = try await run.overBudget(.deleteRelease) {
-                try run.click(centerOf: options)
-                try await run.chooseInMenu("Delete release")
-                try await run.pressInQuestion("Delete")
+            try await run.withKeyFocus {
+                let over = try await run.overBudget(.deleteRelease) {
+                    try run.click(centerOf: options)
+                    try await run.chooseInMenu("Delete release")
+                    try await run.pressInQuestion("Delete")
+                }
+                #expect(run.showsDetail(of: nil), "\(run.detailState())")
+                try await run.openPage(of: PageAlbum.releaseDeleted)
+                #expect(
+                    try run.pageWords()
+                        .contains("\(PageAlbum.releaseDeleted) Other 1")
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            #expect(run.showsDetail(of: nil), "\(run.detailState())")
-            try await run.openPage(of: PageAlbum.releaseDeleted)
-            #expect(
-                try run.pageWords()
-                    .contains("\(PageAlbum.releaseDeleted) Other 1")
-            )
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
@@ -107,16 +111,17 @@ struct AlbumPageChangeTests {
         try await GridWindow.open(.landscape) { run in
             try await run.openPage(of: PageAlbum.deleted)
             let options = try run.pageControl("Album options")
-            try await run.focus()
-            let over = try await run.overBudget(.deleteAlbumFromPage) {
-                try run.click(centerOf: options)
-                try await run.chooseInMenu("Delete album…")
-                try await run.pressInQuestion("Delete")
+            try await run.withKeyFocus {
+                let over = try await run.overBudget(.deleteAlbumFromPage) {
+                    try run.click(centerOf: options)
+                    try await run.chooseInMenu("Delete album…")
+                    try await run.pressInQuestion("Delete")
+                }
+                #expect(run.showsDetail(of: nil), "\(run.detailState())")
+                #expect(run.recording.card(PageAlbum.deleted) == nil)
+                #expect(try !run.lists(PageAlbum.deleted))
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            #expect(run.showsDetail(of: nil), "\(run.detailState())")
-            #expect(run.recording.card(PageAlbum.deleted) == nil)
-            #expect(try !run.lists(PageAlbum.deleted))
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 }

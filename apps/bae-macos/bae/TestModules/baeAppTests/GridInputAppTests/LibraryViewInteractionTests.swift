@@ -56,24 +56,24 @@ struct LibraryViewInteractionTests {
             }
             let heading = try run.middle(of: "Artists", as: .popUpButton)
             let counts = run.calls("subscribeListCount")
-            // The menu takes the Mac's key focus, which the case takes before
-            // the count.
-            try await run.focus()
-
-            let over = try await run.overBudget(
-                .showAlbums,
-                settling: "the album grid to show",
-                until: {
-                    uiStore.libraryBrowserMode == .albums
-                        && run.recording.cardRows().count >= 2
+            // The menu takes the Mac's key focus, so the count runs in a key
+            // focus scope.
+            try await run.withKeyFocus {
+                let over = try await run.overBudget(
+                    .showAlbums,
+                    settling: "the album grid to show",
+                    until: {
+                        uiStore.libraryBrowserMode == .albums
+                            && run.recording.cardRows().count >= 2
+                    }
+                ) {
+                    try await run.choose("Albums", fromMenuAt: heading)
                 }
-            ) {
-                try await run.choose("Albums", fromMenuAt: heading)
-            }
 
-            #expect(run.calls("subscribeListCount") == counts)
-            #expect(run.recording.card("Album 39") != nil)
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+                #expect(run.calls("subscribeListCount") == counts)
+                #expect(run.recording.card("Album 39") != nil)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
         }
     }
 
@@ -113,34 +113,38 @@ struct LibraryViewInteractionTests {
                 of: "Add sort criterion",
                 as: .popUpButton
             )
-            // The menu takes the Mac's key focus, which the case takes before
-            // the count.
-            try await run.focus()
-
-            let over = try await run.overBudget(
-                .addAlbumSortCriterion,
-                settling: "the title to be a second criterion",
-                until: {
-                    albums.sortCriteria.map(\.field) == [.dateAdded, .title]
+            // The menu takes the Mac's key focus, so the count runs in a key
+            // focus scope.
+            try await run.withKeyFocus {
+                let over = try await run.overBudget(
+                    .addAlbumSortCriterion,
+                    settling: "the title to be a second criterion",
+                    until: {
+                        albums.sortCriteria.map(\.field) == [
+                            .dateAdded, .title,
+                        ]
+                    }
+                ) {
+                    try await run.choose("Title", fromMenuAt: add)
                 }
-            ) {
-                try await run.choose("Title", fromMenuAt: add)
-            }
 
-            run.expectBrowse(
-                .albumGrid(
-                    sort: GridLibraryFixture.newestFirst + [
-                        .init(field: .title, direction: .ascending)
-                    ],
-                    groupByArtist: false
+                run.expectBrowse(
+                    .albumGrid(
+                        sort: GridLibraryFixture.newestFirst + [
+                            .init(field: .title, direction: .ascending)
+                        ],
+                        groupByArtist: false
+                    )
                 )
-            )
-            #expect(try run.element(named: "Title", as: .popUpButton) != nil)
-            // No two albums were added at one time, so the order stays.
-            #expect(
-                run.recording.cardRows().first?.first?.title == "Album 39"
-            )
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+                #expect(
+                    try run.element(named: "Title", as: .popUpButton) != nil
+                )
+                // No two albums were added at one time, so the order stays.
+                #expect(
+                    run.recording.cardRows().first?.first?.title == "Album 39"
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
         }
     }
 
@@ -220,35 +224,37 @@ struct LibraryViewInteractionTests {
                 of: shown.displayName,
                 as: .popUpButton
             )
-            // The menu takes the Mac's key focus, which the case takes before
-            // the count.
-            try await run.focus()
+            // The menu takes the Mac's key focus, so the count runs in a key
+            // focus scope.
+            try await run.withKeyFocus {
+                let over = try await run.overBudget(
+                    interaction,
+                    settling: "\(line) to show",
+                    until: { uiStore.libraryBrowserMode == mode }
+                ) {
+                    try await run.choose(line, fromMenuAt: heading)
+                }
 
-            let over = try await run.overBudget(
-                interaction,
-                settling: "\(line) to show",
-                until: { uiStore.libraryBrowserMode == mode }
-            ) {
-                try await run.choose(line, fromMenuAt: heading)
+                switch mode {
+                case .artists:
+                    run.expectBrowse(
+                        .artists(sort: [
+                            .init(field: .name, direction: .ascending)
+                        ])
+                    )
+                case .composers:
+                    run.expectBrowse(
+                        .composers(sort: [
+                            .init(field: .name, direction: .ascending)
+                        ])
+                    )
+                case .albums:
+                    preconditionFailure("This test switches to a list.")
+                }
+                #expect(try run.element(named: name, as: .button) != nil)
+                #expect(try run.element(named: line, as: .popUpButton) != nil)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-
-            switch mode {
-            case .artists:
-                run.expectBrowse(
-                    .artists(sort: [.init(field: .name, direction: .ascending)])
-                )
-            case .composers:
-                run.expectBrowse(
-                    .composers(sort: [
-                        .init(field: .name, direction: .ascending)
-                    ])
-                )
-            case .albums:
-                preconditionFailure("This test switches to a list.")
-            }
-            #expect(try run.element(named: name, as: .button) != nil)
-            #expect(try run.element(named: line, as: .popUpButton) != nil)
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 }

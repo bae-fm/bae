@@ -76,33 +76,34 @@ extension ReleaseEditorInteractionTests {
             .portrait,
             handle: EditorMedia.handle(withImages: false)
         ) { run in
-            try await EditorFixture.openEditorOnPage(in: run)
-            let log = try await run.layerControl(
-                named: "rip.log",
-                "the release log in Files"
-            )
-            try run.press(log)
-            try await Wait.until(
-                by: ContinuousClock.now.advanced(by: .seconds(5))
-            ) {
-                !run.calls("readReleaseDocument").isEmpty
+            try await EditorFixture.withEditorOnPage(in: run) {
+                let log = try await run.layerControl(
+                    named: "rip.log",
+                    "the release log in Files"
+                )
+                try run.press(log)
+                try await Wait.until(
+                    by: ContinuousClock.now.advanced(by: .seconds(5))
+                ) {
+                    !run.calls("readReleaseDocument").isEmpty
+                }
+                let text = try await run.layerElement(EditorMedia.document)
+                let done = try EditorMedia.control(
+                    "Done",
+                    in: text.window,
+                    run: run
+                )
+                let over = try await run.overBudget(
+                    .releaseEditor(.closeEditorDocument)
+                ) {
+                    try run.press(done)
+                }
+                #expect(!text.window.isVisible)
+                #expect(run.window.attachedSheet === log.window)
+                #expect(try run.layerWords(in: log.window).contains("Files"))
+                #expect(run.calls("readReleaseDocument").count == 1)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            let text = try await run.layerElement(EditorMedia.document)
-            let done = try EditorMedia.control(
-                "Done",
-                in: text.window,
-                run: run
-            )
-            let over = try await run.overBudget(
-                .releaseEditor(.closeEditorDocument)
-            ) {
-                try run.press(done)
-            }
-            #expect(!text.window.isVisible)
-            #expect(run.window.attachedSheet === log.window)
-            #expect(try run.layerWords(in: log.window).contains("Files"))
-            #expect(run.calls("readReleaseDocument").count == 1)
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
@@ -292,33 +293,36 @@ extension ReleaseEditorInteractionTests {
             .portrait,
             handle: EditorMedia.handle(withImages: false)
         ) { run in
-            try await EditorFixture.openEditorOnPage(in: run)
-            let log = try await run.layerControl(
-                named: "rip.log",
-                "the release log in Files"
-            )
-            #expect(try run.layerWords(in: log.window).contains("Files"))
-            let over = try await run.overBudget(
-                .releaseEditor(.readEditorDocument)
-            ) {
-                try run.press(log)
-                try await Wait.until(
-                    by: ContinuousClock.now.advanced(by: .seconds(5))
+            try await EditorFixture.withEditorOnPage(in: run) {
+                let log = try await run.layerControl(
+                    named: "rip.log",
+                    "the release log in Files"
+                )
+                #expect(try run.layerWords(in: log.window).contains("Files"))
+                let over = try await run.overBudget(
+                    .releaseEditor(.readEditorDocument)
                 ) {
-                    !run.calls("readReleaseDocument").isEmpty
+                    try run.press(log)
+                    try await Wait.until(
+                        by: ContinuousClock.now.advanced(by: .seconds(5))
+                    ) {
+                        !run.calls("readReleaseDocument").isEmpty
+                    }
                 }
+                #expect(run.target.uiStore.document?.name == "rip.log")
+                #expect(
+                    run.target.uiStore.document?.text == EditorMedia.document
+                )
+                let document = try await run.layerElement(EditorMedia.document)
+                #expect(document.window !== log.window)
+                #expect(
+                    run.calls("readReleaseDocument") == [
+                        "\(EditorMedia.releaseId), release-file-rip.log"
+                    ]
+                )
+                #expect(run.window.attachedSheet === log.window)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            #expect(run.target.uiStore.document?.name == "rip.log")
-            #expect(run.target.uiStore.document?.text == EditorMedia.document)
-            let document = try await run.layerElement(EditorMedia.document)
-            #expect(document.window !== log.window)
-            #expect(
-                run.calls("readReleaseDocument") == [
-                    "\(EditorMedia.releaseId), release-file-rip.log"
-                ]
-            )
-            #expect(run.window.attachedSheet === log.window)
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 }

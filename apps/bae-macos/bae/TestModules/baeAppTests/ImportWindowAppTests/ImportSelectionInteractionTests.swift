@@ -44,20 +44,21 @@ struct ImportSelectionInteractionTests {
             let table = try Self.table(in: run)
             let list = run.handle.fakeImport.list
             let request = try #require(list.countRequests.all.last)
-            try await run.focus()
-            try #require(HostedInput.focus(table, in: run.window))
-            let over = try await run.overBudget(
-                .importList(.selectAll),
-                settling: "Select All to highlight the loaded rows",
-                until: { table.selectedRowIndexes.contains(0) }
-            ) {
-                try run.key(.a, modifiers: .command)
+            try await run.withKeyFocus {
+                try #require(HostedInput.focus(table, in: run.window))
+                let over = try await run.overBudget(
+                    .importList(.selectAll),
+                    settling: "Select All to highlight the loaded rows",
+                    until: { table.selectedRowIndexes.contains(0) }
+                ) {
+                    try run.key(.a, modifiers: .command)
+                }
+                #expect(try run.lists("200 selected"))
+                #expect(run.calls("importList.keys") == ["\(request)"])
+                #expect(list.selectionWrites.all == [keys])
+                #expect(!table.selectedRowIndexes.contains(199))
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            #expect(try run.lists("200 selected"))
-            #expect(run.calls("importList.keys") == ["\(request)"])
-            #expect(list.selectionWrites.all == [keys])
-            #expect(!table.selectedRowIndexes.contains(199))
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 

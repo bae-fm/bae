@@ -52,28 +52,29 @@ struct QueueInteractionTests {
             playback,
             run,
             line in
-            try await run.focus()
-            let row = try queueRow(entry, in: run)
-            try await run.checkPlaybackInteraction(
-                interaction,
-                on: line,
-                call: RecordedCall("skipToEntry", entry.entryId)
-            ) {
-                playback.oweNowPlaying(
-                    entry.track,
-                    playing: true,
-                    volume: 0.25,
-                    muted: false
-                )
-                playback.timeline.owe(Fixture.line(for: entry.track, at: 0))
-                playback.upNext.owe([])
-                try await run.settled()
-                playback.queueStatus.owe(Fixture.status())
-            } perform: {
-                try await perform(run, row.center)
-            } shows: { () throws in
-                #expect(try run.isPlaying(entry.track.display.title))
-                #expect(try run.lists("Queue is empty"))
+            try await run.withKeyFocus {
+                let row = try queueRow(entry, in: run)
+                try await run.checkPlaybackInteraction(
+                    interaction,
+                    on: line,
+                    call: RecordedCall("skipToEntry", entry.entryId)
+                ) {
+                    playback.oweNowPlaying(
+                        entry.track,
+                        playing: true,
+                        volume: 0.25,
+                        muted: false
+                    )
+                    playback.timeline.owe(Fixture.line(for: entry.track, at: 0))
+                    playback.upNext.owe([])
+                    try await run.settled()
+                    playback.queueStatus.owe(Fixture.status())
+                } perform: {
+                    try await perform(run, row.center)
+                } shows: { () throws in
+                    #expect(try run.isPlaying(entry.track.display.title))
+                    #expect(try run.lists("Queue is empty"))
+                }
             }
         }
     }
@@ -146,25 +147,26 @@ struct QueueInteractionTests {
             playback,
             run,
             line in
-            try await run.focus()
-            let row = try queueRow(entry, in: run)
-            line.hold(call: "removeEntry")
-            try await run.checkPlaybackInteraction(
-                interaction,
-                on: line,
-                call: RecordedCall("removeEntry", entry.entryId)
-            ) {
-                playback.queueStatus.owe(Fixture.status(upNext: remaining))
-                playback.upNext.owe(remaining)
-                try await run.settled()
-                try #require(line.handOnHeld(call: "removeEntry"))
-            } perform: {
-                try await perform(run, row.center)
-            } shows: { () throws in
-                #expect(
-                    try titles(in: run, among: Self.manual)
-                        == remaining.map(\.track.display.title)
-                )
+            try await run.withKeyFocus {
+                let row = try queueRow(entry, in: run)
+                line.hold(call: "removeEntry")
+                try await run.checkPlaybackInteraction(
+                    interaction,
+                    on: line,
+                    call: RecordedCall("removeEntry", entry.entryId)
+                ) {
+                    playback.queueStatus.owe(Fixture.status(upNext: remaining))
+                    playback.upNext.owe(remaining)
+                    try await run.settled()
+                    try #require(line.handOnHeld(call: "removeEntry"))
+                } perform: {
+                    try await perform(run, row.center)
+                } shows: { () throws in
+                    #expect(
+                        try titles(in: run, among: Self.manual)
+                            == remaining.map(\.track.display.title)
+                    )
+                }
             }
         }
     }
@@ -329,40 +331,41 @@ extension QueueInteractionTests {
             playback,
             run,
             line in
-            try await run.focus()
-            let table = try #require(
-                run.window.contentView?
-                    .firstDescendant(ofType: QueueNSTableView.self)
-            )
-            let edge = table.convert(
-                NSPoint(x: 100, y: table.rect(ofRow: 3).minY + 2),
-                to: nil
-            )
-            let start = run.inWindow(try queueRow(entry, in: run).center)
-            line.hold(call: "reorderEntry")
-            try await run.checkPlaybackInteraction(
-                .reorderQueuedEntry,
-                on: line,
-                call: RecordedCall(
-                    "reorderEntry",
-                    "\(entry.entryId), manual, 1"
+            try await run.withKeyFocus {
+                let table = try #require(
+                    run.window.contentView?
+                        .firstDescendant(ofType: QueueNSTableView.self)
                 )
-            ) {
-                let shown = try QueueTableTests.shownEntries(
-                    of: table,
-                    rows: 1...3
+                let edge = table.convert(
+                    NSPoint(x: 100, y: table.rect(ofRow: 3).minY + 2),
+                    to: nil
                 )
-                #expect(shown == order.map(\.entryId))
-                playback.upNext.owe(order)
-                try await run.settled()
-                try #require(line.handOnHeld(call: "reorderEntry"))
-            } perform: {
-                try dragRow(from: start, to: edge, in: table, on: line)
-            } shows: { () throws in
-                #expect(
-                    try titles(in: run, among: Self.manual)
-                        == order.map(\.track.display.title)
-                )
+                let start = run.inWindow(try queueRow(entry, in: run).center)
+                line.hold(call: "reorderEntry")
+                try await run.checkPlaybackInteraction(
+                    .reorderQueuedEntry,
+                    on: line,
+                    call: RecordedCall(
+                        "reorderEntry",
+                        "\(entry.entryId), manual, 1"
+                    )
+                ) {
+                    let shown = try QueueTableTests.shownEntries(
+                        of: table,
+                        rows: 1...3
+                    )
+                    #expect(shown == order.map(\.entryId))
+                    playback.upNext.owe(order)
+                    try await run.settled()
+                    try #require(line.handOnHeld(call: "reorderEntry"))
+                } perform: {
+                    try dragRow(from: start, to: edge, in: table, on: line)
+                } shows: { () throws in
+                    #expect(
+                        try titles(in: run, among: Self.manual)
+                            == order.map(\.track.display.title)
+                    )
+                }
             }
         }
     }

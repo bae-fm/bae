@@ -27,24 +27,29 @@ struct PersonEditorInteractionTests {
             try await run.pickPerson("Artist", showing: "Albums")
             let more = try run.moreMenuPoint()
 
-            try await run.focus()
-            let over = try await run.overBudget(
-                .editPerson,
-                settling: "the editor to open and the menu to close",
-                until: {
-                    run.window.attachedSheet != nil && OpenMenu.lines() == nil
+            try await run.withKeyFocus {
+                let over = try await run.overBudget(
+                    .editPerson,
+                    settling: "the editor to open and the menu to close",
+                    until: {
+                        run.window.attachedSheet != nil
+                            && OpenMenu.lines() == nil
+                    }
+                ) {
+                    try await run.choose("Edit…", fromMenuAt: more)
                 }
-            ) {
-                try await run.choose("Edit…", fromMenuAt: more)
-            }
 
-            let words = try run.layerWords(
-                in: try #require(run.window.attachedSheet)
-            )
-            for heading in ["Pictures", "Other names", "Linked to"] {
-                #expect(words.contains(heading), "the editor shows \(words)")
+                let words = try run.layerWords(
+                    in: try #require(run.window.attachedSheet)
+                )
+                for heading in ["Pictures", "Other names", "Linked to"] {
+                    #expect(
+                        words.contains(heading),
+                        "the editor shows \(words)"
+                    )
+                }
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
@@ -52,22 +57,24 @@ struct PersonEditorInteractionTests {
     func cancelClosesTheEditor() async throws {
         try await PeopleWindow.open(.artists, listing: "Artist") { run in
             try await run.pickPerson("Artist", showing: "Albums")
-            _ = try await run.openPersonEditor()
-            let cancel = try await run.layerControl(
-                named: "Cancel",
-                "the editor's Cancel"
-            )
+            try await run.withKeyFocus {
+                _ = try await run.openPersonEditor()
+                let cancel = try await run.layerControl(
+                    named: "Cancel",
+                    "the editor's Cancel"
+                )
 
-            let over = try await run.overBudget(
-                .cancelPersonEdit,
-                settling: "the editor to close",
-                until: { run.window.attachedSheet == nil }
-            ) {
-                try run.press(cancel)
+                let over = try await run.overBudget(
+                    .cancelPersonEdit,
+                    settling: "the editor to close",
+                    until: { run.window.attachedSheet == nil }
+                ) {
+                    try run.press(cancel)
+                }
+
+                #expect(try run.listsHeading("Albums"))
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-
-            #expect(try run.listsHeading("Albums"))
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
@@ -75,32 +82,34 @@ struct PersonEditorInteractionTests {
     func browseSourcesOpensThePictures() async throws {
         try await PeopleWindow.open(.artists, listing: "Artist") { run in
             try await run.pickPerson("Artist", showing: "Albums")
-            let editor = try await run.openPersonEditor()
-            let browse = try await run.layerControl(
-                named: "Browse sources…",
-                "the editor's Browse sources…"
-            )
+            try await run.withKeyFocus {
+                let editor = try await run.openPersonEditor()
+                let browse = try await run.layerControl(
+                    named: "Browse sources…",
+                    "the editor's Browse sources…"
+                )
 
-            let over = try await run.overBudget(
-                .browsePersonSources,
-                settling: "the pictures to open",
-                until: { editor.attachedSheet != nil }
-            ) {
-                try run.press(browse)
-            }
+                let over = try await run.overBudget(
+                    .browsePersonSources,
+                    settling: "the pictures to open",
+                    until: { editor.attachedSheet != nil }
+                ) {
+                    try run.press(browse)
+                }
 
-            let read = run.app.line.calls.all.filter {
-                $0.name == "subscribePersonSourcePictures"
+                let read = run.app.line.calls.all.filter {
+                    $0.name == "subscribePersonSourcePictures"
+                }
+                #expect(read.count == 1, "the calls: \(run.app.line.calls.all)")
+                #expect(read.first?.arguments == "person-artist")
+                let pictures = try #require(editor.attachedSheet)
+                let words = try run.layerWords(in: pictures)
+                #expect(
+                    words.contains { $0.hasPrefix("Kept") },
+                    "the pictures show \(words)"
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            #expect(read.count == 1, "the calls: \(run.app.line.calls.all)")
-            #expect(read.first?.arguments == "person-artist")
-            let pictures = try #require(editor.attachedSheet)
-            let words = try run.layerWords(in: pictures)
-            #expect(
-                words.contains { $0.hasPrefix("Kept") },
-                "the pictures show \(words)"
-            )
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
@@ -108,32 +117,37 @@ struct PersonEditorInteractionTests {
     func linkOpensTheCatalogsArtists() async throws {
         try await PeopleWindow.open(.artists, listing: "Artist") { run in
             try await run.pickPerson("Artist", showing: "Albums")
-            let editor = try await run.openPersonEditor()
-            let link = try await run.layerControl(
-                containing: "Link MusicBrainz",
-                "the editor's Link MusicBrainz…"
-            )
+            try await run.withKeyFocus {
+                let editor = try await run.openPersonEditor()
+                let link = try await run.layerControl(
+                    containing: "Link MusicBrainz",
+                    "the editor's Link MusicBrainz…"
+                )
 
-            let over = try await run.overBudget(
-                .openLinkCatalogSheet,
-                settling: "the catalog's artists to list",
-                until: { editor.attachedSheet != nil }
-            ) {
-                try run.press(link)
-            }
+                let over = try await run.overBudget(
+                    .openLinkCatalogSheet,
+                    settling: "the catalog's artists to list",
+                    until: { editor.attachedSheet != nil }
+                ) {
+                    try run.press(link)
+                }
 
-            let searched = run.app.line.calls.all.filter {
-                $0.name == "subscribeCatalogArtistSearch"
+                let searched = run.app.line.calls.all.filter {
+                    $0.name == "subscribeCatalogArtistSearch"
+                }
+                #expect(
+                    searched.count == 1,
+                    "the calls: \(run.app.line.calls.all)"
+                )
+                #expect(searched.first?.arguments == "musicBrainz, Artist")
+                let sheet = try #require(editor.attachedSheet)
+                let words = try run.layerWords(in: sheet)
+                #expect(
+                    words.contains { $0.contains("the test group") },
+                    "the sheet shows \(words)"
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            #expect(searched.count == 1, "the calls: \(run.app.line.calls.all)")
-            #expect(searched.first?.arguments == "musicBrainz, Artist")
-            let sheet = try #require(editor.attachedSheet)
-            let words = try run.layerWords(in: sheet)
-            #expect(
-                words.contains { $0.contains("the test group") },
-                "the sheet shows \(words)"
-            )
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
@@ -141,31 +155,33 @@ struct PersonEditorInteractionTests {
     func addAddsTheTypedName() async throws {
         try await PeopleWindow.open(.artists, listing: "Artist") { run in
             try await run.pickPerson("Artist", showing: "Albums")
-            let editor = try await run.openPersonEditor()
-            try await run.type(
-                "Another Alias",
-                intoFieldOf: editor,
-                named: "Another name"
-            )
-            let add = try await run.layerControl(
-                named: "+ Add",
-                "the editor's + Add"
-            )
+            try await run.withKeyFocus {
+                let editor = try await run.openPersonEditor()
+                try await run.type(
+                    "Another Alias",
+                    intoFieldOf: editor,
+                    named: "Another name"
+                )
+                let add = try await run.layerControl(
+                    named: "+ Add",
+                    "the editor's + Add"
+                )
 
-            let over = try await run.overBudget(
-                .addOtherName,
-                settling: "the name to join the other names",
-                until: { true }
-            ) {
-                try run.press(add)
+                let over = try await run.overBudget(
+                    .addOtherName,
+                    settling: "the name to join the other names",
+                    until: { true }
+                ) {
+                    try run.press(add)
+                }
+
+                let words = try run.layerWords(in: editor)
+                #expect(
+                    words.filter { $0 == "Other name" }.count == 1,
+                    "the editor shows \(words)"
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-
-            let words = try run.layerWords(in: editor)
-            #expect(
-                words.filter { $0 == "Other name" }.count == 1,
-                "the editor shows \(words)"
-            )
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 }

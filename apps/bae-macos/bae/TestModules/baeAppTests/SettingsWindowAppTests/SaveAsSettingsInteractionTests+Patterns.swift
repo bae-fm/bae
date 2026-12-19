@@ -69,24 +69,28 @@ extension SaveAsSettingsInteractionTests {
     func editingFilenameUpdatesItsPreview() async throws {
         try await SettingsInteractionWindow.open(.formats, seed: namePatterns) {
             settings in
-            try await settings.focus()
-            let field = try settings.control("File name", role: kAXTextAreaRole)
-            let first: [BridgeSaveFilenamePiece] = [.text(text: "Copy C")]
-            let last: [BridgeSaveFilenamePiece] = [.text(text: "Copy CD")]
-            let fake = settings.app.handle.fakeSettings
-            fake.answerFilenameWrite(with: filenameText("Copy C"))
-            fake.answerFilenameWrite(with: filenameText("Copy CD"))
-            try await settings.interact(
-                .typeSettingsFilename,
-                calls: [
-                    RecordedCall("setFilenamePieces", "\(first)"),
-                    RecordedCall("setFilenamePieces", "\(last)"),
-                ]
-            ) {
-                try settings.click(field)
-                try HostedInput.type("CD", in: settings.window)
-            } check: {
-                try settings.expectText("Preview: Copy CD.flac")
+            try await settings.withKeyFocus {
+                let field = try settings.control(
+                    "File name",
+                    role: kAXTextAreaRole
+                )
+                let first: [BridgeSaveFilenamePiece] = [.text(text: "Copy C")]
+                let last: [BridgeSaveFilenamePiece] = [.text(text: "Copy CD")]
+                let fake = settings.app.handle.fakeSettings
+                fake.answerFilenameWrite(with: filenameText("Copy C"))
+                fake.answerFilenameWrite(with: filenameText("Copy CD"))
+                try await settings.interact(
+                    .typeSettingsFilename,
+                    calls: [
+                        RecordedCall("setFilenamePieces", "\(first)"),
+                        RecordedCall("setFilenamePieces", "\(last)"),
+                    ]
+                ) {
+                    try settings.click(field)
+                    try HostedInput.type("CD", in: settings.window)
+                } check: {
+                    try settings.expectText("Preview: Copy CD.flac")
+                }
             }
         }
     }
@@ -105,18 +109,19 @@ extension SaveAsSettingsInteractionTests {
             let fake = settings.app.handle.fakeSettings
             fake.answerFolderWrite(with: folderText("Copy L"))
             fake.answerFolderWrite(with: folderText("Copy LP"))
-            try await settings.focus()
-            try await settings.interact(
-                .typeSettingsFolderName,
-                calls: [
-                    RecordedCall("setFolderPieces", "\(first)"),
-                    RecordedCall("setFolderPieces", "\(last)"),
-                ]
-            ) {
-                try settings.click(field)
-                try HostedInput.type("LP", in: settings.window)
-            } check: {
-                try settings.expectText("Preview: Copy LP")
+            try await settings.withKeyFocus {
+                try await settings.interact(
+                    .typeSettingsFolderName,
+                    calls: [
+                        RecordedCall("setFolderPieces", "\(first)"),
+                        RecordedCall("setFolderPieces", "\(last)"),
+                    ]
+                ) {
+                    try settings.click(field)
+                    try HostedInput.type("LP", in: settings.window)
+                } check: {
+                    try settings.expectText("Preview: Copy LP")
+                }
             }
         }
     }
@@ -127,14 +132,15 @@ extension SaveAsSettingsInteractionTests {
             .formats,
             seed: filenameWithChip
         ) { settings in
-            try await settings.focus()
-            let editor = try await focusFilename(in: settings)
-            try await removeNameChip(
-                by: .delete,
-                in: editor,
-                interaction: .deleteSettingsFilenameValue,
-                settings: settings
-            )
+            try await settings.withKeyFocus {
+                let editor = try await focusFilename(in: settings)
+                try await removeNameChip(
+                    by: .delete,
+                    in: editor,
+                    interaction: .deleteSettingsFilenameValue,
+                    settings: settings
+                )
+            }
         }
     }
 
@@ -146,14 +152,15 @@ extension SaveAsSettingsInteractionTests {
             .formats,
             seed: filenameWithChip
         ) { settings in
-            try await settings.focus()
-            let editor = try await focusFilename(in: settings)
-            try await removeNameChip(
-                by: .forwardDelete,
-                in: editor,
-                interaction: .forwardDeleteSettingsFilenameValue,
-                settings: settings
-            )
+            try await settings.withKeyFocus {
+                let editor = try await focusFilename(in: settings)
+                try await removeNameChip(
+                    by: .forwardDelete,
+                    in: editor,
+                    interaction: .forwardDeleteSettingsFilenameValue,
+                    settings: settings
+                )
+            }
         }
     }
 

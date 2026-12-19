@@ -71,16 +71,6 @@ enum GridHost {
         return try await body()
     }
 
-    /// Take the foreground before the app's stores, in the same order as
-    /// a test with the foreground trait that calls a store helper.
-    static func inForeground<Result>(
-        _ body: () async throws -> Result
-    ) async throws -> Result {
-        try await ForegroundTest.run(using: RunningApp.host.foreground) {
-            try await alone(body)
-        }
-    }
-
     /// The last `count` characters of the log the app writes for the run.
     private static func appLogEnd(_ count: Int) -> String {
         guard let path = RunningApp.host.launchLogPath else {

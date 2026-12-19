@@ -289,10 +289,13 @@ extension SettingsInteractionWindow {
         try await screen.settled()
     }
 
-    /// Take the Mac's key focus for the rest of the case, before a step that
-    /// opens a pop-up menu, types or asks a question.
-    func focus() async throws {
-        try await screen.focus()
+    /// Runs `body`, whose steps open a pop-up menu, type or ask a question,
+    /// with the Settings window as the active app's key window
+    /// (`HarnessWindow.withKeyFocus`).
+    func withKeyFocus<Result>(_ body: () async throws -> Result)
+        async throws -> Result
+    {
+        try await screen.withKeyFocus(nil, body)
     }
 
     func reveal(_ node: AccessibilityTree.Node) async throws {

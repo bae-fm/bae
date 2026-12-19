@@ -36,53 +36,59 @@ struct ImportListGroupTests {
 
     private func changeFold(_ fold: ImportListFold) async throws {
         try await ImportListFixture.open(answers: Self.fixture) { run in
-            try await run.focus()
-            let counts = run.handle.fakeImport.list.countRequests
-            let initial = try #require(counts.all.last)
-            let from = try await startingFolds(for: fold, in: run)
-            let perform: @MainActor () throws -> Void
-            if let command = fold.menuCommand {
-                try await run.openImportMenu(showing: command)
-                perform = { try OpenMenu.press(command) }
-            }
-            else {
-                let point = try run.middle(of: Self.name)
-                perform = {
-                    try HostedInput.click(
-                        at: run.inWindow(point),
-                        in: run.window
-                    )
+            try await run.withKeyFocus {
+                let counts = run.handle.fakeImport.list.countRequests
+                let initial = try #require(counts.all.last)
+                let from = try await startingFolds(for: fold, in: run)
+                let perform: @MainActor () throws -> Void
+                if let command = fold.menuCommand {
+                    try await run.openImportMenu(showing: command)
+                    perform = { try OpenMenu.press(command) }
                 }
-            }
-            let before = run.calls("importList.viewChange").count
-            let selection = run.handle.fakeImport.list.selectionWrites.all
-            let over = try await run.overBudget(
-                .importList(.fold(fold)),
-                settling: "the group change to settle",
-                until: { OpenMenu.lines() == nil }
-            ) {
-                try perform()
-            }
+                else {
+                    let point = try run.middle(of: Self.name)
+                    perform = {
+                        try HostedInput.click(
+                            at: run.inWindow(point),
+                            in: run.window
+                        )
+                    }
+                }
+                let before = run.calls("importList.viewChange").count
+                let selection = run.handle.fakeImport.list.selectionWrites.all
+                let over = try await run.overBudget(
+                    .importList(.fold(fold)),
+                    settling: "the group change to settle",
+                    until: { OpenMenu.lines() == nil }
+                ) {
+                    try perform()
+                }
 
-            #expect(try run.element(named: Self.name, as: .button) != nil)
-            #expect(try run.lists("Release 01"))
-            #expect(try run.lists("Release 02") == fold.opensMembers)
-            #expect(try run.lists("Release 03") == fold.opensMembers)
-            #expect(try run.element(named: "Found, 3", as: .tab) != nil)
-            let order = initial.view.order
-            let original = ImportListFixture.request(order: order, folds: from)
-            let requested = ImportListFixture.request(
-                order: order,
-                folds: fold.result
-            )
-            run.expectImportReads(requested)
-            #expect(
-                Array(run.calls("importList.viewChange").dropFirst(before))
-                    == ["\(original), \(requested), []"]
-            )
-            #expect(run.calls("importList.candidatePosition").isEmpty)
-            #expect(run.handle.fakeImport.list.selectionWrites.all == selection)
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+                #expect(try run.element(named: Self.name, as: .button) != nil)
+                #expect(try run.lists("Release 01"))
+                #expect(try run.lists("Release 02") == fold.opensMembers)
+                #expect(try run.lists("Release 03") == fold.opensMembers)
+                #expect(try run.element(named: "Found, 3", as: .tab) != nil)
+                let order = initial.view.order
+                let original = ImportListFixture.request(
+                    order: order,
+                    folds: from
+                )
+                let requested = ImportListFixture.request(
+                    order: order,
+                    folds: fold.result
+                )
+                run.expectImportReads(requested)
+                #expect(
+                    Array(run.calls("importList.viewChange").dropFirst(before))
+                        == ["\(original), \(requested), []"]
+                )
+                #expect(run.calls("importList.candidatePosition").isEmpty)
+                #expect(
+                    run.handle.fakeImport.list.selectionWrites.all == selection
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
         }
     }
 

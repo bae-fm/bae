@@ -39,23 +39,24 @@ struct MainMenuTests {
         to target: String
     ) async throws {
         try await GridWindow.open(.landscape) { run in
-            try await run.focus()
-            if start == "import" { try await run.showImport() }
+            try await run.withKeyFocus {
+                if start == "import" { try await run.showImport() }
 
-            try run.key(key, modifiers: .command)
+                try run.key(key, modifiers: .command)
 
-            // The library announces no event when it shows again, so the wait
-            // is on the section the window's store names.
-            let uiStore = run.target.uiStore
-            try await Wait.until("the \(target) section to show") {
-                uiStore.activeSection
-                    == (target == "import" ? .importing : .library)
+                // The library announces no event when it shows again, so the wait
+                // is on the section the window's store names.
+                let uiStore = run.target.uiStore
+                try await Wait.until("the \(target) section to show") {
+                    uiStore.activeSection
+                        == (target == "import" ? .importing : .library)
+                }
+                let windows = NSApp.windows.filter {
+                    $0.isVisible && $0.canBecomeMain
+                }
+                #expect(windows == [run.window])
+                #expect(run.window.isKeyWindow)
             }
-            let windows = NSApp.windows.filter {
-                $0.isVisible && $0.canBecomeMain
-            }
-            #expect(windows == [run.window])
-            #expect(run.window.isKeyWindow)
         }
     }
 }

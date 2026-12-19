@@ -32,14 +32,15 @@ struct CastSettingsInteractionTests {
             let row = try #require(
                 settings.nodes().first { $0.textWords == Self.receiver.name }
             )
-            try await settings.focus()
-            try await settings.interactHolding(
-                .playOnSettingsReceiver,
-                call: RecordedCall("castTo", Self.receiver.id)
-            ) {
-                try settings.click(row)
-            } check: {
-                try settings.expectText("Playing")
+            try await settings.withKeyFocus {
+                try await settings.interactHolding(
+                    .playOnSettingsReceiver,
+                    call: RecordedCall("castTo", Self.receiver.id)
+                ) {
+                    try settings.click(row)
+                } check: {
+                    try settings.expectText("Playing")
+                }
             }
         }
     }
@@ -49,15 +50,16 @@ struct CastSettingsInteractionTests {
         try await withReceiver(playing: true) { settings in
             try await settings.reveal("More", role: kAXPopUpButtonRole)
             let more = try settings.control("More", role: kAXPopUpButtonRole)
-            try await settings.focus()
-            try await settings.interact(
-                .disconnectSettingsReceiver,
-                calls: [RecordedCall("stopCasting")]
-            ) {
-                try settings.click(more)
-                try settings.pressMenuItem("Disconnect")
-            } check: {
-                try settings.expectText("Chromecast")
+            try await settings.withKeyFocus {
+                try await settings.interact(
+                    .disconnectSettingsReceiver,
+                    calls: [RecordedCall("stopCasting")]
+                ) {
+                    try settings.click(more)
+                    try settings.pressMenuItem("Disconnect")
+                } check: {
+                    try settings.expectText("Chromecast")
+                }
             }
         }
     }
@@ -67,24 +69,27 @@ struct CastSettingsInteractionTests {
         try await withReceiver(playing: false) { settings in
             try await settings.reveal("More", role: kAXPopUpButtonRole)
             let more = try settings.control("More", role: kAXPopUpButtonRole)
-            try await settings.focus()
-            try await settings.interact(.showSettingsReceiverDetails) {
-                try settings.click(more)
-                try settings.pressMenuItem("Details…")
-            } check: {
-                let keyChild = settings.window.childWindows?
-                    .first { $0.isKeyWindow }
-                let popover = try #require(keyChild)
-                let tree = try settings.nodes(in: popover)
-                let words = tree.compactMap { $0.textWords ?? $0.controlName }
-                for expected in [
-                    Self.receiver.name, "Chromecast", "Test Model",
-                    Self.receiver.address,
-                ] {
-                    #expect(
-                        words.contains { $0.contains(expected) },
-                        "The Details popover should show \(expected). Its tree was \(tree)."
-                    )
+            try await settings.withKeyFocus {
+                try await settings.interact(.showSettingsReceiverDetails) {
+                    try settings.click(more)
+                    try settings.pressMenuItem("Details…")
+                } check: {
+                    let keyChild = settings.window.childWindows?
+                        .first { $0.isKeyWindow }
+                    let popover = try #require(keyChild)
+                    let tree = try settings.nodes(in: popover)
+                    let words = tree.compactMap {
+                        $0.textWords ?? $0.controlName
+                    }
+                    for expected in [
+                        Self.receiver.name, "Chromecast", "Test Model",
+                        Self.receiver.address,
+                    ] {
+                        #expect(
+                            words.contains { $0.contains(expected) },
+                            "The Details popover should show \(expected). Its tree was \(tree)."
+                        )
+                    }
                 }
             }
         }
@@ -93,17 +98,21 @@ struct CastSettingsInteractionTests {
     @Test("Turning Play on off during a cast asks before disconnecting")
     func turningOffWhilePlayingShowsTheReceiverName() async throws {
         try await withReceiver(playing: true) { settings in
-            try await settings.focus()
-            let toggle = try settings.control(
-                "Play on other devices",
-                role: kAXCheckBoxRole
-            )
-            try await settings.interact(.askToDisableSettingsCast) {
-                try settings.click(toggle)
-            } check: {
-                let sheet = try #require(settings.window.attachedSheet)
-                try settings.expectText("Stop playing on Test Room?", in: sheet)
-                try settings.expectSwitch("Play on other devices", on: true)
+            try await settings.withKeyFocus {
+                let toggle = try settings.control(
+                    "Play on other devices",
+                    role: kAXCheckBoxRole
+                )
+                try await settings.interact(.askToDisableSettingsCast) {
+                    try settings.click(toggle)
+                } check: {
+                    let sheet = try #require(settings.window.attachedSheet)
+                    try settings.expectText(
+                        "Stop playing on Test Room?",
+                        in: sheet
+                    )
+                    try settings.expectSwitch("Play on other devices", on: true)
+                }
             }
         }
     }
@@ -111,31 +120,42 @@ struct CastSettingsInteractionTests {
     @Test("Confirming Turn off disconnects and hides the conversion setting")
     func confirmingTurnOffHidesTheReceiverSettings() async throws {
         try await withReceiver(playing: true) { settings in
-            try await settings.focus()
-            try settings.expectText(Self.receiver.name)
-            try settings.click(
-                settings.control("Play on other devices", role: kAXCheckBoxRole)
-            )
-            try await settings.settled()
-            let sheet = try #require(settings.window.attachedSheet)
-            let confirm = try settings.control(
-                "Turn off",
-                role: kAXButtonRole,
-                in: sheet
-            )
-            try await settings.interact(
-                .confirmDisableSettingsCast,
-                calls: [RecordedCall("setCastEnabled", "false")]
-            ) {
-                try settings.click(confirm, in: sheet)
-            } check: {
-                #expect(settings.window.attachedSheet == nil)
-                try settings.expectSwitch("Play on other devices", on: false)
-                let controls = try settings.nodes()
-                #expect(
-                    !controls.contains { $0.textWords == Self.receiver.name }
+            try await settings.withKeyFocus {
+                try settings.expectText(Self.receiver.name)
+                try settings.click(
+                    settings.control(
+                        "Play on other devices",
+                        role: kAXCheckBoxRole
+                    )
                 )
-                #expect(!controls.contains { $0.controlName == "Convert to" })
+                try await settings.settled()
+                let sheet = try #require(settings.window.attachedSheet)
+                let confirm = try settings.control(
+                    "Turn off",
+                    role: kAXButtonRole,
+                    in: sheet
+                )
+                try await settings.interact(
+                    .confirmDisableSettingsCast,
+                    calls: [RecordedCall("setCastEnabled", "false")]
+                ) {
+                    try settings.click(confirm, in: sheet)
+                } check: {
+                    #expect(settings.window.attachedSheet == nil)
+                    try settings.expectSwitch(
+                        "Play on other devices",
+                        on: false
+                    )
+                    let controls = try settings.nodes()
+                    #expect(
+                        !controls.contains {
+                            $0.textWords == Self.receiver.name
+                        }
+                    )
+                    #expect(
+                        !controls.contains { $0.controlName == "Convert to" }
+                    )
+                }
             }
         }
     }

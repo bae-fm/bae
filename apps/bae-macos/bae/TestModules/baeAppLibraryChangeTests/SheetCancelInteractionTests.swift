@@ -19,14 +19,15 @@ struct SheetCancelInteractionTests {
         try await GridWindow.open(.landscape) { run in
             run.afterwards { AppHost.delegate.renameLibrarySheet = nil }
             // The sheet takes the Mac's key focus.
-            try await run.focus()
-            AppHost.delegate.presentRenameLibrary()
-            try await run.typeAndCancelNameSheet()
+            try await run.withKeyFocus {
+                AppHost.delegate.presentRenameLibrary()
+                try await run.typeAndCancelNameSheet()
 
-            try await run.focusSearchField()
-            try await run.settled()
-            #expect(AppHost.delegate.renameLibrarySheet == nil)
-            #expect(run.window.attachedSheet == nil)
+                try await run.focusSearchField()
+                try await run.settled()
+                #expect(AppHost.delegate.renameLibrarySheet == nil)
+                #expect(run.window.attachedSheet == nil)
+            }
         }
     }
 
@@ -53,16 +54,18 @@ struct SheetCancelInteractionTests {
             let options = run.frame(
                 of: try run.control("Playlist options", as: .popUpButton)
             )
-            try await run.choose(
-                "Edit playlist…",
-                fromMenuAt: CGPoint(x: options.midX, y: options.midY)
-            )
-            try await run.typeAndCancelNameSheet()
+            try await run.withKeyFocus {
+                try await run.choose(
+                    "Edit playlist…",
+                    fromMenuAt: CGPoint(x: options.midX, y: options.midY)
+                )
+                try await run.typeAndCancelNameSheet()
 
-            try await run.focusSearchField()
-            try await run.settled()
-            #expect(run.window.attachedSheet == nil)
-            try await writes.delete(playlistId)
+                try await run.focusSearchField()
+                try await run.settled()
+                #expect(run.window.attachedSheet == nil)
+                try await writes.delete(playlistId)
+            }
         }
     }
 }

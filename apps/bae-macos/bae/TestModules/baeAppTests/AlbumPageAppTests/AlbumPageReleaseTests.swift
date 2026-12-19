@@ -43,69 +43,78 @@ struct AlbumPageReleaseTests {
     @Test("Details opens the release's sheet with its credits")
     func detailsOpensTheSheet() async throws {
         try await PageAlbum.open { run in
-            try await run.focus()
-            let details = try run.enabledElement(named: "Details")
-            let over = try await run.overBudget(.openDetails) {
-                try run.click(centerOf: details)
+            try await run.withKeyFocus {
+                let details = try run.enabledElement(named: "Details")
+                let over = try await run.overBudget(.openDetails) {
+                    try run.click(centerOf: details)
+                }
+                let sheet = try #require(run.window.attachedSheet)
+                let words = try run.layerWords(in: sheet)
+                for expected in [PageAlbum.title, PageAlbum.work, "Done"] {
+                    #expect(
+                        words.contains { $0.contains(expected) },
+                        "the sheet does not show \(expected): \(words)"
+                    )
+                }
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            let sheet = try #require(run.window.attachedSheet)
-            let words = try run.layerWords(in: sheet)
-            for expected in [PageAlbum.title, PageAlbum.work, "Done"] {
-                #expect(
-                    words.contains { $0.contains(expected) },
-                    "the sheet does not show \(expected): \(words)"
-                )
-            }
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
     @Test("Done closes the Details sheet")
     func doneClosesDetails() async throws {
         try await PageAlbum.open { run in
-            try await run.focus()
-            try await run.openDetails(
-                from: run.enabledElement(named: "Details")
-            )
-            let done = try await run.layerControl(named: "Done", "Done")
-            let over = try await run.overBudget(.closeDetails) {
-                try run.press(done)
+            try await run.withKeyFocus {
+                try await run.openDetails(
+                    from: run.enabledElement(named: "Details")
+                )
+                let done = try await run.layerControl(named: "Done", "Done")
+                let over = try await run.overBudget(.closeDetails) {
+                    try run.press(done)
+                }
+                #expect(run.window.attachedSheet == nil)
+                #expect(try run.windowWords().contains(PageAlbum.track))
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            #expect(run.window.attachedSheet == nil)
-            #expect(try run.windowWords().contains(PageAlbum.track))
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
     @Test("The artist's name in Details opens the artist's page")
     func artistInDetailsOpensTheirPage() async throws {
         try await GridWindow.open(.landscape) { run in
-            try await run.focus()
-            try await run.openDetails()
-            let artist = try await run.layerElement(PageAlbum.artist)
-            let over = try await run.overBudget(.openArtistFromDetails) {
-                try run.press(artist, at: .wordsStart)
+            try await run.withKeyFocus {
+                try await run.openDetails()
+                let artist = try await run.layerElement(PageAlbum.artist)
+                let over = try await run.overBudget(.openArtistFromDetails) {
+                    try run.press(artist, at: .wordsStart)
+                }
+                #expect(run.window.attachedSheet == nil)
+                #expect(
+                    try run.element(startingWith: "Back", as: .button) != nil
+                )
+                #expect(try run.lists(PageAlbum.artist))
+                #expect(!run.target.uiStore.libraryPages.isEmpty)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            #expect(run.window.attachedSheet == nil)
-            #expect(try run.element(startingWith: "Back", as: .button) != nil)
-            #expect(try run.lists(PageAlbum.artist))
-            #expect(!run.target.uiStore.libraryPages.isEmpty)
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
     @Test("A work's title in Details opens the work's page")
     func workInDetailsOpensItsPage() async throws {
         try await GridWindow.open(.landscape) { run in
-            try await run.openDetails()
-            let work = try await run.layerElement(PageAlbum.work)
-            let over = try await run.overBudget(.openWorkFromDetails) {
-                try run.press(work, at: .wordsStart)
+            try await run.withKeyFocus {
+                try await run.openDetails()
+                let work = try await run.layerElement(PageAlbum.work)
+                let over = try await run.overBudget(.openWorkFromDetails) {
+                    try run.press(work, at: .wordsStart)
+                }
+                #expect(run.window.attachedSheet == nil)
+                #expect(
+                    try run.element(startingWith: "Back", as: .button) != nil
+                )
+                #expect(try run.lists(PageAlbum.work))
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            #expect(run.window.attachedSheet == nil)
-            #expect(try run.element(startingWith: "Back", as: .button) != nil)
-            #expect(try run.lists(PageAlbum.work))
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
@@ -114,14 +123,17 @@ struct AlbumPageReleaseTests {
         try await GridWindow.open(.landscape) { run in
             try await run.openPage(of: PageAlbum.title)
             let artist = try run.pageControl(PageAlbum.artist)
-            try await run.focus()
-            let over = try await run.overBudget(.openArtistFromAlbum) {
-                try run.clickWords(of: artist)
+            try await run.withKeyFocus {
+                let over = try await run.overBudget(.openArtistFromAlbum) {
+                    try run.clickWords(of: artist)
+                }
+                #expect(
+                    try run.element(startingWith: "Back", as: .button) != nil
+                )
+                #expect(try run.lists(PageAlbum.artist))
+                #expect(!run.target.uiStore.libraryPages.isEmpty)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            #expect(try run.element(startingWith: "Back", as: .button) != nil)
-            #expect(try run.lists(PageAlbum.artist))
-            #expect(!run.target.uiStore.libraryPages.isEmpty)
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
@@ -132,15 +144,16 @@ struct AlbumPageReleaseTests {
             // The cover, 340 points wide, is left of the header's column,
             // whose Play button stands level with its lower half.
             let play = run.frame(of: try run.pageControl("Play"))
-            try await run.focus()
-            let over = try await run.overBudget(.browseImages) {
-                try run.click(
-                    at: CGPoint(x: play.minX - 150, y: play.midY)
-                )
+            try await run.withKeyFocus {
+                let over = try await run.overBudget(.browseImages) {
+                    try run.click(
+                        at: CGPoint(x: play.minX - 150, y: play.midY)
+                    )
+                }
+                #expect(run.target.uiStore.lightbox != nil)
+                #expect(try run.element(named: "Close", as: .button) != nil)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-            #expect(run.target.uiStore.lightbox != nil)
-            #expect(try run.element(named: "Close", as: .button) != nil)
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 }
@@ -160,7 +173,7 @@ extension HarnessWindow {
     fileprivate func openDetails(from details: AccessibilityTree.Node)
         async throws
     {
-        // The sheet takes the Mac's key focus.
+        // The sheet takes the Mac's key focus, in the case's key focus scope.
         try await focus()
         try click(centerOf: details)
         try await settled("the Details sheet to show the work") {

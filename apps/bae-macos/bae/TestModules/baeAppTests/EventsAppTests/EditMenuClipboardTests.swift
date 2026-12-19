@@ -19,23 +19,28 @@ struct EditMenuClipboardTests {
             NSPasteboard.general.clearContents()
 
             // The search field, with text in it and none of it selected.
-            try await run.search(for: "Album")
-            #expect(
-                try run.enabled(["Cut", "Copy", "Paste"], in: "Edit")
-                    == ["Cut": false, "Copy": false, "Paste": false]
-            )
+            try await run.withKeyFocus {
+                try await run.search(for: "Album")
+                #expect(
+                    try run.enabled(["Cut", "Copy", "Paste"], in: "Edit")
+                        == ["Cut": false, "Copy": false, "Paste": false]
+                )
 
-            try run.key(.a, modifiers: .command)
-            #expect(
-                try run.enabled(["Cut", "Copy", "Paste"], in: "Edit")
-                    == ["Cut": true, "Copy": true, "Paste": false]
-            )
+                try run.key(.a, modifiers: .command)
+                #expect(
+                    try run.enabled(["Cut", "Copy", "Paste"], in: "Edit")
+                        == ["Cut": true, "Copy": true, "Paste": false]
+                )
 
-            try run.choose("Copy", in: "Edit")
-            try await run.settled("the pasteboard to hold the copied text") {
-                NSPasteboard.general.string(forType: .string) == "Album"
+                try run.choose("Copy", in: "Edit")
+                try await run.settled("the pasteboard to hold the copied text")
+                {
+                    NSPasteboard.general.string(forType: .string) == "Album"
+                }
+                #expect(
+                    try run.enabled(["Paste"], in: "Edit") == ["Paste": true]
+                )
             }
-            #expect(try run.enabled(["Paste"], in: "Edit") == ["Paste": true])
         }
     }
 
@@ -57,32 +62,36 @@ struct EditMenuClipboardTests {
         )
         try await SearchFixture.open(results: results) { run, _, clock in
             NSPasteboard.general.clearContents()
-            try await run.focusSearchField()
-            var searched = ""
-            var debounces = 0
-            for (letter, text) in zip(query, typed) {
-                try run.type(String(letter))
-                if text != searched {
-                    searched = text
-                    debounces += 1
-                    await clock.untilSleeps(begun: debounces)
-                    try await run.settled("the search subscription to open")
-                    clock.advance(by: .milliseconds(300))
-                    try await run.settled("the results for \(text) to show") {
-                        run.target.uiStore.searchResults?.query == text
+            try await run.withKeyFocus {
+                try await run.focusSearchField()
+                var searched = ""
+                var debounces = 0
+                for (letter, text) in zip(query, typed) {
+                    try run.type(String(letter))
+                    if text != searched {
+                        searched = text
+                        debounces += 1
+                        await clock.untilSleeps(begun: debounces)
+                        try await run.settled("the search subscription to open")
+                        clock.advance(by: .milliseconds(300))
+                        try await run.settled("the results for \(text) to show")
+                        {
+                            run.target.uiStore.searchResults?.query == text
+                        }
                     }
+                    #expect(
+                        try run.enabled(["Copy", "Select All"], in: "Edit")
+                            == ["Copy": false, "Select All": true],
+                        "after \(letter)"
+                    )
                 }
-                #expect(
-                    try run.enabled(["Copy", "Select All"], in: "Edit")
-                        == ["Copy": false, "Select All": true],
-                    "after \(letter)"
-                )
-            }
 
-            try run.choose("Select All", in: "Edit")
-            try run.choose("Copy", in: "Edit")
-            try await run.settled("the pasteboard to hold the copied text") {
-                NSPasteboard.general.string(forType: .string) == query
+                try run.choose("Select All", in: "Edit")
+                try run.choose("Copy", in: "Edit")
+                try await run.settled("the pasteboard to hold the copied text")
+                {
+                    NSPasteboard.general.string(forType: .string) == query
+                }
             }
         }
     }

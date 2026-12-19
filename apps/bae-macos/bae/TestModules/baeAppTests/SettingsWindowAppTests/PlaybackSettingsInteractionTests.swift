@@ -37,26 +37,28 @@ struct PlaybackSettingsInteractionTests {
         config.pauseBetweenSides = true
         try await SettingsInteractionWindow.open(.playback, config: config) {
             settings in
-            try await settings.focus()
-            try settings.expectChoice("Never", in: "Resume automatically")
-            try await settings.choose(
-                "After 15 seconds",
-                in: "Resume automatically",
-                .changeSettingsSideCountdown,
-                calls: [RecordedCall("setSidePauseCountdown", "seconds15")]
-            )
+            try await settings.withKeyFocus {
+                try settings.expectChoice("Never", in: "Resume automatically")
+                try await settings.choose(
+                    "After 15 seconds",
+                    in: "Resume automatically",
+                    .changeSettingsSideCountdown,
+                    calls: [RecordedCall("setSidePauseCountdown", "seconds15")]
+                )
+            }
         }
     }
 
     @Test("Turning on restoration selects Restore on launch")
     func enablingRestorationSelectsTheSwitch() async throws {
         try await SettingsInteractionWindow.open(.playback) { settings in
-            try await settings.focus()
-            try await settings.changeSwitch(
-                "Restore on launch",
-                to: true,
-                .toggleSettingsRestorePlayback
-            )
+            try await settings.withKeyFocus {
+                try await settings.changeSwitch(
+                    "Restore on launch",
+                    to: true,
+                    .toggleSettingsRestorePlayback
+                )
+            }
         }
     }
 
@@ -128,13 +130,14 @@ struct PlaybackSettingsInteractionTests {
         try await SettingsInteractionWindow.open(.playback, config: config) {
             settings in
             try await settings.reveal("Convert to", role: kAXPopUpButtonRole)
-            try await settings.focus()
-            try await settings.choose(
-                "WAV (lossless)",
-                in: "Convert to",
-                .changeSettingsCastFormat,
-                calls: [RecordedCall("setCastTranscodeFormat", "wav")]
-            )
+            try await settings.withKeyFocus {
+                try await settings.choose(
+                    "WAV (lossless)",
+                    in: "Convert to",
+                    .changeSettingsCastFormat,
+                    calls: [RecordedCall("setCastTranscodeFormat", "wav")]
+                )
+            }
         }
     }
 }

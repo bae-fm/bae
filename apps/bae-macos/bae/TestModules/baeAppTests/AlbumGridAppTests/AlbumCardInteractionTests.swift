@@ -137,25 +137,25 @@ struct AlbumCardInteractionTests {
         try await GridWindow.openFake(.landscape, hosting: .library) { run in
             let title = try Self.topRow(run)[0]
             // The question takes the Mac's key focus.
-            try await run.focus()
+            try await run.withKeyFocus {
+                let over = try await run.overBudget(
+                    .askToDeleteAlbumFromCardMenu,
+                    settling: "the question to show",
+                    until: { run.questionPanel != nil }
+                ) {
+                    try run.chooseFromCardMenu("Delete album…", of: title)
+                }
 
-            let over = try await run.overBudget(
-                .askToDeleteAlbumFromCardMenu,
-                settling: "the question to show",
-                until: { run.questionPanel != nil }
-            ) {
-                try run.chooseFromCardMenu("Delete album…", of: title)
+                let panel = try #require(run.questionPanel)
+                let cancel = try run.button("Cancel", of: panel)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+                HostedInput.press(cancel)
+                try await run.settled("the question to close") {
+                    run.questionPanel == nil
+                }
+                #expect(run.recording.card(title) != nil)
+                #expect(run.calls("deleteAlbum").isEmpty)
             }
-
-            let panel = try #require(run.questionPanel)
-            let cancel = try run.button("Cancel", of: panel)
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
-            HostedInput.press(cancel)
-            try await run.settled("the question to close") {
-                run.questionPanel == nil
-            }
-            #expect(run.recording.card(title) != nil)
-            #expect(run.calls("deleteAlbum").isEmpty)
         }
     }
 

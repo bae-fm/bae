@@ -66,36 +66,41 @@ struct SaveAsSettingsInteractionTests {
                 app.handle.fakeSettings.holdFirstPreset(id: preset.id)
             },
             body: { settings in
-                try await settings.focus()
-                let add = try settings.control(
-                    "Add format…",
-                    role: kAXButtonRole
-                )
-                let fakeSettings = settings.app.handle.fakeSettings
-                defer { fakeSettings.oweHeldPreset() }
-                try await settings.interact(
-                    .addSettingsSaveFormat,
-                    calls: [
-                        RecordedCall(
-                            "newSavePreset",
-                            "\(LibrarySessionSeed.fake.saving.savePresets), 0"
-                        ),
-                        RecordedCall(
-                            "addSavePreset",
-                            "\(preset.id), \(preset.name), \(preset.codec)"
-                        ),
-                        RecordedCall("subscribeSavePreset", preset.id),
-                    ]
-                ) {
-                    try settings.click(add)
-                    try await settings.settled()
-                    try #require(
-                        settings.window.attachedSheet?.isKeyWindow == true
+                try await settings.withKeyFocus {
+                    let add = try settings.control(
+                        "Add format…",
+                        role: kAXButtonRole
                     )
-                    fakeSettings.oweHeldPreset()
-                } check: {
-                    let sheet = try #require(settings.window.attachedSheet)
-                    try settings.expectChoice("FLAC", in: "Format", of: sheet)
+                    let fakeSettings = settings.app.handle.fakeSettings
+                    defer { fakeSettings.oweHeldPreset() }
+                    try await settings.interact(
+                        .addSettingsSaveFormat,
+                        calls: [
+                            RecordedCall(
+                                "newSavePreset",
+                                "\(LibrarySessionSeed.fake.saving.savePresets), 0"
+                            ),
+                            RecordedCall(
+                                "addSavePreset",
+                                "\(preset.id), \(preset.name), \(preset.codec)"
+                            ),
+                            RecordedCall("subscribeSavePreset", preset.id),
+                        ]
+                    ) {
+                        try settings.click(add)
+                        try await settings.settled()
+                        try #require(
+                            settings.window.attachedSheet?.isKeyWindow == true
+                        )
+                        fakeSettings.oweHeldPreset()
+                    } check: {
+                        let sheet = try #require(settings.window.attachedSheet)
+                        try settings.expectChoice(
+                            "FLAC",
+                            in: "Format",
+                            of: sheet
+                        )
+                    }
                 }
             }
         )
@@ -104,21 +109,22 @@ struct SaveAsSettingsInteractionTests {
     @Test("Clicking a format shows its codec and bit depth")
     func clickingAFormatShowsItsSettings() async throws {
         try await SettingsInteractionWindow.open(.formats) { settings in
-            try await settings.focus()
-            let label = try formatLabel("FLAC", in: settings)
-            try await settings.interact(
-                .openSettingsSaveFormat,
-                calls: [RecordedCall("subscribeSavePreset", "flac")]
-            ) {
-                try settings.click(label)
-            } check: {
-                let sheet = try #require(settings.window.attachedSheet)
-                try settings.expectChoice("FLAC", in: "Format", of: sheet)
-                try settings.expectChoice(
-                    BridgeSaveBitDepth.sameAsSource.label,
-                    in: "Bit depth",
-                    of: sheet
-                )
+            try await settings.withKeyFocus {
+                let label = try formatLabel("FLAC", in: settings)
+                try await settings.interact(
+                    .openSettingsSaveFormat,
+                    calls: [RecordedCall("subscribeSavePreset", "flac")]
+                ) {
+                    try settings.click(label)
+                } check: {
+                    let sheet = try #require(settings.window.attachedSheet)
+                    try settings.expectChoice("FLAC", in: "Format", of: sheet)
+                    try settings.expectChoice(
+                        BridgeSaveBitDepth.sameAsSource.label,
+                        in: "Bit depth",
+                        of: sheet
+                    )
+                }
             }
         }
     }
@@ -126,19 +132,23 @@ struct SaveAsSettingsInteractionTests {
     @Test("Choosing WAV renames the default format and shows WAV")
     func choosingWavChangesTheCodecAndName() async throws {
         try await SettingsInteractionWindow.open(.formats) { settings in
-            try await settings.focus()
-            let sheet = try await openFormat("FLAC", in: settings)
-            let changed = BridgeSaveCodec.wav(bitDepth: .sameAsSource)
-            try await settings.choose(
-                "WAV",
-                in: "Format",
-                .changeSettingsSaveCodec,
-                calls: [
-                    RecordedCall("replaceSavePreset", "flac, WAV, \(changed)")
-                ],
-                window: sheet
-            ) {
-                try settings.expectText("WAV")
+            try await settings.withKeyFocus {
+                let sheet = try await openFormat("FLAC", in: settings)
+                let changed = BridgeSaveCodec.wav(bitDepth: .sameAsSource)
+                try await settings.choose(
+                    "WAV",
+                    in: "Format",
+                    .changeSettingsSaveCodec,
+                    calls: [
+                        RecordedCall(
+                            "replaceSavePreset",
+                            "flac, WAV, \(changed)"
+                        )
+                    ],
+                    window: sheet
+                ) {
+                    try settings.expectText("WAV")
+                }
             }
         }
     }
@@ -146,18 +156,22 @@ struct SaveAsSettingsInteractionTests {
     @Test("Choosing 16 bits shows it in the Bit depth pop-up")
     func choosingSixteenBitsShowsTheNewDepth() async throws {
         try await SettingsInteractionWindow.open(.formats) { settings in
-            try await settings.focus()
-            let sheet = try await openFormat("FLAC", in: settings)
-            let codec = BridgeSaveCodec.flac(bitDepth: .bits16)
-            try await settings.choose(
-                BridgeSaveBitDepth.bits16.label,
-                in: "Bit depth",
-                .changeSettingsSaveBitDepth,
-                calls: [
-                    RecordedCall("replaceSavePreset", "flac, FLAC, \(codec)")
-                ],
-                window: sheet
-            )
+            try await settings.withKeyFocus {
+                let sheet = try await openFormat("FLAC", in: settings)
+                let codec = BridgeSaveCodec.flac(bitDepth: .bits16)
+                try await settings.choose(
+                    BridgeSaveBitDepth.bits16.label,
+                    in: "Bit depth",
+                    .changeSettingsSaveBitDepth,
+                    calls: [
+                        RecordedCall(
+                            "replaceSavePreset",
+                            "flac, FLAC, \(codec)"
+                        )
+                    ],
+                    window: sheet
+                )
+            }
         }
     }
 
@@ -165,43 +179,46 @@ struct SaveAsSettingsInteractionTests {
     func choosingBitrateShowsTheNewRate() async throws {
         try await SettingsInteractionWindow.open(.formats, seed: twoFormats) {
             settings in
-            try await settings.focus()
-            let sheet = try await openFormat("MP3", in: settings)
-            let codec = BridgeSaveCodec.mp3(bitrateKbps: 192)
-            try await settings.choose(
-                "192 kbps",
-                in: "Bitrate",
-                .changeSettingsSaveBitrate,
-                calls: [
-                    RecordedCall("replaceSavePreset", "mp3, MP3, \(codec)")
-                ],
-                window: sheet
-            )
+            try await settings.withKeyFocus {
+                let sheet = try await openFormat("MP3", in: settings)
+                let codec = BridgeSaveCodec.mp3(bitrateKbps: 192)
+                try await settings.choose(
+                    "192 kbps",
+                    in: "Bitrate",
+                    .changeSettingsSaveBitrate,
+                    calls: [
+                        RecordedCall("replaceSavePreset", "mp3, MP3, \(codec)")
+                    ],
+                    window: sheet
+                )
+            }
         }
     }
 
     @Test("Submitting a format name shows it in the list")
     func renamingAFormatShowsTheNewName() async throws {
         try await SettingsInteractionWindow.open(.formats) { settings in
-            try await settings.focus()
-            let sheet = try await openFormat("FLAC", in: settings)
-            let field = try #require(
-                settings.nodes(in: sheet).first { $0.role == kAXTextFieldRole }
-            )
-            let codec = BridgeSaveCodec.flac(bitDepth: .sameAsSource)
-            try await settings.interact(
-                .renameSettingsSaveFormat,
-                calls: [
-                    RecordedCall(
-                        "replaceSavePreset",
-                        "flac, Car FLAC, \(codec)"
-                    )
-                ]
-            ) {
-                try settings.type("Car FLAC", into: field, in: sheet)
-                try HostedInput.keyDown(.return, in: sheet)
-            } check: {
-                try settings.expectText("Car FLAC")
+            try await settings.withKeyFocus {
+                let sheet = try await openFormat("FLAC", in: settings)
+                let field = try #require(
+                    settings.nodes(in: sheet)
+                        .first { $0.role == kAXTextFieldRole }
+                )
+                let codec = BridgeSaveCodec.flac(bitDepth: .sameAsSource)
+                try await settings.interact(
+                    .renameSettingsSaveFormat,
+                    calls: [
+                        RecordedCall(
+                            "replaceSavePreset",
+                            "flac, Car FLAC, \(codec)"
+                        )
+                    ]
+                ) {
+                    try settings.type("Car FLAC", into: field, in: sheet)
+                    try HostedInput.keyDown(.return, in: sheet)
+                } check: {
+                    try settings.expectText("Car FLAC")
+                }
             }
         }
     }
@@ -210,42 +227,44 @@ struct SaveAsSettingsInteractionTests {
     func renamingToATakenNameShowsTheFieldError() async throws {
         try await SettingsInteractionWindow.open(.formats, seed: twoFormats) {
             settings in
-            try await settings.focus()
-            let sheet = try await openFormat("FLAC", in: settings)
-            let field = try #require(
-                settings.nodes(in: sheet).first { $0.role == kAXTextFieldRole }
-            )
-            let codec = BridgeSaveCodec.flac(bitDepth: .sameAsSource)
-            try await settings.interact(
-                .refuseSettingsSaveFormatName,
-                calls: [
-                    RecordedCall("replaceSavePreset", "flac, MP3, \(codec)")
-                ]
-            ) {
-                try settings.type("MP3", into: field, in: sheet)
-                try HostedInput.keyDown(.return, in: sheet)
-            } check: {
-                let nodes = try settings.nodes(in: sheet)
-                let name = try #require(
-                    nodes.first { $0.role == kAXTextFieldRole }
+            try await settings.withKeyFocus {
+                let sheet = try await openFormat("FLAC", in: settings)
+                let field = try #require(
+                    settings.nodes(in: sheet)
+                        .first { $0.role == kAXTextFieldRole }
                 )
-                let error = try #require(
-                    nodes.first {
-                        $0.textWords == "Another format has this name."
-                    }
-                )
-                #expect(error.parent == name.parent)
-                #expect(error.y > name.y)
-                #expect(
-                    try
-                        !settings.control(
-                            "Done",
-                            role: kAXButtonRole,
-                            in: sheet
-                        )
-                        .enabled
-                )
-                try settings.expectText("FLAC")
+                let codec = BridgeSaveCodec.flac(bitDepth: .sameAsSource)
+                try await settings.interact(
+                    .refuseSettingsSaveFormatName,
+                    calls: [
+                        RecordedCall("replaceSavePreset", "flac, MP3, \(codec)")
+                    ]
+                ) {
+                    try settings.type("MP3", into: field, in: sheet)
+                    try HostedInput.keyDown(.return, in: sheet)
+                } check: {
+                    let nodes = try settings.nodes(in: sheet)
+                    let name = try #require(
+                        nodes.first { $0.role == kAXTextFieldRole }
+                    )
+                    let error = try #require(
+                        nodes.first {
+                            $0.textWords == "Another format has this name."
+                        }
+                    )
+                    #expect(error.parent == name.parent)
+                    #expect(error.y > name.y)
+                    #expect(
+                        try
+                            !settings.control(
+                                "Done",
+                                role: kAXButtonRole,
+                                in: sheet
+                            )
+                            .enabled
+                    )
+                    try settings.expectText("FLAC")
+                }
             }
         }
     }
@@ -253,17 +272,18 @@ struct SaveAsSettingsInteractionTests {
     @Test("Done closes the format editor")
     func doneClosesTheEditor() async throws {
         try await SettingsInteractionWindow.open(.formats) { settings in
-            try await settings.focus()
-            let sheet = try await openFormat("FLAC", in: settings)
-            let done = try settings.control(
-                "Done",
-                role: kAXButtonRole,
-                in: sheet
-            )
-            try await settings.interact(.closeSettingsSaveFormat) {
-                try settings.click(done, in: sheet)
-            } check: {
-                #expect(settings.window.attachedSheet == nil)
+            try await settings.withKeyFocus {
+                let sheet = try await openFormat("FLAC", in: settings)
+                let done = try settings.control(
+                    "Done",
+                    role: kAXButtonRole,
+                    in: sheet
+                )
+                try await settings.interact(.closeSettingsSaveFormat) {
+                    try settings.click(done, in: sheet)
+                } check: {
+                    #expect(settings.window.attachedSheet == nil)
+                }
             }
         }
     }
@@ -274,14 +294,18 @@ extension SaveAsSettingsInteractionTests {
     func requestingDeletionNamesTheFormat() async throws {
         try await SettingsInteractionWindow.open(.formats, seed: twoFormats) {
             settings in
-            try await settings.focus()
-            let more = try firstFormatMenu(in: settings)
-            try await settings.interact(.askToDeleteSettingsSaveFormat) {
-                try settings.click(more)
-                try settings.pressMenuItem("Delete…")
-            } check: {
-                let sheet = try #require(settings.window.attachedSheet)
-                try settings.expectText("Delete the FLAC format?", in: sheet)
+            try await settings.withKeyFocus {
+                let more = try firstFormatMenu(in: settings)
+                try await settings.interact(.askToDeleteSettingsSaveFormat) {
+                    try settings.click(more)
+                    try settings.pressMenuItem("Delete…")
+                } check: {
+                    let sheet = try #require(settings.window.attachedSheet)
+                    try settings.expectText(
+                        "Delete the FLAC format?",
+                        in: sheet
+                    )
+                }
             }
         }
     }
@@ -292,26 +316,27 @@ extension SaveAsSettingsInteractionTests {
     func confirmingDeletionUpdatesFormatsAndThePreview() async throws {
         try await SettingsInteractionWindow.open(.formats, seed: twoFormats) {
             settings in
-            try await settings.focus()
-            try settings.click(firstFormatMenu(in: settings))
-            try settings.pressMenuItem("Delete…")
-            try await settings.settled()
-            let sheet = try #require(settings.window.attachedSheet)
-            let delete = try settings.control(
-                "Delete",
-                role: kAXButtonRole,
-                in: sheet
-            )
-            try await settings.interact(
-                .deleteSettingsSaveFormat,
-                calls: [RecordedCall("deleteSavePreset", "flac")]
-            ) {
-                try settings.click(delete, in: sheet)
-            } check: {
-                let nodes = try settings.nodes()
-                #expect(!nodes.contains { $0.textWords == "FLAC" })
-                try settings.expectText("MP3")
-                try settings.expectLabel(containing: ".mp3")
+            try await settings.withKeyFocus {
+                try settings.click(firstFormatMenu(in: settings))
+                try settings.pressMenuItem("Delete…")
+                try await settings.settled()
+                let sheet = try #require(settings.window.attachedSheet)
+                let delete = try settings.control(
+                    "Delete",
+                    role: kAXButtonRole,
+                    in: sheet
+                )
+                try await settings.interact(
+                    .deleteSettingsSaveFormat,
+                    calls: [RecordedCall("deleteSavePreset", "flac")]
+                ) {
+                    try settings.click(delete, in: sheet)
+                } check: {
+                    let nodes = try settings.nodes()
+                    #expect(!nodes.contains { $0.textWords == "FLAC" })
+                    try settings.expectText("MP3")
+                    try settings.expectLabel(containing: ".mp3")
+                }
             }
         }
     }

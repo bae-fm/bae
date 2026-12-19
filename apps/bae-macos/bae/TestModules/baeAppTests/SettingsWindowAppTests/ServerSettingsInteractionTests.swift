@@ -71,14 +71,15 @@ struct ServerSettingsInteractionTests {
     @Test("Choosing Every network shows that choice in Available on")
     func choosingEveryNetworkShowsTheNewNetwork() async throws {
         try await SettingsInteractionWindow.open(.subsonic) { settings in
-            try await settings.focus()
-            try settings.expectChoice("This Mac only", in: "Available on")
-            try await settings.choose(
-                "Every network",
-                in: "Available on",
-                .changeSettingsSubsonicNetwork,
-                calls: [RecordedCall("setSubsonicNetwork", "every")]
-            )
+            try await settings.withKeyFocus {
+                try settings.expectChoice("This Mac only", in: "Available on")
+                try await settings.choose(
+                    "Every network",
+                    in: "Available on",
+                    .changeSettingsSubsonicNetwork,
+                    calls: [RecordedCall("setSubsonicNetwork", "every")]
+                )
+            }
         }
     }
 
@@ -112,14 +113,15 @@ struct ServerSettingsInteractionTests {
     @Test("Submitting a Subsonic port shows the stored port")
     func submittingSubsonicPortShowsTheNewPort() async throws {
         try await SettingsInteractionWindow.open(.subsonic) { settings in
-            try await settings.focus()
-            try await settings.submit(
-                "4540",
-                field: "Port",
-                interaction: .changeSettingsSubsonicPort,
-                calls: [RecordedCall("setSubsonicPort", "4540")]
-            ) { () throws in
-                try expectValue("4540", field: "Port", in: settings)
+            try await settings.withKeyFocus {
+                try await settings.submit(
+                    "4540",
+                    field: "Port",
+                    interaction: .changeSettingsSubsonicPort,
+                    calls: [RecordedCall("setSubsonicPort", "4540")]
+                ) { () throws in
+                    try expectValue("4540", field: "Port", in: settings)
+                }
             }
         }
     }
@@ -185,20 +187,21 @@ struct ServerSettingsInteractionTests {
     @Test("Leaving the Subsonic username field saves the new username")
     func leavingTheUsernameFieldSavesIt() async throws {
         try await SettingsInteractionWindow.open(.subsonic) { settings in
-            try await settings.focus()
-            try await settings.submit(
-                "listener",
-                field: "Username",
-                interaction: .leaveSettingsSubsonicName,
-                calls: [RecordedCall("setSubsonicUsername", "listener")],
-                key: .tab
-            ) { () throws in
-                let field = try settings.control(
-                    "Username",
-                    role: kAXTextFieldRole
-                )
-                #expect(field.focused != true)
-                try expectValue("listener", field: "Username", in: settings)
+            try await settings.withKeyFocus {
+                try await settings.submit(
+                    "listener",
+                    field: "Username",
+                    interaction: .leaveSettingsSubsonicName,
+                    calls: [RecordedCall("setSubsonicUsername", "listener")],
+                    key: .tab
+                ) { () throws in
+                    let field = try settings.control(
+                        "Username",
+                        role: kAXTextFieldRole
+                    )
+                    #expect(field.focused != true)
+                    try expectValue("listener", field: "Username", in: settings)
+                }
             }
         }
     }
@@ -209,19 +212,20 @@ struct ServerSettingsInteractionTests {
         config.mcp.enabled = true
         try await SettingsInteractionWindow.open(.automation, config: config) {
             settings in
-            try await settings.focus()
-            let port = try settings.control("Port", role: kAXTextFieldRole)
-            try settings.type("47778", into: port)
-            try await settings.interact(
-                .changeSettingsMcpPort,
-                calls: [
-                    RecordedCall("setMcpServerConfig", "true, 47778"),
-                    RecordedCall("getMcpServerStatus"),
-                ]
-            ) {
-                try HostedInput.keyDown(.return, in: settings.window)
-            } check: {
-                try settings.expectText("http://127.0.0.1:47778/mcp")
+            try await settings.withKeyFocus {
+                let port = try settings.control("Port", role: kAXTextFieldRole)
+                try settings.type("47778", into: port)
+                try await settings.interact(
+                    .changeSettingsMcpPort,
+                    calls: [
+                        RecordedCall("setMcpServerConfig", "true, 47778"),
+                        RecordedCall("getMcpServerStatus"),
+                    ]
+                ) {
+                    try HostedInput.keyDown(.return, in: settings.window)
+                } check: {
+                    try settings.expectText("http://127.0.0.1:47778/mcp")
+                }
             }
         }
     }
@@ -277,21 +281,27 @@ extension ServerSettingsInteractionTests {
                 }
             },
             body: { settings in
-                try await settings.focus()
-                let toggle = try settings.control(
-                    "Enable MCP server",
-                    role: kAXCheckBoxRole
-                )
-                try await settings.interact(
-                    .refuseSettingsMcp,
-                    calls: [RecordedCall("setMcpServerConfig", "true, 47777")]
-                ) {
-                    try settings.click(toggle)
-                } check: {
-                    try settings.expectSwitch("Enable MCP server", on: false)
-                    try settings.expectLabel(
-                        containing: "Could not update MCP settings"
+                try await settings.withKeyFocus {
+                    let toggle = try settings.control(
+                        "Enable MCP server",
+                        role: kAXCheckBoxRole
                     )
+                    try await settings.interact(
+                        .refuseSettingsMcp,
+                        calls: [
+                            RecordedCall("setMcpServerConfig", "true, 47777")
+                        ]
+                    ) {
+                        try settings.click(toggle)
+                    } check: {
+                        try settings.expectSwitch(
+                            "Enable MCP server",
+                            on: false
+                        )
+                        try settings.expectLabel(
+                            containing: "Could not update MCP settings"
+                        )
+                    }
                 }
             }
         )

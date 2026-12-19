@@ -31,30 +31,32 @@ struct LibrarySortInteractionTests {
             let albums = run.session.albums
             run.restoreSort(of: albums)
             let field = try run.middle(of: "Date added", as: .popUpButton)
-            // The menu takes the Mac's key focus, which the case takes before
-            // the count.
-            try await run.focus()
-
-            let over = try await run.overBudget(
-                .changeAlbumSortField,
-                settling: "the albums to sort by artist",
-                until: {
-                    Set(Self.topCards(run)) == Self.singers
-                        && Self.topCards(run, count: 5).last == "Album 20"
+            // The menu takes the Mac's key focus, so the count runs in a key
+            // focus scope.
+            try await run.withKeyFocus {
+                let over = try await run.overBudget(
+                    .changeAlbumSortField,
+                    settling: "the albums to sort by artist",
+                    until: {
+                        Set(Self.topCards(run)) == Self.singers
+                            && Self.topCards(run, count: 5).last == "Album 20"
+                    }
+                ) {
+                    try await run.choose("Artist", fromMenuAt: field)
                 }
-            ) {
-                try await run.choose("Artist", fromMenuAt: field)
-            }
 
-            run.expectBrowse(
-                .albumGrid(
-                    sort: [.init(field: .artist, direction: .descending)],
-                    groupByArtist: false
+                run.expectBrowse(
+                    .albumGrid(
+                        sort: [.init(field: .artist, direction: .descending)],
+                        groupByArtist: false
+                    )
                 )
-            )
-            #expect(albums.sortCriteria.map(\.field) == [.artist])
-            #expect(try run.element(named: "Artist", as: .popUpButton) != nil)
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+                #expect(albums.sortCriteria.map(\.field) == [.artist])
+                #expect(
+                    try run.element(named: "Artist", as: .popUpButton) != nil
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
         }
     }
 
@@ -126,31 +128,32 @@ struct LibrarySortInteractionTests {
     func fieldMenuSortsArtistsByCount() async throws {
         try await openArtists { run in
             let field = try run.middle(of: "Name", as: .popUpButton)
-            // The menu takes the Mac's key focus, which the case takes before
-            // the count.
-            try await run.focus()
-
-            let over = try await run.overBudget(
-                .changeArtistSortField,
-                settling: "the artists to sort by album count",
-                until: {
-                    run.target.libraryBrowseSession.artists.sortCriteria.first?
-                        .field == .albumCount
+            // The menu takes the Mac's key focus, so the count runs in a key
+            // focus scope.
+            try await run.withKeyFocus {
+                let over = try await run.overBudget(
+                    .changeArtistSortField,
+                    settling: "the artists to sort by album count",
+                    until: {
+                        run.target.libraryBrowseSession.artists.sortCriteria
+                            .first?
+                            .field == .albumCount
+                    }
+                ) {
+                    try await run.choose("Albums", fromMenuAt: field)
                 }
-            ) {
-                try await run.choose("Albums", fromMenuAt: field)
-            }
 
-            // Fewest albums first: the guests of one album each, then Singer,
-            // then Artist.
-            #expect(try run.stands("Guest One", above: "Singer"))
-            run.expectBrowse(
-                .artists(sort: [
-                    .init(field: .albumCount, direction: .ascending)
-                ])
-            )
-            #expect(try run.stands("Singer", above: "Artist"))
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+                // Fewest albums first: the guests of one album each, then Singer,
+                // then Artist.
+                #expect(try run.stands("Guest One", above: "Singer"))
+                run.expectBrowse(
+                    .artists(sort: [
+                        .init(field: .albumCount, direction: .ascending)
+                    ])
+                )
+                #expect(try run.stands("Singer", above: "Artist"))
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
         }
     }
 

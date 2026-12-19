@@ -42,35 +42,41 @@ struct AlbumDetailOpensTests {
                 // The person's click lands in the window they work in, in the
                 // active app, both drawn as such: the views that show whether
                 // the app is active draw again when it becomes so.
-                try await run.focus()
-                try await run.settled("the app to be active") { NSApp.isActive }
-                let counter = run.recorder.viewWork
-                let before = run.recording.passes().count
-                try await run.counting(
-                    "opening \(Self.album)'s detail",
-                    counter: counter
-                ) {
-                    try await run.clickAndSettle(card: Self.album, then: .open)
-                }
-                // The interaction ends when the app settles. Reading the
-                // accessibility tree starts SwiftUI transactions of its own.
-                let over = WorkBudgets.overBudget(
-                    .openAlbumDetail,
-                    counter: counter
-                )
-                let heights = run.recording.passes().dropFirst(before)
-                    .compactMap { $0.detail?.height }
-                let firstHeight = try #require(heights.first)
-                #expect(firstHeight > 0)
-                #expect(heights.allSatisfy { $0 == firstHeight })
-                #expect(counter.work(of: "AlbumDetailView")?.bodies == 1)
-                for track in ["Track 1-01", "Track 12-13"] {
-                    #expect(
-                        try run.lists("\(Self.album) \(track)"),
-                        "the detail lists no \(Self.album) \(track)"
+                try await run.withKeyFocus {
+                    try await run.settled("the app to be active") {
+                        NSApp.isActive
+                    }
+                    let counter = run.recorder.viewWork
+                    let before = run.recording.passes().count
+                    try await run.counting(
+                        "opening \(Self.album)'s detail",
+                        counter: counter
+                    ) {
+                        try await run.clickAndSettle(
+                            card: Self.album,
+                            then: .open
+                        )
+                    }
+                    // The interaction ends when the app settles. Reading the
+                    // accessibility tree starts SwiftUI transactions of its own.
+                    let over = WorkBudgets.overBudget(
+                        .openAlbumDetail,
+                        counter: counter
                     )
+                    let heights = run.recording.passes().dropFirst(before)
+                        .compactMap { $0.detail?.height }
+                    let firstHeight = try #require(heights.first)
+                    #expect(firstHeight > 0)
+                    #expect(heights.allSatisfy { $0 == firstHeight })
+                    #expect(counter.work(of: "AlbumDetailView")?.bodies == 1)
+                    for track in ["Track 1-01", "Track 12-13"] {
+                        #expect(
+                            try run.lists("\(Self.album) \(track)"),
+                            "the detail lists no \(Self.album) \(track)"
+                        )
+                    }
+                    #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
                 }
-                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
     }
