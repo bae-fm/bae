@@ -87,12 +87,12 @@
             ) throws -> ImportListViewSubscription {
                 line.record(
                     "importList.subscribeListView",
-                    "\(request), \(first), \(last)"
+                    "\(FakeImportList.recorded(request)), \(first), \(last)"
                 )
                 let answer = try answer(request)
                 let read = FakeImportListView(
                     line: line,
-                    arguments: .of("\(request)")
+                    arguments: .of(FakeImportList.recorded(request))
                 )
                 rowReads.record((request, read))
                 read.values.owe(
@@ -106,12 +106,15 @@
             )
                 throws -> ImportListCountSubscription
             {
-                line.record("importList.subscribeListCount", "\(request)")
+                line.record(
+                    "importList.subscribeListCount",
+                    FakeImportList.recorded(request)
+                )
                 countRequests.record(request)
                 let answer = try answer(request)
                 let read = FakeImportListCount(
                     line: line,
-                    arguments: .of("\(request)")
+                    arguments: .of(FakeImportList.recorded(request))
                 )
                 countReads.record((request, read))
                 read.values.owe(answer.count)
@@ -125,7 +128,7 @@
             ) async throws -> BridgeImportListViewChange {
                 try await line.call(
                     "importList.viewChange",
-                    "\(before), \(after), \(selected.map { $0.base64EncodedString() })"
+                    "\(FakeImportList.recorded(before)), \(FakeImportList.recorded(after)), \(selected.map { $0.base64EncodedString() })"
                 ) {
                     guard let fixture = fixture.value else {
                         throw BridgeError.Diagnostic(
@@ -144,7 +147,7 @@
             ) async throws -> UInt64? {
                 try await line.call(
                     "importList.candidatePosition",
-                    "\(request), \(candidateKey.base64EncodedString())"
+                    "\(FakeImportList.recorded(request)), \(candidateKey.base64EncodedString())"
                 ) {
                     ImportListHandle.position(
                         of: candidateKey,
@@ -205,7 +208,10 @@
             public override func keys(request: BridgeImportListRequest)
                 async throws -> [Data]
             {
-                try await line.call("importList.keys", "\(request)") {
+                try await line.call(
+                    "importList.keys",
+                    FakeImportList.recorded(request)
+                ) {
                     guard let answer = allKeys.value else {
                         throw BridgeError.Diagnostic(
                             category: .internal,
@@ -224,7 +230,7 @@
             ) async throws -> [Data] {
                 let endpoints = [from, to].map { $0.base64EncodedString() }
                 let arguments =
-                    "\(request), \(endpoints.joined(separator: ", "))"
+                    "\(FakeImportList.recorded(request)), \(endpoints.joined(separator: ", "))"
                 return try await line.call("importList.keysBetween", arguments)
                 {
                     guard let answer = rangeKeys.value else {
@@ -253,7 +259,8 @@
                 selected: [Data]
             ) async throws -> [BridgeSelectionActionFailure] {
                 let paths = selected.map { $0.base64EncodedString() }
-                let arguments = "\(request), \(action), \(paths)"
+                let arguments =
+                    "\(FakeImportList.recorded(request)), \(action), \(paths)"
                 return try await line.call(
                     "importList.runSelectionAction",
                     arguments
@@ -271,6 +278,22 @@
         }
 
         extension FakeImportList {
+            /// `request` as the call log writes it: `Data` describes itself
+            /// by its length, so the folded groups' paths follow in base64.
+            public static func recorded(_ request: BridgeImportListRequest)
+                -> String
+            {
+                let groups =
+                    switch request.folds {
+                    case .only(let groups), .allBut(let groups): groups
+                    }
+                guard !groups.isEmpty else { return "\(request)" }
+                let paths = groups.map {
+                    "\($0.watchedFolderPath.base64EncodedString()):\($0.relativeFolder.base64EncodedString())"
+                }
+                return "\(request) folded \(paths)"
+            }
+
             public struct Fixture: Sendable {
                 let summary: BridgeImportQueueSummary
                 let entries: [BridgePendingFilterEntry]

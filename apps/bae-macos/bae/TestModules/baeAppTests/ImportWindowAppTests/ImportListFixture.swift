@@ -237,11 +237,28 @@ extension HarnessWindow {
             in: menu
         )
     }
+    /// The one view change asked since the first `count` of them.
+    func expectViewChange(
+        _ before: BridgeImportListRequest,
+        _ after: BridgeImportListRequest,
+        after count: Int
+    ) {
+        let asked = [before, after].map(FakeImportList.recorded)
+        #expect(
+            Array(calls("importList.viewChange").dropFirst(count))
+                == ["\(asked[0]), \(asked[1]), []"]
+        )
+    }
+
     func expectImportReads(_ request: BridgeImportListRequest) {
-        #expect(calls("importList.subscribeListCount").last == "\(request)")
+        #expect(
+            calls("importList.subscribeListCount").last
+                == FakeImportList.recorded(request)
+        )
         #expect(
             calls("importList.subscribeListView").last?
-                .hasPrefix("\(request), ") == true
+                .hasPrefix("\(FakeImportList.recorded(request)), ")
+                == true
         )
     }
 }

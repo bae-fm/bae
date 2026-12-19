@@ -79,10 +79,7 @@ struct ImportListGroupTests {
                     folds: fold.result
                 )
                 run.expectImportReads(requested)
-                #expect(
-                    Array(run.calls("importList.viewChange").dropFirst(before))
-                        == ["\(original), \(requested), []"]
-                )
+                run.expectViewChange(original, requested, after: before)
                 #expect(run.calls("importList.candidatePosition").isEmpty)
                 #expect(
                     run.handle.fakeImport.list.selectionWrites.all == selection
