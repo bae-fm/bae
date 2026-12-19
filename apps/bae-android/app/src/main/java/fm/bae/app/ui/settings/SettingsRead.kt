@@ -2,6 +2,7 @@ package fm.bae.app.ui.settings
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -10,7 +11,6 @@ import fm.bae.app.ErrorDisplays
 import fm.bae.app.data.LiveValue
 import fm.bae.app.data.Shown
 import fm.bae.app.session.OpenLibrary
-import fm.bae.app.ui.Kept
 import fm.bae.app.ui.rememberKept
 import fm.bae.app.ui.rememberScreenScope
 import fm.bae.screensubscription.PulledSubscription
@@ -23,7 +23,7 @@ class SettingsRead<Value>(
     what: String,
     private val errors: ErrorDisplays,
     scope: CoroutineScope,
-    kept: Kept<Shown<Unit, Value>> = Kept(),
+    kept: MutableState<Shown<Unit, Value>?>,
     subscribe: suspend () -> PulledSubscription<Value>,
 ) {
     private var failure by mutableStateOf<BridgeException?>(null)
@@ -86,7 +86,7 @@ private fun <Value> rememberSettingsRead(
     subscribe: suspend () -> PulledSubscription<Value>,
 ): SettingsRead<Value> {
     val scope = rememberScreenScope()
-    val kept = rememberKept(session, what) { Kept<Shown<Unit, Value>>() }
+    val kept = rememberKept(session, what) { mutableStateOf<Shown<Unit, Value>?>(null) }
     val read = remember(session, scope, kept) { SettingsRead(what, session.errors, scope, kept, subscribe) }
     DisposableEffect(read) {
         read.watch()

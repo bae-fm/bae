@@ -1,6 +1,7 @@
 package fm.bae.app.ui.settings
 
 import android.os.Looper
+import androidx.compose.runtime.mutableStateOf
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.BridgeFixtures
 import fm.bae.app.DisplayError
@@ -43,7 +44,7 @@ class DeviceStorageModelTest {
     @Test
     fun nothingIsKnownBeforeTheFirstMeasurement() {
         val settings = StorageSettings()
-        val model = DeviceStorageModel(settings, TestErrorDisplays, scope)
+        val model = DeviceStorageModel(settings, TestErrorDisplays, scope, mutableStateOf(null))
 
         model.watch()
         shadowOf(Looper.getMainLooper()).idle()
@@ -54,7 +55,7 @@ class DeviceStorageModelTest {
     @Test
     fun eachMeasurementReplacesTheLast() {
         val settings = StorageSettings()
-        val model = DeviceStorageModel(settings, TestErrorDisplays, scope)
+        val model = DeviceStorageModel(settings, TestErrorDisplays, scope, mutableStateOf(null))
         model.watch()
 
         settings.subscriptions.last().deliver(BridgeFixtures.deviceStorage())
@@ -69,7 +70,7 @@ class DeviceStorageModelTest {
     @Test
     fun aFailedReadReplacesTheValueAndTheNextMeasurementReplacesTheFailure() {
         val settings = StorageSettings()
-        val model = DeviceStorageModel(settings, TestErrorDisplays, scope)
+        val model = DeviceStorageModel(settings, TestErrorDisplays, scope, mutableStateOf(null))
         model.watch()
         val pulls = settings.subscriptions.last()
         pulls.deliver(BridgeFixtures.deviceStorage())
@@ -87,7 +88,7 @@ class DeviceStorageModelTest {
     @Test
     fun aCancelledReadLeavesTheValueAsItWas() {
         val settings = StorageSettings()
-        val model = DeviceStorageModel(settings, TestErrorDisplays, scope)
+        val model = DeviceStorageModel(settings, TestErrorDisplays, scope, mutableStateOf(null))
         model.watch()
         val pulls = settings.subscriptions.last()
         pulls.deliver(BridgeFixtures.deviceStorage())
@@ -102,7 +103,7 @@ class DeviceStorageModelTest {
     @Test
     fun stoppingEndsTheSubscription() {
         val settings = StorageSettings()
-        val model = DeviceStorageModel(settings, TestErrorDisplays, scope)
+        val model = DeviceStorageModel(settings, TestErrorDisplays, scope, mutableStateOf(null))
         model.watch()
         val pulls = settings.subscriptions.last()
 

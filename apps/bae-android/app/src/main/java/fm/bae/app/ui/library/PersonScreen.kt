@@ -26,7 +26,6 @@ import fm.bae.app.data.Shown
 import fm.bae.app.data.answer
 import fm.bae.app.data.collectShownFor
 import fm.bae.app.session.OpenLibrary
-import fm.bae.app.ui.Kept
 import fm.bae.app.ui.components.AndroidDetailScreen
 import fm.bae.app.ui.components.AndroidDialog
 import fm.bae.app.ui.components.BarPicture
@@ -228,9 +227,9 @@ internal fun <Value> rememberPersonRead(
     // dialog opens its reads afresh, so that its draft starts from no earlier answer.
     val kept =
         if (keptWithScreen) {
-            rememberKept(session, what, personId, keys) { Kept<Shown<Unit, Value>>() }
+            rememberKept(session, what, personId, keys) { mutableStateOf<Shown<Unit, Value>?>(null) }
         } else {
-            remember(session, personId, keys) { Kept<Shown<Unit, Value>>() }
+            remember(session, personId, keys) { mutableStateOf<Shown<Unit, Value>?>(null) }
         }
     val read =
         remember(session, scope, kept) {

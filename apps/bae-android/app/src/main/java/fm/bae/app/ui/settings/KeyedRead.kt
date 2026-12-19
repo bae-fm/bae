@@ -1,8 +1,9 @@
 package fm.bae.app.ui.settings
 
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
 import fm.bae.app.BaeLogger
 import fm.bae.app.data.Shown
-import fm.bae.app.ui.Kept
 import fm.bae.screensubscription.PulledSubscription
 import fm.bae.screensubscription.ScreenSubscription
 import kotlinx.coroutines.CoroutineScope
@@ -27,7 +28,7 @@ class KeyedRead<Key, Value>(
     private val onError: (BridgeException) -> Unit,
     private val onValue: () -> Unit = {},
     /** Where [shown] is, which a screen keeps to show again after another covered it. */
-    private val kept: Kept<Shown<Key, Value>> = Kept(),
+    private val kept: MutableState<Shown<Key, Value>?> = mutableStateOf(null),
 ) {
     /**
      * The value the read returned last, with the key it asked for; null before the first read returns, and after

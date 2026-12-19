@@ -25,7 +25,6 @@ import fm.bae.app.data.Shown
 import fm.bae.app.data.at
 import fm.bae.app.performBridgeAction
 import fm.bae.app.session.OpenLibrary
-import fm.bae.app.ui.Kept
 import fm.bae.app.ui.components.AndroidButton
 import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.components.AndroidRow
@@ -80,7 +79,7 @@ sealed interface PeopleRead {
 class MembersKept {
     var people by mutableStateOf<PeopleRead>(PeopleRead.Loading)
     var selfIsAdmin by mutableStateOf(false)
-    val adminChanges = Kept<Shown<BridgeAdminChangePlace, BridgeAdminChanges>>()
+    val adminChanges = mutableStateOf<Shown<BridgeAdminChangePlace, BridgeAdminChanges>?>(null)
 }
 
 /**

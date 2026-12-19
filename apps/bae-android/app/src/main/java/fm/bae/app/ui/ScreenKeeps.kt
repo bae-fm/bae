@@ -3,15 +3,7 @@ package fm.bae.app.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.currentCompositeKeyHash
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-
-/** The last answer a read gave, which the next read of the same thing shows until it answers; null before one. */
-class Kept<Value> {
-    var value by mutableStateOf<Value?>(null)
-}
 
 /**
  * What one entry of the library's back stack keeps while other screens cover it, when its screen is not composed: the

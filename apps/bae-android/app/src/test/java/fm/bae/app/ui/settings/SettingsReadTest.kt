@@ -1,6 +1,7 @@
 package fm.bae.app.ui.settings
 
 import android.os.Looper
+import androidx.compose.runtime.mutableStateOf
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.DisplayError
 import fm.bae.app.ErrorDisplays
@@ -103,7 +104,7 @@ class SettingsReadTest {
     }
 
     private fun libraryNameRead(settings: NameSettings) =
-        SettingsRead("the library's name", TestErrorDisplays, scope) {
+        SettingsRead("the library's name", TestErrorDisplays, scope, mutableStateOf(null)) {
             settings.subscribeLibraryName().let { pulled(it::next, it::cancel) }
         }
 
