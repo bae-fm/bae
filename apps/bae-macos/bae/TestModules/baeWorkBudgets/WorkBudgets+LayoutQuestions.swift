@@ -159,6 +159,8 @@ extension WorkBudgets {
         .changeSettingsSubsonicName: 0,
         .leaveSettingsSubsonicName: 0,
         .changeSettingsSubsonicNetwork: 49,
+        // The pane lays out again when the status answer marks the password
+        // saved.
         .changeSettingsSubsonicPassword: 192,
         .changeSettingsSubsonicPort: 0,
         .changeSettingsTheme: 529,
