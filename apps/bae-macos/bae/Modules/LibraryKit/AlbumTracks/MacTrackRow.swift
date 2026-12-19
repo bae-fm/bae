@@ -267,6 +267,8 @@ public struct MacTrackRow: View {
         // surface, the ground it lies on. Changing the row's opacity instead,
         // while the drag's gesture is live, makes SwiftUI lay the window out
         // on every run loop turn for seconds.
+        // The veil's own opacity does the same, so the veil joins the row's
+        // tree only while the row is lifted.
         .overlay {
             if lift == .lifted {
                 Rectangle()
