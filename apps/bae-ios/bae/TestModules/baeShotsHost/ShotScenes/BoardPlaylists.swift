@@ -231,8 +231,8 @@ enum BoardPlaylists {
         covers: ["Glass Harbor", "Long Weekend"]
     )
 
-    /// Ana's playlist `name`, with `covers` in its picture: one cover alone,
-    /// else up to four in a grid.
+    /// Ana's playlist `name` on the releases of `covers`, as core makes its
+    /// picture: four covers in a grid, and the first one alone under four.
     private static func playlist(
         _ name: String,
         tracks: Int,
@@ -249,7 +249,7 @@ enum BoardPlaylists {
                     key: "core.library.track_count",
                     count: UInt64(tracks)
                 ),
-                cover: covers.count == 1
+                cover: covers.count < 4
                     ? .single(cover: BoardArtwork.ref(covers[0]))
                     : .grid(covers: covers.map { BoardArtwork.ref($0) })
             ),
