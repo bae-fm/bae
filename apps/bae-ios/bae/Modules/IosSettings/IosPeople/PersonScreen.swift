@@ -56,34 +56,12 @@ public struct PersonScreen: View {
                 RemovePersonAlert(person: person, isPresented: $isRemoving)
             }
         }
-        // A person who left the library has no page.
-        .modifier(PageLeaves(left: read != nil && person == nil))
         .countsLayout(countsBody)
     }
 
     /// The person's name; none before the read answers.
     private var title: Text? {
         person.map { $0.profile.map { Text(verbatim: $0.name) } ?? Text("No name yet") }
-    }
-}
-
-/// Closes the person's page once they have left. It reads the dismiss
-/// action, which a push changes, so the page does not run again for it.
-private struct PageLeaves: ViewModifier {
-    @CountsBody(PageLeaves.self)
-    private var countsBody
-
-    let left: Bool
-
-    @Environment(\.dismiss)
-    private var dismiss
-
-    func body(content: Content) -> some View {
-        // swiftlint:disable:next redundant_discardable_let
-        let _ = countsBody
-        return content.onChange(of: left) { _, left in
-            if left { dismiss() }
-        }
     }
 }
 

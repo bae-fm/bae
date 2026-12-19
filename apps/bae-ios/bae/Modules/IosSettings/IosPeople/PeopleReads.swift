@@ -10,14 +10,16 @@ extension View {
     /// they returned stays until no screen of People and devices is left in
     /// `path`. One owner reads for all those screens, since the screens
     /// appear and disappear in an order that would end a read the next
-    /// screen needs.
-    public func readsPeople(while path: [LibraryRoute]) -> some View {
+    /// screen needs. A person who left the library has no page, so the owner
+    /// takes theirs off `path`.
+    public func readsPeople(while path: Binding<[LibraryRoute]>) -> some View {
         modifier(PeopleReads(path: path))
     }
 }
 
 private struct PeopleReads: ViewModifier {
-    let path: [LibraryRoute]
+    @Binding
+    var path: [LibraryRoute]
 
     @Environment(MembershipStore.self)
     private var membership
@@ -43,10 +45,24 @@ private struct PeopleReads: ViewModifier {
         )
     }
 
+    /// Whether the person whose page is the top screen has left the library.
+    private var topPersonLeft: Bool {
+        guard case .person(let id) = path.last,
+            let read = membership.person.shown, read.key == id
+        else { return false }
+        return read.value == nil
+    }
+
     func body(content: Content) -> some View {
-        content.onChange(of: asked, initial: true) { _, asked in
-            read(asked)
-        }
+        content
+            .onChange(of: asked, initial: true) { _, asked in
+                read(asked)
+            }
+            // The path, not the page, so no view reads the dismiss action,
+            // which every push and pop changes.
+            .onChange(of: topPersonLeft) { _, left in
+                if left { path.removeLast() }
+            }
     }
 
     private func read(_ asked: Asked) {
