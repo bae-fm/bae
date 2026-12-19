@@ -64,14 +64,33 @@ public final class CancellableTaskSlot {
         }
     }
 
+    /// Cancel the run in flight, await `work` in a plain main-actor task, and
+    /// deliver its result on the main actor, as the `starting:` form does.
+    public func replace<T: Sendable>(
+        _ label: String,
+        work: @escaping @MainActor @Sendable () async throws -> T,
+        onSuccess: @escaping @MainActor (T) -> Void,
+        onError: @escaping @MainActor (Error) -> Void,
+        onFinish: @escaping @MainActor () -> Void = {}
+    ) {
+        replace(
+            label,
+            starting: Self.plainTask,
+            work: work,
+            onSuccess: onSuccess,
+            onError: onError,
+            onFinish: onFinish
+        )
+    }
+
     /// Cancel the run in flight, await `work`, and deliver its result on the
     /// main actor. The operation itself owns the runtime on which it executes;
     /// this slot owns only replacement and UI delivery. `onFinish` runs last,
     /// after the success, error or cancellation path has finished. `start`
-    /// makes the run's task, a plain main-actor task when it is nil.
+    /// makes the run's task.
     public func replace<T: Sendable>(
         _ label: String,
-        starting start: TaskStart? = nil,
+        starting start: TaskStart,
         work: @escaping @MainActor @Sendable () async throws -> T,
         onSuccess: @escaping @MainActor (T) -> Void,
         onError: @escaping @MainActor (Error) -> Void,
@@ -91,7 +110,7 @@ public final class CancellableTaskSlot {
                 onError(error)
             }
         }
-        replace(starting: start ?? Self.plainTask, operation)
+        replace(starting: start, operation)
     }
 
     /// Cancel the run in flight without starting a new one.
