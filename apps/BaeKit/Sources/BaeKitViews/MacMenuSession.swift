@@ -205,7 +205,13 @@ import BaeKit
             _ entries: [MacMenuEntry],
             placement: MacMenuPlacement
         ) {
-            let level = makeLevel(entries, placement: placement)
+            var chosen: Int?
+            if case .over(_, let line) = placement { chosen = line }
+            let level = makeLevel(
+                entries,
+                placement: placement,
+                highlighted: chosen
+            )
             levels = [level]
             // The event monitor can read keys while the parent stays key.
             // Taking key status from it would make its views lay out again.
@@ -218,10 +224,7 @@ import BaeKit
                         ? "the menu reads its keys, since \(KeyHolder.now)"
                         : "its window reads its keys")
             )
-            if case .over(_, let chosen) = placement {
-                level.model.highlighted = chosen
-                reveal(level: 0)
-            }
+            if chosen != nil { reveal(level: 0) }
             level.panel.show(over: parent, takesKeyboard: takesKeyboard)
             listen()
             // Assistive technologies and UI tests wait for this to know a
@@ -234,11 +237,14 @@ import BaeKit
             }
         }
 
+        /// A panel for `entries`, laid out at its size with the line
+        /// `highlighted` lit, so that its face lays out once as it opens.
         private func makeLevel(
             _ entries: [MacMenuEntry],
-            placement: MacMenuPlacement
+            placement: MacMenuPlacement,
+            highlighted: Int?
         ) -> OpenLevel {
-            let model = MacMenuLevel(entries: entries)
+            let model = MacMenuLevel(entries: entries, highlighted: highlighted)
             let index = levels.count
             let content = MacMenuPanelContent(
                 level: model,
@@ -253,10 +259,26 @@ import BaeKit
                 }
             )
             let host = MenuHostingView(rootView: AnyView(content))
+            // The content goes in its panel before it is measured, so that it
+            // is measured where it draws.
+            let panel = MacMenuPanel(
+                contentRect: .zero,
+                styleMask: [.borderless, .nonactivatingPanel],
+                backing: .buffered,
+                defer: false
+            )
+            panel.isReleasedWhenClosed = false
+            panel.isOpaque = false
+            panel.backgroundColor = .clear
+            panel.hasShadow = false
+            panel.animationBehavior = .none
+            panel.appearance = parent.effectiveAppearance
+            panel.contentView = host
             let room = MacMenuMetrics.shadowRoom
             let fitting = host.fittingSize
+            // A window is on whole points.
             let size = NSSize(
-                width: fitting.width - 2 * room,
+                width: fitting.width.rounded(.up) - 2 * room,
                 height: MacMenuMetrics.faceHeight(of: entries)
             )
             let placed = position(
@@ -269,20 +291,11 @@ import BaeKit
                 of: entries,
                 tallest: placed.tallest
             )
-            let panel = MacMenuPanel(
-                contentRect: face.insetBy(dx: -room, dy: -room),
-                styleMask: [.borderless, .nonactivatingPanel],
-                backing: .buffered,
-                defer: false
-            )
-            panel.isReleasedWhenClosed = false
-            panel.isOpaque = false
-            panel.backgroundColor = .clear
-            panel.hasShadow = false
-            panel.animationBehavior = .none
-            panel.appearance = parent.effectiveAppearance
-            panel.contentView = host
+            panel.setFrame(face.insetBy(dx: -room, dy: -room), display: false)
             host.frame = NSRect(origin: .zero, size: panel.frame.size)
+            // The content lays out at the panel's size now, as the menu
+            // opens, and not on the next turn when the panel first draws.
+            host.layoutSubtreeIfNeeded()
             host.items = accessibilityItems(
                 entries,
                 size: face.size,
@@ -370,7 +383,8 @@ import BaeKit
 
     extension MacMenuSession {
         /// The face's frame on a display with `visible` as its visible
-        /// frame, with the tallest face that display allows.
+        /// frame, its corner on whole points, with the tallest face that
+        /// display allows.
         static func face(
             _ fullSize: NSSize,
             placement: MacMenuPlacement,
@@ -421,6 +435,10 @@ import BaeKit
             origin.x = max(origin.x, visible.minX + margin)
             origin.y = min(origin.y, visible.maxY - size.height - margin)
             origin.y = max(origin.y, visible.minY + margin)
+            // AppKit puts a window on whole points and widens it to cover a
+            // half point, which would make the panel wider than its face.
+            origin.x = origin.x.rounded()
+            origin.y = origin.y.rounded()
             return (NSRect(origin: origin, size: size), tallest)
         }
 
@@ -783,7 +801,8 @@ import BaeKit
             )
             let next = makeLevel(
                 entries,
-                placement: .at(NSPoint(x: anchor.minX, y: top))
+                placement: .at(NSPoint(x: anchor.minX, y: top)),
+                highlighted: entries.firstIndex { $0.isChoosable }
             )
             // Open to the left when there is no room on the right.
             let placed = flippedIfCrowded(next, parentLevel: parentLevel)
@@ -793,9 +812,6 @@ import BaeKit
                 openSubmenuRows = Array(
                     openSubmenuRows.suffix(levels.count - 1)
                 )
-            }
-            placed.model.highlighted = placed.model.entries.firstIndex {
-                $0.isChoosable
             }
             reveal(level: levels.count - 1)
             placed.panel.show(over: parent, takesKeyboard: false)

@@ -262,3 +262,25 @@ struct MacMenuScrollTests {
         )
     }
 }
+
+extension MacMenuScrollTests {
+    @Test(
+        "a face is on whole points, so its panel is the size it was measured at",
+        arguments: [
+            MacMenuPlacement.over(
+                anchor: NSRect(x: 100.5, y: 400.5, width: 120, height: 24),
+                chosen: 1
+            ),
+            .at(NSPoint(x: 100.5, y: 400.25)),
+        ]
+    )
+    func faceIsOnWholePoints(placement: MacMenuPlacement) {
+        let (face, _) = MacMenuSession.face(
+            NSSize(width: 200, height: 100),
+            placement: placement,
+            entries: Self.lines(5),
+            visible: NSRect(x: 0, y: 0, width: 1600, height: 1000)
+        )
+        #expect(face.integral == face, "\(placement) gave \(face)")
+    }
+}
