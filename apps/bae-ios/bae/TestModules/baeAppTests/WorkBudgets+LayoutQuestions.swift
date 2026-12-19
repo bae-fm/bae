@@ -28,9 +28,10 @@ extension WorkBudgets {
         // 2 of the questions are from `IosScreen`'s stack of its content.
         .switchLibrary: 402,
         // The total covers the screens from the library closing to the welcome
-        // asking about the removal. The library rows and their More menus ask
-        // more than half of it. As for switching, 2 are from `IosScreen`'s
-        // stack.
+        // asking about the removal. Repeated runs ask the same total, so a
+        // higher one comes from a change to the views on those screens, not
+        // from timing. The library rows and their More menus ask more than
+        // half of it. As for switching, 2 are from `IosScreen`'s stack.
         .removeOpenLibrary: 1918,
         .openTransferActivity: 310,
         .closeTransferActivity: 186,
