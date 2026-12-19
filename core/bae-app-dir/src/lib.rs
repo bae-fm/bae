@@ -31,9 +31,15 @@ const TEMPORARY_PREFIX: &str = "bae-";
 /// locked while the directory lives.
 #[cfg(any(test, feature = "test-utils"))]
 const TEMPORARY_MARKER: &str = ".in-use";
+/// The folder in a temporary app directory's folder that is the app
+/// directory, beside the marker, so that the app directory holds only bae's
+/// and coven's files.
+#[cfg(any(test, feature = "test-utils"))]
+const TEMPORARY_APP_DIRNAME: &str = "app";
 
-/// A temporary app directory's folder and the lock that marks it in use. The
-/// folder is removed first, then the lock released.
+/// A temporary app directory's folder, which holds the marker and the app
+/// directory, and the lock that marks it in use. The folder is removed
+/// first, then the lock released.
 #[cfg(any(test, feature = "test-utils"))]
 #[derive(Debug)]
 struct TemporaryFolder {
@@ -143,13 +149,14 @@ impl AppDir {
         Self::create(path.into())
     }
 
-    /// An app directory that is a new folder in the system's temporary
+    /// An app directory in a new folder of the system's temporary
     /// directory, removed with everything in it once the last clone of this
     /// directory is gone: the home of a test's or a preview's host. The
-    /// process holds a lock on the folder's marker file while the directory
-    /// lives, and a process that ends without dropping it (an exit or a kill)
-    /// leaves the folder for the next call to remove: before it makes its
-    /// folder, this call removes each sibling whose marker lock it can take.
+    /// folder holds the app directory and a marker file beside it. The
+    /// process holds a lock on the marker while the directory lives, and a
+    /// process that ends without dropping it (an exit or a kill) leaves the
+    /// folder for the next call to remove: before it makes its folder, this
+    /// call removes each sibling whose marker lock it can take.
     #[cfg(any(test, feature = "test-utils"))]
     pub fn temporary() -> std::io::Result<Self> {
         Self::temporary_in(&std::env::temp_dir())
@@ -170,8 +177,10 @@ impl AppDir {
         // A marker with no content is not yet locked as far as a sweeper can
         // tell, so the content is written once the lock is held.
         std::fs::write(&marker, b"in use")?;
+        let path = folder.path().join(TEMPORARY_APP_DIRNAME);
+        std::fs::create_dir(&path)?;
         Ok(Self {
-            path: folder.path().to_path_buf(),
+            path,
             _temporary: Some(std::sync::Arc::new(TemporaryFolder { _folder: folder, _lock: lock })),
             removal_lock_waits: removals::LockWaits::default(),
         })
