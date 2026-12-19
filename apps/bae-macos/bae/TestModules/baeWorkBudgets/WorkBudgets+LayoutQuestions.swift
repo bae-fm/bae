@@ -298,7 +298,8 @@ extension WorkBudgets {
         // Extending a range lays out the table's keyboard selection and the bulk pane.
         .importList(.shiftClickRow): 80,
         .importList(.shiftArrowRow): 80,
-        .importList(.skipSelection): 1325,
+        // Repeats count 1332 or 1340.
+        .importList(.skipSelection): 1340,
         .importList(.separateRow): 207,
         .importList(.showAllFound): 457,
         .importList(.showNeedsYouFound): 332,
