@@ -106,9 +106,17 @@
         public func checkForFailure() throws {
             if let error = failure.value { throw error }
         }
+        private enum Lifetime {
+            case open
+            /// The test closed the line; `report` takes each later read.
+            case closed(report: (@Sendable (String) -> Void)?)
+        }
+        private var lifetime = Lifetime.open
         /// Whether the test has closed this line. Read under the line's lock.
-        private(set) var isClosed = false
-        private var reportLateRead: (@Sendable (String) -> Void)?
+        var isClosed: Bool {
+            if case .closed = lifetime { return true }
+            return false
+        }
         private var reads: [any OwingRead] = []
         private var parked: [ParkedCall] = []
         private var held: Set<String> = []
@@ -199,8 +207,7 @@
         public func close(reportLateRead: (@Sendable (String) -> Void)? = nil) {
             let (waitingReads, waitingCalls) = locking {
                 if !isClosed {
-                    self.reportLateRead = reportLateRead
-                    isClosed = true
+                    lifetime = .closed(report: reportLateRead)
                 }
                 let waitingReads = reads.compactMap { $0.takeWaiting() }
                 let waitingCalls = parked
@@ -358,9 +365,8 @@
             answeringCall: Bool = false
         ) {
             let finish = locking { () -> (() -> Void)? in
-                if isClosed {
+                if case .closed(let report) = lifetime {
                     let resume = slot.takeWaiting()
-                    let report = reportLateRead
                     return {
                         let message =
                             "The fake core received the \(name) read after the test closed its answer line"
