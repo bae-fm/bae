@@ -146,14 +146,15 @@ final class ApplicationServices {
         #else
             let openLocalHandle = wiring.openHandle
         #endif
+        let deviceName = currentDeviceName()
         self.init(
             host: host,
             wiring: wiring,
             diagnostics: diagnostics,
-            deviceName: currentDeviceName(),
+            deviceName: deviceName,
             librarySetup: LibrarySetup.live(
                 host: host,
-                deviceName: currentDeviceName(),
+                deviceName: deviceName,
                 bugReporter: bugReports,
                 wiring: wiring
             ),

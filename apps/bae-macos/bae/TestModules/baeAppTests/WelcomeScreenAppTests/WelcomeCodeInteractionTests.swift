@@ -244,10 +244,8 @@ struct WelcomeCodeInteractionTests {
 
     /// The welcome over a core that reads the fixture's codes and keeps the
     /// saved code of Studio when `savedCodes`. A restore or join says
-    /// `states`, then answers `result`, or hands the app a library when
-    /// `opens`.
+    /// `states`, then hands the app a library when `opens`.
     private static func open(
-        result: BridgeBootstrapResult? = nil,
         opens: Bool = false,
         states: [BridgeBootstrapState] = [],
         savedCodes: Bool = false,
@@ -263,7 +261,7 @@ struct WelcomeCodeInteractionTests {
                     )
                 )
                 host.bootstrapResult.change {
-                    $0 = opens ? restored : result
+                    $0 = opens ? restored : nil
                 }
                 host.bootstrapStates.change { $0 = states }
                 if savedCodes {
