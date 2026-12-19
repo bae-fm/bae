@@ -192,6 +192,8 @@ extension WorkBudgets {
         .openAbout: 240,
         .chooseTone: 415,
         .openLibraryPage: 433,
+        // The name sheet scrolls its section, and the scroll view asks its
+        // own questions as the sheet opens.
         .openRenameLibrary: 463,
         .chooseTrackRatings: 306,
         .turnOffPauseBetweenSides: 66,
