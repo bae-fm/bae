@@ -301,7 +301,7 @@ extension SaveAsSettingsInteractionTests {
                 let more = try firstFormatMenu(in: settings)
                 try await settings.interact(.askToDeleteSettingsSaveFormat) {
                     try settings.click(more)
-                    try settings.pressMenuItem("Delete…")
+                    try OpenMenu.press("Delete…")
                 } check: {
                     let sheet = try #require(settings.window.attachedSheet)
                     try settings.expectText(
@@ -333,7 +333,7 @@ extension SaveAsSettingsInteractionTests {
             body: { settings in
                 try await settings.withKeyFocus {
                     try settings.click(firstFormatMenu(in: settings))
-                    try settings.pressMenuItem("Delete…")
+                    try OpenMenu.press("Delete…")
                     try await settings.settled()
                     let sheet = try #require(settings.window.attachedSheet)
                     let delete = try settings.control(

@@ -394,15 +394,11 @@ extension SettingsInteractionWindow {
                 window: window,
                 fake: app.line
             ) { OpenMenu.line(value) != nil }
-            try pressMenuItem(value)
+            try OpenMenu.press(value)
         } check: {
             try expectChoice(value, in: popUp, of: target)
             try check()
         }
-    }
-
-    func pressMenuItem(_ name: String) throws {
-        try OpenMenu.press(name)
     }
 
     func type(

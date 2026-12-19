@@ -56,7 +56,7 @@ struct CastSettingsInteractionTests {
                     calls: [RecordedCall("stopCasting")]
                 ) {
                     try settings.click(more)
-                    try settings.pressMenuItem("Disconnect")
+                    try OpenMenu.press("Disconnect")
                 } check: {
                     try settings.expectText("Chromecast")
                 }
@@ -72,7 +72,7 @@ struct CastSettingsInteractionTests {
             try await settings.withKeyFocus {
                 try await settings.interact(.showSettingsReceiverDetails) {
                     try settings.click(more)
-                    try settings.pressMenuItem("Details…")
+                    try OpenMenu.press("Details…")
                 } check: {
                     let keyChild = settings.window.childWindows?
                         .first { $0.isKeyWindow }
