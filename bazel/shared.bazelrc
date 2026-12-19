@@ -90,8 +90,9 @@ build:app-lint --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_
 common --repo_env=ASPECT_TOOLS_TELEMETRY=-all
 
 # bae's checks: clippy with coven's typed lints and rustfmt over every Rust
-# target built, and the tests tagged `check` (the structural checkers and lints
-# of scripts/BUILD.bazel and tools/lint). `bazel run //:format` formats. This
+# target built, the tests tagged `check` (the structural checkers and lints of
+# scripts/BUILD.bazel and tools/lint), and no dependency on an optimized build
+# (bazel/no_optimized.bzl). `bazel run //:format` formats. This
 # config only adds lints and filters the tests: it changes no compile's flags or
 # environment, so a check shares its compiles with the tests and app builds.
 # What the typed lints need of a crate's compile is in bazel/member_rustc.bzl.
@@ -106,6 +107,7 @@ build:check --aspects=@coven//tools/typed-lints:aspect.bzl%typed_lints_aspect
 build:check --output_groups=+clippy_checks
 build:check --aspects=@rules_rust//rust:defs.bzl%rustfmt_aspect
 build:check --output_groups=+rustfmt_checks
+build:check --aspects=//bazel:no_optimized.bzl%no_optimized_aspect
 test:check --test_tag_filters=check
 
 # Java 17, the Android app's bae.javaVersion (apps/bae-android/gradle.properties),
