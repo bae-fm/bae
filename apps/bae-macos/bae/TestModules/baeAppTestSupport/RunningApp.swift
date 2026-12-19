@@ -33,6 +33,9 @@ protocol RunningAppHost {
     /// The file that the logger opened for this launch.
     var launchLogPath: String? { get }
 
+    /// Writes what the logger still buffers to that file.
+    func flushLaunchLog()
+
     /// The service over the open library, nil while none is open.
     var core: BaeKitServices.AppService? { get }
 

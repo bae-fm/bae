@@ -52,7 +52,7 @@ enum OpenMenu {
         guard let path = RunningApp.host.launchLogPath else {
             return "The test host has no log path."
         }
-        BaeLogger.flushLaunchLog()
+        RunningApp.host.flushLaunchLog()
         do {
             let log = try String(contentsOfFile: path, encoding: .utf8)
             let lines = log.split(separator: "\n")

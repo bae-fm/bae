@@ -34,7 +34,11 @@ enum KeyFocusScope {
             try await focus(focused)
             return try await body()
         }
-        let session = RunningApp.host.foreground
+        let session = try #require(
+            RunningApp.registeredHost,
+            "The test bundle did not register its Mac app."
+        )
+        .foreground
         try await ForegroundTurn.take(using: session)
         let result: Result
         do {

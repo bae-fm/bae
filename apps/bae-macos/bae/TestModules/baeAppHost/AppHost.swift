@@ -34,6 +34,8 @@ enum AppHost {
         let foreground: HostForeground
         let launchLogPath: String?
 
+        func flushLaunchLog() { BaeLogger.flushLaunchLog() }
+
         var libraryIsOpen: Bool {
             guard case .home = AppHost.delegate.screen else { return false }
             return AppHost.delegate.appService?.mainAppMenuTarget != nil
