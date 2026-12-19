@@ -99,6 +99,17 @@ extension ShotScene {
                         inspectorFile("01 Blue Room.flac", 34_100_000),
                         inspectorFile("02 Window Seat.flac", 36_800_000),
                         inspectorFile("03 Last Set.flac", 31_500_000),
+                        inspectorFile("04 Quarter Past.flac", 39_400_000),
+                        inspectorFile("05 Side Door.flac", 37_200_000),
+                        inspectorFile("06 Coat Check.flac", 40_100_000),
+                        inspectorFile("07 Slow Ferry.flac", 42_600_000),
+                        inspectorFile("08 Upstairs.flac", 35_800_000),
+                        inspectorFile("09 Two Lamps.flac", 38_300_000),
+                        inspectorFile("10 Closing Time.flac", 36_900_000),
+                        inspectorFile(
+                            "11 Blue Room (Late Take).flac",
+                            38_100_000
+                        ),
                         inspectorFile("cover.jpg", 1_200_000),
                     ]
                 )
@@ -132,6 +143,15 @@ extension ShotScene {
             files: [
                 inspectorFile(changed, 38_200_000, problem: .originalChanged),
                 inspectorFile("02 Signal Fires.flac", 41_000_000),
+                inspectorFile("03 Mile Marker.flac", 36_400_000),
+                inspectorFile("04 Frost Line.flac", 39_100_000),
+                inspectorFile("05 Night Freight.flac", 35_700_000),
+                inspectorFile("06 Switchyard.flac", 37_900_000),
+                inspectorFile("07 Open Sidings.flac", 34_800_000),
+                inspectorFile("08 Last Platform.flac", 40_300_000),
+                inspectorFile("09 Cold Start.flac", 36_200_000),
+                inspectorFile("10 Headlamps.flac", 38_600_000),
+                inspectorFile("11 Terminus.flac", 35_600_000),
                 inspectorFile("cover.jpg", 1_200_000),
             ]
         )
