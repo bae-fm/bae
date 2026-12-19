@@ -1,6 +1,8 @@
 import UIKit
 import XCTest
 
+@testable import ShotsRunner
+
 /// The app's accessibility tree, read inside the app, in the shape
 /// XCUITest's snapshot has, so that the harness's own element list reads it.
 final class InAppNode: NSObject, XCUIElementSnapshot, @unchecked Sendable {
@@ -155,6 +157,9 @@ enum InAppTree {
         if let field = object as? UITextField {
             node.placeholderValue = field.placeholder
         }
+        // The links inside a text, which VoiceOver reaches through the
+        // text's Links rotor.
+        node.children = try ShotTextLinks.links(of: object).map(element)
         return node
     }
 

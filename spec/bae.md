@@ -1469,6 +1469,7 @@ On Android, TalkBack finds each credits section and the catalog links as a regio
 catalog links) and reads each row's names before the tracks it covers.
 On iOS, VoiceOver finds each credits section, in the album's Details and in a track's Credits, and the catalog links as a
 region named by its heading (*Links* for the catalog links), and reads a credit's name, a link, and its role as two elements.
+VoiceOver reads a work's *by* line as one text and reaches each writer's name in it as a link.
 
 **A track's credits.** Each track's menu offers *Credits*: a popover on macOS,
 a sheet on Android and iOS, titled with the track's title and its number

@@ -243,8 +243,21 @@ extension HostedScreen {
         let shown = visibleTestWindows.sorted { $0.windowLevel > $1.windowLevel }
         return
             ((appKit?.elements(menus: menus) ?? [])
-            + shown.flatMap { ShotVoiceOver.reached(below: $0) })
+            + shown.flatMap(Self.reached(below:)))
             .map(HostedElement.init)
+    }
+
+    /// The elements VoiceOver reaches below `view`, in its reading order:
+    /// none, with the test failed, when the walk cannot read them, such as
+    /// a text whose Links rotor gives a link with no element.
+    static func reached(below view: UIView) -> [NSObject] {
+        do {
+            return try ShotVoiceOver.reached(below: view)
+        }
+        catch {
+            XCTFail("\(error)")
+            return []
+        }
     }
 
     /// The first element `query` matches now, if any.

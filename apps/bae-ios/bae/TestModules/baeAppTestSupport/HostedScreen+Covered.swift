@@ -280,7 +280,7 @@ extension HostedScreen {
 
     private func content(of view: UIView) -> [String] {
         window.layoutIfNeeded()
-        return ShotVoiceOver.reached(below: view).map(HostedElement.init)
+        return Self.reached(below: view).map(HostedElement.init)
             .map { "\($0.label) | \($0.value ?? "") | \($0.traits.rawValue)" }
     }
 
