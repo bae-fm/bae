@@ -11,6 +11,8 @@ extension WorkBudgets {
     static let openPlaylistExceptions = exceptions(
         of: .openPlaylist,
         [
+            // The page's head read and its entries read answer apart: the
+            // first body run shows the head, the second shows the entries.
             (
                 "the page shows nothing, then the head and the entries as each read answers",
                 [

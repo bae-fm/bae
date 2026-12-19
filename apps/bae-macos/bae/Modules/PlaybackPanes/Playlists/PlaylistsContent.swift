@@ -28,7 +28,7 @@ public struct PlaylistsContent: View {
             else if let list = libraryProjections.playlists.value,
                 let count = libraryProjections.playlistCount.value
             {
-                PlaylistList(list: list, count: count)
+                PlaylistList(list: list, isEmpty: count == 0)
             }
             else if let error = libraryProjections.playlists.error
                 ?? libraryProjections.playlistCount.error
@@ -70,30 +70,23 @@ struct PlaylistList: View {
     private var countsBody
 
     let list: [BridgePlaylistListRow]
-    let count: UInt64
+    /// Whether the library has no playlist, which is all the list takes of
+    /// the playlists' count.
+    let isEmpty: Bool
 
     @Environment(LibraryProjectionStore.self)
     private var libraryProjections
-    @Environment(Library.self)
-    private var library
-    @Environment(UiStore.self)
-    private var uiStore
-    @Environment(LibraryBrowseSession.self)
-    private var session
-    /// The playlist the dragged tracks are over.
-    @State
-    private var dropTarget: String?
 
     var body: some View {
         Group {
-            if count == 0 {
+            if isEmpty {
                 emptyList
             }
             else {
                 ScrollView {
                     LazyVStack(spacing: ThemeSpace.hairline) {
                         ForEach(list, id: \.playlist.id) { playlist in
-                            row(playlist)
+                            PlaylistListEntry(row: playlist).equatable()
                         }
                     }
                     .padding(.horizontal, ThemeSpace.related)
@@ -125,17 +118,44 @@ struct PlaylistList: View {
             )
         }
     }
+}
 
-    private func row(_ row: BridgePlaylistListRow) -> some View {
+/// One playlist of the list: it opens the playlist's page and takes the
+/// tracks dropped on it when it is the person's own.
+private struct PlaylistListEntry: View, Equatable {
+    @CountsBody(PlaylistListEntry.self)
+    private var countsBody
+
+    let row: BridgePlaylistListRow
+
+    @Environment(Library.self)
+    private var library
+    @Environment(UiStore.self)
+    private var uiStore
+    @Environment(LibraryBrowseSession.self)
+    private var session
+    /// Whether the dragged tracks are over the row.
+    @State
+    private var dropTargeted = false
+
+    /// Whether the row shows what `other` shows. Its actions act through the
+    /// environment's services, which stay while the list shows, so two rows of
+    /// the same playlist act alike, and SwiftUI runs no body for a row whose
+    /// playlist stays when the list runs its own.
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.row == rhs.row
+    }
+
+    var body: some View {
         let playlist = row.playlist
-        return MacLibraryRowButton(
+        MacLibraryRowButton(
             playlistCover: playlist.cover,
             title: playlist.name,
             subtitle: FactList.joined([
                 playlist.trackCount.localizedLine,
                 playlist.sharing.label,
             ]),
-            dropping: dropTarget == playlist.id,
+            dropping: dropTargeted,
             action: { uiStore.openPlaylist(playlist.id) }
         )
         // Only the person's own playlists change.
@@ -144,13 +164,9 @@ struct PlaylistList: View {
             append(dropped, to: playlist.id)
             return true
         } isTargeted: { over in
-            if over, row.yours {
-                dropTarget = playlist.id
-            }
-            else if dropTarget == playlist.id {
-                dropTarget = nil
-            }
+            dropTargeted = over && row.yours
         }
+        .countsLayout(countsBody)
     }
 
     /// Add the tracks `dropped` names to the end of the playlist
