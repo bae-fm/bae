@@ -129,7 +129,8 @@ class AlbumBoardShots : BaeBoardShot() {
     @Test
     fun androidAlbumReleaseSheet() =
         shot("android.album.release-sheet") {
-            val album = boardAlbum()
+            val whole = boardAlbum()
+            val album = whole.copy(release = whole.shownRelease.copy(name = BridgeReleaseName.Named("CD")))
             val detail =
                 album.copy(
                     choices =
