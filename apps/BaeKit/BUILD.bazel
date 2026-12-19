@@ -113,6 +113,24 @@ parallel_swift_library(
     ],
 )
 
+# The variants of a person's picture that the boards draw, for the Mac and
+# iPhone shots.
+parallel_swift_library(
+    name = "BoardPictureVariant",
+    target_compatible_with = APPLE_ONLY,
+    testonly = True,
+    srcs = ["UITestSupport/BoardPictureVariant.swift"],
+    copts = [
+        "-swift-version",
+        "6",
+    ],
+    module_name = "BoardPictureVariant",
+    visibility = [
+        "//apps/bae-ios/bae:__subpackages__",
+        "//apps/bae-macos/bae:__subpackages__",
+    ],
+)
+
 # The silent audio that the iPhone's UI tests play.
 parallel_swift_library(
     name = "SilentCDAudio",

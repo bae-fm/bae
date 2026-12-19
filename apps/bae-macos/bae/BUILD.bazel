@@ -28,6 +28,7 @@ load("//scripts:checks.bzl", "files_under")
 # gazelle:map_kind swift_test bae_swift_test_library //bazel/macos:swift.bzl
 # gazelle:resolve swift bae //apps/bae-macos/bae/Modules/bae
 # gazelle:resolve swift baeAppTestSupport //apps/bae-macos/bae/TestModules/baeAppTestSupport
+# gazelle:resolve swift BoardPictureVariant //apps/BaeKit:BoardPictureVariant
 # gazelle:resolve swift BoardScan //apps/BaeKit:BoardScan
 # gazelle:resolve swift FakeCore //apps/BaeKit:FakeCore
 # gazelle:resolve swift HostForeground //apps/BaeKit:HostForeground

@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BoardPictureVariant
 import Foundation
 import UIKit
 
@@ -12,6 +13,9 @@ import UIKit
 enum BoardArtwork {
     /// The board's picture of `name`, as JPEG bytes (a gradient's are PNG).
     static func data(named name: String) throws -> Data {
+        if let variant = BoardPictureVariant(id: name) {
+            return try variant.data(of: data(named: variant.person))
+        }
         if try titles().contains(name) {
             return try Data(contentsOf: url(name, extension: "jpg"))
         }
@@ -50,6 +54,28 @@ enum BoardArtwork {
         try data(
             named: BoardScan.picture(named: name, of: album, in: titles())
         )
+    }
+
+    /// A person's kept picture as the boards draw it (`PictureTile`): the
+    /// picture at `index` of the pictures screen's first section.
+    static func keptPicture(of person: String, index: Int) -> BridgeImageRef {
+        ref(
+            BoardPictureVariant(person: person, position: index - 1, place: index)
+                .id,
+            type: .personPicture
+        )
+    }
+
+    /// A source's picture of `person` at `address`, as the boards draw it.
+    static func sourceData(of person: String, at address: String) throws -> Data {
+        guard
+            let variant = BoardPictureVariant(
+                person: person,
+                address: address,
+                commons: BridgeFetchedSource.commons.name
+            )
+        else { throw CocoaError(.fileNoSuchFile) }
+        return try data(named: variant.id)
     }
 
     /// The library image the board draws for `name`.

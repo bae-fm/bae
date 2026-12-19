@@ -1,4 +1,5 @@
 import BaeKit
+import BoardPictureVariant
 import Foundation
 
 @testable import Fixtures
@@ -102,21 +103,13 @@ enum PicturesShot {
     /// The bytes of the source picture at `address`: `person`'s picture in
     /// the variant the board draws at its tile.
     static func bytes(of person: String, at address: String) throws -> Data {
-        let parts = address.split(separator: "/")
-        guard let index = parts.last?.split(separator: ".").first,
-            let place = Int(index),
-            let source = parts.dropLast().last
+        guard
+            let picture = BoardPictureVariant(
+                person: person,
+                address: address,
+                commons: BridgeFetchedSource.commons.name
+            )
         else { throw CocoaError(.fileNoSuchFile) }
-        // The kept pictures take the first section, then each source.
-        let section =
-            source == Substring(BridgeFetchedSource.commons.name) ? 1 : 2
-        let variant = BoardArtwork.tileVariant(section * 3 + place - 1)
-        let picture = BoardArtwork.variantPicture(
-            of: person,
-            // Only a kept picture's first tile is the unfiltered one.
-            variant: variant == 1 ? 2 : variant,
-            place: place
-        )
         return try BoardArtwork.data(named: picture.id)
     }
 

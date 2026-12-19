@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BoardPictureVariant
 import CryptoKit
 import Foundation
 
@@ -65,8 +66,8 @@ final class BoardArtwork {
     }
 
     static func data(named name: String) throws -> Data {
-        if let kept = KeptPicture(id: name) {
-            return try kept.data()
+        if let variant = BoardPictureVariant(id: name) {
+            return try variant.data(of: data(named: variant.person))
         }
         if let file = try bundledURL(named: name) {
             return try Data(contentsOf: file)
@@ -75,88 +76,31 @@ final class BoardArtwork {
     }
 
     /// A person's kept picture as the boards draw it (`PictureTile`): the
-    /// picture at `index` is the one `tileVariant` numbers there.
+    /// picture at `index` of the pictures screen's first section.
     static func keptPicture(of person: String, index: Int) -> BridgeImageRef {
-        variantPicture(
-            of: person,
-            variant: tileVariant(index - 1),
-            place: index
+        image(
+            BoardPictureVariant(
+                person: person,
+                position: index - 1,
+                place: index
+            )
         )
     }
 
-    /// The variant `MacPictureGallery`'s preview draws at `position` of its
-    /// tiles, counted from 0: each section starts three positions after the
-    /// one before it.
-    static func tileVariant(_ position: Int) -> Int {
-        let variants = [1, 2, 9, 4, 5, 6, 7, 3, 8]
-        return variants[position % variants.count]
-    }
-
     /// Another picture of a person, as `PictureTile`'s variant `variant`
-    /// draws it: 1 is the person's picture, and 2 to 9 filter it.
+    /// draws it.
     static func variantPicture(
         of person: String,
         variant: Int,
         place: Int = 1
     ) -> BridgeImageRef {
-        BridgeImageRef(
-            id: KeptPicture(person: person, variant: variant, place: place).id,
-            version: "1",
-            imageType: .personPicture
+        image(
+            BoardPictureVariant(person: person, variant: variant, place: place)
         )
     }
 
-    /// The id of a kept picture's image, which names its person, variant and
-    /// place.
-    private struct KeptPicture {
-        let person: String
-        let variant: Int
-        let place: Int
-
-        private static let mark = "/kept/"
-
-        init(person: String, variant: Int, place: Int) {
-            self.person = person
-            self.variant = variant
-            self.place = place
-        }
-
-        init?(id: String) {
-            guard let range = id.range(of: Self.mark) else { return nil }
-            let numbers = id[range.upperBound...].split(separator: "/")
-                .compactMap { Int($0) }
-            guard numbers.count == 2 else { return nil }
-            self.init(
-                person: String(id[..<range.lowerBound]),
-                variant: numbers[0],
-                place: numbers[1]
-            )
-        }
-
-        var id: String { "\(person)\(Self.mark)\(variant)/\(place)" }
-
-        func data() throws -> Data {
-            let picture = try BoardArtwork.data(named: person)
-            guard variant != 1 else { return picture }
-            return try CSSFilter.apply(filters(), to: picture)
-        }
-
-        /// The CSS the design system's `bae-picvar-<variant>` puts on the
-        /// picture.
-        private func filters() throws -> [CSSFilter] {
-            switch variant {
-            case 2: [.saturate(0), .contrast(1.1)]
-            case 3: [.sepia(0.35)]
-            case 4: [.mirrored, .brightness(0.85)]
-            case 5: [.saturate(0), .brightness(0.8), .contrast(1.3)]
-            case 6: [.saturate(1.4)]
-            case 7: [.sepia(0.7), .contrast(0.9)]
-            case 8: [.mirrored, .saturate(0.4)]
-            case 9:
-                [.hueRotate(degrees: -20), .saturate(1.2), .brightness(1.05)]
-            default: throw CocoaError(.featureUnsupported)
-            }
-        }
+    static func image(_ variant: BoardPictureVariant) -> BridgeImageRef {
+        BridgeImageRef(id: variant.id, version: "1", imageType: .personPicture)
     }
 
     /// The folder scan's local image. A packaging failure fails the capture which asks for it.

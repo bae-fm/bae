@@ -42,26 +42,15 @@ extension ShotScene {
         copied: String? = address(.discogs, 3)
     ) -> ShotStage {
         let page = BoardPerson.juno
-        let keptPictures = [
-            BridgePersonPicture(
-                pictureId: "1",
-                image: BoardArtwork.ref(page.head.name, type: .artist),
-                isMain: true,
-                originUrl: nil
-            ),
-            BridgePersonPicture(
-                pictureId: "2",
-                image: BoardArtwork.ref("Glass Weather"),
-                isMain: false,
-                originUrl: nil
-            ),
-            BridgePersonPicture(
-                pictureId: "3",
-                image: BoardArtwork.ref("Midnight Circuit"),
-                isMain: false,
-                originUrl: nil
-            ),
-        ]
+        let keptPictures = (1...3)
+            .map { index in
+                BridgePersonPicture(
+                    pictureId: "\(index)",
+                    image: BoardArtwork.keptPicture(of: page.head.name, index: index),
+                    isMain: index == 1,
+                    originUrl: nil
+                )
+            }
         let kept = Array(keptPictures.prefix(keptCount))
         return personPage(
             page,
@@ -78,7 +67,9 @@ extension ShotScene {
                 let sections = sourceSections(shot, kept: copied ?? "")
                 library.personSources = PersonSources(
                     pictures: { _ in .fixed(sections, answers: answers) },
-                    pictureBytes: { try BoardArtwork.data(named: $0) }
+                    pictureBytes: {
+                        try BoardArtwork.sourceData(of: page.head.name, at: $0)
+                    }
                 )
             },
             isSheetDrawn: { $0.windowPresentsSheets(viewed == nil ? 1 : 2) }

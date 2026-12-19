@@ -1,9 +1,99 @@
 import CoreImage
 import CoreImage.CIFilterBuiltins
+import Foundation
+
+/// Another picture of a person, as the design system's `PictureTile` draws it
+/// for the variant the boards give a tile: variant 1 is the person's picture,
+/// and 2 to 9 filter it. The `id` names the person, the variant and the tile's
+/// place, so a scene's image store can answer it.
+public struct BoardPictureVariant {
+    public let person: String
+    private let variant: Int
+    private let place: Int
+
+    private static let mark = "/variant/"
+
+    /// The picture at `position` of the tiles a pictures screen draws, counted
+    /// from 0: each section starts three positions after the one before it.
+    public init(person: String, position: Int, place: Int) {
+        let variants = [1, 2, 9, 4, 5, 6, 7, 3, 8]
+        self.init(
+            person: person,
+            variant: variants[position % variants.count],
+            place: place
+        )
+    }
+
+    public init(person: String, variant: Int, place: Int = 1) {
+        self.person = person
+        self.variant = variant
+        self.place = place
+    }
+
+    /// The picture of `person` that a source shows at `address`, whose last two
+    /// parts are the source's name and the picture's number
+    /// (`…/commons/1.png`): the variant the board draws at its tile. The kept
+    /// pictures take the screen's first section, then Wikimedia Commons, whose
+    /// name is `commons`, then the other source. Only a kept picture is ever
+    /// unfiltered.
+    public init?(person: String, address: String, commons: String) {
+        let parts = address.split(separator: "/")
+        guard let number = parts.last?.split(separator: ".").first,
+            let place = Int(number),
+            let source = parts.dropLast().last
+        else { return nil }
+        let section = source == commons ? 1 : 2
+        let tile = Self(
+            person: person,
+            position: section * 3 + place - 1,
+            place: place
+        )
+        self.init(
+            person: person,
+            variant: tile.variant == 1 ? 2 : tile.variant,
+            place: place
+        )
+    }
+
+    public init?(id: String) {
+        guard let range = id.range(of: Self.mark) else { return nil }
+        let numbers = id[range.upperBound...].split(separator: "/")
+            .compactMap { Int($0) }
+        guard numbers.count == 2 else { return nil }
+        self.init(
+            person: String(id[..<range.lowerBound]),
+            variant: numbers[0],
+            place: numbers[1]
+        )
+    }
+
+    public var id: String { "\(person)\(Self.mark)\(variant)/\(place)" }
+
+    /// This variant of `picture`, the person's picture as JPEG bytes.
+    public func data(of picture: Data) throws -> Data {
+        guard variant != 1 else { return picture }
+        return try CSSFilter.apply(filters(), to: picture)
+    }
+
+    /// The CSS the design system's `bae-picvar-<variant>` puts on the picture.
+    private func filters() throws -> [CSSFilter] {
+        switch variant {
+        case 2: [.saturate(0), .contrast(1.1)]
+        case 3: [.sepia(0.35)]
+        case 4: [.mirrored, .brightness(0.85)]
+        case 5: [.saturate(0), .brightness(0.8), .contrast(1.3)]
+        case 6: [.saturate(1.4)]
+        case 7: [.sepia(0.7), .contrast(0.9)]
+        case 8: [.mirrored, .saturate(0.4)]
+        case 9: [.hueRotate(degrees: -20), .saturate(1.2), .brightness(1.05)]
+        default: throw CocoaError(.featureUnsupported)
+        }
+    }
+}
 
 /// A CSS filter or transform that a board puts on a picture. Each colour
 /// filter's result is clamped, as CSS clamps it.
-enum CSSFilter {
+private enum CSSFilter {
     case saturate(CGFloat)
     case sepia(CGFloat)
     case brightness(CGFloat)

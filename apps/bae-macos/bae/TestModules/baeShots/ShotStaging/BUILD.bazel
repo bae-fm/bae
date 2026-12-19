@@ -32,6 +32,7 @@ bae_swift_test_library(
     module_name = "ShotStaging",
     visibility = ["//visibility:public"],
     deps = [
+        "//apps/BaeKit:BoardPictureVariant",
         "//apps/BaeKit/Sources/BaeKit",
         "//apps/BaeKit/Sources/BaeKitServices",
         "//apps/BaeKit/Sources/BaeKitStore",
