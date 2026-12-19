@@ -10,6 +10,9 @@ extension WorkBudgets {
         // more as the sheet detaches, and no view runs its body.
         .releaseEditor(.closeLibraryReleaseEditor): 571,
         .releaseEditor(.editReleaseAlbumTitle): 1,
+        // Over the fake core, whose search answers in the order the test
+        // gives; the pressing table's cells answer most, twice each.
+        .releaseEditor(.searchCatalog): 3316,
         // Repeats give this count with and without the editor's view fixes.
         .releaseEditor(.cancelLibraryReleaseEdits): 2606,
         // In the active app, SwiftUI lays the closing sheet's views out once

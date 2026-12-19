@@ -8452,6 +8452,10 @@ against the fake's answers and check the IDs and values the editor sends.
 They count work from the interaction to the first settled reading. The save
 test checks that the album page shows the new artist. The cover test checks
 that *Use as cover* writes the cover while the release form remains open.
+The catalog search test types an artist into the editor's search form and
+presses Return. The fake core answers the search's head, sources and cards in
+the order the test gives, and the test counts the search's work from Return
+until the found release shows.
 
 The Mac import list tests open a fresh window over the fake core for each
 interaction. They check the rows and counts that appear when the person opens

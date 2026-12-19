@@ -8,6 +8,7 @@ bae_swift_test_library(
         "ReleaseEditorInteractionTests+Form.swift",
         "ReleaseEditorInteractionTests+Media.swift",
         "ReleaseEditorInteractionTests+Pressing.swift",
+        "ReleaseEditorInteractionTests+Search.swift",
         "ReleaseEditorTests.swift",
     ],
     module_name = "ReleaseEditorAppTests",

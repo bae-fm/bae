@@ -77,6 +77,9 @@ enum ReleaseEditorInteraction: Hashable, Sendable {
     case ignoreReleaseCueSheet
     /// The CUE picker shows the reason it refuses a file and leaves the binding alone.
     case refuseCueAudioFile
+    /// Return in the search form searches the catalog and lists the releases
+    /// it finds.
+    case searchCatalog
     /// The editor's cover opens the cover picker.
     case openEditorCoverPicker
     case closeEditorCoverPicker
@@ -131,6 +134,7 @@ extension WorkBudgets {
         addReleaseBarcodeTurns,
         removeReleaseBarcodeTurns,
         pickExistingAlbumForReleaseTurns,
+        searchCatalogTurns,
     ]
 
     static let releaseEditorExceptions: [[Exception]] = [
@@ -138,6 +142,7 @@ extension WorkBudgets {
         removeLibraryReleaseArtistExceptions,
         addLibraryReleaseArtistExceptions,
         addReleaseTrackArtistExceptions,
+        searchCatalogExceptions,
         cancelLibraryReleaseEditsExceptions,
         saveLibraryReleaseEditExceptions,
         editReleaseAlbumTitleExceptions,
@@ -270,6 +275,45 @@ extension WorkBudgets {
                     "MacAlbumArtistField": [.body: 2]
                 ]
             )
+        ]
+    )
+
+    static let searchCatalogTurns = TurnException(
+        interaction: .releaseEditor(.searchCatalog),
+        turns: 4,
+        reason:
+            "The search's head, sources and cards reach the pane as three reads, and the pressing table lays its cells out again once they report their column widths."
+    )
+
+    static let searchCatalogExceptions = exceptions(
+        of: .releaseEditor(.searchCatalog),
+        [
+            (
+                "The pane runs as the form starts the search, then once for each of the search's three reads (head, sources, cards), which it reads as one value.",
+                [
+                    "CandidateRuntimeReader": [.body: 4],
+                    "MacFindOnline": [.body: 4],
+                    "MacFindOnlineContainer": [.body: 4],
+                    "MacPressingTable": [.body: 4],
+                ]
+            ),
+            (
+                "The results show from the search's head, then run again for its sources and for its cards.",
+                [
+                    "FindOnlineSearchResults": [.body: 3],
+                    "ReleaseGroupListContent": [.body: 3],
+                    "ReleaseGroupListView": [.body: 3],
+                ]
+            ),
+            (
+                "Each card, row and cell runs as the cards arrive, then again when the pressing table gives them the column widths its cells measured.",
+                [
+                    "Artwork": [.body: 4],
+                    "MacReleaseCard": [.body: 4],
+                    "PressingCell": [.body: 30],
+                    "PressingTableRow": [.body: 6],
+                ]
+            ),
         ]
     )
 

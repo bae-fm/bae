@@ -24,6 +24,8 @@
 
             private let line: OwedAnswers
             public let list: FakeImportList
+            /// The catalog search of each candidate key.
+            public let candidateSearch: FakeCandidateSearch
             public let folderCalls = CallLog<FolderCall>()
             public let separate = Recorded<(@Sendable (Data) throws -> Void)?>(
                 nil
@@ -51,6 +53,7 @@
                 self.line = line
                 self.pictureBytes = pictureBytes
                 list = FakeImportList(line: line)
+                candidateSearch = FakeCandidateSearch(line: line)
                 super.init(noHandle: BridgeImport.NoHandle())
             }
 
@@ -227,6 +230,52 @@
                     )
                 )
                 return read
+            }
+
+            public override func subscribeCandidateRuntime(candidateKey: Data)
+                -> CandidateRuntimeSubscription
+            {
+                candidateSearch.runtime(candidateKey)
+            }
+
+            public override func subscribeCandidateCards(candidateKey: Data)
+                -> CandidateCardsSubscription
+            {
+                candidateSearch.identifyCards(candidateKey)
+            }
+
+            public override func subscribeCandidateSearchHead(
+                candidateKey: Data
+            ) -> CandidateSearchHeadSubscription {
+                candidateSearch.head(candidateKey)
+            }
+
+            public override func subscribeCandidateSearchSources(
+                candidateKey: Data
+            ) -> CandidateSearchSourcesSubscription {
+                candidateSearch.searchSources(candidateKey)
+            }
+
+            public override func subscribeCandidateSearchCards(
+                candidateKey: Data
+            ) -> CandidateSearchCardsSubscription {
+                candidateSearch.searchCards(candidateKey)
+            }
+
+            public override func startCandidateSearch(
+                candidateKey: Data,
+                query: BridgeSearchQuery
+            ) async throws {
+                try await candidateSearch.start(candidateKey, query)
+            }
+
+            public override func endReleaseIdentification(releaseId: String)
+                async throws
+            {
+                try await line.call(
+                    "import.endReleaseIdentification",
+                    releaseId
+                ) {}
             }
         }
     #endif
