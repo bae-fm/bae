@@ -136,8 +136,9 @@ import BaeKit
             case clickOutside(NSPoint)
             /// Another menu opened in its place.
             case replaced
-            /// The window that reads its keys stopped being key.
-            case keyboardWindowResignedKey
+            /// The window that reads its keys stopped being key, with what
+            /// held the keys then.
+            case keyboardWindowResignedKey(KeyHolder)
             case parentMoved
             case parentResized
             case parentClosing
@@ -151,13 +152,36 @@ import BaeKit
                 case .clickOutside(let point):
                     "a click at \(point.x), \(point.y) landed outside it"
                 case .replaced: "another menu opened"
-                case .keyboardWindowResignedKey:
-                    "the window that reads its keys stopped being key"
+                case .keyboardWindowResignedKey(let holder):
+                    "the window that reads its keys stopped being key; \(holder)"
                 case .parentMoved: "its window moved"
                 case .parentResized: "its window resized"
                 case .parentClosing: "its window closed"
                 case .byOpener: "the code that opened it closed it"
                 }
+            }
+        }
+
+        /// Whether bae was active, and which of its windows was key, when
+        /// a menu's window stopped being key: another app that took the
+        /// keys leaves bae inactive.
+        struct KeyHolder: CustomStringConvertible {
+            let appIsActive: Bool
+            let keyWindow: String?
+
+            /// What holds the keys now.
+            @MainActor
+            static var now: KeyHolder {
+                KeyHolder(
+                    appIsActive: NSApp.isActive,
+                    keyWindow: NSApp.keyWindow.map {
+                        "\(type(of: $0)) \($0.windowNumber)"
+                    }
+                )
+            }
+
+            var description: String {
+                "bae was \(appIsActive ? "active" : "inactive"), and its key window was \(keyWindow ?? "none")"
             }
         }
 
@@ -519,10 +543,16 @@ import BaeKit
                 MainActor.assumeIsolated { result = self.handle(incoming) }
                 return result
             }
-            close(
-                on: NSWindow.didResignKeyNotification,
-                of: keyboardWindow,
-                .keyboardWindowResignedKey
+            observers.append(
+                NotificationCenter.default.addObserver(
+                    forName: NSWindow.didResignKeyNotification,
+                    object: keyboardWindow,
+                    queue: .main
+                ) { [weak self] _ in
+                    MainActor.assumeIsolated {
+                        self?.close(.keyboardWindowResignedKey(.now))
+                    }
+                }
             )
             close(on: NSWindow.didMoveNotification, of: parent, .parentMoved)
             close(
