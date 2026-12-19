@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitConcurrency
 import BaeKitServices
 import BaeKitViews
 import FormFields
@@ -59,7 +60,13 @@ struct AutomationSettingsContent: View {
     @State
     private var status: BridgeServerStatus = .disabled
     @State
-    private var statusRead: Task<Void, Never>?
+    private var statusRead = CancellableTaskSlot()
+    /// How many status reads have started, which names each read.
+    @State
+    private var statusReads = 0
+    /// The status read that runs now, while Refresh is off.
+    @State
+    private var runningStatusRead: Int?
     @State
     private var mutationTask: Task<Void, Never>?
     @State
@@ -105,7 +112,7 @@ struct AutomationSettingsContent: View {
         }
         .readOnAppear { readStatus() }
         .onDisappear {
-            statusRead?.cancel()
+            statusRead.cancel()
             mutationTask?.cancel()
         }
         .countsLayout(countsBody)
@@ -181,6 +188,7 @@ struct AutomationSettingsContent: View {
     /// `targetEnabled` until this save returns, then the stored value, which
     /// is the old one when the save failed.
     private func save(enabled targetEnabled: Bool) {
+        let replacesTask = mutationTask != nil
         mutationTask?.cancel()
         message = nil
         saves += 1
@@ -207,7 +215,13 @@ struct AutomationSettingsContent: View {
                 logger.debug("MCP settings update task cancelled")
             }
             catch {
+                logger.error(
+                    "MCP settings update failed: \(String(reflecting: error))"
+                )
                 guard !Task.isCancelled else { return }
+                // A save that this one cancelled may have stored its
+                // settings and read no status.
+                if replacesTask { readStatus() }
                 guard
                     let failure = DisplayError(error)?
                         .rewording({
@@ -225,29 +239,6 @@ struct AutomationSettingsContent: View {
     private func clearErrorMessage() {
         if case .error = message {
             message = nil
-        }
-    }
-
-    private func refreshStatus() {
-        clearErrorMessage()
-        readStatus()
-    }
-
-    private func readStatus() {
-        statusRead?.cancel()
-        statusRead = Task {
-            do {
-                let answer = try await automation.getMcpServerStatus()
-                try Task.checkCancellation()
-                status = answer
-            }
-            catch is CancellationError {
-                logger.debug("MCP status task cancelled")
-            }
-            catch {
-                guard !Task.isCancelled else { return }
-                showError(error)
-            }
         }
     }
 
@@ -346,6 +337,37 @@ extension AutomationSettingsContent {
     }
 }
 
+/// The status reads.
+extension AutomationSettingsContent {
+    private func refreshStatus() {
+        clearErrorMessage()
+        readStatus()
+    }
+
+    private func readStatus() {
+        statusReads += 1
+        let read = statusReads
+        runningStatusRead = read
+        let automation = automation
+        statusRead.replace(
+            "MCP status read",
+            work: { try await automation.getMcpServerStatus() },
+            onSuccess: { status = $0 },
+            onError: { error in
+                logger.error(
+                    "MCP status read failed: \(String(reflecting: error))"
+                )
+                // A read that a newer one replaced shows nothing.
+                guard !Task.isCancelled else { return }
+                showError(error)
+            },
+            onFinish: {
+                if runningStatusRead == read { runningStatusRead = nil }
+            }
+        )
+    }
+}
+
 /// The Status row.
 extension AutomationSettingsContent {
     @ViewBuilder
@@ -366,7 +388,7 @@ extension AutomationSettingsContent {
                         .foregroundStyle(Theme.textSecondary)
                 }
                 MacButton("Refresh", action: refreshStatus)
-                    .disabled(isWorking)
+                    .disabled(isWorking || runningStatusRead != nil)
             }
         }
     }
