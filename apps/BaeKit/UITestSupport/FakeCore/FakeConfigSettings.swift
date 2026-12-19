@@ -6,7 +6,6 @@
     public class FakeConfigSettings: FakeStoredSettings, @unchecked Sendable {
         public let config: FakeConfig
         private let configState = Recorded<BridgeConfig?>(nil)
-        private let usesSettingsFixture: Bool
         public let detailWriteError = Recorded<BridgeError?>(nil)
         private let libraryId: String
 
@@ -24,7 +23,6 @@
         init(line: OwedAnswers, libraryId: String, seed: FakeSettingsSeed?) {
             self.libraryId = libraryId
             config = FakeConfig(line: line)
-            usesSettingsFixture = seed != nil
             super.init(line: line, saving: seed?.saving)
             if let seed {
                 startWith(seed.config)
@@ -287,12 +285,7 @@
                 try change(&value)
                 guard value != current else { return }
                 current = value
-                if usesSettingsFixture {
-                    config.values.owe(value)
-                }
-                else {
-                    config.values.deliver(value)
-                }
+                config.values.owe(value)
             }
         }
 

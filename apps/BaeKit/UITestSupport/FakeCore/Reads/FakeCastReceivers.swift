@@ -10,13 +10,13 @@
     {
         private let values: PullQueue<[BridgeListedCastReceiver]>
 
-        public init(line: OwedAnswers, receivers: [BridgeListedCastReceiver]) {
+        public init(line: OwedAnswers, receivers: [BridgeListedCastReceiver]?) {
             values = PullQueue(
                 line: line,
                 name: "CastReceiversSubscription",
                 arguments: .nothing
             )
-            values.owe(receivers)
+            if let receivers { values.owe(receivers) }
             super.init(noHandle: CastReceiversSubscription.NoHandle())
         }
 
@@ -42,13 +42,13 @@
     {
         private let values: PullQueue<Bool>
 
-        public init(line: OwedAnswers, listsNothing: Bool) {
+        public init(line: OwedAnswers, listsNothing: Bool?) {
             values = PullQueue(
                 line: line,
                 name: "CastPickerListsNothingSubscription",
                 arguments: .nothing
             )
-            values.owe(listsNothing)
+            if let listsNothing { values.owe(listsNothing) }
             super.init(noHandle: CastPickerListsNothingSubscription.NoHandle())
         }
 

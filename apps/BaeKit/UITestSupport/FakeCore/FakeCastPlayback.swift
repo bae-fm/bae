@@ -69,20 +69,19 @@
         func subscribeCastPickerListsNothing()
             -> CastPickerListsNothingSubscription
         {
-            guard let listed = receivers.value else {
-                return NoCastPickerListsNothing()
-            }
-            return FakeCastListsNothing(
+            FakeCastListsNothing(
                 line: line,
-                listsNothing: listed.isEmpty
+                listsNothing: receivers.value?.isEmpty
             )
         }
 
         func subscribeCastReceivers()
             -> CastReceiversSubscription
         {
-            guard let listed = receivers.value else { return NoCastReceivers() }
-            let read = FakeCastReceivers(line: line, receivers: listed)
+            let read = FakeCastReceivers(
+                line: line,
+                receivers: receivers.value
+            )
             receiverReads.record(read)
             return read
         }
