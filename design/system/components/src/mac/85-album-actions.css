@@ -12,6 +12,8 @@
 .bae-m-cgal-note { padding-top: var(--space-section); }
 .bae-m-cgal-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: baseline; gap: var(--space-compact); margin: 0 calc(-1 * var(--space-section)); padding: var(--space-section) var(--space-section) var(--space-related); background: var(--elevated); font: var(--type-heading-weight) var(--type-heading-size)/var(--type-heading-line-height) var(--font-sans); }
 .bae-m-cgal-stuck { box-shadow: 0 1px 0 var(--hairline); }
+/* A heading at rest starts its fill below its top, so the outline of a picked tile in the row above shows whole. */
+.bae-m-cgal-head:not(.bae-m-cgal-stuck) { background: linear-gradient(transparent var(--space-inline), var(--elevated) var(--space-inline)); }
 .bae-m-cgal-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-section) var(--space-edge); padding: var(--space-inline) 0 0; }
 .bae-m-cgal-right { width: 400px; flex: none; background: var(--well); padding: var(--space-section); display: flex; flex-direction: column; align-items: center; gap: var(--space-compact); border-left: 1px solid var(--hairline); }
 .bae-m-ctile { display: flex; flex-direction: column; gap: var(--space-inline); min-width: 0; text-align: left; }
