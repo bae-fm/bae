@@ -204,18 +204,21 @@ import BaeKit
         ) {
             let level = makeLevel(entries, placement: placement)
             levels = [level]
+            // The event monitor can read keys while the parent stays key.
+            // Taking key status from it would make its views lay out again.
+            // A menu opened over an inactive window takes the keyboard itself.
+            let takesKeyboard = !parent.isKeyWindow
             menuLog.debug(
                 "opened a menu of \(entries.count) lines over window "
-                    + "\(parent.windowNumber), its face at \(level.placement.face)"
+                    + "\(parent.windowNumber), its face at \(level.placement.face); "
+                    + (takesKeyboard
+                        ? "the menu reads its keys, since \(KeyHolder.now)"
+                        : "its window reads its keys")
             )
             if case .over(_, let chosen) = placement {
                 level.model.highlighted = chosen
                 reveal(level: 0)
             }
-            // The event monitor can read keys while the parent stays key.
-            // Taking key status from it would make its views lay out again.
-            // A menu opened over an inactive window takes the keyboard itself.
-            let takesKeyboard = !parent.isKeyWindow
             level.panel.show(over: parent, takesKeyboard: takesKeyboard)
             listen(keyboardWindow: takesKeyboard ? level.panel : parent)
             // Assistive technologies and UI tests wait for this to know a
