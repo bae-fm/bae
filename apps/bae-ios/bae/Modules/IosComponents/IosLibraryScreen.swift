@@ -176,7 +176,7 @@ public struct IosLibraryScreen<
                     .lineLimit(1)
             }
             .themeText(.body)
-            .foregroundStyle(Theme.textSecondary)
+            .foregroundStyle(Theme.textTertiary)
             .padding(.horizontal, ThemeSpace.related)
             .frame(maxWidth: .infinity, minHeight: Self.searchFieldHeight, alignment: .leading)
             .background(Theme.tile, in: .rect(cornerRadius: ThemeRadius.control))
@@ -196,12 +196,12 @@ public struct IosLibraryScreen<
             HStack(spacing: ThemeSpace.compact) {
                 Image(systemName: "magnifyingglass")
                     .themeIcon(.medium)
-                    .foregroundStyle(Theme.textSecondary)
+                    .foregroundStyle(Theme.textTertiary)
                     .accessibilityHidden(true)
                 TextField(
                     text: $searchText,
                     prompt: Text("Search albums, tracks, composers, and works")
-                        .foregroundStyle(Theme.textSecondary)
+                        .foregroundStyle(Theme.textTertiary)
                 ) {
                     Text("Search")
                 }
