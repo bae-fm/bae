@@ -693,7 +693,7 @@ extension EditorFixture {
         try await run.focus()
         try run.click(centerOf: options)
         try await run.settled(
-            "the album menu to list Edit… (found \(OpenMenu.titles()))"
+            "the album menu to list Edit…; it lists \(OpenMenu.titles()). \(OpenMenu.logEnd())"
         ) {
             OpenMenu.line("Edit…") != nil
         }
