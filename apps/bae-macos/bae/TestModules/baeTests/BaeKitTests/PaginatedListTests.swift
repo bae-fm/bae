@@ -470,7 +470,7 @@ extension PaginatedListTests {
     @MainActor
     @Test("a list opens at positions the view already holds")
     func loadInitialReadsHeldPositions() async throws {
-        let probe = ProbeList(ids(0...99))
+        let probe = ProbeList(ids(0...39))
         let list = PaginatedList(
             queries: probe.queries,
             onError: { Issue.record("List failed: \($0)") }
