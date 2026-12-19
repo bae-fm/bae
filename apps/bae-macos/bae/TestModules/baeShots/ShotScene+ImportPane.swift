@@ -130,6 +130,26 @@ extension ShotScene {
             )
         },
         ShotScene(
+            id: "mac.import.several",
+            size: CGSize(width: 1_400, height: 900),
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            try importPaneStage(
+                .several,
+                size: CGSize(width: 1_400, height: 900)
+            )
+        },
+        ShotScene(
+            id: "mac.import.several.identifying",
+            size: CGSize(width: 1_400, height: 900),
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            try importPaneStage(
+                .severalIdentifying,
+                size: CGSize(width: 1_400, height: 900)
+            )
+        },
+        ShotScene(
             id: "mac.import.narrow.folder",
             size: CGSize(width: 900, height: 1_100),
             frame: .window(title: "bae", titleBar: .hidden)

@@ -17,6 +17,8 @@ extension PreviewData {
         /// The Found tab with Northbound importing, and five other folders
         /// selected together.
         case several
+        /// The same five folders while Identify runs over them.
+        case severalIdentifying
         /// The Imported tab, Northbound opened.
         case imported
         /// The Skipped tab, Harbor Waltz opened.
@@ -24,7 +26,7 @@ extension PreviewData {
 
         var tab: BridgeTriageTab {
             switch self {
-            case .found, .several: .pending
+            case .found, .several, .severalIdentifying: .pending
             case .imported: .done
             case .skipped: .skipped
             }
@@ -175,7 +177,7 @@ extension PreviewData {
                     .failed
                 )
             ]
-        case .found, .several, .imported, .skipped:
+        case .found, .several, .severalIdentifying, .imported, .skipped:
             [:]
         }
     }
@@ -240,7 +242,28 @@ extension PreviewData {
     /// rest every folder can be told.
     @MainActor
     static var boardSeveralSelection: ImportSelection {
-        let selection = ImportSelection()
+        selectingFiveFolders(ImportSelection())
+    }
+
+    /// The same selection while Identify runs over it, and never finishes.
+    @MainActor
+    private static var boardIdentifyingSelection: ImportSelection {
+        let selection = selectingFiveFolders(
+            .onList(
+                operations: .stub(run: { _, _, _, _ in
+                    try await Task.sleep(for: .seconds(3_600))
+                    return []
+                })
+            )
+        )
+        selection.start(.identify, uiStore: UiStore(), before: {})
+        return selection
+    }
+
+    @MainActor
+    private static func selectingFiveFolders(
+        _ selection: ImportSelection
+    ) -> ImportSelection {
         selection.select(
             Set(
                 [
@@ -288,13 +311,18 @@ extension PreviewData {
                 pane: pane,
                 in: store
             )
-        case .several:
+        case .several, .severalIdentifying:
             store.identificationProgress = (identified: 4, total: 10)
             items = foundItems(
                 northbound: .importing,
                 images: try FoundBoardImages()
             )
-            selection = boardSeveralSelection
+            if case .several = board {
+                selection = boardSeveralSelection
+            }
+            else {
+                selection = boardIdentifyingSelection
+            }
         case .imported:
             (items, selection) = try importedBoard(in: store)
         case .skipped:
