@@ -4,7 +4,6 @@ import BaeKitServices
 import BaeKitStore
 import SwiftUI
 import Testing
-import os
 
 @testable import LibraryBrowse
 @testable import LibraryKit
@@ -20,10 +19,10 @@ struct PersonSeeAllReadFailureTests {
     @Test("a failed read of the rows offers Retry")
     func reportsAFailedRead() async throws {
         let answers = UnansweredCount()
-        let asked = OSAllocatedUnfairLock(initialState: false)
+        let asked = Recorded(false)
         let reads = PersonReads(
             works: { _ in
-                asked.withLock { $0 = true }
+                asked.change { $0 = true }
                 return .failing(ReadFailed(), answers: answers)
             }
         )
@@ -46,7 +45,7 @@ struct PersonSeeAllReadFailureTests {
             size: NSSize(width: 620, height: 720)
         ) { window, host in
             // The rows' read starts from a task of the view's own.
-            try await Wait.until { asked.withLock { $0 } }
+            try await Wait.until { asked.value }
             try await SnapshotTestSupport.settle(host, answering: answers)
             let tree = try AccessibilityTree.read(
                 of: window,
