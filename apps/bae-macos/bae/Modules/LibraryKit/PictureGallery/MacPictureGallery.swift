@@ -100,6 +100,8 @@ public struct MacPictureGallery: View {
             reader.close()
             writer.cancel()
         }
+        // The sheet aligns nothing by a guide of its views.
+        .stoppingAlignmentQuestions()
         .countsLayout(countsBody)
     }
 

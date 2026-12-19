@@ -415,7 +415,12 @@ extension WorkBudgets {
         .cancelPersonEdit: 52,
         .addOtherName: 226,
         .savePerson: 74,
-        .browsePersonSources: 1262,
+        // The sheet lays out whole in each of its five turns, as it attaches
+        // and as the kept pictures and the sources answer. Each layout asks
+        // the header's two buttons about 27 size questions as the stacks
+        // around them measure their flexibility, and each button asks its
+        // face for its alignment guides.
+        .browsePersonSources: 1210,
         .openLinkCatalogSheet: 857,
         .openMergeSheet: 681,
         .findMergePerson: 117,
