@@ -9,24 +9,29 @@ public struct MacStepper: View {
     private var countsBody
 
     let label: String
-    @Binding
-    var value: Int
+    let value: Int
+    /// Takes the count a step makes.
+    let step: (Int) -> Void
     /// The stepper takes no input and dims, as while the release editor
     /// reads a file.
     var off = false
 
     public init(
         label: String,
-        value: Binding<Int>,
+        value: Int,
+        step: @escaping (Int) -> Void,
         off: Bool = false
     ) {
         self.label = label
-        _value = value
+        self.value = value
+        self.step = step
         self.off = off
     }
 
     public var body: some View {
-        Stepper(value: $value, in: 1...99) {
+        // A binding passed in counts as changed at each update of the window,
+        // so the stepper makes its own from the count and the action.
+        Stepper(value: Binding(get: { value }, set: step), in: 1...99) {
             EmptyView()
         }
         .labelsHidden()

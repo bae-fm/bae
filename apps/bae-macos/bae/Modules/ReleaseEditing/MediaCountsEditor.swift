@@ -90,10 +90,8 @@ private struct MediumCountRow: View {
                 .foregroundStyle(Theme.textSecondary)
             MacStepper(
                 label: String(localized: "Number of \(name)"),
-                value: Binding(
-                    get: { Int(counted.count) },
-                    set: { setCount(UInt32($0)) }
-                ),
+                value: Int(counted.count),
+                step: { setCount(UInt32($0)) },
                 off: off
             )
             MacIconButton.remove(name, action: remove)
