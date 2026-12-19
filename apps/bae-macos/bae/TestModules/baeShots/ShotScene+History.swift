@@ -87,6 +87,7 @@ extension ShotScene {
         let artists: String
         let album: String
         let ana: Bool
+        let seconds: UInt64
     }
 
     private static let boardPlayList: [BoardPlay] = [
@@ -97,7 +98,8 @@ extension ShotScene {
             title: "Harbor Lights",
             artists: "Mara Quill",
             album: "Low Tide Hours",
-            ana: true
+            ana: true,
+            seconds: 272
         ),
         BoardPlay(
             daysAgo: 0,
@@ -106,7 +108,8 @@ extension ShotScene {
             title: "Copper Sky",
             artists: "Odile Fen",
             album: "Copper Sky",
-            ana: false
+            ana: false,
+            seconds: 238
         ),
         BoardPlay(
             daysAgo: 0,
@@ -115,7 +118,8 @@ extension ShotScene {
             title: "Night Ferry",
             artists: "Mara Quill",
             album: "Low Tide Hours",
-            ana: true
+            ana: true,
+            seconds: 276
         ),
         BoardPlay(
             daysAgo: 1,
@@ -124,7 +128,8 @@ extension ShotScene {
             title: "Small Hours",
             artists: "Tomas Brell",
             album: "Small Hours",
-            ana: false
+            ana: false,
+            seconds: 370
         ),
         BoardPlay(
             daysAgo: 1,
@@ -133,7 +138,8 @@ extension ShotScene {
             title: "Paper Lanterns",
             artists: "The Cold Assassins",
             album: "Paper Lanterns",
-            ana: true
+            ana: true,
+            seconds: 301
         ),
     ]
 
@@ -184,9 +190,12 @@ extension ShotScene {
                                 imageType: .cover
                             )
                         ),
-                        durationClock: BridgeDurationClock.length(ms: 180_000),
-                        durationMs: 180_000,
-                        rating: .hidden
+                        durationClock: BridgeDurationClock.length(
+                            ms: play.seconds * 1000
+                        ),
+                        durationMs: play.seconds * 1000,
+                        // The boards rate the first play five stars.
+                        rating: .stars(mine: index == 0 ? .five : nil)
                     ),
                     startedAt: Int64(started.timeIntervalSince1970 * 1000),
                     playedOn: BridgeDay(
