@@ -425,6 +425,10 @@ pub(crate) struct AutomationLibraryStatus {
     /// Every library album holding the release or another release of its
     /// album, those holding the release first.
     pub albums: Vec<AutomationLibraryAlbumMatch>,
+    /// Some of those albums holds a copy of the release itself.
+    pub release_held: bool,
+    /// How many albums `albums` lists.
+    pub album_count: u32,
 }
 
 /// One library album a release's records name.

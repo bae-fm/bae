@@ -297,6 +297,10 @@ pub struct LibraryStatus {
     /// Every library album holding this release or another release of its
     /// album: those holding the release itself first, then by age.
     pub albums: Vec<LibraryAlbumMatch>,
+    /// Some album of `albums` holds a copy of the release itself.
+    pub release_held: bool,
+    /// How many albums `albums` lists.
+    pub album_count: u32,
 }
 
 /// One library album a release's records name.
@@ -309,22 +313,17 @@ pub struct LibraryAlbumMatch {
     pub holds_release: bool,
 }
 
+#[cfg(any(test, feature = "test-utils"))]
 impl LibraryStatus {
     /// Nothing in the library matches this release — neither the release itself
     /// nor its album, so there is no album to name either.
-    #[cfg(any(test, feature = "test-utils"))]
     pub fn absent(release_id: impl Into<String>) -> Self {
-        Self { release_id: release_id.into(), albums: Vec::new() }
-    }
-
-    /// Whether some album holds a copy of the release itself.
-    pub fn release_in_library(&self) -> bool {
-        self.albums.iter().any(|album| album.holds_release)
-    }
-
-    /// Whether some album holds the release or another release of its album.
-    pub fn album_in_library(&self) -> bool {
-        !self.albums.is_empty()
+        Self {
+            release_id: release_id.into(),
+            albums: Vec::new(),
+            release_held: false,
+            album_count: 0,
+        }
     }
 }
 

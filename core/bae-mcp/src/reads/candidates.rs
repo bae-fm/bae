@@ -245,6 +245,8 @@ impl VerdictStatuses {
             source: String,
             release_id: String,
             albums: serde_json::Value,
+            release_held: bool,
+            album_count: u32,
         }
         let Some(document) = document else {
             return Ok(Self(Vec::new()));
@@ -260,6 +262,8 @@ impl VerdictStatuses {
                 })?;
                 let status = bae_records::records::fragments::library_status_of_columns(
                     entry.release_id,
+                    entry.release_held,
+                    entry.album_count,
                     &entry.albums.to_string(),
                 )?;
                 Ok((source, status))

@@ -222,7 +222,7 @@ impl AlbumRow {
 
 coven::fragment!(
     LibraryStatusRows complete with checks(position INTEGER, release_id TEXT, catalog TEXT, group_id TEXT)
-        { position: i64, release_id: String, albums: String },
+        { position: i64, release_id: String, albums: String, release_held: bool, album_count: u32 },
     r#"
     WITH matches(position, album_id, holds_release) AS (
         SELECT checks.position, release.album_id, 1
@@ -256,20 +256,26 @@ coven::fragment!(
                                 'holds_release', found.holds_release)
                                 ORDER BY found.holds_release DESC, found.created_at,
                                          found.album_id)
-                     FROM found WHERE found.position = checks.position), '[]') AS albums
+                     FROM found WHERE found.position = checks.position), '[]') AS albums,
+           EXISTS (SELECT 1 FROM found
+                   WHERE found.position = checks.position AND found.holds_release)
+               AS release_held,
+           (SELECT COUNT(*) FROM found WHERE found.position = checks.position) AS album_count
     FROM checks
     ORDER BY checks.position
 "#);
 
-/// Which library albums hold the release `release_id`, from the JSON array
-/// of albums that [`LibraryStatusRows`] returns.
+/// Which library albums hold the release `release_id`, from the columns that
+/// [`LibraryStatusRows`] returns.
 pub fn library_status_of_columns(
     release_id: String,
+    release_held: bool,
+    album_count: u32,
     albums: &str,
 ) -> Result<LibraryStatus, DbError> {
     let albums: Vec<StoredAlbumMatch> = serde_json::from_str(albums)
         .map_err(|error| DbError::unreadable_json("a library status", albums, error))?;
-    Ok(library_status_from(release_id, albums))
+    Ok(library_status_from(release_id, release_held, album_count, albums))
 }
 
 // The library album the records of `records` file a release under, one row
