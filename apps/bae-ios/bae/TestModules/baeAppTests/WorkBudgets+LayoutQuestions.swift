@@ -101,7 +101,11 @@ extension WorkBudgets {
         .openAlbumRatingChoices: 0,
         .rateAlbumOnIphone: 157,
         .clearAlbumRatingOnIphone: 138,
+        // The album's head counts the questions asked of its own layer, 6 in
+        // each of its 3 layouts.
         .heartAlbumOnIphone: 238,
+        // The album's head counts the questions asked of its own layer, 6 in
+        // each of its 3 layouts.
         .unheartAlbumOnIphone: 219,
         .cancelAlbumPin: 17,
         .retryAlbumPin: 51,

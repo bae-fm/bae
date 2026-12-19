@@ -6,16 +6,20 @@ extension WorkBudgets {
         .releaseEditor(.removeLibraryReleaseArtist): 2091,
         // The artist field adds the “1 new” badge beside the updated credit line.
         .releaseEditor(.addLibraryReleaseArtist): 1485,
-        // The closing sheet's views are laid out once more, and run no body.
+        // In the active app, SwiftUI lays the closing sheet's views out once
+        // more as the sheet detaches, and no view runs its body.
         .releaseEditor(.closeLibraryReleaseEditor): 571,
         .releaseEditor(.editReleaseAlbumTitle): 1,
+        // Repeats give this count with and without the editor's view fixes.
         .releaseEditor(.cancelLibraryReleaseEdits): 2606,
-        // The closing sheet's views are laid out once more, and run no body.
+        // In the active app, SwiftUI lays the closing sheet's views out once
+        // more as the sheet detaches, and no view runs its body.
         .releaseEditor(.saveLibraryReleaseEdit): 632,
         .releaseEditor(.askToDropReleaseTrackData): 1,
         .releaseEditor(.acceptDropReleaseTrackData): 578,
         .releaseEditor(.cancelDropReleaseTrackData): 0,
         .releaseEditor(.refuseToSaveClearedRelease): 1,
+        // Repeats give this count with and without the editor's view fixes.
         .releaseEditor(.refuseStaleReleaseSave): 1343,
         .releaseEditor(.pickNewAlbumForRelease): 1308,
         // The picker measures the selected album's title and credit line.
@@ -38,20 +42,28 @@ extension WorkBudgets {
         .releaseEditor(.addReleaseMedium): 4211,
         .releaseEditor(.unlinkReleaseRecords): 1243,
         .releaseEditor(.resetReleaseToFileMetadata): 1325,
+        // Repeats give this count with and without the editor's view fixes.
         .releaseEditor(.refuseToResetReleaseFileTags): 1391,
         // The old form and the cleared form can lay out on separate frames.
+        // Repeats give this count with and without the editor's view fixes.
         .releaseEditor(.clearReleaseMetadata): 4184,
         .releaseEditor(.editReleaseTrackTitle): 1,
         .releaseEditor(.addReleaseTrackArtist): 1352,
         .releaseEditor(.playTrackInReleaseEditor): 72,
+        // Repeats give this count with and without the editor's view fixes.
         .releaseEditor(.moveReleaseCueSheet): 1866,
+        // Repeats give this count with and without the editor's view fixes.
         .releaseEditor(.rebindReleaseCueFile): 2405,
+        // Repeats give this count with and without the editor's view fixes.
         .releaseEditor(.ignoreReleaseCueSheet): 2679,
         .releaseEditor(.refuseCueAudioFile): 0,
         // The opening sheet's views are laid out once more; repeats differ by 11.
         .releaseEditor(.openEditorCoverPicker): 1678,
-        // The closing sheet's views are laid out once more, and run no body.
+        // In the active app, SwiftUI lays the closing sheet's views out once
+        // more as the sheet detaches, and no view runs its body.
         .releaseEditor(.closeEditorCoverPicker): 61,
+        // Use as cover closes the picker, whose sheet's views are laid out once
+        // more as it detaches, as when Done closes it.
         .releaseEditor(.changeCoverInEditor): 3173,
         // The opening sheet's views are laid out once more; repeats differ by 11.
         .releaseEditor(.openImageInEditor): 1865,

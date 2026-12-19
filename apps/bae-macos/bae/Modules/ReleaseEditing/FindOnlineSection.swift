@@ -66,9 +66,11 @@ struct FindOnlineSectionHeader: View, Equatable {
     private var isHovered = false
 
     /// Whether the header shows what `other` shows. Opening a section always
-    /// opens this header's section, so two headers of the same values act
-    /// alike, and SwiftUI can skip the body of a header whose values stay
-    /// when the pane runs its own.
+    /// opens this header's section of the pane's candidate, and the pane
+    /// starts anew for each candidate (`ImportSearchFlow.buildSearchPane`'s
+    /// `.id(key)`), so two headers of the same values act alike, and SwiftUI
+    /// can skip the body of a header whose values stay when the pane runs its
+    /// own.
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.section == rhs.section && lhs.isOpen == rhs.isOpen
             && lhs.glyph == rhs.glyph
