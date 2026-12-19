@@ -1,11 +1,11 @@
 package fm.bae.app.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -77,8 +77,9 @@ fun AndroidTopBar(
         if (title != null) {
             Text(text = title, style = ThemeText.androidBarTitle.style)
         }
-        titleContent?.invoke()
-        Spacer(modifier = Modifier.weight(1f))
+        // The title takes the width the back button and the actions leave, so a long title never pushes the actions
+        // out of the bar.
+        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) { titleContent?.invoke() }
         actions()
     }
 }
