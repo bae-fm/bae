@@ -8514,8 +8514,9 @@ and take no turn for them. macOS draws a default button's accent and a system
 alert's glass as in use only for the window that holds the key focus, so a
 scene with a default button or a system alert takes a turn: the scene settles,
 then takes its turn, makes its front window key, settles again, is captured,
-closes its windows and releases the turn. The shots app gives up the key focus
-as it launches and after each such turn. The
+closes its windows and releases the turn. The shots run in the Mac test host,
+which launches as a background-only app, and give up the key focus after each
+such turn. The
 Mac's UI launch test drives the Mac's mouse and keyboard from XCTest's UI
 runner, outside the app, so its runner takes one turn before it calls Xcode and
 holds it until the run ends. The test launches a copy of the app with a bundle
