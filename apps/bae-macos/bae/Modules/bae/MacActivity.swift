@@ -60,7 +60,7 @@ struct MacActivity: View {
                         action: onOpenStorageManager
                     )
                     .controlSize(.small)
-                    .padding(.top, Self.sectionGap)
+                    .padding(.top, ThemeSpace.group)
                 }
             }
             if !problems.needsAttention, !showsTransfers {
@@ -74,7 +74,7 @@ struct MacActivity: View {
         .countsLayout(countsBody)
     }
 
-    /// The space above each section and above the button under the last.
+    /// The space above each section.
     private static let sectionGap = SettingsTitledBox<EmptyView>.sectionGap
 
     @ViewBuilder
