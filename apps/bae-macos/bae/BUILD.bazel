@@ -441,13 +441,15 @@ bae_mac_test(
     ],
 )
 
-# The test that closes the library, which no other test can share.
+# The test that closes the library, which no other test can share. It repeats
+# in a new launch for each run, because a run's case leaves the library closed.
 bae_mac_test(
     name = "baeAppClosingTests",
     kind = "smoke",
     command_line_args = NEWEST_FIRST,
     data = TEST_RESOURCES,
     env = APP_TESTS_ENV,
+    launch_per_run = True,
     opens_windows = True,
     pre_action = ":baeAppClosingTests_library",
     principal_class = "AppHostRegistered",
@@ -460,13 +462,16 @@ bae_mac_test(
 )
 
 # The tests that need a library no other test can share: they change it, or
-# read albums and releases prepared for a particular test.
+# read albums and releases prepared for a particular test. Each case changes
+# its album of the library for good, so a repeat needs a new launch and library:
+# it repeats in a new launch for each run.
 bae_mac_test(
     name = "baeAppLibraryChangeTests",
     kind = "smoke",
     command_line_args = NEWEST_FIRST,
     data = TEST_RESOURCES,
     env = APP_TESTS_ENV,
+    launch_per_run = True,
     opens_windows = True,
     pre_action = ":baeAppLibraryChangeTests_library",
     principal_class = "AppHostRegistered",

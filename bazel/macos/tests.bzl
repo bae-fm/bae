@@ -15,7 +15,7 @@ load(":ui_test_runner.bzl", "macos_ui_test_runner")
 # (macos_test_runner.template.xctestrun), whatever the target is called.
 _XCTESTRUN_TARGET = "BazelMacOSTests"
 
-def _tags(opens_windows, by_name = False, ci = False):
+def _tags(opens_windows, by_name = False, ci = False, launch_per_run = False):
     """A test's tags.
 
     The macOS sandbox refuses the tests what they need: Swift Testing's exit
@@ -23,9 +23,12 @@ def _tags(opens_windows, by_name = False, ci = False):
     one. A test that opens windows is tagged `display`, and a whole suite that
     only CI runs `ci`, so that a run can select or filter them. A test that
     runs only when a run names it, a `ci` suite among them, is `manual`, which
-    leaves it out of `//...` and `--affected`.
+    leaves it out of `//...` and `--affected`. A test that changes its library
+    for good is tagged `launch-per-run`, so that builds repeats it in a new
+    launch for each run.
     """
     return (["no-sandbox"] +
+            (["launch-per-run"] if launch_per_run else []) +
             (["display"] if opens_windows else []) +
             (["ci"] if ci else []) +
             (["manual"] if by_name or ci else []))
@@ -49,6 +52,7 @@ def bae_mac_test(
         most_cases = None,
         ci = False,
         by_name = False,
+        launch_per_run = False,
         shots = None):
     """A Mac test bundle hosted in `test_host`, and its `bazel test` target.
 
@@ -85,6 +89,9 @@ def bae_mac_test(
         ci: whether a whole run of the bundle is for CI alone.
         by_name: whether the bundle runs only when a run names it, as a bundle
             of one module does that a whole bundle also runs.
+        launch_per_run: whether the bundle's cases change their library for
+            good, so that each repeat of a run needs a new launch and library
+            (builds repeats other hosted targets in one launch).
         shots: the Swift Testing type, as <Module>.<Type>, whose test takes the
             bundle's Mac shots (bazel/shots.bzl), if it has one. The target `name` then runs that
             type alone, which Bazel's `timeout` alone limits, and the target
@@ -213,7 +220,7 @@ def bae_mac_test(
         infoplists = infoplists,
         minimum_os_version = "15.0",
         runner = name + "_runner",
-        tags = _tags(opens_windows, by_name = by_name, ci = ci) + [kind_tag(kind)],
+        tags = _tags(opens_windows, by_name = by_name, ci = ci, launch_per_run = launch_per_run) + [kind_tag(kind)],
         test_cases = [test_cases[tested]],
         test_host = test_host,
         timeout = run_timeout,
