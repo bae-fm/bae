@@ -55,30 +55,34 @@ extension ShotScene {
         optionsOpen: Bool = false
     ) -> ShotScene {
         component(id, width: 404, height: height, images: coverStore()) {
-            MacPlaylistHeader(summary: summary, onEdit: {}, onDelete: {})
-                .environment(Playback.stub())
-                .frame(width: 404, alignment: .leading)
-                .overlay(alignment: .topLeading) {
-                    if optionsOpen {
-                        // Under the ⋯, which follows Play: the menu's right
-                        // edge is the button's, 204.5 points in, and its top
-                        // 4 points under the button's bottom.
-                        MacMenuInPlace(
-                            {
-                                PlaylistOptionsMenu(
-                                    onShuffle: {},
-                                    owner: PlaylistOptionsMenu.OwnerActions(
-                                        edit: {},
-                                        delete: {}
-                                    )
+            MacPlaylistHeader(
+                summary: summary,
+                editing: .constant(nil),
+                deleting: .constant(nil)
+            )
+            .environment(Playback.stub())
+            .frame(width: 404, alignment: .leading)
+            .overlay(alignment: .topLeading) {
+                if optionsOpen {
+                    // Under the ⋯, which follows Play: the menu's right
+                    // edge is the button's, 204.5 points in, and its top
+                    // 4 points under the button's bottom.
+                    MacMenuInPlace(
+                        {
+                            PlaylistOptionsMenu(
+                                onShuffle: {},
+                                owner: PlaylistOptionsMenu.OwnerActions(
+                                    edit: {},
+                                    delete: {}
                                 )
-                            },
-                            highlighted: 0
-                        )
-                        .padding(.leading, 204.5 - 141 + 0.5)
-                        .padding(.top, 106)
-                    }
+                            )
+                        },
+                        highlighted: 0
+                    )
+                    .padding(.leading, 204.5 - 141 + 0.5)
+                    .padding(.top, 106)
                 }
+            }
         }
     }
 }

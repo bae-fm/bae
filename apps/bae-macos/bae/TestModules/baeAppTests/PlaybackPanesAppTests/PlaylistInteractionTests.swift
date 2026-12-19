@@ -209,13 +209,7 @@ extension PlaylistInteractionTests {
                     perform: {
                         try run.click(at: options)
                         try await run.chooseInMenu("Delete playlist…")
-                        try await run.settled("the question to show") {
-                            run.questionPanel != nil
-                        }
-                        let panel = try #require(run.questionPanel)
-                        HostedInput.press(
-                            try run.button("Delete", of: panel)
-                        )
+                        try await run.pressInQuestion("Delete")
                         try await run.settled("the list to show") {
                             try run.element(
                                 startingWith: "Shared Mix,",
@@ -302,23 +296,11 @@ extension PlaylistInteractionTests {
         _ body: (GridWindow, OwedAnswers) async throws -> Void
     ) async throws {
         try await openList { run, line in
-            try run.click(centerOf: try run.playlistRow(Self.name))
-            try await run.settled("the page of \(Self.name)") {
+            try await run.openPlaylistPage(Self.name)
+            try await run.settled("the entries of \(Self.name)") {
                 try run.lists(Self.entries[0])
             }
             try await body(run, line)
         }
-    }
-}
-
-extension HarnessWindow {
-    /// The list's row of the playlist `name`, named by it before its facts.
-    fileprivate func playlistRow(_ name: String) throws
-        -> AccessibilityTree.Node
-    {
-        try #require(
-            try element(startingWith: "\(name),", as: .button),
-            "the pane lists no playlist \(name): \(buttonNames())"
-        )
     }
 }

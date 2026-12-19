@@ -12,8 +12,12 @@ struct MacPlaylistHeader: View {
     private var countsBody
 
     let summary: BridgePlaylistSummary
-    let onEdit: () -> Void
-    let onDelete: () -> Void
+    /// The page's Edit playlist sheet and delete confirmation, which the ⋯
+    /// menu's commands open.
+    @Binding
+    var editing: EditPlaylistSheetState?
+    @Binding
+    var deleting: BridgePlaylistSummary?
 
     @Environment(Playback.self)
     private var playback
@@ -46,8 +50,12 @@ struct MacPlaylistHeader: View {
                             },
                             owner: summary.yours
                                 ? PlaylistOptionsMenu.OwnerActions(
-                                    edit: onEdit,
-                                    delete: onDelete
+                                    edit: {
+                                        editing = EditPlaylistSheetState(
+                                            summary
+                                        )
+                                    },
+                                    delete: { deleting = summary }
                                 ) : nil
                         )
                     }

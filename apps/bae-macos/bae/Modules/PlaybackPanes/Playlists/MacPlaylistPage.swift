@@ -17,14 +17,10 @@ struct MacPlaylistPage: View {
     /// of the open playlist delivers it.
     let head: BridgePlaylistHead?
 
-    @Environment(Playback.self)
-    private var playback
     @Environment(Library.self)
     private var library
     @Environment(UiStore.self)
     private var uiStore
-    @Environment(LibraryBrowseSession.self)
-    private var session
 
     @State
     private var editing: EditPlaylistSheetState?
@@ -41,23 +37,13 @@ struct MacPlaylistPage: View {
                 if let head {
                     MacPlaylistHeader(
                         summary: head.summary,
-                        onEdit: {
-                            editing = EditPlaylistSheetState(head.summary)
-                        },
-                        onDelete: { deleting = head.summary }
+                        editing: $editing,
+                        deleting: $deleting
                     )
                     PlaylistEntriesSection(
-                        head: head,
-                        play: { entry in
-                            playback.playPlaylist(
-                                head.summary.card.id,
-                                entry.positionId,
-                                false
-                            )
-                        },
-                        remove: { removeEntry($0, from: head.summary) },
-                        move: { await move($0, to: $1, in: head.summary) },
-                        insert: { await insert($0, at: $1, in: head.summary) }
+                        playlistId: head.summary.card.id,
+                        yours: head.summary.yours,
+                        empty: head.empty
                     )
                 }
                 // The open playlist's read is local: nothing shows until it
@@ -131,66 +117,6 @@ struct MacPlaylistPage: View {
             }
         }
     }
-
-    private func removeEntry(
-        _ entry: BridgePlaylistEntryRow,
-        from playlist: BridgePlaylistSummary
-    ) {
-        let library = library
-        let uiStore = uiStore
-        Task {
-            do {
-                try await library.playlistWrites.removeEntry(
-                    playlist.card.id,
-                    entry.positionId
-                )
-            }
-            catch {
-                uiStore.showError(error)
-            }
-        }
-    }
-
-    /// Put the tracks `dropped` names at `place` in `playlist`, an album's in
-    /// the grid's order, and show the error when the write fails.
-    private func insert(
-        _ dropped: [String],
-        at place: BridgeInsertPlace,
-        in playlist: BridgePlaylistSummary
-    ) async {
-        let library = library
-        await DroppedTracks.write(
-            dropped,
-            order: AlbumGridOrder(session: session),
-            library: library,
-            uiStore: uiStore
-        ) {
-            try await library.playlistWrites.insertTracks(
-                playlist.card.id,
-                $0,
-                place
-            )
-        }
-    }
-
-    /// Move the entry `positionId` to `place` in `playlist`, and show the
-    /// error when the write fails.
-    private func move(
-        _ positionId: String,
-        to place: BridgeEntryPlace,
-        in playlist: BridgePlaylistSummary
-    ) async {
-        do {
-            try await library.playlistWrites.moveEntry(
-                playlist.card.id,
-                positionId,
-                place
-            )
-        }
-        catch {
-            uiStore.showError(error)
-        }
-    }
 }
 
 /// The playlist's entries, read from the store where they are drawn, so a
@@ -200,12 +126,21 @@ private struct PlaylistEntriesSection: View {
     @CountsBody(PlaylistEntriesSection.self)
     private var countsBody
 
-    let head: BridgePlaylistHead
-    let play: (BridgePlaylistEntryRow) -> Void
-    let remove: (BridgePlaylistEntryRow) -> Void
-    let move: (_ positionId: String, _ place: BridgeEntryPlace) async -> Void
-    let insert: (_ dropped: [String], _ place: BridgeInsertPlace) async -> Void
+    /// The playlist's facts the list draws with. The section takes these and
+    /// not the head, so a change to another of the head's facts, such as the
+    /// name, reruns no row.
+    let playlistId: String
+    let yours: Bool
+    let empty: Bool
 
+    @Environment(Playback.self)
+    private var playback
+    @Environment(Library.self)
+    private var library
+    @Environment(UiStore.self)
+    private var uiStore
+    @Environment(LibraryBrowseSession.self)
+    private var session
     @Environment(LibraryProjectionStore.self)
     private var libraryProjections
 
@@ -222,15 +157,80 @@ private struct PlaylistEntriesSection: View {
             }
             else if let entries = libraryProjections.playlistEntries.value {
                 PlaylistEntryList(
-                    head: head,
+                    playlistId: playlistId,
+                    yours: yours,
+                    empty: empty,
                     entries: entries,
-                    play: play,
-                    remove: remove,
-                    move: move,
-                    insert: insert
+                    play: { entry in
+                        playback.playPlaylist(
+                            playlistId,
+                            entry.positionId,
+                            false
+                        )
+                    },
+                    remove: { removeEntry($0) },
+                    move: { await move($0, to: $1) },
+                    insert: { await insert($0, at: $1) }
                 )
             }
         }
         .countsLayout(countsBody)
+    }
+
+    private func removeEntry(
+        _ entry: BridgePlaylistEntryRow
+    ) {
+        let library = library
+        let uiStore = uiStore
+        Task {
+            do {
+                try await library.playlistWrites.removeEntry(
+                    playlistId,
+                    entry.positionId
+                )
+            }
+            catch {
+                uiStore.showError(error)
+            }
+        }
+    }
+
+    /// Put the tracks `dropped` names at `place` in the playlist, an album's in
+    /// the grid's order, and show the error when the write fails.
+    private func insert(
+        _ dropped: [String],
+        at place: BridgeInsertPlace
+    ) async {
+        let library = library
+        await DroppedTracks.write(
+            dropped,
+            order: AlbumGridOrder(session: session),
+            library: library,
+            uiStore: uiStore
+        ) {
+            try await library.playlistWrites.insertTracks(
+                playlistId,
+                $0,
+                place
+            )
+        }
+    }
+
+    /// Move the entry `positionId` to `place` in the playlist, and show the
+    /// error when the write fails.
+    private func move(
+        _ positionId: String,
+        to place: BridgeEntryPlace
+    ) async {
+        do {
+            try await library.playlistWrites.moveEntry(
+                playlistId,
+                positionId,
+                place
+            )
+        }
+        catch {
+            uiStore.showError(error)
+        }
     }
 }

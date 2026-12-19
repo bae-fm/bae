@@ -15,6 +15,7 @@ import Testing
 @Suite("A live resize of a playlist's entries")
 struct PlaylistEntryListResizeTests {
     private static let size = NSSize(width: 800, height: 600)
+    static let playlistId = "playlist-0"
 
     static func entries() -> [BridgePlaylistEntryRow] {
         (0..<6)
@@ -42,40 +43,15 @@ struct PlaylistEntryListResizeTests {
             }
     }
 
-    static func head() -> BridgePlaylistHead {
-        BridgePlaylistHead(
-            summary: BridgePlaylistSummary(
-                card: BridgePlaylistCard(
-                    id: "playlist-0",
-                    name: "Playlist Name",
-                    sharing: .private,
-                    trackCount: BridgeCountLabel(
-                        key: "core.library.track_count",
-                        count: 6
-                    ),
-                    cover: .grid(covers: [])
-                ),
-                owner: BridgeMemberRef(
-                    member: "member-0",
-                    name: "Member Name",
-                    initials: "M",
-                    avatarVersion: nil
-                ),
-                yours: true,
-                headerSharing: .private,
-                totalDuration: nil
-            ),
-            empty: false
-        )
-    }
-
     @Test("a step of the drag reruns no body of the list")
     func resizeRerunsNoBody() async throws {
         let recorder = try HostedResize.counter()
         try await HostedInApp.hosting(
             ScrollView {
                 PlaylistEntryList(
-                    head: Self.head(),
+                    playlistId: PlaylistEntryListResizeTests.playlistId,
+                    yours: true,
+                    empty: false,
                     entries: Self.entries(),
                     play: { _ in },
                     remove: { _ in },

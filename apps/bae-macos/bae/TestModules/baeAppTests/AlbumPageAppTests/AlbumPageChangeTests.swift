@@ -160,28 +160,6 @@ struct AlbumPageChangeTests {
 }
 
 extension GridWindow {
-    /// Presses the button titled `title` of the question bae asks over the
-    /// window, once it shows.
-    fileprivate func pressInQuestion(_ title: String) async throws {
-        try await settled("the question to show") { questionPanel != nil }
-        let panel = try #require(questionPanel)
-        HostedInput.press(try button(title, of: panel))
-    }
-
-    /// Opens the side pane on the playlist `name`'s page.
-    fileprivate func openPlaylistPage(_ name: String) async throws {
-        target.uiStore.openSidePane(.playlists)
-        try await settled(
-            "the playlists to list \(name): \(buttonNames())"
-        ) {
-            try element(startingWith: "\(name),", as: .button) != nil
-        }
-        let row = try element(startingWith: "\(name),", as: .button)
-        try click(centerOf: try #require(row))
-        try await settled("the page of \(name) to show")
-        afterwards { [uiStore = target.uiStore] in uiStore.closePlaylist() }
-    }
-
     /// Whether the side pane, at the window's right, lists `words`.
     fileprivate func sidePaneLists(_ words: String) throws -> Bool {
         let page = try #require(recording.passes().last).visible.maxX

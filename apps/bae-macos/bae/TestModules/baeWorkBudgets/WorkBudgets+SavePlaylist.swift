@@ -11,21 +11,9 @@ extension WorkBudgets {
         of: .savePlaylist,
         [
             (
-                "the page runs once as the sheet closes and once for the new name, and its head and the head's buttons run with it",
+                "the page runs once as the sheet closes and once for the new name",
                 [
-                    "MacPlaylistPage": [.body: 2],
-                    "MacPlaylistHeader": [.body: 2],
-                    "MacMoreMenu": [.body: 2],
-                    "MacMenuOpener": [.body: 2],
-                    "MacButton": [.body: 4],
-                ]
-            ),
-            (
-                "the entries run again as the page passes them the new head and new actions, though each shows what it showed before",
-                [
-                    "PlaylistEntriesSection": [.body: 2],
-                    "PlaylistEntryList": [.body: 2],
-                    "PlaylistEntryRow": [.body: 6],
+                    "MacPlaylistPage": [.body: 2]
                 ]
             ),
             (

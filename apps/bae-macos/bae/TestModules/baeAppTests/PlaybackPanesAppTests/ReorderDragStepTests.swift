@@ -41,7 +41,9 @@ struct ReorderDragStepTests {
         try await HostedInApp.hosting(
             ScrollView {
                 PlaylistEntryList(
-                    head: PlaylistEntryListResizeTests.head(),
+                    playlistId: PlaylistEntryListResizeTests.playlistId,
+                    yours: true,
+                    empty: false,
                     entries: entries,
                     play: { _ in },
                     remove: { _ in },

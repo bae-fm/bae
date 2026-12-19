@@ -17,6 +17,7 @@ bae_swift_test_library(
         "GridWindow+Input.swift",
         "GridWindow+Interactions.swift",
         "GridWindow+OpenLibrary.swift",
+        "GridWindow+Playlists.swift",
         "GridWindow+Reading.swift",
         "GridWindow+Search.swift",
         "HostedAlbumGrid.swift",

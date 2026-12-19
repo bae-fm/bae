@@ -17,7 +17,10 @@ struct PlaylistEntryList: View {
     @CountsBody(PlaylistEntryList.self)
     private var countsBody
 
-    let head: BridgePlaylistHead
+    let playlistId: String
+    /// Whether the playlist is the person's own, which lets them change it.
+    let yours: Bool
+    let empty: Bool
     let entries: [BridgePlaylistEntryRow]
     let play: (BridgePlaylistEntryRow) -> Void
     let remove: (BridgePlaylistEntryRow) -> Void
@@ -60,8 +63,6 @@ struct PlaylistEntryList: View {
     /// The height of the place a list with no entries takes dropped tracks.
     private static let emptyDropHeight = ThemeSpace.page
 
-    private var canChange: Bool { head.summary.yours }
-
     var body: some View {
         LazyVStack(spacing: 0) {
             ForEach(shown, id: \.positionId) { entry in
@@ -72,10 +73,10 @@ struct PlaylistEntryList: View {
                     number: held == nil ? entry.number : nil,
                     lift: reorder.lifted?.entry.positionId == entry.positionId
                         ? .lifted : .resting,
-                    list: .playlist(playlistId: head.summary.card.id),
-                    drags: !canChange,
+                    list: .playlist(playlistId: playlistId),
+                    drags: !yours,
                     play: { play(entry) },
-                    remove: canChange ? { remove(entry) } : nil
+                    remove: yours ? { remove(entry) } : nil
                 )
                 .background(
                     GeometryReader { proxy in
@@ -91,7 +92,7 @@ struct PlaylistEntryList: View {
                 )
                 .gesture(
                     dragGesture(entry),
-                    including: canChange ? .all : .subviews
+                    including: yours ? .all : .subviews
                 )
             }
         }
@@ -100,7 +101,7 @@ struct PlaylistEntryList: View {
         // where it takes dropped tracks.
         .frame(
             maxWidth: .infinity,
-            minHeight: head.empty ? Self.emptyDropHeight : nil,
+            minHeight: empty ? Self.emptyDropHeight : nil,
             alignment: .top
         )
         .onPreferenceChange(PlaylistEntrySpansKey.self) {
@@ -109,8 +110,8 @@ struct PlaylistEntryList: View {
         .onDrop(
             of: [UTType.plainText],
             delegate: PlaylistDropDelegate(
-                accepts: canChange,
-                empty: head.empty,
+                accepts: yours,
+                empty: empty,
                 reorder: reorder,
                 dropping: $dropping,
                 drop: drop,
