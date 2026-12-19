@@ -46,7 +46,7 @@ extension PreviewData {
                 label: true,
                 year: true,
                 country: false,
-                notes: []
+                notes: nil
             )
         ),
         BridgePressing(
@@ -101,7 +101,7 @@ extension PreviewData {
                 label: false,
                 year: false,
                 country: false,
-                notes: []
+                notes: nil
             )
         ),
     ]
@@ -357,7 +357,7 @@ extension PreviewData {
                             label: false,
                             year: true,
                             country: false,
-                            notes: []
+                            notes: nil
                         )
                     )
                 ],
@@ -418,7 +418,7 @@ extension PreviewData {
                             label: false,
                             year: false,
                             country: false,
-                            notes: []
+                            notes: nil
                         )
                     )
                 ],

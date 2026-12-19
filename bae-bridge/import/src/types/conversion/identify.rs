@@ -417,7 +417,8 @@ impl BridgeAgreements {
     /// artist rank the rows but are no badge.
     fn from_core(agreements: bae_identify::RowAgreements) -> Self {
         let bae_identify::RowAgreements { fields, notes } = agreements;
-        let notes = notes.into_iter().map(BridgeTextStatement::from_core).collect();
+        let notes = (!notes.is_empty())
+            .then(|| notes.into_iter().map(BridgeTextStatement::from_core).collect());
         let bae_identify::Agreements {
             disc_id,
             barcode,

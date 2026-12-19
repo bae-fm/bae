@@ -258,7 +258,7 @@ struct MacPressingRow: View {
                     }
                 }
             }
-            if let notes = pressing.agreements?.notes, !notes.isEmpty {
+            if let notes = pressing.agreements?.notes {
                 MacSourcedValue(notes.map(\.stated))
                     .italic()
             }

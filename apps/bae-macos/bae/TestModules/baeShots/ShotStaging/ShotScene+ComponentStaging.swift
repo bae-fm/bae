@@ -541,7 +541,7 @@ extension ShotScene {
     /// A pressing the folder's own text agrees with in nothing but, where
     /// given, the notes of its records.
     public static func agreesInNothing(
-        notes: [BridgeTextStatement] = []
+        notes: [BridgeTextStatement]? = nil
     ) -> BridgeAgreements {
         BridgeAgreements(
             discId: false,
@@ -557,7 +557,7 @@ extension ShotScene {
     /// What the folder's own text agrees with about a pressing.
     public static func agreements(
         catalog: Bool = false,
-        notes: [BridgeTextStatement] = []
+        notes: [BridgeTextStatement]? = nil
     ) -> BridgeAgreements {
         BridgeAgreements(
             discId: true,

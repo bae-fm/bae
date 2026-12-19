@@ -303,7 +303,7 @@ extension PreviewData {
             discId: Bool = false,
             barcode: Bool = false,
             catalog: Bool = false,
-            notes: [BridgeTextStatement] = []
+            notes: [BridgeTextStatement]? = nil
         ) -> BridgeAgreements {
             BridgeAgreements(
                 discId: discId,
@@ -333,8 +333,8 @@ extension PreviewData {
 
     private static func lowTideHoursNotes(
         _ lookup: LowTideHoursLookup
-    ) -> [BridgeTextStatement] {
-        guard lookup == .found(.recordsDiffer) else { return [] }
+    ) -> [BridgeTextStatement]? {
+        guard lookup == .found(.recordsDiffer) else { return nil }
         return [
             BridgeTextStatement(
                 text: "first pressing",

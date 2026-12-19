@@ -40,7 +40,7 @@ extension ShotScene {
                 label: false,
                 year: false,
                 country: false,
-                notes: []
+                notes: nil
             )
         )
     }
