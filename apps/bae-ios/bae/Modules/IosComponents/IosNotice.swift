@@ -242,7 +242,7 @@ public struct IosNotice: View {
                 Button(action: onDismiss) {
                     Image(systemName: "xmark")
                         .themeIcon(.small)
-                        .foregroundStyle(Theme.textSecondary)
+                        .foregroundStyle(look.secondaryText)
                         .frame(
                             width: ThemeIcon.small.size,
                             height: ThemeIcon.small.size
