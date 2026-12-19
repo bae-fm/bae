@@ -55,11 +55,18 @@ public struct LibraryRow: View, Equatable {
             && lhs.actions.removal === rhs.actions.removal
     }
 
+    /// Red for what went wrong. A library whose name can't be read shows its
+    /// id there, which is no error message.
+    private var stateTone: StatusTone? {
+        if case .nameUnreadable = library.state { return nil }
+        return library.stateLine == nil ? nil : .danger
+    }
+
     public var body: some View {
         IosRow(
             Text(verbatim: library.title),
             subtitle: library.stateLine.map { Text(verbatim: $0) } ?? subtitle,
-            tone: library.stateLine == nil ? nil : .danger,
+            tone: stateTone,
             press: library.offersOpen ? .runs { actions.onOpen(library) } : nil
         ) {
             if case .nameUnreadable = library.state {
