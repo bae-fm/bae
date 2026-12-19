@@ -134,43 +134,33 @@ struct MacPictureSources: View {
         _ picture: BridgeSourcePicture
     ) -> some View {
         let url = picture.url
-        return Button {
-            pick = .source(
-                MacPictureGallery.SourcePicture(source: source, url: url)
+        let tile = MacPictureGallery.Pick.source(
+            MacPictureGallery.SourcePicture(source: source, url: url)
+        )
+        return ZStack {
+            PictureTile.selectionRing(
+                pick == tile,
+                round: false,
+                size: pictureTileSize
             )
-        } label: {
-            RemotePicture(address: url)
-                .frame(width: pictureTileSize, height: pictureTileSize)
-                .clipShape(RoundedRectangle(cornerRadius: ThemeRadius.cover))
-                .overlay(alignment: .bottom) {
-                    if picture.kept {
-                        Text("Kept")
-                            .themeText(.detail)
-                            .foregroundStyle(Theme.onFill)
-                            .padding(.horizontal, ThemeSpace.related)
-                            .background(Theme.accent, in: Capsule())
-                            .padding(.bottom, ThemeSpace.inline)
-                    }
-                }
-                .overlay {
-                    RoundedRectangle(cornerRadius: ThemeRadius.cover)
-                        .strokeBorder(Theme.accent, lineWidth: 2)
-                        .opacity(
-                            pick
-                                == .source(
-                                    MacPictureGallery.SourcePicture(
-                                        source: source,
-                                        url: url
-                                    )
-                                ) ? 1 : 0
-                        )
-                }
+            Button {
+                pick = tile
+            } label: {
+                RemotePicture(address: url)
+                    .frame(width: pictureTileSize, height: pictureTileSize)
+                    .pictureTileFace(
+                        round: false,
+                        chip: picture.kept ? "Kept" : nil
+                    )
+            }
+            .buttonStyle(.plain)
+            // A source's tile is named by its source, and its Kept chip is
+            // the value VoiceOver reads after it.
+            .accessibilityLabel(Text(verbatim: source.name))
+            .accessibilityValue(
+                picture.kept ? Text("Kept") : Text(verbatim: "")
+            )
         }
-        .buttonStyle(.plain)
-        // A source's tile is named by its source, and its Kept chip is the
-        // value VoiceOver reads after it.
-        .accessibilityLabel(Text(verbatim: source.name))
-        .accessibilityValue(picture.kept ? Text("Kept") : Text(verbatim: ""))
     }
 }
 

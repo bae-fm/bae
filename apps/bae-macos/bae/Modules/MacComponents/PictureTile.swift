@@ -34,11 +34,6 @@ public struct PictureTile: View {
         self.chip = chip
     }
 
-    /// The chip the tile shows: Main on the main picture, else `chip`.
-    private var label: LocalizedStringKey? {
-        Self.chipLabel(isMain: isMain, chip: chip)
-    }
-
     /// The chip a tile of these values shows, which a button around the tile
     /// reads to VoiceOver as its value.
     public static func chipLabel(
@@ -57,29 +52,46 @@ public struct PictureTile: View {
     public var body: some View {
         Artwork(imageRef: image, pointSize: size, cornerRadius: nil)
             .frame(width: size, height: size)
-            .clipShape(PictureTileShape(round: round))
+            .pictureTileFace(
+                round: round,
+                chip: Self.chipLabel(isMain: isMain, chip: chip),
+                accent: isMain ? accent : nil
+            )
+            // The chip reads right after its picture, before whatever sits
+            // beside the tile.
+            .accessibilityElement(children: .contain)
+            .countsLayout(countsBody)
+    }
+}
+
+extension View {
+    /// A picture cut to a picture tile's outline, with `chip` in its bottom
+    /// leading corner: on the accent's fill where `accent` names one, as the
+    /// Main chip is, and else on the scrim. A picture that has no
+    /// `BridgeImageRef`, such as a source's, takes a tile's face this way.
+    public func pictureTileFace(
+        round: Bool,
+        chip: LocalizedStringKey?,
+        accent: AccentChoice? = nil
+    ) -> some View {
+        clipShape(PictureTileShape(round: round))
             .overlay(alignment: .bottomLeading) {
-                if let label {
-                    Text(label)
+                if let chip {
+                    Text(chip)
                         .themeText(.chip)
                         .foregroundStyle(
-                            isMain ? accent.onAccentFillColor : Theme.onFill
+                            accent?.onAccentFillColor ?? Theme.onFill
                         )
                         .padding(.vertical, ThemeSpace.line)
                         .padding(.horizontal, ThemeSpace.compact)
                         .background(
-                            isMain
-                                ? AnyShapeStyle(accent.fillColor)
-                                : AnyShapeStyle(Theme.scrim),
+                            accent.map { AnyShapeStyle($0.fillColor) }
+                                ?? AnyShapeStyle(Theme.scrim),
                             in: RoundedRectangle(cornerRadius: ThemeRadius.chip)
                         )
                         .padding([.leading, .bottom], ThemeSpace.compact)
                 }
             }
-            // The chip reads right after its picture, before whatever sits
-            // beside the tile.
-            .accessibilityElement(children: .contain)
-            .countsLayout(countsBody)
     }
 }
 
