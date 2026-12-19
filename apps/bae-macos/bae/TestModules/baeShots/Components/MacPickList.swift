@@ -59,7 +59,6 @@ extension ShotScene {
         note: String? = nil,
         add: String? = nil
     ) -> ShotScene {
-        let gap: CGFloat = 8
         let width = MacPickList<EmptyView, EmptyView, EmptyView>.width
         return component(
             id,
@@ -67,52 +66,43 @@ extension ShotScene {
             height: height,
             images: coverStore()
         ) {
-            VStack(spacing: 0) {
-                Color.clear.frame(width: 140, height: 22)
-                MacPopoverInPlace(arrowSide: .top, arrowOffset: width / 2) {
-                    MacPickList(
-                        query: .constant(query),
-                        placeholder: "Find a thing, or type a new name",
-                        fieldLabel: "Thing",
-                        note: note,
-                        add: add,
-                        onAdd: {}
-                    ) {
-                        ForEach(picked, id: \.self) { name in
-                            MacLibraryRow(
-                                picture: pickedIsNew ? nil : cover(name),
-                                title: name,
-                                chip: pickedIsNew ? "New" : nil,
-                                remove: {}
-                            )
-                        }
-                    } suggested: {
-                        if suggested {
-                            MacSearchSection("Suggested")
-                            suggestedRow(cover("Juno Vale"))
-                            suggestedRow(nil)
-                        }
-                    } found: {
-                        ForEach(found, id: \.self) { name in
-                            MacLibraryRowButton(
-                                picture: cover(name),
-                                title: name,
-                                chevron: true,
-                                action: {}
-                            )
-                        }
-                        if loading {
-                            MacLibraryRowButton(loading: true, action: {})
-                        }
+            hangingFromPreviewControl(width: width) {
+                MacPickList(
+                    query: .constant(query),
+                    placeholder: "Find a thing, or type a new name",
+                    fieldLabel: "Thing",
+                    note: note,
+                    add: add,
+                    onAdd: {}
+                ) {
+                    ForEach(picked, id: \.self) { name in
+                        MacLibraryRow(
+                            picture: pickedIsNew ? nil : cover(name),
+                            title: name,
+                            chip: pickedIsNew ? "New" : nil,
+                            remove: {}
+                        )
+                    }
+                } suggested: {
+                    if suggested {
+                        MacSearchSection("Suggested")
+                        suggestedRow(cover("Juno Vale"))
+                        suggestedRow(nil)
+                    }
+                } found: {
+                    ForEach(found, id: \.self) { name in
+                        MacLibraryRowButton(
+                            picture: cover(name),
+                            title: name,
+                            chevron: true,
+                            action: {}
+                        )
+                    }
+                    if loading {
+                        MacLibraryRowButton(loading: true, action: {})
                     }
                 }
-                .padding(
-                    .top,
-                    gap - MacPopoverMetrics.arrowLength
-                        - MacPopoverMetrics.shadowRoom
-                )
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
     }
 

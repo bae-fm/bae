@@ -147,23 +147,6 @@ extension ShotScene {
         case dropTracksAlert
     }
 
-    /// What the album artist field's people picker shows: the credits of the
-    /// field alone, a search that found library and catalog people, the same
-    /// search while the catalogs answer and with the catalogs out of reach, a
-    /// typed new person, and the people suggested for a new credit.
-    enum ArtistPickerExample {
-        case open, searching, catalogsAnswering, catalogsUnreachable, typedNew,
-            suggested
-
-        /// Whether the person has typed into the picker's search.
-        var searches: Bool {
-            switch self {
-            case .searching, .catalogsAnswering, .catalogsUnreachable: true
-            case .open, .typedNew, .suggested: false
-            }
-        }
-    }
-
     private static let editedReleaseId = "rel-board-0"
 
     /// The album page behind the editor: Northbound, the first card of the
@@ -350,8 +333,12 @@ extension ShotScene {
             )
         case .artistPicker(let example):
             // The dropdown reaches past the sheet's leading edge.
+            // The board's dropdown is centred under the field, its arrow in
+            // the middle of its 360-point top edge.
             OverWindow.menu(
-                artistPicker(example),
+                MacPopoverInPlace(arrowSide: .top, arrowOffset: 180) {
+                    artistPicker(example)
+                },
                 at: artistPickerOrigin(example),
                 size: CGSize(width: 440, height: 640),
                 overSheet: editor
@@ -387,62 +374,6 @@ extension ShotScene {
         }
     }
 
-    /// The album artists the field of `example` holds.
-    private static func artistPickerField(_ example: ArtistPickerExample)
-        -> BridgeArtistField
-    {
-        func mara(join: String?) -> BridgeStandingCredit {
-            BridgeStandingCredit(
-                credited: BridgeCredited(
-                    artist: PreviewData.boardArtist("Mara Quill").artist,
-                    join: join
-                ),
-                standing: .library(image: artistImage("Mara Quill"))
-            )
-        }
-        func added(_ name: String, suggested: [BridgeSuggestedPerson]?)
-            -> BridgeStandingCredit
-        {
-            BridgeStandingCredit(
-                credited: PreviewData.artistCredit(name),
-                standing: .new(suggested: suggested)
-            )
-        }
-        switch example {
-        case .open, .searching, .catalogsAnswering, .catalogsUnreachable:
-            return BridgeArtistField(
-                standing: .library,
-                credits: [mara(join: nil)]
-            )
-        case .typedNew:
-            return BridgeArtistField(
-                standing: .someNew(count: 1),
-                credits: [
-                    mara(join: " & "), added("Juno Vale", suggested: nil),
-                ]
-            )
-        case .suggested:
-            return BridgeArtistField(
-                standing: .new,
-                credits: [
-                    added(
-                        "Juno Vale",
-                        suggested: [
-                            BridgeSuggestedPerson(
-                                artist: person("Juno Vale", id: "juno-vale-1"),
-                                image: artistImage("Juno Vale")
-                            ),
-                            BridgeSuggestedPerson(
-                                artist: person("Juno Vale", id: "juno-vale-2"),
-                                image: nil
-                            ),
-                        ]
-                    )
-                ]
-            )
-        }
-    }
-
     /// The filled release, as the picker boards draw it, with its album artist
     /// field as `example` holds it.
     private static func artistPickerRelease(_ example: ArtistPickerExample)
@@ -451,121 +382,6 @@ extension ShotScene {
         var release = filledRelease
         release.draft.albumPeople = artistPickerField(example)
         return release
-    }
-
-    /// The people picker, hanging from the album artist field.
-    private static func artistPicker(_ example: ArtistPickerExample)
-        -> some View
-    {
-        let found = [
-            BridgeArtistSearchResult(
-                artist: person("Mara Quill", id: "board-artist-Mara Quill"),
-                image: artistImage("Mara Quill"),
-                matchedOtherName: "Mara Quil",
-                says: nil
-            ),
-            BridgeArtistSearchResult(
-                artist: person("Mara Quill Quartet", id: "mara-quill-quartet"),
-                image: artistImage("Mara Quill Quartet"),
-                matchedOtherName: nil,
-                says: .musicBrainz(
-                    disambiguation: "jazz quartet",
-                    kind: .group,
-                    country: "NO",
-                    begin: "2004",
-                    end: "2015"
-                )
-            ),
-        ]
-        let catalogState = catalogPeople(example)
-        // The board's dropdown is centred under the field, its arrow in the
-        // middle of its 360-point top edge.
-        return MacPopoverInPlace(arrowSide: .top, arrowOffset: 180) {
-            MacPeoplePicker(
-                field: artistPickerField(example),
-                artistSearch: { _ in .fixed(found, answers: UnansweredCount())
-                },
-                query: example.searches ? "Mara" : "",
-                onChange: { _ in },
-                onClose: {}
-            )
-            .environment(\.debounceClock, DebounceClock(NoWaitClock()))
-            .environment(
-                PersonSources(
-                    catalogPeople: { _ in .fixed(catalogState) },
-                    // A Discogs thumbnail's address is the board's name for
-                    // its picture.
-                    pictureBytes: { try BoardArtwork.data(named: $0) }
-                )
-            )
-        }
-    }
-
-    /// Where the catalogs' search for the typed name stands in `example`: the
-    /// people MusicBrainz and Discogs found, still searching, or neither
-    /// reachable.
-    private static func catalogPeople(_ example: ArtistPickerExample)
-        -> BridgeCatalogPeopleState
-    {
-        switch example {
-        case .catalogsAnswering:
-            return .searching
-        case .catalogsUnreachable:
-            return .answered(people: [], unreachable: [.musicBrainz, .discogs])
-        default:
-            return .answered(
-                people: [
-                    BridgeCatalogPerson(
-                        found: BridgeCatalogArtistMatch(
-                            recordId: "mara-quell-mb",
-                            name: "Mara Quell",
-                            says: .musicBrainz(
-                                disambiguation: "singer-songwriter",
-                                kind: .person,
-                                country: "CA",
-                                begin: "1990",
-                                end: nil
-                            )
-                        ),
-                        credit: catalogCredit(
-                            "Mara Quell",
-                            musicbrainz: "mara-quell-mb"
-                        )
-                    ),
-                    BridgeCatalogPerson(
-                        found: BridgeCatalogArtistMatch(
-                            recordId: "4242",
-                            name: "Mara Quinn",
-                            says: .discogs(thumbnail: "Mara Quinn")
-                        ),
-                        credit: catalogCredit("Mara Quinn", discogs: "4242")
-                    ),
-                ],
-                unreachable: []
-            )
-        }
-    }
-
-    /// The credit picking a catalog's person `name` makes, linked to their
-    /// record.
-    private static func catalogCredit(
-        _ name: String,
-        musicbrainz: String? = nil,
-        discogs: String? = nil
-    ) -> BridgeArtistCredit {
-        BridgeArtistCredit(
-            name: name,
-            sortName: nil,
-            musicbrainzArtistId: musicbrainz,
-            discogsArtistId: discogs,
-            creditedAs: nil
-        )
-    }
-
-    /// The picture of the artist `name`, which the scene's images serve by
-    /// the art its id names.
-    private static func artistImage(_ name: String) -> BridgeImageRef {
-        BridgeImageRef(id: name, version: "1", imageType: .artist)
     }
 
     /// Where the dropdown's face starts so that it hangs centred under the
@@ -596,16 +412,4 @@ extension ShotScene {
             kind: .popUp
         )
     }
-}
-
-/// A clock whose sleeps end at once, so that a search a shot starts has its
-/// results before the shot is taken.
-private struct NoWaitClock: Clock {
-    var now: ContinuousClock.Instant { ContinuousClock().now }
-    var minimumResolution: Duration { .zero }
-
-    func sleep(
-        until deadline: ContinuousClock.Instant,
-        tolerance: Duration?
-    ) async throws {}
 }

@@ -16,6 +16,7 @@ bae_swift_test_library(
         "ShotScene+HistoryStaging.swift",
         "ShotScene+LibraryWindowStaging.swift",
         "ShotScene+LightboxReleaseStaging.swift",
+        "ShotScene+PeoplePickerStaging.swift",
         "ShotScene+PlaylistsStaging.swift",
         "ShotScene+RemoteCover.swift",
         "ShotScene+Staging.swift",

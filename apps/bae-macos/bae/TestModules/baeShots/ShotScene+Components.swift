@@ -30,6 +30,7 @@ extension ShotScene {
             macLinkedRecordsScenes,
             macOtherNamesScenes,
             macSourceFieldScenes,
+            macPeoplePickerScenes,
             macPickListScenes,
             macAvatarButtonScenes,
             macAlbumGridScenes,
