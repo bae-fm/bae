@@ -49,12 +49,9 @@ ssh tom@<ip> 'schtasks /run /tn vmShot'         # screenshot → C:\Users\tom\vm
 cmd process — wrappers `call` it and run further cargo/dotnet steps in that
 environment.
 
-That's the iterate loop. Separately, `build-release.cmd` runs the release
-lane locally — release bridge, self-contained publish, `vpk pack` — and drops
-a Setup.exe under `C:\bae\velopack-local` for exercising the installer path
-(channel `local`, so an installed test build never reads the public update
-feeds). `tidy.ps1` (staged to `C:\Users\tom`) sweeps consumer preinstalls and
-OS caches, keeping every build cache, and ReTrims so the host qcow2 shrinks.
+That's the iterate loop. `tidy.ps1` (staged to `C:\Users\tom`) sweeps consumer
+preinstalls and OS caches, keeping every build cache, and ReTrims so the host
+qcow2 shrinks.
 
 ## Hard-won facts baked into these scripts
 

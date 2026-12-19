@@ -2,16 +2,14 @@
 set -euo pipefail
 
 SKIP_RUST=false
-RELEASE=false
 OPEN=true
 EDITION=bae
 
 usage() {
     cat <<'EOF'
-Usage: apps/bae-avalonia/run.sh [--skip-rust] [--release] [--no-open] [--edition bae|baeium]
+Usage: apps/bae-avalonia/run.sh [--skip-rust] [--no-open] [--edition bae|baeium]
 Builds and launches the Avalonia skeleton on macOS, including .NET and FFmpeg.
-  --skip-rust  Reuse this runner's last Rust build for this edition/configuration
-  --release    Build Rust and .NET in release mode
+  --skip-rust  Reuse this runner's last Rust build for this edition
   --no-open    Build and sign without launching
   --edition    Build bae (default) or baeium
 
@@ -28,7 +26,6 @@ EOF
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --skip-rust) SKIP_RUST=true ;;
-        --release) RELEASE=true ;;
         --no-open) OPEN=false ;;
         --edition)
             if [[ $# -lt 2 ]]; then
@@ -80,13 +77,6 @@ case "$(rustc -vV | awk '/^host:/ {print $2}')" in
 esac
 
 CONFIG=Debug
-CARGO_PROFILE=debug
-CARGO_FLAGS=()
-if [[ "$RELEASE" == true ]]; then
-    CONFIG=Release
-    CARGO_PROFILE=release
-    CARGO_FLAGS+=(--release)
-fi
 export FFMPEG_DIR="${FFMPEG_DIR:-$REPO/bae-ffmpeg/dist}"
 ./scripts/check-ffmpeg-dist.sh scripts/setup-ffmpeg.sh "$FFMPEG_DIR"
 
@@ -100,9 +90,9 @@ mkdir -p "$RUN_DIR"
 # target directory cannot silently change the bridge this runner reuses.
 BRIDGE="$RUN_DIR/libbae_bridge.dylib"
 if [[ "$SKIP_RUST" == false ]]; then
-    ./scripts/cargo.sh rustc ${CARGO_FLAGS[@]+"${CARGO_FLAGS[@]}"} -p bae-bridge --lib \
+    ./scripts/cargo.sh rustc -p bae-bridge --lib \
         --features "$FEATURES" --crate-type cdylib
-    cp "target/$CARGO_PROFILE/libbae_bridge.dylib" "$BRIDGE"
+    cp "target/debug/libbae_bridge.dylib" "$BRIDGE"
 elif [[ ! -f "$BRIDGE" ]]; then
     echo "No cached bridge at $BRIDGE; run without --skip-rust first." >&2
     exit 1
