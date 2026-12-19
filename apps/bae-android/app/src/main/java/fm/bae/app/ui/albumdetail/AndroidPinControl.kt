@@ -143,7 +143,7 @@ internal fun UnpinDialog(
     var dontShowAgain by remember { mutableStateOf(false) }
     AndroidDialog(
         onDismissRequest = onDismiss,
-        parts = unpinParts(dontShowAgain, { dontShowAgain = it }, { onConfirm(dontShowAgain) }, onDismiss),
+        parts = unpinParts({ dontShowAgain }, { dontShowAgain = it }, { onConfirm(dontShowAgain) }, onDismiss),
         modifier = Modifier.countsLayout("UnpinDialog"),
     )
 }
@@ -151,7 +151,7 @@ internal fun UnpinDialog(
 /** What the unpin confirmation says and offers, with its "Don't show this again" box [dontShowAgain] ticked or not. */
 @Composable
 fun unpinParts(
-    dontShowAgain: Boolean,
+    dontShowAgain: () -> Boolean,
     onDontShowAgainChange: (Boolean) -> Unit,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
@@ -163,7 +163,7 @@ fun unpinParts(
         content = {
             AndroidCheckbox(
                 label = stringResource(R.string.dont_show_again),
-                checked = dontShowAgain,
+                checked = dontShowAgain(),
                 onCheckedChange = onDontShowAgainChange,
             )
         },

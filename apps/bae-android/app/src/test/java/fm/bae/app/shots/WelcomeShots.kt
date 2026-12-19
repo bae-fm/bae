@@ -292,7 +292,7 @@ class WelcomeShots : BaeBoardShot() {
                             label = stringResource(R.string.onboarding_code_label),
                             confirmLabel = stringResource(R.string.continue_action),
                         ),
-                    code = "CVR1UJZDEGXDNCF32EPF3DHODZDOCIS2JHTLGMXGEDN73U55XT",
+                    code = { "CVR1UJZDEGXDNCF32EPF3DHODZDOCIS2JHTLGMXGEDN73U55XT" },
                     onCodeChange = {},
                     canConfirm = { true },
                     onConfirm = {},

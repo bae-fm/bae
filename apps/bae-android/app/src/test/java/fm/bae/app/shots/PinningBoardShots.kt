@@ -38,7 +38,7 @@ class PinningBoardShots : BaeBoardShot() {
     fun androidAlbumUnpin() =
         shot("android.album.unpin") {
             InPlaceDialogScene(behind = { AlbumPageContent(boardAlbum(), playingLowTideHours) { AlbumOptionsMenu(boardMenu) } }) {
-                unpinParts(dontShowAgain = false, onDontShowAgainChange = {}, onConfirm = {}, onDismiss = {})
+                unpinParts(dontShowAgain = { false }, onDontShowAgainChange = {}, onConfirm = {}, onDismiss = {})
             }
         }
 

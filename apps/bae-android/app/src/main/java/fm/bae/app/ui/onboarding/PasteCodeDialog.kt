@@ -41,7 +41,7 @@ fun PasteCodeDialog(
         parts =
             pasteCodeParts(
                 text,
-                pasteInput,
+                { pasteInput },
                 { pasteInput = it },
                 { canConfirm },
                 { onConfirm(groupedCode) },
@@ -55,7 +55,7 @@ fun PasteCodeDialog(
 @Composable
 fun pasteCodeParts(
     text: PasteDialogText,
-    code: String,
+    code: () -> String,
     onCodeChange: (String) -> Unit,
     canConfirm: () -> Boolean,
     onConfirm: () -> Unit,
@@ -67,7 +67,7 @@ fun pasteCodeParts(
         message = text.instructions,
         content = {
             AndroidTextField(
-                value = code,
+                value = code(),
                 onValueChange = onCodeChange,
                 label = text.label,
                 kind = TextFieldKind.CODE,
