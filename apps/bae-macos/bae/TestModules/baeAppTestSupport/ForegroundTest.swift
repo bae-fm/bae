@@ -86,27 +86,35 @@ struct ForegroundTest: TestTrait, TestScoping {
 /// The steps that begin and end a turn of the Mac's foreground, from the
 /// runner's grant until `end`; `KeyFocusCheck.turnHeld` says whether one
 /// lasts. While it does, the case may activate the app and make its windows
-/// key; its end gives the key focus up, so that outside a turn the app is
+/// key; its end hands the key focus back, so that outside a turn the app is
 /// never active and its windows take none of the keys typed at the Mac or of
 /// the menus other runs' cases open.
 @MainActor
 enum ForegroundTurn {
-    /// Waits for the runner to grant a turn and takes it.
+    /// The app that the turn's end hands the key focus to.
+    private static var returnApp: NSRunningApplication?
+
+    /// Waits for the runner to grant a turn and takes it, and records the
+    /// app that holds the Mac's key focus then as the one that gets it back
+    /// as the turn ends (`ReturnApp`).
     static func take(using session: HostForeground) async throws {
         try await session.acquire()
+        returnApp = ReturnApp.now()
         KeyFocusCheck.turnBegan()
     }
 
-    /// Gives the key focus up and releases the turn. Throws when the app
-    /// stayed active, after releasing the turn all the same.
+    /// Hands the key focus to the app that held it as the turn began, and
+    /// releases the turn. Throws when the app stayed active or one of its
+    /// windows stayed key, after releasing the turn all the same.
     static func end(using session: HostForeground) async throws {
         var kept: (any Error)?
         do {
-            try await ForegroundTest.leaveKeyFocus()
+            try await ForegroundTest.leaveKeyFocus(to: returnApp)
         }
         catch {
             kept = error
         }
+        returnApp = nil
         KeyFocusCheck.turnEnded()
         try await session.release()
         if let kept { throw kept }
@@ -127,42 +135,101 @@ enum ForegroundTurn {
     }
 }
 
+/// The app that gets the Mac's key focus back as a turn ends: the app in
+/// front as the turn began, or Finder when that was a test host. When a
+/// turn's end leaves the choice to macOS, macOS can activate another run's
+/// test host, whose window then becomes key outside that run's turn.
+@MainActor
+enum ReturnApp {
+    /// The bundle identifiers of the apps that test runs host: the Mac window
+    /// tests' and shots' host, the app the UI tests launch, and the hosted
+    /// iPhone app. The person's own bae has another.
+    private static let testHosts: Set<String> = [
+        "fm.bae.desktop.xcode",
+        "fm.bae.desktop.uitests",
+        "fm.bae.bae",
+    ]
+
+    /// The app in front now, or Finder when that is a test host or no app
+    /// is in front.
+    static func now() -> NSRunningApplication? {
+        let front = NSWorkspace.shared.frontmostApplication
+        guard let front, !isTestHost(front) else { return finder }
+        return front
+    }
+
+    /// Finder, which macOS keeps running.
+    static var finder: NSRunningApplication? {
+        NSRunningApplication.runningApplications(
+            withBundleIdentifier: "com.apple.finder"
+        )
+        .first
+    }
+
+    private static func isTestHost(_ app: NSRunningApplication) -> Bool {
+        app == NSRunningApplication.current
+            || app.bundleIdentifier.map(testHosts.contains) == true
+    }
+}
+
 extension ForegroundTest {
     /// The app stayed active after a turn or its launch, so it would take the
     /// Mac's key focus from the run that holds the next turn.
     struct KeyFocusKept: Error, CustomStringConvertible {
+        let returnApp: String
+
         var description: String {
-            "the test host stayed active, so it would take the Mac's key focus from the run that holds the next turn"
+            "the test host stayed active after it handed the key focus to \(returnApp), so it would take the Mac's key focus from the run that holds the next turn"
         }
     }
 
-    /// Makes the app inactive and returns once AppKit says it is: an active
+    /// One of the app's windows stayed key after the turn, such as a layer's
+    /// panel, which can be key in the inactive app and then takes the keys
+    /// typed for the run that holds the next turn.
+    struct KeyWindowKept: Error, CustomStringConvertible {
+        let window: NSWindow
+
+        var description: String {
+            "a \(type(of: window)) stayed key after the turn, so it would take the keys typed for the run that holds the next turn: close it before the turn ends"
+        }
+    }
+
+    /// Makes the app inactive by activating `returnApp`, or Finder when that
+    /// has quit, and returns once AppKit says the app is inactive: an active
     /// app holds the Mac's key focus. macOS activates the app as it launches,
-    /// and a case activates it during its turn. `NSApp.deactivate` can leave
-    /// the app active while no other app takes the focus, so the app hides,
-    /// which makes macOS activate another, and shows its windows again
-    /// without activating, however the wait ends.
+    /// and a case activates it during its turn. Throws when the app stays
+    /// active, or when one of its windows stays key.
     @MainActor
-    static func leaveKeyFocus(within seconds: Double = 5) async throws {
+    static func leaveKeyFocus(
+        to returnApp: NSRunningApplication?,
+        within seconds: Double = 5
+    ) async throws {
         let app = NSApplication.shared
-        defer { if app.isHidden { app.unhideWithoutActivation() } }
-        do {
-            try await Wait.until(
-                notices: [
-                    Wait.Notice(
-                        NSApplication.didResignActiveNotification,
-                        of: nil
-                    ),
-                    Wait.Notice(NSApplication.didHideNotification, of: nil),
-                ],
-                by: ContinuousClock.now.advanced(by: .seconds(seconds))
-            ) {
-                if app.isActive, !app.isHidden { app.hide(nil) }
-                return !app.isActive
+        if app.isActive {
+            let handed =
+                returnApp?.activate(from: .current, options: []) ?? false
+            if !handed {
+                ReturnApp.finder?.activate(from: .current, options: [])
+            }
+            do {
+                try await Wait.until(
+                    notices: [
+                        Wait.Notice(
+                            NSApplication.didResignActiveNotification,
+                            of: nil
+                        )
+                    ],
+                    by: ContinuousClock.now.advanced(by: .seconds(seconds))
+                ) {
+                    !app.isActive
+                }
+            }
+            catch is Wait.TimedOut {
+                throw KeyFocusKept(
+                    returnApp: returnApp?.bundleIdentifier ?? "Finder"
+                )
             }
         }
-        catch is Wait.TimedOut {
-            throw KeyFocusKept()
-        }
+        if let key = app.keyWindow { throw KeyWindowKept(window: key) }
     }
 }

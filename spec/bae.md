@@ -8461,12 +8461,14 @@ whole length. During its turn, a test that types or uses the main menu
 activates bae and makes its window key. A layer's panel, one of bae's menus
 and a popover that takes the keyboard take the key focus even while bae is in
 the background, and a sheet, an alert among them, takes it while bae is the
-active app. A turn ends by giving the key focus up: bae hides and shows its
-windows again without activating, so macOS activates another app. macOS
-activates bae as it launches, so the host gives the key focus up in a turn of
-its own before its first window opens, and outside a turn bae is never the
-active app. The Mac test host fails a test in which a window becomes key or a
-sheet begins while the test holds no turn, and fails a step that types or uses
+active app. A turn ends by handing the key focus to the app that was in front
+as the turn began, or to Finder when that app was a test host or has quit, so
+that macOS never picks another run's test host. The turn's end fails when bae
+stays active or a window of bae, such as a layer's panel, stays key. macOS
+activates bae as it launches, so the host hands the key focus to Finder in a
+turn of its own before its first window opens, and outside a turn bae is never
+the active app. The Mac test host fails a test in which a window becomes key or
+a sheet begins while the test holds no turn, and fails a step that types or uses
 the main menu while bae has no key window. The
 iPhone app never becomes the Mac's active app, and its scene stays
 active while other apps take the foreground, so an iPhone test takes no turn
