@@ -127,6 +127,7 @@ PACKAGES = {
     "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorAppTests": ["any", "bazel", "swift"],
     "apps/bae-macos/bae/TestModules/baeAppTests/SaveAsSettingsAppTests": ["any", "bazel", "swift"],
     "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests": ["any", "bazel", "swift"],
+    "apps/bae-macos/bae/TestModules/baeAppTests/StorageManagerAppTests": ["any", "bazel", "swift"],
     "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeScreenAppTests": ["any", "bazel", "swift"],
     "apps/bae-macos/bae/TestModules/baeGalleryTestSupport": ["any", "bazel", "swift"],
     "apps/bae-macos/bae/TestModules/baeGridTestSupport": ["any", "bazel", "swift"],

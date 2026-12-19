@@ -1,0 +1,151 @@
+import AppKit
+import BaeKit
+import FakeCore
+import Foundation
+import Testing
+
+@testable import StorageManager
+@testable import baeAppHost
+@testable import baeAppTestSupport
+@testable import baeTestSupport
+
+/// The Storage manager over a fake core whose library has four releases: two
+/// on this Mac only, one in the cloud and one pinned here.
+@MainActor
+enum StorageManagerFixture {
+    static let local = row(
+        1,
+        "Album 01",
+        "Artist 01",
+        .onOneDevice,
+        actions: [.upload],
+        files: 2,
+        size: 30_000_000
+    )
+    static let cloud = row(
+        2,
+        "Album 02",
+        "Artist 02",
+        .inStorage,
+        actions: [.pin, .moveToThisDevice],
+        files: 3,
+        size: 90_000_000
+    )
+    static let pinned = row(
+        3,
+        "Album 03",
+        "Artist 03",
+        .pinned,
+        actions: [.unpin, .moveToThisDevice],
+        files: 1,
+        size: 10_000_000
+    )
+    static let biggest = row(
+        4,
+        "Album 04",
+        "Artist 04",
+        .onOneDevice,
+        actions: [.upload],
+        files: 4,
+        size: 200_000_000
+    )
+    static let rows = [local, cloud, pinned, biggest]
+
+    /// The name of the first file of the release `id` names.
+    static func audioName(of id: String) -> String { "\(id) track.flac" }
+
+    /// Opens the Storage manager and runs `body` once its table shows the
+    /// releases.
+    static func open(
+        rows: [BridgeStorageRow] = rows,
+        _ body: (HarnessWindow, StorageTable) async throws -> Void
+    ) async throws {
+        let handle = FakeAppHandle(
+            albumRows: [],
+            transfers: FakeTransfers.Fixture(
+                storage: FakeStorageFixture(
+                    rows: rows,
+                    inspectors: Dictionary(
+                        uniqueKeysWithValues: rows.map { ($0.id, inspector($0)) }
+                    )
+                )
+            )
+        )
+        try await HarnessWindow.open(handle: handle) {
+            MacStorageWindow(initialInspectorPresented: true)
+        } _: { run in
+            try await run.settled("the table to show the releases") {
+                (try? table(in: run))?.numberOfRows == rows.count
+            }
+            try await body(run, try table(in: run))
+        }
+    }
+
+    static func table(in run: HarnessWindow) throws -> StorageTable {
+        let content = try #require(run.window.contentView)
+        return try #require(content.firstDescendant(ofType: StorageTable.self))
+    }
+
+    static func transfers(_ run: HarnessWindow) -> FakeTransfers {
+        run.handle.fakeTransfers
+    }
+
+    private static func inspector(_ row: BridgeStorageRow)
+        -> BridgeStorageInspector
+    {
+        BridgeStorageInspector(
+            transfers: [],
+            hasFiles: true,
+            files: [
+                BridgeStorageInspectorFile(
+                    id: "\(row.id)-audio",
+                    originalFilename: audioName(of: row.id),
+                    fileSize: row.release.totalSize,
+                    upload: nil,
+                    download: nil,
+                    problem: nil
+                )
+            ]
+        )
+    }
+
+    private static func row(
+        _ index: Int,
+        _ title: String,
+        _ artist: String,
+        _ status: BridgeStorageRowStatus,
+        actions: [BridgeReleaseStorageAction],
+        files: Int64,
+        size: UInt64
+    ) -> BridgeStorageRow {
+        let releaseId = "rel-\(index)"
+        let albumId = "album-\(index)"
+        return BridgeStorageRow(
+            release: BridgeReleaseSummary(
+                id: releaseId,
+                albumId: albumId,
+                media: [],
+                mediaTerms: bridgeMediaTerms(media: []),
+                storageActions: actions,
+                upload: nil,
+                fileCount: files,
+                totalSize: size,
+                cover: nil
+            ),
+            album: BridgeAlbum(
+                id: albumId,
+                title: title,
+                year: 2_001,
+                isCompilation: false,
+                artistLine: .named(artist),
+                primaryReleaseId: releaseId,
+                cover: nil
+            ),
+            status: status,
+            cancelOnly: false,
+            dateAdded: Date(
+                timeIntervalSince1970: 1_700_000_000 + Double(index) * 86_400
+            )
+        )
+    }
+}

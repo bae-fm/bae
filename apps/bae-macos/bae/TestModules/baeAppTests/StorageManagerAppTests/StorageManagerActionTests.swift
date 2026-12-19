@@ -1,0 +1,146 @@
+import AppKit
+import BaeKit
+import FakeCore
+import Foundation
+import Testing
+
+@testable import StorageManager
+@testable import baeAppHost
+@testable import baeAppTestSupport
+@testable import baeTestSupport
+@testable import baeWorkBudgets
+
+/// The person picks a storage action from a release's row menu. Spec §4.2: a
+/// release offers each action its place allows, and Unpin and Move to cloud
+/// ask first.
+@MainActor
+@Suite("Storage actions in the Storage manager", .serialized)
+struct StorageManagerActionTests {
+    @Test("Move to cloud in a row's menu asks before it moves the release")
+    func asksBeforeMovingToCloud() async throws {
+        try await StorageManagerFixture.open { run, table in
+            try await run.withKeyFocus {
+                try await Self.openMenu(ofRow: 0, run, table)
+                let over = try await run.overBudget(
+                    .storageManager(.askToMoveToCloud),
+                    settling: "the question to show",
+                    until: { run.questionPanel != nil }
+                ) {
+                    try await run.chooseInMenu("Move to cloud")
+                }
+                #expect(run.calls("uploadReleases").isEmpty)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test("Move to cloud on the question moves the release")
+    func movesToCloud() async throws {
+        try await StorageManagerFixture.open { run, table in
+            try await run.withKeyFocus {
+                try await Self.openMenu(ofRow: 0, run, table)
+                try await run.chooseInMenu("Move to cloud")
+                try await run.settled("the question to show") {
+                    run.questionPanel != nil
+                }
+                let panel = try #require(run.questionPanel)
+                let move = try run.button("Move to cloud", of: panel)
+                let over = try await run.overBudget(
+                    .storageManager(.confirmMoveToCloud),
+                    settling: "the move to start",
+                    until: {
+                        run.questionPanel == nil
+                            && !run.calls("uploadReleases").isEmpty
+                    }
+                ) {
+                    HostedInput.press(move)
+                }
+                #expect(run.calls("uploadReleases") == ["[\"rel-1\"]"])
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test("Pin in a row's menu queues the release's files to download")
+    func pinsRelease() async throws {
+        try await StorageManagerFixture.open { run, table in
+            try await run.withKeyFocus {
+                try await Self.openMenu(ofRow: 1, run, table)
+                let over = try await run.overBudget(
+                    .storageManager(.pinRelease),
+                    settling: "the pin to queue",
+                    until: { !run.calls("queuePinReleases").isEmpty }
+                ) {
+                    try await run.chooseInMenu("Pin")
+                }
+                #expect(run.calls("queuePinReleases") == ["[\"rel-2\"]"])
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test("Unpin in a row's menu asks before it removes the release's files")
+    func asksBeforeUnpinning() async throws {
+        try await StorageManagerFixture.open { run, table in
+            try await run.withKeyFocus {
+                try await Self.openMenu(ofRow: 2, run, table)
+                let over = try await run.overBudget(
+                    .storageManager(.askToUnpin),
+                    settling: "the question to show",
+                    until: { run.questionPanel != nil }
+                ) {
+                    try await run.chooseInMenu("Unpin")
+                }
+                let panel = try #require(run.questionPanel)
+                #expect(
+                    try run.layerWords(in: panel).contains("Unpin Album 03?")
+                )
+                #expect(run.calls("unpinReleases").isEmpty)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test("Unpin on the question unpins the release")
+    func unpinsRelease() async throws {
+        try await StorageManagerFixture.open { run, table in
+            try await run.withKeyFocus {
+                try await Self.openMenu(ofRow: 2, run, table)
+                try await run.chooseInMenu("Unpin")
+                try await run.settled("the question to show") {
+                    run.questionPanel != nil
+                }
+                let panel = try #require(run.questionPanel)
+                let unpin = try run.button("Unpin", of: panel)
+                let over = try await run.overBudget(
+                    .storageManager(.confirmUnpin),
+                    settling: "the release to unpin",
+                    until: {
+                        run.questionPanel == nil
+                            && !run.calls("unpinReleases").isEmpty
+                    }
+                ) {
+                    HostedInput.press(unpin)
+                }
+                #expect(run.calls("unpinReleases") == ["[\"rel-3\"]"])
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    /// Right-clicks `row`, which opens bae's menu for the release.
+    private static func openMenu(
+        ofRow row: Int,
+        _ run: HarnessWindow,
+        _ table: StorageTable
+    ) async throws {
+        let rect = table.rect(ofRow: row)
+        let spot = table.convert(NSPoint(x: rect.midX, y: rect.midY), to: nil)
+        try run.rightClick(
+            at: CGPoint(x: spot.x, y: run.window.frame.height - spot.y)
+        )
+        try await run.settled("the row's menu to open") {
+            OpenMenu.lines() != nil
+        }
+    }
+}
