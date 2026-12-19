@@ -218,9 +218,6 @@ private struct RatingSystemChoicesContent: View {
     @Environment(SessionMessages.self)
     private var messages
 
-    @State
-    private var isChanging = false
-
     var body: some View {
         Group {
             switch ratingSystems.state {
@@ -242,7 +239,7 @@ private struct RatingSystemChoicesContent: View {
                         words: { Text(verbatim: $0.title) },
                         choose: choose
                     )
-                    .disabled(!systems.canChange || isChanging)
+                    .disabled(!systems.canChange || calls.ratingSaves.saving.contains(items))
                 }
             }
         }
@@ -250,10 +247,10 @@ private struct RatingSystemChoicesContent: View {
     }
 
     private func choose(_ system: BridgeRatingSystem) {
-        isChanging = true
+        let saves = calls.ratingSaves
+        saves.begin(items)
         messages.perform("set the rating system") {
-            isChanging = true
-            defer { isChanging = false }
+            defer { saves.end(items) }
             try await calls.setRatingSystem(items, system)
         }
     }

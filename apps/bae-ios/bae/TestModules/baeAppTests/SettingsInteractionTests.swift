@@ -367,3 +367,29 @@ struct SettingsFixture {
         return SettingsFixture(library: library, screen: screen)
     }
 }
+
+extension SettingsInteractionTests {
+    /// Spec, §9.5: the app disables the choices while it saves a new rating
+    /// system, also on a choices screen the person opens again.
+    func testRatingChoicesStayOffWhenOpenedAgainDuringASave() async throws {
+        let settings = try await SettingsFixture.open(for: self, page: "Library", storage: true)
+        let screen = settings.screen
+        let tracks = HostedQuery.button(starting: "Tracks")
+        let stars = HostedQuery.button("Stars")
+        let save = "setRatingSystem"
+        settings.library.line.hold(call: save)
+        try await screen.settledTap(tracks)
+        try await screen.settledTap(stars)
+        try await screen.untilSettled("the rating system write to reach core") {
+            settings.library.calls(startingWith: save).count == 1
+        }
+        try await screen.settledTap(.button("Library"))
+        try await screen.settledTap(tracks)
+        let reopened = try await screen.element(stars)
+        XCTAssertFalse(reopened.isEnabled)
+        XCTAssertTrue(settings.library.line.handOnHeld(call: save))
+        try await screen.untilSettled("the choices to turn on") {
+            screen.find(stars)?.isEnabled == true
+        }
+    }
+}

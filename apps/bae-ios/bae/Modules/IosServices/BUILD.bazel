@@ -11,6 +11,7 @@ bae_ios_swift_library(
         "DisplayError+DetailText.swift",
         "LibraryRoute.swift",
         "PlaybackScreens.swift",
+        "RatingSystemSaves.swift",
         "RestorePlayback.swift",
         "SessionActions.swift",
         "SessionMessages.swift",

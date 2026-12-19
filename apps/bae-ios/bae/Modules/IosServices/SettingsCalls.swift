@@ -14,6 +14,7 @@ public final class SettingsCalls: Sendable, Observable {
     /// library. Only an admin can.
     public let setRatingSystem:
         @Sendable (BridgeRatedItems, BridgeRatingSystem) async throws -> Void
+    public let ratingSaves = RatingSystemSaves()
     public let unmeteredOnly: @MainActor @Sendable () -> PulledValues<Bool>
     public let setUnmeteredOnly: @Sendable (Bool) async throws -> Void
     public let downloadCounts: @MainActor @Sendable () -> PulledValues<BridgeDownloadCounts>
