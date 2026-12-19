@@ -938,3 +938,16 @@ fn a_fixtures_playing_album_reads_its_sheet_or_its_track_files() {
     assert_eq!(tracks[0].title, "First Track");
     assert_eq!(tracks[0].file, std::path::Path::new("/01.wav"));
 }
+
+/// A fixture's silent audio is in the app directory, so a temporary app
+/// directory's removal takes it too.
+#[tokio::test]
+async fn a_fixtures_silent_audio_is_inside_the_app_directory() {
+    let (test, temp_dir) = setup_test_manager().await;
+    let manager = test.library.manager();
+
+    let silence = manager.write_silence(1).await.unwrap();
+
+    assert!(silence.path().starts_with(temp_dir.path()), "{}", silence.path().display());
+    assert!(temp_dir.exists(silence.path()));
+}

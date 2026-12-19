@@ -289,3 +289,67 @@ fn the_removal_lock_excludes_another_holder_until_released() {
     drop(held);
     second.join().unwrap();
 }
+
+/// A folder in the temporary folder as a temporary app directory made it:
+/// named like one, with a marker that has content. It removes itself when
+/// dropped, if it still exists.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "file system: a temporary folder, which coven does not own"
+)]
+fn marked_folder() -> tempfile::TempDir {
+    let folder = tempfile::Builder::new().prefix(TEMPORARY_PREFIX).tempdir().unwrap();
+    std::fs::write(folder.path().join(TEMPORARY_MARKER), b"in use").unwrap();
+    folder
+}
+
+#[test]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "file system: a temporary folder, which coven does not own"
+)]
+fn a_temporary_folder_whose_marker_lock_a_live_holder_keeps_survives_the_next_temporary() {
+    let folder = marked_folder();
+    let held = coven::FileLock::lock(
+        std::fs::OpenOptions::new().write(true).open(folder.path().join(TEMPORARY_MARKER)).unwrap(),
+        coven::LockMode::Exclusive,
+    )
+    .unwrap();
+    let _next = AppDir::temporary().unwrap();
+    assert!(folder.path().exists());
+    drop(held);
+}
+
+#[test]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "file system: a temporary folder, which coven does not own"
+)]
+fn a_temporary_folder_whose_holder_released_the_lock_is_removed_by_the_next_temporary() {
+    let folder = marked_folder();
+    std::fs::write(folder.path().join("stores"), b"library").unwrap();
+    let _next = AppDir::temporary().unwrap();
+    assert!(!folder.path().exists());
+}
+
+#[test]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "file system: a temporary folder, which coven does not own"
+)]
+fn a_temporary_folder_with_no_marker_is_untouched_by_the_next_temporary() {
+    let folder = tempfile::Builder::new().prefix(TEMPORARY_PREFIX).tempdir().unwrap();
+    let _next = AppDir::temporary().unwrap();
+    assert!(folder.path().exists());
+}
+
+#[test]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "file system: a temporary folder, which coven does not own"
+)]
+fn a_live_temporary_directory_survives_another_temporary_call() {
+    let first = AppDir::temporary().unwrap();
+    let _second = AppDir::temporary().unwrap();
+    assert!(first.path.exists());
+}

@@ -35,9 +35,17 @@ pub(super) struct Silence {
     format: bae_types::audio_format::AudioFormat,
 }
 
+#[cfg(test)]
+impl Silence {
+    /// The silent audio file.
+    pub(super) fn path(&self) -> &std::path::Path {
+        &self.path
+    }
+}
+
 impl LibraryManager {
-    /// Write `seconds` of silent audio to a file in a folder of the system's temporary
-    /// folder that no other write uses, and read what it holds.
+    /// Write `seconds` of silent audio to a file in a folder of the app directory's
+    /// fixture files that no other write uses, and read what it holds.
     #[expect(
         clippy::disallowed_methods,
         reason = "file system: a debug UI test's fixture files, which no library holds"
@@ -46,7 +54,7 @@ impl LibraryManager {
         let invalid = |detail: String| {
             LibraryFixtureError::Invalid(format!("the fixture's silent audio file: {detail}"))
         };
-        let folder = std::env::temp_dir().join(format!("bae-fixture-{}", self.ids.new_id()));
+        let folder = self.app_dir.fixture_files().join(self.ids.new_id().to_string());
         let path = folder.join("silence.wav");
         let target = path.clone();
         self.diagnostics

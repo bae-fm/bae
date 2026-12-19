@@ -24,6 +24,56 @@ const LIBRARIES_DIRNAME: &str = "libraries";
 #[cfg(any(bae_phone, debug_assertions))]
 const HOST_TEST_CATALOG_SERVER_FILE: &str = "host-test-catalog-server";
 
+/// The name every temporary app directory's folder starts with.
+#[cfg(any(test, feature = "test-utils"))]
+const TEMPORARY_PREFIX: &str = "bae-";
+/// The file in a temporary app directory's folder that its process keeps
+/// locked while the directory lives.
+#[cfg(any(test, feature = "test-utils"))]
+const TEMPORARY_MARKER: &str = ".in-use";
+
+/// A temporary app directory's folder and the lock that marks it in use. The
+/// folder is removed first, then the lock released.
+#[cfg(any(test, feature = "test-utils"))]
+#[derive(Debug)]
+struct TemporaryFolder {
+    _folder: tempfile::TempDir,
+    _lock: coven::FileLock,
+}
+
+/// Remove each folder of `parent` that a temporary app directory made and
+/// whose process ended: it starts with the prefix, holds a marker with
+/// content, and its marker lock is free. A folder with no marker, an empty
+/// marker or a locked one stays. A folder that cannot be removed stays too,
+/// for the next call.
+#[cfg(any(test, feature = "test-utils"))]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "file system: temporary bae directories of ended tests and previews, which coven does not own"
+)]
+fn remove_abandoned_temporary_folders(parent: &Path) {
+    let Ok(entries) = std::fs::read_dir(parent) else { return };
+    for entry in entries.flatten() {
+        if !entry.file_name().to_string_lossy().starts_with(TEMPORARY_PREFIX) {
+            continue;
+        }
+        let folder = entry.path();
+        let Ok(file) = std::fs::OpenOptions::new().write(true).open(folder.join(TEMPORARY_MARKER))
+        else {
+            continue;
+        };
+        if file.metadata().map_or(true, |meta| meta.len() == 0) {
+            continue;
+        }
+        let Ok(_lock) = coven::FileLock::try_lock(file, coven::LockMode::Exclusive) else {
+            continue;
+        };
+        if let Err(error) = std::fs::remove_dir_all(&folder) {
+            tracing::warn!(folder = %folder.display(), %error, "an ended test's folder stays");
+        }
+    }
+}
+
 /// bae's own directory: `.bae` under the home directory the host passes in.
 /// Every registered library and the active-library pointer live under it. Built once at process start and passed to whatever reads or
 /// writes under it.
@@ -37,7 +87,7 @@ pub struct AppDir {
     /// The temporary folder a test's or a preview's directory is, removed
     /// once the last clone of the directory is gone.
     #[cfg(any(test, feature = "test-utils"))]
-    _temporary: Option<std::sync::Arc<tempfile::TempDir>>,
+    _temporary: Option<std::sync::Arc<TemporaryFolder>>,
     /// What tests listening for a wait on the removal lock hear.
     #[cfg(any(test, feature = "test-utils"))]
     removal_lock_waits: removals::LockWaits,
@@ -58,17 +108,28 @@ impl AppDir {
 
     /// An app directory that is a new folder in the system's temporary
     /// directory, removed with everything in it once the last clone of this
-    /// directory is gone: the home of a test's or a preview's host.
+    /// directory is gone: the home of a test's or a preview's host. The
+    /// process holds a lock on the folder's marker file while the directory
+    /// lives, and a process that ends without dropping it (an exit or a kill)
+    /// leaves the folder for the next call to remove: before it makes its
+    /// folder, this call removes each sibling whose marker lock it can take.
     #[cfg(any(test, feature = "test-utils"))]
     #[expect(
         clippy::disallowed_methods,
         reason = "file system: a temporary bae directory for a test or a preview, which coven does not own"
     )]
     pub fn temporary() -> std::io::Result<Self> {
-        let folder = tempfile::Builder::new().prefix("bae-").tempdir()?;
+        remove_abandoned_temporary_folders(&std::env::temp_dir());
+        let folder = tempfile::Builder::new().prefix(TEMPORARY_PREFIX).tempdir()?;
+        let marker = folder.path().join(TEMPORARY_MARKER);
+        let file = std::fs::OpenOptions::new().create_new(true).write(true).open(&marker)?;
+        let lock = coven::FileLock::lock(file, coven::LockMode::Exclusive)?;
+        // A marker with no content is not yet locked as far as a sweeper can
+        // tell, so the content is written once the lock is held.
+        std::fs::write(&marker, b"in use")?;
         Ok(Self {
             path: folder.path().to_path_buf(),
-            _temporary: Some(std::sync::Arc::new(folder)),
+            _temporary: Some(std::sync::Arc::new(TemporaryFolder { _folder: folder, _lock: lock })),
             removal_lock_waits: removals::LockWaits::default(),
         })
     }
@@ -108,6 +169,13 @@ impl AppDir {
     /// The directory the library `library_id` is registered at.
     pub fn registered_library(&self, library_id: &str) -> PathBuf {
         self.libraries().join(library_id)
+    }
+
+    /// Where a fixture writes the audio files its library plays: inside the
+    /// app directory, so a temporary directory's removal takes them too.
+    #[cfg(any(test, feature = "test-utils", debug_assertions))]
+    pub fn fixture_files(&self) -> PathBuf {
+        self.path.join("fixture-files")
     }
 
     /// Where a test that seeds release files writes the originals it stages
