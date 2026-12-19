@@ -209,10 +209,13 @@ public final class WorkPageReader {
         )
     }
 
-    /// The state the five answers and the failure give, or `nil` while a read
-    /// has not answered the work shown.
+    /// The state the five answers and the failure give, or `nil` while no
+    /// read has failed and a read has not answered the work shown.
     private func settledState() -> LibraryProjectionState<WorkPageValue>? {
-        projection.settled(failure: failure, answered: answeredPage())
+        LibraryProjectionState.settled(
+            failure: failure,
+            answered: answeredPage()
+        )
     }
 
     /// Work out the state from the five answers and the failure.

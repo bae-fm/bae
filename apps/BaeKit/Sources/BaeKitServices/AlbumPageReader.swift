@@ -184,8 +184,10 @@ public final class AlbumPageReader {
 
     /// Work out the state from the four answers and the failure.
     private func refresh() {
-        if let next = state.settled(failure: failure, answered: answeredPage())
-        {
+        if let next = LibraryProjectionState.settled(
+            failure: failure,
+            answered: answeredPage()
+        ) {
             state = next
             if let onFirstAnswer, let request {
                 self.onFirstAnswer = nil

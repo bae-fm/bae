@@ -27,6 +27,12 @@ private struct WorkFeeds: Sendable {
 
     /// Answer every read for the work `id`.
     func emit(id: String) {
+        emitAllButTracks(id: id)
+        tracks.emit(id: id, value: [])
+    }
+
+    /// Answer every read but the recordings' for the work `id`.
+    func emitAllButTracks(id: String) {
         head.emit(
             id: id,
             value: BridgeWorkSummary(
@@ -38,7 +44,6 @@ private struct WorkFeeds: Sendable {
         )
         parts.emit(id: id, value: [])
         releases.emit(id: id, value: [])
-        tracks.emit(id: id, value: [])
         sections.emit(
             id: id,
             value: BridgeWorkSections(
@@ -71,6 +76,27 @@ struct WorkPageReaderTests {
         feeds.emit(id: "work-2")
         try await Wait.until { reader.state.value != nil }
         #expect(reader.state.value?.work.workId == "work-2")
+    }
+
+    @MainActor
+    @Test("a failed read shows the page beside the failure once all answer")
+    func aFailureShowsTheAnsweredPage() async throws {
+        let feeds = WorkFeeds()
+        let reader = WorkPageReader(
+            library: Library(workPageReads: feeds.reads)
+        )
+
+        reader.show("work-1")
+        feeds.emitAllButTracks(id: "work-1")
+        // The parts' read fails after its answer, before the recordings'
+        // read answers.
+        feeds.parts.emitError()
+        try await Wait.until { reader.state.error != nil }
+        feeds.tracks.emit(id: "work-1", value: [])
+
+        try await Wait.until { reader.state.value != nil }
+        #expect(reader.state.value?.work.workId == "work-1")
+        #expect(reader.state.error != nil)
     }
 
     @MainActor
