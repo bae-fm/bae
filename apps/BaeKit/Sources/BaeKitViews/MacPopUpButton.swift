@@ -498,7 +498,7 @@ import BaeKit
         }
 
         public func close() {
-            session.close()
+            session.close(.byOpener)
         }
     }
 

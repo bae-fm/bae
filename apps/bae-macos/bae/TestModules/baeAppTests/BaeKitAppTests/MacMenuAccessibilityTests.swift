@@ -37,7 +37,7 @@ struct MacMenuAccessibilityTests {
             )
         )
         defer {
-            session.close()
+            session.close(.byOpener)
             window.close()
         }
 
@@ -83,7 +83,7 @@ struct MacMenuAccessibilityTests {
             )
         )
         defer {
-            session.close()
+            session.close(.byOpener)
             window.close()
         }
 

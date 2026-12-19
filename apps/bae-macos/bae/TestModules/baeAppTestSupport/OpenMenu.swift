@@ -1,4 +1,5 @@
 import AppKit
+import BaeKit
 import Testing
 
 @testable import ShotsHarness
@@ -38,8 +39,31 @@ enum OpenMenu {
     }
 
     static func press(_ title: String) throws {
-        let item = try #require(line(title), "The menu shows \(titles())")
+        let item = try #require(
+            line(title),
+            "The menu shows \(titles()). \(logEnd())"
+        )
         try #require(item.accessibilityPerformPress())
+    }
+
+    /// The app log's last lines about its menus, for a failure to say which
+    /// menus opened and why each closed.
+    static func logEnd() -> String {
+        guard let path = RunningApp.host.launchLogPath else {
+            return "The test host has no log path."
+        }
+        BaeLogger.flushLaunchLog()
+        do {
+            let log = try String(contentsOfFile: path, encoding: .utf8)
+            let lines = log.split(separator: "\n")
+                .filter { $0.contains(" [menu] ") }
+                .suffix(4)
+            return
+                "The app's log about menus ends: \(lines.joined(separator: "\n"))"
+        }
+        catch {
+            return "The test host could not read its log at \(path). \(error)"
+        }
     }
 
     private static func allLines() -> [NSAccessibilityElement] {

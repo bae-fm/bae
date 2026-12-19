@@ -164,7 +164,7 @@ struct MacMenuScrollTests {
         )
         let lineCount = Int(tallest / MacMenuMetrics.itemHeight) + 2
         let session = try await openMenu(over: window, lines: lineCount)
-        defer { session.close() }
+        defer { session.close(.byOpener) }
         #expect(window.isKeyWindow)
         let content = try menuContent(over: window)
         let panel = try #require(content.window)

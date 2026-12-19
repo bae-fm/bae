@@ -5,6 +5,8 @@ import BaeKit
     import OSLog
     import SwiftUI
 
+    private let menuLog = Logger.bae("menu")
+
     /// Where a menu opens.
     enum MacMenuPlacement {
         /// Under the anchor, its left edges together.
@@ -125,6 +127,40 @@ import BaeKit
     /// losing the keyboard.
     @MainActor
     final class MacMenuSession {
+        /// Why a menu closed, which the menu's log line names.
+        enum Closing: CustomStringConvertible {
+            /// The person picked one of its lines.
+            case picked(String)
+            case escape
+            /// A click outside its faces, at a point on the screen.
+            case clickOutside(NSPoint)
+            /// Another menu opened in its place.
+            case replaced
+            /// The window that reads its keys stopped being key.
+            case keyboardWindowResignedKey
+            case parentMoved
+            case parentResized
+            case parentClosing
+            /// The code that opened it closed it.
+            case byOpener
+
+            var description: String {
+                switch self {
+                case .picked(let title): "the line \(title) was picked"
+                case .escape: "Escape was pressed"
+                case .clickOutside(let point):
+                    "a click at \(point.x), \(point.y) landed outside it"
+                case .replaced: "another menu opened"
+                case .keyboardWindowResignedKey:
+                    "the window that reads its keys stopped being key"
+                case .parentMoved: "its window moved"
+                case .parentResized: "its window resized"
+                case .parentClosing: "its window closed"
+                case .byOpener: "the code that opened it closed it"
+                }
+            }
+        }
+
         private static var current: MacMenuSession?
 
         private let parent: NSWindow
@@ -153,12 +189,12 @@ import BaeKit
             kind: MacMenuKind,
             onClose: @escaping @MainActor () -> Void = {}
         ) -> MacMenuSession? {
-            current?.close()
+            current?.close(.replaced)
             guard !entries.isEmpty else { return nil }
             // With no screen to draw on, as while displays reconnect, no
             // menu opens.
             guard let screen = parent.screen ?? NSScreen.main else {
-                Logger.bae("menu")
+                menuLog
                     .warning(
                         "no menu opens over the window \"\(parent.title)\": it and the app have no screen"
                     )
@@ -202,6 +238,10 @@ import BaeKit
         ) {
             let level = makeLevel(entries, placement: placement)
             levels = [level]
+            menuLog.debug(
+                "opened a menu of \(entries.count) lines over window "
+                    + "\(parent.windowNumber), its face at \(level.placement.face)"
+            )
             if case .over(_, let chosen) = placement {
                 level.model.highlighted = chosen
                 reveal(level: 0)
@@ -479,23 +519,39 @@ import BaeKit
                 MainActor.assumeIsolated { result = self.handle(incoming) }
                 return result
             }
-            let center = NotificationCenter.default
-            for (name, window) in [
-                (NSWindow.didResignKeyNotification, keyboardWindow),
-                (NSWindow.didMoveNotification, parent),
-                (NSWindow.didResizeNotification, parent),
-                (NSWindow.willCloseNotification, parent),
-            ] {
-                observers.append(
-                    center.addObserver(
-                        forName: name,
-                        object: window,
-                        queue: .main
-                    ) { [weak self] _ in
-                        MainActor.assumeIsolated { self?.close() }
-                    }
-                )
-            }
+            close(
+                on: NSWindow.didResignKeyNotification,
+                of: keyboardWindow,
+                .keyboardWindowResignedKey
+            )
+            close(on: NSWindow.didMoveNotification, of: parent, .parentMoved)
+            close(
+                on: NSWindow.didResizeNotification,
+                of: parent,
+                .parentResized
+            )
+            close(
+                on: NSWindow.willCloseNotification,
+                of: parent,
+                .parentClosing
+            )
+        }
+
+        /// Closes the menu, for `closing`, once `window` posts `name`.
+        private func close(
+            on name: NSNotification.Name,
+            of window: NSWindow,
+            _ closing: Closing
+        ) {
+            observers.append(
+                NotificationCenter.default.addObserver(
+                    forName: name,
+                    object: window,
+                    queue: .main
+                ) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.close(closing) }
+                }
+            )
         }
 
         private func handle(_ event: NSEvent) -> NSEvent? {
@@ -515,7 +571,7 @@ import BaeKit
             }) {
                 return event
             }
-            close()
+            close(.clickOutside(screenPoint))
             return nil
         }
 
@@ -531,7 +587,7 @@ import BaeKit
             case 36, 76: activate(model, level: levels.count - 1)
             case 49 where typed.isEmpty:
                 activate(model, level: levels.count - 1)
-            case 53: close()
+            case 53: close(.escape)
             case 124:
                 if let row = model.highlighted,
                     case .submenu = model.entries[row]
@@ -654,7 +710,7 @@ import BaeKit
             switch levels[level].model.entries[row] {
             case .item(let item):
                 guard !item.isDisabled else { return }
-                close()
+                close(.picked(item.title))
                 item.action()
             case .submenu:
                 openSubmenu(row, level: level)
@@ -788,9 +844,10 @@ import BaeKit
 
         // MARK: Closing
 
-        func close() {
+        func close(_ closing: Closing) {
             guard Self.current === self else { return }
             Self.current = nil
+            menuLog.debug("closed the menu: \(closing)")
             hoverTask?.cancel()
             if let eventMonitor { NSEvent.removeMonitor(eventMonitor) }
             eventMonitor = nil

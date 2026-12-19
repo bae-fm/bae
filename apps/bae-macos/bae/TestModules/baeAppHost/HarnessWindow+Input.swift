@@ -263,7 +263,7 @@ extension HarnessWindow {
     /// submenu, once the menu lists it.
     func chooseInMenu(_ title: String) async throws {
         try await settled(
-            "a menu to list \(title); it lists \(OpenMenu.titles())"
+            "a menu to list \(title); it lists \(OpenMenu.titles()). \(OpenMenu.logEnd())"
         ) {
             OpenMenu.line(title) != nil
         }
