@@ -7962,9 +7962,15 @@ playlist's entries, search's tracks and a work's recordings) joins the track
 that playback names while it loads, plays or is paused (§9.4) onto its rows.
 That track's row carries what playback does with it, loading, playing or
 paused, and every other row carries no mark. The app draws the row's mark: it
-never compares a row with the now-playing row. A change of track or of state
-reruns these reads, and a change of the volume or of where playback goes does
-not.
+never compares a row with the now-playing row. The current track's title is in
+the accent. On the phones, on a row that shows a position, the speaker
+replaces the number while the track plays and the play mark replaces it while
+the track is paused. On macOS the speaker replaces the current track's number
+whether the track plays or is paused, and under the pointer Pause replaces it
+while the track plays and Play while it is paused. Each app draws the row of a
+track that loads as playing, as the transport draws playback through a track
+change. A change of track or of state reruns these
+reads, and a change of the volume or of where playback goes does not.
 
 A track's Credits open from the track's id alone, so any list can open them:
 the read of a track's Credits gives the track's position as the album's track

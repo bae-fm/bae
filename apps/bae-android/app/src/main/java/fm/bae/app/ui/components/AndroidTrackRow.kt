@@ -96,8 +96,8 @@ data class TrackListing(
 )
 
 /**
- * Whether a track row is the playing track's: [NONE] is any other track, [CURRENT] the track while it is paused or
- * loads and [PLAYING] while it plays. A current track's title is accent, and on a row with a position the number gives
+ * Whether a track row is the playing track's: [NONE] is any other track, [CURRENT] the track while it is paused and
+ * [PLAYING] while it plays or loads. A current track's title is accent, and on a row with a position the number gives
  * way to the play mark while paused and the speaker while it plays.
  */
 enum class TrackMark {
@@ -106,12 +106,15 @@ enum class TrackMark {
     PLAYING,
 }
 
-/** How a row draws [current], what playback does with the row's track, which the row's read gives. */
+/**
+ * How a row draws [current], what playback does with the row's track, which the row's read gives. A track that loads
+ * draws as playing, as the transport does through a track change.
+ */
 fun trackMark(current: BridgeCurrentTrackState?): TrackMark =
     when (current) {
         null -> TrackMark.NONE
-        BridgeCurrentTrackState.LOADING, BridgeCurrentTrackState.PAUSED -> TrackMark.CURRENT
-        BridgeCurrentTrackState.PLAYING -> TrackMark.PLAYING
+        BridgeCurrentTrackState.PAUSED -> TrackMark.CURRENT
+        BridgeCurrentTrackState.LOADING, BridgeCurrentTrackState.PLAYING -> TrackMark.PLAYING
     }
 
 /**
