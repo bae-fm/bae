@@ -65,7 +65,7 @@
         h('div', { ref: text, className: 'bae-m-alert-text' },
           h('div', { className: 'bae-m-alert-title' }, props.title),
           props.message ? h('div', { className: 'bae-m-alert-message' }, props.message) : null),
-        props.details ? h('div', { className: 'bae-m-alert-extra' }, h(MacErrorDetails, { details: props.details })) : null,
+        props.details ? h('div', { className: 'bae-m-alert-extra bae-m-alert-details' }, h(MacErrorDetails, { details: props.details })) : null,
         props.suppress ? h('div', { className: 'bae-m-alert-extra' }, h(MacCheckbox, { label: props.suppress, on: props.suppressOn, alert: true })) : null,
         // The buttons come default first and read in the order they show: side by side the default is on the right, stacked it is on top.
         h('div', { ref: row, className: cx('bae-m-alert-buttons', stacked && 'bae-m-alert-buttons-stacked') }, stacked ? buttons : buttons.slice().reverse())));

@@ -23,6 +23,8 @@
 .bae-m-alert-centred { text-align: center; }
 .bae-m-alert-centred .bae-m-alert-icon { align-self: center; }
 .bae-m-alert-extra { display: flex; margin: var(--space-edge) var(--space-compact) 0; }
+/* NSAlert gives its accessory view its own width less 20 points a side. */
+.bae-m-alert-details { margin-inline: var(--space-inline); }
 /* A message with a blank line in it, such as an error's line over its fault, starts space-edge under the title, where AppKit puts it, not space-field-inset. */
 .bae-m-alert-paragraphs .bae-m-alert-text { gap: var(--space-edge); }
 .bae-m-alert-buttons { display: flex; flex-direction: row; gap: var(--space-related); margin-top: var(--space-edge); }
