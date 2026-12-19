@@ -119,7 +119,7 @@ class PersonBoardShots : BaeBoardShot() {
     @Test
     fun androidLibraryPersonScrolledLongName() =
         shot("android.library.person.scrolled-long-name") {
-            ScreenScene { Page(northlight, firstItem = 1, scrolled = 154f) }
+            ScreenScene { Page(northlightRecorded, scrolled = 276f) }
         }
 
     /** The page's ⋮ menu open under the bar: Edit artist and Merge artist. */
@@ -651,6 +651,28 @@ private val northlight =
                 section(BridgePersonSectionKind.Albums, "Albums", albums(listOf("Bowed Light" to 2001))),
                 section(roleGuitar, "Strings", albums(listOf("Glass Weather" to 2003), line = "Juno Vale")),
             ),
+    )
+
+/**
+ * Northlight String Quartet with four albums, so the page is long enough to scroll as far as the board that scrolls
+ * it does.
+ */
+private val northlightRecorded =
+    PersonFixture(
+        head = northlight.head,
+        text = northlight.text,
+        sections =
+            northlight.sections.map { shown ->
+                if (shown.title != "Albums") {
+                    shown
+                } else {
+                    section(
+                        BridgePersonSectionKind.Albums,
+                        "Albums",
+                        albums(listOf("Bowed Light" to 2001, "Winter Rooms" to 1998, "Salt Lines" to 1996, "First Snow" to 1993)),
+                    )
+                }
+            },
     )
 
 // What the person page's component shots draw, from this file's fixtures.
