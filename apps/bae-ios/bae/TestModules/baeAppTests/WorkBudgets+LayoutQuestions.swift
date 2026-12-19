@@ -228,6 +228,7 @@ extension WorkBudgets {
         .openPlaylist: 439,
         .renamePlaylist: 407,
         .deletePlaylist: 204,
+        .reportPlaylistDeleteFailure: 233,
         .removePlaylistEntry: 77,
         .moveEntryByDrag: 52,
         .playPlaylist: 0,

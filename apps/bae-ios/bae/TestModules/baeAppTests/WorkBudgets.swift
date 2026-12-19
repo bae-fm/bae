@@ -175,6 +175,9 @@ enum Interaction {
     case renamePlaylist
     /// A tap on Delete in the delete question deletes the playlist and returns to Playlists.
     case deletePlaylist
+    /// A tap on Delete in the delete question, which core refuses, shows the
+    /// error and Retry under the bar.
+    case reportPlaylistDeleteFailure
     /// A choice of Remove from playlist in an entry's menu takes the entry out.
     case removePlaylistEntry
     /// A long press and a drag move an entry to another entry's place.

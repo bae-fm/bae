@@ -18,7 +18,6 @@ struct PlaylistEntries: View, Equatable {
     let entries: PlaylistEntryList
     let opener: TrackMenuOpener
     let head: PlaylistPageHead
-    let options: PlaylistOptions
     let scroll: IosPageScroll
 
     @Environment(Library.self)
@@ -31,7 +30,7 @@ struct PlaylistEntries: View, Equatable {
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.playlistId == rhs.playlistId && lhs.entries === rhs.entries
             && lhs.opener == rhs.opener && lhs.head === rhs.head
-            && lhs.options === rhs.options && lhs.scroll === rhs.scroll
+            && lhs.scroll === rhs.scroll
     }
 
     var body: some View {
@@ -41,13 +40,10 @@ struct PlaylistEntries: View, Equatable {
         let onMove: ((IndexSet, Int) -> Void)? =
             yours ? { move(in: rows, from: $0, to: $1) } : nil
         List {
-            VStack(spacing: 0) {
-                PlaylistDeleteFailureNotice(playlistId: playlistId, options: options)
-                playlistHeader
-            }
-            .iosPageHeader(scroll)
-            .background { IosPageScrollAnchor(scroll: scroll) }
-            .playlistListRow()
+            playlistHeader
+                .iosPageHeader(scroll)
+                .background { IosPageScrollAnchor(scroll: scroll) }
+                .playlistListRow()
             ForEach(rows, id: \.positionId) { entry in
                 row(entry, yours: yours)
                     .playlistListRow()
@@ -165,6 +161,8 @@ private struct PlaylistFactsContainer: View {
     }
 }
 
+/// The error of a refused delete, with Retry and Details, under the bar, where
+/// the person sees it however far the list has scrolled.
 struct PlaylistDeleteFailureNotice: View {
     @CountsBody(PlaylistDeleteFailureNotice.self)
     private var countsBody

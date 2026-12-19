@@ -158,6 +158,7 @@
         public override func deletePlaylist(id: String) async throws {
             let state = held("deletePlaylist")
             try await line.call("deletePlaylist", id) {
+                if let error = state.refusedDelete { throw error }
                 state.change { $0.removeAll { $0.id == id } }
             }
         }

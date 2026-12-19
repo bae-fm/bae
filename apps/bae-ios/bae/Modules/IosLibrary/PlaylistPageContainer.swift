@@ -82,8 +82,11 @@ private struct PlaylistScreen: View {
             let navigation = head.navigation
             return (barSubject(navigation), menu(navigation, dismiss: dismiss))
         } content: {
-            TrackMenuHost { opener in
-                page(opener)
+            VStack(spacing: 0) {
+                PlaylistDeleteFailureNotice(playlistId: playlistId, options: options)
+                TrackMenuHost { opener in
+                    page(opener)
+                }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 IosNowPlayingBarContainer().iosMiniPlayerPlacement()
@@ -125,7 +128,7 @@ private struct PlaylistScreen: View {
         case .available:
             switch entries.status {
             case .reading, .missing:
-                PlaylistDeleteFailureNotice(playlistId: playlistId, options: options)
+                EmptyView()
             case .failed(let error):
                 failure(error, retry: entries.retry.send)
             case .available:
@@ -134,7 +137,6 @@ private struct PlaylistScreen: View {
                     entries: entries,
                     opener: opener,
                     head: head,
-                    options: options,
                     scroll: scroll
                 )
                 .equatable()
@@ -154,13 +156,10 @@ private struct PlaylistScreen: View {
 
     private func unavailable<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         let content = content()
-        return VStack(spacing: 0) {
-            PlaylistDeleteFailureNotice(playlistId: playlistId, options: options)
-            ScrollView {
-                content.frame(maxWidth: .infinity)
-            }
-            .defaultScrollAnchor(.center, for: .alignment)
+        return ScrollView {
+            content.frame(maxWidth: .infinity)
         }
+        .defaultScrollAnchor(.center, for: .alignment)
     }
 
     private func barSubject(_ navigation: BridgePlaylistSummary?) -> IosBarSubject? {

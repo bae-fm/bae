@@ -45,6 +45,7 @@
         private var observers: [@Sendable () -> Void] = []
         private var made = 0
         private var positions = 0
+        private var deleteRefusal: BridgeError?
         /// The tracks the fake core knows, by id, for a call that adds one.
         private let tracks: [String: BridgeListedTrack]
 
@@ -78,6 +79,15 @@
             for observer in notify { observer() }
             return result
         }
+
+        /// Refuses each later delete with `error`, as core refuses a write it
+        /// cannot make.
+        public func refuseDeletes(with error: BridgeError) {
+            lock.withLock { deleteRefusal = error }
+        }
+
+        /// The error a test gave to refuse deletes with, if it gave one.
+        var refusedDelete: BridgeError? { lock.withLock { deleteRefusal } }
 
         func nextId() -> String {
             lock.withLock {

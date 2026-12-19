@@ -28,6 +28,7 @@ bae_ios_swift_test_library(
         "PinningTests.swift",
         "PlaybackScreenTests.swift",
         "PlayerInteractionTests.swift",
+        "PlaylistDeleteFailureStaysInViewTests.swift",
         "PlaylistDeleteReturnsToPlaylistsTests.swift",
         "PlaylistEditRenamesItTests.swift",
         "PlaylistEntryDragMovesItTests.swift",
