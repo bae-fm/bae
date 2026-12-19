@@ -3,9 +3,9 @@ import BaeKitViews
 extension WorkBudgets {
     static let renameLibraryTurns = TurnException(
         interaction: .renameLibrary,
-        turns: 3,
+        turns: 4,
         reason:
-            "the window lays out once more as the sheet closes and the library's name changes"
+            "the window lays out once more as the sheet closes and the library's name changes, and the interaction lasts until AppKit has slid the sheet out on real time, about half a second, inside which the sheet laid out once more in 1 of 3 repeated runs"
     )
 
     static let renameLibraryExceptions = exceptions(
