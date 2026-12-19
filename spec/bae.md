@@ -8450,16 +8450,25 @@ registers. On a Mac, the iPhone test host moves its window to the test display
 before it finishes registering. If that move fails, the host ends the run
 before XCTest starts a case. A Mac test that needs the Mac's key focus and an
 iPhone test that opens a menu on the Mac take turns in the foreground. A Mac
-test's window opens while bae is in the background, takes none of the key
-focus and draws as a window of an inactive app, and the test clicks, scrolls,
-reads the window and counts its work with no turn. A Mac test takes its turn
-at its first step that needs the key focus, such as typed keys, a command of
-the main menu, or a sheet, an alert, a layer's panel, one of bae's menus or a
-popover that takes the keyboard, and holds it until its window closes. A test
-that opens such a window outside the harness windows holds its turn for its
-whole length. During its turn, a test that types or uses the main menu
-activates bae and makes its window key. A layer's panel, one of bae's menus
-and a popover that takes the keyboard take the key focus even while bae is in
+test's window opens while bae is in the background, takes none of the key focus
+and draws as a window of an inactive app, and the test clicks, scrolls, reads
+the window and counts its work with no turn. A Mac test holds a turn only
+during a key focus scope, one call that the test wraps around the steps that
+need the key focus: typed keys, a command of the main menu, the life of a
+sheet, an alert, a layer's panel, one of bae's menus or a popover that takes
+the keyboard, and a step whose behavior or work budget differs while bae is in
+the background. The scope takes a turn, activates bae and makes the window key,
+runs the steps, then gives the key focus and the turn back and waits until the
+window has drawn again as an inactive app's window, so that a count after the
+scope starts from a settled window. A count runs whole inside one scope or
+whole outside every scope, and fails when bae's activation changes during it.
+Each take waits in the Mac's queue for other runs' turns. Making the window key
+and handing the key focus back each take from about 0.05 s on an idle Mac to
+about 0.4 s on a loaded one, so a test covers two steps that need the key focus
+with one scope when less than that separates them. A test whose own window
+outside the harness windows takes the key focus as it opens holds its turn for
+its whole length. A layer's panel, one of bae's menus and a popover that takes
+the keyboard take the key focus even while bae is in
 the background, and a sheet, an alert among them, takes it while bae is the
 active app. A turn ends by handing the key focus to the app that was in front
 as the turn began, or to Finder when that app was a test host or has quit, so

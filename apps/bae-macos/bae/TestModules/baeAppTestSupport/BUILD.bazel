@@ -19,6 +19,7 @@ bae_swift_test_library(
         "IgnoresThePersonsInput.swift",
         "ImportFixture.swift",
         "KeyFocusCheck.swift",
+        "KeyFocusScope.swift",
         "LayerPanels.swift",
         "MenuLookup.swift",
         "NSView+FirstDescendant.swift",

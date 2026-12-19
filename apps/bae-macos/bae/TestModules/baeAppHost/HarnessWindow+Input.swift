@@ -147,13 +147,14 @@ extension HarnessWindow {
     }
 
     /// Clicks at `point`, which opens one of bae's menus, and presses the
-    /// menu's line titled `line`. The menu takes the Mac's key focus, so the
-    /// case takes it first (`focus`), and a case that counts the choice takes
-    /// it before the count.
+    /// menu's line titled `line`, in a key focus scope: the menu takes the
+    /// Mac's key focus for its life. A case whose choice opens a sheet, or
+    /// that counts the choice, runs it in a scope of its own around both.
     func choose(_ line: String, fromMenuAt point: CGPoint) async throws {
-        try await focus()
-        try click(at: point)
-        try await OpenMenu.choose(line)
+        try await withKeyFocus {
+            try click(at: point)
+            try await OpenMenu.choose(line)
+        }
     }
 
     /// Presses the enabled control of `role` for which `matches` holds of
@@ -274,52 +275,20 @@ extension HarnessWindow {
 
     /// Makes the window, or `sheet` while one is attached to it, the
     /// application's key window, which the main menu's commands and typed keys
-    /// reach. The case holds the Mac's foreground from then until the window
-    /// closes (`holdTurn`).
+    /// reach, inside a key focus scope (`withKeyFocus`) that already holds the
+    /// case's turn, as when a sheet opens in the scope.
     func focus(_ sheet: NSWindow? = nil) async throws {
-        let window = sheet ?? self.window
-        try await holdTurn()
-        try await ForegroundTest.activate()
-        if window.isKeyWindow { return }
-        window.makeKeyAndOrderFront(nil)
-        do {
-            try await Wait.until(
-                notices: [
-                    Wait.Notice(NSWindow.didBecomeKeyNotification, of: window)
-                ],
-                by: ContinuousClock.now.advanced(by: .seconds(5))
-            ) {
-                window.isKeyWindow
-            }
-        }
-        catch is Wait.TimedOut {
-            let key =
-                NSApp.keyWindow.map {
-                    "\($0.className) \($0.windowNumber) \($0.identifier?.rawValue ?? "")"
-                } ?? "no key window"
-            let state = [
-                "app active \(NSApp.isActive)",
-                "window visible \(window.isVisible)",
-                "window can become key \(window.canBecomeKey)",
-                "test window \(window.windowNumber)",
-                "key window \(key)",
-            ]
-            .joined(separator: ", ")
-            throw Wait.Unsettled(
-                what: "the test window to become key",
-                busy: state
-            )
-        }
+        try await KeyFocusScope.makeKey(sheet ?? window)
     }
 
     /// Fails the case unless one of the app's windows is key: `step` reaches
     /// the key window's responder chain, and a window of the app becomes key
-    /// only in the case's turn, which `focus` takes, or as one of the app's
+    /// only in a key focus scope (`withKeyFocus`), or as one of the app's
     /// menus or layers opens in it.
     private func requireKeyFocus(_ step: String) throws {
         try #require(
             NSApp.keyWindow != nil,
-            "\(step) reaches the app's key window, and the app has none: the case takes the key focus first (focus)"
+            "\(step) reaches the app's key window, and the app has none: the case runs the step in a key focus scope (withKeyFocus)"
         )
     }
 

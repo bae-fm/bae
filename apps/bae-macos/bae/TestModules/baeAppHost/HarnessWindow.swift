@@ -40,9 +40,6 @@ class HarnessWindow {
     private let beside: [NSWindow]
     /// What the test asked to put back once the window has closed.
     private var cleanups: [@MainActor () -> Void] = []
-    /// Whether this window took the case's foreground turn, which its close
-    /// then ends.
-    private var tookTurn = false
 
     var app: FakeApp {
         guard let fake else {
@@ -210,22 +207,44 @@ class HarnessWindow {
         for restore in cleanups.reversed() { restore() }
         windowClosed()
         await Self.letViewsGo()
-        if tookTurn {
-            tookTurn = false
-            await ForegroundTurn.endRecordingFailure(
-                using: RunningApp.host.foreground
-            )
-        }
     }
 
-    /// Takes the case's foreground turn, when the case holds none, for the
-    /// rest of the window's time: the steps that follow need the Mac's key
-    /// focus, and the window keeps the look of the key window it then
-    /// becomes until it closes.
-    func holdTurn() async throws {
-        guard !KeyFocusCheck.turnHeld else { return }
-        try await ForegroundTurn.take(using: RunningApp.host.foreground)
-        tookTurn = true
+    /// Runs `body` with the window, or `sheet` while one is attached to it,
+    /// as the key window of the active app, and returns what `body` returns.
+    /// Typed keys, the main menu's commands, a sheet's life, an open menu's
+    /// life and a step whose behavior or budget differs in the inactive app
+    /// go in such a scope; clicks, scrolls, reads and counts that behave the
+    /// same in the inactive app stay outside it.
+    ///
+    /// When the case holds no turn, the scope takes the Mac's foreground
+    /// turn first, and as it leaves, it hands the key focus to the app in
+    /// front before the turn, gives the turn back, and waits until the window
+    /// has drawn again as an inactive app's, so that a count after the scope
+    /// starts from a settled window. A layer's panel closes inside the scope. Inside a
+    /// turn the case already holds, it only makes the window key. A count
+    /// runs whole inside one scope or whole outside every scope:
+    /// `CountedInteraction` fails a count during which bae's activation
+    /// changes.
+    ///
+    /// Each take waits in the Mac's queue for the turns of other runs. Making
+    /// the window key took 0.01 to 0.14 s on an idle Mac and 0.44 s (median)
+    /// on a loaded one, and handing the key focus back took 0.01 to 0.05 s
+    /// and 0.37 s, before the window's redraw settles. Two steps that need
+    /// the key focus with less than that between them go in one scope.
+    func withKeyFocus<Result>(
+        _ sheet: NSWindow? = nil,
+        _ body: () async throws -> Result
+    ) async throws -> Result {
+        try await KeyFocusScope.run(
+            window,
+            key: sheet,
+            settle: {
+                try await settled("the window to draw as an inactive app's") {
+                    !window.isKeyWindow
+                }
+            },
+            body
+        )
     }
 
     /// Runs `restore` once the window has closed, to put back what the test
@@ -239,13 +258,39 @@ class HarnessWindow {
     /// the test's own cleanups have run, before the views go.
     func windowClosed() {}
 
-    /// Closes the sheets and the picture viewer a test left open.
+    /// Closes the sheets, the picture viewer and the document viewer a test
+    /// left open.
     func closeSheetsAndViewer() async {
         let uiStore = target.uiStore
         uiStore.dismissAllSheets()
         uiStore.newPlaylistSheet = nil
         uiStore.closeLightbox()
+        uiStore.dismissDocument()
         if let sheet = window.attachedSheet { window.endSheet(sheet) }
+    }
+
+    /// Closes the sheets and viewers a case left open, and returns once the
+    /// window is key again, with no sheet or layer panel over it: a key
+    /// focus scope that ends with a layer's panel open would leave that panel
+    /// key in the inactive app (`ForegroundTest.leaveKeyFocus`). The viewers'
+    /// layers close first, while the sheet they show over is still open.
+    func closeSheetsAndViewerWithKeyFocus() async throws {
+        target.uiStore.closeLightbox()
+        target.uiStore.dismissDocument()
+        try await settled("the viewers to close (key \(keyWindowName))") {
+            NSApp.keyWindow === (window.attachedSheet ?? window)
+        }
+        await closeSheetsAndViewer()
+        try await settled("the sheets to close (key \(keyWindowName))") {
+            window.attachedSheet == nil && NSApp.keyWindow === window
+        }
+    }
+
+    /// The type of the app's key window and of its content, for a failure.
+    private var keyWindowName: String {
+        guard let key = NSApp.keyWindow else { return "none" }
+        let content = key.contentView.map { " \(Swift.type(of: $0))" } ?? ""
+        return "\(Swift.type(of: key))\(content)"
     }
 
     /// Returns once the app has settled after the test's last interaction
@@ -299,11 +344,13 @@ class HarnessWindow {
 
     /// Returns once the top sheet over `shown`, when it has one, or a layer
     /// over that sheet, such as a popover, takes the keys: a sheet opened
-    /// over another sheet takes them from the one below.
+    /// over another sheet takes them from the one below. A sheet takes the
+    /// keys only while the app is active, in a key focus scope.
     func waitForKeys(
         of shown: NSWindow,
         before deadline: ContinuousClock.Instant
     ) async throws {
+        guard NSApp.isActive else { return }
         var shown = shown
         while let sheet = shown.attachedSheet, sheet.attachedSheet != nil {
             shown = sheet
@@ -356,8 +403,8 @@ extension HarnessWindow {
     /// Puts `window` on the virtual display. During a turn that the case
     /// holds for its whole length (`AppHost.foreground`), the window becomes
     /// the key window of the active app. Otherwise it shows in the inactive
-    /// app, takes none of the Mac's key focus, and becomes key only from the
-    /// case's first step that needs the key focus (`focus`).
+    /// app, takes none of the Mac's key focus, and becomes key only in a key
+    /// focus scope (`withKeyFocus`).
     static func show(_ window: NSWindow) async throws {
         window.animationBehavior = .none
         try AppHostedWindow.putOnDisplay(window)

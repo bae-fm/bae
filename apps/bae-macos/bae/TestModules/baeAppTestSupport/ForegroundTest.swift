@@ -7,8 +7,8 @@ import Testing
 /// A Mac test that holds the Mac's foreground for its whole length, for a case
 /// whose own window outside the harness windows takes the key focus.
 /// Parameterized tests reserve the foreground per case. A harness window's
-/// case takes a turn from its first step that needs the key focus
-/// (`HarnessWindow.focus`).
+/// case takes a turn only for the steps that need the key focus
+/// (`HarnessWindow.withKeyFocus`).
 struct ForegroundTest: TestTrait, TestScoping {
     @MainActor
     func provideScope(
