@@ -254,9 +254,9 @@ extension WorkBudgets {
         .scrollGroupedAlbumGrid: 59,
         // 4 of the questions place the strip that covers the gap above a
         // person page's section headings.
-        .openArtistFromGridHeading: 1409,
+        .openArtistFromGridHeading: 1399,
         // As for a grid heading.
-        .openArtistFromPinnedStrip: 1424,
+        .openArtistFromPinnedStrip: 1399,
         // In the Library alone, a pick changes only the tints of AppKit's
         // cards, which asks SwiftUI no layout question.
         .pickAlbumCard: 0,
@@ -389,19 +389,19 @@ extension WorkBudgets {
         // The sheet's fields lay out once as it opens.
         .newPlaylistWithTrack: 406,
         // Runs count from 1871 to 2107.
-        .openArtistFromAlbum: 2107,
+        .openArtistFromAlbum: 1598,
         // Runs count from 2369 to 2545.
-        .openArtistFromDetails: 2545,
+        .openArtistFromDetails: 2228,
         .openDetails: 328,
         // The popover closes, and the work's page lays out once for its
         // head, once for its other reads and once for the Back button's
         // title, which the fake core answers in frames of their own. Repeats
         // count 1245 or 1273, as the popover's close lands in the click's
         // turn or the next.
-        .openFromTrackCredits: 1273,
+        .openFromTrackCredits: 765,
         // As for Credits, with the sheet in place of the popover. Repeats
         // count 1481 or 1509.
-        .openWorkFromDetails: 1509,
+        .openWorkFromDetails: 973,
         .pickTrack: 0,
         .pickTrackRange: 0,
         .saveAlbumAs: 0,

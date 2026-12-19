@@ -14,13 +14,13 @@ extension WorkBudgets {
             (
                 "the window's controls run their bodies again as a menu, sheet, popover, panel or picture viewer opens or closes over the window, though most show what they showed before",
                 [
-                    "ModalHosted": [.body: 8]
+                    "ModalHosted": [.body: 7]
                 ]
             ),
             (
                 "these views, and the page's own pictures, run their bodies again at each step as the sheet closes and the artist's page opens and reads",
                 [
-                    "Artwork": [.body: 16],
+                    "Artwork": [.body: 15],
                     "MacBackButton": [.body: 2],
                     "MacLibraryBack": [.body: 2],
                     "MacPersonPage": [.body: 5],

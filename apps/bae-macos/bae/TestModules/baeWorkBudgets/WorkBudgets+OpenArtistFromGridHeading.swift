@@ -13,7 +13,7 @@ extension WorkBudgets {
             (
                 "The artist page and its own pictures redraw as its head, sections, and text arrive.",
                 [
-                    "Artwork": [.body: 17],
+                    "Artwork": [.body: 16],
                     "MacPersonPage": [.body: 5],
                 ]
             )

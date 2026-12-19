@@ -467,6 +467,20 @@ extension AlbumGridDocumentView {
         hoverWherePointerIs()
     }
 
+    /// Takes out each slot and the pinned strip as SwiftUI dismantles the
+    /// grid. Once SwiftUI has dismantled it, each hosting view in the grid
+    /// builds its content anew in its next transaction, before AppKit takes
+    /// the grid out of the window, which would run each body of an open
+    /// album's page for a grid that is going. A hosted slot gives up its
+    /// content as it goes (`AlbumGridBuiltSlot.remove()`).
+    func dismantle() {
+        for slot in slots.values { slot.remove() }
+        slots = [:]
+        pinned.view?.setRoot(AnyView(EmptyView()))
+        pinned.view?.removeFromSuperview()
+        pinned = AlbumGridPinnedStrip()
+    }
+
     /// Takes away each slot that is not in `kept`, except a slot that leaves
     /// the view on a spring (`keepsLeaving`).
     private func removeSlots(keeping kept: Set<AlbumGridCell.Identity>) {

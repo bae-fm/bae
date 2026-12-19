@@ -14,8 +14,7 @@ extension WorkBudgets {
             (
                 "these views run their bodies again at each step as the popover closes and the work's page opens and reads",
                 [
-                    // Repeats count 7 or 8.
-                    "Artwork": [.body: 8],
+                    "Artwork": [.body: 4],
                     "LibraryView": [.body: 3],
                     "MacBackButton": [.body: 2],
                     "MacLibraryBack": [.body: 2],
