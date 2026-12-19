@@ -1,6 +1,7 @@
 import BaeKitServices
 import HostForeground
 import SwiftUI
+import Testing
 
 /// What the started bae gives the tests that host views in it, without these
 /// support files importing the app's own module (`bae`), which depends on
@@ -10,13 +11,20 @@ import SwiftUI
 enum RunningApp {
     static var registeredHost: (any RunningAppHost)?
 
+    private static let unregistered =
+        "The test bundle did not register its Mac app."
+
     static var host: any RunningAppHost {
         guard let registeredHost else {
-            preconditionFailure(
-                "The test bundle did not register its Mac app."
-            )
+            preconditionFailure(unregistered)
         }
         return registeredHost
+    }
+
+    /// The host for a caller that can throw: without one the running test
+    /// fails, and the test process goes on.
+    static func requireHost() throws -> any RunningAppHost {
+        try #require(registeredHost, "\(unregistered)")
     }
 }
 

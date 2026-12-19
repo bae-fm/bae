@@ -16,11 +16,10 @@ struct ForegroundTest: TestTrait, TestScoping {
         testCase: Test.Case?,
         performing function: @Sendable () async throws -> Void
     ) async throws {
-        let host = try #require(
-            RunningApp.registeredHost,
-            "The test bundle did not register its Mac app."
+        try await Self.run(
+            using: RunningApp.requireHost().foreground,
+            function
         )
-        try await Self.run(using: host.foreground, function)
     }
 
     func scopeProvider(for test: Test, testCase: Test.Case?) -> Self? {
