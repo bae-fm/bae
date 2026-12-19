@@ -74,13 +74,7 @@ extension ShotScene {
         },
         ShotScene(id: "ios.album.page.two-releases-pinning") {
             let shot = ShotLibrary()
-            var detail = BoardAlbum.lowTideHours.pinning(.downloading)
-            var reissue = detail.shownRelease
-            reissue.id = BoardLibrary.id("Low Tide Hours reissue")
-            reissue.name = .named(name: "LP · 2014 reissue")
-            detail.shownRelease.name = .named(name: "CD")
-            detail.releases = [detail.shownRelease, reissue]
-            detail.showsReleaseChoices = true
+            let detail = BoardAlbum.lowTideHours.pinning(.downloading).withReissue
             shot.downloadStore = DownloadStore(
                 releaseProgress: .downloads(
                     holding: [
@@ -128,7 +122,7 @@ extension ShotScene {
             return albumPage(detail)
         },
         ShotScene(id: "ios.album.set-primary-release", taps: "Album options") {
-            var detail = BoardAlbum.lowTideHours.pinned
+            var detail = BoardAlbum.lowTideHours.pinned.withReissue
             detail.shownReleaseCanBecomePrimary = true
             return albumPage(detail)
         },
@@ -289,6 +283,19 @@ private struct AlbumShotSheet: ViewModifier {
 }
 
 extension BoardAlbumDetail {
+    /// The album with a second release, its shown release named "CD", as the
+    /// header's pop-up of releases shows them.
+    fileprivate var withReissue: BoardAlbumDetail {
+        var detail = self
+        var reissue = detail.shownRelease
+        reissue.id = BoardLibrary.id("Low Tide Hours reissue")
+        reissue.name = .named(name: "LP · 2014 reissue")
+        detail.shownRelease.name = .named(name: "CD")
+        detail.releases = [detail.shownRelease, reissue]
+        detail.showsReleaseChoices = true
+        return detail
+    }
+
     /// The album with `change` made to the release its page shows.
     fileprivate func changingRelease(_ change: (inout BridgeRelease) -> Void) -> Self {
         var detail = self
