@@ -153,7 +153,6 @@ private struct LibraryRowProgress: View {
             .accessibilityElement(children: .contain)
             .accessibilitySortPriority(1)
             IosSpinner().equatable()
-                .frame(minWidth: ThemeSize.hitTarget, minHeight: ThemeSize.hitTarget)
         }
         .padding(.vertical, ThemeSpace.fieldInset)
         .padding(.horizontal, ThemeSpace.edge)
