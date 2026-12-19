@@ -297,8 +297,8 @@ fn the_removal_lock_excludes_another_holder_until_released() {
     clippy::disallowed_methods,
     reason = "file system: a temporary folder, which coven does not own"
 )]
-fn marked_folder() -> tempfile::TempDir {
-    let folder = tempfile::Builder::new().prefix(TEMPORARY_PREFIX).tempdir().unwrap();
+fn marked_folder(parent: &Path) -> tempfile::TempDir {
+    let folder = tempfile::Builder::new().prefix(TEMPORARY_PREFIX).tempdir_in(parent).unwrap();
     std::fs::write(folder.path().join(TEMPORARY_MARKER), b"in use").unwrap();
     folder
 }
@@ -309,13 +309,14 @@ fn marked_folder() -> tempfile::TempDir {
     reason = "file system: a temporary folder, which coven does not own"
 )]
 fn a_temporary_folder_whose_marker_lock_a_live_holder_keeps_survives_the_next_temporary() {
-    let folder = marked_folder();
+    let parent = TestFolder::new();
+    let folder = marked_folder(parent.path());
     let held = coven::FileLock::lock(
         std::fs::OpenOptions::new().write(true).open(folder.path().join(TEMPORARY_MARKER)).unwrap(),
         coven::LockMode::Exclusive,
     )
     .unwrap();
-    let _next = AppDir::temporary().unwrap();
+    let _next = AppDir::temporary_in(parent.path()).unwrap();
     assert!(folder.path().exists());
     drop(held);
 }
@@ -326,9 +327,10 @@ fn a_temporary_folder_whose_marker_lock_a_live_holder_keeps_survives_the_next_te
     reason = "file system: a temporary folder, which coven does not own"
 )]
 fn a_temporary_folder_whose_holder_released_the_lock_is_removed_by_the_next_temporary() {
-    let folder = marked_folder();
+    let parent = TestFolder::new();
+    let folder = marked_folder(parent.path());
     std::fs::write(folder.path().join("stores"), b"library").unwrap();
-    let _next = AppDir::temporary().unwrap();
+    let _next = AppDir::temporary_in(parent.path()).unwrap();
     assert!(!folder.path().exists());
 }
 
@@ -338,8 +340,10 @@ fn a_temporary_folder_whose_holder_released_the_lock_is_removed_by_the_next_temp
     reason = "file system: a temporary folder, which coven does not own"
 )]
 fn a_temporary_folder_with_no_marker_is_untouched_by_the_next_temporary() {
-    let folder = tempfile::Builder::new().prefix(TEMPORARY_PREFIX).tempdir().unwrap();
-    let _next = AppDir::temporary().unwrap();
+    let parent = TestFolder::new();
+    let folder =
+        tempfile::Builder::new().prefix(TEMPORARY_PREFIX).tempdir_in(parent.path()).unwrap();
+    let _next = AppDir::temporary_in(parent.path()).unwrap();
     assert!(folder.path().exists());
 }
 
@@ -349,7 +353,8 @@ fn a_temporary_folder_with_no_marker_is_untouched_by_the_next_temporary() {
     reason = "file system: a temporary folder, which coven does not own"
 )]
 fn a_live_temporary_directory_survives_another_temporary_call() {
-    let first = AppDir::temporary().unwrap();
-    let _second = AppDir::temporary().unwrap();
+    let parent = TestFolder::new();
+    let first = AppDir::temporary_in(parent.path()).unwrap();
+    let _second = AppDir::temporary_in(parent.path()).unwrap();
     assert!(first.path.exists());
 }

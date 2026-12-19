@@ -52,21 +52,58 @@ struct TemporaryFolder {
     reason = "file system: temporary bae directories of ended tests and previews, which coven does not own"
 )]
 fn remove_abandoned_temporary_folders(parent: &Path) {
-    let Ok(entries) = std::fs::read_dir(parent) else { return };
-    for entry in entries.flatten() {
+    let entries = match std::fs::read_dir(parent) {
+        Ok(entries) => entries,
+        Err(error) => {
+            tracing::warn!(parent = %parent.display(), %error, "the temporary folder cannot be read, so no ended test's folder is removed");
+            return;
+        }
+    };
+    for entry in entries {
+        let entry = match entry {
+            Ok(entry) => entry,
+            Err(error) => {
+                tracing::warn!(parent = %parent.display(), %error, "an entry of the temporary folder cannot be read");
+                continue;
+            }
+        };
         if !entry.file_name().to_string_lossy().starts_with(TEMPORARY_PREFIX) {
             continue;
         }
         let folder = entry.path();
-        let Ok(file) = std::fs::OpenOptions::new().write(true).open(folder.join(TEMPORARY_MARKER))
-        else {
-            continue;
+        let marker = folder.join(TEMPORARY_MARKER);
+        let file = match std::fs::OpenOptions::new().write(true).open(&marker) {
+            Ok(file) => file,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                tracing::debug!(folder = %folder.display(), "a bae- folder with no marker stays");
+                continue;
+            }
+            Err(error) => {
+                tracing::warn!(folder = %folder.display(), %error, "a folder's marker cannot be opened, so the folder stays");
+                continue;
+            }
         };
-        if file.metadata().map_or(true, |meta| meta.len() == 0) {
-            continue;
+        match file.metadata() {
+            Ok(meta) if meta.len() == 0 => {
+                tracing::debug!(folder = %folder.display(), "a folder whose marker is empty is not yet locked, so it stays");
+                continue;
+            }
+            Ok(_) => {}
+            Err(error) => {
+                tracing::warn!(folder = %folder.display(), %error, "a folder's marker cannot be read, so the folder stays");
+                continue;
+            }
         }
-        let Ok(_lock) = coven::FileLock::try_lock(file, coven::LockMode::Exclusive) else {
-            continue;
+        let _lock = match coven::FileLock::try_lock(file, coven::LockMode::Exclusive) {
+            Ok(lock) => lock,
+            Err(std::fs::TryLockError::WouldBlock) => {
+                tracing::debug!(folder = %folder.display(), "a running process holds the folder's lock, so it stays");
+                continue;
+            }
+            Err(std::fs::TryLockError::Error(error)) => {
+                tracing::warn!(folder = %folder.display(), %error, "a folder's marker cannot be locked, so the folder stays");
+                continue;
+            }
         };
         if let Err(error) = std::fs::remove_dir_all(&folder) {
             tracing::warn!(folder = %folder.display(), %error, "an ended test's folder stays");
@@ -114,13 +151,19 @@ impl AppDir {
     /// leaves the folder for the next call to remove: before it makes its
     /// folder, this call removes each sibling whose marker lock it can take.
     #[cfg(any(test, feature = "test-utils"))]
+    pub fn temporary() -> std::io::Result<Self> {
+        Self::temporary_in(&std::env::temp_dir())
+    }
+
+    /// `temporary`, with its folder made in `parent`, which it sweeps first.
+    #[cfg(any(test, feature = "test-utils"))]
     #[expect(
         clippy::disallowed_methods,
         reason = "file system: a temporary bae directory for a test or a preview, which coven does not own"
     )]
-    pub fn temporary() -> std::io::Result<Self> {
-        remove_abandoned_temporary_folders(&std::env::temp_dir());
-        let folder = tempfile::Builder::new().prefix(TEMPORARY_PREFIX).tempdir()?;
+    fn temporary_in(parent: &Path) -> std::io::Result<Self> {
+        remove_abandoned_temporary_folders(parent);
+        let folder = tempfile::Builder::new().prefix(TEMPORARY_PREFIX).tempdir_in(parent)?;
         let marker = folder.path().join(TEMPORARY_MARKER);
         let file = std::fs::OpenOptions::new().create_new(true).write(true).open(&marker)?;
         let lock = coven::FileLock::lock(file, coven::LockMode::Exclusive)?;
