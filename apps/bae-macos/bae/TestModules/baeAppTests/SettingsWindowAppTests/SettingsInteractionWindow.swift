@@ -289,6 +289,18 @@ extension SettingsInteractionWindow {
         try await screen.settled()
     }
 
+    /// Returns once the Settings window and the main window beside it have
+    /// settled, a sheet over the main window taking the keys once it opens,
+    /// and `condition` holds then.
+    func settled(
+        _ what: @autoclosure () -> String,
+        file: StaticString = #filePath,
+        line: UInt = #line,
+        _ condition: @MainActor () throws -> Bool
+    ) async throws {
+        try await screen.settled(what(), file: file, line: line, condition)
+    }
+
     /// Runs `body`, whose steps open a pop-up menu, type or ask a question,
     /// with the Settings window as the active app's key window
     /// (`HarnessWindow.withKeyFocus`).

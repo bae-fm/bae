@@ -49,10 +49,8 @@ struct LibrarySettingsInteractionTests {
                         calls: [RecordedCall("libraryName")]
                     ) {
                         try settings.click(rename)
-                        try await Wait.untilSettled(
-                            "the Rename library sheet to open",
-                            window: main,
-                            fake: settings.app.line
+                        try await settings.settled(
+                            "the Rename library sheet to open"
                         ) {
                             main.attachedSheet?.isKeyWindow == true
                                 && main.attachedSheet?.firstResponder
