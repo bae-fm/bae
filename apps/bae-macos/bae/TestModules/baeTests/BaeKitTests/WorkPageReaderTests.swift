@@ -24,11 +24,9 @@ private struct WorkFeeds: Sendable {
         )
     }
 
-    /// Answer every read for the work `id`, on the reads opened `read`th:
-    /// 0 for the first, 1 for those a page that closed opens again.
-    func emit(read: Int = 0, id: String) {
+    /// Answer every read for the work `id`.
+    func emit(id: String) {
         head.emit(
-            read: read,
             id: id,
             value: BridgeWorkSummary(
                 workId: id,
@@ -37,11 +35,10 @@ private struct WorkFeeds: Sendable {
                 representativeCover: nil
             )
         )
-        parts.emit(read: read, id: id, value: [])
-        releases.emit(read: read, id: id, value: [])
-        tracks.emit(read: read, id: id, value: [])
+        parts.emit(id: id, value: [])
+        releases.emit(id: id, value: [])
+        tracks.emit(id: id, value: [])
         sections.emit(
-            read: read,
             id: id,
             value: BridgeWorkSections(
                 childWorkCount: 0,
@@ -77,9 +74,9 @@ struct WorkPageReaderTests {
 
     @MainActor
     @Test(
-        "a page that closed shows nothing and, opened again, waits for its reads"
+        "a page shown again after it closed shows its last answers at once"
     )
-    func reopeningWaitsForTheReads() async throws {
+    func reopeningShowsTheLastAnswers() async throws {
         let feeds = WorkFeeds()
         let reader = WorkPageReader(
             library: Library(workPageReads: feeds.reads)
@@ -89,16 +86,10 @@ struct WorkPageReaderTests {
         feeds.emit(id: "work-1")
         try await Wait.until { reader.state.value != nil }
 
+        // Both apps close the reads when a page goes under another one, and
+        // show the work again on Back.
         reader.close()
-        #expect(reader.state.value == nil)
-        #expect(!reader.state.delivered)
-
         reader.show("work-1")
-        #expect(reader.state.value == nil)
-        #expect(!reader.state.delivered)
-
-        feeds.emit(read: 1, id: "work-1")
-        try await Wait.until { reader.state.value != nil }
         #expect(reader.state.value?.work.workId == "work-1")
     }
 }
