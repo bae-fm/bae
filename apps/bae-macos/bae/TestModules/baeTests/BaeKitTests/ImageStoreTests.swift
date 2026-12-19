@@ -448,6 +448,26 @@ struct ImageStorePendingTests {
         #expect(try await load.value != nil)
         #expect(store.unansweredImages == 0)
     }
+
+    /// A slot asks in layout and loads in a task that runs later, so a
+    /// screenshot taken between the two would miss the art.
+    @Test("a slot's ask counts as unanswered before its load runs")
+    func anAskCountsBeforeItsLoadRuns() async throws {
+        let bytes = try PngFixture.bytes(width: 8, height: 8)
+        let store = ImageStore(fetchLibraryImageBytes: { _, _ in bytes })
+        let content = ImageContent.libraryImage(coverRef(version: "1"))
+
+        var ask: ImageAsk? = store.ask()
+        #expect(store.unansweredImages == 1)
+        let loaded = await ask?.load(content, pointSize: 56, displayScale: 2)
+        guard case .loaded = loaded else {
+            Issue.record("the ask's load gave \(String(describing: loaded))")
+            return
+        }
+        #expect(store.unansweredImages == 1)
+        ask = nil
+        #expect(store.unansweredImages == 0)
+    }
 }
 
 /// Holds each decode that starts on a queue until `release`, and says

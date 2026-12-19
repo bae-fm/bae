@@ -175,8 +175,10 @@ private struct ArtworkImage: UIViewRepresentable {
             guard self.pixels != pixels else { return }
             self.pixels = pixels
             loading = true
+            // The ask counts from here, before the task runs.
+            let ask = images.ask()
             load.replace { [weak self] in
-                let outcome = await images.load(
+                let outcome = await ask.load(
                     request.content,
                     pointSize: side,
                     displayScale: request.displayScale

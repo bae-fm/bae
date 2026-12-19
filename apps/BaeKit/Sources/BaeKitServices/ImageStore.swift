@@ -178,12 +178,12 @@ public final class ImageStore: Sendable, Observable {
         /// wait on.
         public static let didStoreImage = DecodedImageCache.didStore
 
-        private let asked: UnansweredCount
+        let asked: UnansweredCount
         private let unanswered: UnansweredCount?
 
-        /// How many images `image(_:pointSize:displayScale:)` was asked for
-        /// and has not yet handed back, decoded or failed, for a screenshot
-        /// that waits until the art it shows is there. Read under
+        /// How many images an `ImageAsk` or `image(_:pointSize:displayScale:)`
+        /// asked for and has not yet handed back, decoded or failed, for a
+        /// screenshot that waits until the art it shows is there. Read under
         /// observation tracking.
         public var unansweredImages: Int { asked.value }
     #endif
