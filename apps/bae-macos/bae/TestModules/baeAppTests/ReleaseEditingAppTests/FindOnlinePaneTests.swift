@@ -240,3 +240,51 @@ enum FindOnlineRendering {
         }
     }
 }
+
+@MainActor
+@Suite("The pressing table's width")
+struct PressingTableWidthTests {
+    /// A pressing whose records state its year differently takes a wide year
+    /// column. Its columns can be wider together than the pane, and the
+    /// table still takes the pane's width, so the pane keeps its place beside
+    /// the import list and the table's last columns go past its right edge.
+    @Test("a table wider than its pane takes the pane's width")
+    func aWideTableTakesThePanesWidth() async throws {
+        var bridge = PreviewData.exactPressings[1]
+        bridge.years = [
+            BridgeYearStatement(year: 1992, catalogs: [.musicBrainz]),
+            BridgeYearStatement(year: 1993, catalogs: [.discogs]),
+        ]
+        let pressing = try #require(Pressing(bridge: bridge))
+        let paneWidth: CGFloat = 480
+        let laidOut = LaidOutWidth()
+        let table = MacPressingTable(kinds: PressingKind.allCases) {
+            MacPressingRow(
+                pressing: pressing,
+                isImporting: false,
+                isSelected: false,
+                onSelect: { _ in }
+            )
+        }
+        .onGeometryChange(for: CGFloat.self) {
+            $0.size.width
+        } action: {
+            laidOut.width = $0
+        }
+        .frame(width: paneWidth, alignment: .leading)
+
+        try await SnapshotTestSupport.withHostedWindow(
+            table,
+            size: NSSize(width: paneWidth, height: 120)
+        ) { _, host in
+            try await SnapshotTestSupport.settle(host)
+            #expect(laidOut.width == paneWidth)
+        }
+    }
+}
+
+/// The width a view last laid out at.
+@MainActor
+private final class LaidOutWidth {
+    var width: CGFloat = 0
+}

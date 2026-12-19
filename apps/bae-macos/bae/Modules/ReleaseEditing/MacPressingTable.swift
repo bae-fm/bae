@@ -169,6 +169,10 @@ struct MacPressingTable<Content: View>: View {
             }
             content
         }
+        // The table takes the width it is offered, so the pane keeps its
+        // place however wide the columns are together: columns past the
+        // pane's right edge go on past it, where the pane's scroll cuts them.
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .environment(\.pressingTable, pressingTable)
         .onPreferenceChange(PressingColumnWidths.self) { measured = $0 }
         .countsLayout(countsBody)
