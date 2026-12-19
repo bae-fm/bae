@@ -264,8 +264,11 @@ extension WorkBudgets {
         .addS3Key: 356,
         .restoreFromCode: 490,
         .restoreSavedCode: 187,
-        .askToDeleteSavedCode: 690,
-        .deleteSavedCode: 693,
+        // Each saved code's More menu is a view of its own that carries its
+        // delete question, so that the popover points at the button the
+        // person tapped; about 80 of the questions are from its layer.
+        .askToDeleteSavedCode: 796,
+        .deleteSavedCode: 792,
         .openWelcomeLibraryDetails: 485,
         .askToRemoveWelcomeLibrary: 1026,
         // the count of each of 10 repeats of the case

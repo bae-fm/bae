@@ -54,9 +54,12 @@ public final class SavedRestoreCodes {
         pendingDelete = entry
     }
 
-    /// Close the delete confirmation without deleting.
+    /// Close the delete confirmation without deleting. A closed confirmation
+    /// stays as it is, so the views that read it don't run again.
     public func dismissDelete() {
-        pendingDelete = nil
+        if pendingDelete != nil {
+            pendingDelete = nil
+        }
     }
 
     /// Delete `entry`'s code from iCloud Keychain once the person confirmed,
@@ -67,7 +70,7 @@ public final class SavedRestoreCodes {
         _ entry: SavedRestoreEntry,
         from setup: LibrarySetup
     ) async {
-        pendingDelete = nil
+        dismissDelete()
         deleteError = nil
         deletingLibraryId = entry.libraryId
         defer { deletingLibraryId = nil }

@@ -295,57 +295,16 @@ private struct SavedCodesSection: View {
                 }
                 IosList {
                     ForEach(entries, id: \.libraryId) { entry in
-                        SavedCodeRow(
-                            entry: entry,
-                            onRestore: onRestore,
-                            onDelete: { codes.askToDelete(entry) },
-                            deleteConfirmation: deleteConfirmation(entry)
-                        )
-                        .modifier(
-                            LibraryActionAvailability(
-                                removals: removals,
-                                action: .savedCodes(codes)
+                        SavedCodeRow(entry: entry, codes: codes, onRestore: onRestore)
+                            .modifier(
+                                LibraryActionAvailability(
+                                    removals: removals,
+                                    action: .savedCodes(codes)
+                                )
                             )
-                        )
                     }
                 }
             }
-        }
-    }
-
-    /// Delete this restore code?, which `entry`'s row asks while its delete
-    /// waits for the person.
-    private func deleteConfirmation(_ entry: SavedRestoreEntry) -> IosConfirmation {
-        IosConfirmation(
-            Text("Delete this restore code?"),
-            message: Text(verbatim: Self.deleteMessage(entry)),
-            confirm: Text("Delete"),
-            isPresented: Binding(
-                get: { codes.pendingDelete?.libraryId == entry.libraryId },
-                set: { if !$0 { codes.dismissDelete() } }
-            )
-        ) {
-            // The person confirmed; the delete finishes even if the
-            // welcome closes meanwhile.
-            Task { await codes.delete(entry, from: setup) }
-        }
-    }
-
-    /// That the code goes from iCloud Keychain on all the person's Apple
-    /// devices and nothing else does, naming the library when the code says
-    /// which it is for.
-    private static func deleteMessage(_ entry: SavedRestoreEntry) -> String {
-        switch entry {
-        case .readable(let saved):
-            String(
-                localized:
-                    "This removes the restore code for \(saved.info.name) from iCloud Keychain on all your Apple devices. It does not delete the library, or anything on this iPhone or in the cloud."
-            )
-        case .unreadable:
-            String(
-                localized:
-                    "This removes the restore code from iCloud Keychain on all your Apple devices. It does not delete the library, or anything on this iPhone or in the cloud."
-            )
         }
     }
 }
@@ -359,10 +318,8 @@ private struct SavedCodeRow: View {
     private var countsBody
 
     let entry: SavedRestoreEntry
+    let codes: SavedRestoreCodes
     let onRestore: (SavedRestoreCode) -> Void
-    let onDelete: () -> Void
-    /// What Delete… asks, from the More button the person tapped.
-    let deleteConfirmation: IosConfirmation
 
     var body: some View {
         IosRow(
@@ -370,12 +327,7 @@ private struct SavedCodeRow: View {
             subtitle: Text(verbatim: detail),
             press: press
         ) {
-            IosMoreMenu(label: Text("Options for \(title)")) {
-                Button(action: onDelete) {
-                    Text("Delete…")
-                }
-            }
-            .confirmation(deleteConfirmation)
+            SavedCodeOptions(entry: entry, title: title, codes: codes)
         }
         .countsLayout(countsBody)
     }
@@ -400,6 +352,67 @@ private struct SavedCodeRow: View {
             } ?? saved.info.location.accountLine
         case .unreadable(let libraryId, let reason):
             "\(reason.label) · \(libraryId)"
+        }
+    }
+}
+
+/// A saved code's More menu, holding Delete…, which asks Delete this
+/// restore code? from this button while the code's delete waits for the
+/// person. It alone reads which delete waits, so the question redraws no
+/// row.
+private struct SavedCodeOptions: View {
+    @CountsBody(SavedCodeOptions.self)
+    private var countsBody
+
+    let entry: SavedRestoreEntry
+    /// The row's title, which VoiceOver names the menu by.
+    let title: String
+    let codes: SavedRestoreCodes
+
+    @Environment(LibrarySetup.self)
+    private var setup
+
+    var body: some View {
+        IosMoreMenu(label: Text("Options for \(title)")) {
+            Button {
+                codes.askToDelete(entry)
+            } label: {
+                Text("Delete…")
+            }
+        }
+        .confirmation(
+            IosConfirmation(
+                Text("Delete this restore code?"),
+                message: Text(verbatim: Self.deleteMessage(entry)),
+                confirm: Text("Delete"),
+                isPresented: Binding(
+                    get: { codes.pendingDelete?.libraryId == entry.libraryId },
+                    set: { if !$0 { codes.dismissDelete() } }
+                )
+            ) {
+                // The person confirmed; the delete finishes even if the
+                // welcome closes meanwhile.
+                Task { await codes.delete(entry, from: setup) }
+            }
+        )
+        .countsLayout(countsBody)
+    }
+
+    /// That the code goes from iCloud Keychain on all the person's Apple
+    /// devices and nothing else does, naming the library when the code says
+    /// which it is for.
+    private static func deleteMessage(_ entry: SavedRestoreEntry) -> String {
+        switch entry {
+        case .readable(let saved):
+            String(
+                localized:
+                    "This removes the restore code for \(saved.info.name) from iCloud Keychain on all your Apple devices. It does not delete the library, or anything on this iPhone or in the cloud."
+            )
+        case .unreadable:
+            String(
+                localized:
+                    "This removes the restore code from iCloud Keychain on all your Apple devices. It does not delete the library, or anything on this iPhone or in the cloud."
+            )
         }
     }
 }
