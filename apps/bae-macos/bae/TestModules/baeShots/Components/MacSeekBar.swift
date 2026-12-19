@@ -29,7 +29,7 @@ extension ShotScene {
     private static func seekBar(_ id: String, held: [BridgeTrackSpan]?)
         -> ShotScene
     {
-        component(id, width: 840, height: 60) {
+        component(id, width: 842, height: 60) {
             MacSeekBar(
                 line: held.map { _ in
                     PreviewData.trackLine(
@@ -43,7 +43,7 @@ extension ShotScene {
                 onSeek: { _ in },
                 onToggleRemainingTime: nil
             )
-            .frame(width: 840, height: 20)
+            .frame(width: 842, height: 20)
         }
     }
 }
