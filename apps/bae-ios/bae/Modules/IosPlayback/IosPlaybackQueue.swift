@@ -493,10 +493,12 @@ private struct UpcomingFailureNotice: View {
             )
             if showsDetails {
                 IosErrorDetails(error.detailText)
+                    .padding(.horizontal, ThemeSpace.edge)
             }
         }
-        .padding(.vertical, ThemeSpace.section)
-        .padding(.horizontal, ThemeSpace.edge)
+        // The space a compact centred notice takes around its words, as the
+        // board draws it; the notice sets its own at the sides.
+        .padding(.vertical, ThemeSpace.group)
         .countsLayout(countsBody)
     }
 }

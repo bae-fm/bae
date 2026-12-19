@@ -111,7 +111,7 @@ public struct IosNotice: View {
                     .foregroundStyle(look.secondaryText)
             }
             if primary != nil || secondary != nil {
-                HStack(spacing: ThemeSpace.related) {
+                HStack(spacing: ThemeSpace.group) {
                     if let secondary {
                         IosButton(
                             secondary.label,
