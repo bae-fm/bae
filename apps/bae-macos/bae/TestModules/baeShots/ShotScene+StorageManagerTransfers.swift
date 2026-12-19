@@ -129,7 +129,7 @@ extension ShotScene {
         }
     }
 
-    private static func inspectorFile(
+    static func inspectorFile(
         _ name: String,
         _ size: UInt64,
         download: BridgeFileDownload? = nil,

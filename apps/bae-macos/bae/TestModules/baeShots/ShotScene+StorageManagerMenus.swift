@@ -88,13 +88,52 @@ extension ShotScene {
         return storageManagerStage(
             width: storageManagerSize.width,
             height: storageManagerSize.height,
+            selected: "rel-row-1",
             inspector: true,
             rows: rows,
+            inspectors: [
+                "rel-row-1": BridgeStorageInspector(
+                    transfers: [],
+                    hasFiles: true,
+                    files: [
+                        inspectorFile("01 Blue Room.flac", 34_100_000),
+                        inspectorFile("02 Window Seat.flac", 36_800_000),
+                        inspectorFile("03 Last Set.flac", 31_500_000),
+                        inspectorFile("cover.jpg", 1_200_000),
+                    ]
+                )
+            ],
             contextMenu: StorageContextMenu(
                 row: 0,
                 origin: CGPoint(x: 300, y: 90),
                 highlighted: 3
             )
+        )
+    }
+
+    /// Northbound's inspector, over the move that failed because its first
+    /// file's original changed.
+    private static var failedNorthbound: BridgeStorageInspector {
+        let changed = "01 Northbound.flac"
+        return BridgeStorageInspector(
+            transfers: [
+                .moveFailed(
+                    release: BridgeInspectedRelease(
+                        id: "rel-row-8",
+                        title: "Northbound",
+                        fileCount: 12,
+                        totalSize: 415_000_000
+                    ),
+                    changed: changed,
+                    detail: nil
+                )
+            ],
+            hasFiles: true,
+            files: [
+                inspectorFile(changed, 38_200_000, problem: .originalChanged),
+                inspectorFile("02 Signal Fires.flac", 41_000_000),
+                inspectorFile("cover.jpg", 1_200_000),
+            ]
         )
     }
 
@@ -112,8 +151,10 @@ extension ShotScene {
         return storageManagerStage(
             width: storageManagerSize.width,
             height: storageManagerSize.height,
+            selected: "rel-row-8",
             inspector: true,
             rows: rows,
+            inspectors: ["rel-row-8": failedNorthbound],
             contextMenu: StorageContextMenu(
                 row: 7,
                 origin: CGPoint(x: 190, y: 304),
