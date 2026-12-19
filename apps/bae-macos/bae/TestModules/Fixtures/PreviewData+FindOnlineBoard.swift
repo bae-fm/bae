@@ -96,11 +96,13 @@ extension PreviewData {
         }
     }
 
-    /// The run offers the US pressing and sets aside `excluded`. While
-    /// `usIsBeingRead`, the run reads its own pick of the US pressing.
+    /// The run offers the US pressing, and the European one too while
+    /// `offersEurope`, and sets aside `excluded`. While `usIsBeingRead`, the
+    /// run reads its own pick of the US pressing.
     private static func pressingBoardGroup(
         excluded: [PressingBoardExclusion],
-        usIsBeingRead: Bool
+        usIsBeingRead: Bool,
+        offersEurope: Bool
     ) throws -> ReleaseGroup {
         var us = lowTideHoursRunPressing(
             id: "run-cd-us",
@@ -114,7 +116,8 @@ extension PreviewData {
         }
         return ReleaseGroup(
             bridge: try lowTideHoursRunGroup(
-                pressings: [us],
+                pressings: offersEurope
+                    ? [us, PressingBoardExclusion.europe.pressing] : [us],
                 narrowedOut: excluded.map(\.pressing)
             )
         )
@@ -141,19 +144,25 @@ extension PreviewData {
         )
     }
 
-    /// The pane over the pressing boards' album.
+    /// The pane over the pressing boards' album. `catalogCandidates` are the
+    /// catalog numbers the run reads off the folder.
     public static func searchStatePressingBoard(
         excluded: [PressingBoardExclusion] = [],
         usIsBeingRead: Bool = false,
+        offersEurope: Bool = false,
+        catalogCandidates: [BridgeCatalogCandidate] = [],
         folderCheck: BridgeFolderCheck? = nil
     ) throws -> ImportSearchState {
         let group = try pressingBoardGroup(
             excluded: excluded,
-            usIsBeingRead: usIsBeingRead
+            usIsBeingRead: usIsBeingRead,
+            offersEurope: offersEurope
         )
         return searchState(
             identifyState: .found(
-                run: identifyRunPressingBoard(),
+                run: identifyRunPressingBoard(
+                    catalogCandidates: catalogCandidates
+                ),
                 trackCount: 11,
                 narrowedOutCount: UInt32(
                     group.sections.reduce(0) { $0 + $1.narrowedOut.count }
@@ -171,33 +180,9 @@ extension PreviewData {
     /// draws them, two catalog numbers offered behind "+2 more", and the
     /// US and European pressings.
     public static func searchStateFoundBoard() throws -> ImportSearchState {
-        let group = ReleaseGroup(
-            bridge: try lowTideHoursRunGroup(
-                pressings: [
-                    lowTideHoursRunPressing(
-                        id: "run-cd-us",
-                        year: 1992,
-                        catalog: "HR-1042",
-                        facts: pressingFacts(country: "US", media: media(.cd))
-                    ),
-                    PressingBoardExclusion.europe.pressing,
-                ],
-                narrowedOut: []
-            )
-        )
-        return searchState(
-            identifyState: .found(
-                run: identifyRunPressingBoard(
-                    catalogCandidates: Array(catalogCandidates.prefix(2))
-                ),
-                trackCount: 11,
-                narrowedOutCount: 0,
-                folderCheck: nil,
-                offersSharedAlbum: false
-            ),
-            groups: [group],
-            agreements: pressingBoardAgreements,
-            signals: settledSignals
+        try searchStatePressingBoard(
+            offersEurope: true,
+            catalogCandidates: Array(catalogCandidates.prefix(2))
         )
     }
 }
