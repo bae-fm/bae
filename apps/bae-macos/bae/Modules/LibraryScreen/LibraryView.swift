@@ -39,7 +39,13 @@ public struct LibraryView: View {
     @State
     private var albumIdPendingDelete: String?
 
-    public init() {}
+    /// Draw the open album's help tag of Not on this device, which a shot
+    /// cannot get from the system.
+    private let showsUnplayableHelp: Bool
+
+    public init(showsUnplayableHelp: Bool = false) {
+        self.showsUnplayableHelp = showsUnplayableHelp
+    }
 
     public var body: some View {
         VStack(spacing: 0) {
@@ -198,7 +204,8 @@ extension LibraryView {
                 AlbumDetailView(
                     albumId: albumId,
                     library: library,
-                    pageReader: reader
+                    pageReader: reader,
+                    showsUnplayableHelp: showsUnplayableHelp
                 )
                 .equatable()
             }

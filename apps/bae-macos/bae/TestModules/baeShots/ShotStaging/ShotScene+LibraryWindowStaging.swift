@@ -192,7 +192,8 @@ extension ShotScene {
         personEditorReads: PersonEditorReads = PersonEditorReads(),
         personSources: PersonSources = PersonSources(),
         librarySearch: @escaping @Sendable () -> LibrarySearch =
-            unansweringSearch
+            unansweringSearch,
+        defaults: UserDefaults = .standard
     ) -> LibraryBacking {
         let albums = Array(listed.prefix(albumCount ?? listed.count))
         let shown = [detail] + otherDetails
@@ -233,7 +234,11 @@ extension ShotScene {
             ),
             personReads: personReads
         )
-        let session = LibraryBrowseSession(library: library, uiStore: uiStore)
+        let session = LibraryBrowseSession(
+            library: library,
+            uiStore: uiStore,
+            defaults: defaults
+        )
         session.start()
         if openAlbum {
             uiStore.selectAlbum(detail.album.id)
@@ -434,20 +439,24 @@ extension ShotScene {
         )
     }
 
-    /// "Low Tide Hours" by Mara Quill playing: 1:42 into 5:03, the slider at
-    /// 34 percent, and 60 percent of the track held. With `removedFromLibrary`, the
-    /// library no longer holds the track. With `waitsOnStorage`, the track is
-    /// loading and waits on a download, so the bar draws the waiting arc. The
-    /// track's line stands, so each shot draws the same place.
-    @MainActor
     /// The id of "Low Tide Hours" in `PreviewData.boardAlbumDetail`'s track
     /// list, so the open album marks it as the track that plays.
     static let boardTrackId = "t-d1-4"
 
+    /// "Low Tide Hours" by Mara Quill playing: 1:42 into 5:03, the slider at
+    /// 34 percent, and 60 percent of the track held. With
+    /// `removedFromLibrary`, the library no longer holds the track. With
+    /// `waitsOnStorage`, the track is loading and waits on a download, so the
+    /// bar draws the waiting arc. With `pausedBy`, the track is paused for
+    /// that reason. The track's line stands, so each shot draws the same
+    /// place.
+    @MainActor
     static func boardPlayback(
         removedFromLibrary: Bool = false,
         waitsOnStorage: Bool = false,
+        pausedBy: BridgePlaybackPauseReason? = nil,
         hasCover: Bool = true,
+        trackId: String = boardTrackId,
         held: [BridgeTrackSpan] = [BridgeTrackSpan(start: 0, end: 0.6)],
         playing: BoardNowPlaying = BoardNowPlaying(
             title: "Low Tide Hours",
@@ -458,17 +467,13 @@ extension ShotScene {
     ) -> PlaybackStore {
         let store = PlaybackStore(
             trackBuffered: .trackBuffered(
-                holding: [
-                    boardTrackId: BridgeTrackBuffered(
-                        ranges: held
-                    )
-                ]
+                holding: [trackId: BridgeTrackBuffered(ranges: held)]
             )
         )
         store.applyTimeline(
             BridgePlaybackTimeline(
                 library: BridgeTimelinePoint(
-                    trackId: boardTrackId,
+                    trackId: trackId,
                     positionMs: playing.positionMs,
                     durationMs: playing.durationMs,
                     moving: false,
@@ -481,16 +486,46 @@ extension ShotScene {
         // Set the volume the boards' bar shows (70 percent, not muted) and
         // turn repeat off, so the bar shows its Mute and Repeat buttons.
         store.showSettings(volume: 0.7, isMuted: false, repeatMode: .off)
-        let track = BridgeNowPlayingTrack(
+        let track = boardNowPlayingTrack(
+            trackId: trackId,
+            playing: playing,
+            removedFromLibrary: removedFromLibrary,
+            hasCover: hasCover
+        )
+        if let pausedBy {
+            store.apply(.paused(track: track, reason: pausedBy))
+        }
+        else if waitsOnStorage {
+            store.apply(
+                .loading(
+                    track: .prepared(track: track),
+                    waitsOnStorage: true
+                )
+            )
+        }
+        else {
+            store.apply(.playing(track: track))
+        }
+        return store
+    }
+
+    /// The track `trackId` as the bar shows it playing `playing`.
+    private static func boardNowPlayingTrack(
+        trackId: String,
+        playing: BoardNowPlaying,
+        removedFromLibrary: Bool,
+        hasCover: Bool
+    ) -> BridgeNowPlayingTrack {
+        BridgeNowPlayingTrack(
             track: BridgePlayingTrack(
-                trackId: boardTrackId,
+                trackId: trackId,
                 durationMs: playing.durationMs
             ),
             display: removedFromLibrary
                 ? .removed
                 : .library(
                     track: BridgeListedTrack(
-                        trackId: boardTrackId,
+                        trackId: trackId,
                         display: BridgeTrackDisplay(
                             title: playing.title,
                             artistLine: .named(playing.artist),
@@ -505,15 +540,6 @@ extension ShotScene {
                     )
                 )
         )
-        store.apply(
-            waitsOnStorage
-                ? .loading(
-                    track: .prepared(track: track),
-                    waitsOnStorage: true
-                )
-                : .playing(track: track)
-        )
-        return store
     }
 
     /// The boards' albums in the order of `criteria`: as listed for a

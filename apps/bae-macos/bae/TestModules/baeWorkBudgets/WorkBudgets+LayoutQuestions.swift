@@ -229,6 +229,8 @@ extension WorkBudgets {
         .showComposersAfterArtistScroll: 966,
         .showEmptyComposers: 128,
         .showUnreadableComposers: 394,
+        // The empty library draws the shared placeholder, whose stacks ask
+        // more layout questions than the one column it replaced.
         .showEmptyAlbums: 881,
         .showUnreadableAlbums: 1286,
         .reverseAlbumSort: 64,

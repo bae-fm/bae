@@ -24,6 +24,7 @@ bae_swift_test_library(
         "ShotScene+ImportList.swift",
         "ShotScene+ImportPane.swift",
         "ShotScene+LibrarySettings.swift",
+        "ShotScene+LibraryViews.swift",
         "ShotScene+LibraryWindow.swift",
         "ShotScene+Menus.swift",
         "ShotScene+People.swift",

@@ -166,7 +166,8 @@ public final class LibraryBrowseSession {
 
     public init(
         library: Library,
-        uiStore: UiStore
+        uiStore: UiStore,
+        defaults: UserDefaults = .standard
     ) {
         self.uiStore = uiStore
         let selectedAlbums = SelectedAlbums(
@@ -179,9 +180,11 @@ public final class LibraryBrowseSession {
         albums = Self.makeAlbumList(
             library: library,
             uiStore: uiStore,
-            grouping: albumGrouping
+            grouping: albumGrouping,
+            defaults: defaults
         )
         composers = BrowseListSlot(
+            defaults: defaults,
             defaultsKey: "libraryComposerSortCriteria",
             defaultCriterion: BridgeComposerSortCriterion(
                 field: .name,
@@ -195,6 +198,7 @@ public final class LibraryBrowseSession {
             }
         )
         artists = BrowseListSlot(
+            defaults: defaults,
             defaultsKey: "libraryArtistSortCriteria",
             defaultCriterion: BridgeArtistSortCriterion(
                 field: .name,
@@ -212,9 +216,11 @@ public final class LibraryBrowseSession {
     private static func makeAlbumList(
         library: Library,
         uiStore: UiStore,
-        grouping: AlbumGrouping
+        grouping: AlbumGrouping,
+        defaults: UserDefaults
     ) -> BrowseListSlot<AlbumList, BridgeSortCriterion> {
         BrowseListSlot(
+            defaults: defaults,
             defaultsKey: "librarySortCriteria",
             defaultCriterion: BridgeSortCriterion(
                 field: .dateAdded,

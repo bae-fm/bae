@@ -200,6 +200,7 @@ mac.album.lightbox.catalogs-loading
 mac.album.lightbox.failed
 mac.album.lightbox.no-stored-list
 mac.album.lightbox.zoom-failed
+mac.album.record-sides
 mac.album.save-as
 mac.album.save-as.edit-formats
 mac.album.save-as.edit-formats-added
@@ -234,6 +235,7 @@ mac.import.several
 mac.import.several.identifying
 mac.library.album-menu
 mac.library.albums
+mac.library.albums.album-not-on-this-device
 mac.library.albums.album-open
 mac.library.albums.album-two-releases
 mac.library.albums.empty

@@ -67,11 +67,20 @@ public struct AlbumDetailView: View, Equatable {
     /// The live reads the grid opened when the person chose this album.
     private let pageReader: AlbumPageReader
 
-    public init(albumId: String, library: Library, pageReader: AlbumPageReader)
-    {
+    /// Draw the help tag of Not on this device, which a shot cannot get from
+    /// the system.
+    private let showsUnplayableHelp: Bool
+
+    public init(
+        albumId: String,
+        library: Library,
+        pageReader: AlbumPageReader,
+        showsUnplayableHelp: Bool = false
+    ) {
         self.albumId = albumId
         self.library = library
         self.pageReader = pageReader
+        self.showsUnplayableHelp = showsUnplayableHelp
     }
 
     public nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
@@ -179,6 +188,7 @@ public struct AlbumDetailView: View, Equatable {
                     },
                     playlists: trackPlaylistChoices,
                     picking: trackPicking,
+                    showsUnplayableHelp: showsUnplayableHelp,
                     drawsFrame: false
                 )
                 .stoppingAlignmentQuestions()
