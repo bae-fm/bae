@@ -3,7 +3,8 @@ import BaeKitViews
 import SwiftUI
 
 /// A segmented control, as UISegmentedControl draws one: its `options` on the
-/// control's fill, the chosen one on a raised segment. `wide` stretches it
+/// control's fill, the `selection` on a raised segment, and a tap on another
+/// segment asks `select` to choose it. `wide` stretches it
 /// across its space, its segments sharing the width equally and cutting a
 /// label that does not fit with "…". `label` names the choice to VoiceOver,
 /// which reads the system's segmented picker.
@@ -17,8 +18,8 @@ public struct IosSegmentedControl<Option: Hashable>: View {
 
     private let label: Text
     private let options: [Option]
-    @Binding
-    private var selection: Option
+    private let selection: Option
+    private let select: (Option) -> Void
     private let isWide: Bool
     private let words: (Option) -> Text
 
@@ -30,6 +31,7 @@ public struct IosSegmentedControl<Option: Hashable>: View {
     private static var shadowBlur: CGFloat { 4 }
     private static var shadowOffset: CGFloat { 2 }
 
+    /// A control of state its caller keeps, such as a page's filter.
     public init(
         _ label: Text,
         options: [Option],
@@ -37,9 +39,32 @@ public struct IosSegmentedControl<Option: Hashable>: View {
         wide: Bool = false,
         words: @escaping (Option) -> Text
     ) {
+        self.init(
+            label,
+            options: options,
+            selection: selection.wrappedValue,
+            onSelect: { selection.wrappedValue = $0 },
+            wide: wide,
+            words: words
+        )
+    }
+
+    /// A control of a value that a read shows and a write changes. It takes
+    /// the value and the write rather than a binding built from closures,
+    /// which SwiftUI cannot compare: it would find such a binding changed and
+    /// run the control's body on each update of the window.
+    public init(
+        _ label: Text,
+        options: [Option],
+        selection: Option,
+        onSelect: @escaping (Option) -> Void,
+        wide: Bool = false,
+        words: @escaping (Option) -> Text
+    ) {
         self.label = label
         self.options = options
-        self._selection = selection
+        self.selection = selection
+        self.select = onSelect
         self.isWide = wide
         self.words = words
     }
@@ -56,7 +81,7 @@ public struct IosSegmentedControl<Option: Hashable>: View {
         .fixedSize(horizontal: !isWide, vertical: false)
         .countedAnimation(.snappy, value: selection)
         .accessibilityRepresentation {
-            Picker(selection: $selection) {
+            Picker(selection: Binding(get: { selection }, set: select)) {
                 ForEach(options, id: \.self) { option in
                     words(option).tag(option)
                 }
@@ -100,6 +125,6 @@ public struct IosSegmentedControl<Option: Hashable>: View {
                 .opacity(isChosen ? 1 : 0)
             }
             .contentShape(.rect)
-            .onTapGesture { selection = option }
+            .onTapGesture { select(option) }
     }
 }

@@ -161,7 +161,8 @@ struct PersonEditSheet: View {
                     IosSegmentedControl(
                         Text("Language"),
                         options: languages.map(\.tag),
-                        selection: Binding(get: { text.language }, set: { language = $0 })
+                        selection: text.language,
+                        onSelect: { language = $0 }
                     ) { tag in
                         Text(verbatim: languages.first { $0.tag == tag }?.name ?? tag)
                     }

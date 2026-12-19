@@ -28,7 +28,8 @@ public struct IosPinsAtOnce: View {
             IosSegmentedControl(
                 Text("Pins at once"),
                 options: Array(1...limit),
-                selection: Binding(get: { selected }, set: onSelect),
+                selection: selected,
+                onSelect: onSelect,
                 wide: true
             ) { Text(verbatim: $0.formatted()) }
         }

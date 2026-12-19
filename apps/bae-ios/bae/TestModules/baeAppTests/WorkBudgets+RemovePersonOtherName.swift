@@ -4,7 +4,7 @@ extension WorkBudgets {
         [
             (
                 "Removing the other-name row changes the edit body that supplies the controls.",
-                ["IosSegmentedControl": [.body: 2], "IosTextField": [.body: 2]]
+                ["IosTextField": [.body: 2]]
             ),
             (
                 "Removing the other-name row changes the edit body that supplies each source field.",

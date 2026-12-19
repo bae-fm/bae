@@ -12,7 +12,8 @@ extension WorkBudgets {
                     "IosButton": [.body: 6], "IosEditBody": [.body: 2],
                     "IosEditSection": [.body: 2], "IosKeptPictures": [.body: 2],
                     "IosLinkedRecords": [.body: 2], "IosOtherNames": [.body: 2],
-                    "IosSegmentedControl": [.body: 3], "IosSheet": [.body: 2],
+                    "IosSegmentedControl": [.body: 2],
+                    "IosSheet": [.body: 2],
                     "IosSourceField": [.body: 9], "IosTextField": [.body: 3],
                 ]
             ),

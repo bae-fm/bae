@@ -68,16 +68,13 @@ extension WorkBudgets {
                     ]
                 ),
                 (
-                    "Pins at once's choice binds its selection with closures over the read's count, which SwiftUI cannot compare, so it finds the binding changed and runs the control's body on each window update while the page appears",
-                    ["IosSegmentedControl": [.body: 5]]
-                ),
-                (
                     "the counts and window populate the queue, and the first row reports its height",
                     [
                         "DownloadsScreen": [.body: 2],
                         "IosButton": [.body: 4],
                         "IosPinningScreen": [.body: 2],
                         "IosPinsAtOnce": [.body: 2],
+                        "IosSegmentedControl": [.body: 2],
                         "LibraryListState": [.body: 2],
                         "PaginatedListContainer": [.body: 2],
                     ]
