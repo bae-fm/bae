@@ -214,7 +214,7 @@
 .bae-m-sheet-footer-lead { margin-right: auto; display: flex; gap: var(--space-related); }
 .bae-m-progress { display: flex; flex-direction: column; gap: var(--space-related); text-align: left; color: var(--text-primary); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); }
 .bae-m-progress .bae-progress-track { height: 4px; }
-.bae-m-note { padding: var(--space-line) var(--space-group) 0; font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-secondary); }
+.bae-m-note { padding: var(--space-line) var(--space-group) 0; font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-secondary); text-wrap: pretty; }
 /* A note sits 8pt under the box it explains: a section's 6pt gap and its own 2pt, or, under a pane's bare box, the same 6pt as its margin. */
 .bae-m-main > .bae-m-note, .bae-m-main > .sc-host-x > .bae-m-note { margin-top: var(--space-compact); }
 .bae-m-pane-on .bae-chip { background: color-mix(in srgb, var(--on-fill) 18%, transparent); color: var(--on-fill); }
