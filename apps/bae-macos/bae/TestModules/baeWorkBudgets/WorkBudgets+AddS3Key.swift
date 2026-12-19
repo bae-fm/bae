@@ -1,0 +1,23 @@
+import BaeKitViews
+
+extension WorkBudgets {
+    static let addS3KeyTurns = TurnException(
+        interaction: .addS3Key,
+        turns: 3,
+        reason:
+            "the sheet closes, the running restore takes the window, and the step core reports lays out"
+    )
+
+    static let addS3KeyExceptions = exceptions(
+        of: .addS3Key,
+        [
+            (
+                "The code's screen runs again as the key sheet closes and the restore takes the window.",
+                [
+                    "CodeEntryScreen": [.body: 2],
+                    "CodeRunningView": [.body: 2],
+                ]
+            )
+        ]
+    )
+}

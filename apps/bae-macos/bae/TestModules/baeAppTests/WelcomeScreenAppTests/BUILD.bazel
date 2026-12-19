@@ -4,7 +4,9 @@ bae_swift_test_library(
     name = "WelcomeScreenAppTests",
     srcs = [
         "MacWelcomeResizeTests.swift",
+        "WelcomeCodeInteractionTests.swift",
         "WelcomeInteractionTests.swift",
+        "WelcomeWindow.swift",
     ],
     module_name = "WelcomeScreenAppTests",
     deps = [

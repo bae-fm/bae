@@ -554,6 +554,26 @@ enum Interaction: Hashable, Sendable {
     case artistsFromViewMenu
     /// Shuffle Library in the Playback menu plays the library shuffled.
     case shuffleLibraryFromMenu
+    /// Continue on a restore code restores its library.
+    case restoreFromCode
+    /// Continue on a restore code without an S3 key asks for the key.
+    case readRestoreCodeWithoutKey
+    /// Add on the S3 key restores with it.
+    case addS3Key
+    /// Continue on an invite asks the person's name.
+    case readInvite
+    /// Join asks the inviter to let this Mac in.
+    case joinLibrary
+    /// Continue on a pairing code shows the code to check.
+    case readPairingCode
+    /// Restore on a saved code opens its restore step.
+    case openSavedCodeRestore
+    /// Restore on the saved code's step restores its library.
+    case restoreSavedCode
+    /// Delete… on a saved code asks first.
+    case askToDeleteSavedCode
+    /// Delete in the question removes the saved code.
+    case confirmDeleteSavedCode
     /// Clear cache in Storage settings removes the cached files.
     case clearStorageCache
     /// Choosing a size in Storage settings' Keep up to sets the cache limit.
@@ -857,41 +877,6 @@ extension WorkBudgets {
 }
 
 extension WorkBudgets {
-    private static let welcomeTurnExceptions: [TurnException] = [
-        startNewLibraryTurns,
-        showWelcomeLibraryDetailsTurns,
-        cancelWelcomeCodeEntryTurns,
-        cancelLibraryCreationTurns,
-        createWelcomeLibraryTurns,
-        openWelcomeLibraryTurns,
-        askToRemoveWelcomeLibraryTurns,
-        removeWelcomeLibraryTurns,
-        askToDeleteWelcomeLibraryTurns,
-        deleteWelcomeLibraryTurns,
-        removeUnopenableWelcomeLibraryTurns,
-        openWelcomeCodeEntryTurns,
-        retryLockedWelcomeLibraryTurns,
-        retryBusyWelcomeLibraryTurns,
-    ]
-
-    private static let welcomeExceptions: [[Exception]] = [
-        startNewLibraryExceptions,
-        showWelcomeLibraryDetailsExceptions,
-        cancelWelcomeCodeEntryExceptions,
-        cancelLibraryCreationExceptions,
-        createWelcomeLibraryExceptions,
-        openWelcomeLibraryExceptions,
-        askToRemoveWelcomeLibraryExceptions,
-        removeWelcomeLibraryExceptions,
-        askToDeleteWelcomeLibraryExceptions,
-        deleteWelcomeLibraryExceptions,
-        removeUnopenableWelcomeLibraryExceptions,
-        openWelcomeCodeEntryExceptions,
-        typeWelcomeCodeExceptions,
-        retryLockedWelcomeLibraryExceptions,
-        retryBusyWelcomeLibraryExceptions,
-        showWelcomeOpenFailureDetailsExceptions,
-    ]
 }
 
 extension WorkBudgets {

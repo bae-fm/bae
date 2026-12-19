@@ -1,0 +1,278 @@
+import AppKit
+import BaeKit
+import BaeKitServices
+import BaeKitStore
+import FakeCore
+import Testing
+
+@testable import ShotsHarness
+@testable import baeAppHost
+@testable import baeAppTestSupport
+@testable import baeTestSupport
+@testable import baeWorkBudgets
+
+/// Spec, §6.4: the welcome's restore by code, join by invite, pairing and
+/// saved restore codes.
+@MainActor
+@Suite("The welcome screen's codes", .serialized)
+struct WelcomeCodeInteractionTests {
+    private typealias Codes = WelcomeFlowFixture
+
+    @Test("Continue on a restore code restores the library and opens it")
+    func continueOnARestoreCodeRestoresTheLibrary() async throws {
+        try await Self.open(opens: true) { welcome in
+            welcome.host.line.hold(call: "restoreFromCode")
+            try await welcome.withKeyFocus {
+                try await Self.enter(Codes.restoreCode, into: welcome)
+                try await welcome.countPress(
+                    .restoreFromCode,
+                    "Continue"
+                ) {
+                    try welcome.control("Cancel") != nil
+                        && !welcome.calls("restoreFromCode").isEmpty
+                }
+            }
+            #expect(
+                welcome.calls("restoreFromCode") == [
+                    "\(Codes.restoreCode), no key"
+                ]
+            )
+            #expect(!welcome.app.libraryIsOpen)
+            #expect(
+                welcome.host.line.handOnHeld(call: "restoreFromCode") != nil
+            )
+            try await welcome.settle { welcome.app.libraryIsOpen }
+        }
+    }
+
+    @Test("Continue on a restore code without a key asks for the S3 key")
+    func continueWithoutAKeyAsksForTheS3Key() async throws {
+        try await Self.open { welcome in
+            try await welcome.withKeyFocus {
+                try await Self.enter(
+                    Codes.restoreCodeWithoutKey,
+                    into: welcome
+                )
+                try await welcome.countPress(
+                    .readRestoreCodeWithoutKey,
+                    "Continue"
+                ) {
+                    try welcome.control("Add") != nil
+                }
+                #expect(try welcome.words().contains("S3 key"))
+                #expect(try welcome.control("Add")?.enabled == false)
+            }
+            #expect(welcome.calls("restoreFromCode").isEmpty)
+        }
+    }
+
+    @Test("Add on the S3 key restores with the typed key")
+    func addOnTheS3KeyRestoresWithIt() async throws {
+        try await Self.open { welcome in
+            welcome.host.line.hold(call: "restoreFromCode")
+            try await welcome.withKeyFocus {
+                try await Self.enter(
+                    Codes.restoreCodeWithoutKey,
+                    into: welcome
+                )
+                try welcome.press("Continue")
+                try await welcome.settle {
+                    try welcome.control("Add") != nil
+                }
+                try await welcome.fill("Access key ID", "AKIAEXAMPLE")
+                try await welcome.fill("Secret access key", "secret")
+                try await welcome.settle {
+                    try welcome.control("Add")?.enabled == true
+                }
+                try await welcome.countPress(.addS3Key, "Add") {
+                    !welcome.calls("restoreFromCode").isEmpty
+                }
+            }
+            #expect(
+                welcome.calls("restoreFromCode") == [
+                    "\(Codes.restoreCodeWithoutKey), AKIAEXAMPLE"
+                ]
+            )
+        }
+    }
+
+    @Test("Continue on an invite asks the person's name")
+    func continueOnAnInviteAsksTheName() async throws {
+        try await Self.open { welcome in
+            try await welcome.withKeyFocus {
+                try await Self.enter(Codes.inviteCode, into: welcome)
+                try await welcome.countPress(.readInvite, "Continue") {
+                    try welcome.control("Join") != nil
+                }
+                let words = try welcome.words()
+                #expect(
+                    words.contains("You are invited to \(Codes.libraryName)"),
+                    "\(words)"
+                )
+            }
+        }
+    }
+
+    @Test("Join shows the code to tell the inviter")
+    func joinShowsTheCodeToTellTheInviter() async throws {
+        try await Self.open(opens: true, states: [Codes.waiting]) { welcome in
+            welcome.host.line.hold(call: "joinWithInvite")
+            try await welcome.withKeyFocus {
+                try await Self.askName(welcome)
+                try await welcome.countPress(.joinLibrary, "Join") {
+                    try welcome.words().contains(Codes.confirmation)
+                }
+                #expect(
+                    try welcome.words()
+                        .contains("Tell \(Codes.inviter) this code")
+                )
+            }
+            #expect(
+                welcome.calls("joinWithInvite") == [
+                    "\(Codes.inviteCode), Ines"
+                ]
+            )
+            #expect(!welcome.app.libraryIsOpen)
+            #expect(welcome.host.line.handOnHeld(call: "joinWithInvite") != nil)
+            try await welcome.settle { welcome.app.libraryIsOpen }
+        }
+    }
+
+    @Test("Continue on a pairing code shows the code to check")
+    func continueOnAPairingCodeShowsTheCodeToCheck() async throws {
+        try await Self.open(states: [Codes.waiting]) { welcome in
+            welcome.host.line.hold(call: "joinWithPairing")
+            try await welcome.withKeyFocus {
+                try await Self.enter(Codes.pairingCode, into: welcome)
+                try await welcome.countPress(.readPairingCode, "Continue") {
+                    try welcome.words().contains(Codes.confirmation)
+                }
+                #expect(
+                    try welcome.words()
+                        .contains(
+                            "Check that your other device shows this code"
+                        )
+                )
+            }
+            #expect(
+                welcome.calls("joinWithPairing") == [Codes.pairingCode]
+            )
+        }
+    }
+
+    @Test("Restore on a saved code opens its restore step")
+    func restoreOnASavedCodeShowsItsStep() async throws {
+        try await Self.open(savedCodes: true) { welcome in
+            try await welcome.countPress(.openSavedCodeRestore, "Restore") {
+                try welcome.words()
+                    .contains("Restore from iCloud Keychain")
+            }
+            #expect(welcome.calls("restoreFromSavedCode").isEmpty)
+        }
+    }
+
+    @Test("Restore on the saved code's step restores its library")
+    func restoringASavedCodeCallsCore() async throws {
+        try await Self.open(savedCodes: true) { welcome in
+            welcome.host.line.hold(call: "restoreFromSavedCode")
+            try welcome.press("Restore")
+            try await welcome.settle {
+                try welcome.control("Back") != nil
+            }
+            try await welcome.countPress(.restoreSavedCode, "Restore") {
+                !welcome.calls("restoreFromSavedCode").isEmpty
+            }
+            #expect(welcome.calls("restoreFromSavedCode") == ["library-9"])
+        }
+    }
+
+    @Test("Delete… on a saved code asks first")
+    func deleteOnASavedCodeAsksFirst() async throws {
+        try await Self.open(savedCodes: true) { welcome in
+            try await welcome.withKeyFocus {
+                try await welcome.openLibraryMenu()
+                try await welcome.count(.askToDeleteSavedCode) {
+                    try OpenMenu.press("Delete…")
+                } until: {
+                    welcome.window.attachedSheet != nil
+                }
+                #expect(
+                    try welcome.words().contains("Delete this restore code?")
+                )
+            }
+            #expect(welcome.calls("forgetSavedRestoreCode").isEmpty)
+        }
+    }
+
+    @Test("Confirming Delete removes the saved code")
+    func confirmingDeleteRemovesTheSavedCode() async throws {
+        try await Self.open(savedCodes: true) { welcome in
+            try await welcome.withKeyFocus {
+                try await welcome.askToRemove("Delete…")
+                try await welcome.countPress(
+                    .confirmDeleteSavedCode,
+                    "Delete"
+                ) {
+                    try welcome.control("Restore") == nil
+                }
+            }
+            #expect(welcome.calls("forgetSavedRestoreCode") == ["library-9"])
+        }
+    }
+
+    /// Opens the Enter code sheet and types `code` in it.
+    private static func enter(_ code: String, into welcome: WelcomeWindow)
+        async throws
+    {
+        try await welcome.openCodeSheet()
+        try welcome.type(code)
+        try await welcome.settle {
+            try welcome.control("Continue")?.enabled == true
+        }
+    }
+
+    /// Continues on the invite's code and types the person's name.
+    private static func askName(_ welcome: WelcomeWindow) async throws {
+        try await enter(Codes.inviteCode, into: welcome)
+        try welcome.press("Continue")
+        try await welcome.settle { try welcome.control("Join") != nil }
+        try await welcome.fill("Your name", "Ines")
+        try await welcome.settle {
+            try welcome.control("Join")?.enabled == true
+        }
+    }
+
+    /// The welcome over a core that reads the fixture's codes and keeps the
+    /// saved code of Studio when `savedCodes`. A restore or join says
+    /// `states`, then answers `result`, or hands the app a library when
+    /// `opens`.
+    private static func open(
+        result: BridgeBootstrapResult? = nil,
+        opens: Bool = false,
+        states: [BridgeBootstrapState] = [],
+        savedCodes: Bool = false,
+        _ body: (WelcomeWindow) async throws -> Void
+    ) async throws {
+        try await WelcomeWindow.with(
+            prepare: { host in
+                host.codes.change { $0 = Codes.codes }
+                let restored = BridgeBootstrapResult.opened(
+                    library: CreatedLibrary(
+                        id: "restored-library",
+                        line: host.line
+                    )
+                )
+                host.bootstrapResult.change {
+                    $0 = opens ? restored : result
+                }
+                host.bootstrapStates.change { $0 = states }
+                if savedCodes {
+                    host.savedCodes.change {
+                        $0 = [.readable(code: FakeSavedRestoreCode())]
+                    }
+                }
+            },
+            body
+        )
+    }
+}
