@@ -300,6 +300,19 @@
     }
 
     extension FakePlayback {
+        /// The names under which this area records the commands that the app
+        /// sends it. Its other records are reads and setup.
+        public static let commandNames: Set<String> = [
+            "playLibraryShuffled", "playRelease", "playReleases", "addToQueue",
+            "addNext", "insertInQueue", "addPickedToQueue", "addPickedNext",
+            "previewStop", "pause", "resume", "nextTrack", "previousTrack",
+            "seekByRatio", "setVolumeLive", "setMuted", "setVolume",
+            "setRepeatMode", "setShuffle", "skipToEntry", "removeEntry",
+            "reorderEntry", "clearUpNext", "clearPlayingFrom",
+            "startCastDiscovery", "stopCastDiscovery", "stopCasting",
+            "setCastEnabled", "setCastTranscodeFormat", "castTo",
+        ]
+
         public func owePlaybackValues(_ values: BridgePlaybackValues) {
             playbackValues.owe(values)
         }
