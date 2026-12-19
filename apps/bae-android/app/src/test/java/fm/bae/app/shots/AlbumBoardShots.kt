@@ -79,8 +79,8 @@ class AlbumBoardShots : BaeBoardShot() {
         shot("android.album.track-menu") {
             ScreenScene {
                 Box {
-                    AlbumPageContent(boardAlbum(), playingLowTideHours) { AlbumOptionsMenu(boardMenu) }
-                    TrackRowMenu(top = ALBUM_TRACK_MENU_TOP, withAlbum = false)
+                    HeldRow("Tin Roof") { AlbumPageContent(boardAlbum(), playingLowTideHours) { AlbumOptionsMenu(boardMenu) } }
+                    TrackRowMenu(top = ALBUM_TRACK_MENU_BOTTOM, withAlbum = false, above = true)
                 }
             }
         }
@@ -524,5 +524,5 @@ internal val shotWording =
         audioChannelsKey = { "core.audio.channels.stereo" },
     )
 
-/** Where the board draws the fifth track's open menu, from the top of the screen. */
-private val ALBUM_TRACK_MENU_TOP = 742.dp
+/** Where the board draws the foot of the fifth track's open menu, over its row, from the screen's foot. */
+private val ALBUM_TRACK_MENU_BOTTOM = 230.dp

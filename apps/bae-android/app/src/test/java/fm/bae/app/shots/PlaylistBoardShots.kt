@@ -87,7 +87,7 @@ class PlaylistBoardShots : BaeBoardShot() {
         )
 
     @Composable
-    private fun Page(menuOpenFor: String? = null) {
+    private fun Page() {
         Covers {
             AndroidDetailScreen(
                 onBack = {},
@@ -103,7 +103,6 @@ class PlaylistBoardShots : BaeBoardShot() {
                         actions = actions,
                         listState = listState,
                         currentTrackId = { null },
-                        menuOpenFor = menuOpenFor,
                     )
                 }
             }
@@ -140,7 +139,7 @@ class PlaylistBoardShots : BaeBoardShot() {
         shot("android.playlists.track-menu") {
             ScreenScene {
                 Box {
-                    Page(menuOpenFor = entries[2].positionId)
+                    HeldRow("Night Ferry") { Page() }
                     OpenMenu(top = TRACK_MENU_TOP, end = ThemeSpace.related) {
                         AndroidMenuItemStyle {
                             TrackMenuItems(

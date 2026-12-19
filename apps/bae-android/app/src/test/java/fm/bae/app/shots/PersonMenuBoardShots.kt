@@ -194,7 +194,7 @@ class PersonMenuBoardShots : BaeBoardShot() {
         shot("android.history.track-menu") {
             ScreenScene {
                 Box {
-                    HistoryWithPlays()
+                    HeldRow("Copper Sky") { HistoryWithPlays() }
                     TrackRowMenu(top = HISTORY_TRACK_MENU_TOP)
                 }
             }
