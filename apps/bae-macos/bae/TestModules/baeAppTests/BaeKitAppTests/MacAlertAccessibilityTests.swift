@@ -52,7 +52,9 @@ struct MacAlertAccessibilityTests {
                 return text
             }
             #expect(words.contains("Error"), "\(words)")
-            #expect(words.contains("Something went wrong."), "\(words)")
+            // The alert joins the message's last two words with a no-break
+            // space, which VoiceOver reads as a space.
+            #expect(words.contains("Something went\u{00a0}wrong."), "\(words)")
             #expect(
                 tree.nodes.contains {
                     $0.role == "AXButton"
