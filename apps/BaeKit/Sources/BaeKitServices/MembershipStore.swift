@@ -6,6 +6,15 @@ import os.log
 
 private let logger = Logger.bae("MembershipStore")
 
+/// A choice of who sees what this device's person plays, from the tap until
+/// the people's read shows it.
+private struct HistorySharingChoice {
+    let sharing: BridgeHistorySharing
+    var isWriting = true
+    /// Whether a read answered with the choice while it wrote.
+    var wasRead = false
+}
+
 /// The store's members joined with their profiles, the invites this device
 /// has open and the admin changes it asked for. The store reads whether this
 /// device's person is an admin, and core's joined list of the people (this
@@ -22,7 +31,15 @@ public final class MembershipStore {
     /// The people in the library with their profiles: this device's person,
     /// the others and how many people and devices there are, or nil before
     /// the first read.
-    public private(set) var people: BridgeMembersView?
+    public private(set) var people: BridgeMembersView? {
+        didSet { peopleRead() }
+    }
+    /// Who sees what this device's person plays: the choice they made until
+    /// the people's read shows it, else what that read shows. It changes only
+    /// when the value shown does, so a screen that reads it runs again for no
+    /// read that answers with the choice.
+    public private(set) var historySharing: BridgeHistorySharing?
+    private var historyChoice: HistorySharingChoice?
     /// The person whose page is open, by their member id: no person once
     /// they have left the library.
     public let person = KeyedRead<String, BridgeLibraryMember?>()
@@ -340,6 +357,50 @@ public final class MembershipStore {
     private func fail(_ error: any Error) {
         logger.error("membership read failed: \(String(reflecting: error))")
         self.error = DisplayError(error)
+    }
+}
+
+extension MembershipStore {
+    /// Writes `sharing`, who sees what this device's person plays, through
+    /// `write`, showing it from now on. A call while an earlier choice writes
+    /// does nothing.
+    public func chooseHistorySharing(
+        _ sharing: BridgeHistorySharing,
+        writing write: @Sendable () async throws -> Void
+    ) async throws {
+        guard historyChoice?.isWriting != true else { return }
+        historyChoice = HistorySharingChoice(sharing: sharing)
+        showHistorySharing()
+        do {
+            try await write()
+        }
+        catch {
+            historyChoice = nil
+            showHistorySharing()
+            throw error
+        }
+        // The write can return before the people's read answers with it, so
+        // the choice stays until a read does.
+        historyChoice?.isWriting = false
+        if historyChoice?.wasRead == true { historyChoice = nil }
+        showHistorySharing()
+    }
+
+    private func peopleRead() {
+        if let choice = historyChoice {
+            if !choice.isWriting {
+                historyChoice = nil
+            }
+            else if selfProfile?.historySharing == choice.sharing {
+                historyChoice?.wasRead = true
+            }
+        }
+        showHistorySharing()
+    }
+
+    private func showHistorySharing() {
+        let shown = historyChoice?.sharing ?? selfProfile?.historySharing
+        if shown != historySharing { historySharing = shown }
     }
 }
 

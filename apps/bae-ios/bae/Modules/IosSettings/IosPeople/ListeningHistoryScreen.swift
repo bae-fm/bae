@@ -22,10 +22,6 @@ public struct ListeningHistoryScreen: View {
     @Environment(SessionMessages.self)
     private var messages
 
-    /// The choice the person made, until its write returns.
-    @State
-    private var pending: BridgeHistorySharing?
-
     public init(
         back: Text
     ) {
@@ -34,12 +30,12 @@ public struct ListeningHistoryScreen: View {
 
     public var body: some View {
         Group {
-            if let current = membership.selfProfile?.historySharing {
+            if let current = membership.historySharing {
                 SettingsChoiceScreen(
                     title: Text("Listening history"),
                     back: back,
                     choices: [BridgeHistorySharing.off, .private, .household],
-                    chosen: pending ?? current,
+                    chosen: current,
                     note: Text(
                         "Who sees what you play, or Off to keep no record. A change applies to plays from now on; earlier plays keep who could see them."
                     ),
@@ -55,11 +51,12 @@ public struct ListeningHistoryScreen: View {
     }
 
     private func choose(_ sharing: BridgeHistorySharing) {
-        guard pending == nil else { return }
-        pending = sharing
+        let membership = membership
+        let write = sync.setHistorySharing
         messages.perform("set history sharing") {
-            defer { pending = nil }
-            try await sync.setHistorySharing(sharing)
+            try await membership.chooseHistorySharing(sharing) {
+                try await write(sharing)
+            }
         }
     }
 }

@@ -95,6 +95,18 @@ final class PeopleFlowTests: PeopleScreenTestCase {
         XCTAssertTrue(chosen.isSelected)
     }
 
+    func testAListeningHistoryChoiceStaysCheckedUntilTheReadAnswers() async throws {
+        let people = try await open(.listeningHistory, showing: .button("Only me"))
+        let screen = people.screen
+        people.settings.holdPeopleReads()
+        try await screen.checkWork(.people(.chooseHistorySharing), activating: .button("Only me"))
+        XCTAssertTrue(
+            people.calls.contains(RecordedCall("setHistorySharing", "private"))
+        )
+        let chosen = try await screen.element(.button("Only me"))
+        XCTAssertTrue(chosen.isSelected)
+    }
+
     func testAPersonsRowOpensTheirPage() async throws {
         let people = try await openPeople()
         let screen = people.screen

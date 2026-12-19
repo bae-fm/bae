@@ -568,7 +568,6 @@ enum WorkBudgets: WorkBudgetTable {
             inviteFromMenuExceptions,
             saveNameExceptions,
             openListeningHistoryExceptions,
-            chooseHistorySharingExceptions,
             openPersonExceptions,
             openDevicesExceptions,
             addDeviceExceptions,

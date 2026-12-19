@@ -22,6 +22,8 @@
 
         private let peopleState: Recorded<BridgeMembersView?>
         private let peopleReads = CallLog<SilentPeople>()
+        /// Whether open reads of the people hear no change to them.
+        private let holdsPeople = Recorded(false)
         private let memberReadList =
             CallLog<(id: String, read: FakeMember)>()
         private let adminChangeReadList =
@@ -319,10 +321,17 @@
             set { cutOffState.change { $0 = newValue } }
         }
 
+        /// Stops open reads of the people hearing changes to them, so a test
+        /// shows the screen between a write's return and its read's answer.
+        public func holdPeopleReads() {
+            holdsPeople.change { $0 = true }
+        }
+
         /// The people changed to `view`, which every read of them and of one
         /// of them hears.
         public func deliverPeople(_ view: BridgeMembersView) {
             peopleState.change { $0 = view }
+            if holdsPeople.value { return }
             for read in peopleReads.all { read.values.deliver(view) }
             for (id, read) in memberReadList.all {
                 read.values.deliver(member(id, in: view))
