@@ -48,7 +48,7 @@ final class SearchFocus {
         return true
     }
 
-    private static func textFields(in view: NSView) -> [NSTextField] {
+    public static func textFields(in view: NSView) -> [NSTextField] {
         view.subviews.flatMap { subview in
             (subview as? NSTextField).map { [$0] } ?? []
                 + textFields(in: subview)

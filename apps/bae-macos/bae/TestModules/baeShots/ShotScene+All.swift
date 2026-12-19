@@ -22,7 +22,8 @@ extension ShotScene {
         + personMenuScenes + personPageScenes + castingScenes
         + settingsPlaybackScenes + settingsAppearanceScenes
         + subsonicSettingsScenes + automationSettingsScenes
-        + peopleScenes + albumCoverScenes + albumLightboxScenes + playbackScenes
+        + peopleScenes + peopleNameScenes + albumCoverScenes
+        + albumLightboxScenes + playbackScenes
         + albumEditorScenes + pickedTracksScenes
         + albumRatingScenes + albumMoreDetailScenes + albumCreditsScenes
         + albumStorageScenes

@@ -8,6 +8,7 @@ import SwiftUI
 @testable import SettingsWindow
 @testable import ShotStaging
 @testable import ShotsHarness
+@testable import baeAppTestSupport
 
 extension ShotScene {
     /// People and devices over the Settings window, as the boards draw it:
@@ -274,6 +275,89 @@ extension ShotScene {
         },
     ]
 
+    /// People and devices as its other boards draw it: listening history just
+    /// changed to Everyone, an invite listed as sent, an admin's page, a
+    /// person's page in an S3 library, and the sheet that renames this
+    /// person, as it is being typed in, blank, saved and after a failed save.
+    static let peopleNameScenes: [ShotScene] = [
+        ShotScene(
+            id: "mac.settings.listening-history.changed",
+            size: CGSize(width: 690, height: 600),
+            frame: .window(title: "Settings", titleBar: .hidden)
+        ) {
+            peopleStage(ownHistory: .household)
+        },
+        ShotScene(
+            id: "mac.settings.people.invite-listed",
+            size: CGSize(width: 690, height: 600),
+            frame: .window(title: "Settings", titleBar: .hidden)
+        ) {
+            peopleStage(invites: [invitedDan])
+        },
+        ShotScene(
+            id: "mac.settings.person.admin",
+            size: CGSize(width: 690, height: 600),
+            frame: .window(title: "Settings", titleBar: .hidden)
+        ) {
+            peopleStage(
+                subpage: .person(memberId: otherMemberId),
+                otherIsAdmin: true
+            )
+        },
+        ShotScene(
+            id: "mac.settings.person.s3",
+            size: CGSize(width: 690, height: 600),
+            frame: .window(title: "Settings", titleBar: .hidden)
+        ) {
+            peopleStage(
+                subpage: .person(memberId: otherMemberId),
+                storage: PreviewData.previewStorage
+            )
+        },
+        ShotScene(
+            id: "mac.settings.your-name.editing",
+            size: CGSize(width: 690, height: 600),
+            frame: .window(title: "Settings", titleBar: .hidden)
+        ) {
+            nameSheetStage(NameSheetTyping("Annie"))
+        },
+        ShotScene(
+            id: "mac.settings.your-name.blank",
+            size: CGSize(width: 690, height: 600),
+            frame: .window(title: "Settings", titleBar: .hidden)
+        ) {
+            nameSheetStage(NameSheetTyping(""))
+        },
+        ShotScene(
+            id: "mac.settings.your-name.save-failed",
+            size: CGSize(width: 690, height: 600),
+            frame: .window(title: "Settings", titleBar: .hidden)
+        ) {
+            nameSheetStage(NameSheetTyping("Annie", saves: true))
+        },
+        ShotScene(
+            id: "mac.settings.your-name.saved",
+            size: CGSize(width: 690, height: 600),
+            frame: .window(title: "Settings", titleBar: .hidden)
+        ) {
+            peopleStage(ownName: "Annie")
+        },
+    ]
+
+    /// The sheet that renames this person, Ana, over People and devices,
+    /// with `typing` done in it. The stub `Sync` fails each save.
+    private static func nameSheetStage(_ typing: NameSheetTyping) -> ShotStage {
+        peopleStage(
+            sheet: {
+                AnyView(
+                    RenameProfileSheet(name: "Ana", onDismiss: {})
+                        .environment(PreviewData.previewSync())
+                )
+            },
+            isDrawn: typing.isDone(in:)
+        )
+    }
+
     /// A person's page while the change that makes them an admin waits for
     /// sync, and once it is done: the change's box above their role, which
     /// reads Member until the library has the change.
@@ -337,11 +421,10 @@ extension ShotScene {
         roleChange: BridgeMemberRoleChange,
         ownPicture: Bool = false,
         ownRemovedDevices: Bool = false,
-        ownTabletAdded: Bool = false
+        ownTabletAdded: Bool = false,
+        storage: BridgeStorageLocation = PreviewData.previewDropboxStorage
     ) -> BridgeMembersView {
-        var people = PreviewData.members(
-            reaching: PreviewData.previewDropboxStorage
-        )
+        var people = PreviewData.members(reaching: storage)
         if !ownRemovedDevices {
             people = people.ownRemovedDevicesLeftOut()
         }
@@ -367,6 +450,11 @@ extension ShotScene {
             ben.profile?.name = "Ben"
             ben.profile?.avatarVersion = "1"
             ben.membership.role = role
+            if case .s3AccessKey = ben.membership.access {
+                ben.membership.access = .s3AccessKey(
+                    accessKeyId: "AKIA4EXAMPLEBEN"
+                )
+            }
             ben.membership.roleChange = roleChange
             ben.membership.activeDevices = [
                 BridgeActiveDevice(
@@ -492,22 +580,31 @@ extension ShotScene {
         ownPicture: Bool = false,
         ownRemovedDevices: Bool = false,
         ownTabletAdded: Bool = false,
+        ownName: String = "Ana",
+        ownHistory: BridgeHistorySharing = .private,
+        otherIsAdmin: Bool = false,
+        storage: BridgeStorageLocation = PreviewData.previewDropboxStorage,
         invites: [BridgeInvite] = [],
         refusedInvites: [BridgeRefusedInvite] = [],
         shown: BridgeSyncShown = .fixtureSynced,
         sheet: (@MainActor () -> AnyView)? = nil,
-        menu: (@MainActor () -> AnyView)? = nil
+        menu: (@MainActor () -> AnyView)? = nil,
+        isDrawn: @escaping @MainActor (NSView) -> Bool = { _ in true }
     ) -> ShotStage {
         // A member's board shows Ben as the library's admin.
+        let benIsAdmin = otherIsAdmin || !asAdmin
         var people = peopleWithBen(
-            role: asAdmin ? .member : .admin,
-            roleChange: asAdmin
-                ? .init(role: .admin, enabled: true)
-                : .init(role: .member, enabled: false),
+            role: benIsAdmin ? .admin : .member,
+            roleChange: benIsAdmin
+                ? .init(role: .member, enabled: asAdmin)
+                : .init(role: .admin, enabled: true),
             ownPicture: ownPicture,
             ownRemovedDevices: ownRemovedDevices,
-            ownTabletAdded: ownTabletAdded
+            ownTabletAdded: ownTabletAdded,
+            storage: storage
         )
+        people.own?.profile?.name = ownName
+        people.own?.profile?.historySharing = ownHistory
         if !asAdmin {
             people.own?.membership.role = .member
         }
@@ -529,9 +626,7 @@ extension ShotScene {
             page: PeopleAndDevicesPage(onBack: {}, subpage: subpage)
                 .environment(PreviewData.previewSync())
                 .environment(
-                    PreviewData.connectedConfigStore(
-                        storage: PreviewData.previewDropboxStorage
-                    )
+                    PreviewData.connectedConfigStore(storage: storage)
                 )
                 .environment(membership)
                 .environment(
@@ -553,13 +648,17 @@ extension ShotScene {
                     }
                 )
             } ?? framed
-        let stage = ShotStage(content) {
-            if case .person = subpage {
+        let stage = ShotStage(
+            content,
+            isReady: {
+                if case .person = subpage {
+                    return membership.people != nil
+                        && membership.person.shown != nil
+                }
                 return membership.people != nil
-                    && membership.person.shown != nil
-            }
-            return membership.people != nil
-        }
+            },
+            isDrawn: isDrawn
+        )
         return sheet == nil ? stage : stage.awaitingSheet()
     }
 
@@ -620,5 +719,60 @@ extension BridgeMembersView {
         people.own?.membership.formerDevices = []
         people.own?.membership.formerDeviceCount = 0
         return people
+    }
+}
+
+/// What a shot does in the sheet that renames this person: types `name` over
+/// the field's words, as a person would, then, when
+/// `saves`, presses Save's Return and waits for the sheet to say the save failed.
+@MainActor
+private final class NameSheetTyping {
+    private let name: String
+    private let saves: Bool
+    private var typed = false
+    private var pressedReturn = false
+
+    init(_ name: String, saves: Bool = false) {
+        self.name = name
+        self.saves = saves
+    }
+
+    /// Takes the next step in the sheet of `host`'s window; true once the
+    /// sheet shows what the board does.
+    func isDone(in host: NSView) -> Bool {
+        guard let sheet = host.window?.attachedSheet,
+            let content = sheet.contentView
+        else { return false }
+        if !typed {
+            guard let field = SearchFocus.textFields(in: content).first,
+                sheet.makeFirstResponder(field),
+                let editor = field.currentEditor() as? NSTextView
+            else { return false }
+            editor.insertText(
+                name,
+                replacementRange: NSRange(
+                    location: 0,
+                    length: editor.string.utf16.count
+                )
+            )
+            typed = true
+            return false
+        }
+        guard saves else { return true }
+        if !pressedReturn {
+            do {
+                // Return, Save's key, as a person would press it.
+                guard try HostedInput.keyEquivalent(.return, in: content)
+                else { return false }
+                pressedReturn = true
+            }
+            catch {
+                preconditionFailure("Return could not be pressed: \(error)")
+            }
+            return false
+        }
+        // The window's accessibility tree holds its sheet's elements.
+        return ShotScene.elementLabels(in: host, size: host.bounds.size)
+            .contains("Could not save the name.")
     }
 }

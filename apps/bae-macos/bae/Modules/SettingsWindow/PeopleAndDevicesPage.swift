@@ -766,7 +766,7 @@ private struct PageLinkRow: View {
 
 /// Renames this device's person's profile, which everyone in the library
 /// sees. A failure stays in the sheet with the name as typed.
-private struct RenameProfileSheet: View {
+struct RenameProfileSheet: View {
     @CountsBody(RenameProfileSheet.self)
     private var countsBody
 
