@@ -9,11 +9,23 @@ public final class FieldFocus {
 
     private weak var field: NSTextField?
     private var pending = false
+    /// Whether the field was on when its view last said so.
+    private var wasOn = false
 
     /// Take the keyboard now, or once the field is in a window.
     public func request() {
         pending = true
         serve()
+    }
+
+    /// Note whether the field is on, and take the keyboard each time it
+    /// turns on: as it appears on, and again when it turns back on, since
+    /// turning a field off takes the keyboard from it and AppKit gives it
+    /// back to no field. A field's view calls this as it makes the field and
+    /// each time it updates it.
+    public func takeWhenTurnedOn(_ on: Bool) {
+        defer { wasOn = on }
+        if on, !wasOn { request() }
     }
 
     fileprivate func attach(_ field: NSTextField) {

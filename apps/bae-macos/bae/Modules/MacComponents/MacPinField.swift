@@ -150,10 +150,9 @@ private struct PinEditor: NSViewRepresentable {
         field.delegate = coordinator
         field.stringValue = text
         field.isEnabled = context.environment.isEnabled
-        coordinator.isOn = field.isEnabled
         if focusesWhenOn {
             field.focus = coordinator.focus
-            if field.isEnabled { coordinator.focus.request() }
+            coordinator.focus.takeWhenTurnedOn(field.isEnabled)
         }
         return field
     }
@@ -163,14 +162,10 @@ private struct PinEditor: NSViewRepresentable {
         if field.stringValue != text {
             field.stringValue = text
         }
-        let coordinator = context.coordinator
-        let on = context.environment.isEnabled
-        field.isEnabled = on
-        if coordinator.isOn != on {
-            coordinator.isOn = on
-            // Turning the field off took the keyboard from it. Taking the
-            // keyboard selects the digits.
-            if on, focusesWhenOn { coordinator.focus.request() }
+        field.isEnabled = context.environment.isEnabled
+        // Taking the keyboard selects the digits.
+        if focusesWhenOn {
+            context.coordinator.focus.takeWhenTurnedOn(field.isEnabled)
         }
     }
 
@@ -187,8 +182,6 @@ private struct PinEditor: NSViewRepresentable {
     final class Coordinator: NSObject, NSTextFieldDelegate {
         var parent: PinEditor
         let focus = FieldFocus()
-        /// Whether the field was on when SwiftUI last updated it.
-        var isOn = false
 
         init(_ parent: PinEditor) {
             self.parent = parent

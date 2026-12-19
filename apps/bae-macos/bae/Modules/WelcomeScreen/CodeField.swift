@@ -91,9 +91,8 @@ private struct CodeEditor: NSViewRepresentable {
         field.stringValue = code
         field.delegate = coordinator
         field.isEnabled = context.environment.isEnabled
-        coordinator.isOn = field.isEnabled
         field.focus = coordinator.focus
-        if field.isEnabled { coordinator.focus.request() }
+        coordinator.focus.takeWhenTurnedOn(field.isEnabled)
         return field
     }
 
@@ -103,13 +102,8 @@ private struct CodeEditor: NSViewRepresentable {
         if field.stringValue != code {
             field.stringValue = code
         }
-        let on = context.environment.isEnabled
-        field.isEnabled = on
-        if coordinator.isOn != on {
-            coordinator.isOn = on
-            // Turning the field off took the keyboard from it.
-            if on { coordinator.focus.request() }
-        }
+        field.isEnabled = context.environment.isEnabled
+        coordinator.focus.takeWhenTurnedOn(field.isEnabled)
     }
 
     /// The width offered, and the height of the code's lines at that width.
@@ -136,8 +130,6 @@ private struct CodeEditor: NSViewRepresentable {
     final class Coordinator: NSObject, NSTextFieldDelegate {
         var parent: CodeEditor
         let focus = FieldFocus()
-        /// Whether the field was on when SwiftUI last updated it.
-        var isOn = false
 
         init(_ parent: CodeEditor) {
             self.parent = parent
