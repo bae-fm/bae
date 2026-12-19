@@ -234,5 +234,8 @@ extension WorkBudgets {
         .playFromEntry: 0,
         .addTrackToPlaylist: 111,
         .makePlaylist: 638,
+        .openPlaylistsFromMenu: 238,
+        .moveEntryUp: 52,
+        .moveEntryDown: 52,
     ]
 }

@@ -192,6 +192,12 @@ enum Interaction {
     case addTrackToPlaylist
     /// A tap on Done in the New playlist sheet makes the playlist and opens its page.
     case makePlaylist
+    /// A tap on Playlists in the person's menu opens the Playlists screen.
+    case openPlaylistsFromMenu
+    /// VoiceOver's Move up on a playlist's row moves the entry one place up.
+    case moveEntryUp
+    /// VoiceOver's Move down on a playlist's row moves the entry one place down.
+    case moveEntryDown
     /// A tap on the back button returns from an album to Albums.
     case closeAlbumByBackButton
     /// A swipe from the leading edge returns from an album to Albums.
@@ -512,6 +518,7 @@ enum WorkBudgets: WorkBudgetTable {
             openPersonNameSourcesExceptions,
             openPersonPicturesExceptions,
             openPlayedAlbumExceptions,
+            openPlaylistsFromMenuExceptions,
             openQueueExceptions,
             openS3KeySheetExceptions,
             openS3KeySheetFromSignInExceptions,
