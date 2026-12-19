@@ -24,6 +24,8 @@ struct MacPlaylistPage: View {
 
     @State
     private var editing: EditPlaylistSheetState?
+    // periphery:ignore - the alert reads it through `$deleting`, which periphery
+    // does not count as a read.
     @State
     private var deleting: BridgePlaylistSummary?
 
@@ -70,8 +72,7 @@ struct MacPlaylistPage: View {
                 onSave: { save(sheet.playlistId, name: $0, sharing: $1) }
             )
         }
-        .macAlert(item: Binding(get: { deleting }, set: { deleting = $0 })) {
-            playlist in
+        .macAlert(item: $deleting) { playlist in
             DeletePlaylistConfirmation.alert(name: playlist.card.name) {
                 delete(playlist)
             }
