@@ -15,6 +15,9 @@
         static var exceptions: [WorkBudgetException<BudgetedInteraction>] {
             get
         }
+        /// The view types each of whose instances runs its body more than
+        /// once in any interaction, by what it shows, with why.
+        static var repeatedBodies: [RepeatedBody] { get }
         /// The default budget of `work` for a view type whose instances did
         /// `counts` in an interaction; `nil` for work the app limits for no
         /// view type on its own.
@@ -60,8 +63,24 @@
         }
     }
 
+    /// Each instance of `view` may run its body `runs` times in any
+    /// interaction, for `reason`.
+    public struct RepeatedBody: Sendable {
+        let view: String
+        let runs: Int
+        let reason: String
+
+        public init(view: String, runs: Int, reason: String) {
+            self.view = view
+            self.runs = runs
+            self.reason = reason
+        }
+    }
+
     extension WorkBudgetTable {
         public typealias Exception = WorkBudgetException<BudgetedInteraction>
+
+        public static var repeatedBodies: [RepeatedBody] { [] }
 
         /// One body run for each instance that ran its body. SwiftUI's size,
         /// placement and alignment questions have no limit for each view
@@ -115,8 +134,13 @@
             ) {
                 let exceeded = ViewWork.allCases.compactMap { work -> String? in
                     guard
-                        let byDefault = defaultBudget(of: work, for: counts)
+                        let perView = defaultBudget(of: work, for: counts)
                     else { return nil }
+                    let runs =
+                        work == .body
+                        ? repeatedBodies.first { $0.view == view }?.runs ?? 1
+                        : 1
+                    let byDefault = perView * runs
                     let budget = budgetOf(view, work, byDefault)
                     let count = counts.count(of: work)
                     return count > budget

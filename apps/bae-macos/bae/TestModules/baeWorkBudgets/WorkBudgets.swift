@@ -650,7 +650,6 @@ enum WorkBudgets: WorkBudgetTableWithTurns {
             openAlbumFromPersonPageTurns,
             openLinkCatalogSheetTurns,
             openMergeSheetTurns,
-            openSeeAllTurns,
             pickArtistInListTurns,
             pickComposerInListTurns,
             previewMergeTurns,
@@ -658,6 +657,15 @@ enum WorkBudgets: WorkBudgetTableWithTurns {
 }
 
 extension WorkBudgets {
+    static let repeatedBodies = [
+        RepeatedBody(
+            view: "ArtworkPicture",
+            runs: 2,
+            reason:
+                "a cover's picture draws the plain tile, then the picture once its load hands it over"
+        )
+    ]
+
     static let exceptions: [Exception] =
         (welcomeExceptions + openingExceptions + settingsExceptions
         + libraryExceptions + releaseEditorExceptions)
@@ -669,7 +677,6 @@ extension WorkBudgets {
     ]
 
     private static let libraryExceptions: [[Exception]] = [
-        playAlbumFromCardMenuExceptions,
         addAlbumSortCriterionExceptions,
         changeAlbumSortFieldExceptions,
         closeAlbumDetailByButtonExceptions,
@@ -774,11 +781,9 @@ extension WorkBudgets {
         turnOffQueueShuffleExceptions,
         browsePersonSourcesExceptions,
         editPersonExceptions,
-        goBackFromSeeAllExceptions,
         openAlbumFromPersonPageExceptions,
         openLinkCatalogSheetExceptions,
         openMergeSheetExceptions,
-        openSeeAllExceptions,
         pickArtistInListExceptions,
         pickComposerInListExceptions,
         previewMergeExceptions,

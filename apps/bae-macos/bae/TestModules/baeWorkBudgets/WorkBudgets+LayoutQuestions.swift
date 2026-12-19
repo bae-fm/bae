@@ -137,7 +137,7 @@ extension WorkBudgets {
         .openSyncSettings: 1157,
         .showRestoreCode: 971,
         // In the Library alone, 20 of the questions are the albums view's.
-        .openAlbumDetail: 3657,
+        .openAlbumDetail: 3628,
         // Settings interaction totals.
         .addSettingsFilenameValue: 97,
         .addSettingsFolderValue: 94,
@@ -220,8 +220,8 @@ extension WorkBudgets {
         .searchCatalog: 2305,
         .closeAlbumDetailByButton: 80,
         .closeAlbumDetailByCard: 64,
-        .switchAlbumDetailInRow: 338,
-        .switchAlbumDetailToAnotherRow: 420,
+        .switchAlbumDetailInRow: 301,
+        .switchAlbumDetailToAnotherRow: 407,
         .showArtists: 462,
         .showComposers: 192,
         .showAlbums: 254,
@@ -248,17 +248,14 @@ extension WorkBudgets {
         .scrollAlbumGrid: 28,
         // 8 of the questions are the albums view's.
         .scrollGroupedAlbumGrid: 59,
-        // Each of the page's 12 covers lays the whole window out in a turn
-        // of its own as it decodes, so the window lays out in 19 turns.
-        .openArtistFromGridHeading: 2183,
-        // As for a heading.
-        .openArtistFromPinnedStrip: 2198,
+        .openArtistFromGridHeading: 1405,
+        .openArtistFromPinnedStrip: 1420,
         // In the Library alone, a pick changes only the tints of AppKit's
         // cards, which asks SwiftUI no layout question.
         .pickAlbumCard: 0,
         .unpickAlbumCard: 0,
         .pickAlbumCardRange: 0,
-        .playAlbumFromCardMenu: 251,
+        .playAlbumFromCardMenu: 239,
         // The add badge's overlay asks the queue button for its alignment
         // guides as the window lays out once.
         .addAlbumToQueueFromCardMenu: 32,
@@ -376,10 +373,10 @@ extension WorkBudgets {
         .manageStorage: 331,
         // The sheet's fields lay out once as it opens.
         .newPlaylistWithTrack: 406,
-        // Repeats count from 1923 to 2107.
+        // Runs count from 1871 to 2107.
         .openArtistFromAlbum: 2107,
-        // Repeats count from 2285 to 2817.
-        .openArtistFromDetails: 2817,
+        // Runs count from 2369 to 2545.
+        .openArtistFromDetails: 2545,
         .openDetails: 328,
         // The popover closes, and the work's page lays out once for its
         // head, once for its other reads and once for the Back button's
@@ -410,18 +407,16 @@ extension WorkBudgets {
         // up to 20.
         .addToQueueFromHistoryMenu: 20,
         .scrollMenuToHighlight: 21,
-        // Each of the page's 12 covers lays the whole window out in a turn
-        // of its own as it decodes, so the window lays out in 19 turns.
-        .pickArtistInList: 2156,
-        // The window lays out again as each read and cover of the page
-        // answers, in seven turns.
+        .pickArtistInList: 1328,
+        // The window lays out again as each read of the page answers, in
+        // seven turns.
         .pickComposerInList: 720,
         .goBackToArtistList: 77,
-        .openSeeAll: 5094,
+        .openSeeAll: 1166,
         .goBackFromSeeAll: 1125,
         .goBackFromPersonPage: 273,
         // The albums view, a child view whose layout counts on its own, asks 36.
-        .openAlbumFromPersonPage: 630,
+        .openAlbumFromPersonPage: 601,
         // The sheet lays out in five turns as it attaches and as the
         // person's head and texts answer, and each layout asks again its five
         // buttons, three source menus and bio field.
@@ -444,16 +439,16 @@ extension WorkBudgets {
         .pickMergePerson: 59,
         .previewMerge: 244,
         .mergePerson: 16,
-        .openWorkFromComposerPage: 864,
-        .openPartFromComposerPage: 864,
+        .openWorkFromComposerPage: 641,
+        .openPartFromComposerPage: 641,
         .openPartFromWorkPage: 194,
         // The window lays out in seven turns as the grid replaces the work's
         // page, scrolls to the album and opens its detail, and the main
         // window's root answers about 11 questions in each.
-        .openReleaseFromWorkPage: 764,
+        .openReleaseFromWorkPage: 687,
         // 36 of the questions are the albums view's. The window lays out in
         // seven turns, as for a release on the work's page.
-        .openAlbumFromRecording: 764,
+        .openAlbumFromRecording: 687,
         .showRecordingCredits: 278,
         // The window lays out in seven turns as the composer's page replaces
         // the work's page and its head, links, sections and covers answer.

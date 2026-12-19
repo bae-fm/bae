@@ -12,17 +12,11 @@ extension WorkBudgets {
         of: .openReleaseFromWorkPage,
         [
             (
-                "each cover shows its placeholder until its picture decodes",
-                [
-                    "Artwork": [.body: 4]
-                ]
-            ),
-            (
                 "the grid draws as it replaces the work's page and as it adds the album detail",
                 [
                     "MacAlbumGrid": [.body: 2]
                 ]
-            ),
+            )
         ]
     )
 }

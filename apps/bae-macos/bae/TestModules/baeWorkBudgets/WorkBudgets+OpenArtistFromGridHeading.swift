@@ -3,25 +3,20 @@ import BaeKitViews
 extension WorkBudgets {
     static let openArtistFromGridHeadingTurns = TurnException(
         interaction: .openArtistFromGridHeading,
-        turns: 19,
+        turns: 7,
         reason:
-            "The window lays out as the grid gives way to the page, as the page receives its content, and once for each of its 12 covers as the cover decodes."
+            "The window lays out as the grid gives way to the page and as the page receives its content."
     )
     static let openArtistFromGridHeadingExceptions = exceptions(
         of: .openArtistFromGridHeading,
         [
             (
-                "The artwork draws its placeholder and draws again after decoding the cover.",
+                "The artist page and its own pictures redraw as its head, sections, and text arrive.",
                 [
-                    "Artwork": [.body: 29]
+                    "Artwork": [.body: 17],
+                    "MacPersonPage": [.body: 5],
                 ]
-            ),
-            (
-                "The artist page redraws as its head, sections, and text arrive.",
-                [
-                    "MacPersonPage": [.body: 5]
-                ]
-            ),
+            )
         ]
     )
 }

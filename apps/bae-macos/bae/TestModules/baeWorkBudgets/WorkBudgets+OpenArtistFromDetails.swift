@@ -18,18 +18,12 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "these views run their bodies again at each step as the sheet closes and the artist's page opens and reads",
+                "these views, and the page's own pictures, run their bodies again at each step as the sheet closes and the artist's page opens and reads",
                 [
+                    "Artwork": [.body: 16],
                     "MacBackButton": [.body: 2],
                     "MacLibraryBack": [.body: 2],
                     "MacPersonPage": [.body: 4],
-                ]
-            ),
-            (
-                "each cover shows its placeholder until its picture decodes, and the page shows many covers",
-                [
-                    // Repeats count from 28 to 29.
-                    "Artwork": [.body: 29]
                 ]
             ),
         ]

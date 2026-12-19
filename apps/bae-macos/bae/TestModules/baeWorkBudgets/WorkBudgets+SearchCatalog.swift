@@ -37,9 +37,9 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "the release's cover draws again as its load starts and as the catalog answers that it has no picture",
+                "the release's cover draws again with its card",
                 [
-                    "Artwork": [.body: 3]
+                    "Artwork": [.body: 2]
                 ]
             ),
         ]

@@ -7,16 +7,4 @@ extension WorkBudgets {
         reason:
             "the window lays out again at each step as the whole list gives way to the page and the page's reads answer again"
     )
-
-    static let goBackFromSeeAllExceptions = exceptions(
-        of: .goBackFromSeeAll,
-        [
-            (
-                "each cover or picture shows its placeholder until its picture decodes",
-                [
-                    "Artwork": [.body: 25]
-                ]
-            )
-        ]
-    )
 }

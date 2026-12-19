@@ -14,17 +14,11 @@ extension WorkBudgets {
         of: .openAlbumDetail,
         [
             (
-                "the cover shows its placeholder until the fake hands on its picture, and again until the picture decodes",
-                [
-                    "Artwork": [.body: 2]
-                ]
-            ),
-            (
                 "the grid runs its body again when the album's page reaches the detail's slot",
                 [
                     "MacAlbumGrid": [.body: 2]
                 ]
-            ),
+            )
         ]
     )
 }

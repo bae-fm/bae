@@ -12,12 +12,6 @@ extension WorkBudgets {
         of: .openPartFromComposerPage,
         [
             (
-                "each cover shows its placeholder until its picture decodes",
-                [
-                    "Artwork": [.body: 6]
-                ]
-            ),
-            (
                 "the library draws as the page takes its place and as the page's reads answer",
                 [
                     "LibraryView": [.body: 3],

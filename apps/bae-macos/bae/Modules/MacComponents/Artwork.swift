@@ -47,10 +47,18 @@ public struct Artwork: View {
     private var imageStore
     @Environment(\.displayScale)
     private var displayScale
-    /// The last load's outcome and its content; a slot whose content has since
-    /// changed reads as not loaded yet.
+    /// What the slot's picture view draws, which a load hands its picture
+    /// to: a picture's arrival changes no state this body reads.
     @State
-    private var lastLoad: SlotLoad
+    private var face = ArtworkFace()
+    /// The content whose last load failed, which shows the retry tile.
+    @State
+    private var failed: ImageContent?
+    /// The load's answer, kept only by a slot whose layout reads it: fitted
+    /// art takes its picture's shape, and a pulsing tile stops once the load
+    /// answers.
+    @State
+    private var laidOutAnswer: LaidOutAnswer?
     /// How many times the person retried a failed load; part of the load's
     /// identity, so a retry restarts it.
     @State
@@ -82,13 +90,11 @@ public struct Artwork: View {
         self.turn = turn
         self.pulsesWhileLoading = pulsesWhileLoading
         _imageTurn = State(initialValue: ImageTurn(turn))
-        _lastLoad = State(
-            initialValue: SlotLoad.starting(content)
-        )
     }
 
-    private var loadState: ImageLoadState {
-        (lastLoad.content == content ? lastLoad : .starting(content)).state
+    /// Whether the slot's layout reads its load's answer.
+    private var readsAnswer: Bool {
+        contentMode == .fit || pulsesWhileLoading
     }
 
     public var body: some View {
@@ -184,80 +190,92 @@ public struct Artwork: View {
             }
     }
 
-    /// A completed load wins; while pending, an already-decoded image comes
-    /// straight from the store so the first frame after mount draws the art.
-    private var displayedImage: NSImage? {
-        switch loadState {
-        case .loaded(let image):
-            return image
-        case .pending:
-            guard let content else {
-                return nil
-            }
-            return imageStore.cachedImage(
-                content,
-                pointSize: pointSize,
-                displayScale: displayScale
-            )?
-            .image
+    /// The store's decoded picture of the content at the slot's size, so
+    /// the first frame after mount draws the art.
+    private var cachedPicture: NSImage? {
+        guard let content else {
+            return nil
         }
+        return imageStore.cachedImage(
+            content,
+            pointSize: pointSize,
+            displayScale: displayScale
+        )?
+        .image
     }
 
-    /// Drawn before a bitmap is available; nonzero so `aspectRatio` never sees
-    /// 0/0.
-    private static let emptyImage = NSImage(size: NSSize(width: 1, height: 1))
-
-    private var contentView: some View {
-        let image = displayedImage
-        // The art view must exist from the first frame, since a view inserted
-        // mid-animation snaps to its final position.
-        // The placeholder is behind the art and takes its size, so fitted
-        // art is as large as its picture and no larger, square until the
-        // picture arrives.
-        return Image(nsImage: image ?? Self.emptyImage)
-            .resizable()
-            .aspectRatio(contentMode: contentMode)
-            // Without art the layer is only a stand-in; clicks reach the
-            // placeholder beneath it, whose failed state is a button.
-            .allowsHitTesting(image != nil)
-            .background {
-                placeholderView
-                    .opacity(image == nil ? 1 : 0)
-            }
+    /// The width over the height of the fitted picture: the load's answer,
+    /// else the cached picture, else a square until the picture arrives.
+    private func fittedAspect(cached: NSImage?) -> CGFloat {
+        if let laidOutAnswer, laidOutAnswer.content == content {
+            return laidOutAnswer.aspect ?? 1
+        }
+        return cached.map(LaidOutAnswer.aspect(of:)) ?? 1
     }
 
     @ViewBuilder
-    private var placeholderView: some View {
-        if case .pending(let reason) = loadState {
-            ImagePlaceholderView(tile: placeholderTile(for: reason))
+    private var contentView: some View {
+        let cached = cachedPicture
+        if contentMode == .fit {
+            // Fitted art is as large as its picture and no larger, square
+            // until the picture arrives.
+            framedPicture(
+                Color.clear.aspectRatio(
+                    fittedAspect(cached: cached),
+                    contentMode: .fit
+                ),
+                cached: cached
+            )
+        }
+        else {
+            framedPicture(Color.clear, cached: cached)
         }
     }
 
-    private func placeholderTile(
-        for reason: PlaceholderReason
-    ) -> PlaceholderTile {
-        switch reason {
-        // A loading slot that already draws its cached picture runs no pulse
-        // behind it.
-        case .loading where pulsesWhileLoading && displayedImage == nil:
-            .pulsing
-        case .loading, .empty:
-            .plain
-        case .failed:
-            .retry(pointSize: pointSize, action: { attempt += 1 })
+    /// The picture view over `base`, which takes the slot's size, so the
+    /// picture view answers only its placement. The picture view exists from
+    /// the first frame, since a view inserted mid-animation snaps to its
+    /// final position.
+    private func framedPicture(
+        _ base: some View,
+        cached: NSImage?
+    ) -> some View {
+        base
+            .overlay {
+                ArtworkPicture(
+                    face: face,
+                    content: content,
+                    cached: cached,
+                    contentMode: contentMode
+                )
+            }
+            .overlay { placeholderView(cached: cached) }
+    }
+
+    /// The retry tile of a failed load, and the pulse of a slot that pulses
+    /// while its picture downloads.
+    @ViewBuilder
+    private func placeholderView(cached: NSImage?) -> some View {
+        if let content, failed == content {
+            ImagePlaceholderView(
+                tile: .retry(pointSize: pointSize, action: { attempt += 1 })
+            )
+        }
+        // A slot that already draws its cached picture runs no pulse.
+        else if pulsesWhileLoading, content != nil, cached == nil,
+            laidOutAnswer?.content != content
+        {
+            ImagePlaceholderView(tile: .pulsing)
         }
     }
 
     private func load() async {
-        let requested = content
-        if lastLoad.content != requested {
-            lastLoad = .starting(requested)
-        }
-        else if case .pending(.failed) = lastLoad.state {
-            lastLoad = .starting(requested)
-        }
-        guard let requested else {
+        guard let requested = content else {
             return
+        }
+        // A retry draws the plain tile while it asks again.
+        if failed == requested {
+            failed = nil
         }
         imageTurn.set(turn)
         await imageStore.presentImage(
@@ -267,13 +285,8 @@ public struct Artwork: View {
             turn: imageTurn
         ) { result in
             switch result {
-            case .success(let image?):
-                lastLoad = SlotLoad(
-                    content: requested,
-                    state: .loaded(image.image)
-                )
-            case .success(nil):
-                lastLoad = SlotLoad(content: requested, state: .pending(.empty))
+            case .success(let image):
+                answer(image?.image, of: requested)
             case .failure(is CancellationError):
                 break
             case .failure(let error):
@@ -284,11 +297,25 @@ public struct Artwork: View {
                     \(String(reflecting: error))
                     """
                 )
-                lastLoad = SlotLoad(
-                    content: requested,
-                    state: .pending(.failed)
-                )
+                face.answer(nil, of: requested)
+                failed = requested
             }
+        }
+    }
+
+    /// Hands the load's `picture` of `requested` to the slot's picture view,
+    /// and to this body only when the slot's layout reads it.
+    private func answer(_ picture: NSImage?, of requested: ImageContent) {
+        face.answer(picture, of: requested)
+        guard readsAnswer else {
+            return
+        }
+        let answer = LaidOutAnswer(
+            content: requested,
+            aspect: picture.map(LaidOutAnswer.aspect(of:))
+        )
+        if laidOutAnswer != answer {
+            laidOutAnswer = answer
         }
     }
 }
@@ -300,39 +327,20 @@ private struct LoadRequest: Equatable {
     let attempt: Int
 }
 
-/// A load's outcome and the content it was for.
-private struct SlotLoad {
-    let content: ImageContent?
-    let state: ImageLoadState
+/// A load's answer as a slot's layout reads it: the content it answered for,
+/// and its picture's width over its height, nil when it found no picture.
+private struct LaidOutAnswer: Equatable {
+    let content: ImageContent
+    let aspect: CGFloat?
 
-    /// A slot whose load has yet to answer; with no content, there is none to
-    /// wait for.
-    static func starting(_ content: ImageContent?) -> SlotLoad {
-        SlotLoad(
-            content: content,
-            state: .pending(content == nil ? .empty : .loading)
-        )
+    static func aspect(of picture: NSImage) -> CGFloat {
+        picture.size.width / picture.size.height
     }
-}
-
-enum ImageLoadState {
-    case pending(PlaceholderReason)
-    case loaded(NSImage)
-}
-
-enum PlaceholderReason {
-    /// The picture's bytes are on their way.
-    case loading
-    /// There is no picture to draw.
-    case empty
-    case failed
 }
 
 /// What a slot draws while its load has no picture.
 enum PlaceholderTile {
-    /// The missing art's plain tile.
-    case plain
-    /// The plain tile, pulsing while the picture downloads.
+    /// The missing art's tile, pulsing while the picture downloads.
     case pulsing
     /// A failed load's retry, in art of `pointSize` points, whose `action`
     /// asks for the load again.
@@ -353,8 +361,6 @@ public struct ImagePlaceholderView: View {
     @ViewBuilder
     private var placeholder: some View {
         switch tile {
-        case .plain:
-            Rectangle().fill(Theme.missingArt)
         case .pulsing:
             PulsingTile()
         case .retry(let pointSize, let action):

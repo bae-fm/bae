@@ -11,17 +11,11 @@ extension WorkBudgets {
         of: .switchAlbumDetailInRow,
         [
             (
-                "The artwork draws its placeholder and draws again after decoding the cover.",
-                [
-                    "Artwork": [.body: 3]
-                ]
-            ),
-            (
                 "The grid redraws as the selection changes, as the detail settles into its row and as the other album arrives.",
                 [
                     "MacAlbumGrid": [.body: 3]
                 ]
-            ),
+            )
         ]
     )
 }

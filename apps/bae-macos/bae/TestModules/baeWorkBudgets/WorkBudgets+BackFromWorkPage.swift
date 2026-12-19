@@ -12,15 +12,10 @@ extension WorkBudgets {
         of: .backFromWorkPage,
         [
             (
-                "each cover shows its placeholder until its picture decodes",
+                "the composer's page and its own pictures draw as it takes its place and as its sections and rows answer",
                 [
-                    "Artwork": [.body: 6]
-                ]
-            ),
-            (
-                "the composer's page draws as it takes its place and as its sections and rows answer",
-                [
-                    "MacPersonPage": [.body: 5]
+                    "Artwork": [.body: 6],
+                    "MacPersonPage": [.body: 5],
                 ]
             ),
             (
