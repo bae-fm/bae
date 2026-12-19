@@ -29,7 +29,7 @@
             return h('div', { key: s.name, className: 'bae-m-cgal-sec' }, h('div', { className: 'bae-m-cgal-head' }, s.name, h('span', { className: 'bae-muted', style: { fontWeight: 'var(--type-body-weight)' } }, String(s.n))),
               h('div', { className: 'bae-m-cgal-row' }, tiles(s.name, s.n, si * 3)));
           }),
-          props.remote === 'fetching' ? h('div', { className: 'bae-m-cgal-sec bae-muted bae-m-pgal-note' }, h(MacSpinner, { label: 'Fetching pictures' }), 'Fetching pictures from ' + names.join(' and ') + '…') : null,
+          props.remote === 'fetching' ? h('div', { className: 'bae-m-cgal-sec bae-muted bae-m-pgal-note' }, h(MacSpinner), 'Fetching pictures from ' + names.join(' and ') + '…') : null,
           props.remote === 'offline' ? h('div', { className: 'bae-m-cgal-sec bae-muted bae-m-pgal-note' }, 'bae cannot reach ' + names.join(' or ') + ' offline, so only kept pictures show.') : null)),
         h('div', { className: 'bae-m-cgal-right' },
           h(PictureTile, { title: title, variant: isKeptSel && Number(sel[1]) === 1 ? null : '2', size: 300 }),
