@@ -11,6 +11,19 @@ struct PresetBitDepthRow: View {
     let bitDepth: BridgeSaveBitDepth
     let update: (BridgeSavePreset) -> Void
 
+    /// The bit depths the pop-up offers.
+    @MacPopUpBuilder<BridgeSaveBitDepth>
+    static var options: [MacPopUpEntry<BridgeSaveBitDepth>] {
+        MacPopUpOption(
+            verbatim: BridgeSaveBitDepth.sameAsSource.label,
+            value: BridgeSaveBitDepth.sameAsSource
+        )
+        MacPopUpOption(
+            verbatim: BridgeSaveBitDepth.bits16.label,
+            value: BridgeSaveBitDepth.bits16
+        )
+    }
+
     var body: some View {
         // swiftlint:disable:next redundant_discardable_let
         let _ = countsBody
@@ -24,14 +37,7 @@ struct PresetBitDepthRow: View {
                     update(changed)
                 }
             ) {
-                MacPopUpOption(
-                    verbatim: BridgeSaveBitDepth.sameAsSource.label,
-                    value: BridgeSaveBitDepth.sameAsSource
-                )
-                MacPopUpOption(
-                    verbatim: BridgeSaveBitDepth.bits16.label,
-                    value: BridgeSaveBitDepth.bits16
-                )
+                Self.options
             }
         }
     }

@@ -322,8 +322,7 @@ private struct PresetRow: View {
                 .contentShape(Rectangle())
                 .onTapGesture(perform: edit)
             MacMoreMenu {
-                MacMenuItem("Edit…", action: edit)
-                MacMenuItem("Delete…", disabled: !canDelete) {
+                FormatRowMenu.entries(canDelete: canDelete, edit: edit) {
                     confirmingDelete = true
                 }
             }
@@ -332,6 +331,20 @@ private struct PresetRow: View {
             }
         }
         .countsLayout(countsBody)
+    }
+}
+
+/// The lines of a format's ⋯ menu.
+enum FormatRowMenu {
+    /// Edit… runs `edit`, and Delete…, off unless `canDelete`, runs `delete`.
+    @MacMenuBuilder
+    static func entries(
+        canDelete: Bool,
+        edit: @escaping () -> Void,
+        delete: @escaping () -> Void
+    ) -> [MacMenuEntry] {
+        MacMenuItem("Edit…", action: edit)
+        MacMenuItem("Delete…", disabled: !canDelete, action: delete)
     }
 }
 

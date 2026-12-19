@@ -13,6 +13,17 @@ struct PresetBitrateRow: View {
     let accepted: [UInt32]
     let update: (BridgeSavePreset) -> Void
 
+    /// The bitrates of `accepted` as the pop-up offers them.
+    @MacPopUpBuilder<UInt32>
+    static func options(_ accepted: [UInt32]) -> [MacPopUpEntry<UInt32>] {
+        for kbps in accepted {
+            MacPopUpOption(
+                verbatim: String(localized: "\(Int(kbps)) kbps"),
+                value: kbps
+            )
+        }
+    }
+
     var body: some View {
         // swiftlint:disable:next redundant_discardable_let
         let _ = countsBody
@@ -26,12 +37,7 @@ struct PresetBitrateRow: View {
                     update(changed)
                 }
             ) {
-                for kbps in accepted {
-                    MacPopUpOption(
-                        verbatim: String(localized: "\(Int(kbps)) kbps"),
-                        value: kbps
-                    )
-                }
+                Self.options(accepted)
             }
         }
     }
