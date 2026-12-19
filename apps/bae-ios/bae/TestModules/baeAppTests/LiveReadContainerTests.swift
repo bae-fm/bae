@@ -21,6 +21,17 @@ final class LiveReadContainerTests: HostedTestCase {
         _ = try await screen.element(.text("Read 1"))
     }
 
+    /// A page whose refresh failed reads as failed, not as the value it
+    /// showed before.
+    @MainActor
+    func testAFailedRefreshReadsAsFailed() throws {
+        let error = try XCTUnwrap(DisplayError(ReadFailed()))
+        let state = DetailReadState(
+            LibraryProjectionState(value: "Shown", delivered: true, error: error)
+        )
+        XCTAssertEqual(state.failure, error)
+    }
+
     /// Retry on a failed read opens the read again, which the screen then
     /// shows.
     @MainActor

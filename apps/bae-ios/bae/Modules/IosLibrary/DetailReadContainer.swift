@@ -5,6 +5,9 @@ import Combine
 import IosComponents
 import IosServices
 import SwiftUI
+import os.log
+
+private let logger = Logger.bae("DetailReadContainer")
 
 /// What a page's read of its item has answered.
 enum DetailReadState<Value> {
@@ -17,11 +20,13 @@ enum DetailReadState<Value> {
 
 extension DetailReadState {
     init(_ projection: LibraryProjectionState<Value>) where Value: Sendable {
-        if let value = projection.value {
-            self = .read(value)
-        }
-        else if let error = projection.error {
+        // A failed refresh keeps the last value beside its error, and the
+        // page shows the failure, which offers Retry.
+        if let error = projection.error {
             self = .failed(error)
+        }
+        else if let value = projection.value {
+            self = .read(value)
         }
         else {
             self = projection.delivered ? .missing : .reading
@@ -171,7 +176,10 @@ private func detailReader<Value: Sendable, Id: Hashable & Sendable>(
     KeyedDetailReader(
         open: open,
         onValue: { _, value in receive(value.map { .read($0) } ?? .missing) },
-        onError: { _, error in
+        onError: { id, error in
+            logger.error(
+                "detail read of \(String(describing: id)) failed: \(String(reflecting: error))"
+            )
             guard let shown = DisplayError(error) else { return }
             receive(.failed(shown))
         }

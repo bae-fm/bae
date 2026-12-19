@@ -4935,6 +4935,9 @@ puts the row back. On iOS the row stays at the drop position between a
 successful write and the live read's delivery of the stored order. On iOS,
 bae accepts another move after the current move finishes.
 
+On iOS, an album's page or a work's page whose read fails after it showed the
+page shows the failure with Retry in the page's place.
+
 On Android and iOS a track's menu, on an album's page and on a playlist's,
 offers *Add to playlist…* unless the can-create query says the person can make no
 playlists: a sheet of their own playlists under *New playlist…*, which adds the
