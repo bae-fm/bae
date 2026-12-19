@@ -1,4 +1,8 @@
 /* The mini player: 8 points in from the screen's edges and above the home indicator, rounded on the elevated fill, the cover beside the title and artist, play and next at its end, and the played part of the track as a line along its foot. */
+/* The content of a screen with a mini player runs on under it to the screen's foot, as a scroll view does: the main part keeps its room for what fits, and draws what overflows in the padding under the player, its margins and the home indicator. */
+.bae-i-main:has(+ .bae-i-npbar) { --under-player: calc(var(--size-hit-target-ios) + 3 * var(--space-related) + 34px); margin-bottom: calc(-1 * var(--under-player)); padding-bottom: var(--under-player); }
+.bae-i-main:has(+ .bae-i-npbar) .bae-pp-scroll { flex: none; height: calc(100% + var(--under-player)); }
+.bae-i-npbar + .bae-i-home { position: relative; z-index: 1; }
 .bae-i-npbar { position: relative; flex: none; margin: 0 var(--space-related) var(--space-related); border-radius: var(--radius-panel); background: var(--elevated); box-shadow: 0 8px 32px var(--shadow); overflow: hidden; }
 .bae-i-np-row { display: flex; align-items: center; gap: var(--space-related); padding: var(--space-related); }
 .bae-i-np-info { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-group); border: 0; padding: 0; background: none; color: inherit; font: inherit; text-align: start; }
