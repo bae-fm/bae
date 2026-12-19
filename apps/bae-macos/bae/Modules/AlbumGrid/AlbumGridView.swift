@@ -3,6 +3,9 @@ import BaeKit
 import BaeKitViews
 import MacComponents
 import SwiftUI
+import os.log
+
+private let albumGridViewLogger = Logger.bae("AlbumGridView")
 
 /// The album grid's view, with the library's heading above the grid: an
 /// AppKit view the grid owns, so that a change of the rows, the scroll offset
@@ -65,12 +68,23 @@ final class AlbumGridNSView: NSView {
     /// The heading, which the pass places by its frame and lays out at the
     /// collapse it places it at.
     let heading = LibraryHeadingNSView()
+    /// Whether the grid's layout pass runs. AppKit drops a `needsLayout`
+    /// that a view sets while it lays out, and the pass sets what asks for
+    /// the next one, such as the frame of a row in an album's detail that
+    /// the pass lays out.
+    private var passing = false
+    /// Whether something asked for a pass while one ran: the grid runs
+    /// another once that one ends.
+    private var passAgain = false
+    /// How many passes in a row one layout runs before it gives up: a grid
+    /// whose every pass asks for another never comes to rest.
+    private static let passesPerLayout = 8
 
     init(viewport: AlbumGridViewport, sidePane: SidePaneMotion?) {
         self.sidePane = sidePane
         document = AlbumGridDocumentView(sidePane: sidePane)
         super.init(frame: .zero)
-        heading.onResize = { [weak self] in self?.needsLayout = true }
+        heading.onResize = { [weak self] in self?.requestPass() }
         document.viewport = viewport
         document.gridView = self
         document.autoresizingMask = [.width]
@@ -80,7 +94,7 @@ final class AlbumGridNSView: NSView {
         addSubview(heading)
         addSubview(scrollView)
         scrollView.attach(viewport) { [weak self] in
-            self?.needsLayout = true
+            self?.requestPass()
         }
         // The columns leave room for a scroller that stands beside them.
         NotificationCenter.default.addObserver(
@@ -103,7 +117,7 @@ final class AlbumGridNSView: NSView {
 
     @objc
     private func scrollerStyleChanged() {
-        needsLayout = true
+        requestPass()
     }
 
     @available(*, unavailable)
@@ -111,7 +125,7 @@ final class AlbumGridNSView: NSView {
 
     override func setFrameSize(_ newSize: NSSize) {
         super.setFrameSize(newSize)
-        needsLayout = true
+        requestPass()
     }
 
     /// The grid in a window moves with the side pane on the compositor, so
@@ -133,7 +147,7 @@ final class AlbumGridNSView: NSView {
     /// the new pixels.
     override func viewDidChangeBackingProperties() {
         super.viewDidChangeBackingProperties()
-        needsLayout = true
+        requestPass()
     }
 
     /// Takes what the grid draws next, with the heading it gives; the next
@@ -143,8 +157,34 @@ final class AlbumGridNSView: NSView {
         document.take(input, hosted: hosted)
     }
 
+    /// Asks for the grid's layout pass: the next one, or another once the
+    /// one that runs ends.
+    func requestPass() {
+        if passing {
+            passAgain = true
+        }
+        else {
+            needsLayout = true
+        }
+    }
+
     override func layout() {
         super.layout()
+        passing = true
+        defer { passing = false }
+        for _ in 0..<Self.passesPerLayout {
+            passAgain = false
+            pass()
+            if !passAgain { return }
+        }
+        albumGridViewLogger.error(
+            "Each of \(Self.passesPerLayout) layout passes in a row asked for another; the grid stops at the last"
+        )
+    }
+
+    /// Lays the heading, the scroll view and the slots out for the input the
+    /// grid took last.
+    private func pass() {
         guard let input = document.input else { return }
         let area = AlbumGridArea(
             height: bounds.height,

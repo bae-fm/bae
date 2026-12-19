@@ -194,7 +194,7 @@ final class AlbumGridDocumentView: NSView {
         viewport?.inputArrived()
         inputCount += 1
         pending?.armed = true
-        gridView?.needsLayout = true
+        gridView?.requestPass()
     }
 
     override func viewDidMoveToWindow() {
