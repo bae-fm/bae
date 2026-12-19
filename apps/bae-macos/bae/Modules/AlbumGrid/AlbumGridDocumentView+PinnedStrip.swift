@@ -67,8 +67,8 @@ struct AlbumGridPinnedStrip {
 
 extension AlbumGridDocumentView {
     /// Ends the pass: places the pinned strip, then starts the springs of the
-    /// change of the grid's own that the pass began, which move the strip
-    /// with the slots.
+    /// change that the pass began, the grid's own or the side pane's, which
+    /// move the strip with the slots.
     func finishPass(
         rows: AlbumGridRows?,
         fit: AlbumGridFit,
@@ -79,16 +79,17 @@ extension AlbumGridDocumentView {
         placePinnedStrip(rows: rows, fit: fit, input: input, viewport: viewport)
         if let start {
             self.start = nil
-            if case .own = start.old.kind { layOutSlots() }
+            layOutSlots()
             startSprings(start, edges: edges)
         }
     }
 
     /// Lays out the slots and the strip that the pass built or resized, so
-    /// that a change of the grid's own begins its springs after their first
-    /// layout. AppKit would otherwise lay a new detail's page out after the
-    /// pass and before the screen gets the springs, and the first frame would
-    /// show the springs as far along as that layout took.
+    /// that a change begins its springs after their first layout. AppKit
+    /// would otherwise lay a new detail's page out, or an open detail's page
+    /// at the width the side pane leaves, after the pass and before the
+    /// screen gets the springs, and the first frame would show the springs
+    /// as far along as that layout took.
     private func layOutSlots() {
         for slot in slots.values {
             slot.view.layoutSubtreeIfNeeded()
