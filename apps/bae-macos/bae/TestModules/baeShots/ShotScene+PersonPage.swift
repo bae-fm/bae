@@ -35,8 +35,8 @@ extension ShotScene {
         },
         ShotScene(
             id: "mac.library.person.long",
-            // The board's window is 1500 points tall; the shots' free area is
-            // 1170.
+            // The shots' free area is 1170 points tall, and the board's window
+            // is as tall.
             size: CGSize(width: 1200, height: 1170),
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
