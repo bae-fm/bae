@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 import Foundation
 
 /// Playback transport — commands the now-playing track stream.
@@ -136,9 +137,11 @@ public final class Playback: Sendable, Observable {
     }
 
     /// Transport over `handle`. A play's outcome or failure that has a line
-    /// goes to `show`, as does why a repeat mode change failed.
+    /// goes to `show`, as does why a repeat mode change failed. A play and a
+    /// repeat mode change count in `unanswered` until they end.
     public convenience init(
         handle: any AppHandleProtocol,
+        unanswered: UnansweredCount?,
         show: @escaping @MainActor @Sendable (DisplayError) -> Void
     ) {
         self.init(
@@ -154,20 +157,20 @@ public final class Playback: Sendable, Observable {
             setVolumeLive: { handle.playback().setVolumeLive(volume: $0) },
             setMuted: { handle.playback().setMuted(muted: $0) },
             setRepeatMode: { mode in
-                answerCommand(show) {
+                answerCommand(show, counting: unanswered) {
                     try await handle.playback().setRepeatMode(mode: mode)
                 }
             },
-            playRelease: Self.playRelease(handle, show),
+            playRelease: Self.playRelease(handle, show, unanswered),
             playReleases: { releaseIds in
-                Self.answer(show) {
+                Self.answer(show, unanswered) {
                     try await handle.playback()
                         .playReleases(releaseIds: releaseIds)
                 }
             },
-            playPickedTracks: Self.playPickedTracks(handle, show),
+            playPickedTracks: Self.playPickedTracks(handle, show, unanswered),
             playPlaylist: { playlistId, startPositionId, shuffle in
-                Self.answer(show) {
+                Self.answer(show, unanswered) {
                     try await handle.playlists()
                         .playPlaylist(
                             playlistId: playlistId,
@@ -177,7 +180,7 @@ public final class Playback: Sendable, Observable {
                 }
             },
             playLibraryShuffled: {
-                Self.answer(show) {
+                Self.answer(show, unanswered) {
                     try await handle.playback().playLibraryShuffled()
                 }
             },
@@ -202,10 +205,11 @@ public final class Playback: Sendable, Observable {
     /// Play a release through `handle`, showing what the play did to `show`.
     private static func playRelease(
         _ handle: any AppHandleProtocol,
-        _ show: @escaping @MainActor @Sendable (DisplayError) -> Void
+        _ show: @escaping @MainActor @Sendable (DisplayError) -> Void,
+        _ unanswered: UnansweredCount?
     ) -> @Sendable (String, String?, Bool) -> Void {
         { releaseId, startTrackId, shuffle in
-            answer(show) {
+            answer(show, unanswered) {
                 try await handle.playback()
                     .playRelease(
                         releaseId: releaseId,
@@ -220,10 +224,11 @@ public final class Playback: Sendable, Observable {
     /// play did to `show`.
     private static func playPickedTracks(
         _ handle: any AppHandleProtocol,
-        _ show: @escaping @MainActor @Sendable (DisplayError) -> Void
+        _ show: @escaping @MainActor @Sendable (DisplayError) -> Void,
+        _ unanswered: UnansweredCount?
     ) -> PickedTracksCommand {
         { list, trackIds in
-            answer(show) {
+            answer(show, unanswered) {
                 try await handle.playback()
                     .playPickedTracks(
                         list: list,
@@ -233,13 +238,15 @@ public final class Playback: Sendable, Observable {
         }
     }
 
-    /// Run `play` and show what it did, or why it couldn't say: a play
-    /// that played everything it named shows nothing.
+    /// Run `play`, counted in `unanswered` until it ends, and show what it
+    /// did, or why it couldn't say: a play that played everything it named
+    /// shows nothing.
     private static func answer(
         _ show: @escaping @MainActor @Sendable (DisplayError) -> Void,
+        _ unanswered: UnansweredCount?,
         _ play: @escaping @Sendable () async throws -> BridgePlayOutcome
     ) {
-        answerCommand(show, play) { outcome in
+        answerCommand(show, counting: unanswered, play) { outcome in
             if let shown = outcome.shown {
                 show(shown)
             }

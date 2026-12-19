@@ -1,18 +1,16 @@
 #if DEBUG
-    import BaeKitStore
-
     /// What the fake core adds to a settle wait: the answers it owes, the
-    /// answers it handed on that the app has not taken, and the commands the
-    /// app sent that have yet to end.
+    /// answers it handed on that the app has not taken, and the app's reads,
+    /// images and commands that wait for no answer in the fake.
     ///
     /// A test hands the fake's answers on one at a time, and waits for the
     /// screen to settle before it hands on the next, so an interaction counts
     /// the same work on every run. The app has settled when the window has
     /// nothing to lay out, compose or animate, no answer the fake handed on
     /// waits to be taken, the app's reads that wait for a first value and its
-    /// images that wait for a picture all wait in the fake, the fake owes
-    /// nothing, and each command the app sent has ended or waits for a call
-    /// the test holds.
+    /// images that wait for a picture all wait in the fake, each command the
+    /// app sent has ended or waits in the fake for a call's answer, and the
+    /// fake owes nothing.
     public enum FakeSettling {
         /// Hands on the next answer when the window and the fake are ready.
         @MainActor
@@ -23,18 +21,7 @@
             if let pending = pendingWork(line: line, windowWork: windowWork) {
                 return pending
             }
-            if line.handOnNext() { return "the fake handed on an answer" }
-            return unansweredCommands(line: line)
-        }
-
-        /// The commands the app sent that wait for neither an answer the fake
-        /// owes nor a call the test holds, in words; nil when none do. Such a
-        /// command still runs in the app, as between two of its calls.
-        @MainActor
-        private static func unansweredCommands(line: OwedAnswers) -> String? {
-            let running = UnansweredCount.commands.value - line.heldCalls
-            guard running > 0 else { return nil }
-            return "\(running) commands the app sent have yet to end"
+            return line.handOnNext() ? "the fake handed on an answer" : nil
         }
 
         /// Work that must finish before the test can hand on the next answer.
@@ -53,7 +40,7 @@
             let inTheFake = line.readersWaiting + line.imagesOwed
             if unanswered > inTheFake {
                 return
-                    "\(unanswered - inTheFake) reads or images wait for an answer that is not in the fake"
+                    "\(unanswered - inTheFake) reads, images or commands wait for an answer that is not in the fake"
             }
             return nil
         }

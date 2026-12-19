@@ -81,6 +81,9 @@ public struct OpenedReleaseEdit: Sendable {
     /// that changes what the part shows.
     let parts: ReleaseEditPartReads
     let form: ReleaseEditFormCommands
+    /// Where the editor's commands, such as its changes of the form, count
+    /// until they end, as its parts' reads do.
+    var unanswered: UnansweredCount?
 }
 
 /// What a release editor asks core to do beyond its form, each by release
@@ -155,6 +158,8 @@ public final class ReleaseMetadataEditSession {
     private let commands: ReleaseEditCommands
     /// The form this editor holds, for as long as the editor is open.
     private let form: ReleaseEditFormCommands
+    /// Where the editor's commands count until they end.
+    private let unanswered: UnansweredCount?
     @ObservationIgnored
     private var following: ReleaseEditFollowing?
     private var operationTask: Task<Void, Never>?
@@ -173,6 +178,7 @@ public final class ReleaseMetadataEditSession {
         facts = opened.facts
         form = opened.form
         self.commands = commands
+        unanswered = opened.unanswered
         following = opened.parts.follow(
             onValue: { [weak self] value in self?.receive(value) },
             onError: { [weak self] error in self?.failure = DisplayError(error)
@@ -256,9 +262,7 @@ public final class ReleaseMetadataEditSession {
     ) {
         let serial = begin(.saving)
         failure = nil
-        let sent = UnansweredCommand()
-        operationTask = Task { @MainActor in
-            defer { withExtendedLifetime(sent) {} }
+        operationTask = UnansweredCommand.task(counting: unanswered) { [self] in
             await editingCommands.commitActiveEdits()
             guard !Task.isCancelled else {
                 finish(serial)
@@ -294,9 +298,7 @@ public final class ReleaseMetadataEditSession {
     /// as the library holds it.
     func cancelChanges() {
         let serial = begin(.cancelling)
-        let sent = UnansweredCommand()
-        operationTask = Task { @MainActor in
-            defer { withExtendedLifetime(sent) {} }
+        operationTask = UnansweredCommand.task(counting: unanswered) { [self] in
             await editingCommands.commitActiveEdits()
             guard !Task.isCancelled else {
                 finish(serial)
@@ -357,15 +359,15 @@ public final class ReleaseMetadataEditSession {
             @escaping @MainActor (ReleaseEditFormCommands) async throws ->
             BridgeRawReleaseEdit
     ) async {
-        let sent = UnansweredCommand()
-        defer { withExtendedLifetime(sent) {} }
-        do {
-            values = try await serially { [form] in try await change(form) }
-            failure = nil
-        }
-        catch is CancellationError {}
-        catch {
-            failure = DisplayError(error)
+        await UnansweredCommand.run(counting: unanswered) {
+            do {
+                values = try await serially { [form] in try await change(form) }
+                failure = nil
+            }
+            catch is CancellationError {}
+            catch {
+                failure = DisplayError(error)
+            }
         }
     }
 
@@ -452,9 +454,7 @@ extension ReleaseMetadataEditSession {
     ) {
         let serial = begin(operation)
         failure = nil
-        let sent = UnansweredCommand()
-        operationTask = Task { @MainActor in
-            defer { withExtendedLifetime(sent) {} }
+        operationTask = UnansweredCommand.task(counting: unanswered) { [self] in
             if committingEdits {
                 await editingCommands.commitActiveEdits()
                 guard !Task.isCancelled else {

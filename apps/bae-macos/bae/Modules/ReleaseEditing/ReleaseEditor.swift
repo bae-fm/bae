@@ -229,7 +229,8 @@ public final class ReleaseEditor: Observable {
             values: form.values,
             facts: form.facts(),
             parts: form.parts.reads,
-            form: ReleaseEditFormCommands(sendingTo: form)
+            form: ReleaseEditFormCommands(sendingTo: form),
+            unanswered: unanswered
         )
     }
 

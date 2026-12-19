@@ -10,18 +10,19 @@ public final class PendingHeart {
 
     public init() {}
 
+    /// Shows `hearted` until `write` returns, counted in `unanswered` from
+    /// now until the choice no longer shows.
     public func choose(
         _ hearted: Bool,
+        counting unanswered: UnansweredCount?,
         write: @escaping (Bool) async -> Void
     ) {
         guard choice == nil else { return }
         choice = hearted
-        let sent = UnansweredCommand()
         // Keep the choice even if the person leaves the album before the
         // library finishes writing it.
-        Task {
-            defer { withExtendedLifetime(sent) {} }
-            defer { choice = nil }
+        UnansweredCommand.task(counting: unanswered) {
+            defer { self.choice = nil }
             await write(hearted)
         }
     }

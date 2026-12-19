@@ -282,7 +282,8 @@ private struct AlbumScreen: View {
                 }
             },
             heart: { hearted in
-                pendingHeart.choose(hearted) { hearted in
+                pendingHeart.choose(hearted, counting: library.unanswered) {
+                    hearted in
                     do {
                         try await library.albumWrites.setHearted(target, hearted)
                     }

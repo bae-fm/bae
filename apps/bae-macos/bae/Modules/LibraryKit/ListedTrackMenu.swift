@@ -77,6 +77,8 @@ private struct ListedTrackMenu: ViewModifier {
     /// The heart the person chose for the track, until its write returns.
     @State
     private var pendingHeart = PendingHeart()
+    @Environment(Library.self)
+    private var library: Library?
 
     func body(content: Content) -> some View {
         content
@@ -103,7 +105,10 @@ private struct ListedTrackMenu: ViewModifier {
                     onSetHearted: { hearted in
                         let actions = actions
                         let trackId = track.trackId
-                        pendingHeart.choose(hearted) {
+                        pendingHeart.choose(
+                            hearted,
+                            counting: library?.unanswered
+                        ) {
                             await actions.setHearted(trackId, $0)
                         }
                     },

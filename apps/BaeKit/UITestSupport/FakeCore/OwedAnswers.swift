@@ -125,7 +125,6 @@
         private var owedNow = 0
         private var waitingNow = 0
         private var imagesOwedNow = 0
-        private var heldNow = 0
         /// What the line owes and has on its way, for a wait that reads them
         /// under observation. Written after each change, outside the lock, so
         /// that no observer runs under it.
@@ -135,8 +134,7 @@
                 owed: 0,
                 onTheirWay: 0,
                 waiting: 0,
-                imagesOwed: 0,
-                held: 0
+                imagesOwed: 0
             )
         )
         private var version = 0
@@ -147,7 +145,6 @@
             var onTheirWay: Int
             var waiting: Int
             var imagesOwed: Int
-            var held: Int
         }
 
         public init() {}
@@ -169,10 +166,6 @@
 
         /// How many answers the line handed on and the app has not taken.
         public var onTheirWay: Int { counts.value.onTheirWay }
-
-        /// How many calls that arrived wait in the line because the test
-        /// holds them (`hold(call:)`).
-        public var heldCalls: Int { counts.value.held }
 
         /// Whether the fake owes nothing and every answer it handed on has been
         /// taken.
@@ -203,7 +196,10 @@
                 onTheirWayNow += 1
                 let call = parked.remove(at: next.offset)
                 recount()
-                return { call.resume.resume() }
+                return {
+                    call.command?.changeCallsInFake(by: -1)
+                    call.resume.resume()
+                }
             }
             handed?()
             return handed != nil
@@ -225,6 +221,7 @@
             }
             for resume in waitingReads { resume() }
             for call in waitingCalls {
+                call.command?.changeCallsInFake(by: -1)
                 call.resume.resume(throwing: CancellationError())
             }
         }
@@ -263,7 +260,10 @@
                 onTheirWayNow += 1
                 let call = parked.remove(at: index)
                 recount()
-                return { call.resume.resume() }
+                return {
+                    call.command?.changeCallsInFake(by: -1)
+                    call.resume.resume()
+                }
             }
             handed?()
             return handed != nil
@@ -309,6 +309,7 @@
             _ arguments: String,
             whenParked: () -> Void = {}
         ) async throws {
+            let command = UnansweredCommand.current
             try await withCheckedThrowingContinuation {
                 (continuation: Resume) in
                 let (queued, notify) = locking {
@@ -322,13 +323,15 @@
                             name: name,
                             arguments: arguments,
                             arrival: arrivals,
-                            resume: continuation
+                            resume: continuation,
+                            command: command
                         )
                     )
                     whenParked()
                     recount()
                     return (true, notify)
                 }
+                if queued { command?.changeCallsInFake(by: 1) }
                 notify()
                 if !queued {
                     continuation.resume(throwing: CancellationError())
@@ -358,6 +361,9 @@
             let arguments: String
             let arrival: Int
             let resume: Resume
+            /// The command whose task made the call, which counts as waiting
+            /// in the fake until the call's answer is handed on.
+            let command: UnansweredCommand?
         }
     }
 
@@ -406,7 +412,6 @@
             imagesOwedNow = notHeld.count {
                 ImageFetch(rawValue: $0.name) != nil
             }
-            heldNow = parked.count - notHeld.count
             waitingNow = reads.filter { $0.isWaiting }.count
         }
 
@@ -422,8 +427,7 @@
                     owed: owedNow,
                     onTheirWay: onTheirWayNow,
                     waiting: waitingNow,
-                    imagesOwed: imagesOwedNow,
-                    held: heldNow
+                    imagesOwed: imagesOwedNow
                 )
             }
             // A later change may publish first; the newest version wins.

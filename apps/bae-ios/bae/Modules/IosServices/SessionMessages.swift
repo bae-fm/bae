@@ -28,6 +28,13 @@ public final class SessionMessages {
     /// The messages sent while another showed, in the order they came.
     @ObservationIgnored
     private var waiting: [SessionMessage] = []
+    /// Where each command `perform` starts counts until it ends.
+    @ObservationIgnored
+    private let unanswered: UnansweredCount?
+
+    public init(unanswered: UnansweredCount? = nil) {
+        self.unanswered = unanswered
+    }
 
     /// Show `error`, with no Retry.
     public func show(_ error: DisplayError) {
@@ -86,9 +93,7 @@ public final class SessionMessages {
         receive: (@MainActor (Result<Void, any Error>) -> Bool)? = nil,
         _ work: @escaping @MainActor () async throws -> Void
     ) {
-        let sent = UnansweredCommand()
-        Task {
-            defer { withExtendedLifetime(sent) {} }
+        UnansweredCommand.task(counting: unanswered) { [self] in
             do {
                 try await work()
                 _ = receive?(.success(()))

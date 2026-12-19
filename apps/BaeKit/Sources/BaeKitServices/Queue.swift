@@ -85,7 +85,8 @@ public final class Queue: Sendable, Observable {
     /// Queue commands over `handle`. An add, an insert or a shuffle has no
     /// caller waiting on it: why one failed goes to `show`, and how many
     /// tracks an add or an insert put in goes to `confirmAdded`, which the
-    /// queue button's badge shows.
+    /// queue button's badge shows. Each counts in `unanswered` until it
+    /// ends, as the upcoming reads do.
     public convenience init(
         handle: any AppHandleProtocol,
         unanswered: UnansweredCount?,
@@ -95,29 +96,29 @@ public final class Queue: Sendable, Observable {
         let upcoming = Self.upcomingQueries(handle, unanswered: unanswered)
         self.init(
             addToQueue: { trackIds in
-                answerCommand(show) {
+                answerCommand(show, counting: unanswered) {
                     try await handle.playback().addToQueue(trackIds: trackIds)
                 } confirm: {
                     confirmAdded(Int($0))
                 }
             },
             addNext: { trackIds in
-                answerCommand(show) {
+                answerCommand(show, counting: unanswered) {
                     try await handle.playback().addNext(trackIds: trackIds)
                 } confirm: {
                     confirmAdded(Int($0))
                 }
             },
-            addPickedToQueue: Self.pickedAdd(show, confirmAdded) {
+            addPickedToQueue: Self.pickedAdd(show, unanswered, confirmAdded) {
                 try await handle.playback()
                     .addPickedToQueue(list: $0, trackIds: $1)
             },
-            addPickedNext: Self.pickedAdd(show, confirmAdded) {
+            addPickedNext: Self.pickedAdd(show, unanswered, confirmAdded) {
                 try await handle.playback()
                     .addPickedNext(list: $0, trackIds: $1)
             },
             insertInQueue: { trackIds, index in
-                answerCommand(show) {
+                answerCommand(show, counting: unanswered) {
                     try await handle.playback()
                         .insertInQueue(
                             trackIds: trackIds,
@@ -146,7 +147,7 @@ public final class Queue: Sendable, Observable {
                 try await handle.playback().skipToEntry(entryId: $0)
             },
             setShuffle: { on in
-                answerCommand(show) {
+                answerCommand(show, counting: unanswered) {
                     try await handle.playback().setShuffle(on: on)
                 }
             },
@@ -158,13 +159,14 @@ public final class Queue: Sendable, Observable {
     /// why it failed to `show` and how many tracks it added to `confirmAdded`.
     private static func pickedAdd(
         _ show: @escaping @MainActor @Sendable (DisplayError) -> Void,
+        _ unanswered: UnansweredCount?,
         _ confirmAdded: @escaping @MainActor @Sendable (Int) -> Void,
         _ add:
             @escaping @Sendable (BridgeTrackList, [String]) async throws
             -> UInt32
     ) -> PickedTracksCommand {
         { list, trackIds in
-            answerCommand(show) {
+            answerCommand(show, counting: unanswered) {
                 try await add(list, trackIds)
             } confirm: {
                 confirmAdded(Int($0))

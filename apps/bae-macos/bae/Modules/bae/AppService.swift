@@ -100,6 +100,7 @@ final class AppService: BaeKitServices.AppService, @unchecked Sendable {
         )
         let playback = Playback(
             handle: appHandle,
+            unanswered: unanswered,
             show: { uiStore.showError($0) }
         )
         let queue = Queue(

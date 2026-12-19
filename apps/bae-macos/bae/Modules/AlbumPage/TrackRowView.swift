@@ -55,6 +55,8 @@ struct TrackRowView: View, @MainActor Equatable {
     /// The heart the person chose for the track, until its write returns.
     @State
     private var pendingHeart = PendingHeart()
+    @Environment(Library.self)
+    private var library: Library?
 
     var body: some View {
         // The body reads the pick once, and the tap handler gets the value
@@ -213,7 +215,13 @@ struct TrackRowView: View, @MainActor Equatable {
             onShowCredits: { isShowingCredits = true },
             rating: shownRating,
             onRate: onRate,
-            onSetHearted: { pendingHeart.choose($0, write: onSetHearted) },
+            onSetHearted: {
+                pendingHeart.choose(
+                    $0,
+                    counting: library?.unanswered,
+                    write: onSetHearted
+                )
+            },
             playlists: playlists
         )
     }

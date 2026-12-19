@@ -26,11 +26,6 @@ public final class UnansweredCount: Sendable {
         /// answers outside the fakes.
         public static var unanswered: Int { total.value }
 
-        /// The commands the app sent that have yet to end
-        /// (`UnansweredCommand`). A settle over a fake core reads them alone,
-        /// since the app's reads wait in the fake.
-        public static let commands = UnansweredCount()
-
         public func change(by delta: Int) {
             guard delta != 0 else { return }
             count.change { $0 += delta }
@@ -40,19 +35,77 @@ public final class UnansweredCount: Sendable {
 }
 
 /// A command the app sends core, such as a press's play or a change of an
-/// open form, which a task runs after the press returns. In a debug build it
-/// counts in `UnansweredCount.commands` from its making until it goes, so
-/// that a test's settle waits for the command to end.
+/// open form, which runs after the press returns. In a debug build it counts
+/// in the count its owner was given, from the press until it ends, except
+/// while a call it made waits in a fake core for its answer, so that a test's
+/// settle waits for the command to end. Without a count, it counts in the
+/// process's total.
 public final class UnansweredCommand: Sendable {
-    public init() {
+    #if DEBUG
+        /// The command whose task, or a task that task started, runs now.
+        @TaskLocal
+        public static var current: UnansweredCommand?
+        private let count: UnansweredCount
+        /// The calls the command made that wait in a fake core.
+        private let callsInFake = Recorded(0)
+    #endif
+
+    private init(counting unanswered: UnansweredCount?) {
         #if DEBUG
-            UnansweredCount.commands.change(by: 1)
+            count = unanswered ?? UnansweredCount()
+            count.change(by: 1)
         #endif
     }
 
     deinit {
         #if DEBUG
-            UnansweredCount.commands.change(by: -1)
+            if callsInFake.value == 0 { count.change(by: -1) }
         #endif
     }
+
+    /// Runs `command` on the main actor in a new task, and counts it in
+    /// `unanswered` from now until it ends.
+    @discardableResult
+    public static func task(
+        counting unanswered: UnansweredCount?,
+        _ command: sending @escaping @MainActor () async -> Void
+    ) -> Task<Void, Never> {
+        let sent = UnansweredCommand(counting: unanswered)
+        return Task { @MainActor in await sent.run(command) }
+    }
+
+    /// Runs `command` in the current task, and counts it in `unanswered`
+    /// until it ends.
+    public static func run<Value>(
+        counting unanswered: UnansweredCount?,
+        isolation: isolated (any Actor)? = #isolation,
+        _ command: () async throws -> Value
+    ) async rethrows -> Value {
+        try await UnansweredCommand(counting: unanswered).run(command)
+    }
+
+    private func run<Value>(
+        isolation: isolated (any Actor)? = #isolation,
+        _ command: () async throws -> Value
+    ) async rethrows -> Value {
+        #if DEBUG
+            try await Self.$current.withValue(self) { try await command() }
+        #else
+            try await command()
+        #endif
+    }
+
+    #if DEBUG
+        /// A call the command made starts or stops waiting in a fake core for
+        /// its answer: the command counts only while none waits, since the
+        /// fake's own count covers the call.
+        public func changeCallsInFake(by delta: Int) {
+            let (before, after) = callsInFake.change { calls in
+                defer { calls += delta }
+                return (calls, calls + delta)
+            }
+            if before == 0, after > 0 { count.change(by: -1) }
+            if before > 0, after == 0 { count.change(by: 1) }
+        }
+    #endif
 }

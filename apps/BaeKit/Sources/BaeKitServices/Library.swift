@@ -106,6 +106,9 @@ public final class Library: Sendable, Observable {
     /// The writes that rate, heart, delete and choose the primary release of
     /// an album.
     public let albumWrites: AlbumWrites
+    /// Where a write that the library starts for a view, such as a rating,
+    /// counts until it ends.
+    public let unanswered: UnansweredCount?
 
     public init(
         albumList:
@@ -178,7 +181,8 @@ public final class Library: Sendable, Observable {
         storageManagerReads: StorageManagerReads = StorageManagerReads(),
         personReads: PersonReads = PersonReads(),
         trackListReads: TrackListReads = TrackListReads(),
-        albumWrites: AlbumWrites = AlbumWrites()
+        albumWrites: AlbumWrites = AlbumWrites(),
+        unanswered: UnansweredCount? = nil
     ) {
         self.albumList = albumList
         self.albumPlaceReads = albumPlaceReads
@@ -202,6 +206,7 @@ public final class Library: Sendable, Observable {
         self.personReads = personReads
         self.trackListReads = trackListReads
         self.albumWrites = albumWrites
+        self.unanswered = unanswered
     }
 
     #if DEBUG
@@ -275,7 +280,8 @@ extension Library {
             ),
             personReads: PersonReads(handle: handle, unanswered: unanswered),
             trackListReads: TrackListReads(handle: handle),
-            albumWrites: .live(handle)
+            albumWrites: .live(handle),
+            unanswered: unanswered
         )
     }
 

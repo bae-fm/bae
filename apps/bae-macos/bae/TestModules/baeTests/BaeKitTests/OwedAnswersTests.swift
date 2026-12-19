@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 import FakeCore
 import Foundation
 import Testing
@@ -316,6 +317,29 @@ extension OwedAnswersTests {
         #expect(line.handOnHeld(call: "play"))
         try await Wait.until { received.all == ["rename()", "play()"] }
         #expect(!line.handOnHeld(call: "play"))
+    }
+
+    @Test(
+        "a command counts while it runs in the app, not while its call waits in the fake"
+    )
+    func aCommandCountsWhileItRuns() async throws {
+        line.hold(call: "play")
+        UnansweredCommand.task(counting: line.unanswered) {
+            [line, received] in
+            let answer = try? await line.call("play") { "play()" }
+            received.record(answer ?? "cancelled")
+        }
+        #expect(line.unanswered.value == 1)
+        #expect(FakeSettling.pendingWork(line: line, windowWork: nil) != nil)
+
+        try await Wait.until { line.calls.all.count == 1 }
+        #expect(line.unanswered.value == 0)
+        #expect(FakeSettling.pendingWork(line: line, windowWork: nil) == nil)
+
+        #expect(line.handOnHeld(call: "play"))
+        try await Wait.until {
+            received.all == ["play()"] && line.unanswered.value == 0
+        }
     }
 
     @Test("handing on everything owed hands on each answer in turn order")

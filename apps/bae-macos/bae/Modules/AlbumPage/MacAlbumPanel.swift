@@ -73,6 +73,8 @@ struct MacAlbumPanel: View {
     /// The heart the person chose for the album, until its write returns.
     @State
     private var pendingHeart = PendingHeart()
+    @Environment(Library.self)
+    private var library: Library?
 
     /// The album cover's side.
     private static let coverSize: CGFloat = 340
@@ -160,7 +162,13 @@ struct MacAlbumPanel: View {
             offersSetAsPrimary: detail.shownReleaseCanBecomePrimary,
             rating: shownRating,
             onRate: onRateAlbum,
-            onSetHearted: { pendingHeart.choose($0, write: onSetAlbumHearted) },
+            onSetHearted: {
+                pendingHeart.choose(
+                    $0,
+                    counting: library?.unanswered,
+                    write: onSetAlbumHearted
+                )
+            },
             onShuffle: onShuffle,
             onAddNext: onAddNextAlbum,
             onAddToQueue: onAddAlbumToQueue,

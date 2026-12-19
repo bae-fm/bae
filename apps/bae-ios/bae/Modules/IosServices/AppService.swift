@@ -42,7 +42,7 @@ public final class AppService: BaeKitServices.AppService, @unchecked Sendable {
         unanswered: UnansweredCount? = nil
     ) {
         appHandle.tellDeviceTimeZone()
-        let messages = SessionMessages()
+        let messages = SessionMessages(unanswered: unanswered)
         let components = Self.components(
             source: (appHandle, unanswered),
             bugReports: bugReports,
@@ -110,6 +110,7 @@ public final class AppService: BaeKitServices.AppService, @unchecked Sendable {
             library: Library(handle: appHandle, unanswered: unanswered),
             playback: Playback(
                 handle: appHandle,
+                unanswered: unanswered,
                 show: { messages.show($0) }
             ),
             queue: Queue(
