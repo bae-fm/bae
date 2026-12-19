@@ -193,6 +193,7 @@ impl AutomationAgreements {
         let bae_identify::RowAgreements { fields, notes } = agreements;
         let notes = notes
             .into_iter()
+            .flatten()
             .map(|statement| AutomationNote {
                 note: statement.value,
                 catalogs: statement

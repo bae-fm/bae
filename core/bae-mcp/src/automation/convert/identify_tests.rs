@@ -83,7 +83,7 @@ fn judged(mut groups: Vec<ReleaseGroup>, badges: &[(&str, Agreements)]) -> Vec<R
             row.statements().clone(),
             row.choice(),
             row.in_library(),
-            Some(RowAgreements { fields, notes: Vec::new() }),
+            Some(RowAgreements { fields, notes: None }),
         );
     }
     groups

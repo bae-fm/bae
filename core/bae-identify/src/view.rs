@@ -292,8 +292,9 @@ pub struct RowAgreements {
     pub fields: Agreements,
     /// The note of each of its records the ranking's notes point went to it
     /// for — see [`Findings::named_notes`] — each naming its catalog where
-    /// the notes differ. Never stated of a row set aside.
-    pub notes: Vec<Statement<String>>,
+    /// the notes differ. Absent where the points went to it for no note, as
+    /// for a row set aside: the row then has no note line.
+    pub notes: Option<Vec<Statement<String>>>,
 }
 
 /// The album cards of a verdict or a run.

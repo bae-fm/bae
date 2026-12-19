@@ -405,7 +405,8 @@ fn row_agreements_of(
                 .collect::<Result<_, DbError>>()?;
             Ok(Statement { value: note.note, catalogs })
         })
-        .collect::<Result<_, DbError>>()?;
+        .collect::<Result<Vec<_>, DbError>>()?;
+    let notes = (!notes.is_empty()).then_some(notes);
     Ok(RowAgreements { fields: agreed.agreements(), notes })
 }
 
