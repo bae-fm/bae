@@ -1,16 +1,29 @@
 package fm.bae.app.shots
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import fm.bae.app.BridgeFixtures
 import fm.bae.app.R
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.albumdetail.AlbumPlaybackState
+import fm.bae.app.ui.appearance.ThemeOpacity
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidDetailScreen
 import fm.bae.app.ui.components.AndroidMenuItemStyle
@@ -83,7 +96,7 @@ class PlaylistBoardShots : BaeBoardShot() {
         )
 
     @Composable
-    private fun Page() {
+    private fun Page(heldRow: Boolean = false) {
         Covers {
             AndroidDetailScreen(
                 onBack = {},
@@ -92,7 +105,7 @@ class PlaylistBoardShots : BaeBoardShot() {
                 barSubject = rememberUpdatedState(null),
                 actions = { PlaylistOptionsMenu(onShuffle = {}, owner = PlaylistOwnerActions(onEdit = {}, onDelete = {})) },
             ) { listState ->
-                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                Box(modifier = Modifier.weight(1f).fillMaxWidth().then(if (heldRow) Modifier.heldRowBehind() else Modifier)) {
                     PlaylistContent(
                         head = head,
                         entries = entries,
@@ -135,7 +148,7 @@ class PlaylistBoardShots : BaeBoardShot() {
         shot("android.playlists.track-menu") {
             ScreenScene {
                 Box {
-                    Page()
+                    Page(heldRow = true)
                     OpenMenu(top = TRACK_MENU_TOP, end = ThemeSpace.related) {
                         AndroidMenuItemStyle {
                             TrackMenuItems(
@@ -181,6 +194,27 @@ class PlaylistBoardShots : BaeBoardShot() {
             InPlaceDialogScene(behind = { Page() }) { deletePlaylistParts("Late night", onConfirm = {}, onDismiss = {}) }
         }
 }
+
+/**
+ * The pressed layer of the entry whose menu is open, as the row draws it while held: the accent tint over the row's
+ * place on the board, 8dp in from the screen's edges, drawn behind the list so the row's words stay untinted. The
+ * scene draws the menu on a surface of its own, so the row does not know its menu is open.
+ */
+@Composable
+private fun Modifier.heldRowBehind(): Modifier {
+    val tint = MaterialTheme.colorScheme.primary.copy(alpha = ThemeOpacity.tint)
+    val shape = MaterialTheme.shapes.small
+    val top = remember { mutableFloatStateOf(0f) }
+    return onGloballyPositioned { top.floatValue = it.positionInRoot().y }.drawBehind {
+        val layer = Size(HELD_ROW_WIDTH.toPx(), HELD_ROW_HEIGHT.toPx())
+        val outline = shape.createOutline(layer, layoutDirection, this)
+        translate(left = ThemeSpace.related.toPx(), top = HELD_ROW_TOP.toPx() - top.floatValue) { drawOutline(outline, tint) }
+    }
+}
+
+private val HELD_ROW_TOP = 614.5.dp
+private val HELD_ROW_WIDTH = 396.dp
+private val HELD_ROW_HEIGHT = 64.dp
 
 /** Where the board draws an entry's open menu, from the top of the screen: over its row, as the row is near the foot. */
 private val TRACK_MENU_TOP = 245.5.dp
