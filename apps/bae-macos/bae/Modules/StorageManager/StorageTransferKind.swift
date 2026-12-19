@@ -1,3 +1,4 @@
+import BaeKit
 import Foundation
 
 /// The ways a release's files move, which the Storage Manager names
@@ -16,7 +17,7 @@ enum StorageTransferKind {
         case .upload: String(localized: "Uploading")
         case .pin: String(localized: "Pinning")
         case .moveToThisDevice:
-            String(localized: "Moving to This Mac…")
+            BridgeReleaseStorageAction.moveToThisDevice.transferLabel
         }
     }
 }
