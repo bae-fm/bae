@@ -9500,7 +9500,8 @@ or *Failed*. VoiceOver names progress bars and spinners by their labels,
 such as *Pinning* and *Finding your libraries…*, and reads *Loading*
 for an unnamed spinner. VoiceOver reads a row's title and the line under it
 before the row's end control or spinner, and reads the mini player's error
-line before its Play and Next buttons. On Android, TalkBack reads the row
+line before its Play and Next buttons. On iOS, VoiceOver reads the mini
+player's spinner after *Pause*. On Android, TalkBack reads the row
 title and skips the artwork beside it in library lists. TalkBack reads a row's
 title and the line under it before the row's trailing button, where it has one. TalkBack reads the labels and
 percentages of progress bars, including pin progress.

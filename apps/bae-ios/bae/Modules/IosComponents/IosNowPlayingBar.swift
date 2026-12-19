@@ -116,11 +116,13 @@ public struct IosNowPlayingBar: View {
             .accessibilityLabel(isPlaying || isWaiting ? Text("Pause") : Text("Play"))
             // The spinner or the icon is drawn over the button, so that the
             // spinner is the progress bar Loading of its own, not a part of
-            // the button, as the board lists them.
+            // the button, and VoiceOver reads it after Pause, as the board
+            // lists them.
             .overlay {
                 if isWaiting {
                     IosSpinner()
                         .allowsHitTesting(false)
+                        .accessibilitySortPriority(-1)
                 }
                 else {
                     Image(systemName: isPlaying ? "pause.fill" : "play.fill")
@@ -129,6 +131,7 @@ public struct IosNowPlayingBar: View {
                         .allowsHitTesting(false)
                 }
             }
+            .accessibilityElement(children: .contain)
             Button(action: onNext) {
                 Image(systemName: "forward.fill")
                     .themeIcon(.large)
