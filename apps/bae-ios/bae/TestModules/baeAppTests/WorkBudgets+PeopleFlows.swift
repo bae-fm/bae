@@ -172,15 +172,15 @@ extension WorkBudgets {
         of: .people(.chooseHistorySharing),
         [
             (
-                "the screen checks the choice as it is tapped, runs as the write starts and counts itself, as the people answer with it, and again as the write returns and drops the tapped choice, which the people's read now gives",
+                "the screen checks the choice as it is tapped, runs as the people answer with it, and again as the write returns and drops the tapped choice, which the people's read now gives",
                 [
-                    "IosList": [.body: 4],
-                    "IosRow": [.body: 12],
-                    "IosScreen": [.body: 4],
-                    "IosSection": [.body: 4],
-                    "ListeningHistoryScreen": [.body: 4],
-                    "SettingsChoiceScreen": [.body: 4],
-                    "SettingsChoiceSection": [.body: 4],
+                    "IosList": [.body: 3],
+                    "IosRow": [.body: 9],
+                    "IosScreen": [.body: 3],
+                    "IosSection": [.body: 3],
+                    "ListeningHistoryScreen": [.body: 3],
+                    "SettingsChoiceScreen": [.body: 3],
+                    "SettingsChoiceSection": [.body: 3],
                 ]
             )
         ]
