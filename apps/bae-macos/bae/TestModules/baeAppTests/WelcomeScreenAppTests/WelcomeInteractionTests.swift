@@ -284,7 +284,7 @@ extension WelcomeInteractionTests {
                 #expect(try welcome.shows("Remove Home library from this Mac?"))
                 #expect(
                     try welcome.shows(
-                        "The library will remain in the cloud and on your other devices."
+                        "The library will remain in the cloud and on your other\u{00a0}devices."
                     )
                 )
             }
@@ -387,7 +387,7 @@ extension WelcomeInteractionTests {
                 #expect(try welcome.shows("Delete Home library?"))
                 #expect(
                     try welcome.shows(
-                        "This library is not synced, so it will be deleted for good. Your audio files stay in their folders."
+                        "This library is not synced, so it will be deleted for good. Your audio files stay in their\u{00a0}folders."
                     )
                 )
             }
@@ -430,7 +430,7 @@ extension WelcomeInteractionTests {
                 #expect(try welcome.shows("Remove Home library from this Mac?"))
                 #expect(
                     try welcome.shows(
-                        "This library cannot be opened, so any changes on this Mac that were not sent are lost. Its copy on this Mac is deleted; if the library is kept in the cloud, it stays there."
+                        "This library cannot be opened, so any changes on this Mac that were not sent are lost. Its copy on this Mac is deleted; if the library is kept in the cloud, it stays\u{00a0}there."
                     )
                 )
             }

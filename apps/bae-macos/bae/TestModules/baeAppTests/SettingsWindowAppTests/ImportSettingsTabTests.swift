@@ -134,7 +134,7 @@ struct ImportSettingsTabTests {
                         let sheet = try #require(settings.window.attachedSheet)
                         try settings.expectText("Turn off Discogs?", in: sheet)
                         try settings.expectText(
-                            "bae will delete your saved key.",
+                            "bae will delete your saved\u{00a0}key.",
                             in: sheet
                         )
                     }
