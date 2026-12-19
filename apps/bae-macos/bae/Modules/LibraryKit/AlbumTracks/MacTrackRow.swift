@@ -262,7 +262,18 @@ public struct MacTrackRow: View {
                 }
             }
         }
-        .opacity(lift == .lifted ? 0.45 : lift == .dragging ? 0.75 : 1)
+        .opacity(lift == .dragging ? 0.75 : 1)
+        // The row a move left in its place fades under a veil of the pane's
+        // surface, the ground it lies on. Changing the row's opacity instead,
+        // while the drag's gesture is live, makes SwiftUI lay the window out
+        // on every run loop turn for seconds.
+        .overlay {
+            if lift == .lifted {
+                Rectangle()
+                    .fill(Theme.surface.opacity(0.55))
+                    .allowsHitTesting(false)
+            }
+        }
         // The fill bleeds past the text column so the text stays aligned with
         // the header above the list: on the album page and a page's rows by
         // the inset, and in a hanging row by the lead and its gap.

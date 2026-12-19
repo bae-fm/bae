@@ -443,6 +443,8 @@ enum Interaction: Hashable, Sendable {
     case playPlaylistEntry
     /// Choose Remove from playlist in an entry's menu.
     case removePlaylistEntry
+    /// A drag of an entry of the open playlist to another place moves it.
+    case movePlaylistEntry
     /// Press Play in the queue’s now playing card.
     case resumeFromQueueCard
     /// Press Pause in the queue’s now playing card.
@@ -790,6 +792,7 @@ extension WorkBudgets {
         savePlaylistExceptions,
         deletePlaylistExceptions,
         removePlaylistEntryExceptions,
+        movePlaylistEntryExceptions,
         reverseAlbumSortExceptions,
         showArtistsExceptions,
         showComposersExceptions,

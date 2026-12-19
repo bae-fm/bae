@@ -215,6 +215,24 @@ extension HarnessWindow {
         }
     }
 
+    /// A drag from `start` to `end`, in points from the window's top left:
+    /// a press, a move to the point halfway, a move to `end` and a release,
+    /// sent to the window with nothing between them.
+    func drag(from start: CGPoint, to end: CGPoint) throws {
+        let middle = CGPoint(
+            x: (start.x + end.x) / 2,
+            y: (start.y + end.y) / 2
+        )
+        for (type, point) in [
+            (NSEvent.EventType.leftMouseDown, start),
+            (.leftMouseDragged, middle),
+            (.leftMouseDragged, end),
+            (.leftMouseUp, end),
+        ] {
+            try HostedInput.sendPointer(type, at: inWindow(point), in: window)
+        }
+    }
+
     /// A right click at `point`, in points from the window's top left.
     func rightClick(at point: CGPoint) throws {
         try take(.rightMouseDown, at: point)

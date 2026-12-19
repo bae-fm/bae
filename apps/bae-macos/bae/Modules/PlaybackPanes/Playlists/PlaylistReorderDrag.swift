@@ -26,6 +26,51 @@ final class PlaylistReorderDrag {
     let floating = FloatingRowPointer()
     @ObservationIgnored
     private let logger = Logger.bae("PlaylistReorderDrag")
+    /// The order the last drop wrote, until the write has returned and the
+    /// read of the entries shows it. Unobserved: the list reads it in the
+    /// runs that the read's new entries cause.
+    @ObservationIgnored
+    private var written: WrittenOrder?
+    /// Counts the changes to `written` that no new entries would draw.
+    private var writtenChanges = 0
+
+    /// The list wrote `order` over its entries, which were in the order
+    /// `before`.
+    func wrote(_ order: [String], over before: [String]) {
+        written = WrittenOrder(order: order, before: before)
+    }
+
+    /// The write returned: `succeeded` is false when the library keeps the
+    /// entries as they were.
+    func writeReturned(succeeded: Bool) {
+        written?.returned = true
+        // The read can answer before the write returns, or not at all after a
+        // failure: then no new entries follow to draw the rows.
+        guard !succeeded || written?.read == true else { return }
+        written = nil
+        writtenChanges += 1
+    }
+
+    /// The entries' read gave another order.
+    func entriesReordered() {
+        written?.read = true
+        if written?.returned == true { written = nil }
+    }
+
+    /// The order to draw `entries` in, or nil for their own: the written one
+    /// while the write runs, and after it until the read shows the write. The
+    /// write can return before the read does, and the entries then are still
+    /// in the order before the drop.
+    func writtenOrder(over entries: [BridgePlaylistEntryRow]) -> [String]? {
+        _ = writtenChanges
+        guard let written,
+            !written.returned
+                || entries.map(\.positionId) == written.before
+        else {
+            return nil
+        }
+        return written.order
+    }
 
     /// The person's pointer, which took hold of `entry`'s row at `start`, is
     /// at `y`.
@@ -74,6 +119,16 @@ final class PlaylistReorderDrag {
         let target = current.landing(over: rowSpans, pointerY: pointerY)
         if target != current.target { lifted?.target = target }
     }
+}
+
+/// An order a drop wrote, and how far its write has come.
+private struct WrittenOrder {
+    let order: [String]
+    /// The entries' order when the drop wrote.
+    let before: [String]
+    var returned = false
+    /// Whether the read gave another order since the drop.
+    var read = false
 }
 
 /// The top and bottom of a drawn row in the list's space.

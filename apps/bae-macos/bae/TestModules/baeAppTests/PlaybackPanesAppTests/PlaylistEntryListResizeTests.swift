@@ -58,7 +58,7 @@ struct PlaylistEntryListResizeTests {
                     entries: Self.entries(),
                     play: { _ in },
                     remove: { _ in },
-                    move: { _, _ in },
+                    move: { _, _ in true },
                     insert: { _, _ in },
                     reorder: PlaylistReorderDrag()
                 )

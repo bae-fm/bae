@@ -250,6 +250,36 @@ extension PlaylistInteractionTests {
         }
     }
 
+    @Test("Dragging the first entry below the last moves it there")
+    func draggingAnEntryMovesIt() async throws {
+        try await openPage { run, line in
+            try await run.withKeyFocus {
+                let first = try run.textFrame(Self.entries[0])
+                let last = try run.textFrame(Self.entries[2])
+                try await run.checkPlaybackInteraction(
+                    .movePlaylistEntry,
+                    on: line,
+                    perform: {
+                        try run.drag(
+                            from: first.center,
+                            to: CGPoint(x: first.center.x, y: last.maxY)
+                        )
+                        try await run.settled("the entry to move") {
+                            try run.textFrame(Self.entries[0]).minY
+                                > run.textFrame(Self.entries[2]).minY
+                        }
+                    },
+                    shows: { () throws in
+                        #expect(
+                            run.calls("movePlaylistEntry").count == 1,
+                            "\(run.calls("movePlaylistEntry"))"
+                        )
+                    }
+                )
+            }
+        }
+    }
+
     @Test("Remove from playlist takes the entry off the page")
     func removingTakesTheEntryOff() async throws {
         try await openPage { run, line in

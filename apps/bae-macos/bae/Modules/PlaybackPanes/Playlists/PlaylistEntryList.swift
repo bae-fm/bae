@@ -25,8 +25,9 @@ struct PlaylistEntryList: View {
     let play: (BridgePlaylistEntryRow) -> Void
     let remove: (BridgePlaylistEntryRow) -> Void
     /// Move the entry `positionId` to `place`, where core finds the entry's
-    /// new place in the playlist, returning when the write returns.
-    let move: (_ positionId: String, _ place: BridgeEntryPlace) async -> Void
+    /// new place in the playlist, returning when the write returns whether it
+    /// succeeded.
+    let move: (_ positionId: String, _ place: BridgeEntryPlace) async -> Bool
     /// Put what `dropped` names at `place`, each string an album drag's
     /// payload or a track's id, returning when the write returns.
     let insert: (_ dropped: [String], _ place: BridgeInsertPlace) async -> Void
@@ -44,10 +45,6 @@ struct PlaylistEntryList: View {
     @Environment(\.listedTrackActions)
     private var listedTrackActions
 
-    /// The order the list wrote, which it draws until the write returns. Then
-    /// the list draws the playlist's rows, in the order the library stores.
-    @State
-    private var held: [String]?
     /// Where the tracks dragged in from the window would go, while the
     /// pointer holds them over a row.
     @State
@@ -62,13 +59,14 @@ struct PlaylistEntryList: View {
     private static let emptyDropHeight = ThemeSpace.page
 
     var body: some View {
+        let written = reorder.writtenOrder(over: entries)
         LazyVStack(spacing: 0) {
-            ForEach(shown, id: \.positionId) { entry in
-                // While a move's write runs, the numbers core gave the rows
-                // no longer match the order drawn, so the rows draw none.
+            ForEach(shown(in: written), id: \.positionId) { entry in
+                // While the list draws the order it wrote, the numbers core
+                // gave the rows no longer match it, so the rows draw none.
                 PlaylistEntryRow(
                     entry: entry,
-                    number: held == nil ? entry.number : nil,
+                    number: written == nil ? entry.number : nil,
                     lift: reorder.lifted?.entry.positionId == entry.positionId
                         ? .lifted : .resting,
                     list: .playlist(playlistId: playlistId),
@@ -95,6 +93,9 @@ struct PlaylistEntryList: View {
             }
         }
         .coordinateSpace(name: Self.space)
+        .onChange(of: entries.map(\.positionId)) {
+            reorder.entriesReordered()
+        }
         // A list with no entries keeps the page's width and a row's place,
         // where it takes dropped tracks.
         .frame(
@@ -137,16 +138,16 @@ struct PlaylistEntryList: View {
         }
     }
 
-    /// The entries as drawn: the order the list wrote until its write
-    /// returns, else the playlist's rows.
-    private var shown: [BridgePlaylistEntryRow] {
-        guard let held else {
+    /// The entries as drawn: in the order the list wrote when `written` gives
+    /// one, else the playlist's rows.
+    private func shown(in written: [String]?) -> [BridgePlaylistEntryRow] {
+        guard let written else {
             return entries
         }
         let byId = Dictionary(
             uniqueKeysWithValues: entries.map { ($0.positionId, $0) }
         )
-        return held.compactMap { byId[$0] }
+        return written.compactMap { byId[$0] }
     }
 
     /// The person's drag of `entry`.
@@ -164,13 +165,19 @@ struct PlaylistEntryList: View {
         }
         .onEnded { _ in
             guard let moved = reorder.end() else { return }
-            held = moved.target.order(moving: moved.entry, in: shown)
+            let before = entries.map(\.positionId)
+            let drawn = shown(in: reorder.writtenOrder(over: entries))
+            let order = moved.target.order(moving: moved.entry, in: drawn)
+            // A drop that keeps the order writes nothing, so no read follows.
+            guard order != drawn.map(\.positionId) else { return }
+            reorder.wrote(order, over: before)
             Task {
-                await move(
-                    moved.entry.positionId,
-                    .beside(place: moved.target.place)
+                reorder.writeReturned(
+                    succeeded: await move(
+                        moved.entry.positionId,
+                        .beside(place: moved.target.place)
+                    )
                 )
-                held = nil
             }
         }
     }
@@ -303,7 +310,7 @@ private struct PlaylistEntrySpansKey: PreferenceKey {
 /// its track menu plays the playlist from it and takes it out of the playlist
 /// when `remove` is given. The person picks entries together, and, where the
 /// playlist is not theirs to move, drags them out.
-private struct PlaylistEntryRow: View {
+private struct PlaylistEntryRow: View, Equatable {
     @CountsBody(PlaylistEntryRow.self)
     private var countsBody
 
@@ -325,6 +332,17 @@ private struct PlaylistEntryRow: View {
 
     @State
     private var hovering = false
+
+    /// Whether the row shows what `other` shows. A row's actions act on its
+    /// entry through the list's services, which stay while the list shows, so
+    /// two rows of the same values act alike, and SwiftUI runs no body for a
+    /// row whose values stay when the list runs its own.
+    nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.entry == rhs.entry && lhs.number == rhs.number
+            && lhs.lift == rhs.lift && lhs.list == rhs.list
+            && lhs.drags == rhs.drags
+            && (lhs.remove == nil) == (rhs.remove == nil)
+    }
 
     var body: some View {
         MacTrackRow(
