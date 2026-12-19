@@ -32,9 +32,9 @@ struct BoardTransferStreams {
             releaseProgress: .downloads(
                 holding: pins ?? [
                     pinning: BridgeDownloadTransferProgress(
-                        bytesDone: 140_000_000,
+                        bytesDone: 110_100_000,
                         bytesTotal: 367_000_000,
-                        fraction: 140.0 / 367.0,
+                        fraction: 0.3,
                         throughputBps: 3_100_000
                     )
                 ]
