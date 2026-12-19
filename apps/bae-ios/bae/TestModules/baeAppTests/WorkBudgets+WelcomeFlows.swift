@@ -41,7 +41,6 @@ extension WorkBudgets {
                 "the first screen is made again and runs once more as its two lists answer",
                 [
                     "IosScreen": [.body: 2],
-                    "LibraryRemovalAlerts": [.body: 2],
                     "SavedCodesSection": [.body: 2],
                     "WelcomeHome": [.body: 2],
                 ]
@@ -178,10 +177,9 @@ extension WorkBudgets {
         of: .removeWelcomeLibrary,
         [
             (
-                "the rows dim while the library is removed and return once it has left the list; the alerts take the question down, and run again as the welcome makes them with new closures",
+                "the rows dim while the library is removed and return once it has left the list",
                 [
-                    "LibraryActionAvailability": [.body: 4],
-                    "LibraryRemovalAlerts": [.body: 2],
+                    "LibraryActionAvailability": [.body: 4]
                 ]
             )
         ]

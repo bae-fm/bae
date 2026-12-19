@@ -20,7 +20,7 @@ extension WorkBudgets {
             ),
             (
                 "the welcome's removal question draws empty and then shows the question when the count answers",
-                ["LibraryRemovalAlerts": [.body: 4]]
+                ["LibraryRemovalAlerts": [.body: 3]]
             ),
         ]
     )

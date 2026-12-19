@@ -12,13 +12,41 @@ extension View {
         relist: @escaping () async -> Void,
         onFilesRemain: @escaping (DisplayError?) -> Void
     ) -> some View {
-        overlay {
-            LibraryRemovalAlerts(
+        modifier(
+            LibraryRemovalAlertsInstall(
                 removal: removal,
                 removals: removals,
                 relist: relist,
                 onFilesRemain: onFilesRemain
             )
+        )
+    }
+}
+
+/// What the screen that lists libraries does after a removal. The alerts
+/// take this one object for as long as the screen shows: SwiftUI cannot
+/// compare closures, so closures passed to the alerts would rerun them each
+/// time the screen made them.
+@MainActor
+private final class RemovalFollowUp {
+    var relist: () async -> Void = {}
+    var onFilesRemain: (DisplayError?) -> Void = { _ in }
+}
+
+private struct LibraryRemovalAlertsInstall: ViewModifier {
+    let removal: ClosedLibraryRemoval
+    let removals: LibraryRemovals
+    let relist: () async -> Void
+    let onFilesRemain: (DisplayError?) -> Void
+
+    @State
+    private var followUp = RemovalFollowUp()
+
+    func body(content: Content) -> some View {
+        followUp.relist = relist
+        followUp.onFilesRemain = onFilesRemain
+        return content.overlay {
+            LibraryRemovalAlerts(removal: removal, removals: removals, followUp: followUp)
         }
     }
 }
@@ -31,8 +59,7 @@ private struct LibraryRemovalAlerts: View {
 
     let removal: ClosedLibraryRemoval
     let removals: LibraryRemovals
-    let relist: () async -> Void
-    let onFilesRemain: (DisplayError?) -> Void
+    let followUp: RemovalFollowUp
 
     var body: some View {
         Group {
@@ -50,9 +77,9 @@ private struct LibraryRemovalAlerts: View {
         Task {
             await removals.remove(closedLibrary: confirmed.library, losing: confirmed.loss)
                 .value
-            await relist()
+            await followUp.relist()
             if removals.failed == nil, let unfinished = removals.unfinishedError {
-                onFilesRemain(unfinished)
+                followUp.onFilesRemain(unfinished)
             }
         }
     }
@@ -69,7 +96,7 @@ private struct LibraryRemovalAlerts: View {
         case .finish:
             Task {
                 await removals.finishRemoving(library: failed.library).value
-                await relist()
+                await followUp.relist()
             }
         }
     }
