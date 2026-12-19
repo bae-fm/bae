@@ -429,8 +429,6 @@ private struct CommittedTextEditor: NSViewRepresentable {
         }
     }
 
-    /// A secure field that says what `EditingTextField` says, with the typed
-    /// characters shown as dots.
     /// A field AppKit never dims: the view that disables it dims it, and
     /// `updateNSView` keeps it from taking the keyboard. SwiftUI turns a
     /// representable's control off with its environment, so the field
@@ -443,6 +441,8 @@ private struct CommittedTextEditor: NSViewRepresentable {
         }
     }
 
+    /// A secure field that says what `EditingTextField` says, with the typed
+    /// characters shown as dots.
     final class SecureEditorField: NSSecureTextField, EditingField {
         let onEditingChange: (Bool) -> Void
 
