@@ -9,7 +9,6 @@ struct HeldWhileWritingTests {
         var held: HeldWhileWriting<String>?
         HeldWhileWriting.start(&held, holding: "a")
         #expect(held?.value == "a")
-        #expect(held?.writes == 1)
 
         HeldWhileWriting.end(&held)
         #expect(held == nil)
@@ -21,11 +20,9 @@ struct HeldWhileWritingTests {
         HeldWhileWriting.start(&held, holding: "a")
         HeldWhileWriting.start(&held, holding: "b")
         #expect(held?.value == "b")
-        #expect(held?.writes == 2)
 
         HeldWhileWriting.end(&held)
         #expect(held?.value == "b")
-        #expect(held?.writes == 1)
 
         HeldWhileWriting.end(&held)
         #expect(held == nil)
@@ -46,7 +43,6 @@ struct HeldWhileWritingTests {
         HeldWhileWriting.start(&held, holding: "a")
         HeldWhileWriting.end(&held)
         #expect(held?.value == "a")
-        #expect(held?.writes == 1)
         HeldWhileWriting.end(&held)
         #expect(held == nil)
     }
@@ -56,11 +52,16 @@ struct HeldWhileWritingTests {
         var held: HeldWhileWriting<String>?
         HeldWhileWriting.show(&held, "a")
         #expect(held?.value == "a")
-        #expect(held?.writes == 0)
 
+        HeldWhileWriting.start(&held, holding: "a")
         HeldWhileWriting.start(&held, holding: "a")
         HeldWhileWriting.show(&held, "b")
         #expect(held?.value == "b")
-        #expect(held?.writes == 1)
+
+        // Two writes still run, so the first end releases nothing.
+        HeldWhileWriting.end(&held)
+        #expect(held?.value == "b")
+        HeldWhileWriting.end(&held)
+        #expect(held == nil)
     }
 }

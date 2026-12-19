@@ -9,16 +9,8 @@ public struct HeldWhileWriting<Value: Equatable> {
     public private(set) var value: Value
     private let count: Count
 
-    /// The number of writes that still run.
-    public var writes: Int { count.writes }
-
     private final class Count {
         var writes = 0
-    }
-
-    private init(value: Value, count: Count) {
-        self.value = value
-        self.count = count
     }
 
     /// Draws `value` from now on, before its write starts. The count of
