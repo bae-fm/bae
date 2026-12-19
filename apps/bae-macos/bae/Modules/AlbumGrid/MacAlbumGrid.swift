@@ -747,10 +747,7 @@ extension MacAlbumGrid {
 
     /// Ends the reveal and releases its scroll and page hold.
     private func endReveal(of albumId: String? = nil) {
-        guard let reveal, albumId == nil || reveal.albumId == albumId else {
-            return
-        }
-        revealedTrack.end()
+        guard revealedTrack.end(of: albumId) else { return }
         viewport.holdRowBelowContent(nil)
         viewport.endRevealScroll()
     }

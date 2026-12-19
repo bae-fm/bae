@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitConcurrency
 import BaeKitStore
 import MacServices
 import SwiftUI
@@ -32,7 +33,7 @@ final class RevealedTrack {
     @ObservationIgnored
     private var destination: BridgeAlbumPlace?
     @ObservationIgnored
-    private var scroll: Task<Void, Never>?
+    private let scroll = CancellableTaskSlot()
 
     /// The track whose row the reveal names, if any.
     var id: String? { reveal?.trackId }
@@ -50,21 +51,26 @@ final class RevealedTrack {
         guard destination != place else { return }
         waitForPlace()
         destination = place
-        scroll = Task {
+        scroll.replace {
             guard !Task.isCancelled else { return }
             await work()
         }
     }
 
     func waitForPlace() {
-        scroll?.cancel()
-        scroll = nil
+        scroll.cancel()
         destination = nil
     }
 
-    func end() {
+    /// End the reveal of `albumId`, or of any album when nil. Returns
+    /// whether there was one to end.
+    func end(of albumId: String?) -> Bool {
+        guard let reveal, albumId == nil || reveal.albumId == albumId else {
+            return false
+        }
         waitForPlace()
-        reveal = nil
+        self.reveal = nil
+        return true
     }
 }
 
