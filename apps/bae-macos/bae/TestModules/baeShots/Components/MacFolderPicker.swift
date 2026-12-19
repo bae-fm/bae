@@ -113,29 +113,30 @@ extension ShotScene {
                 isDrawn: { host in
                     !isNameTaken
                         || ShotStage.caretAfterTypedText(in: host.window)
+                },
+                view: {
+                    let named = { (name: String?) in
+                        listing.folders.first { $0.name == name }
+                    }
+                    let folders = StorageFolderBrowser.Listing(
+                        path: listing.path,
+                        folders: listing.folders
+                    )
+                    MacFolderPicker(
+                        browser: StorageFolderBrowser(
+                            staged: listing.provider,
+                            listing: folders,
+                            nests: listing.provider == .oneDrive,
+                            selected: named(selected),
+                            isNaming: isNaming,
+                            newFolderName: newFolderName,
+                            isNameTaken: isNameTaken,
+                            notEmpty: named(notEmpty)
+                        ),
+                        listing: folders
+                    )
                 }
-            ) {
-                let named = { (name: String?) in
-                    listing.folders.first { $0.name == name }
-                }
-                let folders = StorageFolderBrowser.Listing(
-                    path: listing.path,
-                    folders: listing.folders
-                )
-                MacFolderPicker(
-                    browser: StorageFolderBrowser(
-                        staged: listing.provider,
-                        listing: folders,
-                        nests: listing.provider == .oneDrive,
-                        selected: named(selected),
-                        isNaming: isNaming,
-                        newFolderName: newFolderName,
-                        isNameTaken: isNameTaken,
-                        notEmpty: named(notEmpty)
-                    ),
-                    listing: folders
-                )
-            }
+            )
         }
     #else
         public static let macFolderPickerScenes: [ShotScene] = []

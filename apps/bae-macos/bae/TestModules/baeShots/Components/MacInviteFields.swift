@@ -36,18 +36,19 @@ extension ShotScene {
             height: 400,
             isDrawn: { host in
                 usesOwnKey || ShotStage.caretAfterTypedText(in: host.window)
+            },
+            view: {
+                MacInviteFields(
+                    storage: storage,
+                    email: .constant("dan@example.com"),
+                    accessKeyId: .constant("AKIAEXAMPLEKEY"),
+                    secretAccessKey: .constant("abcdefghijkl"),
+                    usesOwnKey: .constant(usesOwnKey),
+                    role: .constant(.member),
+                    lifetime: .constant(.sevenDays),
+                    error: nil
+                )
             }
-        ) {
-            MacInviteFields(
-                storage: storage,
-                email: .constant("dan@example.com"),
-                accessKeyId: .constant("AKIAEXAMPLEKEY"),
-                secretAccessKey: .constant("abcdefghijkl"),
-                usesOwnKey: .constant(usesOwnKey),
-                role: .constant(.member),
-                lifetime: .constant(.sevenDays),
-                error: nil
-            )
-        }
+        )
     }
 }

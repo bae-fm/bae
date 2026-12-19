@@ -50,24 +50,25 @@ extension ShotScene {
             isDrawn: { host in
                 secretKey.isEmpty
                     || ShotStage.caretAfterTypedText(in: host.window)
-            }
-        ) {
-            MacS3KeyFields(
-                accessKey: .constant(accessKey),
-                secretKey: .constant(secretKey)
-            ) {
-                if refused {
-                    MacNotice(
-                        title: String(localized: "Could not use this key"),
-                        advice: String(
-                            localized:
-                                "S3 storage does not accept this access key."
-                        ),
-                        error: nil,
-                        look: .quiet
-                    )
+            },
+            view: {
+                MacS3KeyFields(
+                    accessKey: .constant(accessKey),
+                    secretKey: .constant(secretKey)
+                ) {
+                    if refused {
+                        MacNotice(
+                            title: String(localized: "Could not use this key"),
+                            advice: String(
+                                localized:
+                                    "S3 storage does not accept this access key."
+                            ),
+                            error: nil,
+                            look: .quiet
+                        )
+                    }
                 }
             }
-        }
+        )
     }
 }
