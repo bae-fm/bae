@@ -156,9 +156,13 @@ import BaeKit
         public func layerEnvironment<Installed: View>(
             _ install: @escaping @MainActor (AnyView) -> Installed
         ) -> some View {
+            // SwiftUI runs an environment transform on its render thread
+            // when it draws a window off the main thread, so the transform
+            // is `@Sendable`, which takes it off the main actor; a
+            // main-actor closure traps there.
             install(
                 AnyView(
-                    transformEnvironment(\.layerEnvironment) {
+                    transformEnvironment(\.layerEnvironment) { @Sendable in
                         $0.installations.append { AnyView(install($0)) }
                     }
                 )
