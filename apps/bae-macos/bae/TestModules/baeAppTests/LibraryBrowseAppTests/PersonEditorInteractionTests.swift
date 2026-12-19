@@ -23,10 +23,24 @@ import Testing
 @MainActor
 @Suite("Working in a person's editor")
 struct PersonEditorInteractionTests {
-    @Test("Edit… in the page's menu opens the editor")
+    @Test("Edit… in the page's menu edits the person the page shows now")
     func editOpensTheEditor() async throws {
         try await PeopleWindow.open(.artists, listing: "Artist") { run in
             try await run.pickPerson("Artist", showing: "Albums")
+            run.handle.fakePeople.publishHead(
+                BridgePersonHead(
+                    personId: FakePeopleState.personId("Composer 01"),
+                    name: "Composer 01",
+                    picture: nil,
+                    alsoKnownAs: nil,
+                    linked: [],
+                    unlinked: [.musicBrainz, .discogs]
+                ),
+                for: FakePeopleState.personId("Artist")
+            )
+            try await run.settled("the page to show Composer 01") {
+                try run.listsHeading("Composer 01")
+            }
             let more = try run.moreMenuPoint()
 
             try await run.withKeyFocus {
@@ -50,37 +64,11 @@ struct PersonEditorInteractionTests {
                         "the editor shows \(words)"
                     )
                 }
+                let edited = run.calls("personEditText.setId")
+                #expect(edited.count == 1)
+                #expect(edited.first?.hasPrefix("person-composer-01,") == true)
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
-        }
-    }
-
-    @Test("Edit… edits the person the page shows now")
-    func editFollowsTheShownPerson() async throws {
-        try await PeopleWindow.open(.artists, listing: "Artist") { run in
-            try await run.pickPerson("Artist", showing: "Albums")
-            run.handle.fakePeople.publishHead(
-                BridgePersonHead(
-                    personId: FakePeopleState.personId("Composer 01"),
-                    name: "Composer 01",
-                    picture: nil,
-                    alsoKnownAs: nil,
-                    linked: [],
-                    unlinked: [.musicBrainz, .discogs]
-                ),
-                for: FakePeopleState.personId("Artist")
-            )
-            try await run.settled("the page to show Composer 01") {
-                try run.listsHeading("Composer 01")
-            }
-
-            try await run.withKeyFocus {
-                _ = try await run.openPersonEditor()
-            }
-
-            let edited = run.calls("personEditText.setId")
-            #expect(edited.count == 1)
-            #expect(edited.first?.hasPrefix("person-composer-01,") == true)
         }
     }
 
