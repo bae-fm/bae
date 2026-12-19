@@ -13,4 +13,5 @@
 .bae-merge-line { display: flex; gap: var(--space-compact); font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-secondary); }
 .bae-merge-android .bae-merge-top, .bae-merge-android .bae-merge-line { font: var(--type-android-detail-weight) var(--type-android-detail-size)/var(--type-android-detail-line-height) var(--font-android); }
 .bae-merge-ios .bae-merge-top, .bae-merge-ios .bae-merge-line { font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
+.bae-merge-ios .bae-merge-sign { font: var(--type-body-ios-weight) var(--type-body-ios-size)/var(--type-body-ios-line-height) var(--font-sans); }
 .bae-merge-line em { font-style: normal; color: var(--text-tertiary); }

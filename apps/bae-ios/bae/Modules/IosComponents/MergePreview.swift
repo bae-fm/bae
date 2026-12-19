@@ -62,7 +62,7 @@ public struct MergePreview: View {
 
     private func sign(_ text: String) -> some View {
         Text(verbatim: text)
-            .themeText(.detail)
+            .themeText(.body)
             .foregroundStyle(Theme.textTertiary)
             .accessibilityHidden(true)
     }
