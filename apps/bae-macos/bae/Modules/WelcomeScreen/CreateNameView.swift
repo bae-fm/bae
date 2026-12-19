@@ -31,7 +31,7 @@ struct CreateNameView: View {
                             placeholder:
                                 "Appears on your profile, ratings and playlists",
                             text: $form.name,
-                            focusesOnAppear: true
+                            focusesWhenOn: true
                         )
                         .disabled(form.isRunning)
                         .onSubmit { form.create() }

@@ -7038,9 +7038,11 @@ sheet says "That PIN did not match." and "Enter the PIN it shows now.",
 since a wrong PIN makes the receiver show a new one. For a password it says
 "That password did not work." bae never tries again by itself. While bae
 pairs, the sheet says "Pairing…" and disables the field and Pair. Cancel
-still works. When the receiver answers a wrong code with a wait before the
-next try, the sheet takes the next code at once and says "Pairing…" until
-bae sends it when the wait ends. bae refuses a code of the wrong shape
+still works. On a Mac, when the receiver refuses the code, the field takes
+the keyboard again and selects the refused code, so typing replaces it. When
+the receiver answers a wrong code with a wait before the next try, the
+sheet takes the next code at once and says "Pairing…" until bae sends it
+when the wait ends. bae refuses a code of the wrong shape
 before it connects and says "Enter the 4-digit PIN." or "Enter the password."
 
 A receiver that asks its owner to accept the connection, as a Mac set to allow

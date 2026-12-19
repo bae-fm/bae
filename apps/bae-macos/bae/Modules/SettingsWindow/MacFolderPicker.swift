@@ -94,7 +94,7 @@ import MacComponents
                             MacFieldRow(aligningText: {
                                 BoxedField(
                                     text: $browser.newFolderName,
-                                    focusesOnAppear: true
+                                    focusesWhenOn: true
                                 )
                                 .accessibilityLabel(Text("Folder name"))
                                 .onSubmit { browser.createFolder() }

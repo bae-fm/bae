@@ -39,7 +39,7 @@ extension ShotScene {
                     digits: digits,
                     value: .constant(value),
                     error: error,
-                    focusesOnAppear: focused
+                    focusesWhenOn: focused
                 )
                 // The preview's field is as wide as its boxes; in a sheet the
                 // field spans the column.

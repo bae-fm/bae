@@ -8,6 +8,9 @@ import SwiftUI
 /// system's own. A field under a visible label has no placeholder, since the
 /// label names it; its label names it to assistive technology.
 /// `multiline` is for a field of several lines; `invalid` turns its edge red.
+/// A field that owns its focus can take the keyboard whenever it is on: as
+/// it appears, and again each time it turns back on, since turning a field
+/// off takes the keyboard from it and AppKit gives it back to no field.
 public struct BoxedField<Focus: Hashable>: View {
     @CountsBody(BoxedField.self)
     private var countsBody
@@ -16,8 +19,8 @@ public struct BoxedField<Focus: Hashable>: View {
     /// the focus between its fields. Either way one value says whether the
     /// field is focused, and the ring draws from it.
     enum FocusOwner {
-        /// The field takes the focus as it appears when `onAppear`.
-        case own(onAppear: Bool)
+        /// The field takes the focus whenever it is on when `whenOn`.
+        case own(whenOn: Bool)
         /// The field is focused when the caller's `FocusState` holds `value`.
         case shared(FocusState<Focus>.Binding, value: Focus)
     }
@@ -80,7 +83,8 @@ public struct BoxedField<Focus: Hashable>: View {
         placeholder.map { Text($0).foregroundColor(Theme.textTertiary) }
     }
 
-    /// A field that owns its focus.
+    /// A field that owns its focus, and takes the keyboard whenever it is
+    /// on when `focusesWhenOn`.
     public init(
         placeholder: LocalizedStringKey? = nil,
         text: Binding<String>,
@@ -88,7 +92,7 @@ public struct BoxedField<Focus: Hashable>: View {
         secret: Bool = false,
         multiline: Bool = false,
         invalid: Bool = false,
-        focusesOnAppear: Bool = false
+        focusesWhenOn: Bool = false
     ) where Focus == Bool {
         self.placeholder = placeholder
         self.text = text
@@ -96,7 +100,7 @@ public struct BoxedField<Focus: Hashable>: View {
         self.secret = secret
         self.multiline = multiline
         self.invalid = invalid
-        owner = .own(onAppear: focusesOnAppear)
+        owner = .own(whenOn: focusesWhenOn)
     }
 
     /// A field whose focus the caller owns: it is focused when `focus` holds
@@ -127,6 +131,8 @@ private struct BoxedFieldFocus<Focus: Hashable>: ViewModifier {
 
     @FocusState
     private var ownFocus: Bool
+    @Environment(\.isEnabled)
+    private var isEnabled
 
     init(owner: BoxedField<Focus>.FocusOwner, multiline: Bool, invalid: Bool) {
         self.owner = owner
@@ -136,11 +142,14 @@ private struct BoxedFieldFocus<Focus: Hashable>: ViewModifier {
 
     func body(content: Content) -> some View {
         switch owner {
-        case .own(let onAppear):
+        case .own(let whenOn):
             chrome(
                 content
                     .focused($ownFocus)
-                    .task { if onAppear { ownFocus = true } },
+                    .task { if whenOn, isEnabled { ownFocus = true } }
+                    .onChange(of: isEnabled) { _, on in
+                        if whenOn, on { ownFocus = true }
+                    },
                 focused: ownFocus
             )
         case .shared(let binding, let value):

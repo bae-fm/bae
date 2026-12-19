@@ -3,6 +3,7 @@ load("//bazel/macos:swift.bzl", "bae_swift_test_library")
 bae_swift_test_library(
     name = "PlaybackPanesAppTests",
     srcs = [
+        "CastCodeSheetTests.swift",
         "ListResizeTests.swift",
         "NowPlayingInteractionTests.swift",
         "NowPlayingSettingsTests.swift",

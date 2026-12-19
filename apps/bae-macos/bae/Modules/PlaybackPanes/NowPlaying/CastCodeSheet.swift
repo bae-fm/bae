@@ -79,7 +79,7 @@ public struct CastCodeSheet: View {
                 digits: Int(digits),
                 value: $code,
                 error: fieldLine,
-                focusesOnAppear: true
+                focusesWhenOn: true
             )
         }
         else {
@@ -90,7 +90,7 @@ public struct CastCodeSheet: View {
                             text: $code,
                             secret: true,
                             invalid: fieldLine != nil,
-                            focusesOnAppear: true
+                            focusesWhenOn: true
                         )
                         if let fieldLine {
                             Text(verbatim: fieldLine)

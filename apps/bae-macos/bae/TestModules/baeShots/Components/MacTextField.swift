@@ -105,7 +105,7 @@ extension ShotScene {
                             text: .constant(text),
                             secret: state == .secret,
                             invalid: state == .invalid,
-                            focusesOnAppear: state == .focused
+                            focusesWhenOn: state == .focused
                                 || state == .selected
                         )
                     }

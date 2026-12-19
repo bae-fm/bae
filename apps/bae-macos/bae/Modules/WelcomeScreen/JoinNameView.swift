@@ -28,7 +28,7 @@ struct JoinNameView: View {
                             placeholder:
                                 "Appears on your profile, ratings and playlists",
                             text: $name,
-                            focusesOnAppear: true
+                            focusesWhenOn: true
                         )
                         .onSubmit { if canJoin { onJoin() } }
                     }

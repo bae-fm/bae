@@ -12,7 +12,9 @@ private let logger = Logger.bae("MacPinField")
 /// the box where the next digit goes is ringed in the accent. The field takes
 /// digits only, keeps leading zeros and stops at `digits`. With an `error`,
 /// every box is red and the error is the line under them. Disabled, the field
-/// dims and takes nothing.
+/// dims and takes nothing. A field that `focusesWhenOn` takes the keyboard as
+/// it appears and again each time it turns back on, with its digits selected,
+/// so typing replaces them.
 public struct MacPinField: View {
     @CountsBody(MacPinField.self)
     private var countsBody
@@ -24,8 +26,8 @@ public struct MacPinField: View {
     var value: String
     /// What is wrong with the PIN, under the boxes.
     var error: String?
-    /// Take the keyboard as the field appears.
-    var focusesOnAppear = false
+    /// Take the keyboard whenever the field is on.
+    var focusesWhenOn = false
 
     @Environment(\.isEnabled)
     private var isEnabled
@@ -39,12 +41,12 @@ public struct MacPinField: View {
         digits: Int,
         value: Binding<String>,
         error: String? = nil,
-        focusesOnAppear: Bool = false
+        focusesWhenOn: Bool = false
     ) {
         self.digits = digits
         _value = value
         self.error = error
-        self.focusesOnAppear = focusesOnAppear
+        self.focusesWhenOn = focusesWhenOn
     }
 
     /// A box's size, as the design draws it.
@@ -66,7 +68,7 @@ public struct MacPinField: View {
                     text: $value,
                     focused: $focused,
                     digits: digits,
-                    focusesOnAppear: focusesOnAppear,
+                    focusesWhenOn: focusesWhenOn,
                     bugReporter: bugReports
                 )
             }
@@ -119,7 +121,7 @@ private struct PinEditor: NSViewRepresentable {
     @Binding
     var focused: Bool
     let digits: Int
-    let focusesOnAppear: Bool
+    let focusesWhenOn: Bool
     let bugReporter: any BridgeBugReporter
 
     func makeCoordinator() -> Coordinator {
@@ -148,18 +150,27 @@ private struct PinEditor: NSViewRepresentable {
         field.delegate = coordinator
         field.stringValue = text
         field.isEnabled = context.environment.isEnabled
-        if focusesOnAppear, field.isEnabled {
+        coordinator.isOn = field.isEnabled
+        if focusesWhenOn {
             field.focus = coordinator.focus
-            coordinator.focus.request()
+            if field.isEnabled { coordinator.focus.request() }
         }
         return field
     }
 
     func updateNSView(_ field: EditingTextField, context: Context) {
         context.coordinator.parent = self
-        field.isEnabled = context.environment.isEnabled
         if field.stringValue != text {
             field.stringValue = text
+        }
+        let coordinator = context.coordinator
+        let on = context.environment.isEnabled
+        field.isEnabled = on
+        if coordinator.isOn != on {
+            coordinator.isOn = on
+            // Turning the field off took the keyboard from it. Taking the
+            // keyboard selects the digits.
+            if on, focusesWhenOn { coordinator.focus.request() }
         }
     }
 
@@ -176,6 +187,8 @@ private struct PinEditor: NSViewRepresentable {
     final class Coordinator: NSObject, NSTextFieldDelegate {
         var parent: PinEditor
         let focus = FieldFocus()
+        /// Whether the field was on when SwiftUI last updated it.
+        var isOn = false
 
         init(_ parent: PinEditor) {
             self.parent = parent
