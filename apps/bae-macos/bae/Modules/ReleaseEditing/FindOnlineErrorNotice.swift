@@ -25,8 +25,9 @@ struct FindOnlineErrorNotice: View {
             look: .centered,
             action: ErrorAction(perform: onRetry)
         )
+        // The centred notice pads itself and fills the section, so the
+        // section's own height sets it, and Search stays under it.
         .padding(.horizontal, ThemeSpace.edge)
-        .padding(.vertical, ThemeSpace.section)
         .countsLayout(countsBody)
     }
 }
