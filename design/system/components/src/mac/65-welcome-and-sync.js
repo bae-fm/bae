@@ -103,19 +103,19 @@
       h(MacTextField, { label: 'Secret access key', labelWidth: 120, value: props.secret || '', secret: true, state: focus === 'secret' ? 'focused' : 'normal' }));
   }
 
-  // The S3 storage form for a new library: where the data goes and the key that reaches it, then Cancel and Set up. `error`: 'none', or what S3 storage refused: 'key' and 'denied' show above the form, 'region' under the region, and 'bucket' and 'occupied' under the bucket.
+  // The S3 storage form for a new library: where the data goes and the key that reaches it, then Cancel and Set up. `opened`: the sheet has just opened, so the Endpoint field has the focus, as a sheet's first field does. `error`: 'none', or what S3 storage refused: 'key' and 'denied' show above the form, 'region' under the region, and 'bucket' and 'occupied' under the bucket.
   function MacS3Form(props) {
     var error = props.error || 'none';
     var top = { key: 'This key was not accepted. Check the access key ID and secret access key.', denied: 'This key cannot use this S3 storage. Give it read and write access, or use another key.' }[error] || '';
     var bucketError = { bucket: 'The cloud home was not found.', occupied: 'Use empty S3 storage or a folder that only this library uses.' }[error] || '';
     var regionError = error === 'region' ? 'The region or endpoint does not match this S3 storage.' : '';
-    var field = function (label, value, err, secret) {
-      return h(MacFieldRow, { label: label, labelWidth: 120 }, h(MacTextField, { value: value, state: err ? 'error' : 'normal', error: err, secret: secret }));
+    var field = function (label, value, err, secret, focused) {
+      return h(MacFieldRow, { label: label, labelWidth: 120 }, h(MacTextField, { value: value, state: err ? 'error' : focused ? 'focused' : 'normal', error: err, secret: secret }));
     };
     return h('div', { className: 'bae-m-s3form' },
       top ? h(MacNotice, { quiet: true, tone: 'danger', title: top }) : null,
       h(MacSection, { title: 'Location' },
-        h(MacBox, null, field('Endpoint', 'https://s3.home.lan'), field('Region', 'us-east-1', regionError), field('Bucket', 'my-bucket', bucketError))),
+        h(MacBox, null, field('Endpoint', 'https://s3.home.lan', '', false, flag(props.opened)), field('Region', 'us-east-1', regionError), field('Bucket', 'my-bucket', bucketError))),
       h(MacSection, { title: 'Key' },
         h(MacBox, null, field('Access key ID', 'a1b2c3d4e5f6'), field('Secret access key', 'abcdefghijkl', '', true))),
       h(MacSheetFooter, null, h(MacButton, null, 'Cancel'), h(MacButton, { kind: 'primary' }, 'Set up')));
