@@ -13,7 +13,7 @@ import Testing
 @testable import baeWorkBudgets
 
 /// The release editor's catalog search over the fake core, which answers
-/// the search in the order the test gives, so the search's work counts the
+/// the search with the results the test gives, so the search's work counts the
 /// same on each run. Spec §3.8, the release editor's Search.
 extension ReleaseEditorInteractionTests {
     @Test("Return in the search form lists the releases the catalog finds")
@@ -24,7 +24,7 @@ extension ReleaseEditorInteractionTests {
         )
         try await EditorFixture.open(
             handle: EditorFixture.handle(prepare: { handle, _, _ in
-                handle.fakeImport.candidateSearch.steps.change {
+                handle.fakeImport.candidateSearch.answer.change {
                     $0 = Self.settledSearch
                 }
             })
@@ -69,17 +69,15 @@ extension ReleaseEditorInteractionTests {
     /// A search that settles at once with the manual search fixture's
     /// sources and releases, for the query the form asked.
     private static let settledSearch:
-        @Sendable (BridgeSearchQuery) -> [FakeCandidateSearch.Step] = { query in
-            [
-                FakeCandidateSearch.Step(
-                    head: BridgeTypedSearchHead(
-                        query: query,
-                        unusableBarcode: nil,
-                        status: .found
-                    ),
-                    sources: PreviewData.manualSearchRun.sources,
-                    groups: PreviewData.manualSearchRun.groups
-                )
-            ]
+        @Sendable (BridgeSearchQuery) -> FakeCandidateSearch.Answer = { query in
+            FakeCandidateSearch.Answer(
+                head: BridgeTypedSearchHead(
+                    query: query,
+                    unusableBarcode: nil,
+                    status: .found
+                ),
+                sources: PreviewData.manualSearchRun.sources,
+                groups: PreviewData.manualSearchRun.groups
+            )
         }
 }

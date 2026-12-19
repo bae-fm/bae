@@ -5,11 +5,11 @@
 
     /// The catalog search of each candidate key, as the five reads a pane
     /// follows answer it: a key starts idle with no typed search, and a typed
-    /// search moves through the states the test gives (`steps`), each of
-    /// which its head, sources and cards reads deliver in turn.
+    /// search settles in the answer the test gives (`answer`), which its
+    /// head, sources and cards reads deliver.
     public final class FakeCandidateSearch: Sendable {
-        /// One state of a typed search.
-        public struct Step: Sendable {
+        /// What a typed search finds.
+        public struct Answer: Sendable {
             public let head: BridgeTypedSearchHead
             public let sources: [BridgeSourceSearchEntry]
             public let groups: [BridgeReleaseGroup]
@@ -25,10 +25,9 @@
             }
         }
 
-        /// The states a search for a query moves through, first first; nil
-        /// fails each search.
-        public let steps = Recorded<
-            (@Sendable (BridgeSearchQuery) -> [Step])?
+        /// What a search for a query finds; nil fails each search.
+        public let answer = Recorded<
+            (@Sendable (BridgeSearchQuery) -> Answer)?
         >(nil)
 
         private let line: OwedAnswers
@@ -86,32 +85,30 @@
         }
 
         /// Starts a typed search of `key`: its head, sources and cards reads
-        /// owe each state of `steps` in turn.
+        /// owe the search's `answer`.
         func start(_ key: Data, _ query: BridgeSearchQuery) async throws {
             try await line.call(
                 "import.startCandidateSearch",
                 "\(key.base64EncodedString()), \(query)"
             ) {
-                guard let steps = steps.value else {
+                guard let answer = answer.value?(query) else {
                     throw BridgeError.Diagnostic(
                         category: .internal,
                         detail: "The fake has no answer for a catalog search."
                     )
                 }
-                for step in steps(query) {
-                    for (readKey, read) in heads.all where readKey == key {
-                        read.values.owe(
-                            BridgeSearchHead(typed: step.head, signals: nil)
-                        )
-                    }
-                    for (readKey, read) in sources.all where readKey == key {
-                        read.values.owe(
-                            BridgeSearchSources(sources: step.sources)
-                        )
-                    }
-                    for (readKey, read) in cards.all where readKey == key {
-                        read.values.owe(BridgeSearchCards(groups: step.groups))
-                    }
+                for (readKey, read) in heads.all where readKey == key {
+                    read.values.owe(
+                        BridgeSearchHead(typed: answer.head, signals: nil)
+                    )
+                }
+                for (readKey, read) in sources.all where readKey == key {
+                    read.values.owe(
+                        BridgeSearchSources(sources: answer.sources)
+                    )
+                }
+                for (readKey, read) in cards.all where readKey == key {
+                    read.values.owe(BridgeSearchCards(groups: answer.groups))
                 }
             }
         }
