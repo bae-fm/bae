@@ -54,6 +54,10 @@
         /// Whether the reader waits for its next answer, whether or not one is
         /// owed. Called under the line's lock.
         var isWaiting: Bool { get }
+        /// Whether the reader waits for the first answer of a read that the
+        /// app counts as unanswered until it comes. Called under the line's
+        /// lock.
+        var waitsForFirstAnswer: Bool { get }
         /// The read while it is open. Called under the line's lock.
         var openRead: OpenFakeRead? { get }
         /// Takes the owed answer and returns what hands it to the reader. Called
@@ -124,6 +128,7 @@
         private var onTheirWayNow = 0
         private var owedNow = 0
         private var waitingNow = 0
+        private var firstAnswersAwaitedNow = 0
         private var imagesOwedNow = 0
         /// What the line owes and has on its way, for a wait that reads them
         /// under observation. Written after each change, outside the lock, so
@@ -134,6 +139,7 @@
                 owed: 0,
                 onTheirWay: 0,
                 waiting: 0,
+                firstAnswersAwaited: 0,
                 imagesOwed: 0
             )
         )
@@ -144,6 +150,7 @@
             var owed: Int
             var onTheirWay: Int
             var waiting: Int
+            var firstAnswersAwaited: Int
             var imagesOwed: Int
         }
 
@@ -159,6 +166,13 @@
 
         /// How many readers wait for a value, owed or not.
         public var readersWaiting: Int { counts.value.waiting }
+
+        /// How many readers wait for the first answer of a read that the app
+        /// counts as unanswered until it comes: the app's reads that wait in
+        /// the fake.
+        public var firstAnswersAwaited: Int {
+            counts.value.firstAnswersAwaited
+        }
 
         /// How many image fetches wait in the line for their answer, held calls
         /// apart: the app's images that wait for a picture wait for such a call.
@@ -413,6 +427,9 @@
                 ImageFetch(rawValue: $0.name) != nil
             }
             waitingNow = reads.filter { $0.isWaiting }.count
+            firstAnswersAwaitedNow =
+                reads.filter { $0.waitsForFirstAnswer }
+                .count
         }
 
         /// Runs `body` under the line's lock, then publishes the counts.
@@ -427,6 +444,7 @@
                     owed: owedNow,
                     onTheirWay: onTheirWayNow,
                     waiting: waitingNow,
+                    firstAnswersAwaited: firstAnswersAwaitedNow,
                     imagesOwed: imagesOwedNow
                 )
             }

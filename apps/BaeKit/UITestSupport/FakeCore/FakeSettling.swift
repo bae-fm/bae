@@ -41,7 +41,7 @@
                 return "\(commands) commands run in the app"
             }
             let unanswered = line.unanswered.value
-            let inTheFake = line.readersWaiting + line.imagesOwed
+            let inTheFake = line.firstAnswersAwaited + line.imagesOwed
             if unanswered > inTheFake {
                 return
                     "\(unanswered - inTheFake) reads or images wait for an answer that is not in the fake"

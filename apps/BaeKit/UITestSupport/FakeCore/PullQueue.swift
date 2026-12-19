@@ -18,6 +18,12 @@
         var arguments: String
         /// The reader that waits for its next answer.
         var puller: CheckedContinuation<Value, any Error>?
+        /// Whether the app counts the read as unanswered until its first
+        /// answer, as it counts every read but a stream of changes.
+        let owesFirstAnswer: Bool
+        /// Whether the read has handed its reader an answer since the app
+        /// made it.
+        var hasAnswered = false
         enum State {
             case open(Open)
             case waitingForTurn
@@ -70,13 +76,23 @@
             }
         }
 
-        init(line: OwedAnswers, name: String, arguments: ReadArguments) {
+        init(
+            line: OwedAnswers,
+            name: String,
+            arguments: ReadArguments,
+            owesFirstAnswer: Bool
+        ) {
             self.line = line
             self.name = name
             self.arguments = arguments.text
+            self.owesFirstAnswer = owesFirstAnswer
         }
 
         var isWaiting: Bool { number >= 0 && puller != nil }
+
+        var waitsForFirstAnswer: Bool {
+            owesFirstAnswer && !hasAnswered && isWaiting
+        }
 
         var openRead: OpenFakeRead? {
             guard open != nil else { return nil }
@@ -110,6 +126,7 @@
             let result = open.pending.removeFirst()
             if open.authorized > 0 { open.authorized -= 1 }
             open.isOnItsWay = true
+            hasAnswered = true
             return { puller?.resume(with: result) }
         }
     }
@@ -128,21 +145,31 @@
         /// A read of the fake core, named `name` in the failure of a read made
         /// off the main thread. The line numbers it now, or when `made()` says
         /// the app made it when `registered` is false, for a read that outlives
-        /// the app's calls for it.
+        /// the app's calls for it. A stream of changes, which the app reads
+        /// with no first value owed, passes `owesFirstAnswer: false`.
         public init(
             line: OwedAnswers,
             name: String = "\(Value.self)",
             arguments: ReadArguments,
-            registered: Bool = true
+            registered: Bool = true,
+            owesFirstAnswer: Bool = true
         ) {
-            slot = ReadSlot(line: line, name: name, arguments: arguments)
+            slot = ReadSlot(
+                line: line,
+                name: name,
+                arguments: arguments,
+                owesFirstAnswer: owesFirstAnswer
+            )
             if registered { made() }
         }
 
         /// The app made the read: the line numbers it, once.
         public func made() {
             slot.line.locked {
-                if slot.open == nil { slot.state = .open(.init()) }
+                if slot.open == nil {
+                    slot.state = .open(.init())
+                    slot.hasAnswered = false
+                }
             }
             slot.line.register(slot, named: slot.name)
         }

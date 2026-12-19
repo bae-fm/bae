@@ -360,6 +360,31 @@ extension OwedAnswersTests {
         }
     }
 
+    @Test("a read that took its first answer hides no read outside the fake")
+    func anAnsweredReadHidesNoOtherRead() async throws {
+        let read = PullQueue<String>(line: line, arguments: .nothing)
+        let firstValue = ScreenReads.FirstValue(count: line.unanswered)
+        Task { [received] in
+            while let value = try? await read.next() {
+                firstValue.answered()
+                received.record(value)
+            }
+        }
+        read.deliver("first")
+        try await Wait.until {
+            received.all == ["first"] && line.onTheirWay == 0
+                && line.readersWaiting == 1
+        }
+        #expect(FakeSettling.pendingWork(line: line, windowWork: nil) == nil)
+
+        let outside = ScreenReads.FirstValue(count: line.unanswered)
+        #expect(FakeSettling.pendingWork(line: line, windowWork: nil) != nil)
+
+        outside.answered()
+        #expect(FakeSettling.pendingWork(line: line, windowWork: nil) == nil)
+        read.cancel()
+    }
+
     @Test("handing on everything owed hands on each answer in turn order")
     func handingOnEverythingOwed() async throws {
         call("b")

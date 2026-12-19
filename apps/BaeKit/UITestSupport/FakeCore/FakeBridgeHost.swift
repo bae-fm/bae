@@ -320,7 +320,8 @@
             values = PullQueue(
                 line: line,
                 name: "SetupStatesSubscription",
-                arguments: .nothing
+                arguments: .nothing,
+                owesFirstAnswer: false
             )
             super.init(noHandle: SetupStatesSubscription.NoHandle())
         }
