@@ -175,14 +175,6 @@ extension BoardPerson {
                 ]
             ),
             Section(
-                kind: .memberOf,
-                count: 2,
-                members: [
-                    Member("Mara Quill Quartet", "Guitar and voice"),
-                    Member("Northlight String Quartet", "First violin"),
-                ]
-            ),
-            Section(
                 kind: .works,
                 count: 31,
                 works: [
@@ -191,6 +183,14 @@ extension BoardPerson {
                     Work("Field Song", "Field Recordings", false),
                     Work("Northbound", "Northbound", false),
                     Work("Salt Road", "Driftwood", false),
+                ]
+            ),
+            Section(
+                kind: .memberOf,
+                count: 2,
+                members: [
+                    Member("Mara Quill Quartet", "Guitar and voice"),
+                    Member("Northlight String Quartet", "First violin"),
                 ]
             ),
             Section(

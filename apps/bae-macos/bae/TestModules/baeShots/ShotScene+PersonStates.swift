@@ -58,8 +58,8 @@ extension ShotScene {
         },
         ShotScene(
             id: "mac.library.person.merged",
-            // The board's window is 1656 points tall; the shots' free area is
-            // 1170.
+            // The page runs past the window, which fills the shots' free
+            // area, as its board draws it.
             size: CGSize(width: 1200, height: 1170),
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
