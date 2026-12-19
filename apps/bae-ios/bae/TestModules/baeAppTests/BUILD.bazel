@@ -50,6 +50,8 @@ bae_ios_swift_test_library(
         "SyncInteractionTests.swift",
         "TrackMenuAddsToPlaylistTests.swift",
         "TransferTestLibrary.swift",
+        "WelcomeFlowFixture.swift",
+        "WelcomeFlowTests.swift",
         "WelcomeScreenTests.swift",
         "WorkBudgetBaselineTests.swift",
         "WorkBudgets.swift",
@@ -161,6 +163,7 @@ bae_ios_swift_test_library(
         "WorkBudgets+UnheartAlbumOnIphone.swift",
         "WorkBudgets+ViewKeptPersonPicture.swift",
         "WorkBudgets+ViewSourcePersonPicture.swift",
+        "WorkBudgets+WelcomeFlows.swift",
     ],
     module_name = "baeAppTests",
     deps = [

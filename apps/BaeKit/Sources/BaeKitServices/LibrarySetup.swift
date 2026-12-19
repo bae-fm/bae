@@ -48,6 +48,8 @@ public final class LibrarySetup: Sendable, Observable {
         @Sendable (_ libraryId: String) async throws -> Void
     /// One restore or join attempt.
     private let makeBootstrap: @MainActor @Sendable () -> LibraryBootstrap
+    /// Reads what a typed or scanned code is.
+    private let decodeCode: @Sendable (String) throws -> BridgeCodeInfo
     /// A new setup call's steps, pulled on the process's host.
     private let makeSetupSteps: @Sendable () -> LibrarySetupSteps
 
@@ -73,7 +75,10 @@ public final class LibrarySetup: Sendable, Observable {
         discardUnfinishedInstallation:
             @escaping @Sendable (_ libraryId: String) async throws -> Void,
         makeBootstrap: @escaping @MainActor @Sendable () -> LibraryBootstrap,
-        makeSetupSteps: @escaping @Sendable () -> LibrarySetupSteps
+        makeSetupSteps: @escaping @Sendable () -> LibrarySetupSteps,
+        decodeCode: @escaping @Sendable (String) throws -> BridgeCodeInfo = {
+            try decodeCodeInfo(code: $0)
+        }
     ) {
         self.listLibraries = listLibraries
         self.libraryStanding = libraryStanding
@@ -86,17 +91,24 @@ public final class LibrarySetup: Sendable, Observable {
         self.discardUnfinishedInstallation = discardUnfinishedInstallation
         self.makeBootstrap = makeBootstrap
         self.makeSetupSteps = makeSetupSteps
+        self.decodeCode = decodeCode
     }
 
     /// The steps of a setup call about to start, for its view to draw.
     public func setupSteps() -> LibrarySetupSteps { makeSetupSteps() }
 
-    /// The production wiring over the process's host.
+    /// The production wiring over the process's host. A test over a fake
+    /// host gives what reads a code and what runs a restore or join, which
+    /// no call of the host stands in for.
     public static func live(
         host: BridgeHost,
         deviceName: String,
         bugReporter: any BridgeBugReporter,
-        wiring: HostWiring
+        wiring: HostWiring,
+        decodeCode: @escaping @Sendable (String) throws -> BridgeCodeInfo = {
+            try decodeCodeInfo(code: $0)
+        },
+        makeBootstrap: (@MainActor @Sendable () -> LibraryBootstrap)? = nil
     ) -> LibrarySetup {
         LibrarySetup(
             listLibraries: { try await host.listLibraries().libraries },
@@ -123,14 +135,15 @@ public final class LibrarySetup: Sendable, Observable {
             discardUnfinishedInstallation: {
                 try await host.discardUnfinishedInstallation(libraryId: $0)
             },
-            makeBootstrap: {
+            makeBootstrap: makeBootstrap ?? {
                 LibraryBootstrap(
                     host: host,
                     deviceName: deviceName,
                     bugReporter: bugReporter
                 )
             },
-            makeSetupSteps: wiring.setupSteps
+            makeSetupSteps: wiring.setupSteps,
+            decodeCode: decodeCode
         )
     }
 
@@ -156,7 +169,7 @@ public final class LibrarySetup: Sendable, Observable {
     ) -> BootstrapCodeForm {
         BootstrapCodeForm(
             entry: entry,
-            decodeCode: { try decodeCodeInfo(code: $0) },
+            decodeCode: decodeCode,
             makeBootstrap: makeBootstrap,
             unfinishedJoins: unfinishedJoins,
             unfinishedRestores: unfinishedRestores,

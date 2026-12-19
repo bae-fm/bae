@@ -19,6 +19,16 @@
         /// The answers this host owes, which the test hands on one at a time.
         public let line: OwedAnswers
         private let libraryState: Recorded<[BridgeLibrary]>
+        /// What the codes a test types read as. Any other code reads as core
+        /// reads it.
+        public let codes = Recorded<[String: BridgeCodeInfo]>([:])
+        /// What a restore, a join and a pairing answer once the test hands
+        /// their call on.
+        public let bootstrapResult = Recorded<BridgeBootstrapResult?>(nil)
+        /// Where each restore, join and pairing says it stands, in order.
+        public let bootstrapStates = Recorded<[BridgeBootstrapState]>([])
+        /// The restore codes saved in the keychain.
+        public let savedCodes = Recorded<[BridgeSavedRestoreEntry]>([])
 
         /// A host that lists `libraries`.
         public init(
@@ -91,13 +101,100 @@
 
         // MARK: What the welcome lists
 
-        /// The restore codes saved in the keychain, of which the fake has
-        /// none.
+        /// The restore codes saved in the keychain, `savedCodes`.
         open override func savedRestoreCodes() async throws
             -> BridgeSavedRestoreListing
         {
             try await line.call("savedRestoreCodes") {
-                BridgeSavedRestoreListing(entries: [], hasEntries: false)
+                let entries = savedCodes.value
+                return BridgeSavedRestoreListing(
+                    entries: entries,
+                    hasEntries: !entries.isEmpty
+                )
+            }
+        }
+
+        /// The deletion of a saved code, which leaves it out of `savedCodes`.
+        open override func forgetSavedRestoreCode(libraryId: String)
+            async throws
+        {
+            try await line.call("forgetSavedRestoreCode", libraryId) {
+                savedCodes.change { entries in
+                    entries.removeAll { entry in
+                        switch entry {
+                        case .readable(let code):
+                            code.info().libraryId == libraryId
+                        case .unreadable(let id, _): id == libraryId
+                        }
+                    }
+                }
+            }
+        }
+
+        // MARK: Restoring and joining
+
+        /// The join this device has under way for a library, of which the
+        /// fake has none.
+        open override func unfinishedJoinFor(libraryId: String) async throws
+            -> BridgeUnfinishedJoin?
+        {
+            try await line.call("unfinishedJoinFor", libraryId) { nil }
+        }
+
+        open override func restoreFromCode(
+            code: String,
+            credentials: BridgeS3Credentials?,
+            deviceName: String,
+            setup: BridgeLibrarySetup,
+            cancellation: BridgeCancellation
+        ) async throws -> BridgeBootstrapResult {
+            try await answerBootstrap(
+                "restoreFromCode",
+                "\(code), \(credentials?.accessKeyId ?? "no key")"
+            )
+        }
+
+        open override func restoreFromSavedCode(
+            saved: BridgeSavedRestoreCode,
+            credentials: BridgeS3Credentials?,
+            deviceName: String,
+            setup: BridgeLibrarySetup,
+            cancellation: BridgeCancellation
+        ) async throws -> BridgeBootstrapResult {
+            try await answerBootstrap(
+                "restoreFromSavedCode",
+                saved.info().libraryId
+            )
+        }
+
+        open override func joinWithInvite(
+            code: String,
+            name: String,
+            deviceName: String,
+            setup: BridgeLibrarySetup,
+            control: BridgeJoinControl
+        ) async throws -> BridgeBootstrapResult {
+            try await answerBootstrap("joinWithInvite", "\(code), \(name)")
+        }
+
+        open override func joinWithPairing(
+            code: String,
+            credentials: BridgeS3Credentials?,
+            deviceName: String,
+            setup: BridgeLibrarySetup,
+            control: BridgeJoinControl
+        ) async throws -> BridgeBootstrapResult {
+            try await answerBootstrap("joinWithPairing", code)
+        }
+
+        private func answerBootstrap(_ name: String, _ arguments: String)
+            async throws -> BridgeBootstrapResult
+        {
+            try await line.call(name, arguments) {
+                guard let result = bootstrapResult.value else {
+                    throw line.fail("The test gave no answer for \(name)")
+                }
+                return result
             }
         }
 
@@ -176,6 +273,9 @@
             libraries.removeAll { $0.id == libraryId }
         }
 
+    }
+
+    extension FakeBridgeHost {
         // MARK: Progress objects
 
         /// The steps of an open, which no call writes into.
@@ -246,7 +346,9 @@
                 host: self,
                 deviceName: deviceName,
                 bugReporter: bugReporter,
-                makeSetup: { FakeLibrarySetup(line: line) },
+                makeSetup: { [bootstrapStates] in
+                    FakeLibrarySetup(line: line, states: bootstrapStates.value)
+                },
                 makeOpening: { FakeLibraryOpening(line: line) }
             )
         }
@@ -270,12 +372,15 @@
         }
     }
 
-    /// A setup whose steps stream and states carry nothing.
+    /// A setup whose steps stream carries nothing, and whose states are
+    /// those its test gives.
     final class FakeLibrarySetup: BridgeLibrarySetup, @unchecked Sendable {
         private let line: OwedAnswers
+        private let states: [BridgeBootstrapState]
 
-        init(line: OwedAnswers) {
+        init(line: OwedAnswers, states: [BridgeBootstrapState] = []) {
             self.line = line
+            self.states = states
             super.init(noHandle: BridgeLibrarySetup.NoHandle())
         }
 
@@ -288,7 +393,7 @@
         }
 
         override func subscribeStates() -> SetupStatesSubscription {
-            SilentSetupStates(line: line)
+            FakeSetupStates(line: line, states: states)
         }
     }
 
@@ -310,24 +415,24 @@
         public override func feedClosingSteps() -> FastValueStream { steps }
     }
 
-    /// The states of a setup, which never change: a pull waits until the
-    /// caller cancels it.
-    final class SilentSetupStates: SetupStatesSubscription, @unchecked Sendable
-    {
+    /// The states of a setup: each the test gives, then none, so a later
+    /// pull waits until the caller cancels it.
+    final class FakeSetupStates: SetupStatesSubscription, @unchecked Sendable {
         private let values: PullQueue<BridgeBootstrapState>
 
-        init(line: OwedAnswers) {
+        init(line: OwedAnswers, states: [BridgeBootstrapState]) {
             values = PullQueue(
                 line: line,
                 name: "SetupStatesSubscription",
                 arguments: .nothing,
                 owesFirstAnswer: false
             )
+            for state in states { values.owe(state) }
             super.init(noHandle: SetupStatesSubscription.NoHandle())
         }
 
         required init(unsafeFromHandle handle: UInt64) {
-            preconditionFailure("a fake read is made by init(line:)")
+            preconditionFailure("a fake read is made by init(line:states:)")
         }
 
         override func next() async throws -> BridgeBootstrapState {

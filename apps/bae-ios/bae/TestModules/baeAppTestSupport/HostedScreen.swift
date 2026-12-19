@@ -162,13 +162,15 @@ final class HostedScreen {
     }
 
     /// The welcome with the fake host's libraries and no camera.
-    static func welcome(over host: FakeBridgeHost, for test: HostedTestCase) async throws
-        -> HostedScreen
-    {
+    static func welcome(
+        over host: FakeBridgeHost,
+        onLibraryReady: @escaping @MainActor (OpenedLibrary, BridgeError?) -> Void = { _, _ in },
+        for test: HostedTestCase
+    ) async throws -> HostedScreen {
         let screen = try await viewOnFakeHost(
             WelcomeScreen(
                 takeRemovalRequest: { nil },
-                onLibraryReady: { _, _ in },
+                onLibraryReady: onLibraryReady,
                 onOpen: { _ in },
                 onFilesRemain: { _ in },
                 findCamera: { nil }

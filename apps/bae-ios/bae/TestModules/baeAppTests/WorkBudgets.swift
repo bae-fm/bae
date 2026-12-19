@@ -192,6 +192,28 @@ enum Interaction {
     case addTrackToPlaylist
     /// A tap on Done in the New playlist sheet makes the playlist and opens its page.
     case makePlaylist
+    /// A tap on Continue with an invite typed shows the step that asks the name.
+    case readInvite
+    /// A tap on Join shows the code to tell the inviter.
+    case joinLibrary
+    /// A tap on OK on an ended invite returns to the welcome.
+    case acknowledgeEndedInvite
+    /// A tap on Continue with a pairing code typed shows the code to check.
+    case readPairingCode
+    /// A tap on Continue with an S3 restore code that holds no key asks for it.
+    case readRestoreCodeWithoutKey
+    /// A tap on Add on the S3 key sheet restores with the typed key.
+    case addS3Key
+    /// A tap on a saved restore code's row restores its library.
+    case restoreSavedCode
+    /// Choosing Delete… in a saved code's menu asks whether to delete it.
+    case askToDeleteSavedCode
+    /// Choosing Delete in the question deletes the saved code.
+    case deleteSavedCode
+    /// Choosing Details… in a welcome row's menu opens the library's details.
+    case openWelcomeLibraryDetails
+    /// Choosing Remove… in a welcome row's menu asks whether to remove it.
+    case askToRemoveWelcomeLibrary
     /// A tap on Playlists in the person's menu opens the Playlists screen.
     case openPlaylistsFromMenu
     /// VoiceOver's Move up on a playlist's row moves the entry one place up.
@@ -518,6 +540,16 @@ enum WorkBudgets: WorkBudgetTable {
             openPersonNameSourcesExceptions,
             openPersonPicturesExceptions,
             openPlayedAlbumExceptions,
+            readInviteExceptions,
+            joinLibraryExceptions,
+            acknowledgeEndedInviteExceptions,
+            readPairingCodeExceptions,
+            readRestoreCodeWithoutKeyExceptions,
+            addS3KeyExceptions,
+            restoreSavedCodeExceptions,
+            deleteSavedCodeExceptions,
+            openWelcomeLibraryDetailsExceptions,
+            askToRemoveWelcomeLibraryExceptions,
             openPlaylistsFromMenuExceptions,
             openQueueExceptions,
             openS3KeySheetExceptions,
