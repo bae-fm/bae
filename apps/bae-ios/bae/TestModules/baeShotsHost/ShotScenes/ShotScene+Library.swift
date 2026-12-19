@@ -95,7 +95,7 @@ extension ShotScene {
                     ]
                 ),
                 grouped: true,
-                scrolledBy: 107
+                scrolledBy: 97
             )
         },
         ShotScene(id: "ios.library.artists") {
