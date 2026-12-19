@@ -51,6 +51,7 @@ public struct MacPortField: View {
             filter: Self.digitsOnly,
             onCommit: onCommit
         )
+        .monospacedDigit()
         .frame(width: Self.width)
         .accessibilityLabel(Text("Port"))
         .countsLayout(countsBody)

@@ -128,6 +128,7 @@ struct AutomationSettingsContent: View {
                 }
                 MacFieldRow("Port") {
                     BoxedField(text: $portText)
+                        .monospacedDigit()
                         .accessibilityLabel("Port")
                         .frame(width: MacPortField.width)
                         .onChange(of: portText) { _, typed in
@@ -159,6 +160,7 @@ struct AutomationSettingsContent: View {
                     Text(text)
                         .themeText(.body)
                         .foregroundStyle(Theme.textSecondary)
+                        .settingsRowAsTallAsContent()
                 case .error(let failure):
                     MacNotice(error: failure)
                 case nil:
