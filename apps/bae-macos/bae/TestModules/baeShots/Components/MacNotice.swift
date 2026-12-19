@@ -119,6 +119,22 @@ extension ShotScene {
                 onDismiss: {}
             )
         },
+        notice(
+            "mac.component.notice.danger-quiet-opens-its-details",
+            height: 70
+        ) {
+            MacNotice(
+                title: "Could not close the library",
+                advice: nil,
+                error: DisplayError(
+                    line: "Could not close the library",
+                    detail: "database is locked"
+                ),
+                look: .quiet,
+                detailsOpening: .row,
+                onDismiss: {}
+            )
+        },
         notice("mac.component.notice.danger-centred-a-failed-view", height: 130)
         {
             MacNotice(
