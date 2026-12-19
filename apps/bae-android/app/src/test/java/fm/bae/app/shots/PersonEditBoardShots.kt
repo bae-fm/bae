@@ -118,7 +118,7 @@ class PersonEditBoardShots : BaeBoardShot() {
             Portraits {
                 ScreenScene {
                     PersonPictureViewer(
-                        ViewedPicture.Source(BridgeFetchedSource.DISCOGS, sourcePicture(2)),
+                        ViewedPicture.Source(BridgeFetchedSource.DISCOGS, DISCOGS_PICTURES.first()),
                         kept = { LiveValue.Current(false) },
                         onRetryKept = {},
                         onClose = {},
