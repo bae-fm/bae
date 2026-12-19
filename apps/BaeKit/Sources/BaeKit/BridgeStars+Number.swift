@@ -1,11 +1,4 @@
-extension BridgeStars: CaseIterable {
-    /// The stars from one up. Swift generates `allCases` only when the
-    /// `CaseIterable` conformance is in the file that declares the enum, and
-    /// the generated bindings declare `BridgeStars` in another file.
-    public static let allCases: [BridgeStars] = [
-        .one, .two, .three, .four, .five,
-    ]
-
+extension BridgeStars {
     /// How many stars this is, one to five.
     public var number: Int {
         switch self {

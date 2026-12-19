@@ -18,6 +18,11 @@ omit_localized_error_conformance = true
 # synthesize the conformance from an extension in another file.
 generate_codable_conformance = true
 
+# Every generated enum without fields conforms to `CaseIterable`, so Swift lists
+# its cases in the order Rust declares them. Swift synthesizes `allCases` only
+# beside the enum's declaration, never from an extension in another file.
+generate_case_iterable_conformance = true
+
 # `async_cancellable` is not here: each build writes the list for the cfgs it
 # compiles from swift-cancellable.toml (swift-cancellable.py).
 

@@ -1,12 +1,6 @@
 import Foundation
 
-// CaseIterable powers picker UI.
-
-extension BridgeSortField: CaseIterable {
-    public static var allCases: [BridgeSortField] {
-        [.title, .artist, .year, .dateAdded]
-    }
-
+extension BridgeSortField {
     public var displayName: LocalizedStringResource {
         switch self {
         case .title: "Title"

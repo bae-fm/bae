@@ -1,10 +1,6 @@
 import Foundation
 
-extension BridgeComposerSortField: CaseIterable {
-    public static var allCases: [BridgeComposerSortField] {
-        [.name, .workCount, .linkedReleaseCount]
-    }
-
+extension BridgeComposerSortField {
     public var displayName: LocalizedStringResource {
         switch self {
         case .name: "Name"

@@ -4,6 +4,11 @@ ffi_module_name = "bae_bridgeFFI"
 ffi_module_filename = "bae_bridge_playlistsFFI"
 generate_codable_conformance = true
 
+# Every generated enum without fields conforms to `CaseIterable`, so Swift lists
+# its cases in the order Rust declares them. Swift synthesizes `allCases` only
+# beside the enum's declaration, never from an extension in another file.
+generate_case_iterable_conformance = true
+
 [bindings.kotlin]
 # The app's minSdk is 26. Use the JNA cleaner and avoid reachabilityFence.
 java_8_compatible = true
