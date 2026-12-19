@@ -187,17 +187,20 @@ extension QueueTableTests {
         )
         let location: NSPoint
 
+        /// The drag of the manual lane's first row.
         @MainActor
         convenience init(
-            lane: String,
             entryId: String,
             trackId: String,
-            from: Int,
             at location: NSPoint
         ) {
             self.init(
-                payload: [lane, entryId, trackId, String(from)]
-                    .joined(separator: "\n"),
+                payload: QueuePayload.rowText(
+                    lane: .manual,
+                    entryId: entryId,
+                    trackId: trackId,
+                    from: 0
+                ),
                 at: location
             )
         }

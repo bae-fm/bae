@@ -360,11 +360,12 @@ extension QueueTableController {
         guard let start else { return }
         let pasteboardItem = NSPasteboardItem()
         pasteboardItem.setString(
-            [
-                id == .manual ? "manual" : "context", entryId,
-                item.track.trackId, String(index - start),
-            ]
-            .joined(separator: "\n"),
+            QueuePayload.rowText(
+                lane: id == .manual ? .manual : .context,
+                entryId: entryId,
+                trackId: item.track.trackId,
+                from: index - start
+            ),
             forType: .queueEntry
         )
         let dragging = NSDraggingItem(pasteboardWriter: pasteboardItem)

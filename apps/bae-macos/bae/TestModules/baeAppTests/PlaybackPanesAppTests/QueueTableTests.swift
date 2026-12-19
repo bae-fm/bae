@@ -172,10 +172,8 @@ struct QueueTableTests {
                 to: nil
             )
             let drag = FakeDrag(
-                lane: "manual",
                 entryId: items[0].id,
                 trackId: items[0].track.trackId,
-                from: 0,
                 at: edge
             )
             let before = try Self.bodies(recorder)
