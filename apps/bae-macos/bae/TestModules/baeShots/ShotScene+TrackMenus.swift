@@ -20,7 +20,7 @@ extension ShotScene {
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
             let uiStore = UiStore()
-            let backing = boardLibraryBacking(uiStore: uiStore, albumCount: 6)
+            let backing = boardLibraryBacking(uiStore: uiStore)
             let images = coverStore()
             let window = ShotScenes.libraryWindow(
                 uiStore: uiStore,
