@@ -166,6 +166,19 @@ private struct AlbumScreen: View {
                     unpinning: unpinning,
                     actions: menuActions(detail)
                 )
+                // On the More button, so the question's popover points at
+                // what the person tapped.
+                .confirmationDialog(
+                    Text("Delete this album?"),
+                    isPresented: $asksToDelete,
+                    titleVisibility: .visible
+                ) {
+                    Button("Delete", role: .destructive, action: delete)
+                } message: {
+                    Text(
+                        "bae will permanently delete every release of this album from your devices and the cloud, and keep the original files in your folders."
+                    )
+                }
             }
         } content: {
             switch state {
@@ -204,17 +217,6 @@ private struct AlbumScreen: View {
         .onChange(of: state.value?.release.id) {
             if case .reading = storage { return }
             storage = .reading
-        }
-        .confirmationDialog(
-            Text("Delete this album?"),
-            isPresented: $asksToDelete,
-            titleVisibility: .visible
-        ) {
-            Button("Delete", role: .destructive, action: delete)
-        } message: {
-            Text(
-                "bae will permanently delete every release of this album from your devices and the cloud, and keep the original files in your folders."
-            )
         }
         .overlay {
             if let releaseId = unpinAsked {
