@@ -322,6 +322,10 @@
             casting.seedReceivers(receivers)
         }
 
+        public func findCastReceivers(_ receivers: [BridgeListedCastReceiver]) {
+            casting.findReceivers(receivers)
+        }
+
         /// The view and count subscriptions can answer in either order.
         public func oweUpcomingCount(_ count: Int) {
             for read in upcomingCounts.all {

@@ -52,6 +52,10 @@
             super.init(noHandle: CastPickerListsNothingSubscription.NoHandle())
         }
 
+        func owe(_ listsNothing: Bool) {
+            values.owe(listsNothing)
+        }
+
         public required init(unsafeFromHandle handle: UInt64) {
             preconditionFailure(
                 "a fake read is made by init(line:listsNothing:)"

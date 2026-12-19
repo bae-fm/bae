@@ -212,4 +212,33 @@ struct NowPlayingSettingsTests {
             }
         }
     }
+
+    @Test("The open picker shows a receiver that core finds")
+    func openPickerShowsAFoundReceiver() async throws {
+        try await Fixture.open(castEnabled: true) { playback, run, _ in
+            // The picker takes the Mac's key focus.
+            try await run.withKeyFocus {
+                try await run.pressAndRelease(
+                    at: try run.middle(of: "Play on…")
+                )
+                _ = try await run.layerElement("No receivers found")
+
+                playback.findCastReceivers([
+                    BridgeListedCastReceiver(
+                        receiver: BridgeCastReceiver(
+                            id: "receiver",
+                            name: "Test Room",
+                            kind: .cast,
+                            model: "Test Model",
+                            address: "192.0.2.27",
+                            takesVolume: true
+                        ),
+                        isCasting: false
+                    )
+                ])
+
+                _ = try await run.layerElement("Test Room, Chromecast")
+            }
+        }
+    }
 }

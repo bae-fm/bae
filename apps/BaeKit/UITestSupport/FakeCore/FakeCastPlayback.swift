@@ -8,6 +8,7 @@
         private let playbackValues: FakePlaybackValues
         private let receivers = Recorded<[BridgeListedCastReceiver]?>(nil)
         private let receiverReads = CallLog<FakeCastReceivers>()
+        private let listsNothingReads = CallLog<FakeCastListsNothing>()
         /// How many times casting stopped, which ends a cast still connecting.
         private let stops = Recorded(0)
 
@@ -32,6 +33,13 @@
 
         func seedReceivers(_ listed: [BridgeListedCastReceiver]?) {
             receivers.change { $0 = listed }
+        }
+
+        /// Core finds `listed` while the app listens.
+        func findReceivers(_ listed: [BridgeListedCastReceiver]) {
+            seedReceivers(listed)
+            for read in receiverReads.all { read.owe(listed) }
+            for read in listsNothingReads.all { read.owe(listed.isEmpty) }
         }
 
         func owePlaybackIfCasting() {
@@ -71,10 +79,12 @@
         func subscribeCastPickerListsNothing()
             -> CastPickerListsNothingSubscription
         {
-            FakeCastListsNothing(
+            let read = FakeCastListsNothing(
                 line: line,
                 listsNothing: receivers.value?.isEmpty
             )
+            listsNothingReads.record(read)
+            return read
         }
 
         func subscribeCastReceivers()
