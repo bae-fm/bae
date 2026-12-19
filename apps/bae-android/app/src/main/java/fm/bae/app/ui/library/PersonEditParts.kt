@@ -268,16 +268,24 @@ fun LinkedRecords(
                                 bottom = ThemeSpace.compact,
                             ),
                     horizontalArrangement = Arrangement.spacedBy(ThemeSpace.compact),
-                    verticalAlignment = Alignment.Bottom,
                 ) {
-                    Text(text = record.catalog.catalogName(), style = ThemeText.heading.style)
-                    Text(text = record.recordId, style = ThemeText.detail.style, color = BaeTheme.colors.textTertiary)
+                    Text(
+                        text = record.catalog.catalogName(),
+                        style = ThemeText.heading.style,
+                        modifier = Modifier.alignByBaseline(),
+                    )
+                    Text(
+                        text = record.recordId,
+                        style = ThemeText.detail.style,
+                        color = BaeTheme.colors.textTertiary,
+                        modifier = Modifier.alignByBaseline(),
+                    )
                     // The arrow only marks the chip as a link, so a screen reader skips it.
                     Text(
                         text = "↗",
                         style = ThemeText.detail.style,
                         color = BaeTheme.colors.textTertiary,
-                        modifier = Modifier.clearAndSetSemantics {},
+                        modifier = Modifier.alignByBaseline().clearAndSetSemantics {},
                     )
                 }
             }
