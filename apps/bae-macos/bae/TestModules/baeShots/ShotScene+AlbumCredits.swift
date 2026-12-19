@@ -122,7 +122,7 @@ extension ShotScene {
                     onOpenWork: { _ in },
                     onClose: {}
                 ),
-                bottom: 160,
+                bottom: 337,
                 trailing: 460,
                 arrowFromTrailing: 190,
                 over: window

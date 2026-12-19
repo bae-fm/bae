@@ -28,7 +28,9 @@ public struct MacCreditSection<Rows: View>: View {
                 .padding(.bottom, ThemeSpace.related)
             rows()
         }
+        // VoiceOver reads the section as a group named by its heading.
         .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(title))
         .countsLayout(countsBody)
     }
 }

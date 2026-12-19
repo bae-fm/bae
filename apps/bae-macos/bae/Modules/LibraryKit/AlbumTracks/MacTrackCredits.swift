@@ -14,7 +14,9 @@ public struct MacTrackCredits: View {
     @CountsBody(MacTrackCredits.self)
     private var countsBody
 
+    /// The width of the popover's content, and the padding beside it.
     nonisolated static let width: CGFloat = 420
+    nonisolated static let sidePadding = ThemeSpace.group + ThemeSpace.line
 
     let reads: AlbumDetailsReads
     let trackId: String
@@ -57,6 +59,9 @@ public struct MacTrackCredits: View {
             }
         }
         .frame(width: Self.width, alignment: .leading)
+        .padding(.horizontal, Self.sidePadding)
+        .padding(.top, ThemeSpace.inline)
+        .padding(.bottom, ThemeSpace.group + ThemeSpace.line)
         .readOnAppear { show() }
         .onDisappear { reader?.close() }
         .countsLayout(countsBody)
@@ -80,7 +85,6 @@ public struct MacTrackCredits: View {
                 )
             }
         }
-        .padding(ThemeSpace.group)
     }
 
     private func show() {
