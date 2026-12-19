@@ -1,6 +1,7 @@
 package fm.bae.app.ui.playback
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -64,10 +65,7 @@ fun AndroidNowPlayingBar(
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = 3.dp,
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            // A hairline along the top edge, so what scrolls above doesn't run
-            // straight into the bar.
-            AndroidDivider(color = BaeTheme.colors.hairline)
+        Box {
             Column(
                 modifier =
                     Modifier
@@ -89,6 +87,9 @@ fun AndroidNowPlayingBar(
                 progress()
                 castEnded()
             }
+            // A hairline along the top edge, drawn over the padding, so what scrolls above doesn't run
+            // straight into the bar.
+            AndroidDivider(color = BaeTheme.colors.hairline)
         }
     }
 }
