@@ -45,17 +45,7 @@ extension ShotScene {
             size: CGSize(width: 690, height: 600),
             frame: .window(title: "Settings", titleBar: .hidden)
         ) {
-            appearancePane(
-                shown: BridgeSyncShown(
-                    status: .storageFull,
-                    statusKey: "core.sync.status.storage_full",
-                    shortStatusKey: "core.sync.status.storage_full",
-                    tone: .danger,
-                    cause: nil,
-                    fix: nil,
-                    lastSynced: nil
-                )
-            )
+            appearancePane(shown: .fixtureStorageFull)
         },
         ShotScene(
             id: "mac.settings.about",

@@ -320,6 +320,8 @@ mac.settings.library
 mac.settings.library.member
 mac.settings.library.not-synced
 mac.settings.library.rename
+mac.settings.library.rename-done
+mac.settings.library.rename-waiting
 mac.settings.library.renamed
 mac.settings.library.sync-problem
 mac.settings.listening-history.changed

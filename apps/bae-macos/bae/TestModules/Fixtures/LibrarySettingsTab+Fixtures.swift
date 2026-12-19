@@ -14,7 +14,8 @@ import SwiftUI
 /// after the tab first draws, and its rating systems, which stay unread
 /// unless `ratingSystems` gives them. The people reach the library as
 /// `storage`'s members do; a library with no storage has none. The person is
-/// an admin unless `selfIsAdmin` says otherwise.
+/// an admin unless `selfIsAdmin` says otherwise. The Library pane shows
+/// `changes` as the admin changes this Mac asked for.
 @MainActor
 struct LibrarySettingsTabPreviewFixture {
     let configStore: ConfigStore
@@ -27,7 +28,8 @@ struct LibrarySettingsTabPreviewFixture {
         storageAccess: BridgeMemberAccess? = nil,
         selfIsAdmin: Bool = true,
         libraryName: String = "Preview Library",
-        ratingSystems: BridgeRatingSystems? = nil
+        ratingSystems: BridgeRatingSystems? = nil,
+        changes: [BridgeAdminChange] = []
     ) {
         self.libraryName = LibraryNameStore.stub(name: libraryName)
         self.ratingSystems = RatingSystemsStore.staging(ratingSystems)
@@ -42,7 +44,8 @@ struct LibrarySettingsTabPreviewFixture {
         membership = MembershipStore.stub(
             people: storage.map { PreviewData.members(reaching: $0) }
                 ?? PreviewData.noPeople,
-            selfIsAdmin: selfIsAdmin
+            selfIsAdmin: selfIsAdmin,
+            adminChanges: [.library: changes]
         )
     }
 }
