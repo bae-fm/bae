@@ -72,14 +72,17 @@ extension ShotScene {
                 }
             )
             slot.startLoad()
+            let images = coverStore()
             return ShotStage(
                 ShotScenes.libraryWindow(
                     uiStore: uiStore,
                     backing: backing,
                     playbackStore: boardPlayback(),
                     importListSlot: slot,
+                    images: images,
                     size: CGSize(width: 1_200, height: 760)
-                )
+                ),
+                images: images
             ) {
                 slot.loadFailure != nil
             }
