@@ -93,8 +93,9 @@ struct CoverGalleryFixture: View {
         )
     }
 
-    static func remote(_ name: String) -> GalleryPicture {
-        let image = BridgeRemoteImageSet(
+    /// The copies of the remote picture named `name`.
+    static func remoteImage(_ name: String) -> BridgeRemoteImageSet {
+        BridgeRemoteImageSet(
             url: "https://images.example/\(name)-original.png",
             downscaled: [
                 BridgeDownscaledCopy(
@@ -103,6 +104,10 @@ struct CoverGalleryFixture: View {
                 )
             ]
         )
+    }
+
+    static func remote(_ name: String) -> GalleryPicture {
+        let image = remoteImage(name)
         let choice = PreviewData.catalogCoverChoice(image, source: .discogs)
         return GalleryPicture(
             id: .remote(url: image.url),

@@ -174,12 +174,8 @@ struct CoverLightboxTests {
         let images = CoverGalleryFixture.imageStore(line: answers)
         let lightbox = LightboxImageLoad()
         let back = CoverGalleryFixture.remote("Back")
-        guard case .remote(let booklet) = item.image,
-            case .remote(let reverse) = back.image
-        else {
-            Issue.record("The gallery fixture needs two remote images")
-            return
-        }
+        let booklet = CoverGalleryFixture.remoteImage("Booklet")
+        let reverse = CoverGalleryFixture.remoteImage("Back")
         let size = NSSize(width: 800, height: 600)
         try await SnapshotTestSupport.withHostedWindow(
             MacLightbox(
