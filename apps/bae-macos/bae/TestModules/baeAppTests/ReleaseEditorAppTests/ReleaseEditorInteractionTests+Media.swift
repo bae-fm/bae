@@ -258,13 +258,14 @@ extension ReleaseEditorInteractionTests {
                 let pinch: [(NSEvent.Phase, CGFloat)] = [
                     (.began, 0), (.changed, 1), (.ended, 0),
                 ]
-                for (phase, amount) in pinch {
+                for (step, (phase, amount)) in pinch.enumerated() {
                     responder.magnify(
                         with: MagnificationEvent(
                             phase: phase,
                             amount: amount,
                             location: location,
-                            window: viewer
+                            window: viewer,
+                            timestamp: TimeInterval(step + 1)
                         )
                     )
                 }
@@ -469,9 +470,16 @@ private final class MagnificationEvent: NSEvent, @unchecked Sendable {
     private let amount: CGFloat
     private let location: NSPoint
     private let target: NSWindow
-    private let time = ProcessInfo.processInfo.systemUptime
+    private let time: TimeInterval
 
-    init(phase: Phase, amount: CGFloat, location: NSPoint, window: NSWindow) {
+    init(
+        phase: Phase,
+        amount: CGFloat,
+        location: NSPoint,
+        window: NSWindow,
+        timestamp: TimeInterval
+    ) {
+        time = timestamp
         gesturePhase = phase
         self.amount = amount
         self.location = location
