@@ -10,14 +10,16 @@ public struct IosConfirmation {
     let message: Text
     let confirm: Text
     let isPresented: Binding<Bool>
-    let onConfirm: () -> Void
+    /// Nil while there is nothing to confirm, and then the dialog shows no
+    /// destructive button.
+    let onConfirm: (() -> Void)?
 
     public init(
         _ title: Text,
         message: Text,
         confirm: Text,
         isPresented: Binding<Bool>,
-        onConfirm: @escaping () -> Void
+        onConfirm: (() -> Void)?
     ) {
         self.title = title
         self.message = message
@@ -38,6 +40,12 @@ public struct IosConfirmation {
         // Taken as the question is drawn, so `confirm` passes the value the
         // person saw.
         let value = presented.wrappedValue
+        let action: (() -> Void)? = value.map { value in
+            {
+                presented.wrappedValue = nil
+                onConfirm(value)
+            }
+        }
         return IosConfirmation(
             title,
             message: message,
@@ -45,14 +53,9 @@ public struct IosConfirmation {
             isPresented: Binding(
                 get: { presented.wrappedValue != nil },
                 set: { if !$0 { presented.wrappedValue = nil } }
-            )
-        ) {
-            presented.wrappedValue = nil
-            guard let value else {
-                preconditionFailure("a confirmation shows only while it presents a value")
-            }
-            onConfirm(value)
-        }
+            ),
+            onConfirm: action
+        )
     }
 }
 
@@ -67,8 +70,10 @@ extension View {
                 isPresented: confirmation.isPresented,
                 titleVisibility: .visible
             ) {
-                Button(role: .destructive, action: confirmation.onConfirm) {
-                    confirmation.confirm
+                if let onConfirm = confirmation.onConfirm {
+                    Button(role: .destructive, action: onConfirm) {
+                        confirmation.confirm
+                    }
                 }
             } message: {
                 confirmation.message
