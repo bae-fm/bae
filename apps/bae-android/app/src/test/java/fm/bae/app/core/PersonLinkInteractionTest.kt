@@ -140,8 +140,10 @@ class PersonLinkInteractionTest : CatalogInteraction() {
         openEditor(linked = true)
         scrollTo(BAND_RECORD)
         compose.refuseToOpenPages()
-        compose.onNodeWithText(BAND_RECORD).performClick()
-        compose.waitForIdle()
-        compose.onNodeWithText(NO_APP).assertExists()
+        perform(
+            Interaction.OPEN_LINKED_RECORD_WITH_NO_APP,
+            action = { compose.onNodeWithText(BAND_RECORD).performClick() },
+            shows = { compose.onNodeWithText(NO_APP).assertExists() },
+        )
     }
 }

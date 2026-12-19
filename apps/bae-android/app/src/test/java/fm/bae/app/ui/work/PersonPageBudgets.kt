@@ -91,8 +91,10 @@ internal object PersonPageBudgets {
         listOf(
             WorkBudgets.FrameException(Interaction.ASK_TO_OPEN_LINK, 2, PRESS_THEN_DIALOG),
             WorkBudgets.FrameException(Interaction.CHOOSE_MERGE_NAME, 2, MEASURED),
+            WorkBudgets.FrameException(Interaction.OPEN_LINKED_RECORD_WITH_NO_APP, 2, NOTICE_UNDER_LINK),
             WorkBudgets.FrameException(Interaction.OPEN_MERGE, 4, OPENS_THEN_READS_ANSWER),
             WorkBudgets.FrameException(Interaction.OPEN_PERSON_MENU, 2, MEASURED),
+            WorkBudgets.FrameException(Interaction.OPEN_SITE_LINK_WITH_NO_APP, 2, NOTICE_UNDER_LINK),
             WorkBudgets.FrameException(Interaction.OPEN_PERSON_OPTIONS, 2, MEASURED),
             WorkBudgets.FrameException(Interaction.PICK_MERGE_PERSON, 7, EACH_ANSWER_A_FRAME),
             WorkBudgets.FrameException(Interaction.PICK_SOURCE_BIO, 2, MEASURED),

@@ -371,6 +371,12 @@ enum class Interaction(
     /** Open on the question opens the link. */
     OPEN_ASKED_LINK,
 
+    /** A tap on a Wikipedia link that no app can open says so under its row. */
+    OPEN_SITE_LINK_WITH_NO_APP,
+
+    /** Open on the question, when no app can open the link, says so under the link's row. */
+    OPEN_ASKED_LINK_WITH_NO_APP,
+
     /** See all on a section of a person's page opens the whole section. */
     OPEN_SECTION,
 
@@ -445,6 +451,9 @@ enum class Interaction(
 
     /** A tap on a linked record's chip in the editor opens the catalog's page. */
     OPEN_LINKED_RECORD,
+
+    /** A tap on a linked record's chip that no app can open says so under the chips. */
+    OPEN_LINKED_RECORD_WITH_NO_APP,
 
     /** The name's source button opens its menu. */
     OPEN_NAME_MENU,
@@ -772,6 +781,9 @@ enum class Interaction(
 
     /** A tap on a part in an album's details opens the work it is part of. */
     OPEN_PART_FROM_DETAILS,
+
+    /** A tap on a catalog link in an album's details that no app can open says so under its row. */
+    OPEN_CATALOG_LINK_WITH_NO_APP,
 
     /** See all on the Works section of a person's page lists every work. */
     OPEN_WORKS_SECTION,

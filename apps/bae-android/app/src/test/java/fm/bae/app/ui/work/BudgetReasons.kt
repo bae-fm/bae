@@ -250,3 +250,6 @@ internal const val HEAD_AND_ENTRIES_ANSWER_ONE_AFTER_THE_OTHER =
 internal const val PAGE_OPENS_BEFORE_ITS_ANSWERS =
     "the page opens before core's answers for the playlist's head and its entries reach it, and the screen reads " +
         "each answer where it draws the page"
+internal const val NOTICE_UNDER_LINK = "the notice that no app opened the link shows under it in a later frame"
+internal const val NOTICE_SCROLLS_INTO_VIEW =
+    "the notice that no app opened the link shows under it and scrolls into view over several frames"

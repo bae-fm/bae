@@ -222,8 +222,11 @@ class PersonPageInteractionTest : PersonInteraction() {
         openDescribedArtist()
         scrollToLink("Wikipedia")
         compose.refuseToOpenPages()
-        compose.clickText("Wikipedia")
-        compose.onNodeWithText(NO_APP).assertIsDisplayed()
+        perform(
+            Interaction.OPEN_SITE_LINK_WITH_NO_APP,
+            action = { compose.onNodeWithText("Wikipedia").performClick() },
+            shows = { compose.onNodeWithText(NO_APP).assertIsDisplayed() },
+        )
     }
 
     @Test
@@ -232,8 +235,14 @@ class PersonPageInteractionTest : PersonInteraction() {
         scrollToLink("Website")
         compose.refuseToOpenPages()
         compose.clickText("Website")
-        compose.clickText("Open")
-        compose.onNodeWithText(NO_APP).assertIsDisplayed()
+        perform(
+            Interaction.OPEN_ASKED_LINK_WITH_NO_APP,
+            action = { compose.onNodeWithText("Open").performClick() },
+            shows = {
+                compose.onNodeWithText("Open link?").assertDoesNotExist()
+                compose.onNodeWithText(NO_APP).assertIsDisplayed()
+            },
+        )
     }
 
     @Test

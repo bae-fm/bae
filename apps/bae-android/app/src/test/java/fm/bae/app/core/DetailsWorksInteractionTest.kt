@@ -45,7 +45,10 @@ class DetailsWorksInteractionTest : InteractionOnFake() {
         compose.list().performScrollToNode(hasText("Discogs"))
         compose.waitForIdle()
         compose.refuseToOpenPages()
-        compose.clickText("Discogs")
-        compose.onNodeWithText(NO_APP).assertIsDisplayed()
+        perform(
+            Interaction.OPEN_CATALOG_LINK_WITH_NO_APP,
+            action = { compose.onNodeWithText("Discogs").performClick() },
+            shows = { compose.onNodeWithText(NO_APP).assertIsDisplayed() },
+        )
     }
 }
