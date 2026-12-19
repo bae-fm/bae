@@ -11,6 +11,7 @@ bae_swift_test_library(
         "FakeWelcomeApp.swift",
         "HarnessWindow.swift",
         "HarnessWindow+Credits.swift",
+        "HarnessWindow+Details.swift",
         "HarnessWindow+FieldEditors.swift",
         "HarnessWindow+Input.swift",
         "HarnessWindow+KeyFocus.swift",

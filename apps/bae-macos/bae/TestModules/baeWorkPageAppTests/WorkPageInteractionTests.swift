@@ -272,14 +272,10 @@ extension GridWindow {
     /// sheet shows the work.
     fileprivate func openDetails() async throws {
         try await openPage(of: WorkPageFixture.album)
-        // The sheet takes the Mac's key focus, in the case's key focus scope.
-        try await focus()
-        try click(centerOf: try pageControl("Details"))
-        try await settled("the Details sheet to show the work") {
-            guard let sheet = window.attachedSheet else { return false }
-            return try layerWords(in: sheet)
-                .contains { $0.contains(WorkPageFixture.work) }
-        }
+        try await openDetails(
+            from: pageControl("Details"),
+            showing: WorkPageFixture.work
+        )
     }
 
     /// Opens the page of the first work from its composer's page.

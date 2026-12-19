@@ -67,7 +67,8 @@ struct AlbumPageReleaseTests {
         try await PageAlbum.open { run in
             try await run.withKeyFocus {
                 try await run.openDetails(
-                    from: run.enabledElement(named: "Details")
+                    from: run.enabledElement(named: "Details"),
+                    showing: PageAlbum.work
                 )
                 let done = try await run.layerControl(named: "Done", "Done")
                 let over = try await run.overBudget(.closeDetails) {
@@ -145,23 +146,9 @@ extension GridWindow {
     /// setup.
     fileprivate func openDetails() async throws {
         try await openPage(of: PageAlbum.title)
-        try await openDetails(from: pageControl("Details"))
-    }
-}
-
-extension HarnessWindow {
-    /// Clicks the page's Details button, `details`, and waits for its sheet
-    /// to show the work, as the test's setup.
-    fileprivate func openDetails(from details: AccessibilityTree.Node)
-        async throws
-    {
-        // The sheet takes the Mac's key focus, in the case's key focus scope.
-        try await focus()
-        try click(centerOf: details)
-        try await settled("the Details sheet to show the work") {
-            guard let sheet = window.attachedSheet else { return false }
-            return try layerWords(in: sheet)
-                .contains { $0.contains(PageAlbum.work) }
-        }
+        try await openDetails(
+            from: pageControl("Details"),
+            showing: PageAlbum.work
+        )
     }
 }
