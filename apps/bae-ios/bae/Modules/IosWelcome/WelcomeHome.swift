@@ -264,25 +264,6 @@ private struct SavedCodesSection: View {
 
     var body: some View {
         content
-            .confirmationDialog(
-                Text("Delete this restore code?"),
-                isPresented: Binding(
-                    get: { codes.pendingDelete != nil },
-                    set: { if !$0 { codes.dismissDelete() } }
-                ),
-                titleVisibility: .visible,
-                presenting: codes.pendingDelete
-            ) { entry in
-                Button(role: .destructive) {
-                    // The person confirmed; the delete finishes even if the
-                    // welcome closes meanwhile.
-                    Task { await codes.delete(entry, from: setup) }
-                } label: {
-                    Text("Delete")
-                }
-            } message: { entry in
-                Text(verbatim: Self.deleteMessage(entry))
-            }
             .countsLayout(countsBody)
     }
 
@@ -317,7 +298,8 @@ private struct SavedCodesSection: View {
                         SavedCodeRow(
                             entry: entry,
                             onRestore: onRestore,
-                            onDelete: { codes.askToDelete(entry) }
+                            onDelete: { codes.askToDelete(entry) },
+                            deleteConfirmation: deleteConfirmation(entry)
                         )
                         .modifier(
                             LibraryActionAvailability(
@@ -328,6 +310,24 @@ private struct SavedCodesSection: View {
                     }
                 }
             }
+        }
+    }
+
+    /// Delete this restore code?, which `entry`'s row asks while its delete
+    /// waits for the person.
+    private func deleteConfirmation(_ entry: SavedRestoreEntry) -> IosConfirmation {
+        IosConfirmation(
+            Text("Delete this restore code?"),
+            message: Text(verbatim: Self.deleteMessage(entry)),
+            confirm: Text("Delete"),
+            isPresented: Binding(
+                get: { codes.pendingDelete?.libraryId == entry.libraryId },
+                set: { if !$0 { codes.dismissDelete() } }
+            )
+        ) {
+            // The person confirmed; the delete finishes even if the
+            // welcome closes meanwhile.
+            Task { await codes.delete(entry, from: setup) }
         }
     }
 
@@ -361,6 +361,8 @@ private struct SavedCodeRow: View {
     let entry: SavedRestoreEntry
     let onRestore: (SavedRestoreCode) -> Void
     let onDelete: () -> Void
+    /// What Delete… asks, from the More button the person tapped.
+    let deleteConfirmation: IosConfirmation
 
     var body: some View {
         IosRow(
@@ -373,6 +375,7 @@ private struct SavedCodeRow: View {
                     Text("Delete…")
                 }
             }
+            .confirmation(deleteConfirmation)
         }
         .countsLayout(countsBody)
     }
