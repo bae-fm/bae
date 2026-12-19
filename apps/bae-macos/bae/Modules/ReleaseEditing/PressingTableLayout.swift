@@ -22,6 +22,26 @@ private struct PressingColumnWidths {
     var table: CGFloat
     var columns: [PressingColumn: CGFloat]
     var details: CGFloat
+    /// Where each column starts, and the details and the chevron's column.
+    var starts: [PressingColumn: CGFloat] = [:]
+    var detailsStart: CGFloat = 0
+    var chevronEnd: CGFloat = 0
+
+    /// The width of `column`, which the table must have.
+    func width(of column: PressingColumn) -> CGFloat {
+        guard let width = columns[column] else {
+            preconditionFailure("the pressing table has no column \(column)")
+        }
+        return width
+    }
+
+    /// The start of `column`, which the table must have.
+    func start(of column: PressingColumn) -> CGFloat {
+        guard let start = starts[column] else {
+            preconditionFailure("the pressing table has no column \(column)")
+        }
+        return start
+    }
 }
 
 /// Where one view of the table goes.
@@ -145,11 +165,24 @@ struct PressingTableLayout: Layout {
             max(label, width - fixed - Self.detailsLeastWidth)
         )
         widths[.label] = labelWidth
-        return PressingColumnWidths(
+        var result = PressingColumnWidths(
             table: width,
             columns: widths,
             details: max(Self.detailsLeastWidth, width - fixed - labelWidth)
         )
+        var x = MacPressingRow.horizontalPadding
+        for column in PressingColumn.beforeDetails {
+            result.starts[column] = x
+            x += widths[column, default: 0] + ThemeSpace.edge
+        }
+        result.detailsStart = x
+        x += result.details + ThemeSpace.edge
+        for kind in kinds {
+            result.starts[.kind(kind)] = x
+            x += widths[.kind(kind), default: 0] + ThemeSpace.edge
+        }
+        result.chevronEnd = x + chevronColumnWidth
+        return result
     }
 
     private func arrange(
@@ -205,20 +238,6 @@ struct PressingTableLayout: Layout {
         y: CGFloat,
         into placements: inout [PressingPlacement]
     ) -> CGFloat {
-        var starts: [PressingColumn: CGFloat] = [:]
-        var x = MacPressingRow.horizontalPadding
-        for column in PressingColumn.beforeDetails {
-            starts[column] = x
-            x += columns.columns[column, default: 0] + ThemeSpace.edge
-        }
-        let detailsStart = x
-        x += columns.details + ThemeSpace.edge
-        for kind in kinds {
-            starts[.kind(kind)] = x
-            x += columns.columns[.kind(kind), default: 0] + ThemeSpace.edge
-        }
-        let chevronEnd = x + chevronColumnWidth
-
         var cells: [PressingPlacement] = []
         var height: CGFloat = 0
         for entry in line.views {
@@ -227,16 +246,16 @@ struct PressingTableLayout: Layout {
             var anchor = UnitPoint.leading
             switch entry.piece {
             case .cell(let column)?, .columnName(let column)?:
-                start = starts[column, default: 0]
-                width = columns.columns[column, default: 0]
+                start = columns.start(of: column)
+                width = columns.width(of: column)
                 if case .kind = column {
                     anchor = .center
                 }
             case .details?:
-                start = detailsStart
+                start = columns.detailsStart
                 width = columns.details
             case .chevron?:
-                start = chevronEnd
+                start = columns.chevronEnd
                 width = chevronColumnWidth
                 anchor = .trailing
             default: continue
@@ -275,8 +294,7 @@ extension PressingTableLayout {
         into placements: inout [PressingPlacement]
     ) -> CGFloat {
         let inset = MacPressingRow.horizontalPadding
-        let titlesStart =
-            inset + columns.columns[.year, default: 0] + ThemeSpace.edge
+        let titlesStart = columns.start(of: .label)
         let titlesProposal = ProposedViewSize(
             width: max(
                 0,

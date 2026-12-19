@@ -364,6 +364,10 @@ extension WorkBudgets {
         .importList(.showIdentifiedFound): 178,
         .importList(.showUnmatchedFound): 178,
         .importList(.showNotLookedUpFound): 178,
+        // The picked album's track column builds no row until it knows which
+        // rows the scroll shows, then builds those, and the scroll to the
+        // picked track's row builds the rows there: the second and third
+        // builds add the 84 questions over the 1841 of one build of all rows.
         .openSearchTrack: 1925,
         // The artist's page lays the window out again as each read and cover
         // answers. 4 of the questions place the strip that covers the gap

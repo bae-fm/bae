@@ -127,9 +127,6 @@ private struct VisibleTrackColumn<Row: View>: View {
     @CountsBody(VisibleTrackColumn.self)
     private var countsBody
 
-    /// The rows built beyond each edge of the visible part.
-    private static var margin: Int { 10 }
-
     let tracks: [Track]
     let rowHeight: CGFloat
     @ViewBuilder
@@ -137,7 +134,7 @@ private struct VisibleTrackColumn<Row: View>: View {
 
     @Environment(\.revealedTrackId)
     private var revealedTrackId
-    /// The rows in view, in blocks of `margin`, as the scroll last reported;
+    /// The rows in view, in blocks of `VisibleSpanReader.block`, as the scroll last reported;
     /// none until the column is in a window.
     @State
     private var visible: Range<Int>?
@@ -177,22 +174,30 @@ private struct TrackRowIndex: LayoutValueKey {
 /// Reports the rows of a column that its scroll shows, plus a margin, in
 /// blocks, when its scroll or its place moves them.
 private struct VisibleSpanReader: NSViewRepresentable {
+    /// The rows in a block: the span's ends are multiples of it, and it
+    /// reaches a block beyond each edge of the visible part.
+    static let block = 10
+
     let rowHeight: CGFloat
-    let report: (Range<Int>?) -> Void
+    let report: (Range<Int>) -> Void
 
     func makeNSView(context: Context) -> SpanView {
         SpanView()
     }
 
     func updateNSView(_ view: SpanView, context: Context) {
-        view.rowHeight = rowHeight
+        // The report writes state, which a view update must not do: the
+        // view measures when AppKit lays it out next.
+        if view.rowHeight != rowHeight {
+            view.rowHeight = rowHeight
+            view.needsLayout = true
+        }
         view.report = report
-        view.measure()
     }
 
     final class SpanView: NSView {
         var rowHeight: CGFloat = 1
-        var report: ((Range<Int>?) -> Void)?
+        var report: ((Range<Int>) -> Void)?
         private var last: Range<Int>?
         /// The views whose scroll or place moves this one in the window: the
         /// clip view and each view between this one and its scroll's
@@ -249,7 +254,7 @@ private struct VisibleSpanReader: NSViewRepresentable {
             guard window != nil, rowHeight > 0 else { return }
             // The visible rectangle reaches past this view's own bounds.
             let rect = visibleRect.intersection(bounds)
-            let block = 10
+            let block = VisibleSpanReader.block
             var span = 0..<0
             if !rect.isNull, !rect.isEmpty {
                 let first = Int((rect.minY / rowHeight).rounded(.down))

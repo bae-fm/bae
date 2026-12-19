@@ -20,9 +20,6 @@ struct MacPressingRow: View {
     /// The space under that line: its own and the row's bottom padding.
     private static let stepDrop = ThemeSpace.related + ThemeSpace.compact
 
-    @Environment(\.pressingKinds)
-    private var kinds
-
     let pressing: Pressing
     let isImporting: Bool
     let isSelected: Bool
