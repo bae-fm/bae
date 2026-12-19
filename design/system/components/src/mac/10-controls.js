@@ -260,6 +260,9 @@
     });
     if (dots) input = h('span', { className: 'bae-m-secret' }, input,
       h('span', { className: 'bae-m-secret-dots', 'aria-hidden': true }, Array.from(props.value, function (_, i) { return h('span', { key: i, className: 'bae-m-secret-dot' }); })));
+    // A secret field that has focus and holds nothing shows macOS's AutoFill button under it, which opens the Mac's saved passwords. macOS draws the button, so readers skip the drawing.
+    if (props.secret && !props.value && state === 'focused' && !props.code) input = h('span', { className: 'bae-m-secret' }, input,
+      h('span', { className: 'bae-m-autofill', 'aria-hidden': true }, 'Passwords\u2026'));
     return h('div', { className: cx('bae-m-field', auto && !bare && 'bae-m-field-auto', state === 'off' && 'bae-off') },
       h('div', { className: 'bae-m-field-line' },
         bare ? null : h('span', { className: 'bae-m-field-label', style: auto ? null : { width: lw } }, props.label),

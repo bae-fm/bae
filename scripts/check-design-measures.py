@@ -70,6 +70,8 @@ ALLOWED = {
     (".bae-a-key", "border-radius"): "the drawn Android keyboard is the system's",
     (".bae-a-keyboard-gesture::before", "border-radius"): "the drawn gesture bar is the system's",
     (".bae-m-secret-dots", "gap"): "the drawn dots are spaced as AppKit's secure field spaces the system's",
+    (".bae-m-autofill", "padding"): "the drawn macOS AutoFill button is the system's",
+    (".bae-m-autofill", "border-radius"): "the drawn macOS AutoFill button is the system's",
 }
 
 # selector: why the rule's text takes its line height from another rule.
