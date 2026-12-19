@@ -51,7 +51,8 @@ extension ShotScene {
     /// What core reads for the release the lightbox, Change cover and cover
     /// gallery boards draw: four image files, two embedded pictures, and,
     /// with `catalogs` stored, the pictures of the Cover Art Archive and
-    /// Discogs.
+    /// Discogs. With `cover` `.saved`, the release's saved cover is none of
+    /// those pictures, and core lists it first, in a group of its own.
     static func lightboxGallery(
         cover: BridgeCoverKey = .file(fileId: "front.jpg"),
         catalogs: BoardCatalogs = .stored,
@@ -80,9 +81,10 @@ extension ShotScene {
             group(.catalog(sourceName: "Discogs"), discogs),
         ]
         var gallery = releaseGallery(
-            groups: [
-                group(.releaseFiles, filePictures(cover: cover))
-            ] + (embedded ? [group(.embedded, embeddedPictures)] : [])
+            groups: (cover == .saved
+                ? [group(.cover, [savedCoverPicture])] : [])
+                + [group(.releaseFiles, filePictures(cover: cover))]
+                + (embedded ? [group(.embedded, embeddedPictures)] : [])
                 + (catalogs == .stored ? catalogGroups : []),
             cover: cover
         )
@@ -133,6 +135,27 @@ extension ShotScene {
                     isCover: cover == .file(fileId: $0)
                 )
             }
+    }
+
+    /// The release's saved cover, as core lists it when no other picture of
+    /// the gallery is it.
+    static var savedCoverPicture: BridgeReleasePicture {
+        BridgeReleasePicture(
+            key: .saved,
+            image: .releaseImage(
+                releaseId: "rel-board-0",
+                source: .cover(
+                    image: BridgeImageRef(
+                        id: "rel-board-0",
+                        version: "1",
+                        imageType: .cover
+                    )
+                )
+            ),
+            name: .cover,
+            selection: nil,
+            isCover: true
+        )
     }
 
     /// The release's embedded pictures, each named by what it shows.

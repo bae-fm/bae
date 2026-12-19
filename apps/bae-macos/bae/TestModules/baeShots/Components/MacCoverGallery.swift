@@ -43,7 +43,7 @@ extension ShotScene {
         ),
         galleryScene(
             "mac.component.cover-gallery.cover-no-listed-picture-matches",
-            lightboxGallery(cover: .file(fileId: "orphan"))
+            lightboxGallery(cover: .saved)
         ),
         galleryScene(
             "mac.component.cover-gallery.no-embedded-pictures",
