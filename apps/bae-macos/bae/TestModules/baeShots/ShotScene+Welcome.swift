@@ -2,6 +2,7 @@ import AppKit
 import BaeKit
 import BaeKitServices
 import BaeKitStore
+import BaeKitViews
 import SwiftUI
 
 @testable import ComponentShots
@@ -30,6 +31,92 @@ extension ShotScene {
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
             welcomeStage(libraries: [])
+        },
+        ShotScene(
+            id: "mac.welcome.libraries.unreadable",
+            size: WelcomeWindow.size,
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            welcomeStage(
+                libraries: PreviewData.boardLibraries + [
+                    unreadableLibrary
+                ]
+            )
+        },
+        ShotScene(
+            id: "mac.welcome.libraries.discard-join",
+            size: WelcomeWindow.size,
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            overWelcomeStage(
+                libraries: PreviewData.boardLibraries,
+                unreadableInstallation: PreviewData.unreadableInstallationId
+            ) { _, window in
+                OverWindow.alert(
+                    InstallationDiscardAlert.confirmation,
+                    over: window
+                )
+            }
+            .awaitingAlert()
+        },
+        ShotScene(
+            id: "mac.welcome.add-library",
+            size: WelcomeWindow.size,
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            overWelcomeStage { _, window in
+                OverWindow.menu(
+                    MacMenuInPlace {
+                        MacMenuItem("Create new library…") {}
+                        MacMenuItem("Scan code…") {}
+                        MacMenuItem("Enter code…") {}
+                    },
+                    topTrailing: CGPoint(x: 135, y: 452),
+                    over: window
+                )
+            }
+        },
+        ShotScene(
+            id: "mac.welcome.library-menu",
+            size: WelcomeWindow.size,
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            overWelcomeStage { _, window in
+                OverWindow.menu(
+                    MacMenuInPlace {
+                        MacMenuItem("Details…") {}
+                        MacMenuItem("Remove…") {}
+                    },
+                    topTrailing: CGPoint(x: 135, y: 354),
+                    over: window
+                )
+            }
+        },
+        ShotScene(
+            id: "mac.welcome.opening.uncounted",
+            size: loadingSize,
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            ShotStage(
+                MacWelcomeWindow(size: loadingSize) {
+                    MacWelcomeOpening<BridgeOpenProgress>(
+                        title: AppScreen.LoadingWork.opening.title,
+                        leading: nil,
+                        opening:
+                            LatestStream.openProgress(
+                                holding: BridgeOpenProgress(
+                                    step: .migrating,
+                                    key: "core.library.open_step.migrating",
+                                    done: 0,
+                                    total: 0,
+                                    fraction: nil
+                                )
+                            )
+                            .only,
+                        reset: nil
+                    )
+                }
+            )
         },
         ShotScene(
             id: "mac.welcome.libraries.damaged-join",
@@ -543,13 +630,16 @@ extension ShotScene {
     /// `extraReads` counts the reads the dialog makes itself.
     private static func overWelcomeStage<Dialog: View>(
         size: CGSize = WelcomeWindow.size,
+        libraries: [BridgeLibrary] = PreviewData.boardLibraries,
         savedCodes: [BridgeSavedRestoreEntry] = [],
+        unreadableInstallation: String? = nil,
         extraReads: Int = 0,
         laid dialog: @escaping @MainActor (CountedReads, AnyView) -> Dialog
     ) -> ShotStage {
         let reads = CountedReads(
-            libraries: PreviewData.boardLibraries,
-            savedCodes: savedCodes
+            libraries: libraries,
+            savedCodes: savedCodes,
+            unreadableInstallation: unreadableInstallation
         )
         // `ShotScenes.welcome` at `size`: a board may draw the window
         // taller than the app's, to fit a popover under its rows.

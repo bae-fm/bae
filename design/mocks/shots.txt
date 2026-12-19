@@ -435,8 +435,10 @@ mac.welcome.join.ended
 mac.welcome.join.name
 mac.welcome.join.waiting
 mac.welcome.libraries
+mac.welcome.libraries.discard-join
 mac.welcome.libraries.none
 mac.welcome.libraries.saved-codes
+mac.welcome.libraries.unreadable
 mac.welcome.library-details
 mac.welcome.library-details.unsent-changes
 mac.welcome.library-menu
@@ -444,6 +446,7 @@ mac.welcome.opening.finding-libraries
 mac.welcome.opening.library-locked
 mac.welcome.opening.resetting
 mac.welcome.opening.steps
+mac.welcome.opening.uncounted
 mac.welcome.remove
 mac.welcome.remove.failed
 mac.welcome.remove.removing
