@@ -168,17 +168,17 @@ private struct AlbumScreen: View {
                 )
                 // On the More button, so the question's popover points at
                 // what the person tapped.
-                .confirmationDialog(
-                    Text("Delete this album?"),
-                    isPresented: $asksToDelete,
-                    titleVisibility: .visible
-                ) {
-                    Button("Delete", role: .destructive, action: delete)
-                } message: {
-                    Text(
-                        "bae will permanently delete every release of this album from your devices and the cloud, and keep the original files in your folders."
+                .confirmation(
+                    IosConfirmation(
+                        Text("Delete this album?"),
+                        message: Text(
+                            "bae will permanently delete every release of this album from your devices and the cloud, and keep the original files in your folders."
+                        ),
+                        confirm: Text("Delete"),
+                        isPresented: $asksToDelete,
+                        onConfirm: delete
                     )
-                }
+                )
             }
         } content: {
             switch state {

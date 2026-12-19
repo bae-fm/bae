@@ -129,19 +129,18 @@ private struct StorageLists: View {
                             look: .destructive,
                             press: .runs { isAskingDelete = true }
                         )
-                        .confirmationDialog(
-                            Text("Delete this data?"),
-                            isPresented: $isAskingDelete,
-                            titleVisibility: .visible
-                        ) {
-                            Button("Delete", role: .destructive) {
+                        .confirmation(
+                            IosConfirmation(
+                                Text("Delete this data?"),
+                                message: Text(
+                                    "bae will delete \(beforeReset.fileSizeText) from this iPhone. You cannot get this data back. Your library stays as it is."
+                                ),
+                                confirm: Text("Delete"),
+                                isPresented: $isAskingDelete
+                            ) {
                                 Task { await store.deleteDataFromBeforeReset() }
                             }
-                        } message: {
-                            Text(
-                                "bae will delete \(beforeReset.fileSizeText) from this iPhone. You cannot get this data back. Your library stays as it is."
-                            )
-                        }
+                        )
                     }
                 }
             }

@@ -187,19 +187,18 @@ private struct PlaylistScreen: View {
                     Button("Delete playlist…", role: .destructive) { options.asksToDelete = true }
                 }
             }
-            .confirmationDialog(
-                Text("Delete \(navigation.card.name)?"),
-                isPresented: $options.asksToDelete,
-                titleVisibility: .visible
-            ) {
-                Button("Delete", role: .destructive) {
+            .confirmation(
+                IosConfirmation(
+                    Text("Delete \(navigation.card.name)?"),
+                    message: Text(
+                        "bae will delete this playlist from every device. Its tracks stay in the library."
+                    ),
+                    confirm: Text("Delete"),
+                    isPresented: $options.asksToDelete
+                ) {
                     options.delete(playlistId, writes: library.playlistWrites, dismiss: dismiss)
                 }
-            } message: {
-                Text(
-                    "bae will delete this playlist from every device. Its tracks stay in the library."
-                )
-            }
+            )
         }
     }
 }
