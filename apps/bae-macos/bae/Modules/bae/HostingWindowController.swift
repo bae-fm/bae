@@ -68,13 +68,14 @@ class HostingWindowController: NSWindowController, NSWindowDelegate {
         else {
             #if DEBUG
                 // A UI test's windows open on the display builds leased to it.
-                if let screen = AppRuntime.screenForUITesting {
-                    let room = screen.visibleFrame
-                    window.setFrameOrigin(
-                        CGPoint(
-                            x: room.midX - window.frame.width / 2,
-                            y: room.midY - window.frame.height / 2
-                        )
+                if let screen = AppRuntime.screenForUITesting(
+                    environment: ProcessInfo.processInfo.environment,
+                    screens: NSScreen.screens
+                ) {
+                    WindowFrameAutosave.Opening.center(
+                        window,
+                        size: window.frame.size,
+                        on: screen
                     )
                 }
                 else {

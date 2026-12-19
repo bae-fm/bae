@@ -90,7 +90,10 @@ extension AppDelegate {
     {
         #if DEBUG
             let preferredScreen =
-                AppRuntime.screenForUITesting ?? mainWindow?.window?.screen
+                AppRuntime.screenForUITesting(
+                    environment: ProcessInfo.processInfo.environment,
+                    screens: NSScreen.screens
+                ) ?? mainWindow?.window?.screen
         #else
             let preferredScreen = mainWindow?.window?.screen
         #endif

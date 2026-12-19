@@ -239,7 +239,7 @@ extension WindowFrameAutosave {
         }
 
         @MainActor
-        private static func center(
+        static func center(
             _ window: NSWindow,
             size: CGSize,
             on screen: NSScreen
