@@ -26,7 +26,8 @@ struct WelcomeInteractionTests {
                 category: .databaseDamaged,
                 detail: "Unreadable settings"
             )
-        )
+        ),
+        offersOpen: false
     )
     private static let syncedLibrary = BridgeLibrary.fake(
         name: "Home library",
@@ -350,6 +351,7 @@ extension WelcomeInteractionTests {
             }
             #expect(try welcome.libraryRow(Self.library.title) == nil)
             #expect(welcome.calls("removeLibrary") == [Self.library.id])
+            #expect(welcome.calls("savedRestoreCodes") == [""])
             #expect(
                 welcome.calls("openForRemoval") == ["\(Self.library.id), false"]
             )
@@ -392,6 +394,8 @@ extension WelcomeInteractionTests {
             }
             #expect(try welcome.libraryRow(Self.unreadableLibrary.title) == nil)
             #expect(welcome.calls("removeLibrary").isEmpty)
+            #expect(welcome.calls("openForRemoval").isEmpty)
+            #expect(welcome.calls("savedRestoreCodes") == [""])
             #expect(
                 welcome.calls("removeUnopenableLibrary") == [
                     Self.unreadableLibrary.id
