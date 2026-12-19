@@ -17,6 +17,9 @@ public struct FieldChrome: ViewModifier {
     let style: Style
     /// The field holds something that cannot be kept: its edge turns red.
     var invalid = false
+    /// An inline field whose picker is open shows its box, with a boxed
+    /// field's fill and edge, wherever the pointer and the focus are.
+    var open = false
 
     /// How far an inline field's text sits inside its chrome.
     public static let inlineHorizontalPadding = ThemeSpace.compact
@@ -34,11 +37,13 @@ public struct FieldChrome: ViewModifier {
     public init(
         focused: Bool,
         style: Style,
-        invalid: Bool = false
+        invalid: Bool = false,
+        open: Bool = false
     ) {
         self.focused = focused
         self.style = style
         self.invalid = invalid
+        self.open = open
     }
 
     public func body(content: Content) -> some View {
@@ -127,7 +132,10 @@ public struct FieldChrome: ViewModifier {
         case .boxed, .boxedMultiline:
             AnyShapeStyle(focused ? Theme.fieldHover : Theme.field)
         case .inline:
-            if focused {
+            if open {
+                AnyShapeStyle(Theme.field)
+            }
+            else if focused {
                 AnyShapeStyle(Theme.hover)
             }
             else if hovering {
@@ -148,7 +156,7 @@ public struct FieldChrome: ViewModifier {
         case .boxed, .boxedMultiline:
             invalid ? Theme.danger : Theme.fieldEdge
         case .inline:
-            focused ? Theme.accent : .clear
+            open ? Theme.fieldEdge : focused ? Theme.accent : .clear
         }
     }
 

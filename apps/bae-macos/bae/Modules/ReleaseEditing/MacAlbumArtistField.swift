@@ -48,8 +48,11 @@ struct MacAlbumArtistField: View {
                 }
             }
             // The field's fill and edge, as an inline field's: the button's
-            // frame is the box the person points at.
-            .modifier(FieldChrome(focused: false, style: .inline))
+            // frame is the box the person points at, and the box stays while
+            // the picker is open.
+            .modifier(
+                FieldChrome(focused: false, style: .inline, open: isPresented)
+            )
             .contentShape(Rectangle())
         }
         .buttonStyle(.accentPlain)
