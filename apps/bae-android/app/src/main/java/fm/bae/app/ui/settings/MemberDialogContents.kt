@@ -2,6 +2,9 @@ package fm.bae.app.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -14,7 +17,6 @@ import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidDialog
 import fm.bae.app.ui.components.AndroidMatchCode
-import fm.bae.app.ui.components.AndroidRow
 import fm.bae.app.ui.components.DialogAction
 import fm.bae.app.ui.components.DialogParts
 import fm.bae.app.ui.components.NARROW_DIALOG_WIDTH
@@ -87,12 +89,16 @@ fun signOutParts(
         title = stringResource(R.string.device_removed_title),
         width = NARROW_DIALOG_WIDTH,
         content = {
-            Column(verticalArrangement = Arrangement.spacedBy(ThemeSpace.related)) {
+            Column(verticalArrangement = Arrangement.spacedBy(ThemeSpace.edge)) {
                 if (instruction is BridgeProviderSignOut.RemoveAppAccess) {
-                    AndroidRow(
-                        title = stringResource(R.string.settings_provider),
-                        value = cloudProviderLabel(instruction.provider),
-                    )
+                    // A label and its value in the dialog's own words, not a settings row.
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(bottom = ThemeSpace.related),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(stringResource(R.string.settings_provider))
+                        Text(cloudProviderLabel(instruction.provider))
+                    }
                 }
                 Text(context.coreString(bridgeProviderSignOutKey(instruction)))
             }
