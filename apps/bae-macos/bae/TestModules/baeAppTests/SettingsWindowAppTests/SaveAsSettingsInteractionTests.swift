@@ -3,6 +3,7 @@ import ApplicationServices
 import BaeKit
 import BaeKitServices
 import FakeCore
+import MacServices
 import Testing
 
 @testable import SettingsWindow
@@ -134,15 +135,23 @@ struct SaveAsSettingsInteractionTests {
         try await SettingsInteractionWindow.open(.formats) { settings in
             try await settings.withKeyFocus {
                 let sheet = try await openFormat("FLAC", in: settings)
-                let changed = BridgeSaveCodec.wav(bitDepth: .sameAsSource)
+                settings.app.handle.fakeSettings.answerFormatChange(
+                    of: "flac",
+                    to: .wav,
+                    with: BridgeSavePreset(
+                        id: "flac",
+                        name: "WAV",
+                        codec: .wav(bitDepth: .sameAsSource)
+                    )
+                )
                 try await settings.choose(
                     "WAV",
                     in: "Format",
                     .changeSettingsSaveCodec,
                     calls: [
                         RecordedCall(
-                            "replaceSavePreset",
-                            "flac, WAV, \(changed)"
+                            "changeSavePresetFormat",
+                            "flac, \(BridgeSaveFormat.wav), \(Outputs.zeroDigit)"
                         )
                     ],
                     window: sheet

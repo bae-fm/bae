@@ -55,7 +55,6 @@ bae_swift_test_library(
         "RestoreCodeRevealTests.swift",
         "S3KeyReplacementTests.swift",
         "S3SetupFieldsTests.swift",
-        "SaveFormatSwitchTests.swift",
         "SavedRestoreCodesTests.swift",
         "ScreenSubscriptionTests.swift",
         "SidePauseCountdownTests.swift",

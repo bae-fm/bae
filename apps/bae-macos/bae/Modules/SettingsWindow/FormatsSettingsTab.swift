@@ -195,8 +195,6 @@ private struct SavePresetSheet: View {
     let update: (BridgeSavePreset) -> Void
     let onEnded: () -> Void
 
-    @Environment(ConfigStore.self)
-    private var configStore
     @Environment(Outputs.self)
     private var outputs
     @Environment(UiStore.self)
@@ -235,27 +233,21 @@ private struct SavePresetSheet: View {
         .countsLayout(countsBody)
     }
 
+    /// Switch the preset to `format`; core renames it from the stored
+    /// presets in the same write.
     private func changeFormat(
         of preset: BridgeSavePreset,
         to format: BridgeSaveFormat
     ) {
-        let otherNames = configStore.savePresets
-            .filter { $0.id != preset.id }
-            .map(\.name)
-        do {
-            var changed = preset
-            changed.codec = preset.codec.switched(to: format)
-            changed.name = try bridgeSaveNameAfterFormatChange(
-                name: preset.name,
-                from: preset.codec.format,
-                to: format,
-                taken: otherNames,
-                zeroDigit: Outputs.zeroDigit
-            )
-            update(changed)
-        }
-        catch {
-            uiStore.showError(error)
+        let outputs = outputs
+        let uiStore = uiStore
+        Task {
+            do {
+                try await outputs.changeSavePresetFormat(preset.id, format)
+            }
+            catch {
+                uiStore.showError(error)
+            }
         }
     }
 }

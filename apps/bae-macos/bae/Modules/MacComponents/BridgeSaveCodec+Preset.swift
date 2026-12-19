@@ -5,11 +5,6 @@ extension BridgeSaveCodec {
     /// The format this codec saves as, as core reads it.
     public var format: BridgeSaveFormat { bridgeSaveCodecFormat(codec: self) }
 
-    /// This codec under another format, as core carries its setting over.
-    public func switched(to format: BridgeSaveFormat) -> BridgeSaveCodec {
-        bridgeSaveCodecSwitchedTo(codec: self, format: format)
-    }
-
     /// The lossless family's bit depth; nil for lossy codecs.
     public var bitDepth: BridgeSaveBitDepth? {
         switch self {

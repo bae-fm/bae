@@ -4,8 +4,8 @@
 
 use crate::{
     validate_concurrency, AlbumHeadDetail, CastTranscodeFormat, ImportDestination, McpConfig,
-    NamePattern, PreferencesError, PreferencesRow, ReplayGainMode, SaveFilenamePattern,
-    SaveFolderPattern, SavePreset, SidePauseCountdown, SubsonicNetwork,
+    NamePattern, Numerals, PreferencesError, PreferencesRow, ReplayGainMode, SaveFilenamePattern,
+    SaveFolderPattern, SaveFormat, SavePreset, SidePauseCountdown, SubsonicNetwork,
 };
 use bae_catalogs::catalog::LookupCatalog;
 
@@ -182,6 +182,21 @@ impl PreferencesRow {
     /// [`crate::SaveSettings::replace_save_preset`] allows.
     pub async fn replace_save_preset(&self, preset: SavePreset) -> Result<(), PreferencesError> {
         self.edit_save_settings(move |saving| saving.replace_save_preset(preset)).await
+    }
+
+    /// Switch the save preset `id` to `format`, renaming it from the stored
+    /// presets in the same write, as
+    /// [`crate::SaveSettings::change_save_preset_format`] does.
+    pub async fn change_save_preset_format(
+        &self,
+        id: String,
+        format: SaveFormat,
+        numerals: Numerals,
+    ) -> Result<(), PreferencesError> {
+        self.edit_save_settings(move |saving| {
+            saving.change_save_preset_format(&id, format, numerals)
+        })
+        .await
     }
 
     /// Delete the save preset `id`, as [`crate::SaveSettings::delete_save_preset`]

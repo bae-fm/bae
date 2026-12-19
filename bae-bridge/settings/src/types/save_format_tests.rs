@@ -31,25 +31,6 @@ fn each_format_crosses_with_cores_default_and_bitrates() {
     assert_eq!(bridge_save_format_bitrates_kbps(BridgeSaveFormat::Flac), None);
 }
 
-/// Switching format crosses as core carries the setting over.
-#[test]
-fn switching_a_codec_to_a_format_crosses_as_core_does_it() {
-    assert_eq!(
-        bridge_save_codec_switched_to(
-            &BridgeSaveCodec::Flac { bit_depth: BridgeSaveBitDepth::Bits16 },
-            BridgeSaveFormat::Aiff
-        ),
-        BridgeSaveCodec::Aiff { bit_depth: BridgeSaveBitDepth::Bits16 }
-    );
-    assert_eq!(
-        bridge_save_codec_switched_to(
-            &BridgeSaveCodec::Mp3 { bitrate_kbps: 40 },
-            BridgeSaveFormat::Aac
-        ),
-        BridgeSaveCodec::Aac { bitrate_kbps: 96 }
-    );
-}
-
 /// A codec's extension crosses as core gives it.
 #[test]
 fn each_codecs_extension_and_name_cross_as_core_gives_them() {
@@ -60,29 +41,4 @@ fn each_codecs_extension_and_name_cross_as_core_gives_them() {
         assert_eq!(bridge_save_format_name(format), format.into_core().name());
     }
     assert_eq!(bridge_save_codec_extension(&BridgeSaveCodec::Aac { bitrate_kbps: 256 }), "m4a");
-}
-
-/// The name rules cross as core states them: a prefilled name follows a
-/// format change, and a name is taken only by another format.
-#[test]
-fn the_name_rules_cross_as_core_states_them() {
-    assert_eq!(
-        bridge_save_name_after_format_change(
-            "FLAC (2)".to_string(),
-            BridgeSaveFormat::Flac,
-            BridgeSaveFormat::Mp3,
-            vec!["MP3".to_string()],
-            "0".to_string(),
-        )
-        .unwrap(),
-        "MP3 (2)"
-    );
-    assert!(bridge_save_name_after_format_change(
-        "FLAC".to_string(),
-        BridgeSaveFormat::Flac,
-        BridgeSaveFormat::Mp3,
-        Vec::new(),
-        "x".to_string(),
-    )
-    .is_err());
 }

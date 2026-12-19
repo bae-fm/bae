@@ -27,7 +27,6 @@ bae_swift_test_library(
         "PickedTracksTests.swift",
         "RatingSystemsStoreTests.swift",
         "ResetFailureOfferTests.swift",
-        "SavePresetNumeralsTests.swift",
         "SelfUpdatesTests.swift",
         "SettingsPaneOrderTests.swift",
         "SortLanguageTests.swift",

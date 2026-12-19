@@ -9436,11 +9436,13 @@ constant rate (32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256 and
 160, 192 or 256 kbps. A format switched to another codec keeps its depth
 between lossless codecs and its bitrate between lossy ones when the new one
 offers it; otherwise it starts at the source's depth, or MP3 at 320, AAC at
-256 and Opus at 192 kbps, and a name still as it was made follows the new
-codec. A format the person adds starts as FLAC at the source's depth, named
-"FLAC" or the first free "FLAC (n)". A name pattern is an ordered list of pieces,
-each a value or typed text. The file pattern's values are title, artist,
-album, album year, release year, track number, disc number and track total;
+256 and Opus at 192 kbps. In the same write, core renames a format whose name
+is still as it was made after the new codec, with the first name free among
+the other formats' names as stored. A format the person adds starts as FLAC
+at the source's depth, named "FLAC" or the first free "FLAC (n)". A name
+pattern is an ordered list of pieces, each a value or typed text. The file
+pattern's values are title, artist, album, album year, release year, track
+number, disc number and track total;
 the folder pattern's are artist, album, album year, release year, label and
 catalog number. Settings → Save as edits both under Names, and a save keeps
 the patterns it was queued with.

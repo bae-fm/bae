@@ -43,43 +43,10 @@ pub fn bridge_save_format_bitrates_kbps(format: BridgeSaveFormat) -> Option<Vec<
     format.into_core().bitrates_kbps().map(<[u32]>::to_vec)
 }
 
-/// `codec` carried over to `format`, keeping the setting that still applies.
-#[uniffi::export]
-pub fn bridge_save_codec_switched_to(
-    codec: &BridgeSaveCodec,
-    format: BridgeSaveFormat,
-) -> BridgeSaveCodec {
-    BridgeSaveCodec::from_core(&codec.clone().into_core().switched_to(format.into_core()))
-}
-
 /// The name of `format`, a proper noun shown as-is in every locale.
 #[uniffi::export]
 pub fn bridge_save_format_name(format: BridgeSaveFormat) -> String {
     format.into_core().name().to_string()
-}
-
-/// The name of a preset called `name` once its format changes from `from` to
-/// `to`, with `taken` the names of the other formats. A number in the name is
-/// written in the digits of the viewer's language, `zero_digit` being the text
-/// that language writes 0 as; a `zero_digit` that starts no run of ten decimal
-/// digits is an error.
-#[uniffi::export]
-pub fn bridge_save_name_after_format_change(
-    name: String,
-    from: BridgeSaveFormat,
-    to: BridgeSaveFormat,
-    taken: Vec<String>,
-    zero_digit: String,
-) -> Result<String, BridgeError> {
-    let numerals = bae_preferences::Numerals::from_zero_digit(&zero_digit)?;
-    let taken: Vec<&str> = taken.iter().map(String::as_str).collect();
-    Ok(bae_preferences::SaveFormat::name_after_change(
-        &name,
-        from.into_core(),
-        to.into_core(),
-        &taken,
-        numerals,
-    ))
 }
 
 /// How this device saves, as its settings show it.

@@ -60,6 +60,12 @@ public final class Outputs: Sendable, Observable {
     public let replaceSavePreset:
         @Sendable (_ preset: BridgeSavePreset) async throws ->
             BridgeSavePresetWrite
+    /// Switch the save preset with the id to the format. Core keeps the
+    /// codec's setting that still applies and renames a name still as it was
+    /// made, from the stored presets, in the same write.
+    public let changeSavePresetFormat:
+        @Sendable (_ id: String, _ format: BridgeSaveFormat) async throws ->
+            Void
     /// Delete the save preset with the id.
     public let deleteSavePreset: @Sendable (_ id: String) async throws -> Void
     /// Set the one file name pattern every save names its files by.
@@ -112,6 +118,10 @@ public final class Outputs: Sendable, Observable {
         replaceSavePreset:
             @escaping @Sendable (BridgeSavePreset) async throws ->
             BridgeSavePresetWrite = { _ in .saved },
+        changeSavePresetFormat:
+            @escaping @Sendable (String, BridgeSaveFormat) async throws -> Void =
+            { _, _ in
+            },
         deleteSavePreset: @escaping @Sendable (String) async throws -> Void = {
             _ in
         },
@@ -142,6 +152,7 @@ public final class Outputs: Sendable, Observable {
         self.subscribeSaveChoice = subscribeSaveChoice
         self.writeAddSavePreset = addSavePreset
         self.replaceSavePreset = replaceSavePreset
+        self.changeSavePresetFormat = changeSavePresetFormat
         self.deleteSavePreset = deleteSavePreset
         self.setFilenamePieces = setFilenamePieces
         self.setFolderPieces = setFolderPieces
@@ -163,7 +174,7 @@ public final class Outputs: Sendable, Observable {
     }
 
     /// The text the app's language writes 0 as: core writes the number of a
-    /// new format's name ("FLAC (2)") in that language's digits.
+    /// format's name ("FLAC (2)") in that language's digits.
     public static var zeroDigit: String {
         (0 as Int).formatted()
     }
@@ -216,6 +227,7 @@ public final class Outputs: Sendable, Observable {
             replaceSavePreset: {
                 try await settings().replaceSavePreset(preset: $0)
             },
+            changeSavePresetFormat: Outputs.formatChange(handle: handle),
             deleteSavePreset: { try await settings().deleteSavePreset(id: $0) },
             setFilenamePieces: {
                 try await settings().setFilenamePieces(pieces: $0)
@@ -231,6 +243,22 @@ public final class Outputs: Sendable, Observable {
                 try await settings().setSaveLoudnessTags(on: $0)
             }
         )
+    }
+
+    /// The call that switches a format to another codec, naming any number
+    /// in its new name in the app's language's digits.
+    private static func formatChange(handle: any AppHandleProtocol)
+        -> @Sendable (_ id: String, _ format: BridgeSaveFormat) async throws ->
+        Void
+    {
+        { id, format in
+            try await handle.settings()
+                .changeSavePresetFormat(
+                    id: id,
+                    format: format,
+                    zeroDigit: Outputs.zeroDigit
+                )
+        }
     }
 
     /// The read of the format a save panel's pop-up shows, with the call

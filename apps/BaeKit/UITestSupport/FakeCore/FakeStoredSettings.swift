@@ -19,6 +19,13 @@
                 [[BridgeSaveFilenamePiece]: BridgeSaveFilenamePattern] = [:]
             var folderWrites:
                 [[BridgeSaveFolderPiece]: BridgeSaveFolderPattern] = [:]
+            var formatChanges: [FormatChange: BridgeSavePreset] = [:]
+        }
+
+        /// A preset's switch to another format, which the test answers.
+        private struct FormatChange: Hashable {
+            let id: String
+            let format: BridgeSaveFormat
         }
 
         init(line: OwedAnswers, saving: BridgeSaving?) {
@@ -109,6 +116,31 @@
             }
         }
 
+        public override func changeSavePresetFormat(
+            id: String,
+            format: BridgeSaveFormat,
+            zeroDigit: String
+        ) async throws {
+            try await line.call(
+                "changeSavePresetFormat",
+                "\(id), \(format), \(zeroDigit)"
+            ) {
+                let change = FormatChange(id: id, format: format)
+                guard let changed = saving.value.formatChanges[change] else {
+                    throw line.fail(
+                        "The test gave no answer for changeSavePresetFormat: \(id), \(format)"
+                    )
+                }
+                try updateSaving { value in
+                    let index = try presetIndex(id, in: value)
+                    value.savePresets[index] = changed
+                    if value.lastSavePreset.id == id {
+                        value.lastSavePreset = changed
+                    }
+                }
+            }
+        }
+
         private func presetIndex(_ id: String, in saving: BridgeSaving)
             throws -> Int
         {
@@ -176,6 +208,18 @@
     }
 
     extension FakeStoredSettings {
+        /// Store `preset` when the preset `id` switches to `format`, as core
+        /// answers that switch.
+        public func answerFormatChange(
+            of id: String,
+            to format: BridgeSaveFormat,
+            with preset: BridgeSavePreset
+        ) {
+            saving.change {
+                $0.formatChanges[FormatChange(id: id, format: format)] = preset
+            }
+        }
+
         /// Publish this read value when the field writes its pieces.
         public func answerFilenameWrite(with pattern: BridgeSaveFilenamePattern)
         {

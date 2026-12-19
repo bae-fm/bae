@@ -349,3 +349,25 @@ fn adding_or_changing_a_format_refuses_a_name_another_format_has() {
     saving.replace_save_preset(mp3.clone()).unwrap();
     assert_eq!(saving.presets[1], mp3, "a format keeps its own name");
 }
+
+/// A format switched to another codec takes that codec's name, free among the
+/// other formats' names as stored, while its name is still as it was made, and
+/// keeps a name the person wrote.
+#[test]
+fn changing_a_format_renames_it_from_the_stored_formats() {
+    let mut saving = default_settings();
+
+    saving.change_save_preset_format("flac", SaveFormat::Mp3, Numerals::LATIN).unwrap();
+    assert_eq!(saving.presets[0].name, "MP3 (2)");
+    assert_eq!(saving.presets[0].codec, SaveFormat::Mp3.default_codec());
+
+    let mut named = saving.presets[1].clone();
+    named.name = "Car".to_string();
+    saving.replace_save_preset(named).unwrap();
+    saving.change_save_preset_format("mp3", SaveFormat::Aac, Numerals::LATIN).unwrap();
+    assert_eq!(saving.presets[1].name, "Car");
+    assert_eq!(saving.presets[1].codec, SaveCodec::Aac { bitrate_kbps: 320 });
+
+    let missing = saving.change_save_preset_format("none", SaveFormat::Flac, Numerals::LATIN);
+    assert!(matches!(missing, Err(PreferencesError::Invalid(_))), "{missing:?}");
+}

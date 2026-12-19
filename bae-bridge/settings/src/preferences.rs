@@ -207,6 +207,21 @@ forward! { BridgeSettings: async this => {
         )
     }
 
+    /// Switch the save preset `id` to `format`. Its codec keeps the setting
+    /// that still applies, and a name still as it was made follows the
+    /// format, free among the stored presets' names, any number in it written
+    /// in the digits of the viewer's language (`zero_digit` is the text that
+    /// language writes 0 as; one that starts no run of ten decimal digits is
+    /// an error).
+    fn change_save_preset_format(id: String, format: crate::types::BridgeSaveFormat, zero_digit: String) -> () {
+        let numerals = bae_preferences::Numerals::from_zero_digit(&zero_digit)?;
+        Ok(this
+            .library
+            .preferences()
+            .change_save_preset_format(id, format.into_core(), numerals)
+            .await?)
+    }
+
     /// Delete the save preset `id`; deleting the last-used one makes the
     /// first one left the last used. The call deletes nothing when only one
     /// preset is left.

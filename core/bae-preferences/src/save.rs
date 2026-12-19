@@ -354,7 +354,7 @@ impl SaveFormat {
     /// The name of a preset whose format changes from `from` to `to`: a name
     /// still `from`'s prefill becomes `to`'s, free among `taken`; a name the
     /// person wrote stays.
-    pub fn name_after_change(
+    fn name_after_change(
         name: &str,
         from: Self,
         to: Self,
@@ -592,6 +592,39 @@ impl super::SaveSettings {
             self.last_save_preset = preset;
         }
         Ok(())
+    }
+
+    /// Switch the save preset `id` to `format`: its codec keeps the setting
+    /// that still applies, and a name still as it was made follows the new
+    /// format, free among the other presets' names, any number in it written
+    /// in `numerals`. This returns an `Invalid` error when no preset has the
+    /// id.
+    pub fn change_save_preset_format(
+        &mut self,
+        id: &str,
+        format: SaveFormat,
+        numerals: Numerals,
+    ) -> Result<(), PreferencesError> {
+        let stored =
+            self.presets.iter().find(|stored| stored.id == id).ok_or_else(|| no_save_preset(id))?;
+        let taken: Vec<&str> = self
+            .presets
+            .iter()
+            .filter(|other| other.id != id)
+            .map(|other| other.name.as_str())
+            .collect();
+        let changed = SavePreset {
+            id: stored.id.clone(),
+            name: SaveFormat::name_after_change(
+                &stored.name,
+                stored.codec.format(),
+                format,
+                &taken,
+                numerals,
+            ),
+            codec: stored.codec.clone().switched_to(format),
+        };
+        self.replace_save_preset(changed)
     }
 
     /// Delete the save preset `id`. When it is the last-used one, the first
