@@ -15,6 +15,11 @@
       }
       return out;
     }
+    // The picture beside the list is the picked tile's, drawn large.
+    function variantOf(secName, i) {
+      var v = VARIANTS[([ 'Kept' ].concat(sources.map(function (s) { return s.name; })).indexOf(secName) * 3 + i - 1) % VARIANTS.length];
+      return secName === 'Kept' && i === 1 ? null : (v || '2');
+    }
     var sections = [{ name: 'Kept', n: kept }].concat(!props.remote ? sources.map(function (s) { return { name: s.name, n: s.count }; }) : []);
     var isKeptSel = sel[0] === 'Kept';
     var already = copied && sel[0] === copied[0] && sel[1] === copied[1];
@@ -32,7 +37,7 @@
           props.remote === 'fetching' ? h('div', { className: 'bae-m-cgal-sec bae-muted bae-m-pgal-note' }, h(MacSpinner), 'Fetching pictures from ' + names.join(' and ') + '…') : null,
           props.remote === 'offline' ? h('div', { className: 'bae-m-cgal-sec bae-muted bae-m-pgal-note' }, 'bae cannot reach ' + names.join(' or ') + ' offline, so only kept pictures show.') : null)),
         h('div', { className: 'bae-m-cgal-right' },
-          h(PictureTile, { title: title, variant: isKeptSel && Number(sel[1]) === 1 ? null : '2', size: 300 }),
+          h(PictureTile, { title: title, variant: variantOf(sel[0], Number(sel[1])), size: 300 }),
           h('div', { className: 'bae-strong', style: { fontSize: 'var(--type-heading-size)', lineHeight: 'var(--type-heading-line-height)' } }, title),
           h('div', { className: 'bae-muted bae-m-detail' }, where),
           h('div', { className: 'bae-m-pgal-acts' }, isKeptSel ? [h(MacButton, { key: 'r' }, 'Remove'), h(MacButton, { key: 'm', kind: 'primary', off: isMain }, 'Use as main')] : h(MacButton, { kind: 'primary', off: !!already }, already ? 'Kept' : 'Keep')))));
