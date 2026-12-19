@@ -61,10 +61,11 @@ extension WorkBudgets {
         .releaseEditor(.editReleaseTrackTitle): 1,
         .releaseEditor(.addReleaseTrackArtist): 1352,
         .releaseEditor(.playTrackInReleaseEditor): 72,
-        // Repeats give this count with and without the editor's view fixes.
-        .releaseEditor(.moveReleaseCueSheet): 1866,
-        // Repeats give this count with and without the editor's view fixes.
-        .releaseEditor(.rebindReleaseCueFile): 2405,
+        // Three repeats of the case give this count each time. It counts the
+        // Side or disc menu's panel with the window.
+        .releaseEditor(.moveReleaseCueSheet): 1905,
+        // Three repeats of the case give this count each time.
+        .releaseEditor(.rebindReleaseCueFile): 2420,
         // Repeats give this count with and without the editor's view fixes.
         .releaseEditor(.ignoreReleaseCueSheet): 2679,
         .releaseEditor(.refuseCueAudioFile): 0,
