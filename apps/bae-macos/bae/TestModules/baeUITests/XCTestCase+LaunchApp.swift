@@ -41,6 +41,14 @@ extension XCTestCase {
         app.launchEnvironment["HOME"] = home.path
         app.launchEnvironment["BAE_UI_TESTING"] = "1"
         app.launchEnvironment["BAE_UI_TESTING_CREATE_LIBRARY"] = "1"
+        // The display builds leased to the run, which the app opens each of
+        // its windows on.
+        guard
+            let display = ProcessInfo.processInfo.environment["BUILDS_DISPLAY"]
+        else {
+            throw NoLeasedDisplay()
+        }
+        app.launchEnvironment["BAE_UI_TESTING_DISPLAY"] = display
         // The app's log, at every level, which the test attaches and, when it
         // failed, prints into the job log.
         let appLog = root.appendingPathComponent("app.log")
@@ -84,3 +92,10 @@ extension XCTestCase {
 
 /// The launched app never showed its library.
 private struct LibraryDidNotOpen: Error {}
+
+/// The runner has no leased display for the app's windows.
+private struct NoLeasedDisplay: Error, CustomStringConvertible {
+    var description: String {
+        "BUILDS_DISPLAY names no display: builds names the display it leases to a test action that asks for one"
+    }
+}

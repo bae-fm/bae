@@ -87,6 +87,36 @@ enum AppRuntime: Equatable {
             environment["BAE_UI_TESTING_NO_MAIN_WINDOW"] == "1"
         }
 
+        /// The display a UI test's launch opens each window on, which the
+        /// test names by its display number in `BAE_UI_TESTING_DISPLAY`:
+        /// the display builds leased to the run. `nil` outside UI testing.
+        /// A UI test that names a display AppKit does not list fails the
+        /// launch.
+        @MainActor
+        static let screenForUITesting: NSScreen? = {
+            let environment = ProcessInfo.processInfo.environment
+            guard environment["BAE_UI_TESTING"] == "1" else { return nil }
+            guard let named = environment["BAE_UI_TESTING_DISPLAY"],
+                let id = UInt32(named)
+            else {
+                preconditionFailure(
+                    "a UI test's launch names its display in BAE_UI_TESTING_DISPLAY"
+                )
+            }
+            let screen = NSScreen.screens.first { screen in
+                let number = screen.deviceDescription[
+                    NSDeviceDescriptionKey("NSScreenNumber")
+                ]
+                return (number as? NSNumber)?.uint32Value == id
+            }
+            guard let screen else {
+                preconditionFailure(
+                    "AppKit lists no display \(id) for the UI test's windows"
+                )
+            }
+            return screen
+        }()
+
         /// The JSON file naming the state a UI test opens the app on, which
         /// bae-app-base's `LibraryFixture` reads.
         static func libraryFixtureForUITesting(

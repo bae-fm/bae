@@ -66,7 +66,23 @@ class HostingWindowController: NSWindowController, NSWindowDelegate {
             framePlacement.place(window, contentSized: contentSize == nil)
         }
         else {
-            window.center()
+            #if DEBUG
+                // A UI test's windows open on the display builds leased to it.
+                if let screen = AppRuntime.screenForUITesting {
+                    let room = screen.visibleFrame
+                    window.setFrameOrigin(
+                        CGPoint(
+                            x: room.midX - window.frame.width / 2,
+                            y: room.midY - window.frame.height / 2
+                        )
+                    )
+                }
+                else {
+                    window.center()
+                }
+            #else
+                window.center()
+            #endif
         }
         window.delegate = self
     }

@@ -88,7 +88,13 @@ extension AppDelegate {
     )
         -> WindowFrameAutosave.Opening
     {
-        WindowFrameAutosave.Opening(
+        #if DEBUG
+            let preferredScreen =
+                AppRuntime.screenForUITesting ?? mainWindow?.window?.screen
+        #else
+            let preferredScreen = mainWindow?.window?.screen
+        #endif
+        return WindowFrameAutosave.Opening(
             autosave: .init(
                 name: name,
                 defaults: .standard,
@@ -100,7 +106,7 @@ extension AppDelegate {
                     }
                 }
             ),
-            preferredScreen: mainWindow?.window?.screen,
+            preferredScreen: preferredScreen,
             screens: NSScreen.screens
         )
     }
