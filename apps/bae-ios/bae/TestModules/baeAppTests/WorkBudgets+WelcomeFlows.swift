@@ -12,14 +12,7 @@ extension WorkBudgets {
                     "IosSheet": [.body: 2],
                     "IosTextField": [.body: 4],
                 ]
-            ),
-            (
-                "the name step draws its bar and its swipe back as it is made and again as it settles",
-                [
-                    "IosNavBar": [.body: 2],
-                    "IosSwipeBack": [.body: 2],
-                ]
-            ),
+            )
         ]
     )
 
@@ -107,6 +100,25 @@ extension WorkBudgets {
         ]
     )
 
+    static let restoreFromCodeExceptions: [Exception] = exceptions(
+        of: .restoreFromCode,
+        [
+            (
+                "the running step takes the sheet's place as the restore starts, and draws its line again as the connecting state arrives",
+                [
+                    "CodeEntryScreen": [.body: 3],
+                    "IosScreen": [.body: 3],
+                    "IosTextField": [.body: 2],
+                    "BootstrapStatusLine": [.body: 2],
+                    "CodeRunningStep": [.body: 3],
+                    "InProgressScreen": [.body: 3],
+                    "IosProgressContainer": [.body: 4],
+                    "RunningLines": [.body: 2],
+                ]
+            )
+        ]
+    )
+
     static let restoreSavedCodeExceptions: [Exception] = exceptions(
         of: .restoreSavedCode,
         [
@@ -157,6 +169,19 @@ extension WorkBudgets {
                 "the rows dim while the unsent changes are counted and return as the question shows",
                 [
                     "LibraryActionAvailability": [.body: 4]
+                ]
+            )
+        ]
+    )
+
+    static let removeWelcomeLibraryExceptions: [Exception] = exceptions(
+        of: .removeWelcomeLibrary,
+        [
+            (
+                "the rows dim while the library is removed and return once it has left the list; the alerts take the question down, and run again as the welcome makes them with new closures",
+                [
+                    "LibraryActionAvailability": [.body: 4],
+                    "LibraryRemovalAlerts": [.body: 2],
                 ]
             )
         ]

@@ -97,18 +97,37 @@ public final class LibrarySetup: Sendable, Observable {
     /// The steps of a setup call about to start, for its view to draw.
     public func setupSteps() -> LibrarySetupSteps { makeSetupSteps() }
 
-    /// The production wiring over the process's host. A test over a fake
-    /// host gives what reads a code and what runs a restore or join, which
-    /// no call of the host stands in for.
+    /// The production wiring over the process's host.
     public static func live(
         host: BridgeHost,
         deviceName: String,
         bugReporter: any BridgeBugReporter,
+        wiring: HostWiring
+    ) -> LibrarySetup {
+        live(
+            host: host,
+            deviceName: deviceName,
+            wiring: wiring,
+            decodeCode: { try decodeCodeInfo(code: $0) },
+            makeBootstrap: {
+                LibraryBootstrap(
+                    host: host,
+                    deviceName: deviceName,
+                    bugReporter: bugReporter
+                )
+            }
+        )
+    }
+
+    /// The wiring over `host` with what reads a code and what runs a restore
+    /// or join, which a test over a fake host gives, since no call of the
+    /// host stands in for them.
+    public static func live(
+        host: BridgeHost,
+        deviceName: String,
         wiring: HostWiring,
-        decodeCode: @escaping @Sendable (String) throws -> BridgeCodeInfo = {
-            try decodeCodeInfo(code: $0)
-        },
-        makeBootstrap: (@MainActor @Sendable () -> LibraryBootstrap)? = nil
+        decodeCode: @escaping @Sendable (String) throws -> BridgeCodeInfo,
+        makeBootstrap: @escaping @MainActor @Sendable () -> LibraryBootstrap
     ) -> LibrarySetup {
         LibrarySetup(
             listLibraries: { try await host.listLibraries().libraries },
@@ -135,13 +154,7 @@ public final class LibrarySetup: Sendable, Observable {
             discardUnfinishedInstallation: {
                 try await host.discardUnfinishedInstallation(libraryId: $0)
             },
-            makeBootstrap: makeBootstrap ?? {
-                LibraryBootstrap(
-                    host: host,
-                    deviceName: deviceName,
-                    bugReporter: bugReporter
-                )
-            },
+            makeBootstrap: makeBootstrap,
             makeSetupSteps: wiring.setupSteps,
             decodeCode: decodeCode
         )

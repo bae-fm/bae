@@ -14,13 +14,40 @@ extension View {
     }
 }
 
-extension EnvironmentValues {
-    /// What going back does on a screen that no navigation stack pushed,
+extension View {
+    /// Set what going back does on a screen that no navigation stack pushed,
     /// such as a step of a flow that takes the place of the screen it
-    /// started from: its back button and its edge swipe run it. Nil closes
-    /// a pushed screen.
+    /// started from: its back button and its edge swipe run `back`.
+    public func iosBack(_ back: @escaping () -> Void) -> some View {
+        modifier(IosBackInstall(back: back))
+    }
+}
+
+/// What going back runs. The environment carries this one object for as long
+/// as the screen shows: SwiftUI cannot compare closures, so a closure in the
+/// environment would rerun the bar and the swipe back each time the
+/// environment changed.
+@MainActor
+final class IosBack {
+    var run: () -> Void = {}
+}
+
+private struct IosBackInstall: ViewModifier {
+    let back: () -> Void
+
+    @State
+    private var installed = IosBack()
+
+    func body(content: Content) -> some View {
+        installed.run = back
+        return content.environment(\.iosBack, installed)
+    }
+}
+
+extension EnvironmentValues {
+    /// Nil on a pushed screen, which going back closes.
     @Entry
-    public var iosBack: (() -> Void)?
+    var iosBack: IosBack?
 }
 
 /// The swipe back reads the finger in UIKit: a pan recognizer on the screen's
@@ -44,7 +71,7 @@ private struct IosSwipeBack: ViewModifier {
         return content.background {
             IosSwipeBackView(isEnabled: isPresented || iosBack != nil) {
                 if let iosBack {
-                    iosBack()
+                    iosBack.run()
                 }
                 else {
                     dismiss()

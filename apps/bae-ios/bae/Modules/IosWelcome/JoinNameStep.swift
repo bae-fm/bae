@@ -41,7 +41,7 @@ struct JoinNameStep: View {
                 IosButton(Text("Join"), large: true, off: !canJoin, action: onJoin)
             }
         }
-        .environment(\.iosBack, onBack)
+        .iosBack(onBack)
         .onAppear { focused = true }
         .countsLayout(countsBody)
     }

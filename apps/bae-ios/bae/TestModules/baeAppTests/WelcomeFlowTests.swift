@@ -116,7 +116,7 @@ final class WelcomeFlowTests: HostedTestCase {
             host: host,
             onLibraryReady: { _, _ in opened += 1 }
         )
-        try await screen.settledTap(.button("Continue"))
+        try await screen.checkWork(.restoreFromCode, activating: .button("Continue"))
         try await screen.gone(.field("Restore code or invite"))
         _ = try await screen.element(.button("Cancel"))
         XCTAssertEqual(opened, 0)
@@ -256,12 +256,23 @@ final class WelcomeFlowTests: HostedTestCase {
 
     @MainActor
     func testConfirmingTheRemovalTakesTheLibraryOffTheWelcome() async throws {
-        let (screen, _) = try await practiceRow()
+        let (screen, host) = try await practiceRow()
         try await screen.tap(.button("Remove…"))
         try await screen.untilSettled("the question to show") {
             screen.find(.button("Remove")) != nil
         }
-        try await screen.settledTap(.button("Remove"))
+        // The removal is held while the question goes and the rows dim, so
+        // both happen before the library leaves the list, on every run.
+        host.line.hold(call: "removeLibrary")
+        let confirm = try await screen.element(.button("Remove"))
+        try await screen.checkWork(.removeWelcomeLibrary) {
+            try await screen.activate(confirm)
+            try await screen.untilSettled("the removal to be under way")
+            host.line.handOnHeld(call: "removeLibrary")
+        }
         try await screen.gone(.button(starting: "Practice"))
+        XCTAssertTrue(
+            host.line.calls.all.contains(RecordedCall("removeLibrary", "welcome-library"))
+        )
     }
 }

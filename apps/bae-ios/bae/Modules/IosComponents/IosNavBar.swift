@@ -84,7 +84,7 @@ struct IosNavBar<Trailing: View>: View {
             if let back {
                 Button {
                     if let iosBack {
-                        iosBack()
+                        iosBack.run()
                     }
                     else {
                         dismiss()

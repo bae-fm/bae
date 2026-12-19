@@ -204,6 +204,8 @@ enum Interaction {
     case readRestoreCodeWithoutKey
     /// A tap on Add on the S3 key sheet restores with the typed key.
     case addS3Key
+    /// A tap on Continue with a restore code typed restores its library.
+    case restoreFromCode
     /// A tap on a saved restore code's row restores its library.
     case restoreSavedCode
     /// Choosing Delete… in a saved code's menu asks whether to delete it.
@@ -214,6 +216,8 @@ enum Interaction {
     case openWelcomeLibraryDetails
     /// Choosing Remove… in a welcome row's menu asks whether to remove it.
     case askToRemoveWelcomeLibrary
+    /// A tap on Remove in the question removes the library from this iPhone.
+    case removeWelcomeLibrary
     /// A tap on Playlists in the person's menu opens the Playlists screen.
     case openPlaylistsFromMenu
     /// VoiceOver's Move up on a playlist's row moves the entry one place up.
@@ -546,10 +550,12 @@ enum WorkBudgets: WorkBudgetTable {
             readPairingCodeExceptions,
             readRestoreCodeWithoutKeyExceptions,
             addS3KeyExceptions,
+            restoreFromCodeExceptions,
             restoreSavedCodeExceptions,
             deleteSavedCodeExceptions,
             openWelcomeLibraryDetailsExceptions,
             askToRemoveWelcomeLibraryExceptions,
+            removeWelcomeLibraryExceptions,
             openPlaylistsFromMenuExceptions,
             openQueueExceptions,
             openS3KeySheetExceptions,

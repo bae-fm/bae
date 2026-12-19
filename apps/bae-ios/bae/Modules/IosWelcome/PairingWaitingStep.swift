@@ -33,7 +33,7 @@ struct PairingWaitingStep: View {
                         )
                     }
                 }
-                .environment(\.iosBack, onBack)
+                .iosBack(onBack)
             }
             else {
                 CodeRunningStep(
@@ -68,7 +68,7 @@ struct PairingEndedStep: View {
                 IosButton(Text("OK"), large: true, action: onOK)
             }
         }
-        .environment(\.iosBack, onOK)
+        .iosBack(onOK)
         .countsLayout(countsBody)
     }
 }

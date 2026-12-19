@@ -138,7 +138,7 @@ private struct RecoveryScreen: View {
                 )
                 // The board draws no back button; the edge swipe leaves without
                 // resetting, as Back does on Android.
-                .environment(\.iosBack, holder.leaveRecovery)
+                .iosBack(holder.leaveRecovery)
             case .restoreOffered(let libraryId):
                 RestoreOverScreen(
                     form: form(.restoreOver(libraryId: libraryId)),
@@ -153,7 +153,7 @@ private struct RecoveryScreen: View {
                 ResetUnfinishedScreen(failure: failure) {
                     Task { await holder.finishReset(libraryId) }
                 }
-                .environment(\.iosBack, holder.leaveRecovery)
+                .iosBack(holder.leaveRecovery)
             case .restoreUnfinished(let libraryId):
                 RestoreOverScreen(
                     form: form(.finishRestore(libraryId: libraryId)),

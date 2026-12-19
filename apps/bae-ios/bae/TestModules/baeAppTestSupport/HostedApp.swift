@@ -88,12 +88,13 @@ extension HostedApp {
             setup: LibrarySetup.live(
                 host: host,
                 deviceName: "iPhone",
-                bugReporter: bugReports,
                 wiring: wiring,
                 decodeCode: { [codes = host.codes] code in
                     try codes.value[code] ?? decodeCodeInfo(code: code)
                 },
-                makeBootstrap: { host.bootstrap(deviceName: "iPhone") }
+                makeBootstrap: {
+                    host.bootstrap(deviceName: "iPhone", bugReporter: bugReports)
+                }
             ),
             removals: LibraryRemovals.live(host: host, wiring: wiring)
         )

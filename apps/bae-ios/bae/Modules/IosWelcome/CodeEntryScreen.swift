@@ -264,7 +264,7 @@ public struct RestoreOverScreen: View {
                         )
                     }
                 }
-                .environment(\.iosBack, onBack)
+                .iosBack(onBack)
                 .environmentSheet(
                     isPresented: Binding(
                         get: { form.attempt?.needsS3Key == true },

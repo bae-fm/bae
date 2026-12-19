@@ -44,7 +44,7 @@ struct JoinWaitingStep: View {
                 }
             }
         }
-        .environment(\.iosBack, onBack)
+        .iosBack(onBack)
         .countsLayout(countsBody)
     }
 }
@@ -70,7 +70,7 @@ struct JoinEndedStep: View {
                 IosButton(Text("OK"), large: true, action: onOK)
             }
         }
-        .environment(\.iosBack, onOK)
+        .iosBack(onOK)
         .countsLayout(countsBody)
     }
 }
