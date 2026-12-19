@@ -9,7 +9,8 @@ import SwiftUI
 extension ShotScene {
     /// `MacS3KeyFields` empty, typed in and refused. The ID field takes the
     /// focus while it is empty and the secret field once the ID is typed, so
-    /// the preview's "ID focused" with both typed has no state of the view.
+    /// the preview's "ID focused" with both typed is the ID field a person
+    /// clicked back into.
     public static let macS3KeyFieldsScenes: [ShotScene] = [
         s3KeyFields("mac.component.s3-key-fields.empty", height: 130),
         s3KeyFields(
@@ -29,7 +30,8 @@ extension ShotScene {
             "mac.component.s3-key-fields.id-focused",
             height: 130,
             accessKey: "AKIA4EXAMPLENEW",
-            secretKey: "abcdefghijkl"
+            secretKey: "abcdefghijkl",
+            idFocused: true
         ),
     ]
 
@@ -38,7 +40,8 @@ extension ShotScene {
         height: CGFloat,
         accessKey: String = "",
         secretKey: String = "",
-        refused: Bool = false
+        refused: Bool = false,
+        idFocused: Bool = false
     ) -> ShotScene {
         // A typed secret is one the person typed, so the capture puts the
         // caret after it, where AppKit selects the text of a field that
@@ -48,7 +51,8 @@ extension ShotScene {
             width: 404,
             height: height,
             isDrawn: { host in
-                secretKey.isEmpty
+                if idFocused, !idFieldHasTheKeyboard(in: host) { return false }
+                return secretKey.isEmpty
                     || ShotStage.caretAfterTypedText(in: host.window)
             },
             view: {
@@ -70,5 +74,34 @@ extension ShotScene {
                 }
             }
         )
+    }
+
+    /// Hands the ID field, the first field of the row, the keyboard, as a
+    /// click into it does; true once it has it.
+    @MainActor
+    private static func idFieldHasTheKeyboard(in host: NSView) -> Bool {
+        guard let window = host.window,
+            let field = editableFields(in: host).first
+        else { return false }
+        func editsField() -> Bool {
+            guard let editor = window.firstResponder as? NSTextView else {
+                return false
+            }
+            return (editor.delegate as AnyObject?) === field
+        }
+        if !editsField() { window.makeFirstResponder(field) }
+        return editsField()
+    }
+
+    /// The editable fields under `view`, in the order its subviews list
+    /// them.
+    @MainActor
+    private static func editableFields(in view: NSView) -> [NSTextField] {
+        view.subviews.flatMap { subview in
+            if let field = subview as? NSTextField, field.isEditable {
+                return [field]
+            }
+            return editableFields(in: subview)
+        }
     }
 }
