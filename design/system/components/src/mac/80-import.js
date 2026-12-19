@@ -332,11 +332,11 @@
       h('span', { className: 'bae-m-itable-cell' }, h(MacAlbumArtistField, { artist: props.artist, chip: props.artistChip, picker: props.artistPicker, inherited: props.inherited, placeholder: 'Artist', column: true })),
       h('span', { className: 'bae-num', style: { justifySelf: 'end', textAlign: 'right' } }, props.length, props.listed ? h('span', { className: 'bae-warning', title: 'Listed length' }, ' ' + props.listed) : null));
   }
-  // A file name cut in the middle when it does not fit, so its start and its end (the extension) both show: the start gives way with an ellipsis, the last ten characters stay.
+  // A file name as the caption draws it: `cut`, the name cut in the middle (MacImportSheetCaption's layout), or the whole name. The drawn words are hidden from assistive technology, which reads the whole name from a copy that takes no room.
   function MidCut(props) {
-    var t = String(props.text), at = t.length > 10 ? t.length - 10 : 0;
-    // The drawn halves are hidden from assistive technology; the whole name, which they read as one, is there but takes no room.
-    return h('span', { style: { display: 'flex', minWidth: 0, whiteSpace: 'pre', position: 'relative' } }, h('span', { 'aria-hidden': true, className: 'bae-ellipsis', style: { flex: '0 1 auto', minWidth: 0, whiteSpace: 'pre' } }, t.slice(0, at)), h('span', { 'aria-hidden': true, style: { flex: 'none' } }, t.slice(at)), h('span', { style: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' } }, t));
+    return h(React.Fragment, null,
+      h('span', { 'aria-hidden': true }, props.cut || props.text),
+      h('span', { style: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' } }, props.text));
   }
   // What the import pane says while its import waits in line: a clock and the words, in secondary text, where a running import draws its step and bar.
   function MacImportQueuedLine(props) {
@@ -344,13 +344,47 @@
   }
   // A CUE sheet's caption: the pop-up of which side or disc the sheet is on (Side A on a record or cassette, Disc 1 elsewhere), CUE, the sheet's name (a button that opens it in the viewer), → and the pop-up of the audio its FILE line is bound to.
   function MacImportSheetCaption(props) {
-    return h('div', { className: 'bae-m-icue' },
+    var row = React.useRef(null), fit = React.useState({}), fonts = React.useState(false);
+    // The mono face loads after the first layout, and the names' widths are measured from it, so the caption renders, and so measures them, again once the page's fonts are ready.
+    React.useEffect(function () {
+      var live = true;
+      document.fonts.ready.then(function () { if (live) fonts[1](true); });
+      return function () { live = false; };
+    }, []);
+    // SwiftUI's HStack offers its texts the room the rest leaves, in turn, the narrowest first, each an equal share of what is left. A name that does not fit is cut as AppKit cuts it, to the most characters that fit around an ellipsis, half from the start and half from the end, the end taking the odd one, and the name then takes the width it draws.
+    React.useLayoutEffect(function () {
+      var el = row.current;
+      if (!el) return;
+      var names = Array.prototype.filter.call(el.children, function (c) { return c.hasAttribute('data-name'); });
+      var room = el.clientWidth - (el.children.length - 1) * parseFloat(window.getComputedStyle(el).columnGap);
+      Array.prototype.forEach.call(el.children, function (c) { if (!c.hasAttribute('data-name')) room -= c.getBoundingClientRect().width; });
+      // The names are set in a monospaced type, so a text's width is its characters times the advance of the words the name draws now.
+      var drawn = names[0].firstChild, range = document.createRange();
+      range.selectNodeContents(drawn);
+      var advance = range.getBoundingClientRect().width / Array.from(drawn.textContent).length;
+      var width = function (t) { return Array.from(t).length * advance; };
+      var texts = names.map(function (n) { return n.getAttribute('data-name'); });
+      var order = texts.map(function (t, i) { return i; }).sort(function (x, y) { return width(texts[x]) - width(texts[y]); });
+      var next = {};
+      order.forEach(function (i, k) {
+        var t = texts[i], share = room / (order.length - k), shown = t;
+        for (var n = t.length - 1; n > 0 && width(shown) > share; n--) shown = t.slice(0, Math.floor(n / 2)) + '…' + t.slice(t.length - Math.ceil(n / 2));
+        room -= width(shown);
+        next[i] = { cut: shown === t ? null : shown, width: width(shown) };
+      });
+      if (JSON.stringify(next) !== JSON.stringify(fit[0])) fit[1](next);
+    });
+    var name = function (i) { var f = fit[0][i]; return { position: 'relative', whiteSpace: 'pre', overflow: 'hidden', flex: f ? 'none' : '0 1 auto', minWidth: 0, width: f ? f.width : null }; };
+    var bound = props.bound || 'Choose audio…';
+    return h('div', { ref: row, className: 'bae-m-icue' },
       h('button', { type: 'button', role: 'combobox', 'aria-label': 'Side or disc', 'aria-expanded': false, className: 'bae-plainbtn bae-m-icue-disc' }, h('span', { className: 'bae-strong' }, props.disc), h(Glyph, { set: 'mac', name: 'down', size: 'badge' })),
       h('span', { className: 'bae-m-detail bae-muted', style: { flex: 'none' } }, 'CUE'),
-      // A long sheet name is cut in the middle, and so is the audio pop-up's file name; the pop-up keeps Choose audio… whole, and a bound file's name at least 150 points.
-      h('button', { type: 'button', className: 'bae-plainbtn bae-mono', style: { flex: '0 1 auto', minWidth: 0, overflow: 'hidden' } }, h(MidCut, { text: props.sheet })),
+      h('button', { type: 'button', className: 'bae-plainbtn bae-mono', 'data-name': props.sheet, style: name(0) }, h(MidCut, { text: props.sheet, cut: fit[0][0] && fit[0][0].cut })),
       h('span', { className: 'bae-m-tertiary', 'aria-hidden': true }, '→'),
-      h('button', { type: 'button', role: 'combobox', 'aria-label': 'Audio file', 'aria-expanded': false, className: cx('bae-plainbtn', 'bae-mono', props.unbound ? 'bae-warning' : 'bae-muted'), style: props.unbound ? { flex: 'none' } : { flex: '0 1 auto', minWidth: 150, overflow: 'hidden' } }, props.unbound ? 'Choose audio…' : h(MidCut, { text: props.bound || 'Choose audio…' })));
+      // The pop-up of an unbound sheet keeps Choose audio… whole.
+      props.unbound
+        ? h('button', { type: 'button', role: 'combobox', 'aria-label': 'Audio file', 'aria-expanded': false, className: 'bae-plainbtn bae-mono bae-warning', style: { flex: 'none' } }, 'Choose audio…')
+        : h('button', { type: 'button', role: 'combobox', 'aria-label': 'Audio file', 'aria-expanded': false, className: 'bae-plainbtn bae-mono bae-muted', 'data-name': bound, style: name(1) }, h(MidCut, { text: bound, cut: fit[0][1] && fit[0][1].cut })));
   }
   // Find online: Back (a button) and Identify, the Discogs bar, then Automatic and Search, each heading a button that opens its section, one open at a time; the open section's heading is the current one, as the Mac marks it selected. `automatic`: the Automatic run's state, `not-started`, `working`, `failed`, `nothing-found` or `found` (the default); `chips`, `titleSearch` and `offered`: its identifier band (MacIdentifierBand). `sentence`: why the folder waits on the person, heading Automatic over a rule. The children fill Search when it is open, and follow the band in Automatic, or follow Search manually when nothing was found.
   function MacFindOnline(props) {
