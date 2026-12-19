@@ -1,21 +1,6 @@
 import BaeKitViews
 
 extension WorkBudgets {
-    static let closeEditorCoverPickerExceptions = exceptions(
-        of: .releaseEditor(.closeEditorCoverPicker),
-        [
-            (
-                "The editor's fields update when the cover picker detaches and focus returns.",
-                [
-                    "CommittedTextField": [.body: 40],
-                    "MacAlbumPicker": [.body: 4],
-                    "MacPopUpButton": [.body: 4],
-                    "MacStepper": [.body: 4],
-                ]
-            )
-        ]
-    )
-
     static let closeEditorDocumentTurns = TurnException(
         interaction: .releaseEditor(.closeEditorDocument),
         turns: 3,
@@ -29,11 +14,7 @@ extension WorkBudgets {
             (
                 "The document panel closes and the editor's controls update as focus returns.",
                 [
-                    "CommittedTextField": [.body: 30],
-                    "MacAlbumPicker": [.body: 3],
-                    "MacPopUpButton": [.body: 3],
-                    "MacStepper": [.body: 3],
-                    "ModalHosted": [.body: 6],
+                    "ModalHosted": [.body: 6]
                 ]
             )
         ]
@@ -50,20 +31,15 @@ extension WorkBudgets {
         of: .releaseEditor(.changeCoverInEditor),
         [
             (
-                "The cover picker shows the write in progress and closes. The editor's fields redraw as focus returns and the new cover version loads.",
+                "The cover picker shows the write in progress and closes, and the new cover version loads.",
                 [
                     "Artwork": [.body: 11],
-                    "CommittedTextField": [.body: 40],
                     "CoverSheetView": [.body: 2],
-                    "MacAlbumPicker": [.body: 4],
                     "MacButton": [.body: 12],
                     "MacCoverGallery": [.body: 2],
                     "MacCoverPreview": [.body: 2],
                     "MacCoverTile": [.body: 4],
                     "MacModalHeader": [.body: 2],
-                    "MacPopUpButton": [.body: 4],
-                    "MacStepper": [.body: 4],
-                    "PrimaryButtonStyle.Face": [.body: 6],
                 ]
             )
         ]
@@ -100,21 +76,6 @@ extension WorkBudgets {
             "The document's panel appears over the release editor after the file read answers."
     )
 
-    static let readEditorDocumentExceptions = exceptions(
-        of: .releaseEditor(.readEditorDocument),
-        [
-            (
-                "The editor's fields redraw as the document panel takes the keyboard focus.",
-                [
-                    "CommittedTextField": [.body: 20],
-                    "MacAlbumPicker": [.body: 2],
-                    "MacPopUpButton": [.body: 2],
-                    "MacStepper": [.body: 2],
-                ]
-            )
-        ]
-    )
-
     static let openEditorCoverPickerTurns = TurnException(
         interaction: .releaseEditor(.openEditorCoverPicker),
         turns: 11,
@@ -129,16 +90,12 @@ extension WorkBudgets {
                 "AppKit attaches the cover picker. Its gallery read, refresh and arriving artwork lay out the new sheet.",
                 [
                     "Artwork": [.body: 12],
-                    "CommittedTextField": [.body: 40],
                     "CoverSheetView": [.body: 3],
-                    "MacAlbumPicker": [.body: 4],
                     "MacButton": [.body: 4],
                     "MacCoverGallery": [.body: 3],
                     "MacCoverPreview": [.body: 3],
                     "MacCoverTile": [.body: 4],
                     "MacModalHeader": [.body: 3],
-                    "MacPopUpButton": [.body: 4],
-                    "MacStepper": [.body: 4],
                 ]
             )
         ]
@@ -158,17 +115,13 @@ extension WorkBudgets {
                 "AppKit attaches the cover picker and opens its lightbox. The picture, caption and thumbnails lay out as their reads land.",
                 [
                     "Artwork": [.body: 18],
-                    "CommittedTextField": [.body: 40],
                     "CoverSheetView": [.body: 3],
-                    "MacAlbumPicker": [.body: 4],
                     "MacButton": [.body: 5],
                     "MacCoverGallery": [.body: 4],
                     "MacCoverPreview": [.body: 4],
                     "MacCoverTile": [.body: 4],
                     "MacLightbox": [.body: 2],
                     "MacModalHeader": [.body: 4],
-                    "MacPopUpButton": [.body: 4],
-                    "MacStepper": [.body: 4],
                     "MacThumbnailStrip": [.body: 2],
                 ]
             )

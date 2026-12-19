@@ -44,7 +44,6 @@ extension WorkBudgets {
                     "MacInlineField": [.body: 14],
                     "MacMenuOpener": [.body: 4],
                     "MacReleaseFields": [.body: 2],
-                    "MacStepper": [.body: 2],
                     "MediaCountsEditor": [.body: 2],
                     "ReleaseMetadataHeader": [.body: 2],
                 ]
