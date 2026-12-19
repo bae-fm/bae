@@ -26,7 +26,7 @@ body{margin:0;background:var(--background)}
 </helmet>
 <x-import component-from-global-scope="Bae.MacWelcomeWindow">
   <x-import component-from-global-scope="Bae.MacWelcomeHome" state="damaged-join"></x-import>
-  <x-import component-from-global-scope="Bae.MacAlert" title="Discard the unfinished join?" message="It did not finish, and this Mac cannot read what it saved. Discarding removes it from this Mac. The library in the cloud is not touched.">
+  <x-import component-from-global-scope="Bae.MacAlert" title="Discard the unfinished join?" message="It did not finish, and this Mac cannot read what it saved. Discarding removes it from this Mac. The library in the cloud is not touched." long-message="{{ true }}">
     <x-import component-from-global-scope="Bae.MacButton" destructive="{{yes}}" size="alert">Discard</x-import>
     <x-import component-from-global-scope="Bae.MacButton" size="alert">Cancel</x-import>
   </x-import>

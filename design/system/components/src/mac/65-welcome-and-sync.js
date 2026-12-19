@@ -91,7 +91,7 @@
     return h('div', { className: 'bae-m-cloudhome' },
       h(MacSection, { title: 'Cloud home' },
         h(MacBox, null, rows),
-        provider === 's3' && props.oldKey ? h(MacNotice, { tone: 'info', dismiss: true, title: 'Saved the new S3 key.', subtitle: deleteOldKey(props.oldKey) }) : null));
+        provider === 's3' && props.oldKey ? h(MacNotice, { tone: 'info', dismiss: true, title: 'Saved the new S3 key.', subtitle: deleteOldKey(props.oldKey).replace('s console', 's\u00a0console') }) : null));
   }
 
   // The two fields of an S3 access key, as Replace key and joining an S3 library ask for them. `focus`: 'id' or 'secret' (the default), the field that has focus; `refused`: S3 storage turned the key down, said above the fields.
