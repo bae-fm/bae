@@ -35,9 +35,7 @@ public struct MacBrowseSplit<ListPane: View, Detail: View>: View {
                 .safeAreaPadding(.bottom, ThemeSpace.section)
                 .frame(width: Self.listWidth)
                 .frame(maxHeight: .infinity, alignment: .top)
-                .background {
-                    if fills == nil { PageBackground() }
-                }
+                .pageBackground(unless: fills)
             MacLibraryPage { detail }
         }
         .countsLayout(countsBody)

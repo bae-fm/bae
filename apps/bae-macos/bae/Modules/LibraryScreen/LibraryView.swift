@@ -72,9 +72,7 @@ public struct LibraryView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .environment(\.libraryPageScrolls, pageScrolls)
         }
-        .background {
-            if fills == nil { PageBackground() }
-        }
+        .pageBackground(unless: fills)
         .readTask(id: uiStore.libraryBrowserMode) {
             switch uiStore.libraryBrowserMode {
             case .albums:

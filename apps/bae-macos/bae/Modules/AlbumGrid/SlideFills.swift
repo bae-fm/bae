@@ -344,3 +344,13 @@ public struct PageBackground: View {
             .countsLayout(countsBody)
     }
 }
+
+extension View {
+    /// Draws the page's background behind the view in a host that supplies no
+    /// slide fills.
+    public func pageBackground(unless fills: SlideFills?) -> some View {
+        background {
+            if fills == nil { PageBackground() }
+        }
+    }
+}
