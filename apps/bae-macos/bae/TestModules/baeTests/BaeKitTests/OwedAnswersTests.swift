@@ -432,6 +432,34 @@ extension OwedAnswersTests {
         read.cancel()
     }
 
+    @Test("a read that moves waits in the fake for a first answer again")
+    func aMovedReadWaitsForAFirstAnswerAgain() async throws {
+        let read = PullQueue<String>(
+            line: line,
+            arguments: .of("one"),
+            owesFirstAnswer: true
+        )
+        Task { [received] in
+            while let value = try? await read.next() {
+                received.record(value)
+            }
+        }
+        read.deliver("first")
+        try await Wait.until {
+            received.all == ["first"] && line.onTheirWay == 0
+                && line.readersWaiting == 1
+        }
+
+        // The app counts the moved read until its first answer.
+        read.reads("two")
+        let moved = ScreenReads.FirstValue(count: line.unanswered)
+        read.owe("second")
+
+        #expect(FakeSettling.pendingWork(line: line, windowWork: nil) == nil)
+        moved.answered()
+        read.cancel()
+    }
+
     @Test("handing on everything owed hands on each answer in turn order")
     func handingOnEverythingOwed() async throws {
         call("b")

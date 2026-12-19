@@ -185,9 +185,16 @@
             slot.line.register(slot, named: slot.name, answeringCall: true)
         }
 
-        /// The read now reads `arguments`: the id or query it moved to.
+        /// The read now reads `arguments`: the id or query it moved to. The app
+        /// counts a read that moves as unanswered until the moved read's first
+        /// answer, so the read waits for a first answer again.
         public func reads(_ arguments: String) {
-            slot.line.locked { slot.arguments = arguments }
+            slot.line.locked {
+                guard slot.arguments != arguments else { return }
+                slot.arguments = arguments
+                slot.open?.hasAnswered = false
+                slot.line.recount()
+            }
         }
 
         /// The next pull answers `value`, once the test hands it on.
