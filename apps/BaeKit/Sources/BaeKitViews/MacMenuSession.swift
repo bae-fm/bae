@@ -26,6 +26,22 @@ import BaeKit
             case .over, .at: nil
             }
         }
+
+        /// The point whose display the menu opens on: the anchor's centre,
+        /// or the point itself.
+        var displayPoint: NSPoint {
+            switch self {
+            case .below(let rect), .underTrailing(let rect), .over(let rect, _):
+                NSPoint(x: rect.midX, y: rect.midY)
+            case .at(let point): point
+            }
+        }
+
+        /// The index of the frame that shows the point the menu opens from,
+        /// whatever display the pointer is on.
+        func displayIndex(in frames: [NSRect]) -> Int? {
+            frames.firstIndex { $0.contains(displayPoint) }
+        }
     }
 
     /// A borderless panel. The root panel can take the keyboard when its
@@ -272,58 +288,18 @@ import BaeKit
             placement: MacMenuPlacement,
             entries: [MacMenuEntry]
         ) -> (face: NSRect, tallest: CGFloat) {
-            func originFor(height: CGFloat) -> NSPoint {
-                switch placement {
-                case .below(let rect):
-                    return NSPoint(x: rect.minX, y: rect.minY - 2 - height)
-                case .underTrailing(let rect):
-                    return NSPoint(
-                        x: rect.maxX - fullSize.width,
-                        y: rect.minY - ThemeSpace.inline - height
-                    )
-                case .over(let rect, let chosen):
-                    let frames = MacMenuMetrics.frames(
-                        of: entries,
-                        width: fullSize.width
-                    )
-                    let down = chosen.map { frames[$0].midY } ?? 0
-                    return NSPoint(
-                        x: rect.minX - MacMenuMetrics.wordsInset,
-                        y: rect.midY + down - height
-                    )
-                case .at(let point):
-                    return NSPoint(x: point.x, y: point.y - height)
-                }
-            }
-            var size = fullSize
-            var origin = originFor(height: size.height)
+            let screens = NSScreen.screens
             let screen =
-                NSScreen.screens.first {
-                    $0.frame.contains(NSPoint(x: origin.x, y: origin.y))
-                        || $0.frame.contains(NSEvent.mouseLocation)
-                } ?? fallbackScreen
-            let visible = screen.visibleFrame
-            let tallest = MacMenuMetrics.tallestFace(onScreenOf: visible.height)
-            size.height = MacMenuMetrics.faceHeight(
-                of: entries,
-                tallest: tallest
+                placement.displayIndex(in: screens.map(\.frame))
+                .map {
+                    screens[$0]
+                } ?? parent.screen ?? fallbackScreen
+            return Self.face(
+                fullSize,
+                placement: placement,
+                entries: entries,
+                visible: screen.visibleFrame
             )
-            origin = originFor(height: size.height)
-            // Flip above the anchor, or up from the point, when there is no
-            // room below.
-            if origin.y < visible.minY, let rect = placement.anchorBelow {
-                let above = rect.maxY + 2
-                if above + size.height <= visible.maxY { origin.y = above }
-            }
-            else if origin.y < visible.minY, case .at(let point) = placement {
-                origin.y = point.y
-            }
-            let margin = MacMenuMetrics.screenMargin
-            origin.x = min(origin.x, visible.maxX - size.width - margin)
-            origin.x = max(origin.x, visible.minX + margin)
-            origin.y = min(origin.y, visible.maxY - size.height - margin)
-            origin.y = max(origin.y, visible.minY + margin)
-            return (NSRect(origin: origin, size: size), tallest)
         }
 
         private func accessibilityItems(
@@ -373,6 +349,61 @@ import BaeKit
     }
 
     extension MacMenuSession {
+        /// The face's frame on a display with `visible` as its visible
+        /// frame, with the tallest face that display allows.
+        static func face(
+            _ fullSize: NSSize,
+            placement: MacMenuPlacement,
+            entries: [MacMenuEntry],
+            visible: NSRect
+        ) -> (face: NSRect, tallest: CGFloat) {
+            func originFor(height: CGFloat) -> NSPoint {
+                switch placement {
+                case .below(let rect):
+                    return NSPoint(x: rect.minX, y: rect.minY - 2 - height)
+                case .underTrailing(let rect):
+                    return NSPoint(
+                        x: rect.maxX - fullSize.width,
+                        y: rect.minY - ThemeSpace.inline - height
+                    )
+                case .over(let rect, let chosen):
+                    let frames = MacMenuMetrics.frames(
+                        of: entries,
+                        width: fullSize.width
+                    )
+                    let down = chosen.map { frames[$0].midY } ?? 0
+                    return NSPoint(
+                        x: rect.minX - MacMenuMetrics.wordsInset,
+                        y: rect.midY + down - height
+                    )
+                case .at(let point):
+                    return NSPoint(x: point.x, y: point.y - height)
+                }
+            }
+            var size = fullSize
+            let tallest = MacMenuMetrics.tallestFace(onScreenOf: visible.height)
+            size.height = MacMenuMetrics.faceHeight(
+                of: entries,
+                tallest: tallest
+            )
+            var origin = originFor(height: size.height)
+            // Flip above the anchor, or up from the point, when there is no
+            // room below.
+            if origin.y < visible.minY, let rect = placement.anchorBelow {
+                let above = rect.maxY + 2
+                if above + size.height <= visible.maxY { origin.y = above }
+            }
+            else if origin.y < visible.minY, case .at(let point) = placement {
+                origin.y = point.y
+            }
+            let margin = MacMenuMetrics.screenMargin
+            origin.x = min(origin.x, visible.maxX - size.width - margin)
+            origin.x = max(origin.x, visible.minX + margin)
+            origin.y = min(origin.y, visible.maxY - size.height - margin)
+            origin.y = max(origin.y, visible.minY + margin)
+            return (NSRect(origin: origin, size: size), tallest)
+        }
+
         /// Whether this menu is the one open.
         var isOpen: Bool { Self.current === self }
 
@@ -697,7 +728,13 @@ import BaeKit
             _ level: OpenLevel,
             parentLevel: OpenLevel
         ) -> OpenLevel {
-            guard let visible = (parent.screen ?? NSScreen.main)?.visibleFrame,
+            let screens = NSScreen.screens
+            let point = NSPoint(x: level.face.midX, y: level.face.midY)
+            let screen =
+                screens.first { $0.frame.contains(point) } ?? parent.screen
+                ?? fallbackScreen
+            let visible = screen.visibleFrame
+            guard
                 level.face.maxX > visible.maxX - 4
                     || level.face.minX < parentLevel.face.maxX - 8
             else { return level }

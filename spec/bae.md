@@ -9430,6 +9430,8 @@ On the Mac, the app indicates which item a pop-up currently selects.
 The app highlights an enabled menu item when you point anywhere on its row,
 including its words, and chooses it when you click there.
 People can use arrow keys, Return, Escape and typed letters in menus.
+A Mac menu opens on the display that shows the control or point it opens
+from, whatever display the pointer is on.
 A Mac menu taller than the screen fits the screen and scrolls, and moving the
 highlight scrolls the highlighted item into view.
 Clicking outside a menu closes it. A context click opens the menu for
