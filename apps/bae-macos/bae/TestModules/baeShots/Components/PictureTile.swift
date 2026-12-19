@@ -18,58 +18,48 @@ extension ShotScene {
         ),
         pictureTile(
             "mac.component.picture-tile.kept-chip",
-            picture: .keptPicture(of: "Juno Vale", index: 2),
+            variant: 6,
             chip: "Kept"
         ),
         pictureTile(
             "mac.component.picture-tile.selected",
-            picture: .keptPicture(of: "Juno Vale", index: 2),
+            variant: 2,
             selected: true
         ),
-        pictureTile("mac.component.picture-tile.button", button: true),
+        pictureTile("mac.component.picture-tile.button", button: "Discogs"),
         pictureTile(
             "mac.component.picture-tile.another-picture",
-            picture: .keptPicture(of: "Juno Vale", index: 2)
+            variant: 9
         ),
     ]
 
-    /// Which picture of a person a tile draws.
-    private enum TilePicture {
-        case own
-        case keptPicture(of: String, index: Int)
-
-        @MainActor
-        var image: BridgeImageRef {
-            switch self {
-            case .own: ShotScene.cover("Juno Vale")
-            case .keptPicture(let person, let index):
-                BoardArtwork.keptPicture(of: person, index: index)
-            }
-        }
-    }
-
     /// One tile at its default size, with its selection ring behind it when
-    /// `selected`, and in a button when `button`.
+    /// `selected`, and in a button that VoiceOver reads as `button` when it
+    /// is given. `variant` names another picture of the person, as the board's
+    /// variants draw it.
     private static func pictureTile(
         _ id: String,
-        picture: TilePicture = .own,
+        variant: Int? = nil,
         isMain: Bool = false,
         round: Bool = false,
         chip: LocalizedStringKey? = nil,
         selected: Bool = false,
-        button: Bool = false
+        button: String? = nil
     ) -> ShotScene {
         component(id, height: 90, images: coverStore()) {
             let tile = PictureTile(
-                image: picture.image,
+                image: variant.map {
+                    BoardArtwork.variantPicture(of: "Juno Vale", variant: $0)
+                } ?? cover("Juno Vale"),
                 isMain: isMain,
                 round: round,
                 chip: chip
             )
             Group {
-                if button {
+                if let button {
                     Button(action: {}, label: { tile })
                         .buttonStyle(.plain)
+                        .accessibilityLabel(Text(verbatim: button))
                 }
                 else {
                     tile.background {

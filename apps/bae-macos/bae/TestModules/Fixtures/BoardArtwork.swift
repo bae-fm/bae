@@ -77,50 +77,160 @@ final class BoardArtwork {
 
     /// A person's kept picture as the boards draw it (`PictureTile`): the
     /// first is the person's picture, and each after it the board's variant
-    /// 2 of it, in grayscale at 1.1 contrast.
+    /// 2 of it.
     static func keptPicture(of person: String, index: Int) -> BridgeImageRef {
+        variantPicture(of: person, variant: index == 1 ? 1 : 2, place: index)
+    }
+
+    /// Another picture of a person, as `PictureTile`'s variant `variant`
+    /// draws it: 1 is the person's picture, and 2, 6 and 9 filter it.
+    static func variantPicture(
+        of person: String,
+        variant: Int,
+        place: Int = 1
+    ) -> BridgeImageRef {
         BridgeImageRef(
-            id: KeptPicture(person: person, index: index).id,
+            id: KeptPicture(person: person, variant: variant, place: place).id,
             version: "1",
             imageType: .personPicture
         )
     }
 
-    /// The id of a kept picture's image, which names its person and place.
+    /// The id of a kept picture's image, which names its person, variant and
+    /// place.
     private struct KeptPicture {
         let person: String
-        let index: Int
+        let variant: Int
+        let place: Int
 
         private static let mark = "/kept/"
 
-        init(person: String, index: Int) {
+        init(person: String, variant: Int, place: Int) {
             self.person = person
-            self.index = index
+            self.variant = variant
+            self.place = place
         }
 
         init?(id: String) {
-            guard let range = id.range(of: Self.mark),
-                let index = Int(id[range.upperBound...])
-            else { return nil }
-            self.init(person: String(id[..<range.lowerBound]), index: index)
+            guard let range = id.range(of: Self.mark) else { return nil }
+            let numbers = id[range.upperBound...].split(separator: "/")
+                .compactMap { Int($0) }
+            guard numbers.count == 2 else { return nil }
+            self.init(
+                person: String(id[..<range.lowerBound]),
+                variant: numbers[0],
+                place: numbers[1]
+            )
         }
 
-        var id: String { person + Self.mark + String(index) }
+        var id: String { "\(person)\(Self.mark)\(variant)/\(place)" }
 
         func data() throws -> Data {
             let picture = try BoardArtwork.data(named: person)
-            return index == 1 ? picture : try Self.grayscale(picture)
+            switch variant {
+            case 1: return picture
+            // `grayscale(1) contrast(1.1)`
+            case 2:
+                return try Self.filtered(picture) { image in
+                    let filter = CIFilter.colorControls()
+                    filter.inputImage = image
+                    filter.saturation = 0
+                    filter.contrast = 1.1
+                    return filter.outputImage
+                }
+            // `saturate(1.4)`
+            case 6:
+                return try Self.filtered(picture) { image in
+                    Self.multiplied(image, by: Self.saturation(1.4))
+                }
+            // `hue-rotate(-20deg) saturate(1.2) brightness(1.05)`
+            case 9:
+                return try Self.filtered(picture) { image in
+                    let rotated = Self.multiplied(
+                        image,
+                        by: Self.hueRotation(degrees: -20)
+                    )
+                    let saturated = rotated.flatMap {
+                        Self.multiplied($0, by: Self.saturation(1.2))
+                    }
+                    return saturated.flatMap {
+                        Self.multiplied(
+                            $0,
+                            by: [[1.05, 0, 0], [0, 1.05, 0], [0, 0, 1.05]]
+                        )
+                    }
+                }
+            default: throw CocoaError(.featureUnsupported)
+            }
         }
 
-        /// `picture` as CSS's `grayscale(1) contrast(1.1)` draws it.
-        private static func grayscale(_ picture: Data) throws -> Data {
-            let filter = CIFilter.colorControls()
-            filter.inputImage = CIImage(data: picture)
-            filter.saturation = 0
-            filter.contrast = 1.1
+        /// The colour matrix of CSS's `saturate(amount)`.
+        private static func saturation(_ amount: CGFloat) -> [[CGFloat]] {
+            [
+                [
+                    0.213 + 0.787 * amount, 0.715 - 0.715 * amount,
+                    0.072 - 0.072 * amount,
+                ],
+                [
+                    0.213 - 0.213 * amount, 0.715 + 0.285 * amount,
+                    0.072 - 0.072 * amount,
+                ],
+                [
+                    0.213 - 0.213 * amount, 0.715 - 0.715 * amount,
+                    0.072 + 0.928 * amount,
+                ],
+            ]
+        }
+
+        /// The colour matrix of CSS's `hue-rotate(degrees)`.
+        private static func hueRotation(degrees: CGFloat) -> [[CGFloat]] {
+            let c = cos(degrees * .pi / 180)
+            let s = sin(degrees * .pi / 180)
+            return [
+                [
+                    0.213 + 0.787 * c - 0.213 * s,
+                    0.715 - 0.715 * c - 0.715 * s,
+                    0.072 - 0.072 * c + 0.928 * s,
+                ],
+                [
+                    0.213 - 0.213 * c + 0.143 * s,
+                    0.715 + 0.285 * c + 0.140 * s,
+                    0.072 - 0.072 * c - 0.283 * s,
+                ],
+                [
+                    0.213 - 0.213 * c - 0.787 * s,
+                    0.715 - 0.715 * c + 0.715 * s,
+                    0.072 + 0.928 * c + 0.072 * s,
+                ],
+            ]
+        }
+
+        /// `image` with its red, green and blue multiplied by `rows`, each
+        /// clamped as CSS clamps a filter's result.
+        private static func multiplied(
+            _ image: CIImage,
+            by rows: [[CGFloat]]
+        ) -> CIImage? {
+            let vectors = rows.map { CIVector(x: $0[0], y: $0[1], z: $0[2]) }
+            let filter = CIFilter.colorMatrix()
+            filter.inputImage = image
+            filter.rVector = vectors[0]
+            filter.gVector = vectors[1]
+            filter.bVector = vectors[2]
+            let clamp = CIFilter.colorClamp()
+            clamp.inputImage = filter.outputImage
+            return clamp.outputImage
+        }
+
+        /// `picture` through `filter`, as a CSS filter draws it.
+        private static func filtered(
+            _ picture: Data,
+            by filter: (CIImage) -> CIImage?
+        ) throws -> Data {
             // CSS filters work on sRGB values, where Core Image works in
             // linear light unless told otherwise.
-            guard let image = filter.outputImage,
+            guard let input = CIImage(data: picture),
+                let image = filter(input),
                 let space = CGColorSpace(name: CGColorSpace.sRGB),
                 let jpeg = CIContext(options: [.workingColorSpace: space])
                     .jpegRepresentation(
