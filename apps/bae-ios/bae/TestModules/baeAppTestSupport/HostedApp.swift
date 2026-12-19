@@ -10,7 +10,7 @@ import XCTest
 @testable import IosServices
 @testable import ShotsHarness
 
-/// The started bae, which a run of these tests is hosted in: the library its
+/// The started bae, which a run of the smoke tests is hosted in: the library its
 /// launch opened on the run's fixture (apps/bae-ios/hosted-tests-library.py), and
 /// what the app's root view installs for the screens it shows.
 @MainActor

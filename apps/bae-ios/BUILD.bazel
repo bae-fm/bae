@@ -1,7 +1,7 @@
 load("@rules_python//python:defs.bzl", "py_binary")
 load("//bazel:check_srcs.bzl", "check_srcs")
 
-# The writer of the library that the hosted tests' bundle carries.
+# The writer of the library that the smoke tests' bundle carries.
 py_binary(
     name = "hosted_tests_library",
     srcs = ["hosted-tests-library.py"],

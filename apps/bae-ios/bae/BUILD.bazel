@@ -226,8 +226,9 @@ objc_library(
     target_compatible_with = IOS_ONLY,
 )
 
-# The observer configures the test display and waits for fixture-backed
-# launches to open their library before the first case.
+# Names HostedTestRun as the bundle's principal class, which XCTest makes as
+# the bundle loads: it turns UIKit's animations off and, on a Mac, puts the
+# app's window on the test display.
 genrule(
     name = "app_tests_info_plist",
     outs = ["HostedTestRun-Info.plist"],
