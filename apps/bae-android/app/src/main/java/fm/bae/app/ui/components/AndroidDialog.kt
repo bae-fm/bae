@@ -95,10 +95,9 @@ data class DialogAction(
 )
 
 /**
- * A dialog's last row, at its right: [dismiss] (Cancel) first, then the [action], in the accent, in the
- * danger colour when destructive, or as the accent's filled button when filled. Beside an action, Cancel is
- * in the text colour, so two coloured buttons never sit side by side; alone, as under a list of choices, it
- * keeps the accent.
+ * A dialog's last row, at its right: [dismiss] (Cancel) first, in the text colour, then the [action], in the
+ * accent, in the danger colour when destructive, or as the accent's filled button when filled. A button that only
+ * closes a dialog with nothing to cancel, such as OK, is the dialog's [action].
  */
 @Composable
 fun AndroidDialogActions(
@@ -113,7 +112,7 @@ fun AndroidDialogActions(
             DialogActionButton(
                 action = it,
                 kind = ButtonKind.TEXT,
-                tone = if (action != null) ButtonTone.NEUTRAL else ButtonTone.DEFAULT,
+                tone = ButtonTone.NEUTRAL,
             )
         }
         action?.let {
