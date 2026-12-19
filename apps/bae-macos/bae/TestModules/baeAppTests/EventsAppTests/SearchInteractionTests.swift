@@ -303,10 +303,7 @@ extension SearchInteractionTests {
         in buttons: [AccessibilityTree.Node],
         on run: GridWindow
     ) -> AccessibilityTree.Node? {
-        buttons.first { button in
-            run.names(button)
-                .contains { $0 == title || $0.hasPrefix("\(title),") }
-        }
+        buttons.first { run.isRow($0, titled: title) }
     }
 
     fileprivate func search(
