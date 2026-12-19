@@ -90,10 +90,12 @@ public final class WorkPageReader {
     }
 
     /// Show the work `workId`, opening the reads on first use. Another work
-    /// moves each read in place.
+    /// moves each read in place. The state keeps the page while the kept
+    /// answers answer `workId`, as on a show after `close` of the same work,
+    /// and empties otherwise until the reads answer.
     public func show(_ workId: String) {
-        if self.workId != workId {
-            publish(LibraryProjectionState())
+        let moved = self.workId != workId
+        if moved {
             failure = nil
         }
         self.workId = workId
@@ -121,7 +123,12 @@ public final class WorkPageReader {
         releasesReader?.show(workId)
         tracksReader?.show(workId)
         sectionsReader?.show(workId)
-        refresh()
+        if let next = settledState() {
+            publish(next)
+        }
+        else if moved {
+            publish(LibraryProjectionState())
+        }
     }
 
     /// Read the page again on fresh reads, after one failed.
@@ -202,20 +209,25 @@ public final class WorkPageReader {
         )
     }
 
-    /// Work out the state from the five answers and the failure. A read that
-    /// answers again with the page the state holds, or a `show` of the work
-    /// shown, leaves the state alone, so the page's views run their bodies
-    /// only for a change they show.
+    /// The state the five answers and the failure give, or `nil` while a read
+    /// has not answered the work shown.
+    private func settledState() -> LibraryProjectionState<WorkPageValue>? {
+        projection.settled(failure: failure, answered: answeredPage())
+    }
+
+    /// Work out the state from the five answers and the failure.
     private func refresh() {
-        if let next = projection.settled(
-            failure: failure,
-            answered: answeredPage()
-        ), next != projection {
+        if let next = settledState() {
             publish(next)
         }
     }
 
+    /// Make `next` the state. A state equal to the one held, such as a read
+    /// that answers again with the page shown, or the empty state of a
+    /// reader's first `show`, changes nothing, so the page's views run their
+    /// bodies only for a change they show.
     private func publish(_ next: LibraryProjectionState<WorkPageValue>) {
+        guard next != projection else { return }
         let previous = projection.value?.work
         let work = next.value?.work
         withMutation(keyPath: \.state) {

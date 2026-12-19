@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitStore
+import Observation
 import Testing
 
 @testable import BaeKitServices
@@ -89,7 +90,40 @@ struct WorkPageReaderTests {
         // Both apps close the reads when a page goes under another one, and
         // show the work again on Back.
         reader.close()
+        let changed = Changed()
+        observeState(of: reader, into: changed)
         reader.show("work-1")
         #expect(reader.state.value?.work.workId == "work-1")
+        #expect(!changed.value)
+    }
+
+    @MainActor
+    @Test("a reader's first show leaves its empty state unchanged")
+    func firstShowChangesNothing() {
+        let feeds = WorkFeeds()
+        let reader = WorkPageReader(
+            library: Library(workPageReads: feeds.reads)
+        )
+        let changed = Changed()
+        observeState(of: reader, into: changed)
+
+        reader.show("work-1")
+        #expect(!changed.value)
+    }
+}
+
+/// Whether an observed value changed.
+@MainActor
+private final class Changed {
+    var value = false
+}
+
+/// Set `changed` when the reader's state next changes.
+@MainActor
+private func observeState(of reader: WorkPageReader, into changed: Changed) {
+    withObservationTracking {
+        _ = reader.state
+    } onChange: {
+        MainActor.assumeIsolated { changed.value = true }
     }
 }
