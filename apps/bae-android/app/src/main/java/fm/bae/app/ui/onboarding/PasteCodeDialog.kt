@@ -1,6 +1,7 @@
 package fm.bae.app.ui.onboarding
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -8,6 +9,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.R
 import fm.bae.app.ui.components.AndroidDialog
@@ -66,12 +69,16 @@ fun pasteCodeParts(
         title = text.title,
         message = text.instructions,
         content = {
+            // The dialog is for typing or pasting a code, so it opens in its field with the keyboard up.
+            val focus = remember { FocusRequester() }
             AndroidTextField(
+                modifier = Modifier.focusRequester(focus),
                 value = code(),
                 onValueChange = onCodeChange,
                 label = text.label,
                 kind = TextFieldKind.CODE,
             )
+            LaunchedEffect(focus) { focus.requestFocus() }
         },
         action = DialogAction(text.confirmLabel, onConfirm, enabled = canConfirm),
         dismiss = DialogAction(stringResource(R.string.cancel), onDismiss),
