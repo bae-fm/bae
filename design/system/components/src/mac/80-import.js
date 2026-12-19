@@ -332,11 +332,76 @@
       h('span', { className: 'bae-m-itable-cell' }, h(MacAlbumArtistField, { artist: props.artist, chip: props.artistChip, picker: props.artistPicker, inherited: props.inherited, placeholder: 'Artist', column: true })),
       h('span', { className: 'bae-num', style: { justifySelf: 'end', textAlign: 'right' } }, props.length, props.listed ? h('span', { className: 'bae-warning', title: 'Listed length' }, ' ' + props.listed) : null));
   }
-  // A file name as the caption draws it: `cut`, the name cut in the middle (MacImportSheetCaption's layout), or the whole name. The drawn words are hidden from assistive technology, which reads the whole name from a copy that takes no room.
-  function MidCut(props) {
+  // A row of texts laid out as SwiftUI's HStack lays it out, for a board row whose app cuts its texts. The row (`data-stack`) offers its children the room its gaps leave, in turn, the least flexible first, each an equal share of what is left, and each takes what it needs of its share. A text (`data-cut`: `tail`, or `middle` for a file name) takes its whole width when it fits; otherwise AppKit cuts it to the most characters that fit with an ellipsis, at the end, or in the middle with half from each end and the end taking the odd one, and the text takes the width it then draws. A row inside the row (`data-stack`) takes what its own children take, and any other child keeps its own width.
+  // `fit(key)` gives the text whose `data-key` is key its width and the cut words to draw, nil while the row draws every text whole to measure it: at first, and again once the page's fonts load.
+  function useStackFit() {
+    var row = React.useRef(null), fit = React.useState(null);
+    React.useEffect(function () {
+      var live = true;
+      document.fonts.ready.then(function () { if (live) fit[1](null); });
+      return function () { live = false; };
+    }, []);
+    React.useLayoutEffect(function () { if (!fit[0] && row.current) fit[1](stackFit(row.current)); });
+    return { ref: row, fit: function (key) { return fit[0] && fit[0][key]; } };
+  }
+  function stackFit(row) {
+    var fits = {};
+    var gap = function (el) { return parseFloat(window.getComputedStyle(el).columnGap) || 0; };
+    var node = function (el) {
+      if (el.hasAttribute('data-cut')) return cutText(el);
+      if (el.hasAttribute('data-stack')) {
+        var kids = Array.prototype.map.call(el.children, node);
+        return { kids: kids, gap: gap(el), flex: kids.reduce(function (sum, k) { return sum + k.flex; }, 0) };
+      }
+      return { width: el.getBoundingClientRect().width, flex: 0 };
+    };
+    var place = function (n, offer) {
+      if (n.kids) {
+        var room = offer - n.gap * (n.kids.length - 1), taken = n.gap * (n.kids.length - 1);
+        n.kids.slice().sort(function (x, y) { return x.flex - y.flex; }).forEach(function (k, i, order) {
+          var w = place(k, room / (order.length - i));
+          room -= w;
+          taken += w;
+        });
+        return taken;
+      }
+      if (!n.cut) return n.width;
+      var shown = n.cut(offer);
+      fits[n.key] = shown;
+      return shown.width;
+    };
+    var style = window.getComputedStyle(row);
+    place(node(row), row.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight));
+    return fits;
+  }
+  // A cut text's words: the cut words drawn, and the whole text for assistive technology, as AppKit names a cut label by its whole text. Its element is positioned, so the whole text's clipped box stays inside it.
+  function CutWords(props) {
+    if (!props.cut) return props.text;
     return h(React.Fragment, null,
-      h('span', { 'aria-hidden': true }, props.cut || props.text),
+      h('span', { 'aria-hidden': true }, props.cut),
       h('span', { style: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' } }, props.text));
+  }
+  // A `data-cut` text as `stackFit` measures it, drawn whole: its width, and how it cuts to an offer. Words in several runs (a sourced value's catalogs) cut at the offer's edge.
+  function cutText(el) {
+    var range = document.createRange();
+    range.selectNodeContents(el);
+    var whole = range.getBoundingClientRect().width, text = el.childNodes.length === 1 && el.firstChild.nodeType === 3 ? el.firstChild : null;
+    var cut = function (offer) {
+      if (whole <= offer + 0.5) return { cut: null, width: whole };
+      if (!text) return { cut: null, width: offer };
+      var t = text.data, span = function (from, to) { range.setStart(text, from); range.setEnd(text, to); return range.getBoundingClientRect().width; };
+      var mark = document.createTextNode('…');
+      el.appendChild(mark);
+      range.selectNodeContents(mark);
+      var ellipsis = range.getBoundingClientRect().width;
+      el.removeChild(mark);
+      var middle = el.getAttribute('data-cut') === 'middle';
+      var shown = function (n) { var head = middle ? Math.floor(n / 2) : n, tail = n - head; return { words: t.slice(0, head) + '…' + t.slice(t.length - tail), width: span(0, head) + (tail ? span(t.length - tail, t.length) : 0) + ellipsis }; };
+      for (var n = t.length - 1; n > 0 && shown(n).width > offer; n--);
+      var s = shown(n);
+      return { cut: s.words, width: s.width };
+    };
+    return { key: el.getAttribute('data-key'), width: whole, flex: whole, cut: cut };
   }
   // What the import pane says while its import waits in line: a clock and the words, in secondary text, where a running import draws its step and bar.
   function MacImportQueuedLine(props) {
@@ -344,47 +409,19 @@
   }
   // A CUE sheet's caption: the pop-up of which side or disc the sheet is on (Side A on a record or cassette, Disc 1 elsewhere), CUE, the sheet's name (a button that opens it in the viewer), → and the pop-up of the audio its FILE line is bound to.
   function MacImportSheetCaption(props) {
-    var row = React.useRef(null), fit = React.useState({}), fonts = React.useState(false);
-    // The mono face loads after the first layout, and the names' widths are measured from it, so the caption renders, and so measures them, again once the page's fonts are ready.
-    React.useEffect(function () {
-      var live = true;
-      document.fonts.ready.then(function () { if (live) fonts[1](true); });
-      return function () { live = false; };
-    }, []);
-    // SwiftUI's HStack offers its texts the room the rest leaves, in turn, the narrowest first, each an equal share of what is left. A name that does not fit is cut as AppKit cuts it, to the most characters that fit around an ellipsis, half from the start and half from the end, the end taking the odd one, and the name then takes the width it draws.
-    React.useLayoutEffect(function () {
-      var el = row.current;
-      if (!el) return;
-      var names = Array.prototype.filter.call(el.children, function (c) { return c.hasAttribute('data-name'); });
-      var room = el.clientWidth - (el.children.length - 1) * parseFloat(window.getComputedStyle(el).columnGap);
-      Array.prototype.forEach.call(el.children, function (c) { if (!c.hasAttribute('data-name')) room -= c.getBoundingClientRect().width; });
-      // The names are set in a monospaced type, so a text's width is its characters times the advance of the words the name draws now.
-      var drawn = names[0].firstChild, range = document.createRange();
-      range.selectNodeContents(drawn);
-      var advance = range.getBoundingClientRect().width / Array.from(drawn.textContent).length;
-      var width = function (t) { return Array.from(t).length * advance; };
-      var texts = names.map(function (n) { return n.getAttribute('data-name'); });
-      var order = texts.map(function (t, i) { return i; }).sort(function (x, y) { return width(texts[x]) - width(texts[y]); });
-      var next = {};
-      order.forEach(function (i, k) {
-        var t = texts[i], share = room / (order.length - k), shown = t;
-        for (var n = t.length - 1; n > 0 && width(shown) > share; n--) shown = t.slice(0, Math.floor(n / 2)) + '…' + t.slice(t.length - Math.ceil(n / 2));
-        room -= width(shown);
-        next[i] = { cut: shown === t ? null : shown, width: width(shown) };
-      });
-      if (JSON.stringify(next) !== JSON.stringify(fit[0])) fit[1](next);
-    });
-    var name = function (i) { var f = fit[0][i]; return { position: 'relative', whiteSpace: 'pre', overflow: 'hidden', flex: f ? 'none' : '0 1 auto', minWidth: 0, width: f ? f.width : null }; };
-    var bound = props.bound || 'Choose audio…';
-    return h('div', { ref: row, className: 'bae-m-icue' },
+    var stack = useStackFit(), bound = props.bound || 'Choose audio…';
+    // A name draws as `stackFit` cuts it, and its whole text names it.
+    var name = function (key) { var f = stack.fit(key); return { 'data-cut': 'middle', 'data-key': key, style: { position: 'relative', flex: 'none', overflow: 'hidden', whiteSpace: 'pre', width: f ? f.width : null } }; };
+    var words = function (key, text) { var f = stack.fit(key); return h(CutWords, { text: text, cut: f && f.cut }); };
+    return h('div', { ref: stack.ref, 'data-stack': true, className: 'bae-m-icue' },
       h('button', { type: 'button', role: 'combobox', 'aria-label': 'Side or disc', 'aria-expanded': false, className: 'bae-plainbtn bae-m-icue-disc' }, h('span', { className: 'bae-strong' }, props.disc), h(Glyph, { set: 'mac', name: 'down', size: 'badge' })),
       h('span', { className: 'bae-m-detail bae-muted', style: { flex: 'none' } }, 'CUE'),
-      h('button', { type: 'button', className: 'bae-plainbtn bae-mono', 'data-name': props.sheet, style: name(0) }, h(MidCut, { text: props.sheet, cut: fit[0][0] && fit[0][0].cut })),
+      h('button', Object.assign({ type: 'button', className: 'bae-plainbtn bae-mono' }, name('s')), words('s', props.sheet)),
       h('span', { className: 'bae-m-tertiary', 'aria-hidden': true }, '→'),
       // The pop-up of an unbound sheet keeps Choose audio… whole.
       props.unbound
         ? h('button', { type: 'button', role: 'combobox', 'aria-label': 'Audio file', 'aria-expanded': false, className: 'bae-plainbtn bae-mono bae-warning', style: { flex: 'none' } }, 'Choose audio…')
-        : h('button', { type: 'button', role: 'combobox', 'aria-label': 'Audio file', 'aria-expanded': false, className: 'bae-plainbtn bae-mono bae-muted', 'data-name': bound, style: name(1) }, h(MidCut, { text: bound, cut: fit[0][1] && fit[0][1].cut })));
+        : h('button', Object.assign({ type: 'button', role: 'combobox', 'aria-label': 'Audio file', 'aria-expanded': false, className: 'bae-plainbtn bae-mono bae-muted' }, name('a')), words('a', bound)));
   }
   // Find online: Back (a button) and Identify, the Discogs bar, then Automatic and Search, each heading a button that opens its section, one open at a time; the open section's heading is the current one, as the Mac marks it selected. `automatic`: the Automatic run's state, `not-started`, `working`, `failed`, `nothing-found` or `found` (the default); `chips`, `titleSearch` and `offered`: its identifier band (MacIdentifierBand). `sentence`: why the folder waits on the person, heading Automatic over a rule. The children fill Search when it is open, and follow the band in Automatic, or follow Search manually when nothing was found.
   function MacFindOnline(props) {
@@ -522,19 +559,19 @@
     var sv = function (v) { return v ? h(MacSourcedValue, { value: v }) : null; };
     // Each value is one Text, cut at its cell's edge, so the cell lays it out as a box at its half-point width.
     var cell = function (key, className, value, extra) { return h('span', { key: key, className: cx('bae-m-prow-cell', 'bae-m-prow-text', extra) }, value ? h('span', { className: cx('bae-m-text bae-ellipsis', className) }, value) : null); };
-    var words = list(props.details);
-    var details = [words.length ? h('span', { key: 'd', className: 'bae-m-prow-words' }, words.map(function (w, i) { return h('span', { key: i }, w); })) : null,
-      props.notes ? h('span', { key: 'n', className: 'bae-m-text bae-m-prow-notes' }, sv(props.notes)) : null,
+    var words = list(props.details), stack = useStackFit();
+    // A word, or the notes, draws as `stackFit` cuts it at the end: Limited e… Numbered.
+    var cut = function (key, className, text) { var f = stack.fit(key); return h('span', { key: key, 'data-cut': 'tail', 'data-key': key, className: className, style: f ? { width: f.width } : null }, h(CutWords, { text: text, cut: f && f.cut })); };
+    var details = [words.length ? h('span', { key: 'd', 'data-stack': true, className: 'bae-m-prow-words' }, words.map(function (w, i) { return cut('w' + i, null, w); })) : null,
+      props.notes ? cut('n', 'bae-m-text bae-m-prow-notes', sv(props.notes)) : null,
       props.inLibrary ? h('span', { key: 'l', className: 'bae-m-prow-inlib' }, h(StatusGlyph, { tone: 'success', set: 'mac', size: tokenPoints('type-detail-size'), weight: 'regular' }), h('span', null, 'In library')) : null].filter(Boolean);
-    // SwiftUI's HStack hands its texts the line's width in turn, the narrowest first, each its own width or an equal share of what is left, so a short word stays whole while a longer one ends in an ellipsis: Limited e… Numbered. A grid shares its width the same way among columns that each grow to their text's width. In library keeps its width.
-    var tracks = details.map(function (d) { return d.key === 'l' ? 'max-content' : 'minmax(0, max-content)'; }).join(' ');
     return h('div', { className: cx('bae-m-prow', props.selected && 'bae-m-prow-selected', props.inLibrary && 'bae-m-prow-inlibrary') },
       cell('y', 'bae-strong bae-num', sv(props.year), 'bae-m-prow-year'),
       cell('l', 'bae-muted', sv(props.label), 'bae-m-prow-label'),
       cell('c', 'bae-m-tertiary', sv(props.catalog)),
       cell('o', 'bae-m-tertiary', sv(props.country)),
       cell('f', 'bae-m-tertiary', sv(props.format)),
-      h('span', { className: 'bae-m-prow-cell bae-m-prow-details' }, details.length ? h('span', { className: 'bae-m-tertiary bae-m-prow-details-line', style: { gridTemplateColumns: tracks } }, details) : null),
+      h('span', { className: 'bae-m-prow-cell bae-m-prow-details' }, details.length ? h('span', { ref: stack.ref, 'data-stack': true, className: 'bae-m-tertiary bae-m-prow-details-line' }, details) : null),
       kinds.map(function (k) { return h('span', { key: 'k' + k, className: 'bae-m-prow-mark' }, matches.indexOf(k) >= 0 ? h('span', { className: 'bae-m-prow-dot', role: 'img', 'aria-label': k }) : null); }),
       h('span', { className: 'bae-m-prow-chevron' }, h(Glyph, { set: 'mac', name: 'down', point: 'forward', size: 'small', frame: [11, null], className: props.selected ? 'bae-accent' : 'bae-m-tertiary' })),
       props.reading ? h('div', { className: 'bae-m-prow-step' }, h(MacProgress, { label: props.reading })) : null,
