@@ -102,7 +102,7 @@ struct TrackRowView: View, @MainActor Equatable {
             menu
         }
         .macPopover(isPresented: $isShowingCredits, arrowEdge: .bottom) {
-            credits
+            credits.equatable()
         }
         .draggable(
             TrackDragPayload.encode(
@@ -188,7 +188,7 @@ struct TrackRowView: View, @MainActor Equatable {
 
     /// The track's Credits. The popover is hosted in a window of its own, so
     /// the view gets what it reads and opens as values.
-    private var credits: some View {
+    private var credits: MacTrackCredits {
         let uiStore = uiStore
         return MacTrackCredits(
             reads: detailsReads,

@@ -118,7 +118,7 @@ private struct ListedTrackMenu: ViewModifier {
                 )
             }
             .macPopover(isPresented: $isShowingCredits, arrowEdge: .bottom) {
-                credits
+                credits.equatable()
             }
     }
 
@@ -158,7 +158,7 @@ private struct ListedTrackMenu: ViewModifier {
 
     /// The track's Credits. The popover is hosted in a window of its own, so
     /// the view gets what it reads and opens as values.
-    private var credits: some View {
+    private var credits: MacTrackCredits {
         let actions = actions
         return MacTrackCredits(
             reads: actions.credits,

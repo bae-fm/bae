@@ -9,8 +9,10 @@ import SwiftUI
 /// live read, whose rows core grouped.
 ///
 /// A popover is hosted in a window of its own, so the view takes its read and
-/// its navigation as values, not from the environment.
-public struct MacTrackCredits: View {
+/// its navigation as values, not from the environment. Two values for one
+/// track's reads are equal, so the popover does not draw its credits again when
+/// the row that opened it rebuilds its closures.
+public struct MacTrackCredits: View, Equatable {
     @CountsBody(MacTrackCredits.self)
     private var countsBody
 
@@ -38,6 +40,10 @@ public struct MacTrackCredits: View {
         self.onOpen = onOpen
         self.onOpenWork = onOpenWork
         self.onClose = onClose
+    }
+
+    public nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.reads === rhs.reads && lhs.trackId == rhs.trackId
     }
 
     @State

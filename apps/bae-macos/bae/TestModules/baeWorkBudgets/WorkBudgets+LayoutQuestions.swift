@@ -434,7 +434,7 @@ extension WorkBudgets {
         .saveAlbumAs: 0,
         .saveTrackAs: 0,
         // a ceiling: some runs draw the popover's credits a second time
-        .showTrackCredits: 261,
+        .showTrackCredits: 158,
         // Repeats count from 484 to 496.
         .openHistory: 496,
         .showHistoryOfPerson: 166,
