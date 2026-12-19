@@ -8,7 +8,7 @@ private let logger = Logger.bae("WorkPageReader")
 
 /// What a work's page shows: the work, its parts, the releases that perform
 /// it and its recordings, with how many of each the page lists.
-public struct WorkPageValue: Sendable {
+public struct WorkPageValue: Equatable, Sendable {
     public let work: BridgeWorkSummary
     public let parts: [BridgeWorkSummary]
     public let releases: [BridgeWorkReleaseSummary]
@@ -202,12 +202,15 @@ public final class WorkPageReader {
         )
     }
 
-    /// Work out the state from the five answers and the failure.
+    /// Work out the state from the five answers and the failure. A read that
+    /// answers again with the page the state holds, or a `show` of the work
+    /// shown, leaves the state alone, so the page's views run their bodies
+    /// only for a change they show.
     private func refresh() {
         if let next = projection.settled(
             failure: failure,
             answered: answeredPage()
-        ) {
+        ), next != projection {
             publish(next)
         }
     }

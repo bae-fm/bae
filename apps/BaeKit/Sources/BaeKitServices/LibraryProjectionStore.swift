@@ -41,6 +41,8 @@ public struct LibraryProjectionState<Value: Sendable>: Sendable {
     }
 }
 
+extension LibraryProjectionState: Equatable where Value: Equatable {}
+
 @MainActor
 @Observable
 public final class LibraryProjectionStore {
