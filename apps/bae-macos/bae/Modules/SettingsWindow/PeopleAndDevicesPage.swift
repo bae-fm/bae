@@ -809,7 +809,8 @@ struct RenameProfileSheet: View {
                     MacNotice(
                         title: String(localized: "Could not save the name."),
                         advice: nil,
-                        error: error
+                        error: error,
+                        look: .quiet
                     )
                 }
             }
@@ -952,7 +953,7 @@ struct JoinRequestSheet: View {
             VStack(alignment: .leading, spacing: ThemeSpace.group) {
                 MacMatchCode(code: confirmation, dialog: true)
                 if let error {
-                    MacNotice(error: error)
+                    MacNotice(error: error, look: .quiet)
                 }
             }
         } footer: {

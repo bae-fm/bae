@@ -39,7 +39,7 @@ struct MacInviteFields: View {
             fields
             choices
             if let error {
-                MacNotice(error: error)
+                MacNotice(error: error, look: .quiet)
             }
         }
         .onAppear { focused = true }

@@ -79,7 +79,7 @@ struct AddDeviceSheetContent: View {
                     VStack(alignment: .leading, spacing: ThemeSpace.group) {
                         MacMatchCode(code: confirmation, dialog: true)
                         if let error {
-                            MacNotice(error: error)
+                            MacNotice(error: error, look: .quiet)
                         }
                     }
                 } footer: {
@@ -141,7 +141,7 @@ struct AddDeviceSheetContent: View {
                     code: adding.code
                 )
             case .failed(let error):
-                MacNotice(error: error)
+                MacNotice(error: error, look: .quiet)
             }
         }
     }

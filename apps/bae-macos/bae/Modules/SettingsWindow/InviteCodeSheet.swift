@@ -162,7 +162,7 @@ struct InviteCodeSheetContent: View {
                     case .code(let code, _): shown(code)
                     }
                     if let error {
-                        MacNotice(error: error)
+                        MacNotice(error: error, look: .quiet)
                     }
                 }
             }
