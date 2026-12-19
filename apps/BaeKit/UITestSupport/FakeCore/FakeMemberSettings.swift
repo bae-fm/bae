@@ -188,14 +188,14 @@
 
         public override func cancelInvite(invite: String) async throws {
             try await line.call("cancelInvite", invite) {}
-            invites.values.deliver([])
+            invites.removeOpen(invite)
         }
 
         public override func dismissRefusedInvite(operation: Int64)
             async throws
         {
             try await line.call("dismissRefusedInvite", "\(operation)") {}
-            invites.values.deliver([])
+            invites.removeRefused(operation)
         }
 
         public override func approveJoinRequest(request: BridgeJoinRequest)
@@ -365,7 +365,7 @@
             _ value: [BridgeInvite],
             refused: [BridgeRefusedInvite] = []
         ) {
-            invites.values.deliver(
+            invites.deliver(
                 value.map { .open(invite: $0) }
                     + refused.map { .refused(refused: $0) }
             )

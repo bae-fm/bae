@@ -107,7 +107,7 @@ final class InviteFlowTests: PeopleScreenTestCase {
 
     func testDismissOnARefusedInviteRemovesItsNotice() async throws {
         let people = try await openPeople()
-        people.settings.deliverInvites([], refused: [Fixture.refused])
+        people.settings.deliverInvites([Fixture.invite()], refused: [Fixture.refused])
         _ = try await people.screen.element(.button("Dismiss"))
         try await people.screen.untilSettled()
         try await people.screen.checkWork(
@@ -116,6 +116,7 @@ final class InviteFlowTests: PeopleScreenTestCase {
         )
         XCTAssertTrue(people.calls.contains(RecordedCall("dismissRefusedInvite", "7")))
         try await people.screen.gone(.button("Dismiss"))
+        _ = try await people.screen.element(.button(starting: Fixture.address))
     }
 
     /// People with a join request's alert showing.
