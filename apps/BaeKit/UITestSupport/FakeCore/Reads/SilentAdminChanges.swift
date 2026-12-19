@@ -3,11 +3,11 @@
     import BaeKitStore
     import Foundation
 
-    /// Admin changes that never change: a pull waits until cancelled.
+    /// Admin changes a test hands the app at a time: a pull waits until then.
     public final class SilentAdminChanges: AdminChangesSubscription,
         @unchecked Sendable
     {
-        private let values: PullQueue<BridgeAdminChanges>
+        public let values: PullQueue<BridgeAdminChanges>
 
         public init(line: OwedAnswers, arguments: ReadArguments) {
             values = PullQueue(

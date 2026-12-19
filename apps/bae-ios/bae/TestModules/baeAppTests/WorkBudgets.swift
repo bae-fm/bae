@@ -7,7 +7,7 @@ private let logger = Logger.bae("HostedWork")
 
 /// An interaction the person has with the app, which one interaction test
 /// performs.
-enum Interaction {
+enum Interaction: Hashable {
     case openAddLibrary
     case openWelcomeCode
     case openWelcomeCodeOnEmptyDevice
@@ -218,6 +218,8 @@ enum Interaction {
     case askToRemoveWelcomeLibrary
     /// A tap on Remove in the question removes the library from this iPhone.
     case removeWelcomeLibrary
+    /// An interaction with People and devices and the screens it opens.
+    case people(PeopleInteraction)
     /// A tap on Playlists in the person's menu opens the Playlists screen.
     case openPlaylistsFromMenu
     /// VoiceOver's Move up on a playlist's row moves the entry one place up.
@@ -556,6 +558,19 @@ enum WorkBudgets: WorkBudgetTable {
             openWelcomeLibraryDetailsExceptions,
             askToRemoveWelcomeLibraryExceptions,
             removeWelcomeLibraryExceptions,
+            openPeopleExceptions,
+            removePictureExceptions,
+            removePersonExceptions,
+            addDeviceFromMenuExceptions,
+            inviteFromMenuExceptions,
+            saveNameExceptions,
+            openListeningHistoryExceptions,
+            chooseHistorySharingExceptions,
+            openPersonExceptions,
+            openDevicesExceptions,
+            addDeviceExceptions,
+            openInviteExceptions,
+            createInviteExceptions,
             openPlaylistsFromMenuExceptions,
             openQueueExceptions,
             openS3KeySheetExceptions,

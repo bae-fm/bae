@@ -1,0 +1,115 @@
+import BaeKit
+import FakeCore
+
+/// The people, devices and invite the People and devices flows run on: this
+/// iPhone's person, an admin with two devices and one removed device, and
+/// another member.
+enum PeopleFlowFixture {
+    static let ownName = "Lena Torvell"
+    static let otherName = "Ines Marlow"
+    static let otherDevice = "Study laptop"
+    static let address = "sam@example.com"
+
+    static func view(avatarVersion: String? = nil) -> BridgeMembersView {
+        BridgeMembersView(
+            own: own(avatarVersion: avatarVersion),
+            others: [other],
+            members: 2,
+            devices: 3
+        )
+    }
+
+    private static func own(avatarVersion: String?) -> BridgeLibraryMember {
+        BridgeLibraryMember(
+            profile: BridgeProfile(
+                id: "member-1",
+                name: ownName,
+                initials: "LT",
+                historySharing: .household,
+                avatarVersion: avatarVersion
+            ),
+            membership: BridgeMember(
+                id: "member-1",
+                role: .admin,
+                access: nil,
+                isSelf: true,
+                canRemove: false,
+                roleChange: nil,
+                activeDevices: [
+                    BridgeActiveDevice(id: 1, name: "iPhone", isSelf: true, canRemove: false),
+                    BridgeActiveDevice(
+                        id: 2,
+                        name: otherDevice,
+                        isSelf: false,
+                        canRemove: true
+                    ),
+                ],
+                formerDevices: [
+                    BridgeFormerDevice(id: 3, name: "Old tablet", state: .removed)
+                ],
+                activeDeviceCount: 2,
+                formerDeviceCount: 1
+            )
+        )
+    }
+
+    private static var other: BridgeLibraryMember {
+        BridgeLibraryMember(
+            profile: BridgeProfile(
+                id: "member-2",
+                name: otherName,
+                initials: "IM",
+                historySharing: .household,
+                avatarVersion: nil
+            ),
+            membership: BridgeMember(
+                id: "member-2",
+                role: .member,
+                access: nil,
+                isSelf: false,
+                canRemove: true,
+                roleChange: BridgeMemberRoleChange(role: .admin, enabled: true),
+                activeDevices: [
+                    BridgeActiveDevice(
+                        id: 4,
+                        name: "Kitchen phone",
+                        isSelf: false,
+                        canRemove: false
+                    )
+                ],
+                formerDevices: [],
+                activeDeviceCount: 1,
+                formerDeviceCount: 0
+            )
+        )
+    }
+
+    static func invite(progress: BridgeInviteProgress = .waiting) -> BridgeInvite {
+        BridgeInvite(
+            id: "invite-1",
+            member: "member-3",
+            label: address,
+            labelInitials: "S",
+            access: .providerAccount(email: address),
+            shown: .code(code: "INVI-TE0001", progress: progress),
+            held: nil
+        )
+    }
+
+    /// The invite once its person's request waits for a decision.
+    static func requestingInvite() -> BridgeInvite {
+        invite(
+            progress: .deciding(
+                request: FakeJoinRequest(
+                    BridgeJoinRequestInfo(
+                        invite: "invite-1",
+                        member: "member-3",
+                        deviceName: "Sam's phone",
+                        name: "Sam Ashgrove",
+                        confirmation: "041 778"
+                    )
+                )
+            )
+        )
+    }
+}

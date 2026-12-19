@@ -1,0 +1,353 @@
+#if DEBUG
+    import BaeKit
+    import BaeKitServices
+    import BaeKitStore
+    import Foundation
+
+    /// A fake library's people, their invites and devices. A write applies to
+    /// the people or the reads, as core's does.
+    public class FakeMemberSettings: FakeConfigSettings, @unchecked Sendable {
+        private let invites: FakeInvites
+        private let subscribedNames = CallLog<String>()
+        private let waitingReads =
+            CallLog<(closed: [String], read: FakeOpenInvite)>()
+        private let inviteReadList =
+            CallLog<(inviteId: String, read: FakeOpenInvite)>()
+
+        /// The invite a read of it owes as its first value.
+        public var openInvite: BridgeInvite?
+        /// Who is in the library, which a read of them owes as its first value.
+        public var membership: BridgeMembership?
+        let membershipReads = CallLog<SilentMembers>()
+
+        private let peopleState: Recorded<BridgeMembersView?>
+        private let peopleReads = CallLog<SilentPeople>()
+        private let memberReadList =
+            CallLog<(id: String, read: FakeMember)>()
+        private let adminChangeReadList =
+            CallLog<(place: String, read: SilentAdminChanges)>()
+        private let addDeviceReadList = CallLog<FakeAddDeviceStatus>()
+        private let removalState = Recorded(
+            BridgeDeviceRemoval(instruction: nil, offersCutOff: false)
+        )
+
+        public override func subscribeMembers() -> MembersSubscription {
+            record("members")
+            let read = SilentMembers(line: line)
+            if let membership { read.values.owe(membership) }
+            membershipReads.record(read)
+            return read
+        }
+
+        public override func subscribeMembersView() -> MembersViewSubscription {
+            record("membersView")
+            let read = SilentPeople(line: line, people: peopleState.value)
+            peopleReads.record(read)
+            return read
+        }
+
+        public override func subscribeInvites() -> InvitesSubscription {
+            record("invites")
+            invites.subscriptionMade()
+            return invites
+        }
+
+        public override func subscribeAdminChanges(
+            place: BridgeAdminChangePlace
+        )
+            throws -> AdminChangesSubscription
+        {
+            record("adminChanges \(place)")
+            let read = SilentAdminChanges(
+                line: line,
+                arguments: .of("\(place)")
+            )
+            adminChangeReadList.record(("\(place)", read))
+            return read
+        }
+
+        public override func subscribeInvite(invite: String) throws
+            -> OpenInviteSubscription
+        {
+            let read = FakeOpenInvite(line: line, arguments: .of("\(invite)"))
+            if let openInvite, openInvite.id == invite {
+                read.values.owe(openInvite)
+            }
+            inviteReadList.record((invite, read))
+            return read
+        }
+
+        public override func subscribeWaitingJoinRequest(closed: [String])
+            throws
+            -> OpenInviteSubscription
+        {
+            let read = FakeOpenInvite(line: line, arguments: .of("\(closed)"))
+            waitingReads.record((closed.sorted(), read))
+            return read
+        }
+
+        public override func subscribeMember(member: String) throws
+            -> MemberSubscription
+        {
+            let read = FakeMember(
+                line: line,
+                member: self.member(member, in: peopleState.value),
+                id: member
+            )
+            memberReadList.record((member, read))
+            return read
+        }
+
+        public override func setMemberRole(
+            member: String,
+            role: BridgeMemberRole
+        ) async throws {
+            try await line.call("setMemberRole", "\(member), \(role)") {}
+            changePeople { view in
+                for index in view.others.indices
+                where view.others[index].membership.id == member {
+                    view.others[index].membership.role = role
+                    view.others[index].membership.roleChange =
+                        BridgeMemberRoleChange(
+                            role: role == .admin ? .member : .admin,
+                            enabled: true
+                        )
+                }
+            }
+        }
+
+        public override func removeMember(member: String) async throws {
+            try await line.call("removeMember", member) {}
+            changePeople { view in
+                view.others.removeAll { $0.membership.id == member }
+            }
+        }
+
+        public override func removeDevice(device: UInt64) async throws
+            -> BridgeDeviceRemoval
+        {
+            let answer = try await line.call("removeDevice", "\(device)") {
+                removalState.value
+            }
+            changePeople { view in
+                view.own?.membership.activeDevices.removeAll { $0.id == device }
+            }
+            return answer
+        }
+
+        public override func confirmDeviceCutOff(device: UInt64) async throws
+            -> BridgeDeviceCutOff
+        {
+            try await line.call("confirmDeviceCutOff", "\(device)") {
+                .confirmed
+            }
+        }
+
+        /// The fake's people have no picture bytes.
+        public override func avatar(member: String) async throws -> Data? {
+            nil
+        }
+
+        public override func renameProfile(name: String) async throws {
+            try await line.call("renameProfile", name) {}
+            changePeople { view in view.own?.profile?.name = name }
+        }
+
+        public override func setAvatar(bytes: Data?) async throws {
+            try await line.call("setAvatar", bytes == nil ? "none" : "picture")
+            {}
+            if bytes == nil {
+                changePeople { view in view.own?.profile?.avatarVersion = nil }
+            }
+        }
+
+        public override func setHistorySharing(sharing: BridgeHistorySharing)
+            async throws
+        {
+            try await line.call("setHistorySharing", "\(sharing)") {}
+            changePeople { view in view.own?.profile?.historySharing = sharing }
+        }
+
+        public override func inviteMember(
+            role: BridgeMemberRole,
+            access: BridgeInviteAccess,
+            lifetime: BridgeInviteLifetime
+        ) async throws -> String {
+            try await line.call("inviteMember", "\(role), \(lifetime)") {
+                "invite-1"
+            }
+        }
+
+        public override func cancelInvite(invite: String) async throws {
+            try await line.call("cancelInvite", invite) {}
+            invites.values.deliver([])
+        }
+
+        public override func approveJoinRequest(request: BridgeJoinRequest)
+            async throws
+        {
+            let invite = request.info().invite
+            try await line.call("approveJoinRequest", invite) {}
+            for (_, read) in waitingReads.all { read.values.deliver(nil) }
+        }
+
+        public override func declineJoinRequest(request: BridgeJoinRequest)
+            async throws
+        {
+            let invite = request.info().invite
+            try await line.call("declineJoinRequest", invite) {}
+            for (_, read) in waitingReads.all { read.values.deliver(nil) }
+        }
+
+        public override func acknowledgeAdminChange(operation: Int64)
+            async throws
+        {
+            try await line.call("acknowledgeAdminChange", "\(operation)") {}
+            deliverAdminChanges(BridgeAdminChanges(changes: [], any: false))
+        }
+
+        public override func holdInviteScreenSync() -> BridgeInviteScreenHold {
+            line.record("holdInviteScreenSync")
+            return FakeInviteScreenHold()
+        }
+
+        public override func addDevice() async throws -> BridgeAddDevice {
+            try await line.call("addDevice") {
+                BridgeAddDevice(
+                    id: "1",
+                    code: "PAIR-CODE",
+                    qrText: "PAIR-CODE"
+                )
+            }
+        }
+
+        public override func followAddDevice(pairing: String) throws
+            -> AddDeviceStatusSubscription
+        {
+            let read = FakeAddDeviceStatus(line: line, pairing: pairing)
+            addDeviceReadList.record(read)
+            return read
+        }
+
+        public override func approveAddDevice(request: BridgeAddDeviceRequest)
+            async throws
+        {
+            try await line.call("approveAddDevice") {}
+            deliverAddDeviceStatus(
+                .approved(deviceName: request.info().deviceName)
+            )
+        }
+
+        public override func declineAddDevice(request: BridgeAddDeviceRequest)
+            async throws
+        {
+            try await line.call("declineAddDevice") {}
+            deliverAddDeviceStatus(.ended(end: .declined))
+        }
+
+        public override func endAddDevice(pairing: String) async throws {
+            try await line.call("endAddDevice", pairing) {}
+        }
+
+        /// Applies a write to the people, as core does, and tells their reads.
+        private func changePeople(_ change: (inout BridgeMembersView) -> Void) {
+            guard var view = peopleState.value else {
+                preconditionFailure("The test must give the fake the people")
+            }
+            change(&view)
+            deliverPeople(view)
+        }
+
+        private func member(_ id: String, in view: BridgeMembersView?)
+            -> BridgeLibraryMember?
+        {
+            ((view?.own.map { [$0] } ?? []) + (view?.others ?? []))
+                .first { $0.membership.id == id }
+        }
+
+        public init(
+            line: OwedAnswers,
+            people: BridgeMembersView?,
+            libraryId: String,
+            seed: FakeSettingsSeed?
+        ) {
+            peopleState = Recorded(people)
+            membership = people.map { view in
+                let members = (view.own.map { [$0] } ?? []) + view.others
+                return BridgeMembership(
+                    members: members.map(\.membership),
+                    selfIsAdmin: view.own?.membership.role == .admin
+                )
+            }
+            invites = FakeInvites(line: line)
+            super.init(line: line, libraryId: libraryId, seed: seed)
+        }
+
+        public required init(unsafeFromHandle handle: UInt64) {
+            preconditionFailure("a fake area is made by init(line:)")
+        }
+    }
+
+    extension FakeMemberSettings {
+        /// The membership and library-name reads opened so far, in order.
+        public var subscribed: [String] { subscribedNames.all }
+        /// How many times an invites read has been ended.
+        public var invitesCancels: Int { invites.cancels }
+
+        /// The reads of the waiting join request opened so far, each with the
+        /// invites it leaves out, in order.
+        public var waitingRequestReads:
+            [(closed: [String], read: FakeOpenInvite)]
+        {
+            waitingReads.all
+        }
+
+        /// The reads of one invite opened so far, each with its invite id, in
+        /// order.
+        public var inviteReads: [(inviteId: String, read: FakeOpenInvite)] {
+            inviteReadList.all
+        }
+
+        /// What removing a device answers.
+        public var deviceRemoval: BridgeDeviceRemoval {
+            get { removalState.value }
+            set { removalState.change { $0 = newValue } }
+        }
+
+        /// The people changed to `view`, which every read of them and of one
+        /// of them hears.
+        public func deliverPeople(_ view: BridgeMembersView) {
+            peopleState.change { $0 = view }
+            for read in peopleReads.all { read.values.deliver(view) }
+            for (id, read) in memberReadList.all {
+                read.values.deliver(member(id, in: view))
+            }
+        }
+
+        /// The admin changes of the place whose reads are open changed.
+        public func deliverAdminChanges(_ changes: BridgeAdminChanges) {
+            for (_, read) in adminChangeReadList.all {
+                read.values.deliver(changes)
+            }
+        }
+
+        /// The pairing's status moved to `status`.
+        public func deliverAddDeviceStatus(_ status: BridgeAddDeviceStatus) {
+            for read in addDeviceReadList.all { read.values.deliver(status) }
+        }
+
+        func record(_ name: String) {
+            subscribedNames.record(name)
+        }
+
+        public func deliverInvites(
+            _ value: [BridgeInvite],
+            refused: [BridgeRefusedInvite] = []
+        ) {
+            invites.values.deliver(
+                value.map { .open(invite: $0) }
+                    + refused.map { .refused(refused: $0) }
+            )
+        }
+    }
+#endif

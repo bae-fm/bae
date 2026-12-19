@@ -2,9 +2,10 @@
     import BaeKit
     import BaeKitServices
     import BaeKitStore
+    import Foundation
 
     /// A fake library's settings, membership and invitations.
-    public final class FakeSettings: FakeConfigSettings, @unchecked Sendable {
+    public final class FakeSettings: FakeMemberSettings, @unchecked Sendable {
         #if os(macOS)
             private let subsonic = Recorded<SilentSubsonic?>(nil)
             public let subsonicState = Recorded<BridgeSubsonicView?>(nil)
@@ -13,27 +14,15 @@
 
         private let ratingChanged: @Sendable (BridgeRatingTarget) -> Void
         private let restoreCode: BridgeRestoreCodeShare?
-        private let invites: FakeInvites
-        private let subscribedNames = CallLog<String>()
-        private let waitingReads =
-            CallLog<(closed: [String], read: FakeOpenInvite)>()
-        private let inviteReadList =
-            CallLog<(inviteId: String, read: FakeOpenInvite)>()
-
         /// The library's name, which a read of it owes as its first value.
         public var libraryName: String?
         /// What this device keeps, which a read of it owes as its first value.
         public var deviceStorage: BridgeDeviceStorage?
-        /// Who is in the library, which a read of them owes as its first value.
-        public var membership: BridgeMembership?
-        let membershipReads = CallLog<SilentMembers>()
         private let ratingState = Recorded<BridgeRatingSystems?>(nil)
         private let ratingSaveFailureState = Recorded<BridgeError?>(nil)
         let nameReads = CallLog<SilentLibraryName>()
         let storageReads = CallLog<FakeDeviceStorage>()
         let ratingReads = CallLog<FakeRatingSystems>()
-
-        private let people: BridgeMembersView?
 
         /// Settings of the library `libraryId` whose people read answers
         /// `people`, when the test gives it.
@@ -45,18 +34,15 @@
             seed: FakeSettingsSeed?,
             ratingChanged: @escaping @Sendable (BridgeRatingTarget) -> Void
         ) {
-            self.people = people
-            membership = people.map { view in
-                let members = (view.own.map { [$0] } ?? []) + view.others
-                return BridgeMembership(
-                    members: members.map(\.membership),
-                    selfIsAdmin: view.own?.membership.role == .admin
-                )
-            }
             self.restoreCode = restoreCode
             self.ratingChanged = ratingChanged
-            invites = FakeInvites(line: line)
-            super.init(line: line, libraryId: libraryId, seed: seed)
+            super
+                .init(
+                    line: line,
+                    people: people,
+                    libraryId: libraryId,
+                    seed: seed
+                )
         }
 
         public required init(unsafeFromHandle handle: UInt64) {
@@ -235,88 +221,9 @@
         {
             try await line.call("setCacheLimit", "\(choice)") {}
         }
-
-        public override func subscribeMembers() -> MembersSubscription {
-            record("members")
-            let read = SilentMembers(line: line)
-            if let membership { read.values.owe(membership) }
-            membershipReads.record(read)
-            return read
-        }
-
-        public override func subscribeMembersView() -> MembersViewSubscription {
-            record("membersView")
-            return SilentPeople(line: line, people: people)
-        }
-
-        public override func subscribeInvites() -> InvitesSubscription {
-            record("invites")
-            invites.subscriptionMade()
-            return invites
-        }
-
-        public override func subscribeAdminChanges(
-            place: BridgeAdminChangePlace
-        )
-            throws -> AdminChangesSubscription
-        {
-            record("adminChanges \(place)")
-            return SilentAdminChanges(line: line, arguments: .of("\(place)"))
-        }
-
-        public override func subscribeInvite(invite: String) throws
-            -> OpenInviteSubscription
-        {
-            let read = FakeOpenInvite(line: line, arguments: .of("\(invite)"))
-            inviteReadList.record((invite, read))
-            return read
-        }
-
-        public override func subscribeWaitingJoinRequest(closed: [String])
-            throws
-            -> OpenInviteSubscription
-        {
-            let read = FakeOpenInvite(line: line, arguments: .of("\(closed)"))
-            waitingReads.record((closed.sorted(), read))
-            return read
-        }
-
     }
 
     extension FakeSettings {
-        /// The membership and library-name reads opened so far, in order.
-        public var subscribed: [String] { subscribedNames.all }
-        /// How many times an invites read has been ended.
-        public var invitesCancels: Int { invites.cancels }
-
-        /// The reads of the waiting join request opened so far, each with the
-        /// invites it leaves out, in order.
-        public var waitingRequestReads:
-            [(closed: [String], read: FakeOpenInvite)]
-        {
-            waitingReads.all
-        }
-
-        /// The reads of one invite opened so far, each with its invite id, in
-        /// order.
-        public var inviteReads: [(inviteId: String, read: FakeOpenInvite)] {
-            inviteReadList.all
-        }
-
-        private func record(_ name: String) {
-            subscribedNames.record(name)
-        }
-
-        public func deliverInvites(
-            _ value: [BridgeInvite],
-            refused: [BridgeRefusedInvite] = []
-        ) {
-            invites.values.deliver(
-                value.map { .open(invite: $0) }
-                    + refused.map { .refused(refused: $0) }
-            )
-        }
-
         #if os(macOS)
             /// Publish this status when the person saves a password.
             public func answerPassword(with view: BridgeSubsonicView) {

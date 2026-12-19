@@ -1,0 +1,100 @@
+import BaeKit
+import FakeCore
+import IosServices
+import XCTest
+
+@testable import baeAppTestSupport
+
+/// Your devices, Add a device and removing a device, over a fake core.
+///
+/// Spec, §5.6 *Adding a device by pairing* and *Removing a device*.
+@MainActor
+final class DeviceFlowTests: PeopleScreenTestCase {
+    private typealias Fixture = PeopleFlowFixture
+
+    func testAddDeviceInThePersonsMenuOpensAddADevice() async throws {
+        let people = try await open(nil, showing: .button("Your menu"))
+        let screen = people.screen
+        try await screen.tap(.button("Your menu"))
+        try await screen.checkWork(.people(.addDeviceFromMenu), activating: .button("Add device"))
+        _ = try await screen.element(.text("Scan or enter the code on the new device."))
+        XCTAssertTrue(people.calls.contains(RecordedCall("addDevice")))
+    }
+
+    func testDevicesOpensYourDevices() async throws {
+        let people = try await openPeople()
+        let screen = people.screen
+        try await screen.checkWork(.people(.openDevices), activating: .button(starting: "Devices"))
+        _ = try await screen.element(.text("This device"))
+        _ = try await screen.element(.button("Options for \(Fixture.otherDevice)"))
+        _ = try await screen.element(.button("Add device"))
+    }
+
+    private func openDevices() async throws -> PeopleScreenRun {
+        try await open(.devices(adding: false), showing: .button("Add device"))
+    }
+
+    func testRemovedDevicesOpensTheirList() async throws {
+        let people = try await openDevices()
+        try await people.screen.checkWork(
+            .people(.showRemovedDevices),
+            activating: .button(starting: "Removed device")
+        )
+        _ = try await people.screen.element(.text("Old tablet"))
+    }
+
+    func testAddDeviceShowsTheCode() async throws {
+        let people = try await openDevices()
+        try await people.screen.checkWork(.people(.addDevice), activating: .button("Add device"))
+        _ = try await people.screen.element(.text("Scan or enter the code on the new device."))
+    }
+
+    /// Your devices with Add a device open and a new device's request asking.
+    private func openPairingRequest() async throws -> PeopleScreenRun {
+        let people = try await openDevices()
+        try await people.screen.settledTap(.button("Add device"))
+        people.settings.deliverAddDeviceStatus(
+            .waiting(
+                request: FakeAddDeviceRequest(
+                    BridgeAddDeviceRequestInfo(deviceName: "Den tablet", confirmation: "041 778")
+                )
+            )
+        )
+        _ = try await people.screen.element(.button("Add"))
+        try await people.screen.untilSettled()
+        return people
+    }
+
+    func testAddOnANewDevicesRequestApprovesIt() async throws {
+        let people = try await openPairingRequest()
+        try await people.screen.checkWork(.people(.approveDevice), activating: .button("Add"))
+        XCTAssertTrue(people.calls.contains(RecordedCall("approveAddDevice")))
+        _ = try await people.screen.element(.text("Adding Den tablet…"))
+    }
+
+    func testDeclineOnANewDevicesRequestDeclinesIt() async throws {
+        let people = try await openPairingRequest()
+        try await people.screen.checkWork(.people(.declineDevice), activating: .button("Decline"))
+        XCTAssertTrue(people.calls.contains(RecordedCall("declineAddDevice")))
+        try await people.screen.gone(.button("Decline"))
+    }
+
+    func testRemoveInADevicesMenuAsksFirst() async throws {
+        let people = try await openDevices()
+        let screen = people.screen
+        try await screen.tap(.button("Options for \(Fixture.otherDevice)"))
+        try await screen.checkWork(.people(.askToRemoveDevice), activating: .button("Remove…"))
+        _ = try await screen.element(.text("Remove this device?"))
+        XCTAssertFalse(people.calls.contains(RecordedCall("removeDevice", "2")))
+    }
+
+    func testConfirmingTheRemovalRemovesTheDevice() async throws {
+        let people = try await openDevices()
+        let screen = people.screen
+        try await screen.tap(.button("Options for \(Fixture.otherDevice)"))
+        try await screen.settledTap(.button("Remove…"))
+        try await screen.checkWork(.people(.removeDevice), activating: .button("Remove"))
+        XCTAssertTrue(people.calls.contains(RecordedCall("removeDevice", "2")))
+        try await screen.gone(.button("Options for \(Fixture.otherDevice)"))
+    }
+}

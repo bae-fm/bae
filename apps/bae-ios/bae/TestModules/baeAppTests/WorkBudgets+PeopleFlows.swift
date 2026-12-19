@@ -1,0 +1,274 @@
+import BaeKitViews
+
+/// The interactions with People and devices and the screens it opens.
+enum PeopleInteraction {
+    /// A tap on People and devices on the Library page opens it.
+    case openPeople
+    /// Choosing Add device in the person's menu opens Add a device.
+    case addDeviceFromMenu
+    /// Choosing Invite someone in the person's menu opens the invite form.
+    case inviteFromMenu
+    /// A tap on Remove picture clears the person's picture.
+    case removePicture
+    /// A tap on Name opens the Your name sheet.
+    case openYourName
+    /// A tap on Save on Your name renames the person.
+    case saveName
+    /// A tap on Listening history opens its choices.
+    case openListeningHistory
+    /// A tap on a Listening history choice checks it.
+    case chooseHistorySharing
+    /// A tap on another person's row opens their page.
+    case openPerson
+    /// A tap on Make admin changes the person's role.
+    case changeRole
+    /// A tap on Remove from library asks first.
+    case askToRemovePerson
+    /// A tap on Remove in that question removes the person.
+    case removePerson
+    /// A tap on Devices opens Your devices.
+    case openDevices
+    /// A tap on Removed devices opens their list.
+    case showRemovedDevices
+    /// A tap on Add device on Your devices shows a code.
+    case addDevice
+    /// A tap on Add on a new device's request approves it.
+    case approveDevice
+    /// A tap on Decline on a new device's request declines it.
+    case declineDevice
+    /// Choosing Remove… in a device's menu asks first.
+    case askToRemoveDevice
+    /// A tap on Remove in that question removes the device.
+    case removeDevice
+    /// A tap on Invite opens the invite form.
+    case openInviteForm
+    /// A tap on Create invite shows the new invite's code.
+    case createInvite
+    /// A tap on an open invite's row shows its code.
+    case openInvite
+    /// A tap on Cancel invite asks first.
+    case askToCancelInvite
+    /// A tap on Cancel invite in that question cancels the invite.
+    case cancelInvite
+    /// A tap on Approve on a join request approves it.
+    case approveJoinRequest
+    /// A tap on Decline on a join request declines it.
+    case declineJoinRequest
+    /// A tap on Dismiss on a change from this device removes it.
+    case dismissAdminChange
+}
+
+/// The exceptions to the default budgets for People and devices' flows.
+extension WorkBudgets {
+    static let openPeopleExceptions: [Exception] = exceptions(
+        of: .people(.openPeople),
+        [
+            (
+                "the screen's bar and its swipe back run as the screen is made and again as the push settles",
+                [
+                    "IosNavBar": [.body: 3],
+                    "IosSwipeBack": [.body: 3],
+                ]
+            )
+        ]
+    )
+
+    static let addDeviceFromMenuExceptions: [Exception] = exceptions(
+        of: .people(.addDeviceFromMenu),
+        [
+            (
+                "the screen's bar and its swipe back run as the screen is made and again as the push settles",
+                [
+                    "IosNavBar": [.body: 2],
+                    "IosSwipeBack": [.body: 2],
+                ]
+            ),
+            (
+                "the sheet shows a spinner as it is made and the code once the pairing has started",
+                [
+                    "AddDeviceSheet": [.body: 2],
+                    "IosSheet": [.body: 3],
+                ]
+            ),
+        ]
+    )
+
+    static let inviteFromMenuExceptions: [Exception] = exceptions(
+        of: .people(.inviteFromMenu),
+        [
+            (
+                "the screen's bar and its swipe back run as the screen is made and again as the push settles",
+                [
+                    "IosNavBar": [.body: 2],
+                    "IosSwipeBack": [.body: 2],
+                ]
+            )
+        ]
+    )
+
+    static let saveNameExceptions: [Exception] = exceptions(
+        of: .people(.saveName),
+        [
+            (
+                "Save turns off while core writes the name, so the sheet runs again before it closes",
+                [
+                    "IosNameSheet": [.body: 2],
+                    "IosSheet": [.body: 2],
+                ]
+            )
+        ]
+    )
+
+    static let openListeningHistoryExceptions: [Exception] = exceptions(
+        of: .people(.openListeningHistory),
+        [
+            (
+                "the screen's bar and its swipe back run as the screen is made and again as the push settles",
+                [
+                    "IosNavBar": [.body: 3],
+                    "IosSwipeBack": [.body: 3],
+                ]
+            )
+        ]
+    )
+
+    static let chooseHistorySharingExceptions: [Exception] = exceptions(
+        of: .people(.chooseHistorySharing),
+        [
+            (
+                "the screen checks the choice as it is tapped, runs as the people answer with it, and again as the write returns and drops the tapped choice",
+                [
+                    "IosList": [.body: 3],
+                    "IosRow": [.body: 9],
+                    "IosScreen": [.body: 3],
+                    "IosSection": [.body: 3],
+                    "ListeningHistoryScreen": [.body: 3],
+                    "SettingsChoiceScreen": [.body: 3],
+                    "SettingsChoiceSection": [.body: 3],
+                ]
+            )
+        ]
+    )
+
+    static let openPersonExceptions: [Exception] = exceptions(
+        of: .people(.openPerson),
+        [
+            (
+                "the screen's bar and its swipe back run as the screen is made and again as the push settles",
+                [
+                    "IosNavBar": [.body: 4],
+                    "IosSwipeBack": [.body: 3],
+                ]
+            ),
+            (
+                "the push changes the dismiss action, which the page's close on leaving reads",
+                [
+                    "PageLeaves": [.body: 2]
+                ]
+            ),
+            (
+                "the page is made empty and fills with the person, their name in the bar, as the read answers",
+                [
+                    "IosScreen": [.body: 2],
+                    "PersonScreen": [.body: 2],
+                ]
+            ),
+        ]
+    )
+
+    static let openDevicesExceptions: [Exception] = exceptions(
+        of: .people(.openDevices),
+        [
+            (
+                "the screen's bar and its swipe back run as the screen is made and again as the push settles",
+                [
+                    "IosNavBar": [.body: 3],
+                    "IosSwipeBack": [.body: 3],
+                ]
+            )
+        ]
+    )
+
+    static let addDeviceExceptions: [Exception] = exceptions(
+        of: .people(.addDevice),
+        [
+            (
+                "the sheet shows a spinner as it is made and the code once the pairing has started",
+                [
+                    "AddDeviceSheet": [.body: 2],
+                    "IosSheet": [.body: 3],
+                ]
+            )
+        ]
+    )
+
+    static let openInviteExceptions: [Exception] = exceptions(
+        of: .people(.openInvite),
+        [
+            (
+                "the sheet is made empty and fills as the invite's read answers",
+                [
+                    "InvitationSheet": [.body: 2],
+                    "IosSheet": [.body: 2],
+                ]
+            )
+        ]
+    )
+
+    static let createInviteExceptions: [Exception] = exceptions(
+        of: .people(.createInvite),
+        [
+            (
+                "Create invite turns off while core makes the invite",
+                [
+                    "InvitePersonSheet": [.body: 2]
+                ]
+            ),
+            (
+                "the new invite's sheet is made empty and fills as the invite's read answers",
+                [
+                    "InvitationSheet": [.body: 2]
+                ]
+            ),
+            (
+                "the form's sheet runs as Create invite turns off, and the invite's sheet as it fills",
+                [
+                    "IosSheet": [.body: 4]
+                ]
+            ),
+        ]
+    )
+
+    static let removePictureExceptions: [Exception] = exceptions(
+        of: .people(.removePicture),
+        [
+            (
+                "the picture's rows turn off while core clears it, and draw the person without one as the people answer",
+                [
+                    "IosRow": [.body: 4],
+                    "PictureRows": [.body: 2],
+                ]
+            )
+        ]
+    )
+
+    static let removePersonExceptions: [Exception] = exceptions(
+        of: .people(.removePerson),
+        [
+            (
+                "the question closes, the person's page empties as their read answers none, and empties its bar as the pop ends the read",
+                [
+                    "IosNavBar": [.body: 2],
+                    "IosScreen": [.body: 2],
+                    "PersonScreen": [.body: 3],
+                ]
+            ),
+            (
+                "the page's close on leaving runs as the person leaves and as the pop changes the dismiss action",
+                [
+                    "PageLeaves": [.body: 3]
+                ]
+            ),
+        ]
+    )
+}
