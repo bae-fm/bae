@@ -605,14 +605,20 @@ impl super::SaveSettings {
         format: SaveFormat,
         numerals: Numerals,
     ) -> Result<(), PreferencesError> {
-        let stored =
-            self.presets.iter().find(|stored| stored.id == id).ok_or_else(|| no_save_preset(id))?;
+        let place = self
+            .presets
+            .iter()
+            .position(|stored| stored.id == id)
+            .ok_or_else(|| no_save_preset(id))?;
+        let stored = &self.presets[place];
         let taken: Vec<&str> = self
             .presets
             .iter()
             .filter(|other| other.id != id)
             .map(|other| other.name.as_str())
             .collect();
+        // The name is free among the others and the codec offers its setting,
+        // so the switched preset needs no check before it is stored.
         let changed = SavePreset {
             id: stored.id.clone(),
             name: SaveFormat::name_after_change(
@@ -624,7 +630,11 @@ impl super::SaveSettings {
             ),
             codec: stored.codec.clone().switched_to(format),
         };
-        self.replace_save_preset(changed)
+        if self.last_save_preset.id == id {
+            self.last_save_preset = changed.clone();
+        }
+        self.presets[place] = changed;
+        Ok(())
     }
 
     /// Delete the save preset `id`. When it is the last-used one, the first
