@@ -283,8 +283,11 @@ extension HarnessWindow {
             "\(interaction):\n\(over.joined(separator: "\n"))"
         )
         if let expected {
+            // Any command but the expected one fails; reads come and go.
             let observed = line.calls.all.dropFirst(mark)
-                .filter { $0.name == expected.name }
+                .filter {
+                    !$0.name.hasPrefix("subscribe") && !$0.name.contains(".")
+                }
             #expect(observed == [expected])
         }
         try await shows()

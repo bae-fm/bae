@@ -210,7 +210,7 @@ extension QueueTableTests {
             self.location = location
             super.init()
             pasteboard.declareTypes([.queueEntry], owner: nil)
-            pasteboard.setString(payload, forType: .queueEntry)
+            #expect(pasteboard.setString(payload, forType: .queueEntry))
         }
 
         var draggingDestinationWindow: NSWindow? { nil }

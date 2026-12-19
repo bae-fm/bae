@@ -107,12 +107,9 @@ struct QueueInteractionTests {
     private func enterQueueRow(at point: CGPoint, in run: HarnessWindow) throws
     {
         let location = run.inWindow(point)
-        let content = try #require(run.window.contentView)
-        var hit = content.superview?.hitTest(location)
-        while let view = hit, !(view is QueueRowHostingView) {
-            hit = view.superview
-        }
-        let row = try #require(hit as? QueueRowHostingView)
+        let row = try #require(
+            run.view(under: location, as: QueueRowHostingView.self)
+        )
         try #require(
             row.trackingAreas.contains {
                 ($0.owner as? QueueRowHostingView) === row
@@ -409,6 +406,14 @@ extension QueueInteractionTests {
         let drag = QueueTableTests.FakeDrag(payload: payload, at: edge)
         #expect(table.draggingEntered(drag) == .move)
         #expect(table.draggingUpdated(drag) == .move)
+        // The insertion line shows at the gap the pointer is over.
+        let insertionLine = try #require(
+            table.subviews.first {
+                $0 is QueueRowHostingView && !$0.isHidden
+                    && $0.frame.height == 2
+            }
+        )
+        #expect(insertionLine.frame.midY == table.rect(ofRow: 3).minY)
         #expect(
             !line.calls.all.dropFirst(mark)
                 .contains { $0.name == "reorderEntry" }

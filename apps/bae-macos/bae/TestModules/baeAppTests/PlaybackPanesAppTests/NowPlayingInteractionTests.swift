@@ -157,6 +157,12 @@ struct NowPlayingInteractionTests {
                 CGPoint(x: track.midX, y: track.midY),
                 to: nil
             )
+            // The drag passes the drop, so that only the release can seek
+            // there.
+            let past = control.convert(
+                CGPoint(x: track.minX + track.width * 3 / 4, y: track.midY),
+                to: nil
+            )
             let mark = line.calls.all.count
             let position = Int64(Fixture.current.durationMs / 2)
             try await run.checkPlaybackInteraction(.seekNowPlaying, on: line) {
@@ -167,6 +173,7 @@ struct NowPlayingInteractionTests {
                 try HostedInput.track(
                     in: run.window,
                     at: start,
+                    draggedTo: past,
                     releasedAt: end
                 )
             } shows: { () throws in

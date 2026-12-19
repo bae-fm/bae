@@ -55,6 +55,7 @@ struct NowPlayingSettingsTests {
                     try HostedInput.track(
                         in: run.window,
                         at: start,
+                        draggedTo: end,
                         releasedAt: end
                     )
                     try await Wait.until("the final volume write") {

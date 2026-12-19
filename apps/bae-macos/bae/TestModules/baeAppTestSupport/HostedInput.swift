@@ -266,8 +266,7 @@ extension HostedInput {
         modifiers: NSEvent.ModifierFlags = []
     ) throws {
         let window = try #require(control.window)
-        try track(at: point, releasedAt: nil, modifiers: modifiers, in: window)
-        {
+        try track(at: point, movement: nil, modifiers: modifiers, in: window) {
             control.mouseDown(with: $0)
         }
     }
@@ -291,16 +290,22 @@ extension HostedInput {
     static func track(
         in window: NSWindow,
         at point: NSPoint,
+        draggedTo drag: NSPoint,
         releasedAt end: NSPoint
     ) throws {
-        try track(at: point, releasedAt: end, modifiers: [], in: window) {
+        try track(
+            at: point,
+            movement: (drag, end),
+            modifiers: [],
+            in: window
+        ) {
             window.sendEvent($0)
         }
     }
 
     private static func track(
         at point: NSPoint,
-        releasedAt end: NSPoint?,
+        movement: (draggedTo: NSPoint, releasedAt: NSPoint)?,
         modifiers: NSEvent.ModifierFlags,
         in window: NSWindow,
         begin: (NSEvent) -> Void
@@ -309,15 +314,19 @@ extension HostedInput {
             NSApp.postEvent(
                 try mouseEvent(
                     .leftMouseUp,
-                    at: end ?? point,
+                    at: movement?.releasedAt ?? point,
                     in: nil,
                     modifiers: modifiers
                 ),
                 atStart: true
             )
-            if let end {
+            if let movement {
                 NSApp.postEvent(
-                    try mouseEvent(.leftMouseDragged, at: end, in: nil),
+                    try mouseEvent(
+                        .leftMouseDragged,
+                        at: movement.draggedTo,
+                        in: nil
+                    ),
                     atStart: true
                 )
             }

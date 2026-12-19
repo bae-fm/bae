@@ -43,15 +43,24 @@ extension HarnessWindow {
         modifiers: NSEvent.ModifierFlags = []
     ) throws {
         let inWindow = inWindow(point)
-        var view = window.contentView?.superview?.hitTest(inWindow)
-        while let found = view {
-            if let control = found as? NSControl {
-                try HostedInput.track(control, at: inWindow)
-                return
-            }
-            view = found.superview
+        if let control = view(under: inWindow, as: NSControl.self) {
+            try HostedInput.track(control, at: inWindow)
+            return
         }
         try HostedInput.click(at: inWindow, in: window, modifiers: modifiers)
+    }
+
+    /// The nearest view of `type` at or above the one a click at `location`,
+    /// in the window's coordinates, would hit.
+    func view<Match: NSView>(under location: NSPoint, as type: Match.Type)
+        -> Match?
+    {
+        var hit = window.contentView?.superview?.hitTest(location)
+        while let found = hit {
+            if let match = found as? Match { return match }
+            hit = found.superview
+        }
+        return nil
     }
 
     /// Clicks the middle of the control of `role` that the accessibility tree
