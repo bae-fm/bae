@@ -85,16 +85,10 @@ extension HostedApp {
         let ready = ReadyLaunch(
             host: host,
             wiring: wiring,
-            setup: LibrarySetup.live(
-                host: host,
+            setup: host.librarySetup(
                 deviceName: "iPhone",
                 wiring: wiring,
-                decodeCode: { [codes = host.codes] code in
-                    try codes.value[code] ?? decodeCodeInfo(code: code)
-                },
-                makeBootstrap: {
-                    host.bootstrap(deviceName: "iPhone", bugReporter: bugReports)
-                }
+                bugReporter: bugReports
             ),
             removals: LibraryRemovals.live(host: host, wiring: wiring)
         )

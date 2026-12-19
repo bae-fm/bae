@@ -338,6 +338,7 @@ parallel_swift_library(
         "UITestSupport/FakeCore/RecordingBugReporter.swift",
         "UITestSupport/FakeCore/UntouchedImport.swift",
         "UITestSupport/FakeCore/SelectedRead.swift",
+        "UITestSupport/FakeCore/WelcomeFlowFixture.swift",
         "UITestSupport/FakeCore/Works/FakeWorkHeadRead.swift",
         "UITestSupport/FakeCore/Works/FakeWorkPage+Tidewater.swift",
         "UITestSupport/FakeCore/Works/FakeWorkPage.swift",

@@ -334,6 +334,29 @@
             )
         }
 
+        /// The welcome's library setup over this host: it reads `codes`, and
+        /// runs each restore and join as `bootstrap` does.
+        public func librarySetup(
+            deviceName: String,
+            wiring: HostWiring,
+            bugReporter: any BridgeBugReporter
+        ) -> LibrarySetup {
+            LibrarySetup.live(
+                host: self,
+                deviceName: deviceName,
+                wiring: wiring,
+                decodeCode: { [codes] code in
+                    try codes.value[code] ?? decodeCodeInfo(code: code)
+                },
+                makeBootstrap: {
+                    self.bootstrap(
+                        deviceName: deviceName,
+                        bugReporter: bugReporter
+                    )
+                }
+            )
+        }
+
         /// A restore or join attempt over this host, whose setups and openings
         /// are the fake's.
         @MainActor

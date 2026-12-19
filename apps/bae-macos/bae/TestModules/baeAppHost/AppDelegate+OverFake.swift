@@ -25,6 +25,11 @@ extension AppDelegate {
                         bugReporter: bugReports
                     ),
                     deviceName: "Test Mac",
+                    librarySetup: host.librarySetup(
+                        deviceName: "Test Mac",
+                        wiring: wiring,
+                        bugReporter: bugReports
+                    ),
                     bugReports: bugReports,
                     openLocalHandle: openLocalHandle
                 )

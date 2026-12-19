@@ -151,16 +151,25 @@ final class ApplicationServices {
             wiring: wiring,
             diagnostics: diagnostics,
             deviceName: currentDeviceName(),
+            librarySetup: LibrarySetup.live(
+                host: host,
+                deviceName: currentDeviceName(),
+                bugReporter: bugReports,
+                wiring: wiring
+            ),
             bugReports: bugReports,
             openLocalHandle: openLocalHandle
         )
     }
 
+    /// The services over `host`, with the welcome's library setup that
+    /// reads codes and runs restores and joins over it.
     init(
         host: BridgeHost,
         wiring: HostWiring,
         diagnostics: BridgeDiagnostics,
         deviceName: String,
+        librarySetup: LibrarySetup,
         bugReports: BugReports,
         openLocalHandle:
             @escaping @Sendable (String, Bool, BridgeLibraryOpening) throws
@@ -172,12 +181,7 @@ final class ApplicationServices {
         self.diagnostics = diagnostics
         self.deviceName = deviceName
         mediaControlService = MediaControlService()
-        librarySetup = LibrarySetup.live(
-            host: host,
-            deviceName: deviceName,
-            bugReporter: bugReports,
-            wiring: wiring
-        )
+        self.librarySetup = librarySetup
         libraryRemovals = LibraryRemovals.live(
             host: host,
             wiring: wiring
