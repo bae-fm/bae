@@ -135,14 +135,22 @@ public final class WorkPageReader {
         refresh()
     }
 
-    /// Stop showing anything and end the reads.
+    /// Stop showing anything and end the reads. Their answers go with them,
+    /// so a page that opens again shows what its new reads answer.
     public func close() {
+        publish(LibraryProjectionState())
         headReader?.close()
         partsReader?.close()
         releasesReader?.close()
         tracksReader?.close()
         sectionsReader?.close()
         workId = nil
+        head = nil
+        parts = nil
+        releases = nil
+        tracks = nil
+        sections = nil
+        failure = nil
     }
 
     /// A reader of one of the page's reads, which keeps each value it
@@ -202,20 +210,22 @@ public final class WorkPageReader {
         )
     }
 
-    /// Work out the state from the five answers and the failure. A read that
-    /// answers again with the page the state holds, or a `show` of the work
-    /// shown, leaves the state alone, so the page's views run their bodies
-    /// only for a change they show.
+    /// Work out the state from the five answers and the failure.
     private func refresh() {
         if let next = projection.settled(
             failure: failure,
             answered: answeredPage()
-        ), next != projection {
+        ) {
             publish(next)
         }
     }
 
+    /// Make `next` the state. A state equal to the one held, such as a read
+    /// that answers again with the page shown, or the empty state of a page
+    /// that opens after `close`, changes nothing, so the page's views run
+    /// their bodies only for a change they show.
     private func publish(_ next: LibraryProjectionState<WorkPageValue>) {
+        guard next != projection else { return }
         let previous = projection.value?.work
         let work = next.value?.work
         withMutation(keyPath: \.state) {
