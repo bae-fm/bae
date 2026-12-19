@@ -28,10 +28,11 @@ struct MacTitleBar: View {
     var uiStore
     @Binding
     var searchText: String
-    /// Told where the search field is, measured from the bar's trailing
-    /// edge, once the bar has measured it, so the search dropdown can hang
-    /// under it. A change of the window's width does not change it.
-    let onSearchFieldPlace: (SearchFieldPlace) -> Void
+    /// Where the search field is, measured from the bar's trailing edge,
+    /// which the bar sets once it has measured it, so the search dropdown can
+    /// hang under it. A change of the window's width does not change it.
+    @Binding
+    var searchFieldPlace: SearchFieldPlace?
     /// The field's top and size in the bar, measured when the bar lays out.
     @State
     private var searchFieldBox: CGRect = .zero
@@ -44,7 +45,7 @@ struct MacTitleBar: View {
     private var searchFocused: Bool
     /// Where the field is: the buttons, the gap and the bar's padding end
     /// the bar after it. Nil until the bar has measured both.
-    private var searchFieldPlace: SearchFieldPlace? {
+    private var measuredSearchFieldPlace: SearchFieldPlace? {
         guard trailingWidth > 0, searchFieldBox.height > 0 else { return nil }
         return SearchFieldPlace(
             field: TrailingRegion(
@@ -113,8 +114,8 @@ struct MacTitleBar: View {
         .frame(height: Self.height)
         .background { WindowDragArea() }
         .background(alignment: .bottom) { MacHairline() }
-        .onChange(of: searchFieldPlace, initial: true) { _, place in
-            if let place { onSearchFieldPlace(place) }
+        .onChange(of: measuredSearchFieldPlace, initial: true) { _, place in
+            if let place { searchFieldPlace = place }
         }
         .readOnChange(of: searchText, initial: true) { _, newValue in
             libraryProjections.activateSearch(newValue)

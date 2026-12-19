@@ -76,7 +76,7 @@ extension ShotScene {
             let backing = boardLibraryBacking(uiStore: uiStore)
             MacTitleBar(
                 searchText: .constant(search),
-                onSearchFieldPlace: { _ in }
+                searchFieldPlace: .constant(nil)
             )
             .environment(\.searchFocusRequests, focus.requests)
             .environment(uiStore)

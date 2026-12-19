@@ -134,7 +134,7 @@ struct MacMainWindowContainer: View {
             // left, so its space has the window's origin.
             MacTitleBar(
                 searchText: $searchText,
-                onSearchFieldPlace: { searchFieldPlace = $0 }
+                searchFieldPlace: $searchFieldPlace
             )
             .coordinateSpace(name: SearchOverlaySpace.name)
         } content: {
