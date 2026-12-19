@@ -268,10 +268,11 @@ public struct MacTrackRow: View {
         // while the drag's gesture is live, makes SwiftUI lay the window out
         // on every run loop turn for seconds.
         .overlay {
-            Rectangle()
-                .fill(Theme.surface.opacity(0.55))
-                .opacity(lift == .lifted ? 1 : 0)
-                .allowsHitTesting(false)
+            if lift == .lifted {
+                Rectangle()
+                    .fill(Theme.surface.opacity(0.55))
+                    .allowsHitTesting(false)
+            }
         }
         // The fill bleeds past the text column so the text stays aligned with
         // the header above the list: on the album page and a page's rows by
