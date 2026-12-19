@@ -87,12 +87,6 @@ config_setting(
     values = {"compilation_mode": "opt"},
 )
 
-config_setting(
-    name = "optimized_thin_lto",
-    flag_values = {"@rules_rust//rust/settings:lto": "thin"},
-    values = {"compilation_mode": "opt"},
-)
-
 # The release app's Info.plist for each edition: the person's app's, with the
 # edition's name and Sparkle feed, the release's log levels and the stamps.
 # The version is the app's `version`, and the entitlements are the signing's.

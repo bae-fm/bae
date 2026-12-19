@@ -13,9 +13,9 @@ builds bazel build //apps/bae-macos/bae:bae
 ```
 
 Install the local release and open it. The local release is the signed
-development app, optimized, with thin LTO and 64 codegen units, which compile
-faster than the shipped release's settings. The install uses the development
-provisioning profile for `fm.bae.desktop`.
+development app, optimized, with no LTO: each Rust crate compiles in its own
+action, which takes less time than the shipped release's fat LTO. The install
+uses the development provisioning profile for `fm.bae.desktop`.
 
 ```sh
 builds bazel run //apps/bae-macos:install-local-release

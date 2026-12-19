@@ -4,12 +4,15 @@ A local release is a dev build (spec Appendix C), so it accepts `--dev-reset`
 and starts no updater. The rule here sets its compiler settings on the whole
 graph of its app with a transition, so that a build of the target takes no
 flag.
+
+The transition sets no LTO, so each crate's own compile optimizes it and
+generates its code: the workers compile the crates side by side, and a change
+recompiles the crates it reaches. The shipped release takes fat LTO and one
+codegen unit (release.bzl), which optimize the whole graph in one action.
 """
 
 load("@rules_apple//apple:providers.bzl", "AppleBundleInfo")
 
-_LTO = "@rules_rust//rust/settings:lto"
-_CODEGEN_UNITS = "@rules_rust//rust/settings:codegen_units"
 _PER_CRATE_FLAGS = "@rules_rust//rust/settings:per_crate_rustc_flag"
 
 # The per-crate flag of a development build that turns debug assertions on in
@@ -19,11 +22,6 @@ _DEBUG_ASSERTIONS = "@-Cdebug-assertions=on"
 def _local_release_transition_impl(settings, _attr):
     return {
         "//command_line_option:compilation_mode": "opt",
-        # Thin LTO and many codegen units let rustc use every core. The
-        # shipped release takes fat LTO and one codegen unit (release.bzl),
-        # which compile for 15 to 20 minutes.
-        _CODEGEN_UNITS: 64,
-        _LTO: "thin",
         _PER_CRATE_FLAGS: [
             flag
             for flag in settings[_PER_CRATE_FLAGS]
@@ -36,8 +34,6 @@ _local_release_transition = transition(
     inputs = [_PER_CRATE_FLAGS],
     outputs = [
         "//command_line_option:compilation_mode",
-        _CODEGEN_UNITS,
-        _LTO,
         _PER_CRATE_FLAGS,
     ],
 )
