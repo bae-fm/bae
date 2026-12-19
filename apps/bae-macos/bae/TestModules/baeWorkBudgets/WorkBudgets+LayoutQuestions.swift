@@ -1,5 +1,8 @@
 /// The size, placement and alignment questions SwiftUI may ask all the views
-/// together in each interaction, as many as it asks on the run's fixture.
+/// together in each interaction, as many as it asks on the run's fixture. An
+/// interaction that opens one of bae's menus counts its panel's questions
+/// too: the panel's content answers once as the menu measures it and once
+/// at the panel's size.
 extension WorkBudgets {
     static let layoutQuestionTotals: [Interaction: Int] = [
         .releaseEditor(.openLibraryReleaseEditor): 4585,
@@ -112,7 +115,7 @@ extension WorkBudgets {
         .confirmDeleteSavedCode: 260,
         .cancelLibraryCreation: 314,
         .createWelcomeLibrary: 1433,
-        .showAddLibraryMenu: 0,
+        .showAddLibraryMenu: 48,
         // The library window lays out the title bar and its search field together.
         .openWelcomeLibrary: 1254,
         .showWelcomeLibraryDetails: 233,
@@ -134,7 +137,7 @@ extension WorkBudgets {
         // AppKit places the title-bar controls as the library window opens.
         .retryLockedWelcomeLibrary: 1253,
         .retryBusyWelcomeLibrary: 1253,
-        .showWelcomeOpenFailureDetails: 0,
+        .showWelcomeOpenFailureDetails: 12,
         .resumeNowPlaying: 177,
         .pauseNowPlaying: 177,
         .nextTrack: 54,
@@ -183,9 +186,9 @@ extension WorkBudgets {
         .resumeFromQueueCard: 249,
         .pauseFromQueueCard: 249,
         .goToNowPlayingFromQueue: 8,
-        .playQueuedEntry: 707,
+        .playQueuedEntry: 726,
         .playQueuedEntryByDoubleClick: 707,
-        .removeQueuedEntry: 439,
+        .removeQueuedEntry: 504,
         .removeHoveredQueueEntry: 490,
         .reorderQueuedEntry: 274,
         .clearUpNext: 267,
@@ -200,14 +203,14 @@ extension WorkBudgets {
         .addSettingsFilenameValue: 97,
         .addSettingsFolderValue: 94,
         .addSettingsSaveFormat: 1105,
-        .askToDeleteSettingsSaveFormat: 0,
+        .askToDeleteSettingsSaveFormat: 45,
         .askToDisableSettingsCast: 0,
         .askToDisableSettingsDiscogs: 0,
         .changeAlbumDetail: 1821,
         .changeSettingsAccent: 226,
-        .changeSettingsCastFormat: 48,
-        .changeSettingsDownloadLimit: 48,
-        .importSettings(.changeDestination): 53,
+        .changeSettingsCastFormat: 96,
+        .changeSettingsDownloadLimit: 96,
+        .importSettings(.changeDestination): 90,
         .changeSettingsLoudness: 66,
         // The Port row draws its draft field through MacPortField, a view
         // that counts its own layout questions.
@@ -215,17 +218,17 @@ extension WorkBudgets {
         .changeSettingsSaveBitDepth: 236,
         .changeSettingsSaveBitrate: 236,
         .changeSettingsSaveCodec: 409,
-        .changeSettingsSideCountdown: 48,
+        .changeSettingsSideCountdown: 96,
         .changeSettingsSubsonicName: 0,
         .leaveSettingsSubsonicName: 0,
-        .changeSettingsSubsonicNetwork: 49,
+        .changeSettingsSubsonicNetwork: 107,
         // The pane lays out again when the status answer marks the password
         // saved.
         .changeSettingsSubsonicPassword: 192,
         .changeSettingsSubsonicPort: 0,
-        .changeSettingsTheme: 529,
-        .changeSettingsTone: 48,
-        .changeSettingsUploadLimit: 48,
+        .changeSettingsTheme: 577,
+        .changeSettingsTone: 96,
+        .changeSettingsUploadLimit: 96,
         .checkSettingsDiscogsKey: 513,
         // In the active app, SwiftUI lays the closing sheet's views out once
         // more as the sheet detaches, and no view runs its body.
@@ -240,7 +243,7 @@ extension WorkBudgets {
         .deleteSettingsSaveFormat: 137,
         .importSettings(.disableAutomatic): 53,
         .disableSettingsCast: 83,
-        .disconnectSettingsReceiver: 80,
+        .disconnectSettingsReceiver: 125,
         .enableSettingsCast: 159,
         .openAboutSettings: 80,
         .openAppearanceSettings: 299,
@@ -260,7 +263,7 @@ extension WorkBudgets {
         .renameSettingsSaveFormat: 953,
         .refuseSettingsSaveFormatName: 1277,
         .saveSettingsDiscogsKey: 513,
-        .showSettingsReceiverDetails: 77,
+        .showSettingsReceiverDetails: 122,
         .importSettings(.enableAutomatic): 53,
         .toggleSettingsCoverFile: 53,
         .toggleSettingsDiscogs: 200,
@@ -281,25 +284,25 @@ extension WorkBudgets {
         .closeAlbumDetailByCard: 64,
         .switchAlbumDetailInRow: 301,
         .switchAlbumDetailToAnotherRow: 407,
-        .showArtists: 462,
-        .showComposers: 192,
-        .showAlbums: 254,
-        .showAlbumsAfterArtistScroll: 318,
-        .returnToArtistsFromAlbums: 1609,
-        .returnToArtistsFromComposers: 1379,
-        .showComposersAfterArtistScroll: 966,
-        .showEmptyComposers: 128,
-        .showUnreadableComposers: 394,
+        .showArtists: 503,
+        .showComposers: 233,
+        .showAlbums: 283,
+        .showAlbumsAfterArtistScroll: 322,
+        .returnToArtistsFromAlbums: 1646,
+        .returnToArtistsFromComposers: 1416,
+        .showComposersAfterArtistScroll: 1007,
+        .showEmptyComposers: 173,
+        .showUnreadableComposers: 439,
         // The empty library draws the shared placeholder, whose stacks ask
         // more layout questions than the one column it replaced.
-        .showEmptyAlbums: 881,
-        .showUnreadableAlbums: 1286,
+        .showEmptyAlbums: 926,
+        .showUnreadableAlbums: 1331,
         .reverseAlbumSort: 64,
-        .addAlbumSortCriterion: 268,
-        .changeAlbumSortField: 249,
+        .addAlbumSortCriterion: 313,
+        .changeAlbumSortField: 294,
         .removeAlbumSortCriterion: 208,
         .reverseArtistSort: 94,
-        .changeArtistSortField: 306,
+        .changeArtistSortField: 351,
         .reverseComposerSort: 60,
         .groupAlbumsByArtist: 94,
         .ungroupAlbums: 80,
@@ -434,20 +437,20 @@ extension WorkBudgets {
         // Repeats count from 665 to 727.
         .renameLibrary: 727,
         .openCloudHomeSetup: 394,
-        .chooseAlbumRatingSystem: 105,
-        .chooseTrackRatingSystem: 105,
+        .chooseAlbumRatingSystem: 153,
+        .chooseTrackRatingSystem: 153,
         // Repeats count from 404 to 456.
         .cancelNewPlaylist: 456,
         // the picked release lists four tracks
         .chooseRelease: 170,
         .clearPickedTracks: 0,
         .closeDetails: 116,
-        .exportRelease: 0,
+        .exportRelease: 78,
         // The case counts in the active app, inside a key focus scope.
         // Repeats give the same count.
-        .manageStorage: 331,
+        .manageStorage: 409,
         // The sheet's fields lay out once as it opens.
-        .newPlaylistWithTrack: 406,
+        .newPlaylistWithTrack: 466,
         // The highest count of repeated runs.
         .openArtistFromAlbum: 1598,
         // Four runs count from 2052 to 2228, as some runs split the steps
@@ -463,24 +466,25 @@ extension WorkBudgets {
         .openWorkFromDetails: 973,
         .pickTrack: 0,
         .pickTrackRange: 0,
-        .saveAlbumAs: 0,
-        .saveTrackAs: 0,
+        .saveAlbumAs: 78,
+        .saveTrackAs: 55,
         // a ceiling: some runs draw the popover's credits a second time
-        .showTrackCredits: 158,
-        // Repeats count from 484 to 496.
-        .openHistory: 496,
-        .showHistoryOfPerson: 166,
+        .showTrackCredits: 213,
+        // Repeats count up to 520; the window's own part varies by 12.
+        .openHistory: 520,
+        .showHistoryOfPerson: 211,
         .openAlbumFromHistoryByDoubleClick: 0,
-        .openAlbumFromHistoryMenu: 0,
-        .playFromHistoryMenu: 202,
+        .openAlbumFromHistoryMenu: 65,
+        .playFromHistoryMenu: 256,
         // The add badge's count shows on the queue button: the window lays
         // out its title bar once, and the button and its hover style each
-        // answer one alignment question. Repeats count 18, and CI's runs on
-        // main counted up to 20.
-        .playNextFromHistoryMenu: 20,
-        // As for Play next: repeats count 18, and CI's runs on main counted
-        // up to 20.
-        .addToQueueFromHistoryMenu: 20,
+        // answer one alignment question, and the menu's panel asks 65 more.
+        // Repeats count 85, and CI's runs on main counted the window's part
+        // up to 2 more.
+        .playNextFromHistoryMenu: 87,
+        // As for Play next: repeats count 85, and CI's runs on main counted
+        // the window's part up to 2 more.
+        .addToQueueFromHistoryMenu: 87,
         .scrollMenuToHighlight: 21,
         // 4 of the questions place the strip that covers the gap above a
         // person page's section headings.
@@ -500,7 +504,7 @@ extension WorkBudgets {
         // The sheet lays out in five turns as it attaches and as the
         // person's head and texts answer, and each layout asks again its five
         // buttons, three source menus and bio field.
-        .editPerson: 567,
+        .editPerson: 612,
         .cancelPersonEdit: 52,
         .addOtherName: 226,
         .savePerson: 74,
@@ -514,7 +518,7 @@ extension WorkBudgets {
         // questions, in the three turns in which the sheet attaches and the
         // catalog's artists answer.
         .openLinkCatalogSheet: 857,
-        .openMergeSheet: 681,
+        .openMergeSheet: 697,
         .findMergePerson: 117,
         .pickMergePerson: 59,
         .previewMerge: 244,
@@ -529,7 +533,7 @@ extension WorkBudgets {
         // 36 of the questions are the albums view's. The window lays out in
         // seven turns, as for a release on the work's page.
         .openAlbumFromRecording: 687,
-        .showRecordingCredits: 278,
+        .showRecordingCredits: 342,
         // The window lays out in seven turns as the composer's page replaces
         // the work's page and its head, links, sections and covers answer.
         // 4 of the questions place the strip that covers the gap above the

@@ -3,9 +3,9 @@ import BaeKitViews
 extension WorkBudgets {
     static let changeSettingsSaveCodecTurns = TurnException(
         interaction: .changeSettingsSaveCodec,
-        turns: 4,
+        turns: 5,
         reason:
-            "The menu dismisses, the saving read refreshes the format list and the preset read changes the editor’s codec and name."
+            "The menu's panel lays out as it opens, the menu dismisses, the saving read refreshes the format list and the preset read changes the editor’s codec and name."
     )
     static let changeSettingsSaveCodecExceptions = exceptions(
         of: .changeSettingsSaveCodec,

@@ -232,7 +232,13 @@ struct MacMenuAccessibilityTests {
             ],
             over: window,
             placement: .at(NSPoint(x: 300, y: 450)),
-            appearance: HostedAppearance(tone: .standard, accent: .standard),
+            origin: MacMenuOrigin(
+                appearance: HostedAppearance(
+                    tone: .standard,
+                    accent: .standard
+                ),
+                hosting: { $0 }
+            ),
             kind: .menu
         )
     }

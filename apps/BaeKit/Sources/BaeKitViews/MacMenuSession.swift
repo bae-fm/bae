@@ -46,6 +46,23 @@ import BaeKit
         }
     }
 
+    /// What a menu takes from where it opens: the tone and accent it draws
+    /// in, and what the view that opens it installs on its content
+    /// (`HostedWork`). Code that draws with AppKit opens a menu from no
+    /// SwiftUI view, and its menus install nothing.
+    struct MacMenuOrigin {
+        let appearance: HostedAppearance
+        let hosting: @MainActor (AnyView) -> AnyView
+
+        init(
+            appearance: HostedAppearance,
+            hosting: @escaping @MainActor (AnyView) -> AnyView
+        ) {
+            self.appearance = appearance
+            self.hosting = hosting
+        }
+    }
+
     /// A borderless panel. The root panel can take the keyboard when its
     /// parent does not have it.
     private final class MacMenuPanel: MacTransientPanel {
@@ -136,6 +153,9 @@ import BaeKit
         /// The screen a menu goes on when its position is on none.
         private let fallbackScreen: NSScreen
         private let appearance: HostedAppearance
+        /// Installs what the content takes from the view that opened the
+        /// menu: its window's work counter (`HostedWork`).
+        private let hosting: @MainActor (AnyView) -> AnyView
         private let colorScheme: ColorScheme
         private let kind: MacMenuKind
         private var levels: [OpenLevel] = []
@@ -154,7 +174,7 @@ import BaeKit
             _ entries: [MacMenuEntry],
             over parent: NSWindow,
             placement: MacMenuPlacement,
-            appearance: HostedAppearance,
+            origin: MacMenuOrigin,
             kind: MacMenuKind,
             onClose: @escaping @MainActor () -> Void = {}
         ) -> MacMenuSession? {
@@ -172,7 +192,7 @@ import BaeKit
             let session = MacMenuSession(
                 parent: parent,
                 screen: screen,
-                appearance: appearance,
+                origin: origin,
                 kind: kind,
                 onClose: onClose
             )
@@ -184,13 +204,14 @@ import BaeKit
         private init(
             parent: NSWindow,
             screen: NSScreen,
-            appearance: HostedAppearance,
+            origin: MacMenuOrigin,
             kind: MacMenuKind,
             onClose: @escaping @MainActor () -> Void
         ) {
             self.parent = parent
             self.fallbackScreen = screen
-            self.appearance = appearance
+            self.appearance = origin.appearance
+            self.hosting = origin.hosting
             self.kind = kind
             self.onClose = onClose
             let match = parent.effectiveAppearance.bestMatch(
@@ -258,7 +279,7 @@ import BaeKit
                     self?.pick(row, level: index)
                 }
             )
-            let host = MenuHostingView(rootView: AnyView(content))
+            let host = MenuHostingView(rootView: hosting(AnyView(content)))
             // The content goes in its panel before it is measured, so that it
             // is measured where it draws.
             let panel = MacMenuPanel(

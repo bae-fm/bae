@@ -116,11 +116,14 @@ import BaeKit
 
         /// Builds the alert of `words` and `buttons`. The causes draw in
         /// `appearance`, the tone and accent of the window the alert opens on,
-        /// and in the light or dark scheme of the alert's own window.
+        /// and in the light or dark scheme of the alert's own window, with
+        /// what `hosting` installs from the view that presents the alert
+        /// (`HostedWork`).
         init(
             _ words: MacAlertWords,
             buttons: [MacAlertButton],
-            appearance: HostedAppearance
+            appearance: HostedAppearance,
+            hosting: @MainActor (AnyView) -> AnyView
         ) {
             precondition(!buttons.isEmpty, "An alert needs a button")
             let alert = NSAlert()
@@ -146,13 +149,17 @@ import BaeKit
             }
             if let details = words.details {
                 let host = NSHostingView(
-                    rootView: HoverErrorDetails(
-                        detail: details.copyText,
-                        excerpt: details.causes
+                    rootView: hosting(
+                        AnyView(
+                            HoverErrorDetails(
+                                detail: details.copyText,
+                                excerpt: details.causes
+                            )
+                            .frame(width: alertAccessoryWidth)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .hostedAppearance(appearance)
+                        )
                     )
-                    .frame(width: alertAccessoryWidth)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .hostedAppearance(appearance)
                 )
                 host.frame.size = host.fittingSize
                 alert.accessoryView = host
@@ -323,6 +330,7 @@ import BaeKit
         private var tone
         @Environment(\.accentChoice)
         private var accent
+        private var hostedWork = HostedWork()
 
         func body(content: Content) -> some View {
             content
@@ -383,7 +391,8 @@ import BaeKit
             let alert = SystemAlert(
                 words,
                 buttons: buttons,
-                appearance: HostedAppearance(tone: tone, accent: accent)
+                appearance: HostedAppearance(tone: tone, accent: accent),
+                hosting: hostedWork.install
             )
             shown = alert
             if let group { modals.alertsShown[group] = alert }

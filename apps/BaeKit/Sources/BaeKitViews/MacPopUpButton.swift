@@ -118,6 +118,7 @@ import BaeKit
             tone: .standard,
             accent: .standard
         )
+        private var hostedWork = HostedWork()
 
         init(
             kind: MacButtonKind,
@@ -161,7 +162,10 @@ import BaeKit
                 content(),
                 over: window,
                 placement: .below(anchor: frame),
-                appearance: appearance,
+                origin: MacMenuOrigin(
+                    appearance: appearance,
+                    hosting: hostedWork.install
+                ),
                 kind: .menu
             ) { [isOpen] in
                 isOpen?.wrappedValue = false
@@ -213,6 +217,7 @@ import BaeKit
             tone: .standard,
             accent: .standard
         )
+        private var hostedWork = HostedWork()
 
         public init(
             _ title: LocalizedStringKey,
@@ -379,7 +384,10 @@ import BaeKit
                 menu.entries,
                 over: window,
                 placement: placement,
-                appearance: appearance,
+                origin: MacMenuOrigin(
+                    appearance: appearance,
+                    hosting: hostedWork.install
+                ),
                 kind: kind
             ) { [weak presentation, isOpen] in
                 presentation?.session = nil
@@ -442,6 +450,7 @@ import BaeKit
             tone: .standard,
             accent: .standard
         )
+        private var hostedWork = HostedWork()
 
         func body(content: Content) -> some View {
             content
@@ -451,7 +460,10 @@ import BaeKit
                             entries(),
                             over: window,
                             placement: .at(point),
-                            appearance: appearance,
+                            origin: MacMenuOrigin(
+                                appearance: appearance,
+                                hosting: hostedWork.install
+                            ),
                             kind: .menu
                         )
                     }
@@ -532,7 +544,10 @@ import BaeKit
                     entries,
                     over: window,
                     placement: placement,
-                    appearance: appearance,
+                    origin: MacMenuOrigin(
+                        appearance: appearance,
+                        hosting: { $0 }
+                    ),
                     kind: .menu
                 )
                 .map(MacMenuHandle.init)

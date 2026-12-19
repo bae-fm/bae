@@ -163,7 +163,12 @@ struct MacMenuScrollTests {
             NSScreen.screens.map(\.visibleFrame.height).max()
         )
         let lineCount = Int(tallest / MacMenuMetrics.itemHeight) + 2
-        let session = try await openMenu(over: window, lines: lineCount)
+        let counter = ViewWorkCounter()
+        let session = try await openMenu(
+            over: window,
+            lines: lineCount,
+            counter: counter
+        )
         defer { session.close(.byOpener) }
         #expect(window.isKeyWindow)
         let content = try menuContent(over: window)
@@ -175,10 +180,6 @@ struct MacMenuScrollTests {
             "the face \(face), panel \(panel.frame), room \(room), is on none of \(NSScreen.screens.map(\.visibleFrame))"
         )
 
-        let counter = ViewWorkCounter()
-        content.rootView = AnyView(
-            content.rootView.environment(\.viewWorkCounter, counter)
-        )
         try await Wait.untilSettled(window: panel, core: nil)
         let initialLines = try #require(
             content.accessibilityChildren() as? [NSAccessibilityElement]
@@ -224,9 +225,13 @@ struct MacMenuScrollTests {
         )
     }
 
-    private func openMenu(over window: NSWindow, lines: Int) async throws
-        -> MacMenuSession
-    {
+    /// Opens a menu of `lines` lines over `window`, whose views count their
+    /// work with `counter`.
+    private func openMenu(
+        over window: NSWindow,
+        lines: Int,
+        counter: ViewWorkCounter
+    ) async throws -> MacMenuSession {
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
         try await Wait.until(
@@ -253,9 +258,14 @@ struct MacMenuScrollTests {
                 Self.lines(lines),
                 over: window,
                 placement: .at(NSPoint(x: x, y: visible.midY)),
-                appearance: HostedAppearance(
-                    tone: .standard,
-                    accent: .standard
+                origin: MacMenuOrigin(
+                    appearance: HostedAppearance(
+                        tone: .standard,
+                        accent: .standard
+                    ),
+                    hosting: {
+                        AnyView($0.environment(\.viewWorkCounter, counter))
+                    }
                 ),
                 kind: .menu
             )

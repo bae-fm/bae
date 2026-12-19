@@ -3,9 +3,9 @@ import BaeKitViews
 extension WorkBudgets {
     static let playQueuedEntryTurns = TurnException(
         interaction: .playQueuedEntry,
-        turns: 6,
+        turns: 7,
         reason:
-            "The menu opens and closes, then the playing track, timeline, queue status and rows update in separate turns."
+            "The menu's panel lays out as it opens, the window as the menu opens and closes, then the playing track, timeline, queue status and rows update in separate turns."
     )
 
     static let playQueuedEntryExceptions = exceptions(

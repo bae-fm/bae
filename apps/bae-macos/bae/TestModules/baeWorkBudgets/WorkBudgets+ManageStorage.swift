@@ -3,9 +3,9 @@ import BaeKitViews
 extension WorkBudgets {
     static let manageStorageTurns = TurnException(
         interaction: .manageStorage,
-        turns: 5,
+        turns: 6,
         reason:
-            "the window lays out again at each step as the menu closes and the Storage sheet opens and reads; some runs split the steps over two turns more"
+            "the menu's panel lays out as it opens, and the window lays out again at each step as the menu closes and the Storage sheet opens and reads; some runs split the steps over two turns more"
     )
 
     static let manageStorageExceptions = exceptions(

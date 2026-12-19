@@ -206,10 +206,7 @@ import BaeKit
         private var debounceClock
         @Environment(BugReports.self)
         private var bugReports: BugReports?
-        #if DEBUG
-            @Environment(\.viewWorkCounter)
-            private var viewWorkCounter
-        #endif
+        private var hostedWork = HostedWork()
         @State
         private var presentation = MacPopoverPresentation()
         private var showErrorDetails = ErrorDetailsOpener()
@@ -237,15 +234,9 @@ import BaeKit
                 .environment(\.locale, locale)
                 .environment(\.clockNow, clockNow)
                 .environment(\.debounceClock, debounceClock)
-            #if DEBUG
-                return hostedEnvironment.install(
-                    on: AnyView(
-                        content.environment(\.viewWorkCounter, viewWorkCounter)
-                    )
-                )
-            #else
-                return hostedEnvironment.install(on: AnyView(content))
-            #endif
+            return hostedEnvironment.install(
+                on: hostedWork.install(on: AnyView(content))
+            )
         }
 
         private func present(_ content: AnyView) {

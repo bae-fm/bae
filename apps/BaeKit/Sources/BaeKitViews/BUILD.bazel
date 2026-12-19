@@ -24,6 +24,7 @@ baekit_swift_library(
         "FlowLayout.swift",
         "GuidelessLayout.swift",
         "Heart.swift",
+        "HostedWork.swift",
         "LaunchProblemNotices.swift",
         "LayerAnimations.swift",
         "LayoutPieceKey.swift",

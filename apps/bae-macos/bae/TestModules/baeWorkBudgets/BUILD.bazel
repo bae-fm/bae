@@ -75,6 +75,7 @@ bae_swift_test_library(
         "WorkBudgets+LeaveSettingsSubsonicName.swift",
         "WorkBudgets+LibraryModeScroll.swift",
         "WorkBudgets+ManageStorage.swift",
+        "WorkBudgets+MenuTurns.swift",
         "WorkBudgets+MovePlaylistEntry.swift",
         "WorkBudgets+MutePlayback.swift",
         "WorkBudgets+NewPlaylistWithTrack.swift",
