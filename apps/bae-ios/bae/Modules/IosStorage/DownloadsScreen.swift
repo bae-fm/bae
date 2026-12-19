@@ -149,7 +149,7 @@ private struct DownloadRows: View {
     @Environment(SessionMessages.self)
     private var messages
     @State
-    private var rows = MeasuredRows()
+    private var rows = ShortestRow()
 
     var body: some View {
         LazyVStack(spacing: 0) {
@@ -180,7 +180,7 @@ private struct DownloadRows: View {
             )
         }
         else {
-            Color.clear.frame(height: rows.shortest ?? ThemeSize.hitTarget)
+            Color.clear.frame(height: rows.height ?? ThemeSize.hitTarget)
         }
     }
 

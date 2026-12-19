@@ -59,7 +59,7 @@ private struct AlbumGrid: View {
     private var open
     /// The shortest line of tiles drawn, which sizes the list's window.
     @State
-    private var rows = MeasuredRows()
+    private var rows = ShortestRow()
 
     var body: some View {
         Group {

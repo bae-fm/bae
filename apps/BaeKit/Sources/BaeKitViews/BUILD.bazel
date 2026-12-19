@@ -69,6 +69,7 @@ baekit_swift_library(
         "RunningAnimations.swift",
         "SecondaryButtonStyle.swift",
         "ShadowedFace.swift",
+        "ShortestRow.swift",
         "SidePauseCountdownPicker.swift",
         "SiteMarkImage.swift",
         "Stars.swift",

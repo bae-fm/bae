@@ -46,7 +46,7 @@ private struct ComposerRows: View {
     @Environment(\.openLibraryRoute)
     private var open
     @State
-    private var rows = MeasuredRows()
+    private var rows = ShortestRow()
 
     var body: some View {
         LazyVStack(spacing: 0) {

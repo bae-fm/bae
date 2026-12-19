@@ -100,11 +100,11 @@ extension View {
     /// this view draws `columns` to a line.
     public func fitsWindow<Row: Identifiable & Sendable & Equatable>(
         of list: PaginatedList<Row>,
-        rows: MeasuredRows,
+        rows: ShortestRow,
         columns: Int = 1
     ) -> some View where Row.ID: Sendable {
         modifier(
-            FitsWindow(rowHeight: { rows.shortest }) { height, rowHeight in
+            FitsWindow(rowHeight: { rows.height }) { height, rowHeight in
                 list.fit(height: height, rowHeight: rowHeight, columns: columns)
             }
         )
@@ -117,30 +117,15 @@ extension View {
         modifier(FitsWindow(rowHeight: { rowHeight }, sizeWindow: sizeWindow))
     }
 
-    /// Report this row's height into `rows`, which keeps the shortest.
-    public func measuresRow(into rows: MeasuredRows) -> some View {
+    /// Report this row's height into `rows`, which keeps the shortest. Only the
+    /// window's fit reads it, so a measure runs no body of the view that holds
+    /// `rows`.
+    public func measuresRow(into rows: ShortestRow) -> some View {
         onGeometryChange(for: CGFloat.self) {
             $0.size.height
         } action: {
             rows.measured($0)
         }
-    }
-}
-
-/// The shortest row a list has drawn. A view keeps it in a `@State` and
-/// passes it to `measuresRow` and `fitsWindow`: only the window's fit reads
-/// it, so a measure runs no body of the view that holds it.
-@MainActor
-@Observable
-public final class MeasuredRows {
-    /// The shortest height reported, nil until a row reports one.
-    public private(set) var shortest: CGFloat?
-
-    public init() {}
-
-    fileprivate func measured(_ height: CGFloat) {
-        guard height > 0 else { return }
-        shortest = min(shortest ?? height, height)
     }
 }
 
