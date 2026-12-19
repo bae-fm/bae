@@ -114,10 +114,8 @@ extension WorkBudgets {
         .repeatOff: 175,
         .goToNowPlaying: 8,
         .openPlayOn: 81,
-        // The window asked 352 questions in each of three runs.
         .openQueuePane: 352,
         .closeQueuePane: 78,
-        // The window asked 68 questions in each of three runs.
         .closeSidePane: 68,
         .selectHistoryTab: 319,
         .selectPlaylistsTab: 308,
@@ -222,7 +220,6 @@ extension WorkBudgets {
         .switchAlbumDetailToAnotherRow: 420,
         .showArtists: 462,
         .showComposers: 192,
-        // The Library alone asked 254 questions in each of five runs.
         .showAlbums: 254,
         .showAlbumsAfterArtistScroll: 318,
         .returnToArtistsFromAlbums: 1609,
@@ -232,20 +229,14 @@ extension WorkBudgets {
         .showUnreadableComposers: 394,
         .showEmptyAlbums: 804,
         .showUnreadableAlbums: 1286,
-        // The Library alone asked 64 questions in each of three runs.
         .reverseAlbumSort: 64,
-        // The Library alone asked 268 questions in each of three runs.
         .addAlbumSortCriterion: 268,
-        // The Library alone asked 249 questions in each of three runs.
         .changeAlbumSortField: 249,
-        // The Library alone asked 208 questions in each of three runs.
         .removeAlbumSortCriterion: 208,
         .reverseArtistSort: 94,
         .changeArtistSortField: 306,
         .reverseComposerSort: 60,
-        // The Library alone asked 94 questions in each of three runs.
         .groupAlbumsByArtist: 94,
-        // The Library alone asked 80 questions in each of three runs.
         .ungroupAlbums: 80,
         // The albums view, a child view whose layout counts on its own, asks 4.
         .scrollAlbumGrid: 28,
@@ -261,18 +252,13 @@ extension WorkBudgets {
         .pickAlbumCard: 0,
         .unpickAlbumCard: 0,
         .pickAlbumCardRange: 0,
-        // The window asked 251 questions in each of three runs.
         .playAlbumFromCardMenu: 251,
         // The add badge's overlay asks the queue button for its alignment
         // guides as the window lays out once.
         .addAlbumToQueueFromCardMenu: 32,
         .addAlbumNextFromCardMenu: 32,
         // AppKit can lay out the controls again as the sheet takes focus.
-        // In the Library alone, Delete album on the menu asked 32 questions in
-        // each of five runs.
         .askToDeleteAlbumFromCardMenu: 32,
-        // In the Library alone, deleting asked 80 questions in each of five
-        // runs.
         .deleteAlbum: 80,
         .focusSearchFromViewMenu: 106,
         // Repeats count 92 or 104: in some, the field lays out once more as it takes the keyboard.
@@ -427,7 +413,6 @@ extension WorkBudgets {
         .goBackToArtistList: 77,
         .openSeeAll: 5094,
         .goBackFromSeeAll: 1125,
-        // In the Library alone, Back asked 273 questions in each of three runs.
         .goBackFromPersonPage: 273,
         // The albums view, a child view whose layout counts on its own, asks 36.
         .openAlbumFromPersonPage: 630,
