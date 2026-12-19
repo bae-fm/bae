@@ -10,6 +10,8 @@ extension ShotScene {
         + syncSetupScenes
         + storageSettingsScenes + storageManagerScenes
         + storageManagerWindowScenes
+        + storageManagerStateScenes + storageManagerTransferScenes
+        + storageManagerMenuScenes
         + saveAsSettingsScenes
         + alertScenes + activityPanelScenes + [
             importSettingsScene, importNoKeyScene, importDiscogsConnectedScene,

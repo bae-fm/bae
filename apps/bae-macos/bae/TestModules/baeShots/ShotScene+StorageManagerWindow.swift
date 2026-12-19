@@ -74,7 +74,7 @@ extension ShotScene {
                 height: 548,
                 selected: "rel-row-2",
                 inspector: true,
-                narrowed: true
+                columns: .narrowed
             )
         },
         ShotScene(
@@ -82,16 +82,48 @@ extension ShotScene {
             size: CGSize(width: 700, height: 348),
             frame: .window(title: "Storage Manager", titleBar: .themed)
         ) {
-            storageManagerStage(width: 700, height: 348, narrowed: true)
+            storageManagerStage(width: 700, height: 348, columns: .narrowed)
         },
     ]
 
-    /// The columns the person narrowed the table to on the boards: the
-    /// artist, media and date added hidden, and the rest at these widths.
-    private static let narrowedColumns: StorageTableLayout = {
-        let widths: [StorageTableColumn: CGFloat] = [
-            .storage: 240, .files: 44, .size: 76,
-        ]
+    /// The column widths a board draws in place of the ones the table starts
+    /// with; a column a case leaves out is hidden.
+    enum BoardColumns: String {
+        /// The artist, media and date added hidden, as the person narrowed
+        /// the table.
+        case narrowed
+        /// Every column, with the storage column wide.
+        case everyState
+
+        var widths: [StorageTableColumn: CGFloat] {
+            switch self {
+            case .narrowed: [.storage: 240, .files: 44, .size: 76]
+            case .everyState:
+                [
+                    .artist: 140, .media: 56, .storage: 340, .files: 50,
+                    .size: 80, .dateAdded: 100, .release: 200,
+                ]
+            }
+        }
+    }
+
+    /// Preferences that hold `columns` as the person's layout, or none when
+    /// the table keeps the columns it starts with.
+    private static func columnPreferences(
+        _ columns: BoardColumns?
+    ) -> UserDefaults {
+        let name = columns?.rawValue ?? "standard"
+        guard
+            let defaults = UserDefaults(
+                suiteName: "fm.bae.shots.storage-columns-\(name)"
+            )
+        else {
+            preconditionFailure("a named defaults suite always opens")
+        }
+        guard let widths = columns?.widths else {
+            defaults.removeObject(forKey: "storageManager.columnLayout")
+            return defaults
+        }
         let layout = StorageTableLayout(
             holding: StorageTableColumn.allCases.map {
                 StorageTableLayout.Column(
@@ -104,38 +136,13 @@ extension ShotScene {
         guard let layout else {
             preconditionFailure("the shot's layout holds every column once")
         }
-        return layout
-    }()
-
-    /// Preferences that hold `narrowedColumns` as the person's layout, or
-    /// none when the table keeps the columns it starts with.
-    private static func columnPreferences(
-        narrowed: Bool
-    ) -> UserDefaults {
-        guard
-            let defaults = UserDefaults(
-                suiteName: narrowed
-                    ? "fm.bae.shots.storage-columns-narrowed"
-                    : "fm.bae.shots.storage-columns-standard"
-            )
-        else {
-            preconditionFailure("a named defaults suite always opens")
-        }
-        if narrowed {
-            defaults.set(
-                narrowedColumns.rawValue,
-                forKey: "storageManager.columnLayout"
-            )
-        }
-        else {
-            defaults.removeObject(forKey: "storageManager.columnLayout")
-        }
+        defaults.set(layout.rawValue, forKey: "storageManager.columnLayout")
         return defaults
     }
 
     /// The files of the board's selected release, the second of its twelve:
     /// nine tracks, the cover and the cue sheet, 388 MB together.
-    private static let boardSelectedFiles: [BridgeFile] = {
+    static let boardSelectedFiles: [BridgeFile] = {
         let tracks = [
             ("01 Copper Sky", 43_000_000),
             ("02 Salt Road", 42_100_000),
@@ -199,14 +206,14 @@ extension ShotScene {
     /// other files are stored, the thirteenth track is being sent, 70
     /// percent of it so far, and the other seven wait their turn: 559 MB of
     /// the 902 are sent.
-    private struct UploadingRelease {
+    struct UploadingRelease {
         let files: [BridgeFile]
         let upload: PreviewData.PreviewReleaseUpload
         /// How much of each file being sent has gone, by its upload's file id.
         let shares: [String: Double]
     }
 
-    private static let uploadingFiles: UploadingRelease = {
+    static let uploadingFiles: UploadingRelease = {
         struct Entry {
             let name: String
             let size: UInt64
@@ -389,46 +396,121 @@ extension ShotScene {
     /// The Storage Manager `width` by `height` points as its board draws it
     /// under the title bar, with the real inspector when `inspector`.
     @MainActor
-    private static func storageManagerStage(
+    static func storageManagerStage(
         width: CGFloat,
         height: CGFloat,
         selected: String? = nil,
         inspector: Bool = false,
-        narrowed: Bool = false,
+        columns: BoardColumns? = nil,
         files: [String: [BridgeFile]] = ["rel-row-2": boardSelectedFiles],
         uploads: [PreviewData.PreviewReleaseUpload] = [],
-        fileShares: [String: Double] = [:]
+        fileShares: [String: Double] = [:],
+        rows: [BridgeStorageRow] = boardStorageRows,
+        filter: BridgeStorageFilter = .all,
+        search: String = "",
+        downloads: [BridgeDownloadOp] = [],
+        loading: Int = 0,
+        unloadedSize: UInt64 = 0,
+        selectedFile: String? = nil,
+        inspectors: [String: BridgeStorageInspector] = [:],
+        uploadsWait: BridgeUploadQueueWait? = nil,
+        streams replaced: BoardTransferStreams? = nil,
+        pinning: String = "rel-row-6",
+        contextMenu: StorageContextMenu? = nil
     ) -> ShotStage {
         let fixture = StorageManagerPreviewFixture(
-            rows: boardStorageRows,
+            rows: rows,
+            search: search,
             selectedReleaseId: selected,
             inspectorPresented: inspector,
-            downloads: [],
+            downloads: downloads,
             outputs: [],
             uploads: uploads,
-            queues: boardStorageQueues(pinning: "rel-row-6"),
-            files: files
+            loading: loading,
+            unloadedSize: unloadedSize,
+            queues: boardStorageQueues(
+                pinning: pinning,
+                uploadsWait: uploadsWait
+            ),
+            files: files,
+            inspectors: inspectors
         )
-        let streams = BoardTransferStreams(
-            pinning: "rel-row-6",
-            fileShares: fileShares
-        )
+        let streams =
+            replaced
+            ?? BoardTransferStreams(
+                pinning: "rel-row-6",
+                fileShares: fileShares
+            )
         let images = coverStore()
+        let window = MacStorageWindow(
+            initialFilter: filter,
+            initialSearch: fixture.initialSearch,
+            initialSelection: fixture.initialSelection,
+            initialInspectorPresented: inspector
+        ) {
+            StorageInspector(initialSelectedFileId: selectedFile)
+        }
         let manager =
             fixture.environment(
-                of: MacStorageWindow(
-                    initialSelection: fixture.initialSelection,
-                    initialInspectorPresented: inspector
-                ),
+                of: window,
                 downloads: streams.downloads,
                 outputs: streams.outputs,
                 outbox: streams.outbox,
                 images: images
             )
-            .defaultAppStorage(columnPreferences(narrowed: narrowed))
+            .defaultAppStorage(columnPreferences(columns))
             .frame(width: width, height: height)
-        return ShotStage(manager, images: images) {
-            fixture.storageManagerStore.list != nil
+        return ShotStage(
+            opening(contextMenu, over: manager),
+            images: images,
+            isReady: { fixture.storageManagerStore.list != nil },
+            // A selected file's row is on screen, as after a click on it.
+            isDrawn: { host in
+                (selectedFile == nil || scrollFilesToEnd(in: host))
+                    && (contextMenu?.open(over: host) ?? true)
+            }
+        )
+    }
+
+    /// `window` with `menu` open over it, when there is one.
+    @MainActor
+    private static func opening(
+        _ menu: StorageContextMenu?,
+        over window: some View
+    ) -> AnyView {
+        guard let menu else { return AnyView(window) }
+        return AnyView(
+            OverWindow.menu(
+                StorageContextMenuFace(menu: menu),
+                at: menu.origin,
+                over: window
+            )
+        )
+    }
+
+    /// Scrolls the inspector's file list under `host` to its last row, and
+    /// returns whether it stands there.
+    @MainActor
+    private static func scrollFilesToEnd(in host: NSView) -> Bool {
+        var views = [host]
+        while let view = views.popLast() {
+            views.append(contentsOf: view.subviews)
+            guard let scrollView = view as? NSScrollView,
+                let document = scrollView.documentView,
+                // The inspector's list, at the window's trailing edge.
+                scrollView.convert(scrollView.bounds, to: host).minX > 600
+            else { continue }
+            let clip = scrollView.contentView
+            let end =
+                document.frame.height + clip.contentInsets.bottom
+                - clip.bounds.height
+            if abs(clip.bounds.origin.y - end) >= 0.5 {
+                clip.setBoundsOrigin(NSPoint(x: 0, y: end))
+                scrollView.reflectScrolledClipView(clip)
+                return false
+            }
+            return true
         }
+        return false
     }
 }

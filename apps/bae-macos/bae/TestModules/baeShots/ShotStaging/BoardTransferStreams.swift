@@ -7,7 +7,10 @@ import Foundation
 /// The streams the board's Storage Manager footer reads: the release
 /// `pinning` pins at 3.1 MB/s, the files being uploaded go at 6.4 MB/s, and
 /// the release `exporting`, when there is one, is 42 percent written. A file
-/// in `fileShares`, by its upload's file id, is that share sent.
+/// in `fileShares`, by its upload's file id, is that share sent. A release in
+/// `pins`, by its id, has pinned that far in place of the board's `pinning`,
+/// and one in `moves` has moved to This Mac that far. `pinShares` and
+/// `moveShares` are how far each file being pinned or moved has downloaded.
 @MainActor
 struct BoardTransferStreams {
     let downloads: DownloadStore
@@ -17,11 +20,17 @@ struct BoardTransferStreams {
     init(
         pinning: String,
         exporting: String? = nil,
-        fileShares: [String: Double] = [:]
+        fileShares: [String: Double] = [:],
+        pins: [String: BridgeDownloadTransferProgress]? = nil,
+        moves: [String: BridgeMoveToThisDeviceProgress] = [:],
+        pinShares: [String: Double] = [:],
+        moveShares: [String: Double] = [:]
     ) {
         downloads = DownloadStore(
+            fileShares: .fileShares(holding: pinShares),
+            moveFileShares: .fileShares(holding: moveShares),
             releaseProgress: .downloads(
-                holding: [
+                holding: pins ?? [
                     pinning: BridgeDownloadTransferProgress(
                         bytesDone: 140_000_000,
                         bytesTotal: 367_000_000,
@@ -29,7 +38,8 @@ struct BoardTransferStreams {
                         throughputBps: 3_100_000
                     )
                 ]
-            )
+            ),
+            moveToThisDeviceTransfers: .movesToThisDevice(holding: moves)
         )
         outputs = OutputStore(
             percents: .exportPercents(

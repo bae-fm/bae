@@ -451,7 +451,8 @@ extension PreviewData {
     /// counted in `answers`. The selection read answers a set of several
     /// releases with its entry in `selections`. With `loading`, the list
     /// counts that many more rows than `rows` holds and no page of them
-    /// lands, so each draws its placeholder. `queues` replaces the transfer queues derived from
+    /// lands, so each draws its placeholder; `unloadedSize` is what those
+    /// rows' releases add to the list's total size. `queues` replaces the transfer queues derived from
     /// `downloads`, `outputs` and `uploads`.
     static func storageLibrary(
         answers: UnansweredCount,
@@ -461,6 +462,7 @@ extension PreviewData {
         uploads: [PreviewReleaseUpload] = defaultUploads,
         selections: [Set<String>: BridgeStorageSelection] = [:],
         loading: Int = 0,
+        unloadedSize: UInt64 = 0,
         queues: PreviewStorageQueues? = nil
     ) -> Library {
         let rows = storageRows(rows, uploading: uploads)
@@ -471,7 +473,9 @@ extension PreviewData {
                 outputs: outputs,
                 uploads: uploads
             )
-        let totalSize = rows.reduce(UInt64(0)) { $0 + $1.release.totalSize }
+        let totalSize = rows.reduce(unloadedSize) {
+            $0 + $1.release.totalSize
+        }
         return Library(
             storageManagerReads: StorageManagerReads(
                 storageList: { _, _, search in
@@ -506,14 +510,16 @@ extension PreviewData {
     /// The fixture's inspector reads, answered off the main thread and
     /// counted in `answers`: each row's release with its entry in
     /// `downloads`, `outputs` and `uploads`, and each of its files: the two a
-    /// release has unless `files` names its own.
+    /// release has unless `files` names its own. An entry in `inspectors`
+    /// replaces that release's inspector.
     static func storageReads(
         answers: UnansweredCount,
         rows: [BridgeStorageRow] = storageRows,
         downloads: [BridgeDownloadOp] = downloadOps,
         outputs: [BridgeOutputOp] = outputOps,
         uploads: [PreviewReleaseUpload] = defaultUploads,
-        files: [String: [BridgeFile]] = [:]
+        files: [String: [BridgeFile]] = [:],
+        inspectors replaced: [String: BridgeStorageInspector] = [:]
     ) -> StorageReads {
         let rows = storageRows(rows, uploading: uploads)
         let releases = rows.map { row in
@@ -526,6 +532,7 @@ extension PreviewData {
             outputs: outputs,
             uploads: uploads
         )
+        .merging(replaced) { _, replacement in replacement }
         return StorageReads(
             storageInspector: {
                 .fixed(answers: answers) { inspectors[$0] }
