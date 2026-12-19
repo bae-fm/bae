@@ -1,32 +1,26 @@
 #if DEBUG
     import BaeKit
-    import BaeKitStore
-    import Foundation
 
-    /// One of the album page's reads, `albumRelease`: it shows nothing until `setId`, which
-    /// owes the value the test gave for that id, and then each value its
-    /// test owes it.
     final class FakeAlbumReleaseRead: AlbumReleaseSubscription,
         @unchecked Sendable
     {
-        private let line: OwedAnswers
-        private let values: PullQueue<BridgeAlbumReleaseSnapshot>
-        private let answer:
-            @Sendable (BridgeAlbumDetailRequest) -> BridgeRelease?
+        private let read:
+            SelectedRead<
+                BridgeAlbumDetailRequest, BridgeAlbumReleaseSnapshot
+            >
 
         init(
             line: OwedAnswers,
             answer:
                 @escaping @Sendable (BridgeAlbumDetailRequest) -> BridgeRelease?
         ) {
-            self.line = line
-            self.answer = answer
-            values = PullQueue(
+            read = SelectedRead(
                 line: line,
                 name: "AlbumReleaseSubscription",
-                arguments: .nothing,
-                owesFirstAnswer: true
-            )
+                setIdCall: "albumRelease.setId"
+            ) { id in
+                BridgeAlbumReleaseSnapshot(id: id, value: answer(id))
+            }
             super.init(noHandle: AlbumReleaseSubscription.NoHandle())
         }
 
@@ -35,15 +29,15 @@
         }
 
         override func setId(id: BridgeAlbumDetailRequest) throws {
-            line.record("albumRelease.setId", "\(id)")
-            values.reads("\(id)")
-            values.owe(BridgeAlbumReleaseSnapshot(id: id, value: answer(id)))
+            read.setId(id)
         }
+
+        func changed(albumId: String) { read.changed { $0.albumId == albumId } }
 
         override func next() async throws -> BridgeAlbumReleaseSnapshot {
-            try await values.next()
+            try await read.next()
         }
 
-        override func cancel() async throws { values.cancel() }
+        override func cancel() async throws { try await read.cancel() }
     }
 #endif

@@ -352,7 +352,6 @@ APP_TESTS = ["//apps/bae-macos/bae/TestModules/baeAppTests"] + [
     script = "//apps/bae-macos:app-tests-library.py",
 ) for bundle in [
     "baeAppTests",
-    "baeAppPlayingTests",
     "baeAppClosingTests",
     "baeAppLibraryChangeTests",
     "baeAppStorageTests",
@@ -421,30 +420,6 @@ bae_mac_test(
     timeout = "moderate",
     deps = [
         "//apps/bae-macos/bae/TestModules/baeWorkPageAppTests",
-        APP_HOST,
-    ],
-)
-
-# The tests whose bae opens on the album its library is playing, which the
-# grid tests' library must not.
-bae_mac_test(
-    name = "baeAppPlayingTests",
-    kind = "smoke",
-    # The "Restore on launch" preference, which a library that is playing an
-    # album needs to open on it.
-    command_line_args = [
-        "-persistPlayback",
-        "YES",
-    ],
-    data = TEST_RESOURCES,
-    env = APP_TESTS_ENV,
-    opens_windows = True,
-    pre_action = ":baeAppPlayingTests_library",
-    principal_class = "AppHostRegistered",
-    test_host = ":bae",
-    timeout = "moderate",
-    deps = [
-        "//apps/bae-macos/bae/TestModules/baeAppPlayingTests",
         APP_HOST,
     ],
 )

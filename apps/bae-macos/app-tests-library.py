@@ -4,17 +4,12 @@
 The test targets start the host app with a fresh home at TEST_TMPDIR/home and
 the library this script writes. The library has 40 albums of 8 tracks, the
 oldest of 60, each with a cover of one flat colour. In the baeAppTests and
-library-change bundles two of them perform a work each. The playing bundle
-adds a CUE image of 40 tracks, paused five seconds into the 38th track. That
-track has two seconds of pregap and follows a track of three. The Previous
-test moves playback, so the other tests in that bundle read the playing track
-from the bar. The short library's bundle keeps the first six albums, two rows
-of cards at each window size of the grid tests. The library-change bundle
-credits one album to three artists and four albums to a fourth. The bundle adds
-an album of twelve discs and 147 tracks, older than the 40, and the albums and
-playlists of the album page's tests. The window tests' bundle gives one album a second
-release and a work. Every bundle but the playing, closing and smoke ones
-adds a watched folder of 200 import candidates, each stored state in turn.
+library-change bundles two of them perform a work each. The short library's
+bundle keeps the first six albums, two rows of cards at each window size of the
+grid tests. The library-change bundle credits one album to three artists and
+four albums to a fourth, and adds the oldest album with twelve discs and 147
+tracks. Every bundle but the closing and smoke ones adds a watched folder of 200
+import candidates, each stored state in turn.
 The storage bundle's library has storage. The smoke bundle's library is the
 short library's six albums, with tracks of half a minute. The closing and
 smoke bundles' libraries have no watched folder: their tests close the library
@@ -35,7 +30,6 @@ import os
 import socket
 import struct
 import sys
-import wave
 import zlib
 
 root = os.environ["TEST_TMPDIR"]
@@ -127,83 +121,11 @@ works = [
 if bundle not in ("baeAppTests", "baeAppLibraryChangeTests"):
     works = []
 fixture = {"albums": albums, "watched_folders": [], "playlists": [], "works": works}
-if bundle == "baeAppTests":
-    # A second release and a work for an album no other test reads: the album
-    # page's release picker, credits and Details.
-    fixture["releases"] = [
-        {"album": "Album 30", "tracks": [f"Album 30 Other {track}" for track in range(1, 4)]}
-    ]
-    works += [
-        {
-            "title": "Work Title",
-            "composers": ["Composer"],
-            "tracks": [{"album": "Album 30", "track": "Album 30 Track 1"}],
-        }
-    ]
-if bundle == "baeAppLibraryChangeTests":
-    # The albums of the album page's tests, each read by one of them or by
-    # tests that leave it as it was: added just above the oldest, so that the
-    # cards at the grid's top stay. Their tracks outlast a test that plays one.
-    page = [
-        {
-            "title": f"Album {index}",
-            "cover": cover(index),
-            "artists": ["Artist"],
-            "tracks": [f"Album {index} Track {track}" for track in range(1, 5)],
-        }
-        for index in range(41, 50)
-    ]
-    albums[1:1] = page
-    fixture["releases"] = [
-        {"album": title, "tracks": [f"{title} Other {track}" for track in range(1, 3)]}
-        for title in ["Album 47", "Album 48"]
-    ]
-    fixture["playlists"] = [
-        {"name": "Row Playlist", "tracks": []},
-        {"name": "Picked Playlist", "tracks": []},
-    ]
-    fixture["track_seconds"] = 30
-
 if bundle == "baeAppSmokeTests":
     # Tracks that outlast the test that plays one.
     fixture["track_seconds"] = 30
 
-if bundle == "baeAppPlayingTests":
-    # (title, seconds, pregap seconds) of each track of the playing album.
-    tracks = [
-        (f"Deep Track {number:02d}", 1, 0) for number in range(1, 37)
-    ] + [("Opening Track", 3, 0), ("Pregap Track", 10, 2)] + [
-        (f"Deep Track {number:02d}", 1, 0) for number in range(39, 41)
-    ]
-    sheet = 'FILE "disc.wav" WAVE\n'
-    seconds = 0
-
-    def position(total):
-        return f"{total // 60:02d}:{total % 60:02d}:00"
-
-    for number, (title, length, pregap) in enumerate(tracks, start=1):
-        sheet += f"  TRACK {number:02d} AUDIO\n    TITLE \"{title}\"\n"
-        if pregap > 0:
-            sheet += f"    INDEX 00 {position(seconds)}\n"
-            seconds += pregap
-        sheet += f"    INDEX 01 {position(seconds)}\n"
-        seconds += length
-    # Silent CD audio: 44.1 kHz, 16 bits, two channels.
-    with wave.open(f"{root}/disc.wav", "wb") as disc:
-        disc.setnchannels(2)
-        disc.setsampwidth(2)
-        disc.setframerate(44100)
-        disc.writeframes(bytes(seconds * 44100 * 4))
-    with open(f"{root}/disc.cue", "w") as file:
-        file.write(sheet)
-    fixture["playing"] = {
-        "title": "Playing Album",
-        "artists": ["Artist"],
-        "cue_sheet": f"{root}/disc.cue",
-        "track": 38,
-        "position_ms": 7000,
-    }
-elif bundle not in ("baeAppSmokeTests", "baeAppClosingTests"):
+if bundle not in ("baeAppSmokeTests", "baeAppClosingTests"):
     # The import list tests read one watched folder of 200 candidates, each
     # state of Found's in turn, with no files on disk: enough rows to page, scroll
     # and select all.

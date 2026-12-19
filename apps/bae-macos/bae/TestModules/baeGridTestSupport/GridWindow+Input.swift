@@ -10,6 +10,21 @@ import Testing
 /// What a test sends to its window: events, which the window routes as it
 /// routes the person's.
 extension GridWindow {
+    /// Delivers press and release as separate events so the pressed appearance
+    /// settles before the control handles release.
+    func pressAndRelease(at point: CGPoint) async throws {
+        let location = inWindow(point)
+        try HostedInput.sendPointer(.leftMouseDown, at: location, in: window)
+        do {
+            try await settled()
+        }
+        catch {
+            try HostedInput.sendPointer(.leftMouseUp, at: location, in: window)
+            throw error
+        }
+        try HostedInput.sendPointer(.leftMouseUp, at: location, in: window)
+    }
+
     /// Clicks the card titled `title` where the last pass drew it, with
     /// `modifiers` held, and returns the time of the click.
     @discardableResult

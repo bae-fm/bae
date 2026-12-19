@@ -341,11 +341,11 @@ extension WorkBudgets {
         .heartAlbum: 2757,
         .heartTrack: 2610,
         // a ceiling: the highest of the runs, whose counts differ
-        .playAlbum: 911,
+        .playAlbum: 1115,
         // a ceiling: the highest of the runs, whose counts differ
         .playAlbumNext: 3272,
         // a ceiling: the highest of the runs, whose counts differ
-        .playFromTrack: 836,
+        .playFromTrack: 1035,
         // a ceiling: the highest of the runs, whose counts differ
         .playPickedNext: 2968,
         // a ceiling: the highest of the runs, whose counts differ

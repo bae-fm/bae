@@ -126,7 +126,10 @@ extension FakeAlbumPage {
     static let runTrackDurationMs: UInt64 = 180_000
 
     /// The fixture track in the form used by search and playback.
-    func listedTrack(_ track: BridgeTrack) -> BridgeListedTrack {
+    func listedTrack(
+        _ track: BridgeTrack,
+        durationMs: UInt64 = FakeAlbumPage.runTrackDurationMs
+    ) -> BridgeListedTrack {
         BridgeListedTrack(
             trackId: track.id,
             display: BridgeTrackDisplay(
@@ -138,7 +141,7 @@ extension FakeAlbumPage {
                 coverImage: release.cover
             ),
             durationClock: track.durationClock,
-            durationMs: Self.runTrackDurationMs,
+            durationMs: durationMs,
             rating: track.rating
         )
     }

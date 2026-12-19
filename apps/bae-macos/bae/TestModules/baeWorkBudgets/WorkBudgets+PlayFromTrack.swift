@@ -28,6 +28,9 @@ extension WorkBudgets {
                     "MacIconButton": [.body: 4],
                     "MacMenuOpener": [.body: 3],
                     "MacMoreMenu": [.body: 3],
+                    // the picker marks the playing release with a speaker
+                    "MacReleasePicker": [.body: 2],
+                    "MacSegmentedControl": [.body: 2],
                     "MacNowPlayingBar": [.body: 3],
                     "MacNowPlayingBarContainer": [.body: 3],
                     "MacTrackColumns": [.body: 3],

@@ -31,6 +31,10 @@ struct AlbumPageOutputTests {
                 let panel = asked.shown
                 #expect(panel?.prompt == "Export here")
                 #expect(panel?.hasAccessory == true)
+                #expect(
+                    run.calls("subscribeSaveChoice")
+                        == ["flac"]
+                )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
@@ -49,6 +53,7 @@ struct AlbumPageOutputTests {
                 let panel = asked.shown
                 #expect(panel?.prompt == "Export here")
                 #expect(panel?.hasAccessory == false)
+                #expect(run.calls("enqueueExport").isEmpty)
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
@@ -68,6 +73,10 @@ struct AlbumPageOutputTests {
                 for expected in ["Storage", PageAlbum.fileName] {
                     #expect(words.contains(expected), "\(words)")
                 }
+                #expect(
+                    run.calls("releaseFiles.setRequest").last?
+                        .contains(PageAlbum.releaseId) == true
+                )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }

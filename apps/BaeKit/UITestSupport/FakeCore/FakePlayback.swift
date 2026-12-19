@@ -92,6 +92,18 @@
             }
         }
 
+        public override func playPickedTracks(
+            list: BridgeTrackList,
+            trackIds: [String]
+        ) async throws -> BridgePlayOutcome {
+            try await picked(
+                .playPickedTracks,
+                list,
+                trackIds,
+                returning: .playing
+            )
+        }
+
         public override func addToQueue(trackIds: [String]) async throws
             -> UInt32
         {
@@ -119,18 +131,14 @@
             list: BridgeTrackList,
             trackIds: [String]
         ) async throws -> UInt32 {
-            try await line.call(.addPickedToQueue, "\(list), \(trackIds)") {
-                UInt32(trackIds.count)
-            }
+            try await queuePicked(.addPickedToQueue, list, trackIds)
         }
 
         public override func addPickedNext(
             list: BridgeTrackList,
             trackIds: [String]
         ) async throws -> UInt32 {
-            try await line.call(.addPickedNext, "\(list), \(trackIds)") {
-                UInt32(trackIds.count)
-            }
+            try await queuePicked(.addPickedNext, list, trackIds)
         }
 
         /// The window stops any preview when it appears.
@@ -305,6 +313,7 @@
         case playLibraryShuffled
         case playRelease
         case playReleases
+        case playPickedTracks
         case addToQueue
         case addNext
         case insertInQueue
@@ -404,6 +413,31 @@
             )
             upcomingCounts.record(read)
             return read
+        }
+
+        private func queuePicked(
+            _ command: PlaybackCommand,
+            _ list: BridgeTrackList,
+            _ trackIds: [String]
+        ) async throws -> UInt32 {
+            try await picked(
+                command,
+                list,
+                trackIds,
+                returning: UInt32(trackIds.count)
+            )
+        }
+
+        /// These bridge calls accept the picked IDs as a set.
+        private func picked<Value: Sendable>(
+            _ command: PlaybackCommand,
+            _ list: BridgeTrackList,
+            _ trackIds: [String],
+            returning value: Value
+        ) async throws -> Value {
+            try await line.call(command, "\(list), \(trackIds.sorted())") {
+                value
+            }
         }
 
         private func play(call: String) throws -> BridgePlayOutcome {

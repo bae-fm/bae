@@ -14,13 +14,7 @@
 
         /// The library's track `title`, `trackLengthMs` long.
         public static func track(_ title: String) -> BridgeNowPlayingTrack {
-            BridgeNowPlayingTrack(
-                track: BridgePlayingTrack(
-                    trackId: id(title),
-                    durationMs: trackLengthMs
-                ),
-                display: .library(track: listed(title))
-            )
+            .fake(listed(title))
         }
 
         /// The playback line standing `positionMs` into `track`.

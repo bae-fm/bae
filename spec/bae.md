@@ -8273,14 +8273,18 @@ action made, and no test makes a cache folder read-only to fail a pin.
 The fake answers each album's page from the state its test gives: the album's
 releases with their tracks and gallery pictures, which release is the primary
 release, and the album's rating under stars or hearts. A write the app makes
-changes that state as core would, and the page's reads then owe the new values:
-a rating or a heart changes the album's rating, a new primary release changes
-the release the page opens on, and a delete takes the album from the grid and
-from the page's reads. The fake records each delete, rating, heart, primary
+changes that state as core would, and each of the page's reads whose answer
+changed then owes the new one, as core's live queries send only a changed
+result: a rating or a heart changes the album's rating, a new primary release
+changes the release the page opens on, and a delete takes the album from the
+grid and from the page's reads. The fake records each delete, rating, heart, primary
 release, play, queue and playlist call with its arguments, so an album page test
 checks what the screen draws and which call each action made. A play's test
 hands the app the playback state that the play starts, so a play counts the same
-work on every run.
+work on every run. The Mac album page tests, those of *Go to Now Playing* and of an
+app that opens on a paused track among them, run over the fake core: they open
+the page alone, or in a window over the fake where an action needs the grid, the
+side pane or the now playing bar.
 
 Android's people and works tests give the fake person pages, catalog results,
 pictures, works and recordings. They check the rows, dialogs and picture

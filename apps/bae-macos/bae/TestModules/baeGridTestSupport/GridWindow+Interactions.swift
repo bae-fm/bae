@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import FakeCore
 import Testing
 
 @testable import BaeKitViews
@@ -83,5 +84,47 @@ extension GridWindow {
         try await settled("the grid to group by artist") {
             !headingSlots().isEmpty
         }
+    }
+}
+
+extension GridWindow {
+    /// Performs `interaction` with `perform`, and, when `answer` is given,
+    /// waits for the fake core to receive `expected` before it runs `answer`.
+    /// Fails when a view type did more work than its budget until the last
+    /// answer, or when the core received `expected`'s call other than once
+    /// with `expected`'s arguments. Then runs `shows`.
+    func checkInteraction(
+        _ interaction: baeWorkBudgets.Interaction,
+        on line: OwedAnswers,
+        call expected: RecordedCall? = nil,
+        answer: (() async throws -> Void)? = nil,
+        perform: () async throws -> Void,
+        shows: () async throws -> Void = {}
+    ) async throws {
+        let mark = line.calls.all.count
+        let over = try await overBudget(
+            interaction,
+            performing: {
+                try await perform()
+                if let answer {
+                    if let expected {
+                        try await settled("core to receive \(expected)") {
+                            line.calls.all.dropFirst(mark).contains(expected)
+                        }
+                    }
+                    try await answer()
+                }
+            }
+        )
+        #expect(
+            over.isEmpty,
+            "\(interaction):\n\(over.joined(separator: "\n"))"
+        )
+        if let expected {
+            let observed = line.calls.all.dropFirst(mark)
+                .filter { $0.name == expected.name }
+            #expect(observed == [expected])
+        }
+        try await shows()
     }
 }

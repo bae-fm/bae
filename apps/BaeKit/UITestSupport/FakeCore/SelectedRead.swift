@@ -2,15 +2,19 @@
     import BaeKitStore
 
     /// A fake read that owes a snapshot when its selection or selected record changes.
-    final class SelectedRead<ID: Equatable & Sendable, Snapshot: Sendable>:
-        Sendable
-    {
+    final class SelectedRead<
+        ID: Equatable & Sendable,
+        Snapshot: Equatable & Sendable
+    >: Sendable {
         private let line: OwedAnswers
         private let setIdCall: String
         private let snapshot: @Sendable (ID) throws -> Snapshot
         private let describeId: @Sendable (ID) -> String
         private let values: PullQueue<Snapshot>
         private let selected = Recorded<ID?>(nil)
+        /// The last answer owed, which a change that leaves the answer as it
+        /// was owes no second time, as core's live queries do.
+        private let owed = Recorded<Snapshot?>(nil)
 
         init(
             line: OwedAnswers,
@@ -38,14 +42,27 @@
             values.reads(describeId(id))
             selected.change { selection in
                 selection = id
-                values.owe(Result { try snapshot(id) })
+                owe(Result { try snapshot(id) })
             }
         }
 
-        func changed(id: ID) {
+        func changed(id: ID) { changed { $0 == id } }
+
+        func changed(where matches: (ID) -> Bool) {
             selected.change { selection in
-                if selection == id { values.owe(Result { try snapshot(id) }) }
+                if let selection, matches(selection) {
+                    let answer = Result { try snapshot(selection) }
+                    if case .success(let value) = answer, value == owed.value {
+                        return
+                    }
+                    owe(answer)
+                }
             }
+        }
+
+        private func owe(_ answer: Result<Snapshot, any Error>) {
+            owed.change { $0 = try? answer.get() }
+            values.owe(answer)
         }
 
         func next() async throws -> Snapshot { try await values.next() }

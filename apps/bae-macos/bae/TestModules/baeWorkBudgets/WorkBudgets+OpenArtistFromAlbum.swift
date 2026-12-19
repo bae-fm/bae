@@ -17,7 +17,7 @@ extension WorkBudgets {
                     "Artwork": [.body: 16],
                     "MacBackButton": [.body: 2],
                     "MacLibraryBack": [.body: 2],
-                    "MacPersonPage": [.body: 4],
+                    "MacPersonPage": [.body: 5],
                 ]
             )
         ]

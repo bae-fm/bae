@@ -1,4 +1,5 @@
 import AppKit
+import BaeKit
 import Testing
 
 @testable import MacServices
@@ -37,6 +38,13 @@ struct AlbumPageReleaseTests {
             let words = try run.windowWords()
             #expect(words.contains(PageAlbum.otherTrack))
             #expect(!words.contains(PageAlbum.track))
+            #expect(
+                run.calls("albumTrackList.setId")
+                    == [
+                        "\(PageAlbum.request(release: nil))",
+                        "\(PageAlbum.request(release: PageAlbum.otherReleaseId))",
+                    ]
+            )
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
@@ -57,6 +65,10 @@ struct AlbumPageReleaseTests {
                         "the sheet does not show \(expected): \(words)"
                     )
                 }
+                #expect(
+                    run.calls("releaseDetails.setId")
+                        == [PageAlbum.releaseId]
+                )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
@@ -83,7 +95,7 @@ struct AlbumPageReleaseTests {
 
     @Test("The artist's name in Details opens the artist's page")
     func artistInDetailsOpensTheirPage() async throws {
-        try await GridWindow.open(.landscape) { run in
+        try await WindowAlbum.open { run, _ in
             try await run.withKeyFocus {
                 try await run.openDetails()
                 let artist = try await run.layerElement(PageAlbum.artist)
@@ -96,6 +108,10 @@ struct AlbumPageReleaseTests {
                 )
                 #expect(try run.lists(PageAlbum.artist))
                 #expect(!run.target.uiStore.libraryPages.isEmpty)
+                #expect(
+                    run.calls("personHead.setId")
+                        == [WindowAlbum.artistId]
+                )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
@@ -103,7 +119,7 @@ struct AlbumPageReleaseTests {
 
     @Test("The artist's name on the page opens the artist's page")
     func artistOnThePageOpensTheirPage() async throws {
-        try await GridWindow.open(.landscape) { run in
+        try await WindowAlbum.open { run, _ in
             try await run.openPage(of: PageAlbum.title)
             let artist = try run.pageControl(PageAlbum.artist)
             try await run.withKeyFocus {
@@ -115,6 +131,10 @@ struct AlbumPageReleaseTests {
                 )
                 #expect(try run.lists(PageAlbum.artist))
                 #expect(!run.target.uiStore.libraryPages.isEmpty)
+                #expect(
+                    run.calls("personHead.setId")
+                        == [WindowAlbum.artistId]
+                )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
@@ -122,7 +142,8 @@ struct AlbumPageReleaseTests {
 
     @Test("A click on the cover opens the release's pictures on it")
     func coverOpensThePictures() async throws {
-        try await GridWindow.open(.landscape) { run in
+        try await WindowAlbum.open { run, _ in
+            run.handle.seedReleaseCoverRefresh(releaseId: WindowAlbum.releaseId)
             try await run.openPage(of: PageAlbum.title)
             // The cover, 340 points wide, is left of the header's column,
             // whose Play button stands level with its lower half.
@@ -135,6 +156,12 @@ struct AlbumPageReleaseTests {
                 }
                 #expect(run.target.uiStore.lightbox != nil)
                 #expect(try run.element(named: "Close", as: .button) != nil)
+                #expect(
+                    run.calls("releaseGallery.setRelease")
+                        == [
+                            "\(BridgeReleaseGalleryRequest(releaseId: WindowAlbum.releaseId, focus: nil))"
+                        ]
+                )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }

@@ -41,6 +41,10 @@ struct AlbumPageTrackMenuTests {
                         "the popover does not show \(expected): \(words)"
                     )
                 }
+                #expect(
+                    run.calls("trackCredits.setId")
+                        == [PageAlbum.trackId(0)]
+                )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
@@ -60,6 +64,10 @@ struct AlbumPageTrackMenuTests {
                 #expect(
                     name?.contains(PageAlbum.track) == true,
                     "\(name ?? "")"
+                )
+                #expect(
+                    run.calls("saveTrackSuggestedName")
+                        == [PageAlbum.trackId(0)]
                 )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
@@ -89,7 +97,7 @@ struct AlbumPageTrackMenuTests {
 
     @Test("Cancel closes the New playlist sheet, which stays closed")
     func cancellingTheNewPlaylist() async throws {
-        try await GridWindow.open(.landscape) { run in
+        try await WindowAlbum.open { run, _ in
             try await run.openPage(of: PageAlbum.title)
             let row = try await run.pageText(PageAlbum.track)
             try await run.withKeyFocus {
@@ -109,6 +117,7 @@ struct AlbumPageTrackMenuTests {
                 try await run.focusSearchField()
                 try await run.settled()
                 #expect(run.window.attachedSheet == nil)
+                #expect(run.calls("createOfPicked").isEmpty)
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }

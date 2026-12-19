@@ -1,4 +1,6 @@
 import AppKit
+import BaeKit
+import FakeCore
 import Testing
 
 @testable import MacServices
@@ -23,52 +25,74 @@ import Testing
 struct AlbumPageChangeTests {
     @Test("A playlist in a track menu's Add to playlist gets the track")
     func addingATrackToAPlaylist() async throws {
-        try await GridWindow.open(.landscape) { run in
-            try await run.openPage(of: PageAlbum.played)
-            let track = run.tracks(of: PageAlbum.played)[1]
+        try await WindowAlbum.open { run, _ in
+            try await run.openPage(of: WindowAlbum.title)
+            let track = WindowAlbum.tracks[1]
             let row = try await run.pageText(track)
             try await run.withKeyFocus {
-                let over = try await run.overBudget(.addTrackToPlaylist) {
+                try await run.checkAlbumInteraction(
+                    .addTrackToPlaylist,
+                    call: RecordedCall(
+                        "appendPickedToPlaylist",
+                        "\(WindowAlbum.rowPlaylistId), \(BridgeTrackList.release), \([WindowAlbum.trackId(1)])"
+                    )
+                ) {
                     try run.rightClick(at: row.center)
                     try await run.chooseInMenu("Add to playlist")
                     try await run.chooseInMenu("Row Playlist")
                 }
-                try await run.openPlaylistPage("Row Playlist")
-                #expect(try run.sidePaneLists(track))
-                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
+            try await run.openPlaylistPage("Row Playlist")
+            #expect(try run.sidePaneLists(track))
         }
     }
 
     @Test("A playlist in the picked tracks' Add to playlist gets them")
     func addingPickedTracksToAPlaylist() async throws {
-        try await GridWindow.open(.landscape) { run in
-            try await run.openPage(of: PageAlbum.played)
-            let tracks = run.tracks(of: PageAlbum.played)
+        try await WindowAlbum.open { run, _ in
+            try await run.openPage(of: WindowAlbum.title)
+            let tracks = WindowAlbum.tracks
             try await run.pick([tracks[2], tracks[1]])
             let row = try await run.pageText(tracks[2])
             try await run.withKeyFocus {
-                let over = try await run.overBudget(.addPickedToPlaylist) {
+                try await run.checkAlbumInteraction(
+                    .addPickedToPlaylist,
+                    call: RecordedCall(
+                        "appendPickedToPlaylist",
+                        "\(WindowAlbum.pickedPlaylistId), \(BridgeTrackList.release), \([WindowAlbum.trackId(1), WindowAlbum.trackId(2)])"
+                    )
+                ) {
                     try run.rightClick(at: row.center)
                     try await run.chooseInMenu("Add to playlist")
                     try await run.chooseInMenu("Picked Playlist")
                 }
-                try await run.openPlaylistPage("Picked Playlist")
-                #expect(try run.sidePaneLists(tracks[1]))
-                #expect(try run.sidePaneLists(tracks[2]))
-                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
+            try await run.openPlaylistPage("Picked Playlist")
+            #expect(try run.sidePaneLists(tracks[1]))
+            #expect(try run.sidePaneLists(tracks[2]))
         }
     }
 
     @Test("Set as primary release makes the shown release the primary one")
     func settingThePrimaryRelease() async throws {
-        try await GridWindow.open(.landscape) { run in
-            try await run.openPage(of: PageAlbum.primaryChanged)
-            try await run.showSecondRelease(of: PageAlbum.primaryChanged)
+        try await WindowAlbum.open(
+            change: .primaryRelease(
+                WindowAlbum.releases(order: [
+                    WindowAlbum.otherReleaseId, WindowAlbum.releaseId,
+                ])
+            )
+        ) { run, _ in
+            try await run.openPage(of: WindowAlbum.title)
+            try await run.showSecondRelease(of: WindowAlbum.title)
             let options = try run.pageControl("Album options")
             try await run.withKeyFocus {
-                let over = try await run.overBudget(.setPrimaryRelease) {
+                try await run.checkAlbumInteraction(
+                    .setPrimaryRelease,
+                    call: RecordedCall(
+                        "setPrimaryRelease",
+                        "\(WindowAlbum.albumId), \(WindowAlbum.otherReleaseId)"
+                    )
+                ) {
                     try run.click(centerOf: options)
                     try await run.chooseInMenu("Set as primary release")
                 }
@@ -79,49 +103,58 @@ struct AlbumPageChangeTests {
                 }
                 #expect(OpenMenu.line("Set as primary release") == nil)
                 try run.key(.escape)
-                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
     }
 
     @Test("Delete release, then Delete, takes the release off the album")
     func deletingARelease() async throws {
-        try await GridWindow.open(.landscape) { run in
-            try await run.openPage(of: PageAlbum.releaseDeleted)
+        try await WindowAlbum.open(
+            change: .deleteRelease(
+                WindowAlbum.releases(order: [WindowAlbum.otherReleaseId])
+            )
+        ) { run, _ in
+            try await run.openPage(of: WindowAlbum.title)
             let options = try run.pageControl("Album options")
             try await run.withKeyFocus {
-                let over = try await run.overBudget(.deleteRelease) {
+                try await run.checkAlbumInteraction(
+                    .deleteRelease,
+                    call: RecordedCall("deleteRelease", WindowAlbum.releaseId)
+                ) {
                     try run.click(centerOf: options)
                     try await run.chooseInMenu("Delete release")
                     try await run.pressInQuestion("Delete")
                 }
-                #expect(run.showsDetail(of: nil), "\(run.detailState())")
-                try await run.openPage(of: PageAlbum.releaseDeleted)
-                #expect(
-                    try run.pageWords()
-                        .contains("\(PageAlbum.releaseDeleted) Other 1")
-                )
-                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
+            let closed = run.showsDetail(of: nil)
+            #expect(closed, "\(run.detailState())")
+            try await run.openPage(of: WindowAlbum.title)
+            #expect(
+                try run.pageWords()
+                    .contains("\(WindowAlbum.title) Other 1")
+            )
         }
     }
 
     @Test("Delete album…, then Delete, takes the album off the grid")
     func deletingTheAlbum() async throws {
-        try await GridWindow.open(.landscape) { run in
-            try await run.openPage(of: PageAlbum.deleted)
+        try await WindowAlbum.open(change: .delete) { run, _ in
+            try await run.openPage(of: WindowAlbum.title)
             let options = try run.pageControl("Album options")
             try await run.withKeyFocus {
-                let over = try await run.overBudget(.deleteAlbumFromPage) {
+                try await run.checkAlbumInteraction(
+                    .deleteAlbumFromPage,
+                    call: RecordedCall("deleteAlbum", WindowAlbum.albumId)
+                ) {
                     try run.click(centerOf: options)
                     try await run.chooseInMenu("Delete album…")
                     try await run.pressInQuestion("Delete")
                 }
-                #expect(run.showsDetail(of: nil), "\(run.detailState())")
-                #expect(run.recording.card(PageAlbum.deleted) == nil)
-                #expect(try !run.lists(PageAlbum.deleted))
-                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
+            let closed = run.showsDetail(of: nil)
+            #expect(closed, "\(run.detailState())")
+            #expect(run.recording.card(WindowAlbum.title) == nil)
+            #expect(try !run.lists(WindowAlbum.title))
         }
     }
 }

@@ -1,18 +1,13 @@
 #if DEBUG
     import BaeKit
-    import BaeKitStore
-    import Foundation
 
-    /// One of the album page's reads, `albumReleaseChoices`: it shows nothing until `setId`, which
-    /// owes the value the test gave for that id, and then each value its
-    /// test owes it.
     final class FakeAlbumReleaseChoicesRead: AlbumReleaseChoicesSubscription,
         @unchecked Sendable
     {
-        private let line: OwedAnswers
-        private let values: PullQueue<BridgeAlbumReleaseChoicesSnapshot>
-        private let answer:
-            @Sendable (BridgeAlbumDetailRequest) -> BridgeAlbumReleaseChoices?
+        private let read:
+            SelectedRead<
+                BridgeAlbumDetailRequest, BridgeAlbumReleaseChoicesSnapshot
+            >
 
         init(
             line: OwedAnswers,
@@ -20,14 +15,13 @@
                 @escaping @Sendable (BridgeAlbumDetailRequest) ->
                 BridgeAlbumReleaseChoices?
         ) {
-            self.line = line
-            self.answer = answer
-            values = PullQueue(
+            read = SelectedRead(
                 line: line,
                 name: "AlbumReleaseChoicesSubscription",
-                arguments: .nothing,
-                owesFirstAnswer: true
-            )
+                setIdCall: "albumReleaseChoices.setId"
+            ) { id in
+                BridgeAlbumReleaseChoicesSnapshot(id: id, value: answer(id))
+            }
             super.init(noHandle: AlbumReleaseChoicesSubscription.NoHandle())
         }
 
@@ -36,17 +30,15 @@
         }
 
         override func setId(id: BridgeAlbumDetailRequest) throws {
-            line.record("albumReleaseChoices.setId", "\(id)")
-            values.reads("\(id)")
-            values.owe(
-                BridgeAlbumReleaseChoicesSnapshot(id: id, value: answer(id))
-            )
+            read.setId(id)
         }
+
+        func changed(albumId: String) { read.changed { $0.albumId == albumId } }
 
         override func next() async throws -> BridgeAlbumReleaseChoicesSnapshot {
-            try await values.next()
+            try await read.next()
         }
 
-        override func cancel() async throws { values.cancel() }
+        override func cancel() async throws { try await read.cancel() }
     }
 #endif

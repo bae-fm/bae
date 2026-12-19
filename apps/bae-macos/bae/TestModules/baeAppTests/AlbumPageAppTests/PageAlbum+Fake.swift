@@ -18,6 +18,21 @@ extension PageAlbum {
     static let otherReleaseId = "release-30-other"
     /// The first release's tracks, in order.
     static let tracks = (1...4).map { "\(title) Track \($0)" }
+    static let releaseId = "release-30"
+    /// The id of the first release's track at `index`.
+    static func trackId(_ index: Int) -> String {
+        "\(releaseId)-track-\(index + 1)"
+    }
+
+    /// The detail reads' request while the page shows release `release`.
+    static func request(release: String?) -> BridgeAlbumDetailRequest {
+        BridgeAlbumDetailRequest(
+            albumId: albumId,
+            chosenReleaseId: release,
+            trackId: nil
+        )
+    }
+
     /// The file the Storage sheet lists first.
     static let fileName = PreviewData.previewReleaseFiles[0].name
 

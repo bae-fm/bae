@@ -65,6 +65,10 @@ final class FakeApp {
         albums: [FakeAlbumPage],
         people: FakePeopleState? = nil,
         cover: Data? = nil,
+        albumChange: FakeAlbumChange? = nil,
+        gallery: (
+            @Sendable (BridgeReleaseGalleryRequest) -> BridgeReleaseGallery
+        )? = nil,
         history: FakeHistory? = nil,
         recordedStorage: BridgeRecordedStorage? = nil,
         restoreCode: BridgeRestoreCodeShare? = nil,
@@ -79,12 +83,16 @@ final class FakeApp {
     ) async throws -> Result {
         let seed = seed ?? .withStorage(recordedStorage)
         let handle = FakeAppHandle(
-            albumRows: albums.map(\.appearance),
+            albumRows:
+                albums.filter { $0.release.id == $0.album.primaryReleaseId }
+                .map(\.appearance),
             albumPages: albums,
             searchResults: searchResults,
             people: people,
             playAnswer: playAnswer,
             coverBytes: cover,
+            albumChange: albumChange,
+            gallery: gallery,
             history: history,
             restoreCode: restoreCode,
             playlists: playlists,

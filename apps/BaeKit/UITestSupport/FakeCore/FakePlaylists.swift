@@ -118,14 +118,26 @@
                 "appendTracksToPlaylist",
                 "\(playlist), \(trackIds)"
             ) {
-                let entries = try state.entries(of: trackIds, in: playlist)
-                try state.change { playlists in
-                    let at = try FakePlaylistState.index(
-                        of: playlist,
-                        in: playlists
+                try state.append(trackIds, to: playlist)
+            }
+        }
+
+        public override func appendPickedToPlaylist(
+            playlist: String,
+            list: BridgeTrackList,
+            trackIds: [String]
+        ) async throws {
+            let state = held("appendPickedToPlaylist")
+            try await line.call(
+                "appendPickedToPlaylist",
+                "\(playlist), \(list), \(trackIds.sorted())"
+            ) {
+                guard case .release = list else {
+                    preconditionFailure(
+                        "the fake core has no picked tracks for \(list)"
                     )
-                    playlists[at].entries += entries
                 }
+                try state.append(trackIds, to: playlist, inReleaseOrder: true)
             }
         }
 

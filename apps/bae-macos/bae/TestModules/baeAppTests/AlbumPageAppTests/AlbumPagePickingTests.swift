@@ -1,4 +1,5 @@
 import AppKit
+import BaeKit
 import Testing
 
 @testable import MacServices
@@ -49,6 +50,12 @@ struct AlbumPagePickingTests {
             #expect(
                 try run.pickedTracks(of: Self.tracks)
                     == Array(Self.tracks[0...2])
+            )
+            #expect(
+                run.calls("trackIdsBetween")
+                    == [
+                        "\(BridgeTrackList.release), \(PageAlbum.trackId(0)), \(PageAlbum.trackId(2))"
+                    ]
             )
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }

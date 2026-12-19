@@ -1,18 +1,42 @@
 #if DEBUG
     import BaeKit
 
-    extension BridgePlaybackValues {
-        /// Playback on `track`, at full volume on this device.
-        public static func fakePlaying(_ track: BridgeNowPlayingTrack)
-            -> BridgePlaybackValues
+    extension BridgeNowPlayingTrack {
+        /// The now-playing track that core reports for the library track
+        /// `listed`.
+        public static func fake(_ listed: BridgeListedTrack)
+            -> BridgeNowPlayingTrack
         {
+            BridgeNowPlayingTrack(
+                track: BridgePlayingTrack(
+                    trackId: listed.trackId,
+                    durationMs: listed.durationMs
+                ),
+                display: .library(track: listed)
+            )
+        }
+    }
+
+    extension BridgePlaybackValues {
+        /// Playback in `state` at `volume` on this device, with no failure.
+        public static func fake(
+            _ state: BridgePlaybackValueState,
+            volume: Float = 1
+        ) -> BridgePlaybackValues {
             BridgePlaybackValues(
-                state: .playing(track: track),
-                volume: 1,
+                state: state,
+                volume: volume,
                 isMuted: false,
                 remote: .local,
                 failure: nil
             )
+        }
+
+        /// Playback on `track`, at full volume on this device.
+        public static func fakePlaying(_ track: BridgeNowPlayingTrack)
+            -> BridgePlaybackValues
+        {
+            .fake(.playing(track: track))
         }
 
         /// Playback paused on `track` at the given volume on this device.
@@ -22,13 +46,7 @@
         )
             -> BridgePlaybackValues
         {
-            BridgePlaybackValues(
-                state: .paused(track: track, reason: .manual),
-                volume: volume,
-                isMuted: false,
-                remote: .local,
-                failure: nil
-            )
+            .fake(.paused(track: track, reason: .manual), volume: volume)
         }
     }
 #endif

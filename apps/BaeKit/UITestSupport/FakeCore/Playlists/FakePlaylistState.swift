@@ -47,6 +47,7 @@
         private var positions = 0
         private var deleteRefusal: BridgeError?
         /// The tracks the fake core knows, by id, for a call that adds one.
+        private let trackOrder: [String]
         private let tracks: [String: BridgeListedTrack]
 
         public init(
@@ -54,6 +55,7 @@
             tracks: [BridgeListedTrack] = []
         ) {
             held = playlists
+            trackOrder = tracks.map(\.trackId)
             self.tracks = Dictionary(
                 uniqueKeysWithValues: tracks.map { ($0.trackId, $0) }
             )
@@ -108,6 +110,31 @@
                     positionId: "\(playlist)-\(id)-\(nextPosition())",
                     track: track
                 )
+            }
+        }
+
+        func append(
+            _ ids: [String],
+            to playlist: String,
+            inReleaseOrder: Bool = false
+        ) throws {
+            let order: [String]
+            if inReleaseOrder {
+                let picked = Set(ids)
+                if let missing = picked.sorted()
+                    .first(where: { tracks[$0] == nil })
+                {
+                    throw Self.missing("track \(missing)")
+                }
+                order = trackOrder.filter { picked.contains($0) }
+            }
+            else {
+                order = ids
+            }
+            let entries = try entries(of: order, in: playlist)
+            try change { playlists in
+                let index = try Self.index(of: playlist, in: playlists)
+                playlists[index].entries += entries
             }
         }
 

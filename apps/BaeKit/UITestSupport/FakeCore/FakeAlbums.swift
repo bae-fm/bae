@@ -6,12 +6,16 @@
     /// The fake's album and release details and the live changes they receive.
     public class FakeAlbumPages: BridgeAlbums, @unchecked Sendable {
         let line: OwedAnswers
-        private let pages: [FakeAlbumPage]
-        private let missingAlbums: Set<String>
+        fileprivate let pages: Recorded<[FakeAlbumPage]>
+        fileprivate let missingAlbums: Recorded<Set<String>>
         private let gallery:
             (@Sendable (BridgeReleaseGalleryRequest) -> BridgeReleaseGallery)?
         private let ratings = Recorded<[String: BridgeAlbumRating]>([:])
         private let changedAlbums = Recorded<[String: BridgeAlbum]>([:])
+        private let trackRatings = Recorded<[String: BridgeTrackRating]>([:])
+        private let choicesReads = CallLog<FakeAlbumReleaseChoicesRead>()
+        private let releaseReads = CallLog<FakeAlbumReleaseRead>()
+        private let trackReads = CallLog<FakeAlbumTrackListRead>()
         private let storage = Recorded<[String: BridgeReleaseStorageBand]>([:])
         private let headReads = CallLog<FakeAlbumHeadRead>()
         private let storageReads = CallLog<FakeReleaseStorageBandRead>()
@@ -34,8 +38,8 @@
             )?
         ) {
             self.line = line
-            self.pages = pages
-            self.missingAlbums = missingAlbums
+            self.pages = Recorded(pages)
+            self.missingAlbums = Recorded(missingAlbums)
             self.gallery = gallery
             super.init(noHandle: BridgeAlbums.NoHandle())
         }
@@ -46,37 +50,13 @@
             )
         }
 
-        /// The page its test gave for `albumId`, including an explicit
-        /// answer that the album is absent.
-        private static func page(
-            of pages: [FakeAlbumPage],
-            missingAlbums: Set<String>,
-            albumId: String,
-            releaseId: String? = nil,
-            read: String
-        ) -> FakeAlbumPage? {
-            if missingAlbums.contains(albumId) { return nil }
-            guard
-                let page = pages.first(where: {
-                    $0.album.id == albumId
-                        && $0.release.id
-                            == (releaseId ?? $0.album.primaryReleaseId)
-                })
-            else {
-                preconditionFailure(
-                    "a fake core's \(read) read asked album \(albumId), which its test gave no album page"
-                )
-            }
-            return page
-        }
-
         public override func subscribeAlbumHead() -> AlbumHeadSubscription {
             let read = FakeAlbumHeadRead(line: line) {
                 [pages, missingAlbums, ratings, changedAlbums] id in
                 guard
                     let head = Self.page(
-                        of: pages,
-                        missingAlbums: missingAlbums,
+                        of: pages.value,
+                        missingAlbums: missingAlbums.value,
                         albumId: id,
                         read: "albumHead"
                     )?
@@ -94,47 +74,69 @@
         public override func subscribeAlbumReleaseChoices()
             -> AlbumReleaseChoicesSubscription
         {
-            FakeAlbumReleaseChoicesRead(line: line) {
+            let read = FakeAlbumReleaseChoicesRead(line: line) {
                 [pages, missingAlbums] request in
                 Self.page(
-                    of: pages,
-                    missingAlbums: missingAlbums,
-                    albumId: request.albumId,
-                    releaseId: request.chosenReleaseId,
+                    for: request,
+                    in: pages.value,
+                    missingAlbums: missingAlbums.value,
                     read: "albumReleaseChoices"
                 )?
                 .page.choices
             }
+            choicesReads.record(read)
+            return read
         }
 
         public override func subscribeAlbumRelease() -> AlbumReleaseSubscription
         {
-            FakeAlbumReleaseRead(line: line) { [pages, missingAlbums] request in
+            let read = FakeAlbumReleaseRead(line: line) {
+                [pages, missingAlbums] request in
                 Self.page(
-                    of: pages,
-                    missingAlbums: missingAlbums,
-                    albumId: request.albumId,
-                    releaseId: request.chosenReleaseId,
+                    for: request,
+                    in: pages.value,
+                    missingAlbums: missingAlbums.value,
                     read: "albumRelease"
                 )?
                 .page.release
             }
+            releaseReads.record(read)
+            return read
         }
 
         public override func subscribeAlbumTrackList()
             -> AlbumTrackListSubscription
         {
-            FakeAlbumTrackListRead(line: line) {
-                [pages, missingAlbums] request in
-                Self.page(
-                    of: pages,
-                    missingAlbums: missingAlbums,
-                    albumId: request.albumId,
-                    releaseId: request.chosenReleaseId,
-                    read: "albumTrackList"
-                )?
-                .page.trackList
+            let read = FakeAlbumTrackListRead(line: line) {
+                [pages, missingAlbums, trackRatings] request in
+                guard
+                    let page = Self.page(
+                        for: request,
+                        in: pages.value,
+                        missingAlbums: missingAlbums.value,
+                        read: "albumTrackList"
+                    )
+                else { return nil }
+                var list = page.page.trackList
+                let ratings = trackRatings.value
+                for group in list.trackGroups.indices {
+                    for row in list.trackGroups[group].tracks.indices {
+                        let id = list.trackGroups[group].tracks[row].id
+                        if let rating = ratings[id] {
+                            list.trackGroups[group].tracks[row].rating = rating
+                        }
+                    }
+                }
+                if let id = request.trackId {
+                    list.revealedItemIndex = Self.revealedIndex(
+                        of: id,
+                        in: list.trackGroups
+                    )
+                }
+                return list
             }
+            trackReads.record(read)
+            return read
         }
 
         public override func subscribeReleaseStorageBand()
@@ -143,8 +145,9 @@
             let read = FakeReleaseStorageBandRead(line: line) {
                 [pages, storage] releaseId in
                 guard
-                    let page = pages.first(where: { $0.release.id == releaseId }
-                    )
+                    let page = pages.value.first(where: {
+                        $0.release.id == releaseId
+                    })
                 else {
                     preconditionFailure(
                         "a fake core's releaseStorageBand read asked release \(releaseId), which its test gave no album page"
@@ -160,14 +163,14 @@
             -> ReleaseDetailsSubscription
         {
             FakeReleaseDetailsRead(line: line) { [pages] id in
-                pages.first { $0.release.id == id }?.details
+                pages.value.first { $0.release.id == id }?.details
             }
         }
 
         public override func subscribeTrackCredits() -> TrackCreditsSubscription
         {
             FakeTrackCreditsRead(line: line) { [pages] id in
-                pages.lazy.compactMap { $0.credits[id] }.first
+                pages.value.lazy.compactMap { $0.credits[id] }.first
             }
         }
 
@@ -198,7 +201,7 @@
         /// target when the page lacks the anchor, and none when no page lists
         /// the target, as core answers a shift-click's range.
         func trackIds(from anchorId: String, to targetId: String) -> [String] {
-            let lists = pages.map {
+            let lists = pages.value.map {
                 $0.page.trackList.trackGroups.flatMap(\.tracks).map(\.id)
             }
             guard let ids = lists.first(where: { $0.contains(targetId) }),
@@ -210,17 +213,12 @@
             return Array(ids[min(anchor, target)...max(anchor, target)])
         }
 
-        public func publishAlbum(_ album: BridgeAlbum) {
-            changedAlbums.change { $0[album.id] = album }
-            for read in headReads.all { read.changed(id: album.id) }
-        }
-
         #if os(macOS)
             public override func subscribeReleaseFiles()
                 -> ReleaseFilesSubscription
             {
                 FakeReleaseFilesRead(line: line) { [pages] id in
-                    pages.first { $0.release.id == id }?.files
+                    pages.value.first { $0.release.id == id }?.files
                 }
             }
 
@@ -276,9 +274,100 @@
             }
         #endif
 
+    }
+
+    extension FakeAlbumPages {
+        public func publishAlbum(_ album: BridgeAlbum) {
+            changedAlbums.change { $0[album.id] = album }
+            for read in headReads.all { read.changed(id: album.id) }
+        }
+
+        /// The page its test gave for `albumId`: the chosen release's, or the
+        /// primary release's when the choice is gone. Nil is an explicit
+        /// answer that the album is absent.
+        private static func page(
+            of pages: [FakeAlbumPage],
+            missingAlbums: Set<String>,
+            albumId: String,
+            releaseId: String? = nil,
+            read: String
+        ) -> FakeAlbumPage? {
+            if missingAlbums.contains(albumId) { return nil }
+            let releases = pages.filter { $0.album.id == albumId }
+            guard
+                let primary = releases.first(where: {
+                    $0.release.id == $0.album.primaryReleaseId
+                })
+            else {
+                preconditionFailure(
+                    "a fake core's \(read) read asked album \(albumId), which its test gave no album page"
+                )
+            }
+            return releases.first { $0.release.id == releaseId } ?? primary
+        }
+
+        /// The page a detail read asks for. A request that names a track
+        /// asks for the release that has the track.
+        private static func page(
+            for request: BridgeAlbumDetailRequest,
+            in pages: [FakeAlbumPage],
+            missingAlbums: Set<String>,
+            read: String
+        ) -> FakeAlbumPage? {
+            let trackRelease = request.trackId.flatMap { id in
+                pages.first {
+                    $0.album.id == request.albumId
+                        && $0.page.tracks.contains { $0.id == id }
+                }?
+                .release.id
+            }
+            return page(
+                of: pages,
+                missingAlbums: missingAlbums,
+                albumId: request.albumId,
+                releaseId: trackRelease ?? request.chosenReleaseId,
+                read: read
+            )
+        }
+
+        private static func revealedIndex(
+            of id: String,
+            in groups: [BridgeTrackGroup]
+        ) -> UInt32? {
+            var offset = 0
+            for group in groups {
+                if group.heading != nil { offset += 1 }
+                if let index = group.tracks.firstIndex(where: { $0.id == id }) {
+                    return UInt32(offset + index)
+                }
+                offset += group.tracks.count
+                if group.totalDuration != nil { offset += 1 }
+            }
+            return nil
+        }
+
         func changedStorage(releaseId: String, band: BridgeReleaseStorageBand) {
             storage.change { $0[releaseId] = band }
             for read in storageReads.all { read.changed(id: releaseId) }
+        }
+
+        func changedTrackRating(id: String, rating: BridgeTrackRating) {
+            guard
+                let page = pages.value.first(where: {
+                    $0.page.tracks.contains { $0.id == id }
+                })
+            else {
+                preconditionFailure("the fake core has no track \(id)")
+            }
+            trackRatings.change { $0[id] = rating }
+            for read in trackReads.all { read.changed(albumId: page.album.id) }
+        }
+
+        fileprivate func refreshPage(_ albumId: String) {
+            for read in headReads.all { read.changed(id: albumId) }
+            for read in choicesReads.all { read.changed(albumId: albumId) }
+            for read in releaseReads.all { read.changed(albumId: albumId) }
+            for read in trackReads.all { read.changed(albumId: albumId) }
         }
     }
 
@@ -297,6 +386,9 @@
         private let orderedReleaseIds: [String]?
         private enum Change {
             case rating(BridgeAlbumRating)
+            case trackRating(BridgeTrackRating)
+            case primaryRelease([FakeAlbumPage])
+            case deleteRelease([FakeAlbumPage])
             case delete(Deletion)
             case refuseDelete(BridgeError)
         }
@@ -354,6 +446,10 @@
             self.browseFailure = browseFailure
             switch change {
             case .rating(let rating): self.change = .rating(rating)
+            case .trackRating(let rating): self.change = .trackRating(rating)
+            case .primaryRelease(let pages):
+                self.change = .primaryRelease(pages)
+            case .deleteRelease(let pages): self.change = .deleteRelease(pages)
             case .delete: self.change = .delete(Deletion())
             case .refuseDelete(let error): self.change = .refuseDelete(error)
             case .storage, nil: self.change = nil
@@ -488,17 +584,78 @@
             }
         }
 
+        public override func setPrimaryRelease(
+            albumId: String,
+            releaseId: String
+        ) async throws {
+            try await line.call("setPrimaryRelease", "\(albumId), \(releaseId)")
+            {
+                guard case .primaryRelease(let updated) = change else {
+                    preconditionFailure(
+                        "the test gave no primary release answer"
+                    )
+                }
+                replacePages(of: albumId, with: updated)
+            }
+        }
+
+        #if os(macOS)
+            public override func deleteRelease(releaseId: String) async throws {
+                try await line.call("deleteRelease", releaseId) {
+                    guard case .deleteRelease(let updated) = change,
+                        let albumId = pages.value.first(where: {
+                            $0.release.id == releaseId
+                        })?
+                        .album.id
+                    else {
+                        preconditionFailure(
+                            "the test gave no delete answer for \(releaseId)"
+                        )
+                    }
+                    replacePages(of: albumId, with: updated)
+                }
+            }
+        #endif
+
+        /// Supplies a later list answer after a change outside the current window.
+        @MainActor
+
+        public override func deleteAlbum(albumId: String) async throws {
+            try await line.callOnMainActor("deleteAlbum", albumId) {
+                if case .refuseDelete(let error) = change { throw error }
+                removeFromList(albumId)
+                missingAlbums.change { $0.insert(albumId) }
+                pages.change { $0.removeAll { $0.album.id == albumId } }
+                refreshPage(albumId)
+            }
+        }
+    }
+
+    extension FakeAlbums {
         func changedRating(target: BridgeRatingTarget) {
-            guard case .rating(let rating) = change else {
+            switch (target, change) {
+            case (.album, .rating(let rating)):
+                changedRating(target: target, rating: rating)
+            case (.track(let id), .trackRating(let rating)):
+                changedTrackRating(id: id, rating: rating)
+            default:
                 preconditionFailure(
                     "the test gave no rating answer for \(target)"
                 )
             }
-            changedRating(target: target, rating: rating)
         }
 
-        /// Supplies a later list answer after a change outside the current window.
-        @MainActor
+        private func replacePages(
+            of albumId: String,
+            with updated: [FakeAlbumPage]
+        ) {
+            pages.change {
+                $0.removeAll { $0.album.id == albumId }
+                $0 += updated
+            }
+            refreshPage(albumId)
+        }
+
         public func removeFromList(_ albumId: String) {
             guard let deletion else {
                 preconditionFailure("The test supplied no deletion fixture.")
@@ -512,13 +669,6 @@
             }
             for (request, read) in deletion.placeReads.all {
                 read.changed(to: Result { try place(for: request) })
-            }
-        }
-
-        public override func deleteAlbum(albumId: String) async throws {
-            try await line.callOnMainActor("deleteAlbum", albumId) {
-                if case .refuseDelete(let error) = change { throw error }
-                removeFromList(albumId)
             }
         }
     }

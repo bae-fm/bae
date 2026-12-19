@@ -39,6 +39,9 @@ extension WorkBudgets {
                     "MacCloseButton": [.body: 3],
                     "MacHeadArtists": [.body: 3],
                     "MacMoreMenu": [.body: 3],
+                    // the picker marks the playing release with a speaker
+                    "MacReleasePicker": [.body: 2],
+                    "MacSegmentedControl": [.body: 2],
                     "MacNowPlayingBar": [.body: 3],
                     "MacNowPlayingBarContainer": [.body: 3],
                     "MacQueueRow": [.body: 4],
