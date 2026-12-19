@@ -11,18 +11,22 @@
             let releases: [BridgePhoneReleaseFilter: [BridgePhoneReleaseRow]]
             /// The filename stem a track's Save as… suggests, by track id.
             let suggestedNames: [String: String]
+            /// What the desktop Storage Manager shows.
+            let storage: FakeStorageFixture
 
             public init(
                 downloads: [BridgeDownloadOp] = [],
                 downloadCounts: BridgeDownloadCounts? = nil,
                 releases: [BridgePhoneReleaseFilter: [BridgePhoneReleaseRow]] =
                     [:],
-                suggestedNames: [String: String] = [:]
+                suggestedNames: [String: String] = [:],
+                storage: FakeStorageFixture = .init()
             ) {
                 self.downloads = downloads
                 self.downloadCounts = downloadCounts
                 self.releases = releases
                 self.suggestedNames = suggestedNames
+                self.storage = storage
             }
         }
 
@@ -40,6 +44,8 @@
             [BridgePhoneReleaseFilter: [BridgePhoneReleaseRow]]
         private let downloads: Recorded<DownloadReads>
         private let suggestedNames: [String: String]
+        /// The desktop Storage Manager's reads, which a test changes.
+        public let storage: FakeStorageManager
 
         public init(
             line: OwedAnswers,
@@ -50,6 +56,7 @@
             self.line = line
             releases = fixture.releases
             suggestedNames = fixture.suggestedNames
+            storage = FakeStorageManager(line: line, fixture: fixture.storage)
             downloads = Recorded(
                 DownloadReads(
                     counts: fixture.downloadCounts,
@@ -132,9 +139,13 @@
                     first: first,
                     last: last
                 )
-            case .storage:
-                preconditionFailure(
-                    "the fake core has no desktop Storage Manager list"
+            case .storage(let sort, let filter, let search):
+                return storage.listView(
+                    sort: sort,
+                    filter: filter,
+                    search: search,
+                    first: first,
+                    last: last
                 )
             }
         }
@@ -163,9 +174,70 @@
                     arguments: .of("\(list)"),
                     count: releaseRows(filter).countValue
                 )
-            case .storage:
-                preconditionFailure(
-                    "the fake core has no desktop Storage Manager list"
+            case .storage(let sort, let filter, let search):
+                return storage.listCount(
+                    sort: sort,
+                    filter: filter,
+                    search: search
+                )
+            }
+        }
+
+        public override func subscribeStorageSelection(
+            filter: BridgeStorageFilter,
+            search: String
+        ) -> StorageSelectionSubscription {
+            line.record("transfers.subscribeStorageSelection", "\(filter), \(search)")
+            return storage.selection(filter: filter, search: search)
+        }
+
+        public override func subscribeStorageUploadQueue()
+            -> StorageUploadQueueSubscription
+        {
+            line.record("transfers.subscribeStorageUploadQueue")
+            return storage.uploadQueue()
+        }
+
+        public override func subscribeStorageDownloadQueue()
+            -> StorageDownloadQueueSubscription
+        {
+            line.record("transfers.subscribeStorageDownloadQueue")
+            return storage.downloadQueue()
+        }
+
+        public override func subscribeStorageOutputQueue()
+            -> StorageOutputQueueSubscription
+        {
+            line.record("transfers.subscribeStorageOutputQueue")
+            return storage.outputQueue()
+        }
+
+        public override func storageIds(
+            filter: BridgeStorageFilter,
+            search: String
+        ) async throws -> [String] {
+            try await line.call("storageIds", "\(filter), \(search)") {
+                storage.ids(filter: filter, search: search)
+            }
+        }
+
+        public override func storageIdsBetween(
+            sort: BridgeStorageSort,
+            filter: BridgeStorageFilter,
+            search: String,
+            from: String,
+            to: String
+        ) async throws -> [String] {
+            try await line.call(
+                "storageIdsBetween",
+                "\(sort), \(filter), \(search), \(from), \(to)"
+            ) {
+                try storage.ids(
+                    sort: sort,
+                    filter: filter,
+                    search: search,
+                    from: from,
+                    to: to
                 )
             }
         }
@@ -251,6 +323,20 @@
         }
 
         #if os(macOS)
+            public override func subscribeStorageInspector()
+                -> StorageInspectorSubscription
+            {
+                line.record("transfers.subscribeStorageInspector")
+                return storage.inspector()
+            }
+
+            public override func subscribeStorageFile()
+                -> StorageFileSubscription
+            {
+                line.record("transfers.subscribeStorageFile")
+                return storage.file()
+            }
+
             public override func feedExportPercents()
                 -> TransfersFastValueStream
             {

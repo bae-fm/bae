@@ -139,7 +139,7 @@
                 )
             case .storage:
                 preconditionFailure(
-                    "the fake core has no desktop Storage Manager list"
+                    "the Storage Manager's count carries its search, which FakeStorageManager gives"
                 )
             }
             return BridgeTransfersListCount(
@@ -165,9 +165,11 @@
                     start: UInt64(slice.lowerBound),
                     rows: .phoneReleases(rows: Array(rows[slice]))
                 )
-            case .storage:
-                preconditionFailure(
-                    "the fake core has no desktop Storage Manager list"
+            case .storage(let rows):
+                let slice = slice(range, count: rows.count)
+                return BridgeTransfersListView(
+                    start: UInt64(slice.lowerBound),
+                    rows: .storage(rows: Array(rows[slice]))
                 )
             }
         }
