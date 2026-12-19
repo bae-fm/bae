@@ -22,23 +22,27 @@ extension ShotScene {
     ]
 
     /// What core hands the pictures sheet.
-    private enum PicturesShot {
-        case sources, offline
+    enum PicturesShot {
+        case sources, fetching, offline
     }
 
     /// The address of the `index`th picture a source shows.
-    private static func address(_ source: BridgeFetchedSource, _ index: Int) -> String {
+    static func address(_ source: BridgeFetchedSource, _ index: Int) -> String {
         "file:///shots/\(source.name)/\(index).png"
     }
 
     /// Juno Vale's pictures sheet over her page, with a picture opened when
     /// `viewed` is set.
-    private static func pictures(
+    /// The library keeps `keptCount` of her pictures, and a copy of the
+    /// Discogs picture at `copied` when there is one.
+    static func pictures(
         _ shot: PicturesShot,
-        viewed: PersonPicturesSheet.Viewed? = nil
+        viewed: PersonPicturesSheet.Viewed? = nil,
+        keptCount: Int = 2,
+        copied: String? = address(.discogs, 3)
     ) -> ShotStage {
         let page = BoardPerson.juno
-        let kept = [
+        let keptPictures = [
             BridgePersonPicture(
                 pictureId: "1",
                 image: BoardArtwork.ref(page.head.name, type: .artist),
@@ -51,9 +55,14 @@ extension ShotScene {
                 isMain: false,
                 originUrl: nil
             ),
+            BridgePersonPicture(
+                pictureId: "3",
+                image: BoardArtwork.ref("Midnight Circuit"),
+                isMain: false,
+                originUrl: nil
+            ),
         ]
-        // The library keeps a copy of Discogs's third picture.
-        let copied = address(.discogs, 3)
+        let kept = Array(keptPictures.prefix(keptCount))
         return personPage(
             page,
             sheet: AnyView(PersonPicturesSheet(personId: page.head.personId, viewed: viewed)),
@@ -61,12 +70,12 @@ extension ShotScene {
                 library.personEditorReads = .fixed(
                     editText: { _ in nil },
                     pictures: kept,
-                    keptSources: [copied],
+                    keptSources: copied.map { [$0] } ?? [],
                     merge: (candidates: [], preview: nil),
                     answers: library.answers
                 )
                 let answers = library.answers
-                let sections = sourceSections(shot, kept: copied)
+                let sections = sourceSections(shot, kept: copied ?? "")
                 library.personSources = PersonSources(
                     pictures: { _ in .fixed(sections, answers: answers) },
                     pictureBytes: { try BoardArtwork.data(named: $0) }
@@ -99,6 +108,12 @@ extension ShotScene {
             return BridgePersonSourcePictures(
                 sections: [section(.commons, 3), section(.discogs, 4)],
                 asking: nil,
+                unreachable: nil
+            )
+        case .fetching:
+            return BridgePersonSourcePictures(
+                sections: [],
+                asking: [.commons, .discogs],
                 unreachable: nil
             )
         case .offline:
