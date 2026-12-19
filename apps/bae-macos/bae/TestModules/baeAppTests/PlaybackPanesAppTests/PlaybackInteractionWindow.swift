@@ -286,7 +286,9 @@ extension HarnessWindow {
             // Any command but the expected one fails; reads come and go.
             let observed = line.calls.all.dropFirst(mark)
                 .filter {
-                    !$0.name.hasPrefix("subscribe") && !$0.name.contains(".")
+                    $0.name == expected.name
+                        || !$0.name.hasPrefix("subscribe")
+                            && !$0.name.contains(".")
                 }
             #expect(observed == [expected])
         }
