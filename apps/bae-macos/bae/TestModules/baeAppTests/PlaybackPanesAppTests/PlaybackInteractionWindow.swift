@@ -57,10 +57,12 @@ enum PlaybackInteractionWindow {
     static func openWithGrid(
         pane: SidePaneTab? = nil,
         scrollsGrid: Bool = false,
+        playlists: FakePlaylistState = FakePlaylistState(),
         _ body: (GridWindow, OwedAnswers) async throws -> Void
     ) async throws {
         try await withPlayback(
-            albums: scrollsGrid ? scrollingLibrary : library
+            albums: scrollsGrid ? scrollingLibrary : library,
+            playlists: playlists
         ) { app in
             try await GridWindow.open(.landscape, on: app) { run in
                 try await show(pane, in: run)
@@ -82,6 +84,7 @@ enum PlaybackInteractionWindow {
         upNext: [BridgeQueueEntry] = [],
         upcoming: [BridgeQueueEntry] = [],
         history: FakeHistory? = nil,
+        playlists: FakePlaylistState = FakePlaylistState(),
         _ body: (FakeApp) async throws -> Void
     ) async throws {
         func seedReceivers(in app: FakeApp) {
@@ -92,7 +95,7 @@ enum PlaybackInteractionWindow {
             albums: albums,
             history: history,
             config: .fake(castEnabled: castEnabled),
-            playlists: FakePlaylistState(),
+            playlists: playlists,
             prepare: seedReceivers
         ) { app in
             let playback = app.handle.fakePlayback

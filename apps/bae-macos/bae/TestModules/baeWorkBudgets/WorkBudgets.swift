@@ -1,6 +1,10 @@
 import BaeKitViews
 import WorkBudgetTable
 
+// Swift declares an enum's cases in its body, so the body grows by a case
+// with each interaction.
+// swiftlint:disable type_body_length
+
 /// An interaction the person has with the app, which one interaction test
 /// performs.
 enum Interaction: Hashable, Sendable {
@@ -419,6 +423,26 @@ enum Interaction: Hashable, Sendable {
     case selectPlaylistsTab
     /// Select Queue in the side pane.
     case selectQueueTab
+    /// Click a playlist in the side pane's list.
+    case openPlaylist
+    /// Press Back to Playlists over a playlist's page.
+    case backToPlaylists
+    /// Press New playlist… over the list of playlists.
+    case openNewPlaylist
+    /// Type a name in the New playlist sheet and press Create.
+    case createPlaylist
+    /// Press Play on a playlist's page.
+    case playPlaylist
+    /// Choose Shuffle in a playlist's options.
+    case shufflePlaylist
+    /// Change a playlist's name in its Edit playlist sheet and press Save.
+    case savePlaylist
+    /// Choose Delete playlist… and confirm.
+    case deletePlaylist
+    /// Double-click an entry of a playlist.
+    case playPlaylistEntry
+    /// Choose Remove from playlist in an entry's menu.
+    case removePlaylistEntry
     /// Press Play in the queue’s now playing card.
     case resumeFromQueueCard
     /// Press Pause in the queue’s now playing card.
@@ -521,6 +545,8 @@ enum Interaction: Hashable, Sendable {
     case releaseEditor(ReleaseEditorInteraction)
 }
 
+// swiftlint:enable type_body_length
+
 /// The Mac app's budgets of SwiftUI work (`WorkBudgetTable`). A view type has a
 /// budget for its body runs and its placements. It has none for size and
 /// alignment questions: SwiftUI asks a view as many as the stacks around it are
@@ -568,6 +594,11 @@ enum WorkBudgets: WorkBudgetTableWithTurns {
             openSearchTrackTurns,
             openSearchWorkTurns,
             removeAlbumSortCriterionTurns,
+            openPlaylistTurns,
+            openNewPlaylistTurns,
+            createPlaylistTurns,
+            savePlaylistTurns,
+            deletePlaylistTurns,
             reverseAlbumSortTurns,
             showArtistsTurns,
             showComposersTurns,
@@ -702,6 +733,13 @@ extension WorkBudgets {
         openSearchTrackExceptions,
         openSearchWorkExceptions,
         removeAlbumSortCriterionExceptions,
+        openPlaylistExceptions,
+        backToPlaylistsExceptions,
+        openNewPlaylistExceptions,
+        createPlaylistExceptions,
+        savePlaylistExceptions,
+        deletePlaylistExceptions,
+        removePlaylistEntryExceptions,
         reverseAlbumSortExceptions,
         showArtistsExceptions,
         showComposersExceptions,

@@ -1,0 +1,324 @@
+import AppKit
+import BaeKit
+import FakeCore
+import Testing
+
+@testable import MacServices
+@testable import ShotsHarness
+@testable import bae
+@testable import baeAppHost
+@testable import baeAppTestSupport
+@testable import baeGridTestSupport
+@testable import baeTestSupport
+@testable import baeWorkBudgets
+
+/// Spec, §5.3 *Playlists*: the side pane's list, a playlist's page and what
+/// its owner changes there.
+@MainActor
+@Suite("Playlist interactions", .serialized)
+struct PlaylistInteractionTests {
+    private typealias Fixture = PlaybackInteractionWindow
+
+    private static let name = "Night Drive"
+    private static let entries = ["Harbor Lights", "Second Floor", "Last Exit"]
+    private static let id = FakePlaylistState.nightDriveId
+
+    @Test("A click on a playlist opens its page")
+    func clickingAPlaylistOpensItsPage() async throws {
+        try await openList { run, line in
+            let row = try run.playlistRow(Self.name)
+            try await run.checkPlaybackInteraction(
+                .openPlaylist,
+                on: line,
+                perform: { try run.click(centerOf: row) },
+                shows: { () throws in
+                    for entry in Self.entries {
+                        #expect(try run.lists(entry), "\(run.shownWords())")
+                    }
+                }
+            )
+        }
+    }
+
+    @Test("Back to Playlists returns to the list")
+    func backReturnsToTheList() async throws {
+        try await openPage { run, line in
+            let back = try run.middle(of: "Back to Playlists")
+            try await run.checkPlaybackInteraction(
+                .backToPlaylists,
+                on: line,
+                perform: { try run.click(at: back) },
+                shows: { () throws in
+                    #expect(try !run.lists(Self.entries[0]))
+                    _ = try run.playlistRow(Self.name)
+                }
+            )
+        }
+    }
+
+    @Test("New playlist… opens the sheet for a new one")
+    func newPlaylistOpensTheSheet() async throws {
+        try await openList { run, line in
+            try await run.withKeyFocus {
+                let new = try run.middle(of: "New playlist…")
+                try await run.checkPlaybackInteraction(
+                    .openNewPlaylist,
+                    on: line,
+                    perform: {
+                        try run.click(at: new)
+                        _ = try await run.openSheet()
+                    },
+                    shows: { () throws in
+                        let sheet = try #require(run.window.attachedSheet)
+                        let words = try run.layerWords(in: sheet)
+                        #expect(
+                            words.contains { $0.contains("Who sees it") },
+                            "\(words)"
+                        )
+                    }
+                )
+            }
+        }
+    }
+
+    @Test("Create makes the playlist and opens its page")
+    func createOpensTheNewPlaylist() async throws {
+        try await openList { run, line in
+            try await run.withKeyFocus {
+                try run.click(at: try run.middle(of: "New playlist…"))
+                let sheet = try await run.openSheet()
+                try await run.type("Morning", intoFieldOf: sheet, named: "Name")
+                let create = try await run.layerControl(
+                    named: "Create",
+                    "Create"
+                )
+                try await run.checkPlaybackInteraction(
+                    .createPlaylist,
+                    on: line,
+                    perform: {
+                        try run.press(create)
+                        try await run.settled("the sheet to close") {
+                            run.window.attachedSheet == nil
+                        }
+                    },
+                    shows: { () throws in
+                        #expect(try run.lists("Morning"))
+                        #expect(
+                            run.calls("createPlaylistOfPicked")
+                                == ["Morning, private, []"]
+                        )
+                    }
+                )
+            }
+        }
+    }
+
+    @Test("Play on a playlist's page plays it from its first entry")
+    func playPlaysThePlaylist() async throws {
+        try await openPage { run, line in
+            let play = try run.middle(of: "Play")
+            try await run.checkPlaybackInteraction(
+                .playPlaylist,
+                on: line,
+                call: RecordedCall("playPlaylist", "\(Self.id), none, false"),
+                perform: { try run.click(at: play) },
+                shows: {}
+            )
+        }
+    }
+
+    @Test("Shuffle in a playlist's options plays it shuffled")
+    func shufflePlaysThePlaylistShuffled() async throws {
+        try await openPage { run, line in
+            try await run.withKeyFocus {
+                let options = try run.middle(
+                    of: "Playlist options",
+                    as: .popUpButton
+                )
+                try await run.checkPlaybackInteraction(
+                    .shufflePlaylist,
+                    on: line,
+                    call: RecordedCall(
+                        "playPlaylist",
+                        "\(Self.id), none, true"
+                    ),
+                    perform: {
+                        try run.click(at: options)
+                        try await run.chooseInMenu("Shuffle")
+                    },
+                    shows: {}
+                )
+            }
+        }
+    }
+}
+
+/// The changes to a playlist and its entries.
+extension PlaylistInteractionTests {
+    @Test("Save in Edit playlist renames the playlist on its page")
+    func savingRenamesThePlaylist() async throws {
+        try await openPage { run, line in
+            try await run.withKeyFocus {
+                try run.click(
+                    at: try run.middle(of: "Playlist options", as: .popUpButton)
+                )
+                try await run.chooseInMenu("Edit playlist…")
+                let sheet = try await run.openSheet()
+                try await run.focusField(of: sheet, named: "Name")
+                let editor = try #require(sheet.firstResponder as? NSTextView)
+                editor.selectAll(nil)
+                editor.insertText(
+                    "Late Drive",
+                    replacementRange: editor.selectedRange()
+                )
+                try await run.settled()
+                let save = try await run.layerControl(named: "Save", "Save")
+                try await run.checkPlaybackInteraction(
+                    .savePlaylist,
+                    on: line,
+                    perform: {
+                        try run.press(save)
+                        try await run.settled("the sheet to close") {
+                            run.window.attachedSheet == nil
+                        }
+                    },
+                    shows: { () throws in
+                        #expect(try run.lists("Late Drive"))
+                        #expect(try !run.lists(Self.name))
+                        #expect(
+                            run.calls("editPlaylist")
+                                == ["\(Self.id), Late Drive, private"]
+                        )
+                    }
+                )
+            }
+        }
+    }
+
+    @Test("Delete playlist… asks, then deletes it and returns to the list")
+    func deletingReturnsToTheList() async throws {
+        try await openPage { run, line in
+            try await run.withKeyFocus {
+                let options = try run.middle(
+                    of: "Playlist options",
+                    as: .popUpButton
+                )
+                try await run.checkPlaybackInteraction(
+                    .deletePlaylist,
+                    on: line,
+                    perform: {
+                        try run.click(at: options)
+                        try await run.chooseInMenu("Delete playlist…")
+                        try await run.settled("the question to show") {
+                            run.questionPanel != nil
+                        }
+                        let panel = try #require(run.questionPanel)
+                        HostedInput.press(
+                            try run.button("Delete", of: panel)
+                        )
+                        try await run.settled("the list to show") {
+                            try run.element(
+                                startingWith: "Shared Mix,",
+                                as: .button
+                            ) != nil
+                        }
+                    },
+                    shows: { () throws in
+                        #expect(
+                            try run.element(
+                                startingWith: "\(Self.name),",
+                                as: .button
+                            ) == nil
+                        )
+                        #expect(run.calls("deletePlaylist") == [Self.id])
+                    }
+                )
+            }
+        }
+    }
+
+    @Test("A double-click on an entry plays the playlist from it")
+    func doubleClickPlaysFromTheEntry() async throws {
+        try await openPage { run, line in
+            try await run.withKeyFocus {
+                let row = try run.textFrame(Self.entries[1])
+                try await run.checkPlaybackInteraction(
+                    .playPlaylistEntry,
+                    on: line,
+                    call: RecordedCall(
+                        "playPlaylist",
+                        "\(Self.id), \(Self.id)-second-floor, false"
+                    ),
+                    perform: { try run.doubleClick(at: row.center) },
+                    shows: {}
+                )
+            }
+        }
+    }
+
+    @Test("Remove from playlist takes the entry off the page")
+    func removingTakesTheEntryOff() async throws {
+        try await openPage { run, line in
+            try await run.withKeyFocus {
+                let row = try run.textFrame(Self.entries[1])
+                try await run.checkPlaybackInteraction(
+                    .removePlaylistEntry,
+                    on: line,
+                    perform: {
+                        try run.rightClick(at: row.center)
+                        try await run.chooseInMenu("Remove from playlist")
+                        try await run.settled("the entry to go") {
+                            try !run.lists(Self.entries[1])
+                        }
+                    },
+                    shows: { () throws in
+                        #expect(try run.lists(Self.entries[0]))
+                        #expect(try run.lists(Self.entries[2]))
+                        #expect(
+                            run.calls("removePlaylistEntry")
+                                == ["\(Self.id), \(Self.id)-second-floor"]
+                        )
+                    }
+                )
+            }
+        }
+    }
+
+    /// The main window with the side pane on the list of the household's
+    /// playlists.
+    private func openList(
+        _ body: (GridWindow, OwedAnswers) async throws -> Void
+    ) async throws {
+        try await Fixture.openWithGrid(
+            pane: .playlists,
+            playlists: .household()
+        ) { run, line in
+            try await body(run, line)
+        }
+    }
+
+    /// The same window with Night Drive's page open.
+    private func openPage(
+        _ body: (GridWindow, OwedAnswers) async throws -> Void
+    ) async throws {
+        try await openList { run, line in
+            try run.click(centerOf: try run.playlistRow(Self.name))
+            try await run.settled("the page of \(Self.name)") {
+                try run.lists(Self.entries[0])
+            }
+            try await body(run, line)
+        }
+    }
+}
+
+extension HarnessWindow {
+    /// The list's row of the playlist `name`, named by it before its facts.
+    fileprivate func playlistRow(_ name: String) throws
+        -> AccessibilityTree.Node
+    {
+        try #require(
+            try element(startingWith: "\(name),", as: .button),
+            "the pane lists no playlist \(name): \(buttonNames())"
+        )
+    }
+}
