@@ -22,10 +22,16 @@ public struct ListeningHistoryScreen: View {
     @Environment(SessionMessages.self)
     private var messages
 
-    /// The choice the person tapped, which the screen checks until its write
-    /// returns. Then the people's read gives the checked choice.
+    /// The newest choice the person tapped and the number of writes that
+    /// still run, which the screen checks until the last write returns. Then
+    /// the people's read gives the checked choice.
     @State
-    private var tapped: BridgeHistorySharing?
+    private var tapped: Tapped?
+
+    private struct Tapped {
+        var sharing: BridgeHistorySharing
+        var writes: Int
+    }
 
     public init(
         back: Text
@@ -40,7 +46,7 @@ public struct ListeningHistoryScreen: View {
                     title: Text("Listening history"),
                     back: back,
                     choices: [BridgeHistorySharing.off, .private, .household],
-                    chosen: tapped ?? current,
+                    chosen: tapped?.sharing ?? current,
                     note: Text(
                         "Who sees what you play, or Off to keep no record. A change applies to plays from now on; earlier plays keep who could see them."
                     ),
@@ -56,9 +62,16 @@ public struct ListeningHistoryScreen: View {
     }
 
     private func choose(_ sharing: BridgeHistorySharing) {
-        tapped = sharing
+        tapped = Tapped(sharing: sharing, writes: (tapped?.writes ?? 0) + 1)
         messages.perform("set history sharing") {
-            defer { tapped = nil }
+            defer {
+                if let writes = tapped?.writes, writes > 1 {
+                    tapped?.writes = writes - 1
+                }
+                else {
+                    tapped = nil
+                }
+            }
             try await sync.setHistorySharing(sharing)
         }
     }
