@@ -1,0 +1,86 @@
+import BaeKit
+import BaeKitServices
+import SwiftUI
+
+@testable import IosComponents
+@testable import ShotScenes
+@testable import ShotsHarness
+
+extension ShotScene {
+    /// `IosSourceField`: a name and a bio with the source each came from, and
+    /// the bio's pop-up while it asks each source, once each has answered, and
+    /// while the sources cannot be reached.
+    static let iosSourceFieldScenes: [ShotScene] = [
+        component("ios.component.source-field.name") {
+            sourceField(.name, "Juno Vale", source: .discogs)
+        },
+        component("ios.component.source-field.bio") {
+            sourceField(.bio, bio)
+        },
+        component("ios.component.source-field.asking-each-source") {
+            sourceField(
+                .bio,
+                bio,
+                menu: SourceMenuModel(
+                    rows: [
+                        .init(source: .wikipedia, state: .asking) { _ in },
+                        .init(source: .discogs, state: .asking) { _ in },
+                    ],
+                    unreachable: nil
+                )
+            )
+        },
+        component("ios.component.source-field.each-source-answered") {
+            sourceField(
+                .bio,
+                bio,
+                menu: SourceMenuModel(
+                    rows: [
+                        .init(
+                            source: .wikipedia,
+                            state: .gives(value: "Juno Vale is a singer and pianist from Bergen.")
+                        ) { _ in },
+                        .init(
+                            source: .discogs,
+                            state: .gives(value: "Singer and pianist from Bergen.")
+                        ) { _ in },
+                        .init(source: .musicBrainz, state: .nothing) { _ in },
+                    ],
+                    unreachable: nil
+                )
+            )
+        },
+        component("ios.component.source-field.offline") {
+            sourceField(
+                .bio,
+                bio,
+                menu: SourceMenuModel(rows: [], unreachable: [.wikipedia, .discogs])
+            )
+        },
+    ]
+
+    private static var bio: String {
+        "Juno Vale is a singer and pianist who writes slow, close songs for voice and piano."
+    }
+
+    /// `field` with `value` from `source`, with its pop-up open on `menu` when
+    /// there is one.
+    private static func sourceField(
+        _ field: PersonField,
+        _ value: String,
+        source: BridgePersonSource = .wikipedia,
+        menu: SourceMenuModel? = nil
+    ) -> some View {
+        IosSourceField(
+            label: field == .name ? Text("Name") : Text("Bio"),
+            value: value,
+            source: source,
+            menu: { menu },
+            none: field.none,
+            offline: field.offline,
+            isOpen: .constant(menu != nil)
+        )
+        // The row's frame is as tall as the open menu, with the field at its top.
+        .frame(maxHeight: menu == nil ? nil : .infinity, alignment: .top)
+    }
+}
