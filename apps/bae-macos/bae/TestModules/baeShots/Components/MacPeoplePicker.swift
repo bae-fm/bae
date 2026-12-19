@@ -63,9 +63,11 @@ extension ShotScene {
 
     /// Whether the picker under `host` shows what its search found: the
     /// library's people, and the picture of a catalog's person who has one.
+    /// A row whose picture is still loading reads "Loading" before its
+    /// words, as "Loading, Mara Quinn".
     private static func showsSearch(in host: NSView, size: CGSize) -> Bool {
         let labels = elementLabels(in: host, size: size)
         return labels.contains { $0.contains("Mara Quill Quartet") }
-            && !labels.contains { $0.hasPrefix("Loading Mara") }
+            && !labels.contains { $0.hasPrefix("Loading,") }
     }
 }
