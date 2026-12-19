@@ -72,6 +72,11 @@ struct ReleaseEditorSearchTests {
                 try await submitSearch(
                     in: window,
                     core: core,
+                    head: {
+                        try #require(
+                            importer.subscribeCandidateSearchHead(searchKey)
+                        )
+                    },
                     results: {
                         try #require(
                             importer.subscribeCandidateSearchCards(searchKey)
@@ -132,19 +137,33 @@ struct ReleaseEditorSearchTests {
     private func submitSearch(
         in window: NSWindow,
         core: BaeKitServices.AppService,
+        head: () throws -> CandidateSearchHeadSubscription,
         results: () throws -> CandidateSearchCardsSubscription,
         counting counter: ViewWorkCounter
     ) async throws {
-        let found = Recorded(false)
+        // The search has ended once its head says a catalog found a release
+        // and its cards list that release; the cards can come before the last
+        // catalog ends, so the count waits for both.
+        let finished = Recorded(false)
+        let listed = Recorded(false)
         let readFailure = Recorded<(any Error)?>(nil)
+        let headRead = try ScreenSubscription(
+            head(),
+            unanswered: nil,
+            onValue: { head in
+                finished.change { $0 = head.typed?.status == .found }
+            },
+            onError: { error in readFailure.change { $0 = error } }
+        )
+        defer { headRead.stop() }
         let resultsRead = try ScreenSubscription(
             results(),
             unanswered: nil,
             onValue: { cards in
-                if cards.groups.contains(where: {
-                    $0.titles.contains(Self.found)
-                }) {
-                    found.change { $0 = true }
+                listed.change {
+                    $0 = cards.groups.contains {
+                        $0.titles.contains(Self.found)
+                    }
                 }
             },
             onError: { error in readFailure.change { $0 = error } }
@@ -160,7 +179,7 @@ struct ReleaseEditorSearchTests {
                 try HostedInput.keyDown(.return, in: window)
                 try await Wait.until {
                     if let error = readFailure.value { throw error }
-                    return found.value
+                    return finished.value && listed.value
                 }
                 try await Wait.untilSettled(
                     "the search results to settle",

@@ -190,8 +190,8 @@ extension WorkBudgets {
         .toggleSettingsUploads: 102,
         .typeSettingsFilename: 132,
         .typeSettingsFolderName: 132,
-        // Repeats count from 463 to 2735.
-        .searchCatalog: 2528,
+        // Fresh launches count from 1621 to 2305.
+        .searchCatalog: 2305,
         .closeAlbumDetailByButton: 80,
         .closeAlbumDetailByCard: 64,
         .switchAlbumDetailInRow: 338,
