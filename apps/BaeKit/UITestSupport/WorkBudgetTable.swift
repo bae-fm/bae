@@ -137,9 +137,27 @@
         public static func layoutQuestions(countedBy counter: ViewWorkCounter)
             -> Int
         {
-            counter.allWork.values.reduce(0) {
-                $0 + $1.sizes + $1.placements + $1.count(of: .alignment)
-            }
+            counter.allWork.values.reduce(0) { $0 + questions(of: $1) }
+        }
+
+        /// The size, placement and alignment questions SwiftUI asked one
+        /// view type.
+        private static func questions(of counts: ViewCounts) -> Int {
+            counts.sizes + counts.placements + counts.count(of: .alignment)
+        }
+
+        /// The five view types SwiftUI asked the most questions, each with
+        /// its count, for a total over its budget to say where they went.
+        @MainActor
+        private static func mostAsked(countedBy counter: ViewWorkCounter)
+            -> String
+        {
+            counter.allWork
+                .map { (view: $0.key, asked: questions(of: $0.value)) }
+                .sorted { ($1.asked, $0.view) < ($0.asked, $1.view) }
+                .prefix(5)
+                .map { "\($0.view) \($0.asked)" }
+                .joined(separator: ", ")
         }
 
         /// The interaction's work that exceeded the question or body budgets.
@@ -157,7 +175,7 @@
             }
             if questions > budget {
                 over.append(
-                    "SwiftUI asked the views \(questions) size, placement and alignment questions, over the budget of \(budget)"
+                    "SwiftUI asked the views \(questions) size, placement and alignment questions, over the budget of \(budget); the most went to \(mostAsked(countedBy: counter))"
                 )
             }
             over += overBudgetViews(counter: counter) { view, work, byDefault in

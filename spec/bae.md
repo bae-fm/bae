@@ -8377,7 +8377,8 @@ placement and alignment questions in one total for
 each interaction, over all view types: SwiftUI asks a view as many of them as
 the stacks around it are deep, and places the window's root views as often as
 sheets, menus and the display cycle lay them out, whatever the view holds. A
-test of each app checks that a counted view with no work of its own, in each
+run over that total names the five view types that SwiftUI asked the most
+questions, with each one's count. A test of each app checks that a counted view with no work of its own, in each
 container the app's views stand in, stays within these defaults. The tests'
 budget table names each exception to a default: the view type or the window,
 the interaction, the number and what the app does
