@@ -19,17 +19,20 @@ extension ShotScene {
             "mac.component.library-row.hover",
             title: "Mara Quill",
             subtitle: "3 albums",
+            art: "Mara Quill",
             hover: true
         ),
         libraryRow(
             "mac.component.library-row.artist",
             title: "Mara Quill",
-            subtitle: "12 albums"
+            subtitle: "12 albums",
+            art: "Mara Quill"
         ),
         libraryRow(
             "mac.component.library-row.selected",
             title: "Odile Fen",
             subtitle: "3 albums",
+            art: "Odile Fen",
             selected: true
         ),
         libraryRow(
@@ -80,11 +83,13 @@ extension ShotScene {
             "mac.component.library-row.ending-in-a-chevron",
             title: "Mara Quill",
             subtitle: "Also known as Mara Quil",
+            art: "Mara Quill",
             chevron: true
         ),
         libraryRow(
             "mac.component.library-row.ending-in-a-remove-button",
             title: "Mara Quill",
+            art: "Mara Quill",
             removes: true
         ),
         libraryRow(
