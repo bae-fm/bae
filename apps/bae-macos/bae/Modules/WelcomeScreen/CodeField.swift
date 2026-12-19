@@ -118,8 +118,11 @@ private struct CodeEditor: NSViewRepresentable {
         guard let cell = nsView.cell?.copy() as? NSCell else {
             let detail =
                 "the code field's cell \(String(describing: nsView.cell)) copied to no cell"
-            logger.error("\(detail)")
-            bugReporter.report(operation: "size the code field", detail: detail)
+            logger.reportBug(
+                operation: "size the code field",
+                detail: detail,
+                to: bugReporter
+            )
             return nil
         }
         cell.stringValue = code
@@ -154,9 +157,11 @@ private struct CodeEditor: NSViewRepresentable {
             else {
                 let detail =
                     "a code edit came from \(String(describing: notification.object)) with no editor"
-                logger.error("\(detail)")
-                parent.bugReporter
-                    .report(operation: "edit a code", detail: detail)
+                logger.reportBug(
+                    operation: "edit a code",
+                    detail: detail,
+                    to: parent.bugReporter
+                )
                 return
             }
             let typed = editor.string
