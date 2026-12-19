@@ -33,6 +33,17 @@ struct AlbumGridView: NSViewRepresentable {
         #endif
         view.take(input, hosted: context.environment.hostedEnvironment)
     }
+
+    /// The grid fills the area it is offered. Without this, SwiftUI measures
+    /// the AppKit view through AppKit's sizing, and each `needsLayout` the
+    /// grid sets for its own pass asks the window's root for its size again.
+    func sizeThatFits(
+        _ proposal: ProposedViewSize,
+        nsView: AlbumGridNSView,
+        context: Context
+    ) -> CGSize? {
+        proposal.replacingUnspecifiedDimensions()
+    }
 }
 
 /// The grid's area: the library's heading at its top and the grid's scroll

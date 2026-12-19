@@ -229,17 +229,17 @@ extension WorkBudgets {
         .reverseAlbumSort: 80,
         // The Library alone asked 284 questions in each of five runs.
         .addAlbumSortCriterion: 284,
-        // The Library alone asked 281 or 297 questions in six runs.
-        .changeAlbumSortField: 297,
+        // The Library alone asked 249 questions in each of three runs.
+        .changeAlbumSortField: 249,
         // The Library alone asked 240 questions in each of five runs.
         .removeAlbumSortCriterion: 240,
         .reverseArtistSort: 94,
         .changeArtistSortField: 306,
         .reverseComposerSort: 60,
-        // The Library alone asked 110 or 126 questions in five runs.
-        .groupAlbumsByArtist: 126,
-        // The Library alone asked 96 or 112 questions in five runs.
-        .ungroupAlbums: 112,
+        // The Library alone asked 94 questions in each of three runs.
+        .groupAlbumsByArtist: 94,
+        // The Library alone asked 80 questions in each of three runs.
+        .ungroupAlbums: 80,
         // The albums view, a child view whose layout counts on its own, asks 4.
         .scrollAlbumGrid: 28,
         // 8 of the questions are the albums view's.
@@ -400,8 +400,8 @@ extension WorkBudgets {
         .goBackToArtistList: 77,
         .openSeeAll: 5094,
         .goBackFromSeeAll: 1125,
-        // In the Library alone, Back asked 273 or 289 questions in five runs.
-        .goBackFromPersonPage: 289,
+        // In the Library alone, Back asked 273 questions in each of three runs.
+        .goBackFromPersonPage: 273,
         // The albums view, a child view whose layout counts on its own, asks 36.
         .openAlbumFromPersonPage: 630,
         .editPerson: 485,
