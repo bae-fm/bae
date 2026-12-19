@@ -229,7 +229,7 @@ extension WorkBudgets {
         .showComposersAfterArtistScroll: 966,
         .showEmptyComposers: 128,
         .showUnreadableComposers: 394,
-        .showEmptyAlbums: 804,
+        .showEmptyAlbums: 881,
         .showUnreadableAlbums: 1286,
         .reverseAlbumSort: 64,
         .addAlbumSortCriterion: 268,

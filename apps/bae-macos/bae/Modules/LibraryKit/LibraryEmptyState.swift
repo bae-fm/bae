@@ -38,23 +38,15 @@ public struct LibraryEmptyState: View {
         Group {
             switch (session.albumTotal, nothingCredited) {
             case (0, _), (_, nil):
-                VStack(spacing: ThemeSpace.group) {
-                    Text(title)
-                        .themeText(.title)
-                    Text("Import some music to get started")
-                        .themeText(.body)
-                        .foregroundStyle(Theme.textSecondary)
-                    HStack(spacing: ThemeSpace.related) {
-                        MacButton("Import folder…") {
-                            uiStore.setImportFolderPickerPresented(true)
-                        }
-                        AddDiscogsKeyButton()
+                MacContentUnavailable(
+                    title: title,
+                    description: "Import some music to get started"
+                ) {
+                    MacButton("Import folder…") {
+                        uiStore.setImportFolderPickerPresented(true)
                     }
-                    .padding(.top, ThemeSpace.inline)
+                    AddDiscogsKeyButton()
                 }
-                .multilineTextAlignment(.center)
-                .padding(ThemeSpace.page)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
             case (.some, .some(let nothingCredited)):
                 PlaceholderTitle(nothingCredited)
             case (nil, .some):
