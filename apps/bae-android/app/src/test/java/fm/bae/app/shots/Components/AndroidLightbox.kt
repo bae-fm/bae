@@ -23,7 +23,8 @@ class AndroidLightboxShots : BaeBoardShot() {
         }
 
     @Test
-    fun androidComponentLightboxLoading() = shot("android.component.lightbox.loading") { Opened(FRONT, never = setOf(FRONT)) }
+    fun androidComponentLightboxLoading() =
+        shot("android.component.lightbox.loading", enterMillis = SPINNER_ARC_MILLIS) { Opened(FRONT, never = setOf(FRONT)) }
 
     @Test
     fun androidComponentLightboxFailed() = shot("android.component.lightbox.failed") { Opened(FRONT, unreadable = setOf(FRONT)) }
