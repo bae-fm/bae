@@ -3410,12 +3410,20 @@
    "x": 16640,
    "y": 20496
   },
-  "mac.settings.import.info-popovers.dc.html": {
-   "h": 280,
+  "mac.settings.import.musicbrainz-info.dc.html": {
+   "h": 600,
    "page": "settings",
-   "title": "MacOS: Import, the \u24d8 popovers",
-   "w": 360,
-   "x": 4330,
+   "title": "MacOS: Import, the MusicBrainz \u24d8 popover",
+   "w": 690,
+   "x": 5480,
+   "y": 19204
+  },
+  "mac.settings.import.discogs-info.dc.html": {
+   "h": 600,
+   "page": "settings",
+   "title": "MacOS: Import, the Discogs \u24d8 popover",
+   "w": 690,
+   "x": 6250,
    "y": 19204
   },
   "mac.settings.save-as.name-invalid.dc.html": {
@@ -8323,12 +8331,12 @@
   },
   "set-import-discogs-tip": {
    "page": "settings",
-   "x": 4330,
-   "y": 19614,
-   "w": 360,
+   "x": 5480,
+   "y": 19884,
+   "w": 690,
    "size": 24,
    "fill": "blue",
-   "text": "The \u24d8 after Search MusicBrainz opens the lower popover: \u201cMusicBrainz\u201d is a link to musicbrainz.org; it needs no account or key, but not everyone knows what it is. The \u24d8 after Search Discogs opens the upper one. \u201cDiscogs\u201d and \u201cget your free API key\u201d are links, in the accent. The key is kept in this Mac\u2019s keychain, in an entry that stays on this device (coven\u2019s host secret).\n\nSearch Discogs works like any switch: it's always usable. Off, the key field under it is greyed; on, the field takes a key and Save checks it. Turning it off with a saved key asks first (\u201cTurn off Discogs?\u201d / \u201cYour saved key will be cleared.\u201d, Turn Off and Cancel), then clears the key. A working key shows \u201cKey saved\u201d as the row\u2019s second line, in secondary text, and no Remove: turning the switch off is how a key goes. Today the switch is greyed until a key validates (ImportSettingsTab.swift:108, `.disabled(!setting.canChange)`)."
+   "text": "The \u24d8 after Search MusicBrainz opens a popover: \u201cMusicBrainz\u201d is a link to musicbrainz.org; it needs no account or key, but not everyone knows what it is. The \u24d8 after Search Discogs opens one too. \u201cDiscogs\u201d and \u201cget your free API key\u201d are links, in the accent. The key is kept in this Mac\u2019s keychain, in an entry that stays on this device (coven\u2019s host secret).\n\nSearch Discogs works like any switch: it's always usable. Off, the key field under it is greyed; on, the field takes a key and Save checks it. Turning it off with a saved key asks first (\u201cTurn off Discogs?\u201d / \u201cYour saved key will be cleared.\u201d, Turn Off and Cancel), then clears the key. A working key shows \u201cKey saved\u201d as the row\u2019s second line, in secondary text, and no Remove: turning the switch off is how a key goes. Today the switch is greyed until a key validates (ImportSettingsTab.swift:108, `.disabled(!setting.canChange)`)."
   },
   "row-set-storage": {
    "page": "settings",
@@ -9284,7 +9292,8 @@
   "mac.settings.import.key-rejected.dc.html",
   "mac.settings.import.discogs-connected.dc.html",
   "mac.settings.import.key-unvalidated.dc.html",
-  "mac.settings.import.info-popovers.dc.html",
+  "mac.settings.import.musicbrainz-info.dc.html",
+  "mac.settings.import.discogs-info.dc.html",
   "mac.settings.import.turn-off-discogs.dc.html",
   "mac.settings.save-as.dc.html",
   "mac.settings.save-as.format-menu.dc.html",

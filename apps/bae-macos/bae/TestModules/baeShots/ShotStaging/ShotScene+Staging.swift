@@ -135,18 +135,23 @@ enum OverWindow {
 
     /// A popover, its top edge `top` points below the window's top and its
     /// right edge `trailing` points in from the window's right, with the
-    /// arrow on its top edge pointing at what opened it.
+    /// arrow on its top edge pointing at what opened it, its middle
+    /// `arrowFromTrailing` points in from the popover's right edge. The
+    /// boards' usual arrow is 14 points wide, 40 from that edge, so its
+    /// middle is 47 in.
     @MainActor
     static func popover(
         _ content: some View,
         top: CGFloat,
         trailing: CGFloat,
+        arrowFromTrailing: CGFloat = 47,
         over window: some View
     ) -> some View {
         placedFromTop(
             content,
             distance: top,
             trailing: trailing,
+            arrowFromTrailing: arrowFromTrailing,
             over: window
         )
     }
@@ -198,6 +203,7 @@ enum OverWindow {
         _ content: some View,
         distance: CGFloat,
         trailing: CGFloat,
+        arrowFromTrailing: CGFloat,
         over window: some View
     ) -> some View {
         // An overlay, so the popover's face and the room round it for its
@@ -206,9 +212,7 @@ enum OverWindow {
             PlacedPopover(
                 content: content,
                 arrowSide: .top,
-                // The boards' arrow is 14 points wide, 40 from the body's
-                // right edge, so its middle is 47 in.
-                arrowFromTrailing: 47
+                arrowFromTrailing: arrowFromTrailing
             )
             // The face holds its arrow over the body and a room for its
             // shadow around it.

@@ -309,9 +309,10 @@ mac.settings.devices.cut-off-running
 mac.settings.import
 mac.settings.import.checking-key
 mac.settings.import.discogs-connected
-mac.settings.import.info-popovers
+mac.settings.import.discogs-info
 mac.settings.import.key-rejected
 mac.settings.import.key-unvalidated
+mac.settings.import.musicbrainz-info
 mac.settings.import.turn-off-discogs
 mac.settings.invite.cancel
 mac.settings.invite.code

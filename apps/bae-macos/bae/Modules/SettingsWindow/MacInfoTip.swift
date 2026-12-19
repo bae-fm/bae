@@ -25,14 +25,28 @@ struct MacInfoTip<Content: View>: View {
         .buttonStyle(.accentPlain)
         .accessibilityLabel(Text(label))
         .macPopover(isPresented: $isShowing, arrowEdge: .bottom) {
-            VStack(alignment: .leading, spacing: ThemeSpace.related) {
-                content
-            }
-            .themeText(.body)
-            .foregroundStyle(Theme.textSecondary)
-            .frame(width: 280, alignment: .leading)
-            .padding(ThemeSpace.edge)
+            MacInfoTipPopover { content }
         }
+        .countsLayout(countsBody)
+    }
+}
+
+/// What a `MacInfoTip`'s popover shows: its paragraphs, one under the other.
+struct MacInfoTipPopover<Content: View>: View {
+    @CountsBody(MacInfoTipPopover.self)
+    private var countsBody
+
+    @ViewBuilder
+    let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: ThemeSpace.related) {
+            content
+        }
+        .themeText(.body)
+        .foregroundStyle(Theme.textSecondary)
+        .frame(width: 280, alignment: .leading)
+        .padding(ThemeSpace.edge)
         .countsLayout(countsBody)
     }
 }
@@ -44,6 +58,19 @@ struct MusicBrainzInfoTip: View {
 
     var body: some View {
         MacInfoTip(label: "About MusicBrainz") {
+            MusicBrainzInfoText()
+        }
+        .countsLayout(countsBody)
+    }
+}
+
+/// The paragraphs about MusicBrainz.
+struct MusicBrainzInfoText: View {
+    @CountsBody(MusicBrainzInfoText.self)
+    private var countsBody
+
+    var body: some View {
+        Group {
             Text(
                 "[MusicBrainz](https://musicbrainz.org) is an open music database that anyone can add to and edit."
             )
@@ -60,6 +87,19 @@ struct DiscogsInfoTip: View {
 
     var body: some View {
         MacInfoTip(label: "About Discogs") {
+            DiscogsInfoText()
+        }
+        .countsLayout(countsBody)
+    }
+}
+
+/// The paragraphs about Discogs.
+struct DiscogsInfoText: View {
+    @CountsBody(DiscogsInfoText.self)
+    private var countsBody
+
+    var body: some View {
+        Group {
             Text(
                 "[Discogs](https://www.discogs.com) is a music database with detailed release info."
             )

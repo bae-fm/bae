@@ -15,22 +15,65 @@ extension ShotScene {
         size: CGSize(width: 690, height: 600),
         frame: .window(title: "Settings", titleBar: .hidden)
     ) {
+        ShotStage(importSettingsWindow())
+    }
+
+    /// Import settings with each search's ⓘ popover open under it.
+    static let importSettingsInfoScenes: [ShotScene] = [
+        ShotScene(
+            id: "mac.settings.import.musicbrainz-info",
+            size: CGSize(width: 690, height: 600),
+            frame: .window(title: "Settings", titleBar: .hidden)
+        ) {
+            infoStage(top: 150, trailing: 170) {
+                MusicBrainzInfoText()
+            }
+        },
+        ShotScene(
+            id: "mac.settings.import.discogs-info",
+            size: CGSize(width: 690, height: 600),
+            frame: .window(title: "Settings", titleBar: .hidden)
+        ) {
+            infoStage(top: 190, trailing: 196) {
+                DiscogsInfoText()
+            }
+        },
+    ]
+
+    /// The Import pane as `mac.settings.import` draws it, under the popover
+    /// an ⓘ opens with `text`, centred under its ⓘ.
+    private static func infoStage(
+        top: CGFloat,
+        trailing: CGFloat,
+        @ViewBuilder text: () -> some View
+    ) -> ShotStage {
         ShotStage(
-            SettingsWindowShot(
-                tab: .importing,
-                page: ImportSettingsTab()
-                    .environment(
-                        PreviewData.makeConfigStore(
-                            libraryFullWidth: false,
-                            discogsUsable: false,
-                            discogs: .off,
-                            storage: PreviewData.previewStorage
-                        )
-                    )
-                    .environment(Discogs.stub())
-                    .environment(Importer.stub())
-                    .environment(UiStore())
+            OverWindow.popover(
+                MacInfoTipPopover(content: text),
+                top: top,
+                trailing: trailing,
+                arrowFromTrailing: 156,
+                over: importSettingsWindow()
             )
+        )
+    }
+
+    /// The Import pane with no Discogs key and automatic import off.
+    private static func importSettingsWindow() -> some View {
+        SettingsWindowShot(
+            tab: .importing,
+            page: ImportSettingsTab()
+                .environment(
+                    PreviewData.makeConfigStore(
+                        libraryFullWidth: false,
+                        discogsUsable: false,
+                        discogs: .off,
+                        storage: PreviewData.previewStorage
+                    )
+                )
+                .environment(Discogs.stub())
+                .environment(Importer.stub())
+                .environment(UiStore())
         )
     }
 
