@@ -272,7 +272,8 @@ extension WelcomeInteractionTests {
                 line.hold(call: "listLibraries")
                 try await welcome.count(.removeWelcomeLibrary) {
                     try welcome.press("Remove")
-                    try await welcome.settle { !welcome.calls(call).isEmpty }
+                    try await welcome.held(call)
+                    try await welcome.settle()
                     try welcome.host.showRemovalStep()
                     try await welcome.settle {
                         try welcome.shows("Deleting this device’s files…")
@@ -297,9 +298,8 @@ extension WelcomeInteractionTests {
                             == 1
                     )
                     try #require(line.handOnHeld(call: call))
-                    try await welcome.settle {
-                        !welcome.calls("listLibraries").isEmpty
-                    }
+                    try await welcome.held("listLibraries")
+                    try await welcome.settle()
                     try #require(line.handOnHeld(call: "listLibraries"))
                 } until: {
                     try welcome.libraryRow(Self.syncedLibrary.title) == nil
@@ -706,6 +706,15 @@ extension WelcomeWindow {
 
     func calls(_ name: String) -> [String] {
         interactionCalls.filter { $0.name == name }.map(\.arguments)
+    }
+
+    /// Returns once the app's call `name`, which the test holds, has reached
+    /// the fake: the app makes it after steps that no settle counts, such as
+    /// an alert's answer and the task that removes a library.
+    func held(_ name: String) async throws {
+        try await Wait.until("the app's \(name) call to reach the fake") {
+            !calls(name).isEmpty
+        }
     }
 
     func expectChooserReads() {
