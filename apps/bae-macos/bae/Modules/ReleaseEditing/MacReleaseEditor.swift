@@ -20,8 +20,11 @@ struct MacReleaseEditor<Search: View>: View {
     let tracks: ReleaseEditorTracks
     let editingCommands: EditingCommitCommands
     /// Whether the person can edit and identify the release now; the
-    /// records' links stay live either way.
-    let editable: Bool
+    /// records' links stay live either way. Each part the editor disables
+    /// calls it in a modifier of its own (`enabled(while:)`), so a change
+    /// runs the bodies of the controls that dim and not of the editor around
+    /// them.
+    let editable: @MainActor () -> Bool
     /// Whether identification's results show in place of the card.
     let searching: Bool
     /// Identification's results, which replace the card while `searching`.
@@ -47,9 +50,9 @@ struct MacReleaseEditor<Search: View>: View {
                 tracks: tracks,
                 editingCommands: editingCommands
             )
-            .disabled(!editable)
+            .enabled(while: editable)
             FilesSection(tracks: tracks)
-                .disabled(!editable)
+                .enabled(while: editable)
         }
         .countsLayout(countsBody)
     }
@@ -209,9 +212,10 @@ struct ReleaseEditorCommands {
     let metadataCommand: (ReleaseMetadataCommand) -> Void
     /// Drop the link and its records.
     let unlink: () -> Void
-    /// Whether a read or a save in flight disables Automatic, Search and
-    /// the menu.
-    let identifyDisabled: Bool
+    /// Whether Automatic, Search and the menu take input, which a read or a
+    /// save in flight stops; the identify bar calls it in a modifier of its
+    /// own.
+    let identifyEnabled: @MainActor () -> Bool
 }
 
 /// What the card shows and where its edits go.
@@ -295,7 +299,7 @@ private struct ReleaseEditorCardView: View {
     let commands: ReleaseEditorCommands
     let card: ReleaseEditorCard
     let editingCommands: EditingCommitCommands
-    let editable: Bool
+    let editable: @MainActor () -> Bool
 
     @Environment(Library.self)
     private var library
@@ -311,21 +315,20 @@ private struct ReleaseEditorCardView: View {
             ) {
                 MacIdentifyBar(
                     spacing: ThemeSpace.related,
-                    identifyDisabled: commands.identifyDisabled,
+                    identifyEnabled: commands.identifyEnabled,
                     onAutomatic: commands.identifyAutomatically,
                     onSearch: commands.search,
                     onMetadataCommand: { confirming = $0 },
                     trailing: { trailing }
                 )
-                .disabled(!editable)
+                .enabled(while: editable)
                 notices
                 CardHeader(
                     card: card,
                     editingCommands: editingCommands,
-                    artistSearch: library.artistSearch,
-                    canPickAlbum: editable
+                    artistSearch: library.artistSearch
                 )
-                .disabled(!editable)
+                .enabled(while: editable)
                 // The catalogs that describe the release end the card, under
                 // their own divider, beside the way to unlink them.
                 RecordsSection(card: card, line: recordsLine)
@@ -387,7 +390,7 @@ private struct ReleaseEditorCardView: View {
                     leftOut: leftOut,
                     pickAnother: commands.search
                 )
-                .disabled(!editable)
+                .enabled(while: editable)
             }
         case .saving(let row):
             SaveRowNotices(row: row)
@@ -412,7 +415,7 @@ private struct ReleaseEditorCardView: View {
             .help(
                 "Stop linking the release to these catalog records. The metadata stays as it is."
             )
-            .disabled(!editable)
+            .enabled(while: editable)
         }
         .padding(.top, ThemeSpace.related + ThemeSpace.hairline)
         .overlay(alignment: .top) { MacHairline() }
@@ -490,7 +493,8 @@ private struct SaveRowNotices: View {
 
 /// The editable header over the card's values. The header reads the values
 /// in its own body, so a change to them redraws the header alone and not the
-/// editor around it.
+/// editor around it. The card disables the header, its album picker with
+/// it, while the form can't be edited.
 private struct CardHeader: View {
     @CountsBody(CardHeader.self)
     private var countsBody
@@ -498,7 +502,6 @@ private struct CardHeader: View {
     let card: ReleaseEditorCard
     let editingCommands: EditingCommitCommands
     let artistSearch: ArtistSearchOpener
-    let canPickAlbum: Bool
 
     var body: some View {
         ReleaseMetadataHeader(
@@ -522,9 +525,11 @@ private struct CardHeader: View {
             },
             albumRow: {
                 if let album = card.album() {
+                    // The card disables the picker while the form can't be
+                    // edited.
                     MacAlbumPicker(
                         album: album,
-                        canEdit: canPickAlbum,
+                        canEdit: true,
                         actions: card.albumActions
                     )
                 }

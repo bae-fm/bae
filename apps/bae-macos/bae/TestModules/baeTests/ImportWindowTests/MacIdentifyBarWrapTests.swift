@@ -13,7 +13,7 @@ struct MacIdentifyBarWrapTests {
     private static func height(atWidth width: CGFloat) -> CGFloat {
         let bar = MacIdentifyBar(
             spacing: ThemeSpace.related,
-            identifyDisabled: false,
+            identifyEnabled: { true },
             onAutomatic: {},
             onSearch: {},
             onMetadataCommand: { _ in },

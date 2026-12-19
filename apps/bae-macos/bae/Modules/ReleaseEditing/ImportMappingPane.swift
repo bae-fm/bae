@@ -139,7 +139,7 @@ public struct ImportMappingPane: View {
                         )
                     },
                     unlink: onUnlink,
-                    identifyDisabled: isApplyingMetadata
+                    identifyEnabled: { !isApplyingMetadata }
                 ),
                 card: ReleaseEditorCard(
                     values: { edit },
@@ -173,7 +173,7 @@ public struct ImportMappingPane: View {
                     actions: mappingActions.trackTable
                 ),
                 editingCommands: editingCommands,
-                editable: actionable,
+                editable: { actionable },
                 searching: searching,
                 search: { onlineBrowser }
             )

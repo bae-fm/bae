@@ -11,8 +11,9 @@ struct MacIdentifyBar<Trailing: View>: View {
 
     /// The space between the identify group and the trailing controls.
     let spacing: CGFloat
-    /// Whether a read or save in flight disables the identify controls.
-    let identifyDisabled: Bool
+    /// Whether the identify controls take input, which a read or save in
+    /// flight stops. The controls' modifier calls it in its own body.
+    let identifyEnabled: @MainActor () -> Bool
     let onAutomatic: () -> Void
     let onSearch: () -> Void
     /// Runs the command the Metadata menu picks.
@@ -53,7 +54,7 @@ struct MacIdentifyBar<Trailing: View>: View {
         // One group, read whole before the trailing controls.
         .accessibilityElement(children: .contain)
         .accessibilitySortPriority(1)
-        .disabled(identifyDisabled)
+        .enabled(while: identifyEnabled)
     }
 
     /// Commands that replace the draft's metadata.

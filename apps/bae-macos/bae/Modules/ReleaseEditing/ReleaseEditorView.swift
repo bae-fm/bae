@@ -82,7 +82,7 @@ public struct ReleaseEditorView: View {
                             )
                         },
                         unlink: session.unlink,
-                        identifyDisabled: session.isBusy
+                        identifyEnabled: { !session.isBusy }
                     ),
                     card: card,
                     tracks: ReleaseEditorTracks(
@@ -92,7 +92,7 @@ public struct ReleaseEditorView: View {
                         actions: tableActions
                     ),
                     editingCommands: session.editingCommands,
-                    editable: !session.isBusy,
+                    editable: { !session.isBusy },
                     searching: searchSection != nil,
                     search: {
                         if let searchSection {

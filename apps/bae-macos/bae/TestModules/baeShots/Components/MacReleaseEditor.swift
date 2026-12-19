@@ -195,7 +195,7 @@ extension ShotScene {
                             importDraft: importDraft
                         ),
                         editingCommands: EditingCommitCommands(),
-                        editable: editable,
+                        editable: { editable },
                         searching: searching,
                         search: {
                             MacFindOnline.preview(state: northboundNotFound)
@@ -344,6 +344,6 @@ extension ShotScene {
         search: {},
         metadataCommand: { _ in },
         unlink: {},
-        identifyDisabled: false
+        identifyEnabled: { true }
     )
 }
