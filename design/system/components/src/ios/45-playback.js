@@ -1,9 +1,11 @@
   // ---- iOS playback ----
-  // The full player, as an iPhone opens it from the mini player: a card over the whole screen with its grabber, the cover, the title over the artist with More beside them, which opens the track menu without Play (`menu` draws it open over the player, above More, as iOS opens a menu where it fits, with the items in the spec's order and the player still in the accessibility tree; a track `removed` from the library has no More), the line of how far the track has played with the time played and the time left, previous, play or pause and next, the volume, and at its foot Play on…, the queue and repeat. `waiting` turns a spinner in play's place while the track waits on storage. `noCover` draws the cover's tile with no picture, as for a track removed from the library. `casting` draws Play on in the accent while a receiver plays. `noVolume`, playing on a receiver that takes no volume from bae, names where the volume is set in place of the slider.
+  // The full player, as an iPhone opens it from the mini player: a card over the whole screen with its grabber, the cover, the title over the artist with More beside them, which opens the track menu without Play (`menu` draws it open over the player, above More, as iOS opens a menu where it fits, with the items in the spec's order and the player still in the accessibility tree; a track `removed` from the library has no More and draws the words Removed from library with no artist and no picture), the line of how far the track has played with the time played and the time left, previous, play or pause and next, the volume, and at its foot Play on…, the queue and repeat. `waiting` turns a spinner in play's place while the track waits on storage. `noCover` draws the cover's tile with no picture. `casting` draws Play on in the accent while a receiver plays. `noVolume`, playing on a receiver that takes no volume from bae, names where the volume is set in place of the slider.
   function IosFullPlayer(props) {
     var total = seconds(props.duration), done = seconds(props.elapsed);
     var played = total ? Math.min(1, done / total) : 0;
     var left = Math.max(0, total - done);
+    var title = props.removed ? 'Removed from library' : props.title;
+    var artist = props.removed ? null : props.artist;
     var leftText = '-' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
     function btn(icon, label, size, extra) {
       return h('button', { type: 'button', className: cx('bae-i-fp-btn', extra), 'aria-label': label }, iosGlyph(icon, size));
@@ -14,11 +16,11 @@
       h('div', Object.assign({ style: { display: 'contents' } }, hid), iosStatusBar()),
       h('div', { className: 'bae-i-sheet-grabber', 'aria-hidden': true }),
       h('div', { className: 'bae-i-fp-body' },
-        h('div', Object.assign({ style: { display: 'contents' } }, hid), h(Artwork, { title: props.album || props.title, radius: 'radius-cover', missing: props.noCover })),
+        h('div', Object.assign({ style: { display: 'contents' } }, hid), h(Artwork, { title: props.removed ? title : props.album || title, radius: 'radius-cover', missing: props.noCover || props.removed })),
         h('div', { className: 'bae-i-fp-words' },
           h('div', Object.assign({ className: 'bae-i-fp-names' }, hid),
-            h('div', { className: 'bae-i-fp-title' }, props.title),
-            props.artist ? h('div', { className: 'bae-i-fp-artist' }, props.artist) : null),
+            h('div', { className: 'bae-i-fp-title' }, title),
+            artist ? h('div', { className: 'bae-i-fp-artist' }, artist) : null),
           props.removed ? null : iosTrackMore('More', 'bae-i-fp-btn bae-muted', 'icon-large', !!props.menu, { playing: true, goToAlbum: true, hideTrigger: true, place: { bottom: 0, right: 0 } })),
         h('div', Object.assign({ className: 'bae-i-fp-seek' }, hid),
           h('div', { className: 'bae-i-fp-line', role: 'slider', 'aria-label': 'Position', 'aria-valuenow': Math.round(played * 100), 'aria-valuetext': props.elapsed || '0:00' }, h('div', { className: 'bae-i-fp-played', style: { width: (played * 100) + '%' } })),
