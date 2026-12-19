@@ -293,12 +293,7 @@ async fn the_pane_lists_the_library_albums_holding_the_linked_release() {
     let candidate = linked(&db, &root).await;
     assert_eq!(
         pane_draft(&db, &candidate).await.picked_library_status,
-        Some(bae_records::LibraryStatus {
-            release_id: "mb-linked".to_string(),
-            albums: vec![],
-            release_held: false,
-            album_count: 0,
-        }),
+        Some(bae_records::LibraryStatus { release_id: "mb-linked".to_string(), albums: vec![] }),
         "the library holds nothing of the group yet"
     );
 
@@ -324,8 +319,6 @@ async fn the_pane_lists_the_library_albums_holding_the_linked_release() {
                     holds_release: false,
                 },
             ],
-            release_held: true,
-            album_count: 2,
         })
     );
 }

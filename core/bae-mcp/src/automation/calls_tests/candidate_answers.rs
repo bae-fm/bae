@@ -101,8 +101,6 @@ async fn a_verdict_s_offered_release_names_the_library_album_holding_it() {
     let expected = serde_json::json!([{
         "release_id": "mb-offered",
         "albums": [{ "album_id": album, "album_title": "Held Album", "holds_release": true }],
-        "release_held": true,
-        "album_count": 1,
     }]);
     let listed = fixture.list_candidates().await;
     assert_eq!(library_statuses(&listed[0]), expected);

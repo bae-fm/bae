@@ -367,14 +367,7 @@ fn check_releases_in_library_on(
     .to_string();
     statement_rows(sql, &LibraryStatusOfJsonParams { checks })?
         .into_iter()
-        .map(|row| {
-            library_status_of_columns(
-                row.status.release_id,
-                row.status.release_held,
-                row.status.album_count,
-                &row.status.albums,
-            )
-        })
+        .map(|row| library_status_of_columns(row.status.release_id, &row.status.albums))
         .collect()
 }
 
@@ -382,14 +375,10 @@ fn check_releases_in_library_on(
 /// wrote as its JSON array.
 pub(super) fn library_status_from(
     release_id: String,
-    release_held: bool,
-    album_count: u32,
     albums: Vec<StoredAlbumMatch>,
 ) -> LibraryStatus {
     LibraryStatus {
         release_id,
-        release_held,
-        album_count,
         albums: albums
             .into_iter()
             .map(|album| crate::LibraryAlbumMatch {

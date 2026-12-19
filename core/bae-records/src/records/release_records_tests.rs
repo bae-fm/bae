@@ -299,8 +299,10 @@ async fn test_check_release_in_library_exact_match() {
     }];
     let statuses = db.check_releases_in_library(&checks).await.unwrap();
     assert_eq!(statuses.len(), 1);
-    assert!(statuses[0].release_held);
-    assert_eq!(statuses[0].album_count, 1);
+    assert!(matches!(
+        statuses[0].clone().holding(),
+        crate::LibraryHolding::ReleaseHeld(crate::LibraryAlbumLinks::One(_))
+    ));
     assert_eq!(statuses[0].albums[0].album_id, album.id);
     assert_eq!(statuses[0].albums[0].album_title, "Album Title");
 }
@@ -318,8 +320,10 @@ async fn test_check_album_in_library_group_only() {
     }];
     let statuses = db.check_releases_in_library(&checks).await.unwrap();
     assert_eq!(statuses.len(), 1);
-    assert!(!statuses[0].release_held);
-    assert_eq!(statuses[0].album_count, 1);
+    assert!(matches!(
+        statuses[0].clone().holding(),
+        crate::LibraryHolding::AlbumHeld(crate::LibraryAlbumLinks::One(_))
+    ));
     assert_eq!(statuses[0].albums[0].album_id, album.id);
 }
 
@@ -338,8 +342,10 @@ async fn test_check_album_in_library_other_pressing_of_the_group() {
     }];
     let statuses = db.check_releases_in_library(&checks).await.unwrap();
     assert_eq!(statuses.len(), 1);
-    assert!(!statuses[0].release_held);
-    assert_eq!(statuses[0].album_count, 1);
+    assert!(matches!(
+        statuses[0].clone().holding(),
+        crate::LibraryHolding::AlbumHeld(crate::LibraryAlbumLinks::One(_))
+    ));
     assert_eq!(statuses[0].albums[0].album_id, album.id);
 }
 
@@ -368,8 +374,10 @@ async fn test_check_pressing_match_wins_over_sibling_pressing_row() {
     }];
     let statuses = db.check_releases_in_library(&checks).await.unwrap();
     assert_eq!(statuses.len(), 1);
-    assert!(statuses[0].release_held);
-    assert_eq!(statuses[0].album_count, 1);
+    assert!(matches!(
+        statuses[0].clone().holding(),
+        crate::LibraryHolding::ReleaseHeld(crate::LibraryAlbumLinks::One(_))
+    ));
 }
 
 #[tokio::test]
@@ -383,8 +391,7 @@ async fn test_check_release_not_in_library() {
     }];
     let statuses = db.check_releases_in_library(&checks).await.unwrap();
     assert_eq!(statuses.len(), 1);
-    assert!(!statuses[0].release_held);
-    assert_eq!(statuses[0].album_count, 0);
+    assert_eq!(statuses[0].clone().holding(), crate::LibraryHolding::NotHeld);
     assert!(statuses[0].albums.is_empty());
 }
 
@@ -410,8 +417,7 @@ async fn test_check_cross_source_doesnt_leak() {
         source_group_id: Some("mb-rg-1".to_string()),
     }];
     let statuses = db.check_releases_in_library(&checks).await.unwrap();
-    assert!(!statuses[0].release_held);
-    assert_eq!(statuses[0].album_count, 0);
+    assert_eq!(statuses[0].clone().holding(), crate::LibraryHolding::NotHeld);
 }
 
 // ── An import whose records name two library albums (the applied record decides) ──
@@ -493,8 +499,10 @@ async fn the_status_probe_names_every_album_of_the_group() {
         .map(|album| (album.album_id.as_str(), album.holds_release))
         .collect();
     assert_eq!(albums, [(other.id.as_str(), true), (x.id.as_str(), false)]);
-    assert!(statuses[0].release_held);
-    assert_eq!(statuses[0].album_count, 2);
+    assert!(matches!(
+        statuses[0].clone().holding(),
+        crate::LibraryHolding::ReleaseHeld(crate::LibraryAlbumLinks::Several(_))
+    ));
 }
 
 // Fixture row ids, UUIDs because coven refuses any other synced primary key.

@@ -132,17 +132,28 @@ pub struct BridgeLibraryAlbumMatch {
 #[cfg(desktop)]
 impl BridgeLibraryStatus {
     pub(crate) fn from_core(status: bae_records::LibraryStatus) -> Self {
-        let mut matches =
-            status.albums.into_iter().map(BridgeLibraryAlbumMatch::from_core).collect::<Vec<_>>();
-        let albums = match status.album_count {
-            0 => return Self::NotHeld,
-            1 => BridgeLibraryAlbumLinks::One { album: matches.remove(0) },
-            _ => BridgeLibraryAlbumLinks::Several { albums: matches },
-        };
-        if status.release_held {
-            Self::ReleaseHeld { albums }
-        } else {
-            Self::AlbumHeld { albums }
+        match status.holding() {
+            bae_records::LibraryHolding::NotHeld => Self::NotHeld,
+            bae_records::LibraryHolding::ReleaseHeld(links) => {
+                Self::ReleaseHeld { albums: BridgeLibraryAlbumLinks::from_core(links) }
+            }
+            bae_records::LibraryHolding::AlbumHeld(links) => {
+                Self::AlbumHeld { albums: BridgeLibraryAlbumLinks::from_core(links) }
+            }
+        }
+    }
+}
+
+#[cfg(desktop)]
+impl BridgeLibraryAlbumLinks {
+    fn from_core(links: bae_records::LibraryAlbumLinks) -> Self {
+        match links {
+            bae_records::LibraryAlbumLinks::One(album) => {
+                Self::One { album: BridgeLibraryAlbumMatch::from_core(album) }
+            }
+            bae_records::LibraryAlbumLinks::Several(albums) => Self::Several {
+                albums: albums.into_iter().map(BridgeLibraryAlbumMatch::from_core).collect(),
+            },
         }
     }
 }

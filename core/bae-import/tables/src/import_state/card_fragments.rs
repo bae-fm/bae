@@ -324,8 +324,7 @@ coven::fragment!(
             ON found.verdict_id = verdict.verdict_id
             AND found.listing IN ('offered', 'narrowed_out')
     ), statuses AS MATERIALIZED (
-        SELECT checked.owner_row, checked.source, status.release_id, status.albums,
-               status.release_held, status.album_count
+        SELECT checked.owner_row, checked.source, status.release_id, status.albums
         FROM checked
         JOIN @bae_records::records::fragments::LibraryStatusRows(checks: (
             SELECT checked.position, checked.release_id, checked.source,
@@ -337,9 +336,7 @@ coven::fragment!(
            COALESCE((
                SELECT json_group_array(json_object(
                    'source', statuses.source, 'release_id', statuses.release_id,
-                   'albums', json(statuses.albums),
-                   'release_held', json(iif(statuses.release_held, 'true', 'false')),
-                   'album_count', statuses.album_count))
+                   'albums', json(statuses.albums)))
                FROM statuses
                WHERE statuses.owner_row = COALESCE(owner.content_hash,
                    'run ' || owner.identify_run)), '[]') AS library_statuses

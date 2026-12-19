@@ -487,8 +487,11 @@ async fn album_records_merge_albums_but_never_match_pressings() {
         },
     ];
     let statuses = manager.records.check_releases_in_library(&checks).await.unwrap();
-    assert!(!statuses[0].release_held && statuses[0].album_count == 0);
-    assert!(!statuses[1].release_held && statuses[1].album_count == 1);
+    assert_eq!(statuses[0].clone().holding(), bae_records::LibraryHolding::NotHeld);
+    assert!(matches!(
+        statuses[1].clone().holding(),
+        bae_records::LibraryHolding::AlbumHeld(bae_records::LibraryAlbumLinks::One(_))
+    ));
 
     let another_album = create_test_album();
     manager.records.insert_album(&another_album).await.unwrap();

@@ -382,8 +382,6 @@ mirror_struct! {
     fields: {
         release_id,
         albums: (each AutomationLibraryAlbumMatch),
-        release_held,
-        album_count,
     },
 }
 

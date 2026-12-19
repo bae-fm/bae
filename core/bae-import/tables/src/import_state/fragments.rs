@@ -60,9 +60,7 @@ coven::fragment!(
     PickedLibraryStatus complete with keys(candidate_key BLOB) {
         picked_status_key: sql,
         picked_status_release_id: Option<String>,
-        picked_status_albums: Option<String>,
-        picked_status_release_held: Option<bool>,
-        picked_status_album_count: Option<u32>
+        picked_status_albums: Option<String>
     },
     r#"
     WITH linked(candidate_key, position, release_id, source, source_group_id) AS (
@@ -74,9 +72,7 @@ coven::fragment!(
         JOIN import_candidate_release_link AS link
             ON link.content_hash = scan.content_hash AND link.kind = 'pressing')
     SELECT linked.candidate_key AS picked_status_key,
-           found.release_id AS picked_status_release_id, found.albums AS picked_status_albums,
-           found.release_held AS picked_status_release_held,
-           found.album_count AS picked_status_album_count
+           found.release_id AS picked_status_release_id, found.albums AS picked_status_albums
     FROM linked
     JOIN @bae_records::records::fragments::LibraryStatusRows(checks: (
         SELECT DISTINCT position, release_id, source, source_group_id FROM linked)) AS found
@@ -412,22 +408,12 @@ impl PickedLibraryStatus {
         let Some(release_id) = self.picked_status_release_id else {
             return Ok(None);
         };
-        let (Some(albums), Some(release_held), Some(album_count)) = (
-            self.picked_status_albums,
-            self.picked_status_release_held,
-            self.picked_status_album_count,
-        ) else {
+        let Some(albums) = self.picked_status_albums else {
             return Err(bae_store::DbError::unreadable(
                 "the library albums of the picked release",
                 None::<String>,
             ));
         };
-        bae_records::records::fragments::library_status_of_columns(
-            release_id,
-            release_held,
-            album_count,
-            &albums,
-        )
-        .map(Some)
+        bae_records::records::fragments::library_status_of_columns(release_id, &albums).map(Some)
     }
 }
