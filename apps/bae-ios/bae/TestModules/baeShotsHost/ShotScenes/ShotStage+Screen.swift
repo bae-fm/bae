@@ -8,15 +8,17 @@ extension ShotStage {
     /// bar and above the home indicator, the window's safe areas that a
     /// component scene, drawn in the middle of the screen, does not get from
     /// the window as the app's screens do; ready once `isReady` holds and the
-    /// scene's window has given those insets.
+    /// scene's window has given those insets, and drawn once `isDrawn` holds.
     init(
         asScreen screen: some View,
-        isReady: @escaping @MainActor () -> Bool = { true }
+        isReady: @escaping @MainActor () -> Bool = { true },
+        isDrawn: @escaping @MainActor (UIView) -> Bool = { _ in true }
     ) {
         let insets = WindowInsets()
         self.init(
             WithinWindowInsets(insets: insets, content: screen),
-            isReady: { insets.safeArea != nil && isReady() }
+            isReady: { insets.safeArea != nil && isReady() },
+            isDrawn: isDrawn
         )
     }
 }

@@ -5,7 +5,8 @@ import SwiftUI
 @testable import ShotsHarness
 
 extension ShotScene {
-    /// `IosListHeading`: plain, set in after a lead column, and quiet.
+    /// `IosListHeading`: plain, set in after a lead column, quiet, with a count, and with a count
+    /// and See all.
     static let iosListHeadingScenes: [ShotScene] = [
         component("ios.component.list-heading.default") {
             IosListHeading(Text("Albums"))
@@ -15,6 +16,12 @@ extension ShotScene {
         },
         component("ios.component.list-heading.quiet") {
             IosListHeading(Text("Albums"), quiet: true)
+        },
+        component("ios.component.list-heading.count") {
+            IosListHeading(Text("Works"), count: 2)
+        },
+        component("ios.component.list-heading.see-all") {
+            IosListHeading(Text("Albums"), count: 24, seeAll: {})
         },
     ]
 }

@@ -62,26 +62,14 @@ extension ShotScene {
     /// `picture`.
     @MainActor
     private static func subjectBar(_ picture: IosLibraryRowArt) -> some View {
-        let scroll = IosPageScroll()
-        let scrollView = UIScrollView()
-        scroll.headerHeight = 100
-        scrollView.contentOffset = CGPoint(x: 0, y: 50)
-        scroll.scrollView = scrollView
-        // The page's scroll view is weak in `scroll`: the scene keeps it
-        // until the shot is taken.
-        keptScrollViews.append(scrollView)
-        return IosNavBar(
+        IosNavBar(
             Text("Juno Vale"),
             large: false,
             back: Text("Artists"),
             content: .fixed(
-                IosBarSubject(name: "Juno Vale", picture: picture, scroll: scroll),
+                barSubject("Juno Vale", picture: picture, offset: 50),
                 EmptyView()
             )
         )
     }
-
-    /// The scroll views of the bars' pages, which stay until the process ends.
-    @MainActor
-    private static var keptScrollViews: [UIScrollView] = []
 }

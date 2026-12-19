@@ -7,7 +7,7 @@ import SwiftUI
 extension ShotScene {
     /// `IosScreen` holding the preview's slot: its title large and inline,
     /// under an alert, with the keyboard up, and with a pull-down button at
-    /// the bar's end. Each row but the keyboard's draws the screen 420
+    /// the bar's end, and scrolled to the content's foot. Each row but the keyboard's draws the screen 420
     /// points tall, between the status bar and the home indicator as a whole
     /// screen draws it.
     static let iosScreenScenes: [ShotScene] = [
@@ -54,6 +54,19 @@ extension ShotScene {
                     PreviewSlot("The screen’s content", editable: true)
                         .shotFocused()
                 }
+            )
+        },
+        // A scroll view scrolled to its foot: the content's end is at the foot
+        // of the screen.
+        ShotScene(id: "ios.component.screen.scrolled", frame: .component) {
+            ShotStage(
+                asScreen:
+                    IosScreen(Text("Storage"), back: Text("Settings")) {
+                        VStack(spacing: 0) {
+                            Spacer(minLength: 0)
+                            PreviewSlot("The screen’s content")
+                        }
+                    }
             )
         },
         ShotScene(id: "ios.component.screen.menu", frame: .component) {

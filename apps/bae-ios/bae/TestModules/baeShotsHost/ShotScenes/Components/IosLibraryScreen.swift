@@ -32,6 +32,15 @@ extension ShotScene {
             "ios.component.library-screen.casting",
             track: .boardTrack(casting: "Living Room")
         ),
+        // The content scrolled until the large title is in the bar.
+        ShotScene(id: "ios.component.library-screen.collapsed", frame: .component) {
+            let images = BoardArtwork.store()
+            return ShotStage(
+                asScreen: libraryScreen(tall: true).environment(images),
+                isReady: { images.unansweredImages == 0 },
+                isDrawn: { $0.hasScrolled(to: 200) }
+            )
+        },
         libraryScreen("ios.component.library-screen.waiting", waiting: true),
         libraryScreen("ios.component.library-screen.no-cover", track: .boardTrack(cover: false)),
         // The whole screen, which the system fits above its keyboard once
@@ -40,6 +49,14 @@ extension ShotScene {
             let images = BoardArtwork.store()
             return ShotStage(
                 focusing: libraryScreen(search: "low tide").environment(images),
+                isReady: { images.unansweredImages == 0 }
+            )
+        },
+        // Search open with nothing typed, with the keyboard up.
+        ShotScene(id: "ios.component.library-screen.searching") {
+            let images = BoardArtwork.store()
+            return ShotStage(
+                focusing: libraryScreen(search: "").environment(images),
                 isReady: { images.unansweredImages == 0 }
             )
         },
@@ -80,6 +97,7 @@ extension ShotScene {
         track: IosNowPlayingBarTrack? = .boardTrack(),
         waiting: Bool = false,
         search: String? = nil,
+        tall: Bool = false,
         editable keyboard: UIKeyboardType? = nil
     ) -> some View {
         IosLibraryScreen(
@@ -105,6 +123,9 @@ extension ShotScene {
                 PreviewSlot("Content", editable: true)
                     .keyboardType(keyboard)
                     .shotFocused()
+            }
+            else if tall {
+                PreviewSlot("Content").frame(height: 1_200, alignment: .top)
             }
             else {
                 PreviewSlot("Content")
