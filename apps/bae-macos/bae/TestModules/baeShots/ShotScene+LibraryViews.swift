@@ -499,7 +499,19 @@ extension ShotScene {
         reissue.id = "rel-board-0-reissue"
         reissue.name = .named(name: "LP · 2014 reissue")
         detail.releases.append(reissue)
-        detail.releaseTrackGroups.append(detail.trackGroups)
+        // A track belongs to one release, so the reissue's tracks have ids
+        // of their own.
+        detail.releaseTrackGroups.append(
+            detail.trackGroups.map { group in
+                var group = group
+                group.tracks = group.tracks.map { track in
+                    var track = track
+                    track.id += "-reissue"
+                    return track
+                }
+                return group
+            }
+        )
         return detail
     }
 

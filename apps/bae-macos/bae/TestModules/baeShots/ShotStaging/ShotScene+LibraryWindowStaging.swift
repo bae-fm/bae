@@ -65,6 +65,22 @@ extension BridgeAlbumTrackList {
     }
 }
 
+extension PreviewAlbum {
+    /// The release choices with the release that holds `current`'s track
+    /// marked, as core's read marks it.
+    func choices(
+        marking current: BoardCurrentTrack?
+    ) -> BridgeAlbumReleaseChoices {
+        var choices = choices
+        for (index, groups) in releaseTrackGroups.enumerated() {
+            choices.releases[index].holdsCurrentTrack = groups.contains {
+                $0.tracks.contains { $0.id == current?.trackId }
+            }
+        }
+        return choices
+    }
+}
+
 /// Whether the fixture has answered the open album's detail read.
 @MainActor
 @Observable
@@ -213,8 +229,9 @@ extension ShotScene {
     /// is as many cards as the scene's board draws, listed under `sections`
     /// when the grid groups by artist, with the first album open when
     /// `openAlbum` is set; `detailAnswered` learns when its detail is
-    /// answered. The album's track list marks the row of `currentTrack`,
-    /// Low Tide Hours playing unless the scene names another or none.
+    /// answered. The album's track list marks the row of `currentTrack`, and
+    /// its release choices the release that holds it: Low Tide Hours playing
+    /// unless the scene names another or none.
     @MainActor
     static func boardLibraryBacking(
         uiStore: UiStore,
@@ -274,15 +291,11 @@ extension ShotScene {
                 playlistHead: boardPlaylistRead(playlistHeads),
                 playlistEntries: boardPlaylistRead(playlistEntries)
             ),
-            albumPageReads: AlbumPageReads(
-                albumHead: boardAlbumHead(readDelay, shown, detailAnswered),
-                albumReleaseChoices: boardAlbumChoices(readDelay, shown),
-                albumRelease: boardAlbumRelease(readDelay, shown),
-                albumTrackList: boardAlbumTrackList(
-                    readDelay,
-                    shown,
-                    current: currentTrack
-                )
+            albumPageReads: boardAlbumPageReads(
+                readDelay,
+                shown,
+                detailAnswered,
+                current: currentTrack
             ),
             personReads: personReads
         )
@@ -346,11 +359,37 @@ extension ShotScene {
         }
     }
 
+    /// The album page's four reads over `details`, the rows and releases
+    /// marked for `current`'s track.
+    @MainActor
+    private static func boardAlbumPageReads(
+        _ delay: Duration?,
+        _ details: [PreviewAlbum],
+        _ answered: AlbumDetailAnswered?,
+        current: BoardCurrentTrack?
+    ) -> AlbumPageReads {
+        AlbumPageReads(
+            albumHead: boardAlbumHead(delay, details, answered),
+            albumReleaseChoices: boardAlbumChoices(
+                delay,
+                details,
+                current: current
+            ),
+            albumRelease: boardAlbumRelease(delay, details),
+            albumTrackList: boardAlbumTrackList(
+                delay,
+                details,
+                current: current
+            )
+        )
+    }
+
     /// The release choices' read over `details`.
     @MainActor
     static func boardAlbumChoices(
         _ delay: Duration?,
-        _ details: [PreviewAlbum]
+        _ details: [PreviewAlbum],
+        current: BoardCurrentTrack?
     )
         -> @Sendable () -> KeyedDetailQuery<
             BridgeAlbumReleaseChoices, BridgeAlbumDetailRequest
@@ -360,7 +399,8 @@ extension ShotScene {
             boardRead(
                 delay: delay,
                 .fixed(answers: UnansweredCount()) { request in
-                    boardAlbum(request, in: details)?.choices
+                    boardAlbum(request, in: details)?
+                        .choices(marking: current)
                 }
             )
         }
