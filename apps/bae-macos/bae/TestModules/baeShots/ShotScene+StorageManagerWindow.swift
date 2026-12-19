@@ -100,7 +100,7 @@ extension ShotScene {
             case .narrowed: [.storage: 240, .files: 44, .size: 76]
             case .everyState:
                 [
-                    .artist: 140, .media: 56, .storage: 340, .files: 50,
+                    .artist: 140, .media: 60, .storage: 340, .files: 50,
                     .size: 80, .dateAdded: 100, .release: 200,
                 ]
             }
