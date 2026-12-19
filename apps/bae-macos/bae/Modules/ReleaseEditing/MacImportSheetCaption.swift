@@ -45,8 +45,10 @@ struct MacImportSheetCaption: View {
                 .fixedSize()
                 .accessibilityHidden(true)
             audio
-            Spacer(minLength: 0)
         }
+        // The caption fills its width with no spacer, which the stack would
+        // set a gap before and so take from the names' room.
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, ThemeSpace.related)
         // The board's rule is a border, so it takes its own height above the
         // caption's padding.
