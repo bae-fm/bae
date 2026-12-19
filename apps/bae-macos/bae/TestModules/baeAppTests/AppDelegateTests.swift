@@ -69,16 +69,22 @@ struct AppDelegateTests {
         #expect(application.requestedPolicies.isEmpty)
     }
 
-    @Test("unit-test host adopts the accessory activation policy")
-    func testHostAdoptsAccessoryPolicy() {
+    /// A test host launches as a background-only app, which macOS never
+    /// activates, and becomes an accessory app once launched.
+    @Test(
+        "a test host adopts the accessory policy once launched, and none before"
+    )
+    func testHostAdoptsAccessoryPolicyOnceLaunched() {
         let application = FakeActivationPolicyApplication(
-            policy: .regular,
+            policy: .prohibited,
             transitionResult: true
         )
         let delegate = AppDelegate(runtime: .testHost)
 
         delegate.prepareApplicationForLaunch(application)
+        #expect(application.requestedPolicies.isEmpty)
 
+        delegate.adoptLaunchedActivationPolicy(application)
         #expect(application.requestedPolicies == [.accessory])
     }
 

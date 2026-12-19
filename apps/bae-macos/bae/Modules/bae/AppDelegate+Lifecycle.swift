@@ -32,9 +32,19 @@ extension AppDelegate {
         Self.adoptActivationPolicyIfNeeded(policy, application)
     }
 
-    /// A test host is an accessory app, with no Dock icon or menu bar, so the
-    /// copy of bae a test run starts is not mistaken for the person's own; it
-    /// can still make a window key and activate, as the window shots need.
+    /// A test host launches as a background-only app, which macOS never
+    /// activates, so that its launch takes none of the Mac's key focus from
+    /// another run's test. Once launched, it becomes an accessory app, with no
+    /// Dock icon or menu bar, so the copy of bae a test run starts is not
+    /// mistaken for the person's own; it can still make a window key and
+    /// activate in a test's foreground turn, as the window tests need.
+    func adoptLaunchedActivationPolicy(
+        _ application: any ApplicationActivationPolicy
+    ) {
+        guard let policy = runtime.launchedActivationPolicy else { return }
+        Self.adoptActivationPolicyIfNeeded(policy, application)
+    }
+
     static func adoptActivationPolicyIfNeeded(
         _ policy: NSApplication.ActivationPolicy,
         _ application: any ApplicationActivationPolicy
@@ -48,7 +58,13 @@ extension AppDelegate {
         )
     }
 
-    func applicationDidFinishLaunching(_: Notification) {
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        guard let application = notification.object as? NSApplication else {
+            preconditionFailure(
+                "The launch notification did not contain NSApplication"
+            )
+        }
+        adoptLaunchedActivationPolicy(application)
         guard runtime.startsApplicationServices else { return }
         var signInSettings: DisplayError?
         // Telemetry is already up (built at delegate construction, from

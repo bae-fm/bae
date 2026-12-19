@@ -61,7 +61,8 @@ apple_resource_group(
 # Frameworks folders carry the dylibs the bridge links.
 #
 # - `bae`, bundle id fm.bae.desktop.xcode, is the test host of the window tests
-#   and shots.
+#   and shots. It launches as a background-only app, which macOS never
+#   activates, and becomes an agent app once launched (TestHost.plist).
 # - `bae_ui_tested`, bundle id fm.bae.desktop.uitests and executable
 #   bae_ui_tested, is the app that the UI tests launch. Other runs' window tests
 #   run the test host on the same Mac, and XCUIApplication would end it: it
@@ -79,14 +80,14 @@ apple_resource_group(
         # The runner accepts a signed .app. Build it in one step without a ZIP
         # before signing and another for the runner to unpack.
         features = ["apple.tree_artifact_outputs"],
-        infoplists = ["//bazel/macos:Info.plist"],
+        infoplists = ["//bazel/macos:Info.plist", "//bazel/macos:" + policy],
         minimum_os_version = "15.0",
         resources = [":app_resources"],
         deps = ["//apps/bae-macos/bae/Modules/bae:bae"],
     )
-    for name, bundle_id in [
-        ("bae", "fm.bae.desktop.xcode"),
-        ("bae_ui_tested", "fm.bae.desktop.uitests"),
+    for name, bundle_id, policy in [
+        ("bae", "fm.bae.desktop.xcode", "TestHost.plist"),
+        ("bae_ui_tested", "fm.bae.desktop.uitests", "UITested.plist"),
     ]
 ]
 

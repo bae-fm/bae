@@ -24,14 +24,21 @@ enum AppRuntime: Equatable {
     }
 
     /// The activation policy the process adopts as it launches: the
-    /// installed app is a regular app, a test host an accessory app with no
-    /// Dock icon or menu bar, and a preview adopts none.
+    /// installed app is a regular app. A test host keeps the background-only
+    /// policy of its Info.plist while it launches, so that macOS does not
+    /// activate it, and a preview adopts none.
     var activationPolicy: NSApplication.ActivationPolicy? {
         switch self {
         case .application: .regular
-        case .testHost: .accessory
-        case .preview: nil
+        case .testHost, .preview: nil
         }
+    }
+
+    /// The activation policy the process adopts once it has launched: a test
+    /// host becomes an accessory app, with no Dock icon or menu bar, which a
+    /// test can activate and whose windows can become key.
+    var launchedActivationPolicy: NSApplication.ActivationPolicy? {
+        self == .testHost ? .accessory : nil
     }
 
     private static func isPreview(environment: [String: String]) -> Bool {

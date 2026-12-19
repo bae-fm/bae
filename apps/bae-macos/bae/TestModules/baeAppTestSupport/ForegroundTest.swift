@@ -61,25 +61,15 @@ struct ForegroundTest: TestTrait, TestScoping {
         return result
     }
 
-    /// The run's one giving up of the key focus that macOS gave the app as it
-    /// launched.
+    /// The test host launches as a background-only app, which macOS never
+    /// activates, and each turn's end hands the key focus back, so outside a
+    /// turn the app is never active. Each opener of a window calls this
+    /// before it opens one: fails when the app is active outside a turn, as
+    /// its window would then take the Mac's key focus from another run.
     @MainActor
-    private static var launchKeyFocus: Task<Void, any Error>?
-
-    /// macOS activates the app as it launches, and an active app holds the
-    /// Mac's key focus. Gives it up once for the run, in a turn of its own:
-    /// each opener of a window calls this before it opens one. A case that
-    /// already holds a turn gives the key focus up as its turn ends.
-    @MainActor
-    static func giveUpLaunchKeyFocus() async throws {
-        if let launchKeyFocus { return try await launchKeyFocus.value }
-        guard !KeyFocusCheck.turnHeld else { return }
-        let givingUp = Task { @MainActor in
-            guard NSApp.isActive else { return }
-            try await run(using: RunningApp.host.foreground) {}
-        }
-        launchKeyFocus = givingUp
-        try await givingUp.value
+    static func requireInactiveOutsideTurn() throws {
+        guard !KeyFocusCheck.turnHeld, NSApp.isActive else { return }
+        throw ActiveOutsideTurn()
     }
 }
 
@@ -173,7 +163,14 @@ enum ReturnApp {
 }
 
 extension ForegroundTest {
-    /// The app stayed active after a turn or its launch, so it would take the
+    /// The app is active while the case holds no turn.
+    struct ActiveOutsideTurn: Error, CustomStringConvertible {
+        var description: String {
+            "the test host is active while the case holds no turn, so its window would take the Mac's key focus from another run: the test host launches as a background-only app, and each turn's end hands the key focus back"
+        }
+    }
+
+    /// The app stayed active after a turn, so it would take the
     /// Mac's key focus from the run that holds the next turn.
     struct KeyFocusKept: Error, CustomStringConvertible {
         let returnApp: NSRunningApplication
@@ -214,8 +211,7 @@ extension ForegroundTest {
 
     /// Makes the app inactive by activating `returnApp`, or Finder when that
     /// has quit, and returns once AppKit says the app is inactive: an active
-    /// app holds the Mac's key focus. macOS activates the app as it launches,
-    /// and a case activates it during its turn. Throws when macOS refuses
+    /// app holds the Mac's key focus. A case activates it during its turn. Throws when macOS refuses
     /// the activation, when the app stays active, or when one of its windows
     /// stays key.
     @MainActor

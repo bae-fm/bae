@@ -6,7 +6,8 @@ load("@rules_apple//apple:providers.bzl", "AppleDeviceTestRunnerInfo", "AppleTes
 _SIZE_SECONDS = {"short": 60, "moderate": 300}
 
 # Bazel's timeout of a test that takes the Mac's foreground turns: a hosted
-# test, whose launch and cases take turns, or a UI test, whose run holds one.
+# test, whose cases take turns, and whose launch takes one on an iPhone, or a UI
+# test, whose run holds one.
 # The runner holds the run to its own-time limit (`foreground_limit`), which
 # leaves out the time the run waits for other runs' turns, so Bazel's timeout
 # is only a ceiling over that wait. NativeLink's workers end an
@@ -104,7 +105,8 @@ apple_test_runner = rule(
     attrs = {
         "host_environment": attr.string_dict(),
         # How the run takes the Mac's foreground (apple_test_focus.py): as
-        # the hosted "mac" or "iphone" app, whose launch and cases take turns,
+        # the hosted "mac" app, whose cases take turns, the hosted "iphone"
+        # app, whose launch and cases take turns,
         # as a "ui" test run, which holds one turn throughout, or not at all.
         "foreground": attr.string(values = ["", "mac", "iphone", "ui"]),
         "_focus": attr.label(default = Label("//apps/BaeKit/AppleTestRunner:apple_test_focus.py"), allow_single_file = True),

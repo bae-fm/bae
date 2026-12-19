@@ -1,6 +1,9 @@
 """Give Apple tests turns in the foreground of this Mac.
 
-A hosted run takes a turn for its launch and for each case that asks. A UI test
+A hosted iPhone run takes a turn for its launch, since macOS activates the
+iPhone app as it launches; a hosted Mac run takes none, since its test host
+launches as a background-only app, which macOS never activates. A hosted run
+takes a turn for each case that asks. A UI test
 run, whose runner drives the Mac's mouse and keyboard from outside the app,
 holds one turn for its whole run. A run's time limit counts its own work: its
 launch and its cases, while they hold a turn or need none. The time a run waits
@@ -24,9 +27,9 @@ from time import monotonic
 
 
 # How long a hosted run's launch or case turn may hold the foreground. A hosted
-# wait fails after 45 s, so a case's turn held longer has hung. A launch's turn
-# lasts from Xcode's start until the app registers, at most 14 s in CI's runs,
-# so a launch's turn held longer has hung too. A run whose turn hangs fails
+# wait fails after 45 s, so a case's turn held longer has hung. An iPhone
+# launch's turn lasts from Xcode's start until the app registers, at most 14 s
+# in CI's runs, so a launch's turn held longer has hung too. A run whose turn hangs fails
 # itself, and the runs waiting behind it go on. XCTest's minute per case would
 # count a case's waits for these turns, so the Mac's hosted runs leave it off
 # (bazel/macos/tests.bzl). A UI test run's turn lasts its whole run, so the
@@ -384,12 +387,14 @@ class Foreground:
                 self.release()
                 client.sendall(b"D")
 
-    def run(self, command, hosted=True):
-        """Runs `command`: a hosted app's run, whose launch takes a turn and
-        whose host asks for a turn for each case, or, with `hosted` false, a
-        UI test run, which holds one turn until its command ends."""
+    def run(self, command, hosted=True, launch_turn=True):
+        """Runs `command`: a hosted app's run, whose launch takes a turn when
+        `launch_turn` says so and whose host asks for a turn for each case,
+        or, with `hosted` false, a UI test run, which holds one turn until its
+        command ends."""
         try:
-            self.take_turn("launch" if hosted else "run")
+            if launch_turn or not hosted:
+                self.take_turn("launch" if hosted else "run")
             return self.run_command(command, hosted)
         finally:
             self.release(interrupted=True)
@@ -491,6 +496,8 @@ def run(folder, platform, command, target, own_limit=None, hold_limit=HOLD_LIMIT
     runs that wait behind its turns. `platform` is the hosted app, "mac" or
     "iphone", whose launch and case turns `hold_limit` bounds, or "ui" for a UI
     test run, which holds one turn throughout, so `own_limit` bounds the turn.
+    A Mac run's launch takes no turn: its test host launches as a
+    background-only app, which macOS never activates.
     `own_limit` is the limit of one repetition: a command that repeats its
     cases with `-test-iterations N` gets N times it."""
     hosted = platform != "ui"
@@ -504,7 +511,9 @@ def run(folder, platform, command, target, own_limit=None, hold_limit=HOLD_LIMIT
     try:
         with launch(folder, platform, own):
             with (folder / "bae-foreground.lock").open("a") as file, socket.socket() as listener:
-                return Foreground(listener, file, own, target, hold_limit).run(command, hosted)
+                return Foreground(listener, file, own, target, hold_limit).run(
+                    command, hosted, launch_turn=platform == "iphone"
+                )
     finally:
         limit = f" of its limit of {own.describe_limit()}" if own.limit is not None else ""
         print(

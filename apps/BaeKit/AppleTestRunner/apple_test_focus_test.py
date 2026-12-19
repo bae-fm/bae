@@ -59,14 +59,22 @@ class ControlledHost:
         with self.check.assertRaises(BlockingIOError):
             take(file)
 
-    def cases(self):
+    def assert_free(self, file):
+        take(file)
+        fcntl.flock(file, fcntl.LOCK_UN)
+
+    def cases(self, launch_turn):
+        """Two cases' turns, after a launch that holds a turn while it
+        registers when `launch_turn` says so, and leaves the foreground free
+        otherwise."""
+        launching = self.assert_busy if launch_turn else self.assert_free
         with (self.folder / "bae-foreground.lock").open("a") as peer:
-            self.assert_busy(peer)
+            launching(peer)
             with self.connect("wrong") as stranger:
                 self.check.assertEqual(stranger.recv(1), b"")
             with self.connect() as host:
                 self.check.assertEqual(host.recv(1), b"L")
-                self.assert_busy(peer)
+                launching(peer)
                 host.sendall(b"P")
                 self.check.assertEqual(host.recv(1), b"R")
                 for _ in range(2):
@@ -144,10 +152,10 @@ class ForegroundTests(unittest.TestCase):
         with (self.path / name).open("a") as file:
             take(file)
 
-    def runner(self, own_limit=None, hold_limit=None):
+    def runner(self, own_limit=None, hold_limit=None, platform="mac"):
         limits = [str(own_limit or ""), str(hold_limit or "")]
         process = subprocess.Popen(
-            [sys.executable, __file__, "runner", str(self.path), *limits],
+            [sys.executable, __file__, "runner", str(self.path), *limits, platform],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, bufsize=0,
         )
         self.addCleanup(self.stop, process)
@@ -196,7 +204,7 @@ class ForegroundTests(unittest.TestCase):
 
     def test_waiting_case_precedes_a_later_launch(self):
         owner, process, waiting = self.waiting_case()
-        later = self.runner()
+        later = self.runner(platform="iphone")
         self.notice(later, "Foreground launch queued")
         self.exchange(owner, b"D", b"D")
         self.assertEqual(waiting.recv(1), b"F")
@@ -218,7 +226,7 @@ class ForegroundTests(unittest.TestCase):
 
     def test_a_disconnected_waiter_leaves_before_the_owner_releases(self):
         owner, process, waiting = self.waiting_case()
-        later = self.runner()
+        later = self.runner(platform="iphone")
         self.notice(later, "Foreground launch queued")
         waiting.close()
         self.assertIn("interrupted", self.notice(process, "Foreground case waited"))
@@ -231,11 +239,11 @@ class ForegroundTests(unittest.TestCase):
     def test_a_killed_waiter_leaves_no_turn(self):
         owner = self.register(self.runner())
         self.exchange(owner, b"A", b"F")
-        killed = self.runner()
+        killed = self.runner(platform="iphone")
         self.notice(killed, "Foreground launch queued")
         killed.kill()
         killed.wait(timeout=5)
-        later = self.runner()
+        later = self.runner(platform="iphone")
         self.assertEqual(
             self.notice(later, "Foreground launch queued"),
             f"Foreground launch queued behind 1: {RUN_NAME} (case) holds the foreground",
@@ -300,11 +308,20 @@ class ForegroundTests(unittest.TestCase):
         self.assert_available("bae-foreground.lock")
 
     def test_healthy_launch_releases_focus_between_cases(self):
-        status, output = self.launch("cases")
+        status, output = self.launch("cases", "iphone")
         self.assertEqual(status, 0, output)
         self.assertEqual(output.count("Foreground launch waited"), 1, output)
         self.assertEqual(output.count("Foreground case waited"), 2, output)
         self.assertNotIn("interrupted", output)
+        self.assert_available("bae-foreground.lock")
+
+    def test_a_mac_launch_takes_no_turn(self):
+        # The Mac's test host launches as a background-only app, which macOS
+        # never activates, so its launch needs no turn; its cases take theirs.
+        status, output = self.launch("mac_cases")
+        self.assertEqual(status, 0, output)
+        self.assertNotIn("Foreground launch", output)
+        self.assertEqual(output.count("Foreground case waited"), 2, output)
         self.assert_available("bae-foreground.lock")
 
     def test_a_ui_run_holds_one_turn_until_its_command_ends(self):
@@ -368,7 +385,8 @@ if __name__ == "__main__":
         # alive until the parent closes its input or the runner stops it.
         own_limit, hold_limit = (float(value) if value else None for value in sys.argv[3:5])
         limits = {"hold_limit": hold_limit} if hold_limit else {}
-        sys.exit(run(Path(sys.argv[2]), "mac", [sys.executable, __file__, "address"], RUN_NAME, own_limit, **limits))
+        platform = sys.argv[5]
+        sys.exit(run(Path(sys.argv[2]), platform, [sys.executable, __file__, "address"], RUN_NAME, own_limit, **limits))
     elif sys.argv[1:2] == ["address"]:
         print("host " + os.environ["TEST_RUNNER_BAE_FOREGROUND"], flush=True)
         sys.stdin.buffer.read(1)
@@ -389,7 +407,9 @@ if __name__ == "__main__":
     elif sys.argv[1:2] == ["child"]:
         host = ControlledHost(Path(sys.argv[2]))
         if sys.argv[3] == "cases":
-            host.cases()
+            host.cases(launch_turn=True)
+        elif sys.argv[3] == "mac_cases":
+            host.cases(launch_turn=False)
         elif sys.argv[3] == "crash":
             host.crash()
     else:

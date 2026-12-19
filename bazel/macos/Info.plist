@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- The test host runs as an agent app with no Dock icon. -->
+<!-- The test apps' Info.plist. TestHost.plist and UITested.plist add the
+     policy each app launches with. -->
 <plist version="1.0">
 <dict>
 	<key>CFBundleDevelopmentRegion</key>
@@ -21,8 +22,6 @@
 	<string>0.1.0</string>
 	<key>CFBundleVersion</key>
 	<string>1</string>
-	<key>LSUIElement</key>
-	<true/>
 	<key>NSAccentColorName</key>
 	<string>AccentColor</string>
 	<key>NSPrincipalClass</key>

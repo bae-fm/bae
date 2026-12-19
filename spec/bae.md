@@ -8444,9 +8444,12 @@ settled reading.
 ### 11.7 When the Mac and iOS apps have settled
 
 The Mac and iPhone interaction runners prepare the app, bundle and test library
-while other tests can use the foreground. A runner reserves the Mac's
-foreground before it calls Xcode to launch the app and releases it when the app
-registers. On a Mac, the iPhone test host moves its window to the test display
+while other tests can use the foreground. macOS activates the iPhone app as it
+launches, so the iPhone runner reserves the Mac's foreground before it calls
+Xcode to launch the app and releases it when the app registers. The Mac test
+host launches as a background-only app, which macOS never activates, so the Mac
+runner's launch takes no turn; once launched, the host becomes an agent app with
+no Dock icon, which a test activates in a turn. On a Mac, the iPhone test host moves its window to the test display
 before it finishes registering. If that move fails, the host ends the run
 before XCTest starts a case. A Mac test that needs the Mac's key focus and an
 iPhone test that opens a menu on the Mac take turns in the foreground. A Mac
@@ -8477,10 +8480,9 @@ active app. A turn ends by handing the key focus to the app that was in front
 as the turn began, or to Finder when that app was a test host or has quit, so
 that macOS never picks another run's test host. The turn's end fails when
 macOS refuses to activate that app, when bae stays active, or when a window of
-bae, such as a layer's panel, stays key. macOS
-activates bae as it launches, so the host hands the key focus to Finder in a
-turn of its own before its first window opens, and outside a turn bae is never
-the active app. The Mac test host fails a test in which a window becomes key or
+bae, such as a layer's panel, stays key. Outside a
+turn bae is never the active app: a test fails when bae is active outside a
+turn as the test opens a window. The Mac test host fails a test in which a window becomes key or
 a sheet begins while the test holds no turn, and fails a step that types or uses
 the main menu while bae has no key window. The
 iPhone app never becomes the Mac's active app, and its scene stays
@@ -8535,7 +8537,7 @@ ran none for, as properties of its report, and no error of the target: builds
 fails the run for a name that no target ran a test for. A name of a target's
 own filter that the target ran no test for is an error of the target.
 
-A launch or test turn may last 90 seconds, longer than a launch takes and
+An iPhone launch's turn or a test's turn may last 90 seconds, longer than a launch takes and
 longer than a hosted wait lasts. A run whose turn lasts longer fails and names
 the case, so a hung run ends itself and the runs behind it go on. A window test
 target's limit, and the Mac UI launch test's, counts its own work and not its
