@@ -26,7 +26,7 @@ baekit_swift_library(
         "Heart.swift",
         "LaunchProblemNotices.swift",
         "LayerAnimations.swift",
-        "LayoutPiece.swift",
+        "LayoutPieceKey.swift",
         "LinkSentenceTextView.swift",
         "LinkedNamesText.swift",
         "Logo.swift",
