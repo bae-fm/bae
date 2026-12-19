@@ -145,8 +145,8 @@
 .bae-m-input { flex: 1; min-width: 0; box-sizing: border-box; height: var(--size-field); padding: 0 var(--space-field-inset); border: 0; outline: none; border-radius: var(--radius-field); background: var(--field); box-shadow: inset 0 0 0 1px var(--field-edge); color: var(--text-primary); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); }
 .bae-m-input:hover:not(:disabled) { background: var(--field-hover); }
 .bae-m-input::placeholder { color: var(--text-tertiary); }
-/* AppKit's secure field draws its dots as large as a browser's password box draws them at 1.42 times the text size. */
-.bae-m-input[type="password"] { font-size: calc(var(--type-body-size) * 1.42); }
+/* AppKit's secure field draws larger dots than a browser's password box does at the body size: the content title's size is the nearest. */
+.bae-m-input[type="password"] { font-size: var(--type-content-title-size); line-height: var(--type-body-line-height); }
 .bae-m-input:focus, .bae-m-input-focused { background: var(--field-hover); box-shadow: inset 0 0 0 1px var(--field-edge), 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent); }
 /* Selected text spans the text's advance and one line's height, centred in the field as the field centres its text. */
 .bae-m-input-selected { display: flex; align-items: center; }
