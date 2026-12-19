@@ -224,8 +224,12 @@ class SearchQueryStore(
         val trimmed = value.trim()
         if (query == trimmed) return
         query = trimmed
-        // The last text's failure goes; the last text's results stay until the new text's query answers.
-        if (mutableState.value is LiveQueryState.Failed) mutableState.value = LiveQueryState.Waiting
+        // The last text's failure goes. Its results stay until the new text's query answers, but the results of a
+        // closed search show again only for the text they answer.
+        val last = mutableState.value
+        if (last is LiveQueryState.Failed || (search == null && last.answer?.query != trimmed)) {
+            mutableState.value = LiveQueryState.Waiting
+        }
         debounce?.cancel()
         if (trimmed.isEmpty()) {
             search?.let { setQuery(it, null) }
@@ -239,7 +243,7 @@ class SearchQueryStore(
             }
     }
 
-    /** End the search and keep its results, which show until the next search answers. */
+    /** End the search and keep its results, which show when the same text is searched again. */
     fun deactivate() {
         debounce?.cancel()
         debounce = null

@@ -159,6 +159,22 @@ class ListBrowserPageStoreTest {
         assertEquals(ListPageState.Counted(10), fixture.store.state)
     }
 
+    /** A stopped list shows its rows again for the sort it read, and waits for its reads under another sort. */
+    @Test
+    fun aStoppedListKeepsItsRowsOnlyForTheSortItRead() {
+        val fixture = open(albums(ids(0..29)), deliverImmediately = false)
+        fixture.list.emitCount()
+        fixture.idle()
+
+        fixture.store.deactivate()
+        fixture.store.activate(sort)
+        assertEquals(ListPageState.Counted(30), fixture.store.state)
+
+        fixture.store.deactivate()
+        fixture.store.activate(BridgeSortCriterion(BridgeSortField.TITLE, BridgeSortDirection.DESCENDING))
+        assertEquals(ListPageState.Waiting, fixture.store.state)
+    }
+
     /** A new sort keeps the rows drawn until the new sort's reads answer, then draws theirs and ends the old reads. */
     @Test
     fun aNewSortKeepsTheRowsDrawnUntilItsReadsAnswer() {

@@ -104,7 +104,10 @@ abstract class ListBrowserPageStore<Parameter, Row>(
     fun rowAt(index: Int): Row? = shown?.list?.rowAt(index)
 
     fun activate(parameter: Parameter) {
-        if (pages.current?.let { it.parameter == parameter } == true) return
+        val running = pages.current
+        if (running?.let { it.parameter == parameter } == true) return
+        // The rows a stopped list kept answer only the parameters it read.
+        if (running == null && pages.shown?.parameter != parameter) pages.close()
         start(parameter)
     }
 
@@ -114,7 +117,7 @@ abstract class ListBrowserPageStore<Parameter, Row>(
         reads.start(0, maxOf(screenRows, 1) - 1)
     }
 
-    /** Stops the list's reads and keeps its rows, which it shows when the screen reads again. */
+    /** Stops the list's reads and keeps its rows, which it shows when it reads the same parameters again. */
     fun deactivate() = pages.stopReading()
 
     /** Stops the list's reads and forgets its rows. */

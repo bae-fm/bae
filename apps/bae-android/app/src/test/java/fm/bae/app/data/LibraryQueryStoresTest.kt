@@ -93,6 +93,28 @@ class LibraryQueryStoresTest {
             )
         }
 
+    /** A closed search shows its results again for the text it answered, and none for another text. */
+    @Test
+    fun aClosedSearchKeepsItsResultsOnlyForItsText() =
+        runTest(main) {
+            val handle = FakeAppHandle(searchResults = { BridgeFixtures.searchResults() })
+            val store = SearchQueryStore(Library(handle), backgroundScope)
+            store.activate("query-a")
+            passDebounce()
+
+            store.deactivate()
+            store.activate("query-a")
+            assertEquals(
+                "query-a",
+                store.state.value.answer
+                    ?.query,
+            )
+
+            store.deactivate()
+            store.activate("query-b")
+            assertEquals(LiveQueryState.Waiting, store.state.value)
+        }
+
     @Test
     fun retryOpensTheStandingQueryAgain() =
         runTest(main) {
