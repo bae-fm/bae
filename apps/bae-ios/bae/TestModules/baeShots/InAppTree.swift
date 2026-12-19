@@ -56,33 +56,19 @@ enum InAppTree {
         }
     }
 
-    /// `objects` ordered by `key` of their frames, which are the views' bounds
-    /// on the screen and the elements' accessibility frames. Objects with equal
-    /// keys keep their order.
-    private static func sorted(_ objects: [NSObject], by key: (CGRect) -> [Double]) -> [NSObject] {
-        func frame(_ object: NSObject) -> CGRect {
-            guard let view = object as? UIView else { return object.accessibilityFrame }
-            return UIAccessibility.convertToScreenCoordinates(view.bounds, in: view)
-        }
-        let placed = objects.enumerated().map { ($0.offset, $0.element, key(frame($0.element))) }
+    private static func finite(_ value: CGFloat) -> Double { value.isFinite ? Double(value) : 0 }
+
+    /// `views` in the order of their bounds on the screen: by the top edge,
+    /// then the left. Views with equal edges keep their order.
+    private static func inReadingOrder(_ views: [UIView]) -> [UIView] {
+        let placed = views.enumerated()
+            .map { offset, view in
+                let frame = UIAccessibility.convertToScreenCoordinates(view.bounds, in: view)
+                return (offset, view, [finite(frame.minY), finite(frame.minX)])
+            }
         return
             placed.sorted { $0.2.lexicographicallyPrecedes($1.2) || ($0.2 == $1.2 && $0.0 < $1.0) }
             .map(\.1)
-    }
-
-    private static func finite(_ value: CGFloat) -> Double { value.isFinite ? Double(value) : 0 }
-
-    /// `objects` in the order of their frames down the screen: by the top edge,
-    /// then the left.
-    private static func inReadingOrder(_ objects: [NSObject]) -> [NSObject] {
-        sorted(objects) { [finite($0.minY), finite($0.minX)] }
-    }
-
-    /// `objects` row by row down the screen, left to right along a row: the
-    /// order the accessibility server lists a container's elements in. Frames
-    /// whose middles are within 3 pt of each other are in one row.
-    private static func inRows(_ objects: [NSObject]) -> [NSObject] {
-        sorted(objects) { [(finite($0.midY) / 3).rounded(), finite($0.minX)] }
     }
 
     private static func containerKind(of view: UIView) -> XCUIElement.ElementType {
@@ -129,15 +115,14 @@ enum InAppTree {
             || node.children.compactMap { $0 as? InAppNode }.contains(where: reachesAny)
     }
 
-    /// What `object` contains for VoiceOver, without what a modal view
-    /// among its subviews hides.
+    /// What `object` contains for VoiceOver, in the order VoiceOver reads
+    /// it, without what a modal view among its subviews hides. VoiceOver
+    /// reads a container's elements in the order the container gives them,
+    /// which for SwiftUI's containers is the order the app sets with
+    /// `accessibilitySortPriority`, and a view's subviews down the screen.
     private static func contents(of object: NSObject) throws -> [NSObject] {
         if let elements = object.accessibilityElements, !elements.isEmpty {
-            let listed = elements.compactMap { $0 as? NSObject }
-            // XCUITest lists a container whose first element is a text field,
-            // as a search bar's is, from the top edge down, and any other
-            // container in the order it gives.
-            return listed.first is any UITextInput ? inReadingOrder(listed) : inRows(listed)
+            return elements.compactMap { $0 as? NSObject }
         }
         let count = object.accessibilityElementCount()
         if count != NSNotFound, count > 0 {
