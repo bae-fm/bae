@@ -83,7 +83,8 @@ private final class BaeShotDressing: ShotDressing {
     /// A layer is a separate window over the scene's, so the element list
     /// adds its elements where it draws them over that window. A board reads
     /// a layer before the player, which is the last element the window's own
-    /// content holds, and an open menu after everything. The window under a
+    /// content holds, and an open menu after everything, unless the menu
+    /// names the element it is read before. The window under a
     /// layer that another layer covers is out of reach, as a board lists it.
     /// An alert is a sheet, which the renderer takes in with the window or
     /// layer it is on.
@@ -101,6 +102,11 @@ private final class BaeShotDressing: ShotDressing {
                 else if !ShotMenuWindows.holds(panel) {
                     .before { tree, root in
                         Self.playerStart(in: tree, root: root)
+                    }
+                }
+                else if let name = ShotMenuWindows.readBefore(panel) {
+                    .before { tree, _ in
+                        tree.nodes.firstIndex { $0.controlName == name }
                     }
                 }
                 else {

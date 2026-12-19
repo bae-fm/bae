@@ -341,7 +341,8 @@ extension ShotScene {
                 },
                 at: artistPickerOrigin(example),
                 size: CGSize(width: 440, height: 640),
-                overSheet: editor
+                overSheet: editor,
+                readBefore: String(localized: "Album year")
             )
         default:
             editor

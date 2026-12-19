@@ -95,13 +95,16 @@ enum OverWindow {
     /// sheet's edges. The menu's top-left is `origin` points from the
     /// content's top-left, and takes no room in the content. The window is a
     /// layer over an area that reaches `shadowRoom` past each side of
-    /// `size`, the menu's own size.
+    /// `size`, the menu's own size. A board reads a dropdown of a field inside
+    /// the sheet where the field is, so `readBefore` names the sheet's element
+    /// the menu's elements are read before.
     @MainActor
     static func menu(
         _ menu: some View,
         at origin: CGPoint,
         size: CGSize,
-        overSheet sheet: some View
+        overSheet sheet: some View,
+        readBefore: String? = nil
     ) -> some View {
         let shadowRoom: CGFloat = 40
         return sheet.overlay(alignment: .topLeading) {
@@ -121,7 +124,9 @@ enum OverWindow {
                                 maxHeight: .infinity,
                                 alignment: .topLeading
                             )
-                            .background(MenuWindowMark())
+                            .background(
+                                MenuWindowMark(readBefore: readBefore)
+                            )
                     }
                 ])
                 .offset(x: origin.x - shadowRoom, y: origin.y - shadowRoom)
@@ -151,7 +156,9 @@ enum OverWindow {
     /// edge `bottom` points above the window's bottom, its right edge
     /// `trailing` points in from the window's right, and its arrow, which
     /// points down at the control, `arrowFromTrailing` points in from the
-    /// body's right edge, as the boards place it.
+    /// body's right edge, as the boards place it. The popover is a layer, a
+    /// window of its own as the app's popover is, so the element list reads it
+    /// before the player bar, where the boards read it.
     @MainActor
     static func popover(
         _ content: some View,
@@ -160,21 +167,27 @@ enum OverWindow {
         arrowFromTrailing: CGFloat,
         over window: some View
     ) -> some View {
-        ZStack(alignment: .bottomTrailing) {
-            window
-            PlacedPopover(
-                content: content,
-                arrowSide: .bottom,
-                arrowFromTrailing: arrowFromTrailing
-            )
-            // The face holds its arrow under the body and a room for its
-            // shadow around it.
-            .padding(.bottom, bottom - popoverArrowLength - popoverShadowRoom)
-            .padding(.trailing, trailing - popoverShadowRoom)
-            // The app's popover is a window of its own, which the boards
-            // read where it sits, before the player bar under it.
-            .accessibilitySortPriority(0)
-        }
+        window.macLayers([
+            MacLayer(id: "popover") {
+                PlacedPopover(
+                    content: content,
+                    arrowSide: .bottom,
+                    arrowFromTrailing: arrowFromTrailing
+                )
+                // The face holds its arrow under the body and a room for its
+                // shadow around it.
+                .padding(
+                    .bottom,
+                    bottom - popoverArrowLength - popoverShadowRoom
+                )
+                .padding(.trailing, trailing - popoverShadowRoom)
+                .frame(
+                    maxWidth: .infinity,
+                    maxHeight: .infinity,
+                    alignment: .bottomTrailing
+                )
+            }
+        ])
     }
 
     /// `content` drawn as a popover over `window`, `distance` points from
@@ -362,31 +375,52 @@ struct SettingsWindowShot<Page: View>: View {
 
 /// The windows of the open menus a scene shows (`OverWindow.menu`), which the
 /// element list reads after everything under them, as a board lists an open
-/// menu.
+/// menu, or before the element a menu names (`readBefore`).
 @MainActor
 enum ShotMenuWindows {
     private static let windows = NSHashTable<NSWindow>.weakObjects()
+    private static let names =
+        NSMapTable<NSWindow, NSString>.weakToStrongObjects()
 
     static func holds(_ window: NSWindow) -> Bool {
         windows.contains(window)
     }
 
-    fileprivate static func add(_ window: NSWindow) {
+    /// The name of the element that `window`'s menu is read before, or nil
+    /// for a menu read after everything.
+    static func readBefore(_ window: NSWindow) -> String? {
+        names.object(forKey: window) as String?
+    }
+
+    fileprivate static func add(_ window: NSWindow, readBefore: String?) {
         windows.add(window)
+        if let readBefore {
+            names.setObject(readBefore as NSString, forKey: window)
+        }
     }
 }
 
 /// Marks the window it is in as an open menu's.
 private struct MenuWindowMark: NSViewRepresentable {
+    var readBefore: String?
+
     final class Mark: NSView {
+        var readBefore: String?
+
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
             guard let window else { return }
-            MainActor.assumeIsolated { ShotMenuWindows.add(window) }
+            MainActor.assumeIsolated {
+                ShotMenuWindows.add(window, readBefore: readBefore)
+            }
         }
     }
 
-    func makeNSView(context: Context) -> NSView { Mark() }
+    func makeNSView(context: Context) -> NSView {
+        let mark = Mark()
+        mark.readBefore = readBefore
+        return mark
+    }
 
     func updateNSView(_ view: NSView, context: Context) {}
 }
