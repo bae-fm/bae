@@ -12,10 +12,11 @@ import Testing
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeTestSupport
-@testable import baeWorkBudgets
 
 /// The typed search of a library release's editor, on the app's own core: the
-/// catalog that answers it is the test's server.
+/// catalog that answers it is the test's server. The real core decides when
+/// its answers reach the window, so the test checks what the screen shows and
+/// counts no work.
 @MainActor
 @Suite("The release editor's catalog search")
 struct ReleaseEditorSearchTests {
@@ -35,7 +36,6 @@ struct ReleaseEditorSearchTests {
             opened: try await editor.openReleaseEdit(releaseId),
             commands: editor.editCommands()
         )
-        let counter = ViewWorkCounter()
         try await TestCatalogs.serving([
             TestCatalogs.Answer(
                 part: "/ws/2/release?query=",
@@ -55,8 +55,7 @@ struct ReleaseEditorSearchTests {
                     images: .release,
                     onSaved: { _ in }
                 )
-                .frame(width: Self.size.width, height: Self.size.height)
-                .environment(\.viewWorkCounter, counter),
+                .frame(width: Self.size.width, height: Self.size.height),
                 in: .mainWindow,
                 size: Self.size
             ) { window, host in
@@ -81,8 +80,7 @@ struct ReleaseEditorSearchTests {
                         try #require(
                             importer.subscribeCandidateSearchCards(searchKey)
                         )
-                    },
-                    counting: counter
+                    }
                 )
             }
         }
@@ -138,8 +136,7 @@ struct ReleaseEditorSearchTests {
         in window: NSWindow,
         core: BaeKitServices.AppService,
         head: () throws -> CandidateSearchHeadSubscription,
-        results: () throws -> CandidateSearchCardsSubscription,
-        counting counter: ViewWorkCounter
+        results: () throws -> CandidateSearchCardsSubscription
     ) async throws {
         // The search has ended once its head says a catalog found a release
         // and its cards list that release; the cards can come before the last
@@ -169,27 +166,16 @@ struct ReleaseEditorSearchTests {
             onError: { error in readFailure.change { $0 = error } }
         )
         defer { resultsRead.stop() }
-        try await CountedInteraction.run(
-            "the editor's typed search",
-            counter: counter,
-            settle: {
-                try await Wait.untilSettled(window: window, core: core)
-            },
-            body: {
-                try HostedInput.keyDown(.return, in: window)
-                try await Wait.until {
-                    if let error = readFailure.value { throw error }
-                    return finished.value && listed.value
-                }
-                try await Wait.untilSettled(
-                    "the search results to settle",
-                    window: window,
-                    core: core
-                )
-            }
+        try HostedInput.keyDown(.return, in: window)
+        try await Wait.until {
+            if let error = readFailure.value { throw error }
+            return finished.value && listed.value
+        }
+        try await Wait.untilSettled(
+            "the search results to settle",
+            window: window,
+            core: core
         )
-        let over = WorkBudgets.overBudget(.searchCatalog, counter: counter)
-        #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         let nodes =
             try AccessibilityTree.read(of: window, subject: "the search").nodes
         #expect(

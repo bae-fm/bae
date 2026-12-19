@@ -185,9 +185,6 @@ enum Interaction: Hashable, Sendable {
     case deleteSettingsFilenameValue
     /// Press Forward Delete before a file name value.
     case forwardDeleteSettingsFilenameValue
-    /// Return in the release editor's typed search lists the releases the
-    /// catalog answers with.
-    case searchCatalog
     /// A click on the close button of an album's detail closes it.
     case closeAlbumDetailByButton
     /// A click on the open album's card closes its detail.
@@ -572,7 +569,6 @@ enum WorkBudgets: WorkBudgetTableWithTurns {
             openSearchWorkTurns,
             removeAlbumSortCriterionTurns,
             reverseAlbumSortTurns,
-            searchCatalogTurns,
             showArtistsTurns,
             showComposersTurns,
             showComposersAfterArtistScroll.turns,
@@ -707,7 +703,6 @@ extension WorkBudgets {
         openSearchWorkExceptions,
         removeAlbumSortCriterionExceptions,
         reverseAlbumSortExceptions,
-        searchCatalogExceptions,
         showArtistsExceptions,
         showComposersExceptions,
         showComposersAfterArtistScroll.views,

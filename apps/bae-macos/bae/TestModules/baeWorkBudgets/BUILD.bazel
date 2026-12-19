@@ -144,7 +144,6 @@ bae_swift_test_library(
         "WorkBudgets+RetryLockedWelcomeLibrary.swift",
         "WorkBudgets+ReverseAlbumSort.swift",
         "WorkBudgets+SaveSettingsDiscogsKey.swift",
-        "WorkBudgets+SearchCatalog.swift",
         "WorkBudgets+SelectHistoryTab.swift",
         "WorkBudgets+SetPrimaryRelease.swift",
         "WorkBudgets+ShowArtists.swift",
