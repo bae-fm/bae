@@ -1,7 +1,8 @@
-import BaeKit
-
 // periphery:ignore:all - baeAppTests makes the recorder, starts and stops it
 // and reads what it records.
+
+import BaeKit
+
 #if DEBUG
     private let streamLogger = Logger.bae("MotionRecorder")
 

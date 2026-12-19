@@ -3,7 +3,6 @@ import BaeKit
 import BaeKitServices
 import BaeKitViews
 import Combine
-import MacComponents
 import MacServices
 import SwiftUI
 import os.log
