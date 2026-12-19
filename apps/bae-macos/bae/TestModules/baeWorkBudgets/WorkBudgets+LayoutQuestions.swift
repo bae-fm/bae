@@ -151,6 +151,8 @@ extension WorkBudgets {
         .changeSettingsDownloadLimit: 48,
         .importSettings(.changeDestination): 53,
         .changeSettingsLoudness: 66,
+        // The Port row draws its draft field through MacPortField, a view
+        // that counts its own layout questions.
         .changeSettingsMcpPort: 224,
         .changeSettingsSaveBitDepth: 236,
         .changeSettingsSaveBitrate: 236,
