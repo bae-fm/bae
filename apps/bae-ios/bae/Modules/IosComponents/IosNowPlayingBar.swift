@@ -31,7 +31,13 @@ private struct IosMiniPlayerPlacement: ViewModifier {
     func body(content: Content) -> some View {
         VStack(spacing: 0) {
             if !isKeyboardOpen {
-                content
+                // The margins go on each view the content draws, so a
+                // screen with nothing playing gives its foot none.
+                ForEach(subviews: content) { bar in
+                    bar
+                        .padding(.horizontal, ThemeSpace.related)
+                        .padding(.bottom, ThemeSpace.related)
+                }
             }
             // Listens while the bar is gone: a view with no content may
             // never receive the notification that the keyboard closed.

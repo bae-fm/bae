@@ -56,9 +56,5 @@ struct IosNowPlayingBarContainer: View {
             onNext: { playback.nextTrack() },
             onOpen: { screens.openFullPlayer() }
         )
-        // The bar's margins are here, so a screen with nothing playing
-        // gives its foot none.
-        .padding(.horizontal, ThemeSpace.related)
-        .padding(.bottom, ThemeSpace.related)
     }
 }
