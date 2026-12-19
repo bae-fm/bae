@@ -210,7 +210,7 @@ extension ShotScene {
             ),
             prepare: { shot in
                 let answers = shot.answers
-                let preview = mergePreview(page)
+                let preview = mergePreview()
                 let candidates = mergeCandidates
                 shot.personEditorReads = PersonEditorReads(
                     mergeFinder: { _, _ in .fixed(candidates, answers: answers) },
@@ -233,7 +233,7 @@ extension ShotScene {
         ]
     }
 
-    private static func role(_ name: String) -> BridgePersonSectionKind {
+    static func role(_ name: String) -> BridgePersonSectionKind {
         .role(
             heading: BridgeCreditRole.word(name),
             role: BridgePersonRoleKey(role: name.lowercased(), roleWords: nil)
@@ -264,7 +264,7 @@ extension ShotScene {
 
     /// What merging Mara Quill and Mara Quil shows: the two people's sections
     /// and the page they become.
-    private static func mergePreview(_ page: BoardPerson.Page) -> BridgeMergePreview {
+    static func mergePreview() -> BridgeMergePreview {
         func head(_ name: String, picture: Bool) -> BridgePersonHead {
             BridgePersonHead(
                 personId: BoardLibrary.id(name),

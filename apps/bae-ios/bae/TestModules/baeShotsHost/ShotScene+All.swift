@@ -9,6 +9,8 @@ extension ShotScene {
     /// `ShotScenes/Components/<Component>.swift`.
     static let componentScenes: [ShotScene] =
         [
+            artworkScenes,
+            avatarScenes,
             iosAccentPickerScenes,
             iosActivityButtonScenes,
             iosActivityScenes,
@@ -33,6 +35,8 @@ extension ShotScene {
             iosListHeadingScenes,
             iosListScenes,
             iosMatchCodeScenes,
+            logoScenes,
+            mergePreviewScenes,
             iosMoreMenuScenes,
             iosNavBarScenes,
             iosNoteScenes,
@@ -42,7 +46,9 @@ extension ShotScene {
             iosPinningRowScenes,
             iosPinningScreenScenes,
             iosPinsAtOnceScenes,
+            pictureTileScenes,
             iosPlaylistHeaderScenes,
+            playlistPictureScenes,
             iosProgressScenes,
             iosPullDownButtonScenes,
             iosQRScannerScenes,
@@ -69,6 +75,7 @@ extension ShotScene {
             iosUsageKeyScenes,
             iosWelcomeActionsScenes,
             iosWelcomeHomeScenes,
+            siteMarkScenes,
             statusChipScenes,
         ]
         .flatMap { $0 }
