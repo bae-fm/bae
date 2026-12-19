@@ -15,6 +15,7 @@ kt_jvm_library(
         "SessionPictures.kt",
         "SessionScreen.kt",
         "ShortcutActions.kt",
+        "Snackbars.kt",
     ],
     deps = [
         "//apps/bae-android/app:res",

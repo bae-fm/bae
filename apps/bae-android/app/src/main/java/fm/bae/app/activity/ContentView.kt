@@ -6,9 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -30,7 +28,6 @@ import fm.bae.app.OAuthProviders
 import fm.bae.app.R
 import fm.bae.app.ScreenFailure
 import fm.bae.app.coreString
-import fm.bae.app.data.SessionMessage
 import fm.bae.app.session.AppScreen
 import fm.bae.app.session.AppSessionHolder
 import fm.bae.app.session.DeviceResetRun
@@ -456,35 +453,5 @@ private fun LibraryOpenScreen(
             searchRequests = searchRequests.receiveAsFlow(),
             actions = actions,
         )
-    }
-}
-
-/** A reported bug as a snackbar: "Something went wrong", which the person can only dismiss. */
-suspend fun showBugSnackbar(
-    host: SnackbarHostState,
-    context: Context,
-) {
-    host.showSnackbar(
-        message = context.coreString("core.error.category.internal"),
-        withDismissAction = true,
-        duration = SnackbarDuration.Long,
-    )
-}
-
-/** [message] as a snackbar: its Retry runs the failed action again; otherwise it only dismisses. */
-suspend fun showSessionMessageSnackbar(
-    host: SnackbarHostState,
-    message: SessionMessage,
-    retryLabel: String,
-) {
-    val result =
-        host.showSnackbar(
-            message = message.error.line,
-            actionLabel = message.retry?.let { retryLabel },
-            withDismissAction = true,
-            duration = SnackbarDuration.Long,
-        )
-    if (result == SnackbarResult.ActionPerformed) {
-        message.retry?.invoke()
     }
 }

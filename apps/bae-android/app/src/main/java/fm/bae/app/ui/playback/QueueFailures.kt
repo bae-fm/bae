@@ -99,7 +99,11 @@ internal fun UpcomingFailureNotice(session: OpenLibrary) {
         .collectAsState()
     val context = LocalContext.current
     val shown = failure?.let { context.displayError(it) } ?: return
-    UpcomingFailure(shown, onRetry = { playback.upcoming.retry() })
+    UpcomingFailure(
+        shown,
+        onRetry = { playback.upcoming.retry() },
+        modifier = Modifier.countsLayout("UpcomingFailureNotice"),
+    )
 }
 
 /** The notice for the read of the context's tail that stopped with [shown]. */
@@ -107,15 +111,16 @@ internal fun UpcomingFailureNotice(session: OpenLibrary) {
 fun UpcomingFailure(
     shown: DisplayError,
     onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     AndroidNotice(
         title = LocalContext.current.coreString("ui.queue.upcoming_failed"),
         advice = null,
         error = shown,
         modifier =
-            Modifier
+            modifier
                 .padding(horizontal = ThemeSpace.group, vertical = ThemeSpace.related)
-                .countsLayout("UpcomingFailureNotice"),
+                .countsLayout("UpcomingFailure"),
         look = NoticeLook.CENTERED,
         action = shown.retryAction(onClick = onRetry),
     )
