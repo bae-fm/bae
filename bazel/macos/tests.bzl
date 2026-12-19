@@ -148,6 +148,7 @@ def bae_mac_test(
         name = name + "_runner",
         host_environment = host_environment,
         foreground = "mac" if hosted else "",
+        place_test_host = True,
         runner = name + "_xcode_runner",
     )
 

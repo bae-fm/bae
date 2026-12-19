@@ -141,10 +141,10 @@ class ForegroundTests(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.path = Path(folder.name)
 
-    def launch(self, case, platform="mac", own_limit=None, hold_limit=HOLD_LIMIT):
+    def launch(self, case, platform="mac", own_limit=None, hold_limit=HOLD_LIMIT, launched=None):
         command = [sys.executable, __file__, "child", str(self.path), case]
         with (self.path / "command.log").open("w+") as log, redirect_stdout(log), redirect_stderr(log):
-            status = run(self.path, platform, command, RUN_NAME, own_limit, hold_limit)
+            status = run(self.path, platform, command, RUN_NAME, own_limit, hold_limit, launched=launched)
             log.seek(0)
             return status, log.read()
 
@@ -322,6 +322,21 @@ class ForegroundTests(unittest.TestCase):
         self.assertEqual(status, 0, output)
         self.assertNotIn("Foreground launch", output)
         self.assertEqual(output.count("Foreground case waited"), 2, output)
+        self.assert_available("bae-foreground.lock")
+
+    def test_the_first_mac_launch_of_a_build_takes_a_turn_until_it_registers(self):
+        # macOS scans a build of the test host at its first launch on the Mac
+        # and shows a window that takes the Mac's key focus, so that launch
+        # holds the foreground until the host registers.
+        launched = self.path / "build.launched"
+        status, output = self.launch("cases", launched=launched)
+        self.assertEqual(status, 0, output)
+        self.assertEqual(output.count("Foreground launch waited"), 1, output)
+        self.assertTrue(launched.exists())
+        # A later launch of the build takes none.
+        status, output = self.launch("mac_cases", launched=launched)
+        self.assertEqual(status, 0, output)
+        self.assertNotIn("Foreground launch", output)
         self.assert_available("bae-foreground.lock")
 
     def test_a_ui_run_holds_one_turn_until_its_command_ends(self):

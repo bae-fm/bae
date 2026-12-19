@@ -29,6 +29,13 @@ for name in TEST_TOTAL_SHARDS TEST_SHARD_INDEX TEST_SHARD_STATUS_FILE; do
 done
 set -o pipefail
 
+# A Mac test launches its test host from the Mac's test-host folder, which the
+# step before the runner places it in (apple_test_host.py). Another test runs
+# the runner alone.
+place_test_host=(
+# PLACE_TEST_HOST
+)
+
 # When a run reaches its time limit, its executor sends SIGTERM to each of its
 # process groups, and SIGKILL once its grace period ends. Xcode cancels a run
 # on SIGINT and then writes its result bundle, which took it about 40 seconds
@@ -40,7 +47,8 @@ trap 'stopped=1' TERM
 set -m
 (
     trap '' TERM
-    /bin/bash "$runner" "$@" 2>&1 | tee -i "$TEST_LOG_FILE"
+    ${place_test_host[@]+"${place_test_host[@]}"} /bin/bash "$runner" "$@" 2>&1 |
+        tee -i "$TEST_LOG_FILE"
 ) &
 pipeline=$!
 set +m

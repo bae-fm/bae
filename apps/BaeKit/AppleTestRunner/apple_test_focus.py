@@ -2,7 +2,10 @@
 
 A hosted iPhone run takes a turn for its launch, since macOS activates the
 iPhone app as it launches; a hosted Mac run takes none, since its test host
-launches as a background-only app, which macOS never activates. A hosted run
+launches as a background-only app, which macOS never activates, until a launch
+of the host's build has registered on this Mac: macOS scans the build at its
+first launch and shows a window that takes the Mac's key focus while it scans
+(apple_test_host.py). A hosted run
 takes a turn for each case that asks. A UI test
 run, whose runner drives the Mac's mouse and keyboard from outside the app,
 holds one turn for its whole run. A run's time limit counts its own work: its
@@ -265,8 +268,11 @@ class Foreground:
     its turns holds the foreground past `hold_limit`, if it has one.
     """
 
-    def __init__(self, listener, file, own, target, hold_limit=HOLD_LIMIT):
+    def __init__(self, listener, file, own, target, hold_limit=HOLD_LIMIT, launched=None):
         self.listener = listener
+        # The file that says a launch of the Mac test host's build registered
+        # on this Mac, which the first registration writes.
+        self.launched = launched
         self.file = file
         self.own = own
         self.target = target
@@ -370,6 +376,8 @@ class Foreground:
             client.sendall(b"L")
             if self.read(client, exited) != b"P":
                 raise HostExited("The app sent an invalid foreground registration.")
+            if self.launched is not None:
+                self.launched.touch()
             self.release()
             client.sendall(b"R")
             while True:
@@ -491,13 +499,16 @@ def launch(folder, platform, own):
         raise ValueError(f"The runner runs a mac, iphone or ui run, not {platform}")
 
 
-def run(folder, platform, command, target, own_limit=None, hold_limit=HOLD_LIMIT, clock=monotonic):
+def run(
+    folder, platform, command, target, own_limit=None, hold_limit=HOLD_LIMIT, clock=monotonic, launched=None
+):
     """Runs `command` with foreground turns, naming the run `target` to the
     runs that wait behind its turns. `platform` is the hosted app, "mac" or
     "iphone", whose launch and case turns `hold_limit` bounds, or "ui" for a UI
     test run, which holds one turn throughout, so `own_limit` bounds the turn.
-    A Mac run's launch takes no turn: its test host launches as a
-    background-only app, which macOS never activates.
+    A Mac run's launch takes no turn once `launched`, the file that says a
+    launch of the test host's build registered on this Mac, exists: its test
+    host launches as a background-only app, which macOS never activates.
     `own_limit` is the limit of one repetition: a command that repeats its
     cases with `-test-iterations N` gets N times it."""
     hosted = platform != "ui"
@@ -511,8 +522,9 @@ def run(folder, platform, command, target, own_limit=None, hold_limit=HOLD_LIMIT
     try:
         with launch(folder, platform, own):
             with (folder / "bae-foreground.lock").open("a") as file, socket.socket() as listener:
-                return Foreground(listener, file, own, target, hold_limit).run(
-                    command, hosted, launch_turn=platform == "iphone"
+                first_mac_launch = platform == "mac" and launched is not None and not launched.exists()
+                return Foreground(listener, file, own, target, hold_limit, launched).run(
+                    command, hosted, launch_turn=platform == "iphone" or first_mac_launch
                 )
     finally:
         limit = f" of its limit of {own.describe_limit()}" if own.limit is not None else ""
@@ -536,9 +548,18 @@ if __name__ == "__main__":
     user_temp = subprocess.check_output(["/usr/bin/getconf", "DARWIN_USER_TEMP_DIR"], text=True).strip()
     own_limit = os.environ.get(OWN_LIMIT_VARIABLE)
     target = os.environ.get("TEST_TARGET") or f"a run in {os.getcwd()}"
+    # A Mac test's host placement names the file (apple_test_host.py).
+    launched = os.environ.get("TEST_HOST_LAUNCHED")
     try:
         sys.exit(
-            run(Path(user_temp), sys.argv[1], sys.argv[2:], target, float(own_limit) if own_limit else None)
+            run(
+                Path(user_temp),
+                sys.argv[1],
+                sys.argv[2:],
+                target,
+                float(own_limit) if own_limit else None,
+                launched=Path(launched) if launched else None,
+            )
         )
     except KeyboardInterrupt:
         sys.exit(130)

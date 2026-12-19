@@ -21,7 +21,9 @@ bazel_dep(name = "rules_apple", version = "5.5.0")
 # The directory output setting also changes the configuration of dependencies.
 # A target feature lets the Mac test host share Swift modules with its tests.
 # Its test rules return no list of the cases they run, which CI's test report
-# counts (bazel/test_cases.bzl).
+# counts (bazel/test_cases.bzl). Its macOS runner copies the test host into each
+# run's folder, and bae's runner places the host in a folder that the runs of
+# its build share (apple_test_host.py).
 single_version_override(
     module_name = "rules_apple",
     patch_strip = 1,
@@ -36,6 +38,7 @@ single_version_override(
         "//bazel/patches:rules_apple-macos-test-env-inherit.patch",
         "//bazel/patches:rules_apple-macos-bundle-directory.patch",
         "//bazel/patches:rules_apple-test-cases-output-group.patch",
+        "//bazel/patches:rules_apple-macos-test-host-folder.patch",
     ],
 )
 

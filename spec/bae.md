@@ -8524,10 +8524,19 @@ settled reading.
 The Mac and iPhone interaction runners prepare the app, bundle and test library
 while other tests can use the foreground. macOS activates the iPhone app as it
 launches, so the iPhone runner reserves the Mac's foreground before it calls
-Xcode to launch the app and releases it when the app registers. The Mac test
-host launches as a background-only app, which macOS never activates, so the Mac
-runner's launch takes no turn; once launched, the host becomes an agent app with
-no Dock icon, which a test activates in a turn. On a Mac, the iPhone test host moves its window to the test display
+Xcode to launch the app and releases it when the app registers. Each Mac test
+launches the Mac test host from a folder of the build volume's test-host
+folder, one for each build of the host, which the runs of that build on the
+Mac share. macOS scans an app the first time it starts it from a file and
+shows a window that takes the Mac's key focus while it scans, so it scans each
+build of the host once on each Mac. The Mac runner keeps the three builds that
+runs used last and removes the other builds that no run uses. The Mac test host
+launches as a background-only app, which macOS never activates, so the Mac
+runner's launch takes no turn once a launch of its build has registered on the
+Mac. Until then a window test's launch takes a turn and releases it when the
+host registers, so that macOS scans the host while no other test holds the
+foreground. Once launched, the host becomes an agent app with no Dock icon,
+which a test activates in a turn. On a Mac, the iPhone test host moves its window to the test display
 before it finishes registering. If that move fails, the host ends the run
 before XCTest starts a case. A Mac test that needs the Mac's key focus and an
 iPhone test that opens a menu on the Mac take turns in the foreground. A Mac

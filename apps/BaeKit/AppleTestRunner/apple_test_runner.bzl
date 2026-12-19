@@ -49,8 +49,15 @@ def _apple_test_runner_impl(ctx):
             template.path,
             ctx.attr.foreground,
             ctx.file._focus.short_path,
+            ctx.file._host.short_path if ctx.attr.place_test_host else "",
         ],
-        command = """awk -v runner="$2" -v foreground="$4" -v focus="$5" '
+        command = """awk -v runner="$2" -v foreground="$4" -v focus="$5" -v host="$6" '
+            /^# PLACE_TEST_HOST$/ {
+                if (host != "") {
+                    print "    python3 " host " \\"%(test_host_path)s\\" --"
+                }
+                next
+            }
             /^# APPLE_RUNNER$/ {
                 while ((read_line = (getline line < runner)) > 0) {
                     if (foreground != "" && line ~ /^[[:space:]]*xcodebuild test-without-building /) {
@@ -83,6 +90,8 @@ def _apple_test_runner_impl(ctx):
     )
     if ctx.attr.foreground:
         runfiles = runfiles.merge(ctx.runfiles(files = [ctx.file._focus]))
+    if ctx.attr.place_test_host:
+        runfiles = runfiles.merge(ctx.runfiles(files = [ctx.file._host]))
     # The Mac runner expands TEST_TMPDIR when it writes the host environment
     # in the xctestrun file. Leave the home of Bazel's tools and Xcode alone.
     host_environment = dict(getattr(runner, "test_environment", {}))
@@ -109,7 +118,13 @@ apple_test_runner = rule(
         # app, whose launch and cases take turns,
         # as a "ui" test run, which holds one turn throughout, or not at all.
         "foreground": attr.string(values = ["", "mac", "iphone", "ui"]),
+        # Whether the run launches its test host from the Mac's test-host
+        # folder, which apple_test_host.py places it in, as a Mac test does:
+        # macOS scans an app the first time it starts it from a file, and its
+        # window takes the Mac's key focus while it scans.
+        "place_test_host": attr.bool(),
         "_focus": attr.label(default = Label("//apps/BaeKit/AppleTestRunner:apple_test_focus.py"), allow_single_file = True),
+        "_host": attr.label(default = Label("//apps/BaeKit/AppleTestRunner:apple_test_host.py"), allow_single_file = True),
         "runner": attr.label(mandatory = True, providers = [AppleTestRunnerInfo]),
         "_report": attr.label(default = Label("//apps/BaeKit/AppleTestRunner:apple_test_results.py"), allow_single_file = True),
         "_template": attr.label(default = Label("//apps/BaeKit/AppleTestRunner:apple_test_runner.template.sh"), allow_single_file = True),
