@@ -145,32 +145,21 @@ public struct IosRow<Trailing: View>: View {
             if let lead {
                 LeadView(lead: lead)
             }
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: ThemeSpace.related) {
-                    title
+            if let value {
+                ValueBesideWords {
+                    words
+                    value
                         .themeText(.body)
-                        .foregroundStyle(titleColor)
-                    if let tag {
-                        StatusChip(tag)
-                    }
-                }
-                if let subtitle {
-                    subtitle
-                        .themeText(.detail)
-                        .foregroundStyle(tone?.color ?? Theme.textSecondary)
+                        .lineLimit(1)
+                        .foregroundStyle(
+                            subtitle == nil
+                                ? tone?.color ?? Theme.textSecondary
+                                : Theme.textSecondary
+                        )
                 }
             }
-            .multilineTextAlignment(.leading)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            if let value {
-                value
-                    .themeText(.body)
-                    .lineLimit(1)
-                    .foregroundStyle(
-                        subtitle == nil
-                            ? tone?.color ?? Theme.textSecondary
-                            : Theme.textSecondary
-                    )
+            else {
+                words
             }
             end
         }
@@ -181,6 +170,27 @@ public struct IosRow<Trailing: View>: View {
         // The row is its whole box, to a finger and to VoiceOver, as the
         // board's is.
         .contentShape([.interaction, .accessibility], .rect)
+    }
+
+    /// The title, with its tag, over the subtitle.
+    private var words: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: ThemeSpace.related) {
+                title
+                    .themeText(.body)
+                    .foregroundStyle(titleColor)
+                if let tag {
+                    StatusChip(tag)
+                }
+            }
+            if let subtitle {
+                subtitle
+                    .themeText(.detail)
+                    .foregroundStyle(tone?.color ?? Theme.textSecondary)
+            }
+        }
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// The checkmark of a chosen row, or the chevron of a row that opens a
@@ -235,6 +245,59 @@ extension IosRow where Trailing == EmptyView {
         ) {
             EmptyView()
         }
+    }
+}
+
+/// A row's words, then its value, as the boards set them: the value takes
+/// its own width, up to `valueShare` of the space, and the words take the
+/// rest. An `HStack` instead offers each half, which cuts a value off while
+/// the words leave room for it.
+private struct ValueBesideWords: Layout {
+    private static let valueShare = 0.55
+
+    func sizeThatFits(
+        proposal: ProposedViewSize,
+        subviews: Subviews,
+        cache _: inout Void
+    ) -> CGSize {
+        let width =
+            proposal.width
+            ?? subviews.reduce(ThemeSpace.group) { $0 + $1.sizeThatFits(.unspecified).width }
+        let value = valueSize(subviews[1], in: width)
+        let words = subviews[0].sizeThatFits(wordsProposal(width: width, value: value))
+        return CGSize(width: width, height: max(words.height, value.height))
+    }
+
+    func placeSubviews(
+        in bounds: CGRect,
+        proposal _: ProposedViewSize,
+        subviews: Subviews,
+        cache _: inout Void
+    ) {
+        let value = valueSize(subviews[1], in: bounds.width)
+        subviews[0]
+            .place(
+                at: CGPoint(x: bounds.minX, y: bounds.midY),
+                anchor: .leading,
+                proposal: wordsProposal(width: bounds.width, value: value)
+            )
+        subviews[1]
+            .place(
+                at: CGPoint(x: bounds.maxX, y: bounds.midY),
+                anchor: .trailing,
+                proposal: ProposedViewSize(value)
+            )
+    }
+
+    private func valueSize(_ value: LayoutSubview, in width: CGFloat) -> CGSize {
+        let ideal = value.sizeThatFits(.unspecified).width
+        return value.sizeThatFits(
+            ProposedViewSize(width: min(ideal, width * Self.valueShare), height: nil)
+        )
+    }
+
+    private func wordsProposal(width: CGFloat, value: CGSize) -> ProposedViewSize {
+        ProposedViewSize(width: max(0, width - value.width - ThemeSpace.group), height: nil)
     }
 }
 
