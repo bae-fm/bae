@@ -25,7 +25,6 @@ public struct IosScreen<Trailing: View, Content: View>: View {
         _ title: Text? = nil,
         large: Bool = false,
         back: Text? = nil,
-        subject: IosBarSubject? = nil,
         @ViewBuilder trailing: () -> Trailing,
         @ViewBuilder content: () -> Content
     ) {
@@ -33,7 +32,7 @@ public struct IosScreen<Trailing: View, Content: View>: View {
             title,
             large: large,
             back: back,
-            bar: .fixed(subject, trailing()),
+            bar: .fixed(nil, trailing()),
             content: content
         )
     }
