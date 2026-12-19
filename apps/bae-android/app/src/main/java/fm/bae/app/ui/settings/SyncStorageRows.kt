@@ -149,7 +149,6 @@ private fun OpenFolderRow(folder: BridgeFolderLabel) {
     var openFailure by remember { mutableStateOf<DisplayError?>(null) }
     AndroidRow(
         title = stringResource(R.string.settings_open_in_browser),
-        action = true,
         onClick = { openFailure = openInBrowser(context, folder.webUrl, R.string.settings_folder_no_app) },
     )
     openFailure?.let { AndroidNotice(it) }
