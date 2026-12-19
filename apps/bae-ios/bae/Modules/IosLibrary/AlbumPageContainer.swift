@@ -80,6 +80,11 @@ public struct AlbumPageContainer: View {
         // Another release moves the open reads in place, so only the page
         // leaving closes them.
         .readTaskOnAppearance(id: request) { show() }
+        // A cover stops the reads and keeps the page, which the reads update
+        // again when the cover closes.
+        .onCovered {
+            reader.reader { AlbumPageReader(library: library) }.suspend()
+        }
         .task {
             await Task.untilCancelled()
             reader.reader { AlbumPageReader(library: library) }.close()

@@ -14,7 +14,7 @@ extension View {
         #if DEBUG
             modifier(ScheduledReadTask(id: id, reads: reads, action: action))
         #else
-            task(id: id) { await action() }
+            modifier(UncoveredTask(id: id, action: action))
         #endif
     }
 
@@ -28,7 +28,7 @@ extension View {
         #if DEBUG
             modifier(ScheduledReadOnAppearance(id: id, action: action))
         #else
-            task(id: id) { await action() }
+            modifier(UncoveredTask(id: id, action: action))
         #endif
     }
 
@@ -55,10 +55,59 @@ extension View {
                 )
             )
         #else
-            task { await action() }
+            modifier(UncoveredTask(id: ReadsOnce(), action: action))
         #endif
     }
+
+    /// Runs `action` each time a full-screen cover covers the view
+    /// (`ScreenCovers`), for a view whose reads stay open after its read
+    /// task ends, which the action stops. Its read tasks start again when
+    /// the cover closes.
+    public func onCovered(_ action: @escaping @MainActor () -> Void)
+        -> some View
+    {
+        modifier(OnCovered(action: action))
+    }
 }
+
+/// Runs `action` each time a full-screen cover covers the view.
+private struct OnCovered: ViewModifier {
+    let action: @MainActor () -> Void
+
+    @Environment(\.coverPlace)
+    private var place
+
+    func body(content: Content) -> some View {
+        content.onChange(of: place.isCovered) { _, covered in
+            if covered { action() }
+        }
+    }
+}
+
+/// A read task's id while the view is covered or not: a task for a covered
+/// view starts nothing, and the view's uncovering starts it again.
+private struct Uncovered<ID: Equatable>: Equatable {
+    let id: ID
+    let isCovered: Bool
+}
+
+#if !DEBUG
+    private struct UncoveredTask<ID: Equatable>: ViewModifier {
+        let id: ID
+        let action: @MainActor @Sendable () async -> Void
+
+        @Environment(\.coverPlace)
+        private var place
+
+        func body(content: Content) -> some View {
+            let isCovered = place.isCovered
+            return content.task(id: Uncovered(id: id, isCovered: isCovered)) {
+                [isCovered] in
+                if !isCovered { await action() }
+            }
+        }
+    }
+#endif
 
 extension View {
     /// `onAppear(perform:)` for an action that opens a read. A debug build
@@ -118,16 +167,21 @@ private struct ReadsOnce: Equatable, Sendable {}
         let action: @MainActor @Sendable () async -> Void
 
         @State
-        private var scheduling = Scheduling<ID>()
+        private var scheduling = Scheduling<Uncovered<ID>>()
         @Environment(\.windowPendingWork)
         private var work
+        @Environment(\.coverPlace)
+        private var place
 
         func body(content: Content) -> some View {
+            let isCovered = place.isCovered
             // The scheduling is a reference that holds no state SwiftUI
-            // reads, so the body changes it without a new run.
-            scheduling.schedule(id, in: work, reads: reads)
+            // reads, so the body changes it without a new run. A covered
+            // view's task opens no read.
+            let shown = Uncovered(id: id, isCovered: isCovered)
+            scheduling.schedule(shown, in: work, reads: reads && !isCovered)
             return content.runReadTask(
-                id: id,
+                id: shown,
                 scheduling: scheduling,
                 in: work,
                 countsCompletion: countsCompletion,
@@ -141,20 +195,29 @@ private struct ReadsOnce: Equatable, Sendable {}
         let action: @MainActor @Sendable () async -> Void
 
         @State
-        private var scheduling = Scheduling<ID>()
+        private var scheduling = Scheduling<Uncovered<ID>>()
         @Environment(\.windowPendingWork)
         private var work
+        @Environment(\.coverPlace)
+        private var place
 
         func body(content: Content) -> some View {
-            content
+            let isCovered = place.isCovered
+            // A covered view's task opens no read.
+            let shown = Uncovered(id: id, isCovered: isCovered)
+            return
+                content
                 .onAppear {
-                    scheduling.appeared(id, in: work)
+                    scheduling.appeared(shown, in: isCovered ? nil : work)
                 }
-                .onChange(of: id) { _, new in
-                    scheduling.changedWhileAppeared(new, in: work)
+                .onChange(of: shown) { _, new in
+                    scheduling.changedWhileAppeared(
+                        new,
+                        in: new.isCovered ? nil : work
+                    )
                 }
                 .runReadTask(
-                    id: id,
+                    id: shown,
                     scheduling: scheduling,
                     in: work,
                     action: action
@@ -164,14 +227,20 @@ private struct ReadsOnce: Equatable, Sendable {}
 
     extension View {
         fileprivate func runReadTask<ID: Equatable>(
-            id: ID,
-            scheduling: Scheduling<ID>,
+            id: Uncovered<ID>,
+            scheduling: Scheduling<Uncovered<ID>>,
             in work: WindowPendingWork?,
             countsCompletion: Bool = false,
             action: @escaping @MainActor @Sendable () async -> Void
         ) -> some View {
             task(id: id) { @MainActor in
                 guard !Task.isCancelled, work?.acceptsReads != false else {
+                    return
+                }
+                // A covered view's task opens no read. Its id counts as the
+                // one that ran, so the uncovered body schedules the next read.
+                if id.isCovered {
+                    scheduling.started(id)
                     return
                 }
                 let completion =

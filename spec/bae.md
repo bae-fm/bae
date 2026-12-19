@@ -7587,8 +7587,9 @@ goes on following the library, unless the library closed or can no longer be
 read or written.
 
 On iOS, a screen reads only while it shows. A screen that a push or a
-full-screen cover hides stops its reads. When Back or a swipe-back uncovers the
-screen, it reads again and shows its last content until the new answers
+full-screen cover hides stops its reads, and so does a sheet that a
+full-screen cover hides. When Back, a swipe-back or the cover's close uncovers
+the screen, it reads again and shows its last content until the new answers
 arrive, never its loading state. The screen under a sheet stays partly in view,
 so it goes on reading.
 
@@ -8809,15 +8810,17 @@ UIKit and read and activate confirmation elements through AppKit accessibility.
 A menu closes before its row's action runs. A test that chooses nothing from
 a menu closes it.
 
-Each time the app settles, the iPhone harness compares the navigation stack
-with the one it saw before. After a push, the reads of the covered screen have
-ended. The reads that the app's stores keep open while the library is open stay
-open, as does the read of what the device keeps, which Settings and its Storage
-page share. After Back, the uncovered screen reads again what it read, by name
-and arguments. Before the fake hands on the new answers, the screen's
-accessibility tree is the one it showed when covered, or the one it shows once
-they arrive, such as with a setting chosen on the pushed screen. The harness
-treats a sheet as covering nothing, and checks no full-screen cover.
+Each time the app settles, the iPhone harness compares the screens it shows
+with the ones it saw before: the navigation stack, then each full-screen cover
+over it. After a push or a cover, the reads of the covered screen, and of a
+sheet over it, have ended. The reads that the app's stores keep open while the
+library is open stay open, as does the read of what the device keeps, which
+Settings and its Storage page share. After Back or a cover's close, the
+uncovered screen reads again what it read, by name and arguments. Before the
+fake hands on the new answers, the screen's accessibility tree is the one it
+showed when covered, or the one it shows once they arrive, such as with a
+setting chosen on the pushed screen. The harness treats a sheet as covering
+nothing.
 
 A tap waits for the screen's pushes, pops and presentations to end, since
 UIKit presents nothing over a presentation that has not ended. The run turns

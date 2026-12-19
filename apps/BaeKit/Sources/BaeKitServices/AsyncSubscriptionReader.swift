@@ -5,10 +5,12 @@ import Observation
 
 /// The live read of a subscription that an async call opens, such as what the
 /// sources a person's records lead to answer or where a catalog's search
-/// stands: it opens the subscription in a task and delivers each value.
+/// stands: it opens the subscription in a task and delivers each value that
+/// differs from the one it holds, so a read opened again that answers the
+/// same draws nothing again.
 @MainActor
 @Observable
-public final class AsyncSubscriptionReader<Value: Sendable> {
+public final class AsyncSubscriptionReader<Value: Sendable & Equatable> {
     /// The latest value; `nil` until the read delivers its first.
     public private(set) var value: Value?
 
@@ -32,7 +34,9 @@ public final class AsyncSubscriptionReader<Value: Sendable> {
                 let values = try await subscribe()
                 let subscription = ScreenSubscription(
                     values,
-                    onValue: { self?.value = $0 },
+                    onValue: { value in
+                        if self?.value != value { self?.value = value }
+                    },
                     onError: onError
                 )
                 if Task.isCancelled {
@@ -47,6 +51,12 @@ public final class AsyncSubscriptionReader<Value: Sendable> {
                 if !Task.isCancelled { onError(error) }
             }
         }
+    }
+
+    /// End the read and keep the value, which a covered screen draws again
+    /// until the next read delivers.
+    public func suspend() {
+        endRead()
     }
 
     /// End the read and forget the value.

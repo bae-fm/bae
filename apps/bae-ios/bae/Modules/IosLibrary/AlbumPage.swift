@@ -38,8 +38,6 @@ struct AlbumPage<Notice: View>: View {
 
     @Environment(SessionMessages.self)
     private var messages
-    @Environment(\.sheetEnvironment)
-    private var sheetEnvironment
     @State
     private var showsGallery = false
     @State
@@ -131,13 +129,13 @@ struct AlbumPage<Notice: View>: View {
                 set: { showsWhere = $0 != nil }
             )
         ) { $0 }
-        .fullScreenCover(
+        .environmentCover(
             isPresented: Binding(
                 get: { showsGallery && shown.cover != nil },
                 set: { showsGallery = $0 }
             )
         ) {
-            sheetEnvironment.install(GalleryContainer(releaseId: shown.id))
+            GalleryContainer(releaseId: shown.id)
         }
         .countsLayout(countsBody)
     }

@@ -32,8 +32,6 @@ struct PersonPicturesSheet: View {
     private var sources
     @Environment(SessionMessages.self)
     private var messages
-    @Environment(\.sheetEnvironment)
-    private var sheetEnvironment
 
     @State
     private var answers = AsyncSubscriptionReader<BridgePersonSourcePictures>()
@@ -75,10 +73,10 @@ struct PersonPicturesSheet: View {
             }
         }
         .addsPictures(to: personId, isPickerShown: $isPickerShown)
-        .fullScreenCover(item: $viewed) { picture in
-            sheetEnvironment.install(PersonPictureViewer(personId: personId, viewed: picture))
+        .environmentCover(item: $viewed) { picture in
+            PersonPictureViewer(personId: personId, viewed: picture)
         }
-        .task(id: personId) {
+        .readTask(id: personId) {
             let (sources, personId) = (sources, personId)
             answers.open(
                 { try await sources.pictures(personId) },
@@ -86,6 +84,7 @@ struct PersonPicturesSheet: View {
             )
         }
         .onDisappear { answers.close() }
+        .onCovered { answers.suspend() }
         .countsLayout(countsBody)
     }
 }

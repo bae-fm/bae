@@ -5,11 +5,12 @@ import XCTest
 @testable import ShotsHarness
 
 /// What the hosted screen showed and read, and what each screen under it did
-/// when a push hid it (spec 11.8). A screen that is
-/// hidden stops its reads, and a screen that Back uncovers reads them again
-/// and shows its last content meanwhile.
+/// when a push or a full-screen cover hid it (spec 11.8). A screen that is
+/// hidden stops its reads, and a screen that Back or a cover's close uncovers
+/// reads them again and shows its last content meanwhile.
 struct CoveredScreens {
-    /// The screens of the navigation stack shown last, the first one at the bottom.
+    /// The screens of the navigation stack shown last, then the full-screen
+    /// covers over it, the first one at the bottom.
     var stack: [StackScreen] = []
     /// The subscriptions open then.
     var reads: Set<OpenFakeRead> = []
@@ -123,8 +124,9 @@ extension HostedScreen {
             now == before ? .same : .changed(uncovered: now, covered: before)
     }
 
-    /// Fails when a screen that a push hid still reads, or when a screen that
-    /// Back uncovered does not read again. Runs once the app has settled.
+    /// Fails when a screen that a push or a cover hid still reads, or when a
+    /// screen that Back or a cover's close uncovered does not read again.
+    /// Runs once the app has settled.
     func checkCoveredReads(file: StaticString, line: UInt) {
         guard let fake else { return }
         let (stack, top) = shownScreens()
@@ -285,20 +287,43 @@ extension HostedScreen {
     }
 
     /// The screens of the window's navigation stack, from its root screen,
-    /// and the view of the top one. A new stack, such as another library's,
-    /// has a root screen of its own, so it uncovers nothing. A sheet covers
-    /// nothing, since the screen under it stays partly in view.
+    /// then each full-screen cover over them, and the view of the top one. A
+    /// new stack, such as another library's, has a root screen of its own,
+    /// so it uncovers nothing. A sheet covers nothing, since the screen under
+    /// it stays partly in view, and a full-screen cover hides each screen and
+    /// sheet under it.
     private func shownScreens() -> ([CoveredScreens.StackScreen], UIView) {
         guard let root = window.rootViewController else { return ([], window) }
         let navigation = controllers(under: root, presented: false)
             .compactMap { $0 as? UINavigationController }
             .first { $0.topViewController != nil }
-        guard let navigation, let top = navigation.topViewController else {
-            return ([CoveredScreens.StackScreen(root)], root.view)
-        }
+        let (stack, top): ([UIViewController], UIViewController) =
+            if let navigation, let top = navigation.topViewController {
+                (navigation.viewControllers, top)
+            }
+            else {
+                ([root], root)
+            }
+        let covers = fullScreenCovers(over: root)
         return (
-            navigation.viewControllers.map(CoveredScreens.StackScreen.init),
-            top.view
+            (stack + covers).map(CoveredScreens.StackScreen.init),
+            (covers.last ?? top).view
         )
+    }
+
+    /// The controllers presented over `root` that cover the whole screen,
+    /// the first one presented first. SwiftUI's `fullScreenCover` presents
+    /// over the full screen and leaves the screens under it in the window,
+    /// reading, so the check counts it as a cover too and fails on it.
+    private func fullScreenCovers(over root: UIViewController) -> [UIViewController] {
+        var covers: [UIViewController] = []
+        var presented = root.presentedViewController
+        while let shown = presented {
+            if [.fullScreen, .overFullScreen].contains(shown.modalPresentationStyle) {
+                covers.append(shown)
+            }
+            presented = shown.presentedViewController
+        }
+        return covers
     }
 }

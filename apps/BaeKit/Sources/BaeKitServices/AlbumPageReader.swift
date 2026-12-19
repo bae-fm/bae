@@ -182,13 +182,15 @@ public final class AlbumPageReader {
         )
     }
 
-    /// Work out the state from the four answers and the failure.
+    /// Work out the state from the four answers and the failure. A state
+    /// equal to the one the page shows, as reads opened again answer after a
+    /// cover closes, leaves the page as it is.
     private func refresh() {
         if let next = LibraryProjectionState.settled(
             failure: failure,
             answered: answeredPage()
         ) {
-            state = next
+            if next != state { state = next }
             if let onFirstAnswer, let request {
                 self.onFirstAnswer = nil
                 onFirstAnswer(request, hasContent ? self : nil)

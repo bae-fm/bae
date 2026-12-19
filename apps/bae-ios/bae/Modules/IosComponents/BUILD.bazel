@@ -6,6 +6,7 @@ bae_ios_swift_library(
         "Artwork.swift",
         "Avatar.swift",
         "BalancedLines.swift",
+        "EnvironmentCover.swift",
         "FailureAlert.swift",
         "IosAccentPicker.swift",
         "IosActivity.swift",

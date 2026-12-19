@@ -60,9 +60,10 @@ struct LiveReadContainer<Value: Sendable, Content: View>: View {
             Color.clear.frame(height: 0)
             content(state) { retries?.yield() }
         }
-        .task(id: key) {
+        .readTask(id: key) {
             // Each task stops only the read it opened, and the stream of
-            // Retry's asks ends when SwiftUI cancels the task.
+            // Retry's asks ends when SwiftUI cancels the task, as it does
+            // when something covers the view.
             let (asks, retry) = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
             retries = retry
             if answeredKey != key {

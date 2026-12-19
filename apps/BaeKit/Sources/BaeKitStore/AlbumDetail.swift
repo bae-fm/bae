@@ -4,7 +4,7 @@ import Foundation
 /// What an album page's four reads last returned together, each as the bridge
 /// gave it: the album's head, the choices among its releases, the shown
 /// release and the shown release's tracks.
-public struct AlbumPageValue: Sendable {
+public struct AlbumPageValue: Sendable, Equatable {
     public let head: BridgeAlbumHead
     public let choices: BridgeAlbumReleaseChoices
     public let release: BridgeRelease

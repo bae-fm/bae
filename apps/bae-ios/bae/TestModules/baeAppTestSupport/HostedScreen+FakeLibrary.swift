@@ -114,7 +114,7 @@ private struct OpenLibraryView<Content: View>: View {
 
     var body: some View {
         sheetEnvironment.libraryOpen(service: service, playbackScreens: playbackScreens)
-            .install(content)
+            .install(content.coveredByScreenCovers())
     }
 }
 

@@ -67,6 +67,7 @@ baekit_swift_library(
         "QRCode.swift",
         "RestoreCodePage.swift",
         "RunningAnimations.swift",
+        "ScreenCovers.swift",
         "SecondaryButtonStyle.swift",
         "ShadowedFace.swift",
         "ShortestRow.swift",

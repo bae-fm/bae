@@ -70,6 +70,7 @@ public struct PaginatedListContainer<
             if list !== opened { opened.cancel() }
         }
         .onDisappear { list?.cancel() }
+        .onCovered { list?.cancel() }
         .countsLayout(countsBody)
     }
 

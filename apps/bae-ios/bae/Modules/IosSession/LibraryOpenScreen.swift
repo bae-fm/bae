@@ -56,6 +56,7 @@ public struct LibraryOpenScreen: View {
                         }
                 }
                 .readsPeople(while: path)
+                .coveredByScreenCovers()
                 .modifier(IosFullPlayerContainer(animates: animatesFullPlayer))
                 .overlay {
                     IosSidePauseContainer()
