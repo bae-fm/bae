@@ -44,10 +44,16 @@ public final class KeyedRead<Key: Equatable & Sendable, Value> {
         }
     }
 
-    /// End the read and forget what it returned, once no screen shows it.
-    func hide() {
+    /// End the read and keep what it returned, while another screen covers
+    /// the one that shows it.
+    func stop() {
         subscription = nil
         key = nil
+    }
+
+    /// End the read and forget what it returned, once no screen shows it.
+    func hide() {
+        stop()
         shown = nil
     }
 }

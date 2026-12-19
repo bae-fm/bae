@@ -51,7 +51,12 @@ public final class MembershipStore {
     /// The last failed read; cleared by the next successful one.
     public private(set) var error: DisplayError?
     /// Where the pairing `followAddDevice` follows is, nil until it reports.
+    /// A view reads `addDeviceFace`, so it runs again only when what it
+    /// shows changes.
     public private(set) var addDeviceStatus: BridgeAddDeviceStatus?
+    /// What Add device shows of that status: the code until it reports. It
+    /// changes only when what a view shows does.
+    public private(set) var addDeviceFace = AddDeviceFace.code
 
     /// Starts the membership and people subscriptions, returning what keeps
     /// each running.
@@ -85,6 +90,10 @@ public final class MembershipStore {
     /// What a screen showing the people reads, while one does.
     @ObservationIgnored
     private var shownSubscriptions: [AnyObject]?
+    /// Whether a screen of People and devices is open, from `show` to `hide`,
+    /// whether or not another screen covers what reads.
+    @ObservationIgnored
+    private var isShown = false
 
     public convenience init(
         handle: AppHandle,
@@ -202,8 +211,18 @@ public final class MembershipStore {
 
     /// Read the invites and admin changes while a screen shows them.
     public func show() {
+        isShown = true
         guard shownSubscriptions == nil else { return }
         shownSubscriptions = subscribeShown(self)
+    }
+
+    /// Stop reading the invites and the page's admin changes while another
+    /// screen covers People or a person's page. What they read stays, for the
+    /// uncovered screen to show until its new reads answer.
+    public func cover() {
+        isShown = true
+        shownSubscriptions = nil
+        pageAdminChanges.stop()
     }
 
     /// Read the person with the member id `memberId` while their page shows.
@@ -230,7 +249,8 @@ public final class MembershipStore {
     /// End what `show` reads, once no screen shows it. What it read goes
     /// with it, so the next screen starts from its own read.
     public func hide() {
-        guard shownSubscriptions != nil else { return }
+        guard isShown else { return }
+        isShown = false
         hidePerson()
         hideWaitingRequest()
         hideInvite()
@@ -239,6 +259,12 @@ public final class MembershipStore {
         libraryAdminChanges.hide()
         pageAdminChanges.hide()
         error = nil
+    }
+
+    private func addDeviceChanged(_ status: BridgeAddDeviceStatus?) {
+        addDeviceStatus = status
+        let face = status?.face ?? .code
+        if face != addDeviceFace { addDeviceFace = face }
     }
 
     private func membersChanged(_ membership: BridgeMembership) {
@@ -255,12 +281,12 @@ public final class MembershipStore {
         _ pairing: String,
         endingWith end: @escaping @Sendable (String) async throws -> Void
     ) async {
-        addDeviceStatus = nil
+        addDeviceChanged(nil)
         var stop: (@MainActor () -> Void)?
         do {
             stop = try followAddDeviceStatus(
                 pairing,
-                { [weak self] status in self?.addDeviceStatus = status },
+                { [weak self] status in self?.addDeviceChanged(status) },
                 { [weak self] error in self?.fail(error) }
             )
         }

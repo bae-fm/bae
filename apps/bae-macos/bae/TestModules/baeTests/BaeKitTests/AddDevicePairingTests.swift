@@ -157,7 +157,7 @@ extension AddDevicePairing {
 
     /// The pairing once it started.
     fileprivate var started: BridgeAddDevice? {
-        if case .started(let adding, _) = phase { return adding }
+        if case .started(let adding) = phase { return adding }
         return nil
     }
 }

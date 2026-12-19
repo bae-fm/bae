@@ -99,11 +99,12 @@ struct DeviceRemovalAlerts: View {
     private func remove(_ device: BridgeActiveDevice) {
         messages.perform("remove a device") {
             let removed = try await sync.removeDevice(device.id)
-            removal.step = removed.instruction.map {
-                .cutOff(
+            // With no step left, the question has already closed.
+            if let instruction = removed.instruction {
+                removal.step = .cutOff(
                     DeviceRemoval.CutOff(
                         device: device.id,
-                        instruction: $0,
+                        instruction: instruction,
                         offersCutOff: removed.offersCutOff
                     )
                 )

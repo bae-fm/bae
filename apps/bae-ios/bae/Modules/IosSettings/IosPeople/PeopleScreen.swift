@@ -12,7 +12,7 @@ import SwiftUI
 /// the admin changes this iPhone asked for above them. A person's row opens
 /// their page for an admin and nothing for a member. The first waiting join
 /// request opens an alert, and Invite opens the Invite a person sheet. The
-/// reads run while any screen of People and devices is open
+/// invites and admin changes are read while this is the top screen
 /// (`readsPeople(while:)`).
 public struct PeopleScreen: View {
     @CountsBody(PeopleScreen.self)
@@ -43,21 +43,18 @@ public struct PeopleScreen: View {
             iosSectionScroll {
                 MembershipFailure()
                 AdminChangesList(place: .members)
-                YouSection { sheet = .name($0) }
-                PeopleSection { invite in
-                    sheet = .invitation(invite.id)
-                } onInvite: {
-                    sheet = .invite
-                }
+                // A binding, not closures, so the sections don't run again
+                // each time the screen does.
+                YouSection(sheet: $sheet)
+                PeopleSection(sheet: $sheet)
             }
         }
         .overlay {
             JoinRequestAlertContainer()
             if let invite = cancelling {
-                CancelInviteAlert(
-                    invite: invite,
-                    isPresented: Binding(get: { true }, set: { _ in cancelling = nil })
-                ) {
+                // A binding SwiftUI can compare, so the alert does not run
+                // again with nothing new to show.
+                CancelInviteAlert(invite: invite, isPresented: $cancelling.isAsked) {
                     messages.perform("cancel an invite") {
                         try await sync.cancelInvite(invite.id)
                     }
@@ -80,6 +77,14 @@ public struct PeopleScreen: View {
         .onAppear { membership.showWaitingRequest(closed: []) }
         .onDisappear { membership.hideWaitingRequest() }
         .countsLayout(countsBody)
+    }
+}
+
+extension Optional where Wrapped == BridgeInvite {
+    /// Whether the alert asks about an invite; false forgets it.
+    fileprivate var isAsked: Bool {
+        get { self != nil }
+        set { if !newValue { self = nil } }
     }
 }
 
@@ -107,7 +112,8 @@ private struct YouSection: View {
     @CountsBody(YouSection.self)
     private var countsBody
 
-    let onRename: (String) -> Void
+    @Binding
+    var sheet: PeopleSheet?
 
     @Environment(MembershipStore.self)
     private var membership
@@ -133,7 +139,7 @@ private struct YouSection: View {
                     IosRow(
                         Text("Name"),
                         value: Text(verbatim: profile.name),
-                        press: .opens { onRename(profile.name) }
+                        press: .opens { sheet = .name(profile.name) }
                     )
                 }
                 if let own {
@@ -164,8 +170,8 @@ private struct PeopleSection: View {
     @CountsBody(PeopleSection.self)
     private var countsBody
 
-    let onOpenInvite: (BridgeInvite) -> Void
-    let onInvite: () -> Void
+    @Binding
+    var sheet: PeopleSheet?
 
     @Environment(MembershipStore.self)
     private var membership
@@ -191,7 +197,7 @@ private struct PeopleSection: View {
                     switch entry {
                     case .open(let invite):
                         InviteRow(invite: invite) {
-                            onOpenInvite(invite)
+                            sheet = .invitation(invite.id)
                         }
                     case .refused(let refused):
                         RefusedInviteRow(refused: refused)
@@ -202,7 +208,7 @@ private struct PeopleSection: View {
                         Text("Invite"),
                         look: .action,
                         lead: .symbol("plus"),
-                        press: .runs(onInvite)
+                        press: .runs { sheet = .invite }
                     )
                 }
             }

@@ -132,7 +132,7 @@ struct AddDeviceSheetContent: View {
             case .starting, .closed:
                 // A closed pairing's sheet still shows as it goes.
                 MacSpinner("Making a code for your new device…")
-            case .started(let adding, _):
+            case .started(let adding):
                 // Copy and Share hand out the code to type; the QR code holds
                 // the key on S3, so a device that scans it asks for none.
                 MacScanCode(

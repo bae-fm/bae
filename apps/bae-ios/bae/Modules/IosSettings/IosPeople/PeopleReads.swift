@@ -4,11 +4,13 @@ import IosServices
 import SwiftUI
 
 extension View {
-    /// Read the library's people, their invites and the admin changes of
-    /// People and a person's page while a screen of People and devices is in
-    /// `path`, and a person's page while it is the top screen. One owner
-    /// reads for all those screens, since the screens appear and disappear
-    /// in an order that would end a read the next screen needs.
+    /// Read the invites and People's admin changes while People is the top
+    /// screen of `path`, and a person and their page's admin changes while
+    /// their page is. A screen that covers them stops their reads, and what
+    /// they returned stays until no screen of People and devices is left in
+    /// `path`. One owner reads for all those screens, since the screens
+    /// appear and disappear in an order that would end a read the next
+    /// screen needs.
     public func readsPeople(while path: [LibraryRoute]) -> some View {
         modifier(PeopleReads(path: path))
     }
@@ -52,16 +54,17 @@ private struct PeopleReads: ViewModifier {
             membership.hide()
             return
         }
-        membership.show()
         switch asked.top {
         case .people:
+            membership.show()
             membership.hidePerson()
             membership.showAdminChanges(at: .members)
         case .person(let id):
+            membership.cover()
             membership.showPerson(id)
             membership.showAdminChanges(at: .member(member: id))
         default:
-            break
+            membership.cover()
         }
     }
 }
