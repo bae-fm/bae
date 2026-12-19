@@ -76,7 +76,7 @@ public struct IosQRScanner: View {
             .padding(.horizontal, ThemeSpace.page)
             .padding(.bottom, ThemeSpace.page + ThemeSpace.section)
         }
-        .background(Theme.backdrop.ignoresSafeArea())
+        .background(Theme.imageViewer.ignoresSafeArea())
         .countsLayout(countsBody)
     }
 }
