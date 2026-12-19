@@ -158,6 +158,7 @@ fun LazyListScope.playlistEntries(
     reorder: PlaylistReorder,
     reorderState: ReorderableLazyListState,
     currentTrackId: () -> String?,
+    menuOpenFor: String? = null,
 ) {
     val yours = summary.yours
     items(reorder.shown, key = { it.positionId }) { entry ->
@@ -176,7 +177,17 @@ fun LazyListScope.playlistEntries(
                         Modifier
                     }
                 }
-            PlaylistEntry(entry, lifted, yours, actions, reorder, currentTrackId, handle)
+            PlaylistEntry(
+                entry,
+                lifted,
+                yours,
+                actions,
+                reorder,
+                currentTrackId,
+                handle,
+                menuOpen =
+                    entry.positionId == menuOpenFor,
+            )
         }
     }
 }
@@ -190,8 +201,10 @@ private fun PlaylistEntry(
     reorder: PlaylistReorder,
     currentTrackId: () -> String?,
     handle: Modifier,
+    menuOpen: Boolean,
 ) {
     val context = LocalContext.current
+    val menuState = remember { mutableStateOf(menuOpen) }
     // Derived, so the entry runs again only when its track starts or stops being the playing one.
     val current by remember(entry.track.trackId, currentTrackId) {
         derivedStateOf {
@@ -209,15 +222,22 @@ private fun PlaylistEntry(
                 .countsLayout("PlaylistEntry")
         }
     AndroidTrackRow(
+        menuOpen = menuState,
+        onMenuOpenChange = { menuState.value = it },
         data = context.listedTrackRow(entry.track, current = current),
         // Play plays the playlist from the entry, and Remove from playlist is there when the playlist is the
-        // person's own.
+        // person's own. A shot that opens the entry's menu draws the menu on a surface of its own, as the layout
+        // library draws a popup blank, so the row there has the pressed layer and no popup.
         menu =
-            actions.track.menu(
-                track = entry.track,
-                onPlay = play,
-                removal = if (yours) TrackRemoval(R.string.playlist_remove_entry, remove) else null,
-            ),
+            if (menuOpen) {
+                null
+            } else {
+                actions.track.menu(
+                    track = entry.track,
+                    onPlay = play,
+                    removal = if (yours) TrackRemoval(R.string.playlist_remove_entry, remove) else null,
+                )
+            },
         onClick = play,
         dragging = lifted,
         reorderable = yours,
