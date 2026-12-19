@@ -237,7 +237,7 @@ fun AndroidOtherNames(
 
 /** The catalog records the person links, each a chip that opens its catalog page, and why a wrong link stays. */
 @Composable
-internal fun LinkedRecords(
+fun LinkedRecords(
     records: List<BridgeLinkedRecord>,
     unlinked: List<BridgeLookupCatalog>,
     onLink: (BridgeLookupCatalog) -> Unit,

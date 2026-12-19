@@ -58,7 +58,7 @@ data class MergeLine(
  * both.
  */
 @Composable
-internal fun MergePreview(
+fun MergePreview(
     first: MergeCardShown,
     second: MergeCardShown,
     merged: MergeCardShown,

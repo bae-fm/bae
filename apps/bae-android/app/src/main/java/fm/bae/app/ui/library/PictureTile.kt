@@ -37,7 +37,7 @@ private val RING = 3.dp
  * when it is [main], and the accent ring when it is [selected].
  */
 @Composable
-internal fun PictureTile(
+fun PictureTile(
     picture: BridgeImageRef?,
     size: Dp,
     modifier: Modifier = Modifier,
@@ -60,7 +60,7 @@ internal fun PictureTile(
  * bottom-left corner when it has one, and the accent ring when it is [selected].
  */
 @Composable
-internal fun PictureTile(
+fun PictureTile(
     content: ImageContent?,
     size: Dp,
     modifier: Modifier = Modifier,
@@ -91,7 +91,7 @@ internal fun PictureTile(
     }
 }
 
-internal enum class PictureBadge { MAIN, KEPT }
+enum class PictureBadge { MAIN, KEPT }
 
 @Composable
 private fun PictureTileBadge(

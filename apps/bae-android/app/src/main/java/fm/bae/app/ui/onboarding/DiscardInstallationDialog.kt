@@ -30,7 +30,7 @@ fun DiscardInstallationDialog(
 
 /** What the confirmation to discard an unreadable unfinished join says and offers. */
 @Composable
-private fun discardInstallationParts(
+fun discardInstallationParts(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ): DialogParts =

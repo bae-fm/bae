@@ -212,7 +212,7 @@ fun PersonPicturesPage(
 
 /** The Kept heading with its count, over the kept pictures' tiles. */
 @Composable
-internal fun KeptPictureGrid(
+fun KeptPictureGrid(
     pictures: State<BridgePersonPictures?>,
     onOpen: (BridgePersonPicture) -> Unit,
 ) {

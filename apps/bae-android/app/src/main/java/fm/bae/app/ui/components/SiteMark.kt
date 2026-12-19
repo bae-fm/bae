@@ -48,7 +48,7 @@ private val BridgeLinkSite.drawable: Int
 
 /** The mark of a site a person's link goes to, in the secondary text colour, [size] across. */
 @Composable
-internal fun SiteMark(
+fun SiteMark(
     site: BridgeLinkSite,
     modifier: Modifier = Modifier,
     size: Dp = 14.dp,

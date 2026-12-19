@@ -23,6 +23,7 @@ import fm.bae.app.ui.components.AndroidDialog
 import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.components.ButtonKind
 import fm.bae.app.ui.components.DialogAction
+import fm.bae.app.ui.components.DialogParts
 import fm.bae.app.ui.components.ErrorAction
 import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.WIDE_DIALOG_WIDTH
@@ -141,19 +142,31 @@ internal fun UnpinDialog(
 ) {
     var dontShowAgain by remember { mutableStateOf(false) }
     AndroidDialog(
-        width = WIDE_DIALOG_WIDTH,
         onDismissRequest = onDismiss,
+        parts = unpinParts(dontShowAgain, { dontShowAgain = it }, { onConfirm(dontShowAgain) }, onDismiss),
+        modifier = Modifier.countsLayout("UnpinDialog"),
+    )
+}
+
+/** What the unpin confirmation says and offers, with its "Don't show this again" box [dontShowAgain] ticked or not. */
+@Composable
+fun unpinParts(
+    dontShowAgain: Boolean,
+    onDontShowAgainChange: (Boolean) -> Unit,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+): DialogParts =
+    DialogParts(
+        width = WIDE_DIALOG_WIDTH,
         title = stringResource(R.string.unpin_confirm_title),
         message = stringResource(R.string.unpin_confirm_body),
         content = {
             AndroidCheckbox(
                 label = stringResource(R.string.dont_show_again),
                 checked = dontShowAgain,
-                onCheckedChange = { dontShowAgain = it },
+                onCheckedChange = onDontShowAgainChange,
             )
         },
-        action = DialogAction(stringResource(R.string.unpin), { onConfirm(dontShowAgain) }),
+        action = DialogAction(stringResource(R.string.unpin), onConfirm),
         dismiss = DialogAction(stringResource(R.string.cancel), onDismiss),
-        modifier = Modifier.countsLayout("UnpinDialog"),
     )
-}

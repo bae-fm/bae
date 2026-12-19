@@ -275,7 +275,7 @@ private fun LibraryViewHeading(
  * layoutlib can't draw in the menu's popup.
  */
 @Composable
-internal fun LibraryViewMenuItems(state: LibraryBrowserState) {
+fun LibraryViewMenuItems(state: LibraryBrowserState) {
     LibraryBrowserMode.entries.forEach { mode ->
         AndroidMenuItem(
             label = stringResource(mode.label),

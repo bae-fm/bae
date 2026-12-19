@@ -217,7 +217,7 @@ private fun HistoryContent(
 
 /** History's plays as rows under their days' headings; [rowAt] gives null for a row the list has not read yet. */
 @Composable
-private fun HistoryPlays(
+fun HistoryPlays(
     count: Int,
     rowAt: (Int) -> BridgeHistoryPlay?,
     track: TrackActions,

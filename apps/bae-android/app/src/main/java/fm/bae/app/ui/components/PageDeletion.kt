@@ -89,14 +89,14 @@ fun <Target : Any> PageDeletionShown(
     deletion: PageDeletion<Target>,
     dialog: @Composable (target: Target, onConfirm: () -> Unit, onDismiss: () -> Unit) -> Unit,
 ) {
-    PageDeletionError(deletion)
+    PageDeletionError { deletion.error }
     PageDeletionConfirmation(deletion, dialog)
 }
 
-/** Why the last delete failed, which the deletion's error says. */
+/** The notice under the page's bar that says why the last delete failed, when [error] gives one. */
 @Composable
-private fun PageDeletionError(deletion: PageDeletion<*>) {
-    deletion.error?.let {
+fun PageDeletionError(error: () -> DisplayError?) {
+    error()?.let {
         AndroidNotice(
             error = it,
             modifier =

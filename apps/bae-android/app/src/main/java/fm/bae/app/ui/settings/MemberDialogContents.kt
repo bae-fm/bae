@@ -67,10 +67,23 @@ internal fun SignOutDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val context = LocalContext.current
-    val instruction = step.instruction
     AndroidDialog(
         onDismissRequest = onDismiss,
+        parts = signOutParts(step, onConfirm, onDismiss),
+        modifier = Modifier.countsLayout("SignOutDialog"),
+    )
+}
+
+/** What the sign-out dialog says and offers for [step]: Cut off and Not yet when it offers a cut-off, else Close. */
+@Composable
+fun signOutParts(
+    step: CutOffStep,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+): DialogParts {
+    val context = LocalContext.current
+    val instruction = step.instruction
+    return DialogParts(
         title = stringResource(R.string.device_removed_title),
         width = NARROW_DIALOG_WIDTH,
         content = {
@@ -96,7 +109,6 @@ internal fun SignOutDialog(
             } else {
                 null
             },
-        modifier = Modifier.countsLayout("SignOutDialog"),
     )
 }
 

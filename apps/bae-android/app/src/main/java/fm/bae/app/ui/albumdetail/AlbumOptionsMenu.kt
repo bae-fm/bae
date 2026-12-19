@@ -16,6 +16,7 @@ import fm.bae.app.ui.components.AndroidMenuAction
 import fm.bae.app.ui.components.AndroidMenuDivider
 import fm.bae.app.ui.components.AndroidMenuHeading
 import fm.bae.app.ui.components.DialogAction
+import fm.bae.app.ui.components.DialogParts
 import fm.bae.app.ui.components.WIDE_DIALOG_WIDTH
 import fm.bae.app.ui.work.countsLayout
 
@@ -136,12 +137,22 @@ internal fun DeleteAlbumDialog(
     onDismiss: () -> Unit,
 ) {
     AndroidDialog(
-        width = WIDE_DIALOG_WIDTH,
         onDismissRequest = onDismiss,
+        parts = deleteAlbumParts(onConfirm, onDismiss),
+        modifier = Modifier.countsLayout("DeleteAlbumDialog"),
+    )
+}
+
+/** What the album's delete confirmation says and offers. */
+@Composable
+fun deleteAlbumParts(
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+): DialogParts =
+    DialogParts(
+        width = WIDE_DIALOG_WIDTH,
         title = stringResource(R.string.delete_album_confirm_title),
         message = stringResource(R.string.delete_album_confirm_body),
         action = DialogAction(stringResource(R.string.delete_album_confirm), onConfirm, destructive = true),
         dismiss = DialogAction(stringResource(R.string.cancel), onDismiss),
-        modifier = Modifier.countsLayout("DeleteAlbumDialog"),
     )
-}

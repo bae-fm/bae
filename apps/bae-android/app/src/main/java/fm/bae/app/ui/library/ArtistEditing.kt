@@ -50,7 +50,7 @@ fun ArtistOptionsMenu(
 
 /** The artist page's menu: Edit artist and Merge artist. The shots draw it open. */
 @Composable
-internal fun ArtistMenuItems(
+fun ArtistMenuItems(
     onEdit: () -> Unit,
     onMerge: () -> Unit,
     close: () -> Unit,

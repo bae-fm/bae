@@ -13,6 +13,7 @@ import fm.bae.app.R
 import fm.bae.app.ui.components.AndroidDialog
 import fm.bae.app.ui.components.AndroidTextField
 import fm.bae.app.ui.components.DialogAction
+import fm.bae.app.ui.components.DialogParts
 import fm.bae.app.ui.components.TextFieldKind
 import fm.bae.app.ui.components.WIDE_DIALOG_WIDTH
 import fm.bae.app.ui.work.countsLayout
@@ -36,25 +37,42 @@ fun PasteCodeDialog(
     val groupedCode by remember { derivedStateOf { codeInGroups(pasteInput) } }
     val canConfirm by remember { derivedStateOf(structuralEqualityPolicy()) { groupedCode.isNotEmpty() } }
     AndroidDialog(
-        width = WIDE_DIALOG_WIDTH,
         onDismissRequest = onDismiss,
+        parts =
+            pasteCodeParts(
+                text,
+                pasteInput,
+                { pasteInput = it },
+                { canConfirm },
+                { onConfirm(groupedCode) },
+                onDismiss,
+            ),
+        modifier = Modifier.countsLayout("PasteCodeDialog"),
+    )
+}
+
+/** What the dialog says and offers with [code] typed in its field; Continue works while [canConfirm] says so. */
+@Composable
+fun pasteCodeParts(
+    text: PasteDialogText,
+    code: String,
+    onCodeChange: (String) -> Unit,
+    canConfirm: () -> Boolean,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+): DialogParts =
+    DialogParts(
+        width = WIDE_DIALOG_WIDTH,
         title = text.title,
         message = text.instructions,
         content = {
             AndroidTextField(
-                value = pasteInput,
-                onValueChange = { pasteInput = it },
+                value = code,
+                onValueChange = onCodeChange,
                 label = text.label,
                 kind = TextFieldKind.CODE,
             )
         },
-        action =
-            DialogAction(
-                text.confirmLabel,
-                { onConfirm(groupedCode) },
-                enabled = { canConfirm },
-            ),
+        action = DialogAction(text.confirmLabel, onConfirm, enabled = canConfirm),
         dismiss = DialogAction(stringResource(R.string.cancel), onDismiss),
-        modifier = Modifier.countsLayout("PasteCodeDialog"),
     )
-}
