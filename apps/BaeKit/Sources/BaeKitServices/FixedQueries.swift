@@ -264,19 +264,29 @@ import BaeKitStore
         ) -> BridgeListQueries<Row> {
             let fixed = BridgeListQueries<Row>.fixed(rows, answers: answers)
             return BridgeListQueries<Row>(
-                view: { _, _ -> ListViewQuery<Row> in
-                    let first = ListViewDelivery(
+                view: { first, last -> ListViewQuery<Row> in
+                    let readRows = ListViewDelivery(
                         start: 0,
                         rows: Array(rows.prefix(readable))
                     )
+                    let asked = Int(first)...Int(last)
+                    let requests = FixedRequests<ClosedRange<Int>>(
+                        answers: answers
+                    )
+                    requests.request(asked)
                     let answered = FixedAnswer()
                     return ListViewQuery(
                         setVisible: { _, _ in },
                         values: PulledValues<ListViewDelivery<Row>>(
                             read: {
-                                if answered.take() { return first }
-                                throw error
-                            }
+                                _ = try await requests.take()
+                                guard answered.take() else { throw error }
+                                // The failure follows the rows with no new
+                                // report of the rows on screen.
+                                requests.request(asked)
+                                return readRows
+                            },
+                            cancel: { requests.close() }
                         )
                     )
                 },
