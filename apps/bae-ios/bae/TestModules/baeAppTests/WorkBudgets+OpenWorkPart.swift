@@ -10,7 +10,7 @@ extension WorkBudgets {
             (
                 "the push and the first work-page answer update the screen and its bar",
                 [
-                    "IosDetailScreen": [.body: 3],
+                    "WorkPageContent": [.body: 3],
                     "IosScreen": [.body: 3],
                     "IosNavBar": [.body: 4],
                     "IosSwipeBack": [.body: 3],

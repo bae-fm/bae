@@ -8,7 +8,7 @@ extension WorkBudgets {
             ),
             (
                 "The detail answers update the page's content and what it passes to its bar",
-                ["IosDetailScreen": [.body: 3]]
+                ["WorkPageContent": [.body: 3]]
             ),
             (
                 "The push updates the library's navigation and focus environment behind the new page",

@@ -62,30 +62,11 @@ struct PlaylistEntries: View, Equatable {
     }
 
     private var playlistHeader: some View {
-        let head = head
         let playback = playback
         let playlistId = playlistId
-        return IosPlaylistHeader(
-            reading: {
-                head.presentation.map {
-                    IosPlaylistHeader.Subject(
-                        name: $0.card.name,
-                        cover: $0.card.cover,
-                        owner: $0.owner
-                    )
-                }
-            },
-            facts: IosPlaylistFacts {
-                guard let summary = head.facts else { return nil }
-                return (
-                    FactList.joined([
-                        summary.card.trackCount.localizedLine, summary.totalDuration?.text,
-                    ]),
-                    summary.headerSharing
-                )
-            },
-            play: { playback.playPlaylist(playlistId, nil, false) }
-        )
+        return PlaylistHeaderContainer(head: head) {
+            playback.playPlaylist(playlistId, nil, false)
+        }
     }
 
     private func row(_ entry: BridgePlaylistEntryRow, yours: Bool) -> some View {
@@ -134,6 +115,53 @@ struct PlaylistEntries: View, Equatable {
         messages.perform("remove entry \(positionId) from playlist \(playlistId)") {
             try await writes.removeEntry(playlistId, positionId)
         }
+    }
+}
+
+/// The playlist's header, read from its head where the page draws it.
+private struct PlaylistHeaderContainer: View {
+    @CountsBody(PlaylistHeaderContainer.self)
+    private var countsBody
+
+    let head: PlaylistPageHead
+    let play: () -> Void
+
+    var body: some View {
+        Group {
+            if let summary = head.presentation {
+                IosPlaylistHeader(
+                    name: summary.card.name,
+                    cover: summary.card.cover,
+                    owner: summary.owner,
+                    play: play
+                ) {
+                    PlaylistFactsContainer(head: head)
+                }
+            }
+        }
+        .countsLayout(countsBody)
+    }
+}
+
+/// The header's facts, which change apart from its picture and name.
+private struct PlaylistFactsContainer: View {
+    @CountsBody(PlaylistFactsContainer.self)
+    private var countsBody
+
+    let head: PlaylistPageHead
+
+    var body: some View {
+        Group {
+            if let summary = head.facts {
+                IosPlaylistFacts(
+                    line: FactList.joined([
+                        summary.card.trackCount.localizedLine, summary.totalDuration?.text,
+                    ]),
+                    sharing: summary.headerSharing
+                )
+            }
+        }
+        .countsLayout(countsBody)
     }
 }
 

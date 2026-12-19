@@ -20,8 +20,6 @@ public struct WorkPageContainer: View, Equatable {
     /// The page's five reads, which show the work in place.
     @State
     private var reading = DetailReaderBox<WorkPageReader>()
-    @Environment(\.openLibraryRoute)
-    private var open
     /// How far the page has scrolled, which only the bar's title reads.
     @State
     private var scroll = IosPageScroll()
@@ -41,8 +39,6 @@ public struct WorkPageContainer: View, Equatable {
     public var body: some View {
         let reader = reading.reader { WorkPageReader(library: library) }
         IosDetailScreen(back: back, scroll: scroll) {
-            EmptyView()
-        } readingSubject: {
             reader.navigationWork.map { work in
                 IosBarSubject(
                     name: work.title,
@@ -51,7 +47,7 @@ public struct WorkPageContainer: View, Equatable {
                 )
             }
         } content: {
-            content(reader)
+            WorkPageContent(reader: reader, scroll: scroll)
         } nowPlaying: {
             IosNowPlayingBarContainer()
         }
@@ -62,8 +58,26 @@ public struct WorkPageContainer: View, Equatable {
         }
         .countsLayout(countsBody)
     }
+}
+
+/// The work's page under its bar, which reads all five reads.
+private struct WorkPageContent: View {
+    @CountsBody(WorkPageContent.self)
+    private var countsBody
+
+    let reader: WorkPageReader
+    let scroll: IosPageScroll
+
+    @Environment(\.openLibraryRoute)
+    private var open
+
+    var body: some View {
+        content
+            .countsLayout(countsBody)
+    }
+
     @ViewBuilder
-    private func content(_ reader: WorkPageReader) -> some View {
+    private var content: some View {
         switch DetailReadState(reader.state) {
         case .reading, .missing:
             EmptyView()

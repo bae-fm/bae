@@ -18,10 +18,10 @@ extension ShotScene {
                 name: summary.card.name,
                 cover: summary.card.cover,
                 owner: summary.owner,
-                facts: "12 tracks · 57 min",
-                sharing: sharing,
                 play: {}
-            )
+            ) {
+                IosPlaylistFacts(line: "12 tracks · 57 min", sharing: sharing)
+            }
         }
     }
 }

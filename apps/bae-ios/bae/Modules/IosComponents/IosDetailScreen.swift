@@ -15,14 +15,9 @@ public struct IosDetailScreen<Trailing: View, Content: View, NowPlaying: View>: 
 
     private let back: Text
     private let bar: IosNavBarContent<Trailing>
-    private let content: PageContent
+    private let content: Content
     private let scroll: IosPageScroll?
     private let nowPlaying: NowPlaying
-
-    private enum PageContent {
-        case fixed(Content)
-        case reading(@MainActor () -> Content)
-    }
 
     public init(
         back: Text,
@@ -33,38 +28,16 @@ public struct IosDetailScreen<Trailing: View, Content: View, NowPlaying: View>: 
     ) {
         self.back = back
         bar = .fixed(subject, trailing())
-        self.content = .fixed(content())
+        self.content = content()
         scroll = subject?.scroll
         self.nowPlaying = nowPlaying()
     }
 
-    /// The navigation bar reads the subject as it draws.
-    public init(
-        back: Text,
-        scroll: IosPageScroll,
-        @ViewBuilder trailing: () -> Trailing,
-        readingSubject: @escaping @MainActor () -> IosBarSubject?,
-        @ViewBuilder content: @escaping @MainActor () -> Content,
-        @ViewBuilder nowPlaying: () -> NowPlaying
-    ) {
-        self.back = back
-        let controls = trailing()
-        bar = .reading { _ in (readingSubject(), controls) }
-        self.content = .reading(content)
-        self.scroll = scroll
-        self.nowPlaying = nowPlaying()
-    }
-
     public var body: some View {
-        let shown =
-            switch content {
-            case .fixed(let view): view
-            case .reading(let read): read()
-            }
         IosScreen(nil, large: false, back: back, bar: bar) {
             GeometryReader { page in
                 ScrollView {
-                    shown
+                    content
                         .frame(maxWidth: .infinity, alignment: .top)
                         .environment(\.iosScreenRemainingHeight, page.size.height)
                         .background {
@@ -79,5 +52,22 @@ public struct IosDetailScreen<Trailing: View, Content: View, NowPlaying: View>: 
             }
         }
         .countsLayout(countsBody)
+    }
+}
+
+extension IosDetailScreen where Trailing == EmptyView {
+    /// The navigation bar reads the subject as it draws.
+    public init(
+        back: Text,
+        scroll: IosPageScroll,
+        readingSubject: @escaping @MainActor () -> IosBarSubject?,
+        @ViewBuilder content: () -> Content,
+        @ViewBuilder nowPlaying: () -> NowPlaying
+    ) {
+        self.back = back
+        bar = .reading { _ in (readingSubject(), EmptyView()) }
+        self.content = content()
+        self.scroll = scroll
+        self.nowPlaying = nowPlaying()
     }
 }
