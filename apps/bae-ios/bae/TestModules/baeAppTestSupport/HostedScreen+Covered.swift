@@ -10,7 +10,7 @@ import XCTest
 /// and shows its last content meanwhile.
 struct CoveredScreens {
     /// The screens of the navigation stack shown last, the first one at the bottom.
-    var stack: [ObjectIdentifier] = []
+    var stack: [StackScreen] = []
     /// The subscriptions open then.
     var reads: Set<OpenFakeRead> = []
     /// Those reads in the order the app first made each.
@@ -38,6 +38,23 @@ struct CoveredScreens {
         case notCompared
         case same
         case changed(uncovered: [String], covered: [String])
+    }
+
+    /// One screen of a navigation stack, by the controller that shows it,
+    /// which it holds weakly. A screen of a later stack is the same one only
+    /// while that controller lives: a new controller, such as the root of
+    /// another library's stack, can take the address of a freed one, so an
+    /// address alone would match them.
+    struct StackScreen {
+        private weak var controller: UIViewController?
+
+        init(_ controller: UIViewController) {
+            self.controller = controller
+        }
+
+        func isSame(as other: StackScreen) -> Bool {
+            controller != nil && controller === other.controller
+        }
     }
 
     /// The reads that the app's stores keep open for as long as the library
@@ -84,7 +101,7 @@ extension HostedScreen {
         guard let fake, !covered.counting, !isTransitioning else { return }
         let (stack, top) = shownScreens()
         // A screen that just changed is checked by the next settled wait.
-        guard covered.stack.isEmpty || covered.stack == stack else { return }
+        guard covered.stack.isEmpty || isSame(covered.stack, stack) else { return }
         covered.stack = stack
         // Screens already under the first one the harness sees never showed.
         addNeverShown(upTo: stack.count - 1)
@@ -112,14 +129,14 @@ extension HostedScreen {
         guard let fake else { return }
         let (stack, top) = shownScreens()
         let reads = Set(fake.openReads)
-        if covered.stack.isEmpty || stack == covered.stack {
+        if covered.stack.isEmpty || isSame(stack, covered.stack) {
             covered.stack = stack
             addNeverShown(upTo: stack.count - 1)
             covered.order = fake.openReads
             covered.reads = reads
             return
         }
-        let common = zip(stack, covered.stack).prefix { $0 == $1 }.count
+        let common = zip(stack, covered.stack).prefix { $0.isSame(as: $1) }.count
         if common == covered.stack.count {
             checkPush(to: stack, reads, of: fake.openReads, file: file, line: line)
         }
@@ -154,7 +171,7 @@ extension HostedScreen {
     /// Checks that the screen now covered stopped its reads, and keeps what
     /// it read and showed.
     private func checkPush(
-        to stack: [ObjectIdentifier],
+        to stack: [CoveredScreens.StackScreen],
         _ reads: Set<OpenFakeRead>,
         of open: [OpenFakeRead],
         file: StaticString,
@@ -229,8 +246,17 @@ extension HostedScreen {
         }
     }
 
-    private func isPop(to stack: [ObjectIdentifier]) -> Bool {
-        stack.count < covered.stack.count && covered.stack.starts(with: stack)
+    private func isPop(to stack: [CoveredScreens.StackScreen]) -> Bool {
+        stack.count < covered.stack.count
+            && isSame(Array(covered.stack.prefix(stack.count)), stack)
+    }
+
+    private func isSame(
+        _ one: [CoveredScreens.StackScreen],
+        _ other: [CoveredScreens.StackScreen]
+    ) -> Bool {
+        one.count == other.count
+            && zip(one, other).allSatisfy { $0.isSame(as: $1) }
     }
 
     /// The subscriptions of the open reads `reads` that belong to a screen,
@@ -262,14 +288,17 @@ extension HostedScreen {
     /// and the view of the top one. A new stack, such as another library's,
     /// has a root screen of its own, so it uncovers nothing. A sheet covers
     /// nothing, since the screen under it stays partly in view.
-    private func shownScreens() -> ([ObjectIdentifier], UIView) {
+    private func shownScreens() -> ([CoveredScreens.StackScreen], UIView) {
         guard let root = window.rootViewController else { return ([], window) }
         let navigation = controllers(under: root, presented: false)
             .compactMap { $0 as? UINavigationController }
             .first { $0.topViewController != nil }
         guard let navigation, let top = navigation.topViewController else {
-            return ([ObjectIdentifier(root)], root.view)
+            return ([CoveredScreens.StackScreen(root)], root.view)
         }
-        return (navigation.viewControllers.map(ObjectIdentifier.init), top.view)
+        return (
+            navigation.viewControllers.map(CoveredScreens.StackScreen.init),
+            top.view
+        )
     }
 }
