@@ -27,8 +27,6 @@ enum PeoplePageInteraction: Hashable, Sendable {
 }
 
 extension WorkBudgets {
-    static let syncPageTurnExceptions: [TurnException] = []
-
     static let syncPageExceptions: [[Exception]] = [
         exceptions(
             of: .syncPage(.openS3KeySheet),
