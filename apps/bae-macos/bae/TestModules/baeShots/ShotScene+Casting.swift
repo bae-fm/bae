@@ -284,8 +284,12 @@ extension ShotScene {
                 )
             )
         }
-        // Pairing turns the field off, and an empty field has no text for
-        // the caret to follow.
+        // Pairing turns the field off, which takes the keyboard from it, so
+        // the field is at rest when core refuses the code.
+        if request.lastTry != nil {
+            return stage.awaitingSheet(atRest: true)
+        }
+        // A field that is off or empty has no text for the caret to follow.
         return pairing || typed.isEmpty
             ? stage.awaitingSheet() : stage.awaitingTypedText()
     }
