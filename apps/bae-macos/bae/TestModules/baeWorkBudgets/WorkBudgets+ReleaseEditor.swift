@@ -137,6 +137,7 @@ extension WorkBudgets {
         openLibraryReleaseEditorExceptions,
         removeLibraryReleaseArtistExceptions,
         addLibraryReleaseArtistExceptions,
+        addReleaseTrackArtistExceptions,
         cancelLibraryReleaseEditsExceptions,
         saveLibraryReleaseEditExceptions,
         editReleaseAlbumTitleExceptions,
@@ -260,6 +261,18 @@ extension WorkBudgets {
             "The picker closes, Cancel becomes enabled, and the track row lays out its explicit credit."
     )
 
+    static let addReleaseTrackArtistExceptions = exceptions(
+        of: .releaseEditor(.addReleaseTrackArtist),
+        [
+            (
+                "The track's artist field closes the box it draws while its picker is open, then shows the explicit credit.",
+                [
+                    "MacAlbumArtistField": [.body: 2]
+                ]
+            )
+        ]
+    )
+
     static let editReleaseAlbumYearExceptions = exceptions(
         of: .releaseEditor(.editReleaseAlbumYear),
         [
@@ -333,11 +346,11 @@ extension WorkBudgets {
         of: .releaseEditor(.addLibraryReleaseArtist),
         [
             (
-                "The dropdown closes as the new credit reaches the field and the changed form enables Cancel.",
+                "The dropdown closes as the new credit reaches the field and the changed form enables Cancel. The artist field draws its box while its dropdown is open, so it runs once more as the dropdown closes.",
                 [
                     "CardHeader": [.body: 3],
                     "CommittedTextField": [.body: 10],
-                    "MacAlbumArtistField": [.body: 2],
+                    "MacAlbumArtistField": [.body: 3],
                     "MacInlineField": [.body: 10],
                     "MacReleaseIdentity": [.body: 2],
                     "ReleaseMetadataHeader": [.body: 2],
