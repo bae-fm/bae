@@ -135,15 +135,9 @@ public struct IosNotice: View {
 
     /// `button` as an `IosButton` of `kind`, which asks its confirmation
     /// from itself.
-    @ViewBuilder
     private func button(_ button: IosNoticeButton, kind: IosButton.Kind) -> some View {
-        let drawn = IosButton(button.label, kind: kind, off: button.off, action: button.action)
-        if let confirmation = button.confirmation {
-            drawn.confirmation(confirmation)
-        }
-        else {
-            drawn
-        }
+        IosButton(button.label, kind: kind, off: button.off, action: button.action)
+            .confirmation(button.confirmation)
     }
 
     /// The centred title is the line to read over a subtitle, in the

@@ -63,7 +63,8 @@ public struct IosSyncStatus<Countdown: View>: View {
                     IosRow(Text("Status"), value: status, tone: tone)
                 }
                 if let fix {
-                    fixRow(fix)
+                    IosRow(fix.label, look: .action, press: .runs(fix.action))
+                        .confirmation(fix.confirmation)
                 }
                 if let lastSynced {
                     IosRow(Text("Last synced"), value: lastSynced)
@@ -71,18 +72,6 @@ public struct IosSyncStatus<Countdown: View>: View {
             }
         }
         .countsLayout(countsBody)
-    }
-
-    /// The fix's row in the accent, which asks its confirmation from itself.
-    @ViewBuilder
-    private func fixRow(_ fix: IosSyncFix) -> some View {
-        let row = IosRow(fix.label, look: .action, press: .runs(fix.action))
-        if let confirmation = fix.confirmation {
-            row.confirmation(confirmation)
-        }
-        else {
-            row
-        }
     }
 
     /// The Status row with the state on its first line, and the cause and

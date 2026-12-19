@@ -57,18 +57,25 @@ public struct IosConfirmation {
 }
 
 extension View {
-    /// Asks `confirmation` from this view while it is presented.
-    public func confirmation(_ confirmation: IosConfirmation) -> some View {
-        confirmationDialog(
-            confirmation.title,
-            isPresented: confirmation.isPresented,
-            titleVisibility: .visible
-        ) {
-            Button(role: .destructive, action: confirmation.onConfirm) {
-                confirmation.confirm
+    /// Asks `confirmation` from this view while it is presented, and asks
+    /// nothing when there is none.
+    @ViewBuilder
+    public func confirmation(_ confirmation: IosConfirmation?) -> some View {
+        if let confirmation {
+            confirmationDialog(
+                confirmation.title,
+                isPresented: confirmation.isPresented,
+                titleVisibility: .visible
+            ) {
+                Button(role: .destructive, action: confirmation.onConfirm) {
+                    confirmation.confirm
+                }
+            } message: {
+                confirmation.message
             }
-        } message: {
-            confirmation.message
+        }
+        else {
+            self
         }
     }
 }
