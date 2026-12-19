@@ -388,19 +388,18 @@ extension WorkBudgets {
         .manageStorage: 331,
         // The sheet's fields lay out once as it opens.
         .newPlaylistWithTrack: 406,
-        // Runs count from 1871 to 2107.
+        // The highest count of repeated runs.
         .openArtistFromAlbum: 1598,
-        // Runs count from 2369 to 2545.
+        // Four runs count from 2052 to 2228, as some runs split the steps
+        // over more turns.
         .openArtistFromDetails: 2228,
         .openDetails: 328,
         // The popover closes, and the work's page lays out once for its
         // head, once for its other reads and once for the Back button's
-        // title, which the fake core answers in frames of their own. Repeats
-        // count 1245 or 1273, as the popover's close lands in the click's
-        // turn or the next.
+        // title, which the fake core answers in frames of their own. The
+        // budget is the highest count of repeated runs.
         .openFromTrackCredits: 765,
-        // As for Credits, with the sheet in place of the popover. Repeats
-        // count 1481 or 1509.
+        // As for Credits, with the sheet in place of the popover.
         .openWorkFromDetails: 973,
         .pickTrack: 0,
         .pickTrackRange: 0,
