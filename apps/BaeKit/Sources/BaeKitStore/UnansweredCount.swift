@@ -58,6 +58,8 @@ public final class UnansweredCount: Sendable {
 /// process's total.
 public final class UnansweredCommand: Sendable {
     #if DEBUG
+        // periphery:ignore - the fake core reads it, which the app scan does
+        // not see.
         /// The command whose task, or a task that task started, runs now.
         @TaskLocal
         public static var current: UnansweredCommand?
@@ -90,6 +92,8 @@ public final class UnansweredCommand: Sendable {
         return Task { @MainActor in await sent.run(command) }
     }
 
+    // periphery:ignore:parameters isolation - it runs `command` on the
+    // caller's actor, which the scan does not count as a use.
     /// Runs `command` in the current task, and counts it in `unanswered`
     /// until it ends.
     public static func run<Value>(
@@ -100,6 +104,8 @@ public final class UnansweredCommand: Sendable {
         try await UnansweredCommand(counting: unanswered).run(command)
     }
 
+    // periphery:ignore:parameters isolation - it runs `command` on the
+    // caller's actor, which the scan does not count as a use.
     private func run<Value>(
         isolation: isolated (any Actor)? = #isolation,
         _ command: () async throws -> Value
@@ -112,6 +118,8 @@ public final class UnansweredCommand: Sendable {
     }
 
     #if DEBUG
+        // periphery:ignore - the fake core calls it, which the app scan does
+        // not see.
         /// A call the command made starts or stops waiting in a fake core for
         /// its answer: the command counts only while none waits, since the
         /// fake's own count covers the call.
