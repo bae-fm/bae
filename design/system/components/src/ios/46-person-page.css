@@ -7,3 +7,4 @@
 .bae-pp-scroll-ios { flex: none; height: calc(100% + var(--under-player, 0px)); }
 .bae-pp-ios .bae-pp-src { margin-bottom: 0; }
 .bae-pp-ios .bae-pp-bio-more { margin-top: 0; }
+.bae-pp-ios .bae-picturetile-chip { font: var(--type-chip-ios-weight) var(--type-chip-ios-size)/var(--type-chip-ios-line-height) var(--font-sans); }
