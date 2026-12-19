@@ -431,7 +431,7 @@ enum EditorFixture {
         let preview = PreviewData.releaseEdit(trackCount: 2)
         var snapshot = FakeReleaseEditSnapshot(
             values: preview.values,
-            pressingOffers: pressingOffers(for: preview.values.pressing.facts)
+            pressingOffers: openingOffers
         )
         snapshot.values.albumTitle = album.album.title
         snapshot.head = preview.draft.head
@@ -486,9 +486,6 @@ extension EditorFixture {
             after.values.pressing = bridgeApplyPressingFact(
                 pressing: after.values.pressing,
                 edit: fact
-            )
-            after.pressingOffers = pressingOffers(
-                for: after.values.pressing.facts
             )
         case .labels(let labels):
             after.values.pressing.labels = BridgeLabelRow.rows(labels)
@@ -545,19 +542,14 @@ extension EditorFixture {
         }
     }
 
-    private static func pressingOffers(for facts: BridgePressingFacts)
-        -> BridgePressingOffers
-    {
-        let options = PreviewData.pressingOffers
-        return BridgePressingOffers(
-            media: options.media.filter { medium in
-                !facts.media.contains { $0.medium == medium }
-            },
-            discogsDetails: options.discogsDetails.filter {
-                !facts.discogsDetails.contains($0)
-            }
-        )
-    }
+    /// What core's Add menus offer for the opening pressing, which holds one
+    /// CD and no Discogs detail: every other medium and every detail. Each
+    /// change answers with these offers, since no case opens an Add menu
+    /// after a change.
+    private static let openingOffers = BridgePressingOffers(
+        media: BridgeMedium.allCases.filter { $0 != .cd },
+        discogsDetails: BridgeDiscogsDetail.allCases
+    )
 
     private static func clearMetadata(in answer: inout FakeReleaseEditSnapshot)
     {
@@ -568,9 +560,6 @@ extension EditorFixture {
             labels: [],
             barcodes: [],
             facts: PreviewData.pressingFacts()
-        )
-        answer.pressingOffers = pressingOffers(
-            for: answer.values.pressing.facts
         )
         answer.values.albumPersonAssignments = []
         answer.albumArtists = nil
