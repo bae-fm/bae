@@ -66,9 +66,7 @@ class SearchBoardShots : BaeBoardShot() {
     @Test
     fun androidSearchTrackMenu() =
         withSearch("android.search.track-menu", "low tide", results = ::lowTideResults) { session ->
-            shot("android.search.track-menu") {
-                HeldRow("Harbor Lights") { SearchScene(session, "low tide") { TrackRowMenu(top = SEARCH_TRACK_MENU_TOP) } }
-            }
+            shot("android.search.track-menu") { SearchScene(session, "low tide") { TrackRowMenu(top = SEARCH_TRACK_MENU_TOP) } }
         }
 
     /** Typed, but the answer has not landed: the results area is blank. */

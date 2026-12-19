@@ -39,7 +39,7 @@ class QueueBoardShots : BaeBoardShot() {
     @Test
     fun androidPlaybackQueueTrackMenu() =
         shot("android.playback.queue.track-menu") {
-            QueueOverLibrary(upNext = true, heldRow = "Margins") {
+            QueueOverLibrary(upNext = true) {
                 TrackRowMenu(
                     top = QUEUE_TRACK_MENU_TOP,
                     end = ThemeSpace.related,
@@ -67,19 +67,11 @@ private fun row(
 /** The menu a long press opens on a row of the queue. */
 private val rowMenu = noTrackActions.menu(trackId = "menu-track", title = "Track", onPlay = {}, album = AlbumTarget("menu-album"))
 
-/** Up next's first row, drawn pressed when [heldRow] names it. Playing from holds another track of the same title. */
-@Composable
-private fun UpNextFirst(heldRow: String?) {
-    val shown: @Composable () -> Unit = { AndroidTrackRow(row("Margins", "Northbound", "4:55"), menu = rowMenu) }
-    if (heldRow == null) shown() else HeldRow(heldRow, shown)
-}
-
 /** The Queue sheet, [top] 100 points from the screen's top, over the library with the bar playing. */
 @Composable
 private fun QueueOverLibrary(
     upNext: Boolean,
     tailFailed: Boolean = false,
-    heldRow: String? = null,
     overlay: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit = {},
 ) = ScreenScene {
     Box(modifier = Modifier.fillMaxSize()) {
@@ -107,7 +99,7 @@ private fun QueueOverLibrary(
                                 clearDescription = stringResource(R.string.queue_clear_up_next),
                                 onClear = {},
                             )
-                            UpNextFirst(heldRow)
+                            AndroidTrackRow(row("Margins", "Northbound", "4:55"), menu = rowMenu)
                             AndroidTrackRow(row("Night Ferry", "Driftwood", "4:36"), menu = rowMenu)
                         }
                         AndroidQueueSection(

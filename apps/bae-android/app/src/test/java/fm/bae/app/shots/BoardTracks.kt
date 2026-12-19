@@ -2,12 +2,10 @@ package fm.bae.app.shots
 
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidMenuItemStyle
-import fm.bae.app.ui.components.LocalMenuDrawnElsewhere
 import fm.bae.app.ui.components.TrackMenuCommands
 import fm.bae.app.ui.components.TrackMenuItems
 import fm.bae.app.ui.components.TrackRemoval
@@ -81,16 +79,6 @@ internal val lateNightTracks =
         BoardTrack("Salt Glass", glassHarbor, 3, 31),
         BoardTrack("Morning Tide", lowTideHours, 3, 15),
     )
-
-/**
- * [content] with the row titled [title] drawn pressed, as the row whose menu the shot draws over it with
- * [TrackRowMenu].
- */
-@Composable
-internal fun HeldRow(
-    title: String,
-    content: @Composable () -> Unit,
-) = CompositionLocalProvider(LocalMenuDrawnElsewhere provides title, content = content)
 
 /**
  * A track's open menu as the boards draw it, [top] from the top of the screen, or with [above] its foot [top] from

@@ -21,7 +21,6 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
@@ -48,12 +47,6 @@ import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge_shared.BridgeImageRef
 import uniffi.bae_bridge_shared.BridgeListedTrack
 import uniffi.bae_bridge_shared.BridgeTrackDisplay
-
-/**
- * The title of the track row whose menu a shot draws on a surface of its own, as the layout library draws a popup
- * blank. That row draws the pressed layer and opens no popup. Null outside a shot.
- */
-val LocalMenuDrawnElsewhere = staticCompositionLocalOf<String?> { null }
 
 /** The position column's least width, which the now-playing icon in the number's place also fits. */
 private val positionColumnMinWidth = 40.dp
@@ -167,18 +160,8 @@ fun AndroidTrackRow(
     dragging: Boolean = false,
     reorderable: Boolean = false,
 ) {
-    val drawnElsewhere = LocalMenuDrawnElsewhere.current == data.title
-    val menuOpen = remember(drawnElsewhere) { mutableStateOf(drawnElsewhere) }
-    AndroidTrackRow(
-        data,
-        menu.takeUnless { drawnElsewhere },
-        menuOpen,
-        { menuOpen.value = it },
-        modifier,
-        onClick,
-        dragging,
-        reorderable,
-    )
+    val menuOpen = remember { mutableStateOf(false) }
+    AndroidTrackRow(data, menu, menuOpen, { menuOpen.value = it }, modifier, onClick, dragging, reorderable)
 }
 
 /**

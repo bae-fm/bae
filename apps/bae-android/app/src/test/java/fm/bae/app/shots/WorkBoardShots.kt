@@ -117,7 +117,7 @@ class WorkBoardShots : BaeBoardShot() {
     @Test
     fun androidLibraryWorkTrackMenu() =
         shot("android.library.work.track-menu") {
-            HeldRow("Low Tide Suite: II. Slack Water") { Work("Low Tide Suite", scrolled = 0, menuTop = WORK_TRACK_MENU_TOP) }
+            Work("Low Tide Suite", scrolled = 0, menuTop = WORK_TRACK_MENU_TOP)
         }
 
     @Test

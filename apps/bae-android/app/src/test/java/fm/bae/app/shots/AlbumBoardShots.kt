@@ -79,7 +79,7 @@ class AlbumBoardShots : BaeBoardShot() {
         shot("android.album.track-menu") {
             ScreenScene {
                 Box {
-                    HeldRow("Tin Roof") { AlbumPageContent(boardAlbum(), playingLowTideHours) { AlbumOptionsMenu(boardMenu) } }
+                    AlbumPageContent(boardAlbum(), playingLowTideHours) { AlbumOptionsMenu(boardMenu) }
                     TrackRowMenu(top = ALBUM_TRACK_MENU_BOTTOM, withAlbum = false, above = true)
                 }
             }

@@ -201,7 +201,7 @@ internal fun PlaylistPage(
 
 /**
  * The playlist's header with Play, and its entries, with what each entry's menu and the
- * playlist's own buttons do as [actions] says.
+ * playlist's own buttons do as [actions] says. A shot opens the menu of the entry [menuOpenFor] names.
  */
 @Composable
 fun PlaylistContent(
@@ -211,6 +211,7 @@ fun PlaylistContent(
     modifier: Modifier = Modifier,
     listState: LazyListState,
     currentTrackId: () -> String?,
+    menuOpenFor: String? = null,
 ) {
     val summary = head.summary
     val reorder = rememberPlaylistReorder(entries, actions.onMove)
@@ -224,7 +225,7 @@ fun PlaylistContent(
         item {
             AndroidPlaylistHeader(summary = summary, onPlay = { actions.onPlay(null) })
         }
-        playlistEntries(summary, actions, reorder, reorderState, currentTrackId)
+        playlistEntries(summary, actions, reorder, reorderState, currentTrackId, menuOpenFor)
     }
 }
 
