@@ -271,18 +271,22 @@ extension HostedInput {
         }
     }
 
-    /// A press on `row`, through the table's own mouse handling.
+    /// A press on `row`, which the window routes to the view it hits.
     static func click(
         row: Int,
         in table: NSTableView,
         modifiers: NSEvent.ModifierFlags = []
     ) throws {
+        let window = try #require(table.window)
         let rect = table.rect(ofRow: row)
-        try HostedInput.track(
-            table,
+        try track(
             at: table.convert(NSPoint(x: rect.midX, y: rect.midY), to: nil),
-            modifiers: modifiers
-        )
+            movement: nil,
+            modifiers: modifiers,
+            in: window
+        ) {
+            window.sendEvent($0)
+        }
     }
 
     /// Sends a press through the window while its slider consumes the

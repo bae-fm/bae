@@ -46,12 +46,9 @@ struct ImportListGroupTests {
                     perform = { try OpenMenu.press(command) }
                 }
                 else {
-                    let point = try run.middle(of: Self.name)
+                    let header = try run.control(Self.name)
                     perform = {
-                        try HostedInput.click(
-                            at: run.inWindow(point),
-                            in: run.window
-                        )
+                        try HostedInput.click(header, in: run.window)
                     }
                 }
                 let before = run.calls("importList.viewChange").count

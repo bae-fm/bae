@@ -37,7 +37,7 @@ struct ImportListActionTests {
         try await ImportListFixture.open(answers: fixture, prepare: prepare) {
             run in
             try await selectBothRows(in: run)
-            let click = try run.middle(of: "Skip selected 2")
+            let skip = try run.control("Skip selected 2")
             let request = try #require(
                 run.handle.fakeImport.list.countRequests.all.last
             )
@@ -46,10 +46,7 @@ struct ImportListActionTests {
                 settling: "Skip selected to move both rows",
                 until: { current.value.count.rows == 0 }
             ) {
-                try HostedInput.click(
-                    at: run.inWindow(click),
-                    in: run.window
-                )
+                try HostedInput.click(skip, in: run.window)
             }
             #expect(try run.lists("Nothing here yet"))
             #expect(try run.element(named: "Found, 0", as: .tab) != nil)
