@@ -229,7 +229,7 @@
     if (props.divider) return h('div', { className: 'bae-i-menu-divider', role: 'separator' });
     if (props.heading) return h('div', { className: 'bae-i-menu-heading' }, props.children);
     return h('div', { className: cx('bae-i-menu-item', props.destructive && 'bae-i-menu-item-destructive', props.pressed && 'bae-i-menu-item-pressed'), role: 'button', 'aria-label': props.label || null, 'aria-selected': props.check != null ? !!props.check : null },
-      props.check != null ? h('span', { className: 'bae-i-menu-check', style: { opacity: props.check ? 1 : 0 } }, iosGlyph('checkmark', 'icon-medium')) : null,
+      props.check != null ? h('span', { className: 'bae-i-menu-check', style: { opacity: props.check ? 1 : 0 } }, iosGlyph('checkmark', 'icon-small')) : null,
       props.icon ? h('span', { className: 'bae-i-menu-icon' }, iosGlyph(props.icon, 'icon-medium')) : null,
       h('span', { className: 'bae-i-menu-words', 'aria-hidden': props.label ? true : null }, props.children),
       props.opens ? h('span', { className: 'bae-i-menu-chevron', 'aria-hidden': true }, iosGlyph('forward', 'icon-small')) : null);
