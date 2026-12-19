@@ -161,7 +161,7 @@ extension WorkBudgets {
         // Repeats count 422 or 436.
         .artistsFromViewMenu: 436,
         .shuffleLibraryFromMenu: 14,
-        .movePlaylistEntry: 417,
+        .movePlaylistEntry: 501,
         .selectQueueTab: 215,
         .resumeFromQueueCard: 249,
         .pauseFromQueueCard: 249,

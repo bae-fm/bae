@@ -217,22 +217,20 @@ private struct PlaylistEntriesSection: View {
     }
 
     /// Move the entry `positionId` to `place` in the playlist, and show the
-    /// error when the write fails. Returns whether it succeeded.
+    /// error when the write fails.
     private func move(
         _ positionId: String,
         to place: BridgeEntryPlace
-    ) async -> Bool {
+    ) async {
         do {
             try await library.playlistWrites.moveEntry(
                 playlistId,
                 positionId,
                 place
             )
-            return true
         }
         catch {
             uiStore.showError(error)
-            return false
         }
     }
 }

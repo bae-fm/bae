@@ -690,6 +690,7 @@ enum WorkBudgets: WorkBudgetTableWithTurns {
             rateTrackTurns,
             setPrimaryReleaseTurns,
             showTrackCreditsTurns,
+            movePlaylistEntryTurns,
             shuffleAlbumTurns,
             unheartAlbumTurns,
             unheartTrackTurns,

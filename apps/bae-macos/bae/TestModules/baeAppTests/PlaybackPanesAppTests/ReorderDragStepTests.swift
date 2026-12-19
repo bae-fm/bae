@@ -47,7 +47,7 @@ struct ReorderDragStepTests {
                     entries: entries,
                     play: { _ in },
                     remove: { _ in },
-                    move: { _, _ in true },
+                    move: { _, _ in },
                     insert: { _, _ in },
                     reorder: reorder
                 )
