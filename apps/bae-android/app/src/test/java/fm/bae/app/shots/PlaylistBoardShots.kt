@@ -136,7 +136,7 @@ class PlaylistBoardShots : BaeBoardShot() {
                         AndroidMenuItemStyle {
                             TrackMenuItems(
                                 actions.track.menu(
-                                    entries[2].track,
+                                    entries[2].trackRow.track,
                                     onPlay = {},
                                     removal = TrackRemoval(R.string.playlist_remove_entry) {},
                                 ),

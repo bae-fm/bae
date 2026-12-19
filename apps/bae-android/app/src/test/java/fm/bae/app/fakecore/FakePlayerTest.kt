@@ -126,7 +126,7 @@ class FakePlayerTest {
             assertNotEquals(firstPosition, secondPosition)
             assertEquals(
                 listOf(firstPosition to trackId, secondPosition to trackId),
-                checkNotNull(playlists.entryRows(existing)).drop(1).map { it.positionId to it.track.trackId },
+                checkNotNull(playlists.entryRows(existing)).drop(1).map { it.positionId to it.trackRow.track.trackId },
             )
 
             playlists.movePlaylistEntry(existing, secondPosition, BridgeEntryPlace.Up)
@@ -139,7 +139,7 @@ class FakePlayerTest {
             playlists.removePlaylistEntry(existing, firstPosition)
             val remaining = checkNotNull(playlists.entryRows(existing)).last()
             assertEquals(secondPosition, remaining.positionId)
-            assertEquals(trackId, remaining.track.trackId)
+            assertEquals(trackId, remaining.trackRow.track.trackId)
 
             val created = playlists.createPlaylist("Second release tracks", BridgeSharing.PRIVATE, listOf(trackId))
             assertEquals(BridgePlayOutcome.Playing, playlists.playPlaylist(created, null, false))

@@ -102,29 +102,25 @@ enum BoardPlaylists {
         ]
         return entries.enumerated()
             .map { index, entry in
-                BridgePlaylistEntryRow(
-                    positionId: BoardLibrary.id("Late night entry \(index + 1)"),
-                    trackRow: BridgeTrackRow(
-                        track: BridgeListedTrack(
-                            trackId: BoardLibrary.id("\(entry.album) \(entry.title)"),
-                            display: BridgeTrackDisplay(
-                                title: entry.title,
-                                artistLine: .named(entry.artist),
-                                albumId: BoardLibrary.id(entry.album),
-                                releaseId: BoardLibrary.id("\(entry.album) release"),
-                                albumTitle: entry.album,
-                                coverImage: BoardArtwork.ref(entry.album)
-                            ),
-                            durationClock: BoardLibrary.clock(entry.minutes, entry.seconds),
-                            durationMs: (UInt64(entry.minutes) * 60 + UInt64(entry.seconds))
-                                * 1_000,
-                            rating: .hidden
+                BridgePlaylistEntryRow.board(
+                    BoardLibrary.id("Late night entry \(index + 1)"),
+                    at: index,
+                    of: entries.count,
+                    track: BridgeListedTrack(
+                        trackId: BoardLibrary.id("\(entry.album) \(entry.title)"),
+                        display: BridgeTrackDisplay(
+                            title: entry.title,
+                            artistLine: .named(entry.artist),
+                            albumId: BoardLibrary.id(entry.album),
+                            releaseId: BoardLibrary.id("\(entry.album) release"),
+                            albumTitle: entry.album,
+                            coverImage: BoardArtwork.ref(entry.album)
                         ),
-                        current: nil
-                    ),
-                    number: UInt64(index + 1),
-                    canMoveUp: index > 0,
-                    canMoveDown: index < entries.count - 1
+                        durationClock: BoardLibrary.clock(entry.minutes, entry.seconds),
+                        durationMs: (UInt64(entry.minutes) * 60 + UInt64(entry.seconds))
+                            * 1_000,
+                        rating: .hidden
+                    )
                 )
             }
     }()
@@ -182,28 +178,24 @@ enum BoardPlaylists {
         ]
         return tracks.enumerated()
             .map { index, track in
-                BridgePlaylistEntryRow(
-                    positionId: BoardLibrary.id("Rainy Sunday entry \(index + 1)"),
-                    trackRow: BridgeTrackRow(
-                        track: BridgeListedTrack(
-                            trackId: BoardLibrary.id("\(track.2) \(track.0)"),
-                            display: BridgeTrackDisplay(
-                                title: track.0,
-                                artistLine: .named(track.1),
-                                albumId: BoardLibrary.id(track.2),
-                                releaseId: BoardLibrary.id("\(track.2) release"),
-                                albumTitle: track.2,
-                                coverImage: nil
-                            ),
-                            durationClock: BoardLibrary.clock(UInt32(track.3), UInt32(track.4)),
-                            durationMs: (UInt64(track.3) * 60 + UInt64(track.4)) * 1_000,
-                            rating: .hidden
+                BridgePlaylistEntryRow.board(
+                    BoardLibrary.id("Rainy Sunday entry \(index + 1)"),
+                    at: index,
+                    of: tracks.count,
+                    track: BridgeListedTrack(
+                        trackId: BoardLibrary.id("\(track.2) \(track.0)"),
+                        display: BridgeTrackDisplay(
+                            title: track.0,
+                            artistLine: .named(track.1),
+                            albumId: BoardLibrary.id(track.2),
+                            releaseId: BoardLibrary.id("\(track.2) release"),
+                            albumTitle: track.2,
+                            coverImage: nil
                         ),
-                        current: nil
-                    ),
-                    number: UInt64(index + 1),
-                    canMoveUp: index > 0,
-                    canMoveDown: index < tracks.count - 1
+                        durationClock: BoardLibrary.clock(UInt32(track.3), UInt32(track.4)),
+                        durationMs: (UInt64(track.3) * 60 + UInt64(track.4)) * 1_000,
+                        rating: .hidden
+                    )
                 )
             }
     }()
@@ -282,4 +274,23 @@ extension BoardPlaylists {
     static let addTargets = [lateNight, kitchenRadio, running, forAna].map(\.card)
 
     static let playlists = addTargets.map { BridgePlaylistListRow(playlist: $0, yours: true) }
+}
+
+extension BridgePlaylistEntryRow {
+    /// The entry at `index` of a playlist of `count` entries, which holds
+    /// `track` and marks no current track.
+    fileprivate static func board(
+        _ positionId: String,
+        at index: Int,
+        of count: Int,
+        track: BridgeListedTrack
+    ) -> BridgePlaylistEntryRow {
+        BridgePlaylistEntryRow(
+            positionId: positionId,
+            trackRow: BridgeTrackRow(track: track, current: nil),
+            number: UInt64(index + 1),
+            canMoveUp: index > 0,
+            canMoveDown: index < count - 1
+        )
+    }
 }
