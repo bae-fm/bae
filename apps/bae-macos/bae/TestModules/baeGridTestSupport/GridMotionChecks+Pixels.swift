@@ -130,22 +130,15 @@ extension GridMotionChecks {
         var shown = 0
         var judged = 0
         var skipped: [SkippedPicture] = []
-        let samples = refined(change.shownSamples)
+        let steps = refined(change.shownSamples)
+        let samples = steps.samples
         for frame in change.frames {
             let time = String(format: "%.3f", frame.time)
             guard let pixels = frame.pixels() else {
                 found.append("\(time): the picture cannot be read")
                 continue
             }
-            guard
-                // The window draws a picture up to two display frames after
-                // the sample that read its layers: two samples of `refined`.
-                let around = RecordedChange.indices(
-                    around: frame.time,
-                    in: samples,
-                    after: 2 * (refinedSteps + 1)
-                )
-            else {
+            guard let around = steps.indices(around: frame.time) else {
                 found.append("\(time): no sample of the grid came before it")
                 continue
             }
@@ -406,7 +399,7 @@ extension GridMotionChecks {
     /// keeps the edges the other card leaves: along each axis the two edges
     /// of a full cover must stand in place, and the nearer edge of a cover
     /// that is cut short. The samples between which a picture falls are drawn
-    /// by `refined`, whose curves between two samples follow a spring's.
+    /// by `refined`, which puts a sample at most a point from the next.
     private static func misfit(_ drawn: CGRect, _ place: CGRect) -> Double {
         func off(
             _ low: Double,

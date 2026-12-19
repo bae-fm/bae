@@ -3,91 +3,113 @@ import Foundation
 /// What a picture of the grid may show between the grid's samples
 /// (`GridMotionChecks`).
 extension GridMotionChecks {
-    /// How many samples `refined` puts between each two: a cover moves up to
-    /// 3.3 points a millisecond, so a step of half a millisecond (39 steps
-    /// between two display frames) leaves a cover under 2 points from the
-    /// nearest step.
-    static let refinedSteps = 39
+    /// The recorded samples of a change, with samples between each two that
+    /// stand at most `refinedStep` points apart (`refined`).
+    struct RefinedSamples {
+        let samples: [MotionRecording.Sample]
+        /// Where each recorded sample stands in `samples`.
+        let recorded: [Int]
 
-    /// `samples` with `refinedSteps` more between each two, each as far along each
-    /// card's curve through the samples as its time is. The compositor draws
-    /// a moving card between two display frames, and a picture shows the
-    /// frame it was drawn at, up to two frames after the sample that read
-    /// the layers, so a picture matches one of these samples, with every
-    /// card on its curve at one time, and a card drawn at another place than
-    /// the others match no sample. A card's curve is a cubic through its two
-    /// samples around the time, with the slopes the samples next to them
-    /// give; a card that the earlier sample lacks, because the window had not
-    /// committed it yet, continues backwards along the slope of its first
-    /// two samples.
-    static func refined(_ samples: [MotionRecording.Sample])
-        -> [MotionRecording.Sample]
-    {
+        /// The samples a picture taken at `time` may show, as indices of
+        /// `samples`: from the last at or before `time` to as far along the
+        /// recorded sample two after its own: a sample reads what the window
+        /// has committed at the display link's frame, and the compositor
+        /// draws a picture on its own clock, up to two display frames after
+        /// that. Nil when no sample came before `time`.
+        func indices(around time: Double) -> ClosedRange<Int>? {
+            guard let first = samples.lastIndex(where: { $0.time <= time }),
+                let own = recorded.lastIndex(where: { $0 <= first })
+            else { return nil }
+            let shown = recorded.count - 1
+            guard own + 3 <= shown else { return first...(samples.count - 1) }
+            let share =
+                Double(first - recorded[own])
+                / Double(recorded[own + 1] - recorded[own])
+            let later = recorded[own + 2]
+            let span = Double(recorded[own + 3] - later)
+            return first...(later + Int((share * span).rounded(.up)))
+        }
+    }
+
+    /// How far apart, in points, `refined` puts two samples at most: a
+    /// frame the compositor draws between two of them stands within half
+    /// of this from one, and a picture's edge lands on a whole pixel, up to
+    /// half a point further, so a picture stands within a point of the
+    /// nearest sample.
+    static let refinedStep = 1.0
+
+    /// The most samples `refined` puts between two: two samples further
+    /// apart than this many points show the rows of a change that the grid
+    /// draws in one frame, not a motion.
+    static let refinedStepsMost = 400
+
+    /// `samples` with samples between each two, each a share of the way
+    /// from the one to the other for every card, enough that no card stands
+    /// further than `refinedStep` points from its place in the next.
+    ///
+    /// The cards of one change move on one spring, each from its place to
+    /// its end by the share of the way the spring has come, so every frame
+    /// of the change stands on the line between any two of its samples. The
+    /// compositor draws a moving card between two display frames, and a
+    /// picture shows the frame it was drawn at, so a picture matches one of
+    /// these samples, with every card on its line at one share, and a card
+    /// drawn at another place than the others match no sample. A card that
+    /// the earlier sample lacks, because the window had not committed it
+    /// yet, continues backwards along the line of its first two samples.
+    static func refined(_ samples: [MotionRecording.Sample]) -> RefinedSamples {
         var all: [MotionRecording.Sample] = []
+        var recorded: [Int] = []
         for (index, sample) in samples.enumerated() {
+            recorded.append(all.count)
             all.append(sample)
             guard index + 1 < samples.count else { continue }
-            for step in 1...refinedSteps {
+            let next = samples[index + 1]
+            let steps = min(
+                Int((distance(sample, next) / refinedStep).rounded(.up)),
+                refinedStepsMost
+            )
+            guard steps > 1 else { continue }
+            for step in 1..<steps {
                 all.append(
                     interpolated(
                         samples,
                         after: index,
-                        Double(step) / Double(refinedSteps + 1)
+                        Double(step) / Double(steps)
                     )
                 )
             }
         }
-        return all
+        return RefinedSamples(samples: all, recorded: recorded)
+    }
+
+    /// How far the furthest edge of a slot, of the visible area or of the
+    /// pinned strip moves from sample `a` to sample `b`, in points.
+    private static func distance(
+        _ a: MotionRecording.Sample,
+        _ b: MotionRecording.Sample
+    ) -> Double {
+        func edges(_ from: CGRect, _ to: CGRect) -> Double {
+            max(
+                abs(from.minX - to.minX),
+                abs(from.minY - to.minY),
+                abs(from.maxX - to.maxX),
+                abs(from.maxY - to.maxY)
+            )
+        }
+        var furthest = edges(a.visible, b.visible)
+        if let from = a.pinned, let to = b.pinned {
+            furthest = max(furthest, edges(from, to))
+        }
+        for (key, from) in a.slots {
+            if let to = b.slots[key] {
+                furthest = max(furthest, edges(from, to))
+            }
+        }
+        return furthest
     }
 
     /// A card's frame at a time.
     private typealias Fix = (time: Double, rect: CGRect)
-
-    private static func parts(_ rect: CGRect) -> [Double] {
-        [rect.minX, rect.minY, rect.width, rect.height]
-    }
-
-    private static func rect(_ parts: [Double]) -> CGRect {
-        CGRect(x: parts[0], y: parts[1], width: parts[2], height: parts[3])
-    }
-
-    /// The frame at `time` on the cubic through `from` and `to`, whose slopes
-    /// at the two are those of the line through the fix before `from` and
-    /// `to`, and through `from` and the fix beyond `to`; a missing fix gives
-    /// the slope of the line from `from` to `to`.
-    private static func hermite(
-        before: Fix?,
-        from: Fix,
-        to: Fix,
-        beyond: Fix?,
-        at time: Double
-    ) -> CGRect {
-        let span = to.time - from.time
-        let u = (time - from.time) / span
-        let h00 = 2 * u * u * u - 3 * u * u + 1
-        let h10 = u * u * u - 2 * u * u + u
-        let h01 = -2 * u * u * u + 3 * u * u
-        let h11 = u * u * u - u * u
-        let start = parts(from.rect)
-        let end = parts(to.rect)
-        return rect(
-            start.indices.map { part in
-                let secant = (end[part] - start[part]) / span
-                let entering =
-                    before.map {
-                        (end[part] - parts($0.rect)[part])
-                            / (to.time - $0.time)
-                    } ?? secant
-                let leaving =
-                    beyond.map {
-                        (parts($0.rect)[part] - start[part])
-                            / ($0.time - from.time)
-                    } ?? secant
-                return h00 * start[part] + h10 * span * entering
-                    + h01 * end[part] + h11 * span * leaving
-            }
-        )
-    }
 
     /// The frame at `time` on the line through the frames `first` and
     /// `second`, whether before or after them.
@@ -118,23 +140,17 @@ extension GridMotionChecks {
                 sample.slots[key].map { (sample.time, $0) }
             }
         }
-        func curve(_ key: String) -> CGRect? {
-            switch (fix(a, key), fix(b, key)) {
+        func place(_ key: String) -> CGRect? {
+            switch (a.slots[key], b.slots[key]) {
             case (let from?, let to?):
-                return hermite(
-                    before: fix(before, key),
-                    from: from,
-                    to: to,
-                    beyond: fix(beyond, key),
-                    at: time
-                )
+                return between(from, to, share)
             case (nil, let to?) where share >= 0.5:
                 // Backwards along the line of its first two samples.
-                return fix(beyond, key).map { along(to, $0, at: time) }
-                    ?? to.rect
+                return fix(beyond, key)
+                    .map { along((b.time, to), $0, at: time) } ?? to
             case (let from?, nil) where share < 0.5:
-                return fix(before, key).map { along($0, from, at: time) }
-                    ?? from.rect
+                return fix(before, key)
+                    .map { along($0, (a.time, from), at: time) } ?? from
             default:
                 return nil
             }
@@ -142,7 +158,7 @@ extension GridMotionChecks {
         let near = share < 0.5 ? a : b
         var slots: [String: CGRect] = [:]
         for key in Set(a.slots.keys).union(b.slots.keys) {
-            slots[key] = curve(key)
+            slots[key] = place(key)
         }
         return MotionRecording.Sample(
             time: time,
