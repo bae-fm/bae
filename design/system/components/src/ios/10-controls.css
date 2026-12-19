@@ -32,7 +32,7 @@
 .bae-i-navbar-spacer { width: 1px; }
 .bae-i-navbar-title { position: absolute; left: 50%; transform: translateX(-50%); margin: 0; max-width: 60%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: var(--type-heading-ios-weight) var(--type-heading-ios-size)/var(--type-heading-ios-line-height) var(--font-sans); }
 .bae-i-navbar-trailing { display: flex; align-items: center; gap: var(--space-group); color: var(--accent); }
-.bae-i-navbar-large { margin: 0; padding: 0 var(--space-edge) var(--space-related); font: var(--type-display-ios-weight) var(--type-display-ios-size)/var(--type-display-ios-line-height) var(--font-sans); }
+.bae-i-navbar-large { margin: 0; padding: 0 var(--space-edge) var(--space-related); font: var(--type-display-ios-weight) var(--type-display-ios-size)/var(--type-display-ios-line-height) var(--font-sans); letter-spacing: 0.4px; }
 
 /* A section: its title as a prominent header over the list, the list inset 16 points from the screen's edges, and its note under it in secondary text. */
 .bae-i-section { display: flex; flex-direction: column; padding: var(--space-section) var(--space-edge) 0; }
