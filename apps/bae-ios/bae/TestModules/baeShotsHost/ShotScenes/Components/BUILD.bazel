@@ -99,6 +99,7 @@ bae_ios_swift_test_library(
         "//apps/bae-ios/bae:ShotsHarness",
         "//apps/bae-ios/bae/Modules/IosComponents",
         "//apps/bae-ios/bae/Modules/IosLibrary",
+        "//apps/bae-ios/bae/Modules/IosServices",
         "//apps/bae-ios/bae/Modules/IosSettings/IosSync",
         "//apps/bae-ios/bae/TestModules/baeShotsHost/ShotScenes",
     ],

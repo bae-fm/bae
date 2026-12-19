@@ -73,21 +73,27 @@ extension ShotScene {
         let calendar = Calendar.current
         let today = BaeShotLook.clock
         let yesterday = calendar.date(byAdding: .day, value: -1, to: today) ?? today
-        let rows: [(Date, Int, Int, String, String, String, Int, Int, BridgeMemberRef)] = [
-            (today, 21, 41, "Harbor Lights", "Mara Quill", "Low Tide Hours", 4, 32, ana),
-            (today, 21, 37, "Copper Sky", "Odile Fen", "Copper Sky", 3, 58, ben),
-            (today, 21, 32, "Night Ferry", "Mara Quill", "Low Tide Hours", 4, 36, ana),
-            (yesterday, 22, 14, "Small Hours", "Tomas Brell", "Small Hours", 6, 10, ben),
-            (
-                yesterday, 22, 8, "Paper Lanterns", "The Cold Assassins", "Paper Lanterns", 5,
-                1, ana
+        let rows = [
+            BoardPlay(today, 21, 41, "Harbor Lights", "Mara Quill", "Low Tide Hours", 4, 32, ana),
+            BoardPlay(today, 21, 37, "Copper Sky", "Odile Fen", "Copper Sky", 3, 58, ben),
+            BoardPlay(today, 21, 32, "Night Ferry", "Mara Quill", "Low Tide Hours", 4, 36, ana),
+            BoardPlay(yesterday, 22, 14, "Small Hours", "Tomas Brell", "Small Hours", 6, 10, ben),
+            BoardPlay(
+                yesterday,
+                22,
+                8,
+                "Paper Lanterns",
+                "The Cold Assassins",
+                "Paper Lanterns",
+                5,
+                1,
+                ana
             ),
         ]
         var previous: BridgeDay?
         return rows.enumerated()
             .map { index, row in
-                let (date, hour, minute, title, artist, album, minutes, seconds, member) = row
-                let parts = calendar.dateComponents([.year, .month, .day], from: date)
+                let parts = calendar.dateComponents([.year, .month, .day], from: row.date)
                 let day = BridgeDay(
                     year: Int32(parts.year ?? 0),
                     month: UInt8(parts.month ?? 0),
@@ -96,33 +102,69 @@ extension ShotScene {
                 defer { previous = day }
                 let began =
                     calendar.date(
-                        bySettingHour: hour,
-                        minute: minute,
+                        bySettingHour: row.hour,
+                        minute: row.minute,
                         second: 0,
-                        of: date
-                    ) ?? date
+                        of: row.date
+                    ) ?? row.date
                 return BridgeHistoryPlay(
                     id: "play-\(index)",
                     track: BridgeListedTrack(
-                        trackId: BoardLibrary.id("\(album) \(title)"),
+                        trackId: BoardLibrary.id("\(row.album) \(row.title)"),
                         display: BridgeTrackDisplay(
-                            title: title,
-                            artistLine: .named(artist),
-                            albumId: BoardLibrary.id(album),
-                            releaseId: BoardLibrary.id("\(album) release"),
-                            albumTitle: album,
-                            coverImage: BoardArtwork.ref(album)
+                            title: row.title,
+                            artistLine: .named(row.artist),
+                            albumId: BoardLibrary.id(row.album),
+                            releaseId: BoardLibrary.id("\(row.album) release"),
+                            albumTitle: row.album,
+                            coverImage: BoardArtwork.ref(row.album)
                         ),
-                        durationClock: BoardLibrary.clock(UInt32(minutes), UInt32(seconds)),
-                        durationMs: (UInt64(minutes) * 60 + UInt64(seconds)) * 1_000,
+                        durationClock: BoardLibrary.clock(row.minutes, row.seconds),
+                        durationMs: (UInt64(row.minutes) * 60 + UInt64(row.seconds)) * 1_000,
                         rating: .hidden
                     ),
                     startedAt: Int64(began.timeIntervalSince1970 * 1000),
                     playedOn: day,
                     opensDay: day != previous,
-                    member: member
+                    member: row.member
                 )
             }
+    }
+
+    /// One play as the board lists it: the day and clock time it began, the
+    /// track, and whose it is.
+    private struct BoardPlay {
+        let date: Date
+        let hour: Int
+        let minute: Int
+        let title: String
+        let artist: String
+        let album: String
+        let minutes: UInt32
+        let seconds: UInt32
+        let member: BridgeMemberRef
+
+        init(
+            _ date: Date,
+            _ hour: Int,
+            _ minute: Int,
+            _ title: String,
+            _ artist: String,
+            _ album: String,
+            _ minutes: UInt32,
+            _ seconds: UInt32,
+            _ member: BridgeMemberRef
+        ) {
+            self.date = date
+            self.hour = hour
+            self.minute = minute
+            self.title = title
+            self.artist = artist
+            self.album = album
+            self.minutes = minutes
+            self.seconds = seconds
+            self.member = member
+        }
     }
 
     /// History's menu of whose plays as core counts it under `person`:
