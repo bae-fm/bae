@@ -15,14 +15,14 @@ public struct MacMoreMenu<Items: MacMenuPart>: View {
     }
 
     private let look: Look
-    private let label: Text?
+    private let label: Text
     private let items: Items
 
     public init(items: Items) {
-        self.init(look: .plain, label: nil, items: items)
+        self.init(look: .plain, label: Text("More"), items: items)
     }
 
-    private init(look: Look, label: Text?, items: Items) {
+    private init(look: Look, label: Text, items: Items) {
         self.look = look
         self.label = label
         self.items = items
@@ -31,7 +31,7 @@ public struct MacMoreMenu<Items: MacMenuPart>: View {
     public var body: some View {
         face
             .fixedSize()
-            .accessibilityLabel(label ?? Text("More"))
+            .accessibilityLabel(label)
             .countsLayout(countsBody)
     }
 
@@ -84,7 +84,7 @@ public struct MacMoreMenuItems: MacMenuPart {
 extension MacMoreMenu where Items == MacMoreMenuItems {
     public init(
         look: Look = .plain,
-        label: Text? = nil,
+        label: Text = Text("More"),
         @MacMenuBuilder items: @escaping () -> [MacMenuEntry]
     ) {
         self.init(
