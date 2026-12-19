@@ -116,9 +116,16 @@ final class WelcomeFlowTests: HostedTestCase {
             host: host,
             onLibraryReady: { _, _ in opened += 1 }
         )
-        try await screen.checkWork(.restoreFromCode, activating: .button("Continue"))
+        let continueButton = try await screen.element(.button("Continue"))
+        // The counted work ends when Cancel shows, which the connecting
+        // state brings, so each run counts the same draws.
+        try await screen.checkWork(.restoreFromCode) {
+            try await screen.activate(continueButton)
+            try await screen.untilSettled("the connecting state to show Cancel") {
+                screen.find(.button("Cancel")) != nil
+            }
+        }
         try await screen.gone(.field("Restore code or invite"))
-        _ = try await screen.element(.button("Cancel"))
         XCTAssertEqual(opened, 0)
         host.line.handOnHeld(call: "restoreFromCode")
         try await screen.untilSettled("the restored library to be handed to the app") {
