@@ -28,6 +28,7 @@ extension ShotScene {
             iosEditBodyScenes,
             iosEditSectionScenes,
             iosErrorDetailsScenes,
+            iosFullPlayerScenes,
             iosGalleryStripScenes,
             iosInviteFieldsScenes,
             iosInviteScenes,

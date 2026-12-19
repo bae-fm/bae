@@ -26,6 +26,7 @@ bae_ios_swift_test_library(
         "IosEditBody.swift",
         "IosEditSection.swift",
         "IosErrorDetails.swift",
+        "IosFullPlayer.swift",
         "IosGalleryStrip.swift",
         "IosInvite.swift",
         "IosInviteFields.swift",

@@ -225,7 +225,7 @@ extension ShotScene {
 
     /// The full player over the library, with the volume at 70 percent and
     /// repeat off, and Play on other devices on.
-    private static func fullPlayer(_ shot: ShotLibrary) -> ShotStage {
+    static func fullPlayer(_ shot: ShotLibrary) -> ShotStage {
         shot.configStore.config = BoardSettings.config(castEnabled: true)
         shot.playbackStore.applyLevel(volume: 0.7, isMuted: false)
         shot.playbackStore.applyQueueStatus(
