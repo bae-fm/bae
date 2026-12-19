@@ -135,8 +135,8 @@ struct PlaylistSheet: View {
                 dismiss()
             }
             catch {
-                guard !Task.isCancelled else { return }
                 logger.error("save playlist failed: \(String(reflecting: error))")
+                guard !Task.isCancelled else { return }
                 failure = DisplayError(error)
                 saving = nil
                 if hadFocus { focus.wrappedValue = true }
