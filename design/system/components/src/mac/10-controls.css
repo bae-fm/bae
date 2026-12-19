@@ -20,7 +20,6 @@
 .bae-m-alert-title { font-size: var(--type-strong-size); font-weight: var(--bae-m-alert-title-weight); line-height: var(--type-strong-line-height); text-wrap: pretty; }
 /* The message keeps its line breaks, as NSAlert's informative text does: an error's fault sits a blank line under core's line. */
 .bae-m-alert-message { font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); white-space: pre-line; text-wrap: pretty; }
-.bae-m-alert-message-long { text-wrap: wrap; }
 .bae-m-alert-centred { text-align: center; }
 .bae-m-alert-centred .bae-m-alert-icon { align-self: center; }
 .bae-m-alert-extra { display: flex; margin: var(--space-edge) var(--space-compact) 0; }
