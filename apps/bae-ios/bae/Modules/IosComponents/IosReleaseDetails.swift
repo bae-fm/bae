@@ -164,6 +164,9 @@ private struct IosReleaseCreditRow: View {
     ) -> some View {
         HStack(spacing: ThemeSpace.group) {
             VStack(alignment: .leading, spacing: 0, content: words)
+                // VoiceOver reads the row's words together, then the track
+                // numbers beside them.
+                .accessibilityElement(children: .contain)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if let tracks {
                 Text(verbatim: tracks)
