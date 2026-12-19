@@ -26,19 +26,31 @@ public final class AddDevicePairing {
     }
 
     /// Where the person's answer to a new device's request stands.
-    public enum Decision: Equatable {
+    private enum Decision {
         /// No answer runs, and the last one went through or none was given.
         case idle
         /// Add or Decline runs; closing Add device cancels its task.
         case running(Task<Void, Never>)
         /// The last answer failed, for this reason.
         case failed(DisplayError)
+
+        var isRunning: Bool {
+            if case .running = self { return true }
+            return false
+        }
+
+        var error: DisplayError? {
+            if case .failed(let error) = self { return error }
+            return nil
+        }
     }
 
     public private(set) var phase = Phase.closed
     /// Beside the phase, so a view that reads the phase does not run again
-    /// as an answer starts or ends.
-    public private(set) var decision = Decision.idle
+    /// as an answer starts or ends. `isDeciding` and `decisionError` are what
+    /// views observe, and `move(to:)` tells each only when it changes.
+    @ObservationIgnored
+    private var decision = Decision.idle
 
     @ObservationIgnored
     private var pairing: Task<Void, Never>?
@@ -55,14 +67,32 @@ public final class AddDevicePairing {
     /// Whether a decision on the request runs; the Mac turns Add and
     /// Decline off while one does.
     public var isDeciding: Bool {
-        if case .running = decision { return true }
-        return false
+        access(keyPath: \.isDeciding)
+        return decision.isRunning
     }
 
     /// Why the last decision on a request failed, until the next one.
     public var decisionError: DisplayError? {
-        if case .failed(let error) = decision { return error }
-        return nil
+        access(keyPath: \.decisionError)
+        return decision.error
+    }
+
+    private func move(to next: Decision) {
+        let changesDeciding = next.isRunning != decision.isRunning
+        let changesError = next.error != decision.error
+        if changesDeciding {
+            _$observationRegistrar.willSet(self, keyPath: \.isDeciding)
+        }
+        if changesError {
+            _$observationRegistrar.willSet(self, keyPath: \.decisionError)
+        }
+        decision = next
+        if changesDeciding {
+            _$observationRegistrar.didSet(self, keyPath: \.isDeciding)
+        }
+        if changesError {
+            _$observationRegistrar.didSet(self, keyPath: \.decisionError)
+        }
     }
 
     /// Start a pairing and follow it in `store` until the person closes Add
@@ -120,7 +150,7 @@ public final class AddDevicePairing {
     /// one ended.
     private func cancelDecision() {
         if case .running(let deciding) = decision { deciding.cancel() }
-        if decision != .idle { decision = .idle }
+        move(to: .idle)
     }
 
     /// The sheet went away: close Add device, unless the sheet went to make
@@ -169,9 +199,9 @@ public final class AddDevicePairing {
                 logger.debug("Add device closed while deciding on the request")
                 return
             }
-            decision = outcome
+            move(to: outcome)
         }
-        decision = .running(task)
+        move(to: .running(task))
     }
 
     /// What Add device shows of the pairing whose status `store` follows:
