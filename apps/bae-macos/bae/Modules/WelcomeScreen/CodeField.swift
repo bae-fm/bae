@@ -1,39 +1,173 @@
+import AppKit
 import BaeKit
 import BaeKitServices
 import BaeKitViews
 import FormFields
+import MacComponents
 import SwiftUI
+import os.log
+
+private let logger = Logger.bae("CodeField")
 
 /// The field for a restore code or an invite, typed or pasted: several lines
 /// tall and monospaced, showing the code in groups of four with a space
-/// between, as Settings shows a restore code.
+/// between, as Settings shows a restore code. An edit that moves the groups
+/// keeps the caret after the character it followed. The field takes the
+/// keyboard whenever it is on.
 struct CodeField: View {
     @CountsBody(CodeField.self)
     private var countsBody
 
     @Bindable
     var form: BootstrapCodeForm
-    @State
-    private var draft: String
 
-    init(form: BootstrapCodeForm) {
-        self.form = form
-        _draft = State(initialValue: form.codeInput)
-    }
+    @Environment(BugReports.self)
+    private var bugReports
+    /// Whether the field's editor has the keyboard, which the box shows.
+    @State
+    private var focused = false
+
+    /// The field's least height: three lines of the code.
+    private static let leastHeight: CGFloat = 3 * 20
 
     var body: some View {
-        BoxedField(
-            placeholder: "Restore code or invite",
-            text: $draft,
-            font: .mono,
-            multiline: true,
-            focusesOnAppear: true
+        CodeEditor(
+            code: form.codeInput,
+            placeholder: String(localized: "Restore code or invite"),
+            onEdit: { form.edit(code: $0) },
+            focused: $focused,
+            bugReporter: bugReports
         )
-        .onChange(of: draft) { _, text in
-            form.edit(code: text)
-            draft = form.codeInput
-        }
-        .onChange(of: form.codeInput) { _, text in draft = text }
+        .frame(
+            maxWidth: .infinity,
+            minHeight: Self.leastHeight,
+            alignment: .topLeading
+        )
+        .modifier(FieldChrome(focused: focused, style: .boxedMultiline))
         .countsLayout(countsBody)
+    }
+}
+
+/// The code's editor: a field that wraps the code over as many lines as it
+/// takes and groups it in the field's own editor as the person types, so the
+/// caret stays after the character it followed. It hands each grouped edit
+/// to `onEdit`, and shows `code` when the code changes another way, as a
+/// scan changes it.
+private struct CodeEditor: NSViewRepresentable {
+    let code: String
+    let placeholder: String
+    let onEdit: (String) -> Void
+    @Binding
+    var focused: Bool
+    let bugReporter: any BridgeBugReporter
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(self)
+    }
+
+    func makeNSView(context: Context) -> EditingTextField {
+        let coordinator = context.coordinator
+        let field = EditingTextField()
+        field.onEditingChange = { [coordinator] editing in
+            // AppKit reports the focus while SwiftUI lays the field out.
+            Task { @MainActor in
+                if coordinator.parent.focused != editing {
+                    coordinator.parent.focused = editing
+                }
+            }
+        }
+        field.isBordered = false
+        field.isBezeled = false
+        field.drawsBackground = false
+        field.focusRingType = .none
+        field.usesSingleLineMode = false
+        field.cell?.isScrollable = false
+        field.cell?.wraps = true
+        field.lineBreakMode = .byWordWrapping
+        field.font = ThemeText.mono.nsFont
+        field.textColor = NSColor(Theme.textPrimary)
+        field.setBoxedPlaceholder(placeholder, font: ThemeText.mono.nsFont)
+        field.setAccessibilityLabel(placeholder)
+        field.stringValue = code
+        field.delegate = coordinator
+        field.isEnabled = context.environment.isEnabled
+        coordinator.isOn = field.isEnabled
+        field.focus = coordinator.focus
+        if field.isEnabled { coordinator.focus.request() }
+        return field
+    }
+
+    func updateNSView(_ field: EditingTextField, context: Context) {
+        let coordinator = context.coordinator
+        coordinator.parent = self
+        if field.stringValue != code {
+            field.stringValue = code
+        }
+        let on = context.environment.isEnabled
+        field.isEnabled = on
+        if coordinator.isOn != on {
+            coordinator.isOn = on
+            // Turning the field off took the keyboard from it.
+            if on { coordinator.focus.request() }
+        }
+    }
+
+    /// The width offered, and the height of the code's lines at that width.
+    func sizeThatFits(
+        _ proposal: ProposedViewSize,
+        nsView: EditingTextField,
+        context: Context
+    ) -> CGSize? {
+        let width = proposal.width ?? 0
+        guard let cell = nsView.cell?.copy() as? NSCell else { return nil }
+        cell.stringValue = code
+        let lines = cell.cellSize(
+            forBounds: NSRect(
+                x: 0,
+                y: 0,
+                width: width,
+                height: .greatestFiniteMagnitude
+            )
+        )
+        return CGSize(width: width, height: lines.height)
+    }
+
+    @MainActor
+    final class Coordinator: NSObject, NSTextFieldDelegate {
+        var parent: CodeEditor
+        let focus = FieldFocus()
+        /// Whether the field was on when SwiftUI last updated it.
+        var isOn = false
+
+        init(_ parent: CodeEditor) {
+            self.parent = parent
+        }
+
+        /// Groups the person's edit in place, with the caret where the
+        /// same characters put it, and hands the grouped code on.
+        func controlTextDidChange(_ notification: Notification) {
+            // Only the field this coordinator is the delegate of sends it,
+            // while its editor has the keyboard. Anything else is a bug that
+            // leaves the field as it was.
+            guard let field = notification.object as? NSTextField,
+                let editor = field.currentEditor() as? NSTextView
+            else {
+                let detail =
+                    "a code edit came from \(String(describing: notification.object)) with no editor"
+                logger.error("\(detail)")
+                parent.bugReporter
+                    .report(operation: "edit a code", detail: detail)
+                return
+            }
+            let typed = editor.string
+            let shown = bridgeCodeEditorText(code: typed)
+            if shown.text != typed {
+                let caret = editor.selectedRange().upperBound
+                editor.string = shown.text
+                let moved = Int(shown.originalToDisplay[caret])
+                editor.setSelectedRange(NSRange(location: moved, length: 0))
+            }
+            parent.onEdit(shown.text)
+        }
     }
 }

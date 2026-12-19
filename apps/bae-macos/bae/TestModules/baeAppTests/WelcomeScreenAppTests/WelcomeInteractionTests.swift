@@ -198,8 +198,33 @@ struct WelcomeInteractionTests {
                 try await welcome.count(.typeWelcomeCode) {
                     try welcome.type("abcde")
                 }
-                #expect(try welcome.fieldValues().contains("abcd e"))
+                let values = try welcome.fieldValues()
+                #expect(values.contains("abcd e"), "\(values)")
                 #expect(try welcome.control("Continue")?.enabled == true)
+            }
+        }
+    }
+
+    /// Grouping moves the characters after an edit, and the caret stays
+    /// after the character typed.
+    @Test("Typing inside a code keeps the caret after the typed character")
+    func typingInsideCodeKeepsTheCaret() async throws {
+        try await withWelcome { welcome in
+            try await welcome.withKeyFocus {
+                try await welcome.openCodeSheet()
+                try welcome.type("abcdefgh")
+                try await welcome.settle()
+                let editor = try #require(welcome.codeEditor())
+                editor.setSelectedRange(NSRange(location: 2, length: 0))
+                try await welcome.count(.typeWelcomeCode) {
+                    try welcome.type("x")
+                }
+                let values = try welcome.fieldValues()
+                #expect(values.contains("abxc defg h"), "\(values)")
+                #expect(
+                    welcome.codeEditor()?.selectedRange
+                        == NSRange(location: 3, length: 0)
+                )
             }
         }
     }
@@ -823,6 +848,11 @@ extension WelcomeWindow {
 
     func type(_ text: String) throws {
         try HostedInput.type(text, in: window.attachedSheet ?? window)
+    }
+
+    /// The editor of the Enter code sheet's field while it has the keyboard.
+    func codeEditor() -> NSTextView? {
+        window.attachedSheet?.firstResponder as? NSTextView
     }
 
     func control(_ title: String, role: String = "AXButton") throws
