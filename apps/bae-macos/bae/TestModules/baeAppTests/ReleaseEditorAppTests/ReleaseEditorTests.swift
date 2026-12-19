@@ -296,15 +296,17 @@ extension ReleaseEditorTests {
     @MainActor
     @Test("cancel restores the saved form")
     func cancelRestoresSavedForm() async throws {
-        let release = PreviewData.releaseEdit(trackCount: 2)
+        var release = PreviewData.releaseEdit(trackCount: 2)
+        let fact = BridgePressingFactEdit.area(area: .country(code: "JP"))
+        var pressing = release.values.pressing
+        pressing.facts.area = .country(code: "JP")
+        release.pressingAnswers = [fact: pressing]
         let session = PreviewData.releaseEditSession(
             releaseId: "release-test",
             release: release
         )
         await session.fieldWriter.setField(.albumTitle, "Edited title")
-        await session.fieldWriter.setPressingFact(
-            .area(area: .country(code: "JP"))
-        )
+        await session.fieldWriter.setPressingFact(fact)
         try await Wait.until { session.facts.changed == true }
 
         session.cancelChanges()

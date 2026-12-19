@@ -294,6 +294,9 @@ public struct PreviewReleaseEdit: Sendable {
     /// Whether a save deletes a track that has a rating, a play or a
     /// playlist entry, which core refuses unless the person accepted.
     var deletesTrackData = false
+    /// The pressing the form answers for each choice of what the pressing is
+    /// that a caller scripts.
+    var pressingAnswers: [BridgePressingFactEdit: BridgeRawPressingEdit] = [:]
 }
 
 /// A release's library as an editor's form commands meet it: opening reads
@@ -407,15 +410,15 @@ public actor PreviewReleaseLibrary {
         }
     }
 
-    /// `release` with `fact` applied to its pressing, as core applies it.
+    /// `release` with the pressing it states for `fact`.
     private static func apply(
         _ fact: BridgePressingFactEdit,
         to release: inout PreviewReleaseEdit
     ) {
-        release.values.pressing = bridgeApplyPressingFact(
-            pressing: release.values.pressing,
-            edit: fact
-        )
+        guard let pressing = release.pressingAnswers[fact] else {
+            preconditionFailure("No pressing is stated for \(fact).")
+        }
+        release.values.pressing = pressing
     }
 
     /// `release` linked to no record, as core's Unlink leaves a form.

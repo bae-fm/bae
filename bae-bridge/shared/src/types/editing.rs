@@ -219,27 +219,6 @@ impl BridgePressingFactEdit {
             }
         }
     }
-
-    /// This choice, applied to the pressing a form holds — what a form bound
-    /// to a value rather than a candidate does with it.
-    pub fn applied_to(self, pressing: BridgeRawPressingEdit) -> BridgeRawPressingEdit {
-        let mut pressing = pressing.into_core();
-        self.into_core().apply(&mut pressing.facts);
-        BridgeRawPressingEdit::from_core(pressing)
-    }
-}
-
-/// `pressing` with `edit` applied to its facts, the way the draft applies it:
-/// a medium with a count of zero is left out, a detail is kept once, and the
-/// flags of its empty lists follow. A form bound to a value rather than to a
-/// draft in core, as a preview's is, applies each choice through this.
-#[cfg(desktop)]
-#[uniffi::export]
-pub fn bridge_apply_pressing_fact(
-    pressing: BridgeRawPressingEdit,
-    edit: BridgePressingFactEdit,
-) -> BridgeRawPressingEdit {
-    edit.applied_to(pressing)
 }
 
 /// Raw edit-metadata form values, exactly as the editor shows them — text

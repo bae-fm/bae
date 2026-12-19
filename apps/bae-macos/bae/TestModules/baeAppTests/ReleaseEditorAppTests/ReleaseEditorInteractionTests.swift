@@ -466,6 +466,22 @@ extension EditorFixture {
         return (field, remove)
     }
 
+    /// `change`, which answers `fact` with `pressing`.
+    static func answering(
+        _ fact: BridgePressingFactEdit,
+        with pressing: BridgeRawPressingEdit
+    ) -> FakeReleaseEditForm.Change {
+        { before, edit in
+            guard case .pressing(let asked) = edit, asked == fact else {
+                return try change(before, edit)
+            }
+            var after = before
+            after.changedParts = []
+            after.values.pressing = pressing
+            return after
+        }
+    }
+
     static func change(
         _ before: FakeReleaseEditSnapshot,
         _ edit: FakeReleaseEditForm.Edit
@@ -483,10 +499,7 @@ extension EditorFixture {
         case .field(.pressingYear, let value):
             after.values.pressing.year = value
         case .pressing(let fact):
-            after.values.pressing = bridgeApplyPressingFact(
-                pressing: after.values.pressing,
-                edit: fact
-            )
+            throw ScriptError("No pressing is stated for \(fact).")
         case .labels(let labels):
             after.values.pressing.labels = BridgeLabelRow.rows(labels)
         case .barcodes(let barcodes):

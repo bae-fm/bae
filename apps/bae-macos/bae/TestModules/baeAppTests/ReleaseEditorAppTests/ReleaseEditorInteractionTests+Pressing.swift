@@ -16,8 +16,15 @@ import Testing
 extension ReleaseEditorInteractionTests {
     @Test("The medium stepper increases the existing carrier count")
     func increasesMediumCount() async throws {
+        let count = BridgePressingFactEdit.mediumCount(
+            mediaCount: .init(medium: .cd, count: 2)
+        )
+        var pressing = EditorFixture.opening.values.pressing
+        pressing.facts.media = PreviewData.media(.cd, 2)
         try await EditorFixture.open(
-            handle: EditorFixture.handle()
+            handle: EditorFixture.handle(
+                change: EditorFixture.answering(count, with: pressing)
+            )
         ) { run in
             try await EditorFixture.openEditor(in: run)
             let stepper = try await run.layerElement("Number of CD")
@@ -32,9 +39,6 @@ extension ReleaseEditorInteractionTests {
             ) {
                 try HostedInput.click(at: local, in: stepper.window)
             }
-            let count = BridgePressingFactEdit.mediumCount(
-                mediaCount: .init(medium: .cd, count: 2)
-            )
             #expect(run.calls("releaseEdit.withPressingFact") == ["\(count)"])
             #expect(try run.layerWords(in: stepper.window).contains("×2"))
             #expect(run.calls("saveReleaseEdit").isEmpty)
@@ -47,12 +51,16 @@ extension ReleaseEditorInteractionTests {
         let fact = BridgePressingFactEdit.mediumCount(
             mediaCount: .init(medium: .cd, count: 0)
         )
+        var pressing = EditorFixture.opening.values.pressing
+        pressing.facts.media = []
+        pressing.mediaIsEmpty = true
         try await changesPressingRows(
             "Remove CD",
             as: .releaseEditor(.removeReleaseMedium),
             call: RecordedCall("releaseEdit.withPressingFact", "\(fact)"),
             shows: "Add medium",
-            hides: "Remove CD"
+            hides: "Remove CD",
+            change: EditorFixture.answering(fact, with: pressing)
         )
     }
 
@@ -66,13 +74,17 @@ extension ReleaseEditorInteractionTests {
         let fact = BridgePressingFactEdit.removeDiscogsDetail(
             detail: .remastered
         )
+        var pressing = opening.values.pressing
+        pressing.facts.discogsDetails = []
+        pressing.discogsDetailsAreEmpty = true
         try await changesPressingRows(
             "Remove \(label)",
             as: .releaseEditor(.removeReleaseDiscogsDetail),
             call: RecordedCall("releaseEdit.withPressingFact", "\(fact)"),
             shows: "Add detail",
             hides: label,
-            opening: opening
+            opening: opening,
+            change: EditorFixture.answering(fact, with: pressing)
         )
     }
 
@@ -135,8 +147,11 @@ extension ReleaseEditorInteractionTests {
     @Test("Choosing a country updates the pressing's release area")
     func changesReleaseCountry() async throws {
         let area = BridgeReleaseArea.country(code: "JP")
+        var pressing = EditorFixture.opening.values.pressing
+        pressing.facts.area = area
         try await choosesPressingFact(
             .area(area: area),
+            answering: pressing,
             from: "Country",
             choosing: area.text,
             as: .releaseEditor(.setReleaseCountry)
@@ -146,8 +161,11 @@ extension ReleaseEditorInteractionTests {
     @Test("Choosing packaging updates the pressing's packaging")
     func changesReleasePackaging() async throws {
         let label = localizedCoreString(bridgePackagingKey(packaging: .digipak))
+        var pressing = EditorFixture.opening.values.pressing
+        pressing.facts.packaging = .digipak
         try await choosesPressingFact(
             .packaging(packaging: .digipak),
+            answering: pressing,
             from: "Packaging",
             choosing: label,
             as: .releaseEditor(.setReleasePackaging)
@@ -156,8 +174,11 @@ extension ReleaseEditorInteractionTests {
 
     @Test("Choosing Official shows the pressing's new status")
     func choosesReleaseStatus() async throws {
+        var pressing = EditorFixture.opening.values.pressing
+        pressing.facts.status = .official
         try await choosesPressingFact(
             .status(status: .official),
+            answering: pressing,
             from: "Status",
             choosing: localizedCoreString(
                 bridgeReleaseStatusKey(status: .official)
@@ -168,8 +189,11 @@ extension ReleaseEditorInteractionTests {
 
     @Test("Add medium adds the chosen carrier with a count of one")
     func addsMedium() async throws {
+        var pressing = EditorFixture.opening.values.pressing
+        pressing.facts.media.append(EditorFixture.addedMedium)
         try await addsPressingFact(
             .mediumCount(mediaCount: EditorFixture.addedMedium),
+            answering: pressing,
             from: "Add medium",
             choosing: bridgeMediumLabel(medium: .cassette).text,
             as: .releaseEditor(.addReleaseMedium)
@@ -178,8 +202,12 @@ extension ReleaseEditorInteractionTests {
 
     @Test("Add detail shows the chosen Discogs detail")
     func addsDiscogsDetail() async throws {
+        var pressing = EditorFixture.opening.values.pressing
+        pressing.facts.discogsDetails.append(.remastered)
+        pressing.discogsDetailsAreEmpty = false
         try await addsPressingFact(
             .addDiscogsDetail(detail: .remastered),
+            answering: pressing,
             from: "Add detail",
             choosing: bridgeDiscogsDetailLabel(detail: .remastered).text,
             as: .releaseEditor(.addReleaseDiscogsDetail)
@@ -188,12 +216,15 @@ extension ReleaseEditorInteractionTests {
 
     private func addsPressingFact(
         _ fact: BridgePressingFactEdit,
+        answering pressing: BridgeRawPressingEdit,
         from name: String,
         choosing label: String,
         as interaction: Interaction
     ) async throws {
         try await EditorFixture.open(
-            handle: EditorFixture.handle()
+            handle: EditorFixture.handle(
+                change: EditorFixture.answering(fact, with: pressing)
+            )
         ) { run in
             try await EditorFixture.openEditor(in: run)
             try run.press(try await run.layerElement(name))
@@ -237,12 +268,15 @@ extension ReleaseEditorInteractionTests {
 
     private func choosesPressingFact(
         _ fact: BridgePressingFactEdit,
+        answering pressing: BridgeRawPressingEdit,
         from name: String,
         choosing label: String,
         as interaction: Interaction
     ) async throws {
         try await EditorFixture.open(
-            handle: EditorFixture.handle()
+            handle: EditorFixture.handle(
+                change: EditorFixture.answering(fact, with: pressing)
+            )
         ) { run in
             try await EditorFixture.openEditor(in: run)
             let sheet = try #require(run.window.attachedSheet)
@@ -316,10 +350,11 @@ extension ReleaseEditorInteractionTests {
         shows: String,
         hides: String? = nil,
         fields: (name: String, count: Int)? = nil,
-        opening: FakeReleaseEditSnapshot = EditorFixture.opening
+        opening: FakeReleaseEditSnapshot = EditorFixture.opening,
+        change: @escaping FakeReleaseEditForm.Change = EditorFixture.change
     ) async throws {
         try await EditorFixture.open(
-            handle: EditorFixture.handle(opening: opening)
+            handle: EditorFixture.handle(opening: opening, change: change)
         ) { run in
             try await EditorFixture.openEditor(in: run)
             let control = try await run.layerElement(button)
