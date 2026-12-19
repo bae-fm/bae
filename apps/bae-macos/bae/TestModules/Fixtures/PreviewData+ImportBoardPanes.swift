@@ -286,17 +286,13 @@ extension PreviewData {
 
     /// Where the library holds Low Tide Hours: the one album, which holds
     /// the release itself.
-    static let lowTideHoursInLibrary = BridgeLibraryStatus(
-        releaseId: "board-low-tide-hours",
-        releaseInLibrary: true,
-        albumInLibrary: true,
-        albums: [
-            BridgeLibraryAlbumMatch(
+    static let lowTideHoursInLibrary = BridgeLibraryStatus.releaseHeld(
+        albums: .one(
+            album: BridgeLibraryAlbumMatch(
                 albumId: "board-0",
-                albumTitle: "Low Tide Hours",
-                holdsRelease: true
+                albumTitle: "Low Tide Hours"
             )
-        ]
+        )
     )
 
     /// The files no track plays from: the rip log.

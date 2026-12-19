@@ -6,17 +6,13 @@ import SwiftUI
 
 extension ImportConfirmationBanners {
     /// A release already in the library.
-    static let previewLibraryStatus = BridgeLibraryStatus(
-        releaseId: "rel-123",
-        releaseInLibrary: true,
-        albumInLibrary: true,
-        albums: [
-            BridgeLibraryAlbumMatch(
+    static let previewLibraryStatus = BridgeLibraryStatus.releaseHeld(
+        albums: .one(
+            album: BridgeLibraryAlbumMatch(
                 albumId: "preview-album",
-                albumTitle: "Album Title",
-                holdsRelease: true
+                albumTitle: "Album Title"
             )
-        ]
+        )
     )
 
     /// The banners as the confirm form shows them: the release in the

@@ -39,32 +39,30 @@ public struct ImportConfirmationBanners: View {
 
     public var body: some View {
         Group {
-            if let libStatus = libraryStatus {
-                if libStatus.releaseInLibrary {
-                    MacNotice(
-                        title: String(
-                            localized: "This release is already in your library"
-                        ),
-                        advice: nil,
-                        error: nil,
-                        tone: .warning,
-                        action: viewInLibrary(
-                            libStatus.albums.filter(\.holdsRelease)
-                        )
-                    )
-                }
-                else if libStatus.albumInLibrary {
-                    MacNotice(
-                        title: String(
-                            localized:
-                                "Another release of this album is in your library"
-                        ),
-                        advice: nil,
-                        error: nil,
-                        tone: .info,
-                        action: viewInLibrary(libStatus.albums)
-                    )
-                }
+            switch libraryStatus {
+            case .releaseHeld(let albums):
+                MacNotice(
+                    title: String(
+                        localized: "This release is already in your library"
+                    ),
+                    advice: nil,
+                    error: nil,
+                    tone: .warning,
+                    action: viewInLibrary(albums)
+                )
+            case .albumHeld(let albums):
+                MacNotice(
+                    title: String(
+                        localized:
+                            "Another release of this album is in your library"
+                    ),
+                    advice: nil,
+                    error: nil,
+                    tone: .info,
+                    action: viewInLibrary(albums)
+                )
+            case .notHeld, nil:
+                EmptyView()
             }
 
             importFailureBanner
@@ -76,27 +74,26 @@ public struct ImportConfirmationBanners: View {
         .countsLayout(countsBody)
     }
 
-    /// The way to the library album the release is in: a button for one
-    /// album, a menu naming each when several hold it.
-    private func viewInLibrary(_ albums: [BridgeLibraryAlbumMatch])
-        -> ErrorAction?
+    /// The way to the library albums the status links: a button for one
+    /// album, a menu naming each for several.
+    private func viewInLibrary(_ links: BridgeLibraryAlbumLinks)
+        -> ErrorAction
     {
-        if albums.count == 1, let album = albums.first {
-            return ErrorAction("View in library") {
+        switch links {
+        case .one(let album):
+            ErrorAction("View in library") {
                 onViewInLibrary(album.albumId)
             }
-        }
-        if albums.isEmpty {
-            return nil
-        }
-        return ErrorAction(
-            "View in library",
-            choices: albums.map { album in
-                ErrorAction.Choice(verbatim: album.albumTitle) {
-                    onViewInLibrary(album.albumId)
+        case .several(let albums):
+            ErrorAction(
+                "View in library",
+                choices: albums.map { album in
+                    ErrorAction.Choice(verbatim: album.albumTitle) {
+                        onViewInLibrary(album.albumId)
+                    }
                 }
-            }
-        )
+            )
+        }
     }
 
     @ViewBuilder

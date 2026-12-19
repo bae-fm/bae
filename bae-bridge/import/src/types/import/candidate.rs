@@ -98,14 +98,28 @@ pub fn bridge_import_phase_key(phase: BridgeImportPhase) -> String {
     phase.loc_key().to_string()
 }
 
-/// What the library holds of one release: every album holding it or another
-/// release of its album, those holding the release first.
-#[derive(Debug, Clone, uniffi::Record)]
-pub struct BridgeLibraryStatus {
-    pub release_id: String,
-    pub release_in_library: bool,
-    pub album_in_library: bool,
-    pub albums: Vec<BridgeLibraryAlbumMatch>,
+/// What the library holds of one release: the release itself, only another
+/// release of its album, or neither.
+#[derive(Debug, Clone, uniffi::Enum)]
+pub enum BridgeLibraryStatus {
+    NotHeld,
+    /// Some album holds a copy of the release itself. `albums` lists those
+    /// holding the release first.
+    ReleaseHeld {
+        albums: BridgeLibraryAlbumLinks,
+    },
+    /// The library holds another release of its album, and no copy of the
+    /// release itself.
+    AlbumHeld {
+        albums: BridgeLibraryAlbumLinks,
+    },
+}
+
+/// The library albums holding the release or another release of its album.
+#[derive(Debug, Clone, uniffi::Enum)]
+pub enum BridgeLibraryAlbumLinks {
+    One { album: BridgeLibraryAlbumMatch },
+    Several { albums: Vec<BridgeLibraryAlbumMatch> },
 }
 
 /// One library album a release's records name.
@@ -113,25 +127,29 @@ pub struct BridgeLibraryStatus {
 pub struct BridgeLibraryAlbumMatch {
     pub album_id: String,
     pub album_title: String,
-    /// It holds a copy of the release itself.
-    pub holds_release: bool,
 }
 
 #[cfg(desktop)]
 impl BridgeLibraryStatus {
     pub(crate) fn from_core(status: bae_records::LibraryStatus) -> Self {
-        Self {
-            release_in_library: status.release_in_library(),
-            album_in_library: status.album_in_library(),
-            release_id: status.release_id,
-            albums: status.albums.into_iter().map(BridgeLibraryAlbumMatch::from_core).collect(),
+        let mut matches =
+            status.albums.into_iter().map(BridgeLibraryAlbumMatch::from_core).collect::<Vec<_>>();
+        let albums = match status.album_count {
+            0 => return Self::NotHeld,
+            1 => BridgeLibraryAlbumLinks::One { album: matches.remove(0) },
+            _ => BridgeLibraryAlbumLinks::Several { albums: matches },
+        };
+        if status.release_held {
+            Self::ReleaseHeld { albums }
+        } else {
+            Self::AlbumHeld { albums }
         }
     }
 }
 
-mirror_struct! {
-    #[cfg(desktop)]
-    BridgeLibraryAlbumMatch = bae_records::LibraryAlbumMatch,
-    from_core: pub(crate) fn,
-    fields: { album_id, album_title, holds_release },
+#[cfg(desktop)]
+impl BridgeLibraryAlbumMatch {
+    pub(crate) fn from_core(album: bae_records::LibraryAlbumMatch) -> Self {
+        Self { album_id: album.album_id, album_title: album.album_title }
+    }
 }
