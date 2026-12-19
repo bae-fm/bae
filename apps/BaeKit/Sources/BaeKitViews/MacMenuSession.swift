@@ -110,12 +110,8 @@ import BaeKit
         let model: MacMenuLevel
         let panel: MacMenuPanel
         let host: MenuHostingView
-        /// The tallest the face can be on the screen `position` chose.
-        let tallest: CGFloat
-        /// The visible frame of the screen `position` chose.
-        let visible: NSRect
-        /// The face, in screen coordinates.
-        let face: NSRect
+        /// Where the face is, in screen coordinates.
+        let placement: FacePlacement
     }
 
     /// An open bae menu: its panels, the events it listens to while it is
@@ -286,9 +282,7 @@ import BaeKit
                 model: model,
                 panel: panel,
                 host: host,
-                tallest: placed.tallest,
-                visible: placed.visible,
-                face: face
+                placement: placed
             )
         }
 
@@ -433,18 +427,18 @@ import BaeKit
             }
             let height = MacMenuMetrics.faceHeight(
                 of: entries,
-                tallest: level.tallest
+                tallest: level.placement.tallest
             )
             level.model.scrollingHeight = MacMenuMetrics.scrollingHeight(
                 of: entries,
-                tallest: level.tallest
+                tallest: level.placement.tallest
             )
             level.model.scrollOffset = MacMenuMetrics.clampedScroll(
                 level.model.scrollOffset,
                 of: entries,
                 faceHeight: height
             )
-            var face = level.face
+            var face = level.placement.face
             face.origin.y += face.height - height
             face.size.height = height
             let room = MacMenuMetrics.shadowRoom
@@ -460,9 +454,11 @@ import BaeKit
                 model: level.model,
                 panel: level.panel,
                 host: level.host,
-                tallest: level.tallest,
-                visible: level.visible,
-                face: face
+                placement: FacePlacement(
+                    face: face,
+                    tallest: level.placement.tallest,
+                    visible: level.placement.visible
+                )
             )
             levels[0] = resized
             refreshAccessibilityItems(resized, level: 0)
@@ -516,7 +512,9 @@ import BaeKit
             let screenPoint =
                 event.window?.convertPoint(toScreen: event.locationInWindow)
                 ?? NSEvent.mouseLocation
-            if levels.contains(where: { $0.face.contains(screenPoint) }) {
+            if levels.contains(where: {
+                $0.placement.face.contains(screenPoint)
+            }) {
                 return event
             }
             close()
@@ -565,7 +563,7 @@ import BaeKit
                 model.scrollOffset = MacMenuMetrics.scroll(
                     toShow: row,
                     of: model.entries,
-                    faceHeight: level.face.height,
+                    faceHeight: level.placement.face.height,
                     from: model.scrollOffset
                 )
             }
@@ -580,7 +578,7 @@ import BaeKit
         ) {
             level.host.items = accessibilityItems(
                 level.model.entries,
-                size: level.face.size,
+                size: level.placement.face.size,
                 level: index,
                 host: level.host,
                 model: level.model
@@ -592,7 +590,9 @@ import BaeKit
         private func scroll(_ event: NSEvent) -> Bool {
             let point = NSEvent.mouseLocation
             guard
-                let index = levels.lastIndex(where: { $0.face.contains(point) }
+                let index = levels.lastIndex(where: {
+                    $0.placement.face.contains(point)
+                }
                 ),
                 levels[index].model.scrollingHeight != nil
             else { return false }
@@ -606,7 +606,7 @@ import BaeKit
             level.model.scrollOffset = MacMenuMetrics.clampedScroll(
                 level.model.scrollOffset - delta,
                 of: level.model.entries,
-                faceHeight: level.face.height
+                faceHeight: level.placement.face.height
             )
             refreshAccessibilityItems(level, level: index)
             return true
@@ -704,17 +704,17 @@ import BaeKit
             let parentLevel = levels[level]
             let frames = MacMenuMetrics.frames(
                 of: parentLevel.model.entries,
-                width: parentLevel.face.width
+                width: parentLevel.placement.face.width
             )
             let rowFrame = frames[row]
             // The submenu's first line sits level with the row, its face
             // overlapping the parent's edge by a few points.
             let top =
-                parentLevel.face.maxY
+                parentLevel.placement.face.maxY
                 - (rowFrame.minY - parentLevel.model.scrollOffset)
                 + MacMenuMetrics.padding
             let anchor = NSRect(
-                x: parentLevel.face.maxX - 4,
+                x: parentLevel.placement.face.maxX - 4,
                 y: top - MacMenuMetrics.itemHeight,
                 width: 0,
                 height: MacMenuMetrics.itemHeight
@@ -743,17 +743,19 @@ import BaeKit
             _ level: OpenLevel,
             parentLevel: OpenLevel
         ) -> OpenLevel {
-            let visible = level.visible
+            let visible = level.placement.visible
             guard
-                level.face.maxX > visible.maxX - 4
-                    || level.face.minX < parentLevel.face.maxX - 8
+                level.placement.face.maxX > visible.maxX - 4
+                    || level.placement.face.minX < parentLevel.placement.face
+                        .maxX - 8
             else { return level }
             let room = MacMenuMetrics.shadowRoom
             let face = NSRect(
-                x: parentLevel.face.minX - level.face.width + 4,
-                y: level.face.minY,
-                width: level.face.width,
-                height: level.face.height
+                x: parentLevel.placement.face.minX - level.placement.face.width
+                    + 4,
+                y: level.placement.face.minY,
+                width: level.placement.face.width,
+                height: level.placement.face.height
             )
             level.panel.setFrame(
                 face.insetBy(dx: -room, dy: -room),
@@ -763,9 +765,11 @@ import BaeKit
                 model: level.model,
                 panel: level.panel,
                 host: level.host,
-                tallest: level.tallest,
-                visible: level.visible,
-                face: face
+                placement: FacePlacement(
+                    face: face,
+                    tallest: level.placement.tallest,
+                    visible: level.placement.visible
+                )
             )
         }
 
