@@ -2,6 +2,7 @@ import AVFoundation
 import BaeKit
 import BaeKitServices
 import BaeKitViews
+import IosLibrary
 import IosServices
 import IosSession
 import IosWelcome
@@ -94,7 +95,8 @@ public struct ContentView: View {
         case .libraryOpen(let service):
             LibraryOpenScreen(
                 service: service,
-                animatesFullPlayer: holder.animatesFullPlayer
+                animatesFullPlayer: holder.animatesFullPlayer,
+                browse: LibraryBrowse()
             )
             .id(ObjectIdentifier(service))
         case .recovery(let recovery):

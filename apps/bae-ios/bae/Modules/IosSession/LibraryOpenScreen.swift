@@ -29,17 +29,16 @@ public struct LibraryOpenScreen: View {
     @State
     private var playbackScreens = PlaybackScreens()
 
-    /// The library screen opens on `view`, with `path`'s screens pushed
-    /// over it.
+    /// The library screen opens with `browse`'s view, sort and search, which
+    /// the screen keeps while it shows this library, and with `path`'s
+    /// screens pushed over it.
     public init(
         service: IosServices.AppService,
         animatesFullPlayer: Bool,
-        opening path: [LibraryRoute] = [],
-        view: LibraryView = .albums
+        browse: LibraryBrowse,
+        opening path: [LibraryRoute] = []
     ) {
         _path = State(initialValue: path)
-        let browse = LibraryBrowse()
-        browse.view = view
         _browse = State(initialValue: browse)
         self.service = service
         self.animatesFullPlayer = animatesFullPlayer

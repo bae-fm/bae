@@ -59,12 +59,14 @@ extension HostedScreen {
         debounceClock: (any Clock<Duration>)? = nil,
         for test: HostedTestCase
     ) async throws -> HostedScreen {
+        let browse = LibraryBrowse()
+        browse.view = view
         let screen = try await shownOnFakeLibrary(
             LibraryOpenScreen(
                 service: library.service,
                 animatesFullPlayer: false,
-                opening: route.map { [$0] } ?? [],
-                view: view
+                browse: browse,
+                opening: route.map { [$0] } ?? []
             ),
             in: library,
             customize: environment(openURL: openURL, debounceClock: debounceClock),

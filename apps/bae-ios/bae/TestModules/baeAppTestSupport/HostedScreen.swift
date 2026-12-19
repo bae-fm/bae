@@ -2,6 +2,7 @@ import BaeKit
 import BaeKitViews
 import FakeCore
 import HostForeground
+import IosLibrary
 import MenuActivation
 import SwiftUI
 import UIKit
@@ -185,7 +186,7 @@ final class HostedScreen {
         for test: HostedTestCase
     ) async throws -> HostedScreen {
         try await shown(
-            LibraryOpenScreen(service: service, animatesFullPlayer: false),
+            LibraryOpenScreen(service: service, animatesFullPlayer: false, browse: LibraryBrowse()),
             installed: { AnyView(app.installed($0)) },
             for: test
         )
