@@ -57,7 +57,7 @@
         h(MacTransport, { playing: props.playing, waiting: props.waiting, shuffle: props.shuffle, repeat: props.repeat }),
         h(MacSeekBar, { held: props.held, elapsed: props.elapsed, duration: props.duration, off: none })),
       h('div', { className: 'bae-m-np-right' },
-        h(MacIconButton, { icon: 'cast', label: 'Play on…', help: props.casting ? 'Playing on ' + props.casting : null, active: !!props.casting }),
+        h(MacIconButton, { icon: props.casting ? 'castfill' : 'cast', label: 'Play on…', help: props.casting ? 'Playing on ' + props.casting : null, active: !!props.casting }),
         h(MacIconButton, { icon: 'queue', label: 'Queue', active: props.queueOpen }),
         h(MacVolumeSlider, { volume: props.volume, noVolume: props.noVolume })));
   }
