@@ -101,7 +101,8 @@ fun PageDeletionError(error: () -> DisplayError?) {
             error = it,
             modifier =
                 Modifier
-                    .padding(horizontal = ThemeSpace.edge, vertical = ThemeSpace.related)
+                    // The page's content pads its own top, which leaves the same gap under the notice.
+                    .padding(start = ThemeSpace.edge, top = ThemeSpace.edge, end = ThemeSpace.edge)
                     .countsLayout("PageDeletionError"),
         )
     }
