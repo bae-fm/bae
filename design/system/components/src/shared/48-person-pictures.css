@@ -5,7 +5,11 @@
 .bae-pp-android .bae-pp-pics-note { font: var(--type-android-detail-weight) var(--type-android-detail-size)/var(--type-android-detail-line-height) var(--font-android); }
 .bae-pp-viewer { position: absolute; inset: 0; z-index: 6; background: var(--image-viewer); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-group); }
 /* iOS opens the viewer from a sheet, whose scrim is at z-index 10. */
+/* An iPhone keeps the viewer inside its safe areas, 62 points at the top and 34 at the foot. */
 .bae-pp-viewer.bae-pp-ios { z-index: 11; }
+.bae-pp-viewer.bae-pp-ios::before { content: ''; flex: none; height: 62px; }
+.bae-pp-viewer.bae-pp-ios::after { content: ''; flex: none; height: 34px; }
+.bae-pp-ios .bae-pp-viewer-top { top: 73px; left: 27px; }
 .bae-pp-viewer-top { position: absolute; top: 60px; left: 20px; color: var(--on-fill); }
 /* Android's Close is a 48dp button, its glyph at the same place as iOS's bare one. */
 .bae-pp-android .bae-pp-viewer-top { top: 48px; left: 8px; }
@@ -15,7 +19,7 @@
 .bae-pp-android.bae-pp-viewer-kept .bae-pp-viewer-where { align-self: flex-start; margin-inline: var(--space-edge); }
 .bae-pp-viewer-acts { position: absolute; bottom: 48px; left: 24px; right: 24px; display: flex; justify-content: space-between; }
 .bae-pp-android.bae-pp-viewer-kept .bae-pp-viewer-acts { inset-inline: var(--space-edge); }
-.bae-pp-ios .bae-pp-viewer-acts { font: var(--type-body-ios-weight) var(--type-body-ios-size)/var(--type-body-ios-line-height) var(--font-sans); }
+.bae-pp-ios .bae-pp-viewer-acts { bottom: 69px; left: 16px; right: 16px; font: var(--type-body-ios-weight) var(--type-body-ios-size)/var(--type-body-ios-line-height) var(--font-sans); }
 .bae-pp-android .bae-pp-viewer-acts { font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); }
 .bae-pp-viewer-act { color: var(--accent); }
 .bae-pp-viewer-acts > :only-child { margin-inline: auto; }
