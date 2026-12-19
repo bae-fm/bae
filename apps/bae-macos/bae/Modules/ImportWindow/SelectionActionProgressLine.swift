@@ -33,6 +33,7 @@ final class SelectionActionProgressNSView: NSView {
         super.init(frame: .zero)
         label.font = .systemFont(ofSize: NSFont.systemFontSize)
         label.lineBreakMode = .byTruncatingTail
+        label.textColor = NSColor(Theme.textPrimary)
         let stack = NSStackView(views: [label, bar])
         stack.orientation = .vertical
         stack.alignment = .leading
@@ -110,6 +111,19 @@ struct SelectionActionProgressLine: NSViewRepresentable {
         view.accent = fill
         view.holdsStill = clockNow != nil
         view.follow(progress)
+    }
+
+    /// The line is as wide as it is offered and as tall as its label and bar,
+    /// never as tall as the room around it.
+    func sizeThatFits(
+        _ proposal: ProposedViewSize,
+        nsView: SelectionActionProgressNSView,
+        context _: Context
+    ) -> CGSize? {
+        CGSize(
+            width: proposal.replacingUnspecifiedDimensions().width,
+            height: nsView.fittingSize.height
+        )
     }
 
     static func dismantleNSView(

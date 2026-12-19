@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitConcurrency
 import BaeKitStore
 import Foundation
 
@@ -250,10 +251,18 @@ extension PreviewData {
     private static var boardIdentifyingSelection: ImportSelection {
         let selection = selectingFiveFolders(
             .onList(
-                operations: .stub(run: { _, _, _, _ in
-                    try await Task.sleep(for: .seconds(3_600))
-                    return []
-                })
+                operations: .stub(
+                    progressStream: {
+                        .bulkActionProgress(
+                            holding: BridgeSelectionActionProgress(
+                                completed: 2,
+                                total: 5,
+                                fraction: 0.4
+                            )
+                        )
+                    },
+                    run: { _, _, _, _ in try await Task.neverAnswers() }
+                )
             )
         )
         selection.start(.identify, uiStore: UiStore(), before: {})

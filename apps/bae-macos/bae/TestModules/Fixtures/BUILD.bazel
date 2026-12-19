@@ -69,6 +69,7 @@ bae_swift_test_library(
         "//apps/BaeKit:BoardScan",
         "//apps/BaeKit:FakeCore",
         "//apps/BaeKit/Sources/BaeKit",
+        "//apps/BaeKit/Sources/BaeKitConcurrency",
         "//apps/BaeKit/Sources/BaeKitServices",
         "//apps/BaeKit/Sources/BaeKitStore",
         "//apps/bae-macos/bae:ShotsHarness",
