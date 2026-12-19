@@ -240,18 +240,21 @@
     })));
   }
 
-  // A destructive choice, as iOS asks it: a panel at the foot of the screen over a dimmed screen, its `title` and `message` small and centred over its buttons, and Cancel in a panel of its own under them. Each button is `{ label, destructive }`; `destructive` draws it in red.
+  // A destructive choice, as iOS asks it: a popover pointing at the control that asked, with its `title` and `message` over a pill for each button and no Cancel, since a tap outside closes it. The screen under it stays undimmed. `arrow` says which way the popover's tip points (`down`, `up` or `right`), and `x` and `y` are the tip on the screen.
   function IosConfirmationDialog(props) {
-    return h('div', { className: 'bae-i-scrim bae-i-scrim-sheet' },
-      h('div', { role: 'alertdialog', 'aria-label': props.title, className: 'bae-i-confirm' },
-        h('div', { className: 'bae-i-confirm-panel' },
-          props.title || props.message ? h('div', { className: 'bae-i-confirm-words' },
-            props.title ? h('div', { className: 'bae-i-confirm-title' }, props.title) : null,
-            props.message ? h('div', { className: 'bae-i-confirm-message' }, props.message) : null) : null,
-          (props.buttons || []).map(function (b, i) {
-            return h('button', { key: i, type: 'button', className: cx('bae-i-confirm-btn', b.destructive && 'bae-i-confirm-btn-destructive') }, b.label);
-          })),
-        h('div', { className: 'bae-i-confirm-panel' }, h('button', { type: 'button', className: 'bae-i-confirm-btn bae-i-confirm-cancel' }, props.cancel || 'Cancel'))));
+    var arrow = props.arrow || 'down';
+    var x = Number(props.x == null ? 201 : props.x);
+    var y = Number(props.y == null ? 320 : props.y);
+    var place = arrow === 'right' ? { right: 'calc(100% - ' + (x - 13) + 'px)', top: y - 21 }
+      : arrow === 'up' ? { left: x - 119, top: y + 13 }
+      : { left: x - 119, bottom: 'calc(100% - ' + (y - 13) + 'px)' };
+    return h('div', { className: 'bae-i-confirm-layer' },
+      h('div', { role: 'alertdialog', 'aria-label': props.title, className: 'bae-i-confirm bae-i-confirm-' + arrow, style: place },
+        props.title ? h('div', { className: 'bae-i-confirm-title' }, props.title) : null,
+        props.message ? h('div', { className: 'bae-i-confirm-message' }, props.message) : null,
+        h('div', { className: 'bae-i-confirm-buttons' }, (props.buttons || []).map(function (b, i) {
+          return h('button', { key: i, type: 'button', className: cx('bae-i-confirm-btn', b.destructive && 'bae-i-confirm-btn-destructive') }, b.label);
+        }))));
   }
   IosAlert.iosOverlay = true;
   IosSheet.iosOverlay = true;
