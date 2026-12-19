@@ -3,6 +3,7 @@ load("//bazel/macos:swift.bzl", "bae_swift_test_library")
 bae_swift_test_library(
     name = "baeWorkBudgets",
     srcs = [
+        "StorageActionInteraction.swift",
         "WorkBudgets.swift",
         "WorkBudgets+AddAlbumSortCriterion.swift",
         "WorkBudgets+AddAlbumToQueue.swift",
@@ -176,7 +177,6 @@ bae_swift_test_library(
         "WorkBudgets+ShowWelcomeOpenFailureDetails.swift",
         "WorkBudgets+ShuffleAlbum.swift",
         "WorkBudgets+StartNewLibrary.swift",
-        "WorkBudgets+StorageActions.swift",
         "WorkBudgets+SwitchAlbumDetailInRow.swift",
         "WorkBudgets+SwitchAlbumDetailToAnotherRow.swift",
         "WorkBudgets+SyncAndPeople.swift",
