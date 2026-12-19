@@ -1,6 +1,5 @@
 import AppKit
 import BaeKit
-import CoreImage.CIFilterBuiltins
 import CryptoKit
 import Foundation
 
@@ -76,14 +75,25 @@ final class BoardArtwork {
     }
 
     /// A person's kept picture as the boards draw it (`PictureTile`): the
-    /// first is the person's picture, and each after it the board's variant
-    /// 2 of it.
+    /// picture at `index` is the one `tileVariant` numbers there.
     static func keptPicture(of person: String, index: Int) -> BridgeImageRef {
-        variantPicture(of: person, variant: index == 1 ? 1 : 2, place: index)
+        variantPicture(
+            of: person,
+            variant: tileVariant(index - 1),
+            place: index
+        )
+    }
+
+    /// The variant `MacPictureGallery`'s preview draws at `position` of its
+    /// tiles, counted from 0: each section starts three positions after the
+    /// one before it.
+    static func tileVariant(_ position: Int) -> Int {
+        let variants = [1, 2, 9, 4, 5, 6, 7, 3, 8]
+        return variants[position % variants.count]
     }
 
     /// Another picture of a person, as `PictureTile`'s variant `variant`
-    /// draws it: 1 is the person's picture, and 2, 6 and 9 filter it.
+    /// draws it: 1 is the person's picture, and 2 to 9 filter it.
     static func variantPicture(
         of person: String,
         variant: Int,
@@ -127,118 +137,25 @@ final class BoardArtwork {
 
         func data() throws -> Data {
             let picture = try BoardArtwork.data(named: person)
+            guard variant != 1 else { return picture }
+            return try CSSFilter.apply(filters(), to: picture)
+        }
+
+        /// The CSS the design system's `bae-picvar-<variant>` puts on the
+        /// picture.
+        private func filters() throws -> [CSSFilter] {
             switch variant {
-            case 1: return picture
-            // `grayscale(1) contrast(1.1)`
-            case 2:
-                return try Self.filtered(picture) { image in
-                    let filter = CIFilter.colorControls()
-                    filter.inputImage = image
-                    filter.saturation = 0
-                    filter.contrast = 1.1
-                    return filter.outputImage
-                }
-            // `saturate(1.4)`
-            case 6:
-                return try Self.filtered(picture) { image in
-                    Self.multiplied(image, by: Self.saturation(1.4))
-                }
-            // `hue-rotate(-20deg) saturate(1.2) brightness(1.05)`
+            case 2: [.saturate(0), .contrast(1.1)]
+            case 3: [.sepia(0.35)]
+            case 4: [.mirrored, .brightness(0.85)]
+            case 5: [.saturate(0), .brightness(0.8), .contrast(1.3)]
+            case 6: [.saturate(1.4)]
+            case 7: [.sepia(0.7), .contrast(0.9)]
+            case 8: [.mirrored, .saturate(0.4)]
             case 9:
-                return try Self.filtered(picture) { image in
-                    let rotated = Self.multiplied(
-                        image,
-                        by: Self.hueRotation(degrees: -20)
-                    )
-                    let saturated = rotated.flatMap {
-                        Self.multiplied($0, by: Self.saturation(1.2))
-                    }
-                    return saturated.flatMap {
-                        Self.multiplied(
-                            $0,
-                            by: [[1.05, 0, 0], [0, 1.05, 0], [0, 0, 1.05]]
-                        )
-                    }
-                }
+                [.hueRotate(degrees: -20), .saturate(1.2), .brightness(1.05)]
             default: throw CocoaError(.featureUnsupported)
             }
-        }
-
-        /// The colour matrix of CSS's `saturate(amount)`.
-        private static func saturation(_ amount: CGFloat) -> [[CGFloat]] {
-            [
-                [
-                    0.213 + 0.787 * amount, 0.715 - 0.715 * amount,
-                    0.072 - 0.072 * amount,
-                ],
-                [
-                    0.213 - 0.213 * amount, 0.715 + 0.285 * amount,
-                    0.072 - 0.072 * amount,
-                ],
-                [
-                    0.213 - 0.213 * amount, 0.715 - 0.715 * amount,
-                    0.072 + 0.928 * amount,
-                ],
-            ]
-        }
-
-        /// The colour matrix of CSS's `hue-rotate(degrees)`.
-        private static func hueRotation(degrees: CGFloat) -> [[CGFloat]] {
-            let c = cos(degrees * .pi / 180)
-            let s = sin(degrees * .pi / 180)
-            return [
-                [
-                    0.213 + 0.787 * c - 0.213 * s,
-                    0.715 - 0.715 * c - 0.715 * s,
-                    0.072 - 0.072 * c + 0.928 * s,
-                ],
-                [
-                    0.213 - 0.213 * c + 0.143 * s,
-                    0.715 + 0.285 * c + 0.140 * s,
-                    0.072 - 0.072 * c - 0.283 * s,
-                ],
-                [
-                    0.213 - 0.213 * c - 0.787 * s,
-                    0.715 - 0.715 * c + 0.715 * s,
-                    0.072 + 0.928 * c + 0.072 * s,
-                ],
-            ]
-        }
-
-        /// `image` with its red, green and blue multiplied by `rows`, each
-        /// clamped as CSS clamps a filter's result.
-        private static func multiplied(
-            _ image: CIImage,
-            by rows: [[CGFloat]]
-        ) -> CIImage? {
-            let vectors = rows.map { CIVector(x: $0[0], y: $0[1], z: $0[2]) }
-            let filter = CIFilter.colorMatrix()
-            filter.inputImage = image
-            filter.rVector = vectors[0]
-            filter.gVector = vectors[1]
-            filter.bVector = vectors[2]
-            let clamp = CIFilter.colorClamp()
-            clamp.inputImage = filter.outputImage
-            return clamp.outputImage
-        }
-
-        /// `picture` through `filter`, as a CSS filter draws it.
-        private static func filtered(
-            _ picture: Data,
-            by filter: (CIImage) -> CIImage?
-        ) throws -> Data {
-            // CSS filters work on sRGB values, where Core Image works in
-            // linear light unless told otherwise.
-            guard let input = CIImage(data: picture),
-                let image = filter(input),
-                let space = CGColorSpace(name: CGColorSpace.sRGB),
-                let jpeg = CIContext(options: [.workingColorSpace: space])
-                    .jpegRepresentation(
-                        of: image,
-                        colorSpace: space
-                    )
-            else { throw CocoaError(.fileReadCorruptFile) }
-            return jpeg
         }
     }
 

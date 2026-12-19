@@ -213,8 +213,8 @@ extension ShotScene {
     /// The sources a modal reads: the pictures sheet's, the editor's menus, or
     /// the artists a catalog lists for the link sheet.
     private static func personSources(_ modal: PersonModal?) -> PersonSources {
-        let bytes: @Sendable (String) throws -> Data = { _ in
-            try BoardArtwork.data(named: "Low Tide Hours")
+        let bytes: @Sendable (String) throws -> Data = {
+            try PicturesShot.bytes(of: "Juno Vale", at: $0)
         }
         var pictures = BridgePersonSourcePictures(
             sections: [],
@@ -223,7 +223,7 @@ extension ShotScene {
         )
         var search = BridgeCatalogSearchState.searching
         switch modal {
-        case .pictures(let shot): pictures = pictureSections(shot)
+        case .pictures(let shot): pictures = shot.sections
         case .link:
             // Core selects the best match, which MusicBrainz lists first.
             search = .found(
@@ -270,55 +270,6 @@ extension ShotScene {
                 "c48e7d11"
             ),
         ]
-    }
-
-    /// What core hands the pictures sheet in a state: Wikimedia Commons has
-    /// three pictures and Discogs four.
-    private static func pictureSections(_ shot: PicturesShot)
-        -> BridgePersonSourcePictures
-    {
-        let kept = PersonModal.pictures(shot).keptSources
-        func section(_ source: BridgeFetchedSource, _ count: Int)
-            -> BridgePictureSection
-        {
-            BridgePictureSection(
-                source: source,
-                state: .pictures(
-                    pictures: (1...count)
-                        .map {
-                            let address = PicturesShot.address(source, $0)
-                            return BridgeSourcePicture(
-                                url: address,
-                                kept: kept.contains(address)
-                            )
-                        },
-                    count: UInt32(count)
-                )
-            )
-        }
-        switch shot {
-        case .fetching:
-            return BridgePersonSourcePictures(
-                sections: [
-                    BridgePictureSection(source: .commons, state: .asking),
-                    BridgePictureSection(source: .discogs, state: .asking),
-                ],
-                asking: [.commons, .discogs],
-                unreachable: nil
-            )
-        case .offline:
-            return BridgePersonSourcePictures(
-                sections: [],
-                asking: nil,
-                unreachable: [.commons, .discogs]
-            )
-        default:
-            return BridgePersonSourcePictures(
-                sections: [section(.commons, 3), section(.discogs, 4)],
-                asking: nil,
-                unreachable: nil
-            )
-        }
     }
 
     /// The menus while the sources ask, and when none can be reached.
@@ -458,31 +409,15 @@ extension ShotScene {
                 asked.mark()
                 return editText(person, language: $0.language)
             },
-            pictures: keptPicturesRows(person, keptPictures),
+            pictures: PicturesShot.keptPictures(
+                of: person.name,
+                count: keptPictures
+            ),
             keptSources: keptSources,
             merge: (candidates: mergeCandidates, preview: mergePreview(person)),
             answers: answers,
             onPictures: { picturesAsked.mark() }
         )
-    }
-
-    /// The pictures kept for `person`, the first of them main.
-    private static func keptPicturesRows(
-        _ person: BoardPerson,
-        _ count: Int
-    ) -> [BridgePersonPicture] {
-        (1...count)
-            .map { index in
-                BridgePersonPicture(
-                    pictureId: String(index),
-                    image: BoardArtwork.keptPicture(
-                        of: person.name,
-                        index: index
-                    ),
-                    isMain: index == 1,
-                    originUrl: nil
-                )
-            }
     }
 
     /// What opens over the person's page.
@@ -495,19 +430,18 @@ extension ShotScene {
 
         /// How many pictures the person keeps in the state.
         var keptPictures: Int {
-            if case .pictures(.added) = self {
-                3
+            if case .pictures(let shot) = self {
+                shot.keptCount
             }
             else {
                 2
             }
         }
 
-        /// The source pictures the library keeps a copy of in the state: the
-        /// board's third Discogs picture.
+        /// The source pictures the library keeps a copy of in the state.
         var keptSources: Set<String> {
-            if case .pictures = self {
-                [PicturesShot.address(.discogs, 3)]
+            if case .pictures(let shot) = self {
+                shot.keptSources
             }
             else {
                 []
@@ -533,41 +467,6 @@ extension ShotScene {
             case .link, .pictures: .plain
             case .merge, .mergeConfirm: nil
             }
-        }
-    }
-
-    /// The pictures sheet's states the boards draw.
-    fileprivate enum PicturesShot {
-        case sources, kept, fetching, offline, added
-
-        /// The picture the person just added with Add picture…, when the
-        /// board shows one.
-        var added: String? { self == .added ? "3" : nil }
-
-        /// The picture the board has picked, among the person's `kept`
-        /// pictures.
-        func pick(among kept: [BridgePersonPicture])
-            -> MacPictureGallery.Pick
-        {
-            switch self {
-            case .sources:
-                .source(
-                    MacPictureGallery.SourcePicture(
-                        source: .discogs,
-                        url: Self.address(.discogs, 1)
-                    )
-                )
-            case .kept: .kept(pictureId: kept[1].pictureId)
-            case .fetching, .offline: .kept(pictureId: kept[0].pictureId)
-            case .added: .kept(pictureId: kept[2].pictureId)
-            }
-        }
-
-        /// The address of the `index`th picture a source shows.
-        static func address(_ source: BridgeFetchedSource, _ index: Int)
-            -> String
-        {
-            "file:///shots/\(source.name)/\(index).png"
         }
     }
 
@@ -744,9 +643,9 @@ extension ShotScene {
         in uiStore: UiStore
     ) {
         let name = person.name
-        let kept = keptPicturesRows(
-            person,
-            PersonModal.pictures(shot).keptPictures
+        let kept = PicturesShot.keptPictures(
+            of: name,
+            count: shot.keptCount
         )
         uiStore.presentSheet { _ in
             MacPersonEditor(personId: name, headReader: headReader, onClose: {})
@@ -856,26 +755,6 @@ extension ShotScene {
                 .background(Theme.surfaceElevated)
             )
             .background { DisableSheetAnimation() }
-        }
-    }
-}
-
-/// Whether the page has asked for the tiles of a section, which it does once
-/// its sections arrive. A scene's wait reads it under observation tracking, so
-/// marking it wakes the wait.
-final class AskedReads: @unchecked Sendable, Observable {
-    private let registrar = ObservationRegistrar()
-    private let lock = NSLock()
-    private var rows = false
-
-    var hasRows: Bool {
-        registrar.access(self, keyPath: \.hasRows)
-        return lock.withLock { rows }
-    }
-
-    func mark() {
-        registrar.withMutation(of: self, keyPath: \.hasRows) {
-            lock.withLock { rows = true }
         }
     }
 }

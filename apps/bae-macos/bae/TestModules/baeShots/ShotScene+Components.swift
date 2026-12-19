@@ -32,6 +32,7 @@ extension ShotScene {
             macSourceFieldScenes,
             macPeoplePickerScenes,
             macPersonPageScenes,
+            macPictureGalleryScenes,
             macPickListScenes,
             macAvatarButtonScenes,
             macAlbumGridScenes,

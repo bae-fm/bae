@@ -10,6 +10,7 @@ bae_swift_test_library(
         "BridgeLabelRow+Fixtures.swift",
         "BridgeListPlace+Fixtures.swift",
         "BridgeReleaseGallery+Shown.swift",
+        "CSSFilter.swift",
         "CandidateRuntimeReader+Fixtures.swift",
         "Discogs+Fixtures.swift",
         "FixedCatalogApply.swift",
