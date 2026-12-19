@@ -3,7 +3,7 @@
   // ---- Storage Manager (macOS) ----
   // The Storage Manager's toolbar, as macOS 26 draws a window's toolbar: 52pt tall with no line under it, the traffic lights centred in it, then the window's title in the heading type, All / Local / Cloud at the window's centre (`filter`, All unless given), the Filter field (`search`, the text typed) and the Inspector toggle (`inspector`, on while the inspector shows). `disabled` (no library open): the filter, the search field and the inspector button are off, each drawn by its own off state.
   function MacStorageToolbar(props) {
-    return h('header', { className: 'bae-m-storewin-bar' },
+    return h('header', { className: cx('bae-m-storewin-bar', props.underAlert && 'bae-m-storewin-bar-under') },
       h('span', { className: 'bae-m-storewin-title' }, 'Storage Manager'),
       h('span', { className: 'bae-m-storewin-centre' }, h(MacSegmentedControl, { options: 'All, Local, Cloud', selected: props.filter || 'All', off: props.disabled })),
       h('span', { style: { flex: 1 } }),
@@ -25,7 +25,9 @@
       : k.slice(0, 1);
     var rest = table.length ? k.filter(function (c) { return !isType(c, MacTable) && !isType(c, MacStorageFooter); }) : k.slice(1);
     return h('div', { className: 'bae-m-storewin', style: { width: Number(props.width || 1100), height: Number(props.height || 660) } }, macLights(),
-      h(MacStorageToolbar, { filter: props.filter, search: props.search, inspector: props.inspector, disabled: props.disabled }),
+      h(MacStorageToolbar, { filter: props.filter, search: props.search, inspector: props.inspector, disabled: props.disabled,
+        // AppKit dims the toolbar of a window an alert hangs from, and greys nothing else behind it here.
+        underAlert: all.some(function (c) { var p = inner(c); return p && p.type === MacAlert; }) }),
       h('div', { className: 'bae-m-storewin-body' },
         h('div', { className: 'bae-m-storewin-list' }, list),
         props.inspector && rest.length ? h('div', { className: 'bae-m-storewin-inspector' }, rest) : null),

@@ -94,3 +94,4 @@
 .bae-m-filename-name { font: var(--type-mono-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-mono); vertical-align: top; }
 /* The dashed edge is drawn inside the value, as the app strokes an overlay, so it adds nothing to its width. */
 .bae-m-tokenadd { padding: var(--space-hairline) var(--space-compact); border-radius: var(--radius-chip); outline: 1px dashed var(--hairline-strong); outline-offset: -1px; color: var(--text-primary); }
+.bae-m-storewin-bar-under > * { opacity: var(--opacity-off); }
