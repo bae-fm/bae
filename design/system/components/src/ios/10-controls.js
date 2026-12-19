@@ -259,13 +259,16 @@
     })));
   }
 
-  // A destructive choice, as iOS asks it: a popover pointing at the control that asked, with its `title` and `message` over a pill for each button and no Cancel, since a tap outside closes it. The screen under it stays undimmed. `arrow` says which way the popover's tip points (`down`, `up` or `right`), and `x` and `y` are the tip on the screen.
+  // A destructive choice, as iOS asks it: a popover pointing at the control that asked, with its `title` and `message` over a pill for each button and no Cancel, since a tap outside closes it. The screen under it stays undimmed. `arrow` says which way the popover's tip points: `down` at a control under it, or `right` at a control at the screen's end. `x` and `y` are the tip on the screen. A popover beside its control centres on the tip, unless `top` gives the top iOS moves it down to, under the status bar.
   function IosConfirmationDialog(props) {
     var arrow = props.arrow || 'down';
     var x = Number(props.x == null ? 201 : props.x);
     var y = Number(props.y == null ? 320 : props.y);
-    var place = arrow === 'right' ? { right: 'calc(100% - ' + (x - 13) + 'px)', top: y - 21 }
-      : arrow === 'up' ? { left: x - 120, top: y + 13 }
+    var top = props.top == null ? null : Number(props.top);
+    var place = arrow === 'right'
+      ? (top == null
+        ? { right: 'calc(100% - ' + (x - 13) + 'px)', top: y, transform: 'translateY(-50%)' }
+        : { right: 'calc(100% - ' + (x - 13) + 'px)', top: top, '--bae-i-confirm-tip': (y - top) + 'px' })
       : { left: x - 120, bottom: 'calc(100% - ' + (y - 13) + 'px)' };
     return h('div', { className: 'bae-i-confirm-layer' },
       h('div', { role: 'alertdialog', 'aria-label': props.title, className: 'bae-i-confirm bae-i-confirm-' + arrow, style: place },

@@ -11,7 +11,9 @@
   function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     W('Destructive', h('div', { style: { position: 'relative', height: 340 } }, h(B.IosConfirmationDialog, { arrow: 'down', x: 201, y: 300, title: 'Delete this restore code?', message: 'It does not delete the library.', buttons: [{ label: 'Delete', destructive: true }] }))),
-    W('No words', h('div', { style: { position: 'relative', height: 260 } }, h(B.IosConfirmationDialog, { arrow: 'down', x: 201, y: 220, buttons: [{ label: 'Delete', destructive: true }] })))));
+    W('No words', h('div', { style: { position: 'relative', height: 260 } }, h(B.IosConfirmationDialog, { arrow: 'down', x: 201, y: 220, buttons: [{ label: 'Delete', destructive: true }] }))),
+    W('Beside its control', h('div', { style: { position: 'relative', height: 340 } }, h(B.IosConfirmationDialog, { arrow: 'right', x: 335, y: 170, title: 'Delete this restore code?', message: 'It does not delete the library.', buttons: [{ label: 'Delete', destructive: true }] }))),
+    W('Under the status bar', h('div', { style: { position: 'relative', height: 340 } }, h(B.IosConfirmationDialog, { arrow: 'right', x: 348, y: 40, top: 20, title: 'Delete this playlist?', message: 'Its tracks stay in the library.', buttons: [{ label: 'Delete', destructive: true }] })))));
 </script>
 </body>
 </html>
