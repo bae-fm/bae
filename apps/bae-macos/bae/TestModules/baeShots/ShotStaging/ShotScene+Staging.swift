@@ -251,15 +251,13 @@ extension ShotStage {
 }
 
 extension ShotStage {
-    /// Whether the sheet's field has the keyboard, with the caret after its
+    /// Whether a field of `window` has the keyboard, with the caret after its
     /// text. A field that takes the keyboard selects its text, where a person
     /// who just typed it has the caret after it, so this moves the caret
     /// there.
     @MainActor
-    static func caretAfterTypedText(in host: NSView) -> Bool {
-        guard
-            let editor = host.window?.attachedSheet?.firstResponder
-                as? NSTextView,
+    static func caretAfterTypedText(in window: NSWindow?) -> Bool {
+        guard let editor = window?.firstResponder as? NSTextView,
             !editor.string.isEmpty
         else { return false }
         editor.selectedRange = NSRange(
@@ -273,7 +271,8 @@ extension ShotStage {
     /// the text the board has the person type there.
     func awaitingTypedText() -> ShotStage {
         ShotStage(view, isReady: isReady) { host in
-            isDrawn(host) && Self.caretAfterTypedText(in: host)
+            isDrawn(host)
+                && Self.caretAfterTypedText(in: host.window?.attachedSheet)
         }
     }
 }

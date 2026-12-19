@@ -40,7 +40,18 @@ extension ShotScene {
         secretKey: String = "",
         refused: Bool = false
     ) -> ShotScene {
-        component(id, width: 404, height: height) {
+        // A typed secret is one the person typed, so the capture puts the
+        // caret after it, where AppKit selects the text of a field that
+        // takes the keyboard.
+        component(
+            id,
+            width: 404,
+            height: height,
+            isDrawn: { host in
+                secretKey.isEmpty
+                    || ShotStage.caretAfterTypedText(in: host.window)
+            }
+        ) {
             MacS3KeyFields(
                 accessKey: .constant(accessKey),
                 secretKey: .constant(secretKey)

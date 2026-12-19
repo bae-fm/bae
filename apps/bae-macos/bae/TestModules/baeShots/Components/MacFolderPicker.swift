@@ -102,7 +102,19 @@ extension ShotScene {
             isNameTaken: Bool = false,
             notEmpty: String? = nil
         ) -> ShotScene {
-            component(id, width: 480, height: 440) {
+            // A taken name is one the person typed, so the capture puts the
+            // caret after it, where AppKit selects the text of a field that
+            // takes the keyboard. The naming row's board draws its name
+            // selected, as AppKit leaves it.
+            component(
+                id,
+                width: 480,
+                height: 440,
+                isDrawn: { host in
+                    !isNameTaken
+                        || ShotStage.caretAfterTypedText(in: host.window)
+                }
+            ) {
                 let named = { (name: String?) in
                     listing.folders.first { $0.name == name }
                 }

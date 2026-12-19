@@ -572,7 +572,11 @@ extension ShotScene {
             form.edit(code: String(PreviewData.restoreCode.prefix(25)))
             return welcomeSheetStage(
                 EnterCodeSheet(form: form, onCancel: {}),
-                isDrawn: ShotStage.caretAfterTypedText
+                isDrawn: { host in
+                    ShotStage.caretAfterTypedText(
+                        in: host.window?.attachedSheet
+                    )
+                }
             )
         },
         ShotScene(
