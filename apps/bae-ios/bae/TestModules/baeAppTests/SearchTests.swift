@@ -369,7 +369,7 @@ extension SearchTests {
         BridgeSearchResults(
             albums: albums,
             artists: artists,
-            tracks: tracks,
+            tracks: tracks.map { BridgeTrackRow(track: $0, current: nil) },
             composers: composers,
             works: works,
             found:

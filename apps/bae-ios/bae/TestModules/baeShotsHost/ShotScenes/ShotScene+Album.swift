@@ -175,10 +175,11 @@ extension ShotScene {
                 request.albumId == detail.album.id ? detail.choices : nil
             }
         )
+        let marked = detail.trackList(playing: shot.playingTrackId)
         let trackList = shot.awaited(
             KeyedDetailQuery.fixed(answers: shot.answers) {
                 (request: BridgeAlbumDetailRequest) in
-                request.albumId == detail.album.id ? detail.trackList : nil
+                request.albumId == detail.album.id ? marked : nil
             }
         )
         let release = shot.awaited(

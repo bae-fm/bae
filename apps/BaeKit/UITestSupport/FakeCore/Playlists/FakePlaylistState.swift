@@ -43,6 +43,9 @@
         private let lock = NSLock()
         private var held: [Playlist]
         private var observers: [@Sendable () -> Void] = []
+        private var current: FakeCurrentTrack?
+        private var currentObservers:
+            [@Sendable (FakeCurrentTrack?, FakeCurrentTrack?) -> Void] = []
         private var made = 0
         private var positions = 0
         private var deleteRefusal: BridgeError?
@@ -80,6 +83,29 @@
             }
             for observer in notify { observer() }
             return result
+        }
+
+        /// Call `observer` with the old and new current track each time the
+        /// playback values the test gives name another track or state.
+        func observeCurrentTrack(
+            _ observer:
+                @escaping @Sendable (
+                    FakeCurrentTrack?, FakeCurrentTrack?
+                ) -> Void
+        ) {
+            lock.withLock { currentObservers.append(observer) }
+        }
+
+        /// Mark the row of the track `values` name in each playlist's
+        /// entries, as core's read does when playback names it.
+        func playbackChanged(_ values: BridgePlaybackValues) {
+            let new = FakeCurrentTrack(values)
+            let (old, notify) = lock.withLock {
+                defer { current = new }
+                return (current, currentObservers)
+            }
+            guard old != new else { return }
+            for observer in notify { observer(old, new) }
         }
 
         /// Refuses each later delete with `error`, as core refuses a write it
@@ -219,6 +245,7 @@
             guard let playlist = playlists.first(where: { $0.id == id })
             else { return nil }
             let count = playlist.entries.count
+            let current = lock.withLock { self.current }
             return playlist.entries.enumerated()
                 .map { index, entry in
                     BridgePlaylistEntryRow(
@@ -226,7 +253,8 @@
                         track: entry.track,
                         number: UInt64(index + 1),
                         canMoveUp: index > 0,
-                        canMoveDown: index < count - 1
+                        canMoveDown: index < count - 1,
+                        current: current.mark(of: entry.track.trackId)
                     )
                 }
         }

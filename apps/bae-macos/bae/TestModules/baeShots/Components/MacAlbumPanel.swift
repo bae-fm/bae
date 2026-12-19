@@ -87,7 +87,7 @@ extension ShotScene {
     }
 
     /// The tracks of a panel release, by side, each rated `rating`: one
-    /// track.
+    /// track, which plays.
     private static func panelTrackGroups(
         rating: BridgeTrackRating
     ) -> [BridgeTrackGroup] {
@@ -99,6 +99,7 @@ extension ShotScene {
             seconds: 32
         )
         track.rating = rating
+        track.current = .playing
         return [
             BridgeTrackGroup(
                 heading: nil,
@@ -163,9 +164,7 @@ extension ShotScene {
                 detail: detail,
                 onBrowseImages: {},
                 onSelectRelease: { _ in },
-                currentTrackId: "a1",
                 currentReleaseId: nil,
-                isPlaying: true,
                 onClose: {},
                 onOpenArtist: { _ in },
                 onPlay: {},

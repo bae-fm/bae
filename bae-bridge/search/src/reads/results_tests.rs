@@ -197,13 +197,13 @@ async fn search_library_treats_like_metacharacters_as_literals() {
     assert_eq!(percent_results.albums.len(), 1);
     assert_eq!(percent_results.albums[0].id, ALBUM_PERCENT);
     assert_eq!(percent_results.tracks.len(), 1);
-    assert_eq!(percent_results.tracks[0].track_id, TRACK_PERCENT);
+    assert_eq!(percent_results.tracks[0].track.track_id, TRACK_PERCENT);
 
     let underscore_results = search(&db, "A_B", 10).await;
     assert_eq!(underscore_results.albums.len(), 1);
     assert_eq!(underscore_results.albums[0].id, ALBUM_UNDERSCORE);
     assert_eq!(underscore_results.tracks.len(), 1);
-    assert_eq!(underscore_results.tracks[0].track_id, TRACK_UNDERSCORE);
+    assert_eq!(underscore_results.tracks[0].track.track_id, TRACK_UNDERSCORE);
 }
 
 const NEEDLE_PERSON: &str = "f3a0e3a4-8c3d-4e6b-9f0b-4a6f3f6a1111";
@@ -354,7 +354,7 @@ async fn found(db: &Store, query: &str) -> [Vec<String>; 5] {
     let results = search(db, query, 10).await;
     [
         results.albums.into_iter().map(|album| album.id).collect(),
-        results.tracks.into_iter().map(|track| track.track_id).collect(),
+        results.tracks.into_iter().map(|row| row.track.track_id).collect(),
         results.artists.into_iter().map(|artist| artist.person_id).collect(),
         results.composers.into_iter().map(|composer| composer.person_id).collect(),
         results.works.into_iter().map(|work| work.work_id).collect(),
@@ -462,7 +462,7 @@ async fn a_limited_search_keeps_the_first_titles() {
     let all = search(&db, "0", 12).await;
     let few = search(&db, "0", 5).await;
     let tracks = |found: &BridgeSearchResults| {
-        found.tracks.iter().map(|track| track.track_id.clone()).take(5).collect::<Vec<_>>()
+        found.tracks.iter().map(|row| row.track.track_id.clone()).take(5).collect::<Vec<_>>()
     };
     let works = |found: &BridgeSearchResults| {
         found.works.iter().map(|work| work.work_id.clone()).take(5).collect::<Vec<_>>()
@@ -552,7 +552,7 @@ async fn a_track_search_row_names_its_own_credits_else_its_albums() {
     let tracks: Vec<(&str, String)> = results
         .tracks
         .iter()
-        .map(|track| (track.display.title.as_str(), track.display.artist_line.plain_text()))
+        .map(|row| (row.track.display.title.as_str(), row.track.display.artist_line.plain_text()))
         .collect();
     assert_eq!(
         tracks,

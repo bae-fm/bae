@@ -156,13 +156,13 @@ extension ShotScene {
         rating: BridgeTrackRating = .stars(mine: nil)
     ) -> ShotScene {
         // The board's row is as wide as its preview cell: 842 points.
-        component(id, width: 842, height: 70) {
+        var track = track
+        track.current = current ? .playing : nil
+        return component(id, width: 842, height: 70) {
             MacTrackRow(
                 track: track,
                 artist: artist,
                 positionWidth: MacTrackRow.leadingSlotMinWidth,
-                isCurrent: current,
-                isPlaying: current,
                 hover: hover,
                 picked: picked,
                 rating: rating,
@@ -208,7 +208,7 @@ extension ShotScene {
                     rating: .stars(mine: nil)
                 ),
                 lead: lead,
-                isCurrent: false,
+                current: nil,
                 hover: hover,
                 who: who,
                 lift: lift,

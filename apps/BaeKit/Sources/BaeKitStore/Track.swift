@@ -11,6 +11,9 @@ public struct Track: Identifiable, Equatable, Sendable {
     public var positionText: String
     /// How the track's row shows this person's rating of it.
     public var rating: BridgeTrackRating
+    /// What playback does with the track while it is the current track;
+    /// `nil` on every other row.
+    public var current: BridgeCurrentTrackState?
 
     public var durationLabel: String { DurationClock.label(durationClock) }
 
@@ -21,5 +24,6 @@ public struct Track: Identifiable, Equatable, Sendable {
         displayArtist = bridge.displayArtist
         positionText = bridge.positionText
         rating = bridge.rating
+        current = bridge.current
     }
 }

@@ -21,10 +21,8 @@ struct MacAlbumPanel: View {
     /// Show the release with this id, which the person picked in the release
     /// picker.
     let onSelectRelease: (String) -> Void
-    let currentTrackId: String?
     /// The release of the track playing now, which the release picker marks.
     let currentReleaseId: String?
-    let isPlaying: Bool
     let onClose: () -> Void
     /// Open the page of an artist the head names.
     let onOpenArtist: (BridgePersonLink) -> Void
@@ -124,8 +122,6 @@ struct MacAlbumPanel: View {
                     MacTrackColumns(
                         groups: detail.trackGroups,
                         isCompilation: album.isCompilation,
-                        currentTrackId: currentTrackId,
-                        isPlaying: isPlaying,
                         onPlayFromTrack: onPlayFromTrack,
                         onTogglePlayPause: onTogglePlayPause,
                         onAddNext: onAddNext,

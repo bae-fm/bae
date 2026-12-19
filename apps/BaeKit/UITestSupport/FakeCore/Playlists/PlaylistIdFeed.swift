@@ -31,6 +31,15 @@
             }
         }
 
+        /// Owe the value of the playlist the feed reads again when
+        /// `touches` says the change reaches it.
+        func changed(touches: (String) -> Bool) {
+            guard let id = lock.withLock({ self.id }), touches(id) else {
+                return
+            }
+            values.owe(snapshot(id))
+        }
+
         func setId(_ id: String) {
             lock.withLock { self.id = id }
             values.reads(id)

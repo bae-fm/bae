@@ -121,6 +121,8 @@ internal open class FakeAppHandle(
 
     init {
         settings.albums = albums
+        playback.watchCurrentTrack(albums::markCurrentTrack)
+        playback.watchCurrentTrack(people::markCurrentTrack)
         playback.tracksInRelease = { releaseId -> albumModels.values.first { model -> model.hasRelease(releaseId) }.trackCount(releaseId) }
     }
 

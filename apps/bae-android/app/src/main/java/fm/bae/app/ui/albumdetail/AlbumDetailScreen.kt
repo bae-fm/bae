@@ -10,7 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,11 +44,6 @@ import uniffi.bae_bridge_albums.BridgeReleaseStorageBand
 import uniffi.bae_bridge_shared.BridgeAlbum
 import uniffi.bae_bridge_shared.BridgeImageRef
 import uniffi.bae_bridge_shared.BridgeStars
-
-data class AlbumPlaybackState(
-    val currentTrackId: String?,
-    val isPlaying: Boolean,
-)
 
 data class AlbumDetailCallbacks(
     val onSelectRelease: (String) -> Unit,
@@ -232,14 +226,11 @@ private fun AlbumLoaded(
     detailsOpens: DetailsOpens,
     listState: LazyListState,
 ) {
-    val nowPlaying = session.playback.nowPlaying.collectAsState()
-    val isPlaying = session.playback.isPlaying.collectAsState()
     // Taken out of [loaded], so the rating line's read stays the same lambda as the page changes.
     val shownRating = loaded.shownRating
     AlbumDetailPage(
         detail = loaded.detail,
         cover = loaded.detail.shownRelease.cover,
-        playback = { AlbumPlaybackState(nowPlaying.value?.trackId, isPlaying.value) },
         callbacks = loaded.callbacks,
         storage = reads.storage,
         releaseDownloadControl = { storage ->
@@ -293,14 +284,12 @@ private fun AlbumPageOverlays(
 
 /**
  * The album page below its bar: [detail]'s blocks in the page's 16 dp column, then its tracks, then the release's
- * [details] across the screen's width. The list scrolls with [state]. Each track row reads [playback] itself, so a
- * change of what plays redraws the rows whose mark changes and not the page.
+ * [details] across the screen's width. The list scrolls with [state].
  */
 @Composable
 fun AlbumDetailPage(
     detail: AlbumPage,
     cover: BridgeImageRef?,
-    playback: () -> AlbumPlaybackState,
     callbacks: AlbumDetailCallbacks,
     storage: StorageRead,
     releaseDownloadControl: @Composable (BridgeReleaseStorageBand) -> Unit,
@@ -352,7 +341,7 @@ fun AlbumDetailPage(
             )
         }
         item(key = "transfers") { TransferLinesBlock(storage, releaseDownloadControl) }
-        albumTrackGroups(trackItems, positionColumnWidth, playback, callbacks, context)
+        albumTrackGroups(trackItems, positionColumnWidth, callbacks, context)
         // The boards leave the page's edge space between the tracks and the details under them.
         item(key = "details") {
             Box(modifier = Modifier.padding(top = ThemeSpace.edge)) {

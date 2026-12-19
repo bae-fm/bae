@@ -16,6 +16,7 @@ import uniffi.bae_bridge_playback.BridgeRepeatMode
 import uniffi.bae_bridge_playback.BridgeUpcomingView
 import uniffi.bae_bridge_playback.UpcomingCountSubscription
 import uniffi.bae_bridge_playback.UpcomingViewSubscription
+import uniffi.bae_bridge_shared.BridgeCurrentTrackState
 import uniffi.bae_bridge_shared.BridgeListedTrack
 import uniffi.bae_bridge_shared.BridgePlayOutcome
 import uniffi.bae_bridge_playback.NoHandle as PlaybackNoHandle
@@ -310,6 +311,9 @@ internal class FakePlayer(
             }
         val values = BridgePlaybackValues(state, volume = 1f, isMuted = false, remote = BridgeRemotePlayback.Local, failure = null)
         valuesRead.publish(values)
+        nameCurrentTrack(
+            track?.let { FakeCurrentTrack(it.trackId, if (paused) BridgeCurrentTrackState.PAUSED else BridgeCurrentTrackState.PLAYING) },
+        )
 
         val tail = tail()
         val status =

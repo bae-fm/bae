@@ -51,7 +51,8 @@
         /// person picture reads answer from `pictureBytes`. History lists the
         /// plays of `history`, and the people read
         /// of Settings answers `members`. The library is `libraryId`, and
-        /// `removed` runs when the app removes it.
+        /// `removed` runs when the app removes it. Each track list marks the
+        /// track that the playback values the test gives name.
         public init(
             line: OwedAnswers = OwedAnswers(),
             albumRows: [BridgeAlbumAppearance]? = nil,
@@ -139,15 +140,12 @@
                 albumChange,
                 albums: albumArea
             )
-            fakePlayback = Self.makePlayback(
-                line: line,
-                playAnswer: playAnswer,
-                settings: fakeSettings
-            )
+            fakePlayback = Self.makePlayback(line, playAnswer, fakeSettings)
             #if os(macOS)
                 fakeImport = FakeImport(line: line, pictureBytes: pictureBytes)
             #endif
             super.init(noHandle: AppHandle.NoHandle())
+            markTrackLists()
         }
 
         public required init(unsafeFromHandle handle: UInt64) {
@@ -530,10 +528,21 @@
     }
 
     extension FakeAppHandle {
+        /// Has each track list mark the track that the playback values name,
+        /// as core's track-list reads join the playing track.
+        fileprivate func markTrackLists() {
+            fakePlayback.playbackValues.watch {
+                [albumArea, playlistState, fakePeople] values in
+                albumArea?.playbackChanged(values)
+                playlistState?.playbackChanged(values)
+                fakePeople.playbackChanged(values)
+            }
+        }
+
         fileprivate static func makePlayback(
-            line: OwedAnswers,
-            playAnswer: BridgePlaybackValues?,
-            settings: FakeSettings
+            _ line: OwedAnswers,
+            _ playAnswer: BridgePlaybackValues?,
+            _ settings: FakeSettings
         ) -> FakePlayback {
             FakePlayback(
                 line: line,

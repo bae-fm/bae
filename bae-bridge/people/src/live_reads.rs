@@ -60,7 +60,7 @@ pub(crate) fn subscribe_work_releases(
 pub(crate) fn subscribe_work_tracks(
     library: &LibraryManager,
     store: &bae_store::Store,
-) -> bae_bridge_shared::live_reads::LiveDetail<Vec<crate::types::BridgeListedTrack>> {
+) -> bae_bridge_shared::live_reads::LiveDetail<Vec<crate::types::BridgeTrackRow>> {
     let query = crate::reads::work_page::subscribe_work_tracks(store);
     detail_read(library, query, |value| value)
 }

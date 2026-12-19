@@ -300,7 +300,8 @@ extension ShotScene {
             albums: albums,
             openAlbum: true,
             detailAnswered: answered,
-            detail: detail
+            detail: detail,
+            currentTrack: BoardCurrentTrack(playback)
         )
         return windowStage(
             uiStore: uiStore,

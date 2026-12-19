@@ -6,14 +6,16 @@ import SwiftUI
 
 /// A track row's lead, before the title: the track's number at rest, Play
 /// under the pointer (Pause on the current track while it plays), and the
-/// speaker, in the accent colour, on the current track.
+/// speaker, in the accent colour, on the current track, which VoiceOver reads
+/// as Paused while the track is paused.
 public struct MacTrackLead: View {
     @CountsBody(MacTrackLead.self)
     private var countsBody
 
     let text: String
-    let isCurrent: Bool
-    let isPlaying: Bool
+    /// What playback does with the track, on the current track's row; `nil`
+    /// on every other row.
+    let current: BridgeCurrentTrackState?
     /// Whether the pointer is over the row.
     let hover: Bool
     /// The lead's width, which the track list sets to the widest number.
@@ -53,7 +55,8 @@ public struct MacTrackLead: View {
     private static var numberWidths: [String: CGFloat] = [:]
 
     public var body: some View {
-        let isCurrentPlaying = isCurrent && isPlaying
+        let isCurrent = current != nil
+        let isCurrentPlaying = current.drawnOnMac == .playing
         // Every state stays in the layout, opacity-toggled, so the row's size
         // never changes.
         ZStack(alignment: .trailing) {
@@ -78,7 +81,9 @@ public struct MacTrackLead: View {
                 .themeIcon(.small)
                 .foregroundStyle(Theme.accent)
                 .opacity(isCurrent && !hover ? 1 : 0)
-                .accessibilityLabel("Now playing")
+                .accessibilityLabel(
+                    current == .paused ? "Paused" : "Now playing"
+                )
                 // Under the pointer the button takes the speaker's place.
                 .accessibilityHidden(!isCurrent || hover)
                 .accessibilitySortPriority(Self.sortPriority)
@@ -87,5 +92,14 @@ public struct MacTrackLead: View {
         // width hangs to the left, so the number ends where the column ends.
         .frame(width: width, alignment: .trailing)
         .countsLayout(countsBody)
+    }
+}
+
+extension BridgeCurrentTrackState? {
+    /// The mark the Mac draws for the state: a track that loads draws as
+    /// playing, as the transport does through a track change, so a row draws
+    /// the same before and after its track starts.
+    public var drawnOnMac: BridgeCurrentTrackState? {
+        self == .loading ? .playing : self
     }
 }

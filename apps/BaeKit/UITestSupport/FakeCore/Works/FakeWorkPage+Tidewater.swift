@@ -106,7 +106,8 @@
                         ),
                         displayArtist: nil,
                         positionText: "1",
-                        rating: .stars(mine: nil)
+                        rating: .stars(mine: nil),
+                        current: nil
                     )
                 ],
                 totalDuration: nil,

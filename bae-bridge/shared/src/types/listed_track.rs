@@ -30,6 +30,27 @@ mirror_struct! {
     },
 }
 
+/// What playback does with the track a list's row shows, while the row's
+/// track is the one playback names. Mirrors
+/// `bae_playback::tables::now::CurrentTrackState`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum BridgeCurrentTrackState {
+    /// Playback prepares the track or waits on its audio.
+    Loading,
+    Playing,
+    Paused,
+}
+
+mirror_enum! {
+    BridgeCurrentTrackState = bae_playback::tables::now::CurrentTrackState,
+    from_core: pub fn,
+    variants: {
+        Loading,
+        Playing,
+        Paused,
+    },
+}
+
 /// A track's rating as its row shows it under the library's rating system
 /// for tracks.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]

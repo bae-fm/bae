@@ -43,7 +43,7 @@ where Id == String, Value == [BridgeWorkReleaseSummary] {
     }
 }
 
-extension KeyedDetailQuery where Id == String, Value == [BridgeListedTrack] {
+extension KeyedDetailQuery where Id == String, Value == [BridgeTrackRow] {
     init(_ subscription: WorkTracksSubscription, unanswered: UnansweredCount?) {
         self.init(
             setId: { try subscription.setId(id: $0) },
@@ -76,7 +76,7 @@ public struct WorkPageReads: Sendable {
     /// The releases that perform it.
     public let releases: @Sendable () -> DetailQuery<[BridgeWorkReleaseSummary]>
     /// The recordings of it.
-    public let tracks: @Sendable () -> DetailQuery<[BridgeListedTrack]>
+    public let tracks: @Sendable () -> DetailQuery<[BridgeTrackRow]>
     /// How many parts, releases and recordings the page lists, which decide
     /// the sections it shows.
     public let sections: @Sendable () -> DetailQuery<BridgeWorkSections>
@@ -93,7 +93,7 @@ public struct WorkPageReads: Sendable {
             {
                 fatalError("Library work releases are not installed")
             },
-        tracks: @escaping @Sendable () -> DetailQuery<[BridgeListedTrack]> = {
+        tracks: @escaping @Sendable () -> DetailQuery<[BridgeTrackRow]> = {
             fatalError("Library work tracks are not installed")
         },
         sections: @escaping @Sendable () -> DetailQuery<BridgeWorkSections> = {

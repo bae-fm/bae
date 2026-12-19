@@ -63,6 +63,7 @@ pub use generated::*;
 pub use import::*;
 pub use library_playback::*;
 pub use library_standing::*;
+pub use listed_track::BridgeCurrentTrackState;
 pub use listed_track::BridgeTrackDisplay;
 pub use listed_track::BridgeTrackRating;
 pub use lookup_catalog::*;

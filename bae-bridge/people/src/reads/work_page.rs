@@ -3,7 +3,7 @@
 //! read of its own, since a page shows one live query for each concern.
 
 use super::work_rows::{work_item, WorkItemOfParams};
-use crate::types::{BridgeListedTrack, BridgeWorkChild, BridgeWorkSummary};
+use crate::types::{BridgeTrackRow, BridgeWorkChild, BridgeWorkSummary};
 use bae_store::list_windows::sql_bound;
 use bae_store::query::to_u64;
 use bae_store::{DbError, ListPage, Store};
@@ -158,13 +158,14 @@ pub(crate) fn cover(
     bae_records::cover_ref(&release_id, version)
 }
 
-// The tracks that perform the work `work`, in the order its page lists them.
+// The tracks that perform the work `work`, in the order its page lists them,
+// each marked while it is the current track.
 coven::read!(
     WorkTracksOf(work: String),
     r#"
     SELECT listed.*
     FROM @bae_views::composer::WorkTracksOrdered(work: :work) AS shown
-    JOIN @bae_bridge_shared::reads::work_rows::ListedTrackRow AS listed
+    JOIN @bae_bridge_shared::reads::work_rows::TrackListRow AS listed
       ON listed.listed_track_id = shown.track_id
     ORDER BY shown.place
 "#
@@ -262,7 +263,7 @@ work_part_subscription!(
     subscribe_work_tracks,
     WorkTracksOfParams,
     |rows: Vec<WorkTracksOfRow>| rows.into_iter().map(|row| row.listed.record()).collect(),
-    Vec<BridgeListedTrack>
+    Vec<BridgeTrackRow>
 );
 
 #[cfg(test)]

@@ -5,7 +5,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -152,13 +151,11 @@ internal fun rememberPlaylistReorder(
  * The playlist's entries, each with its options menu. The playlist's owner holds a row to lift it and
  * drags it to another place: the rows between make room, and letting go writes the move.
  */
-@Suppress("LongParameterList")
 fun LazyListScope.playlistEntries(
     summary: BridgePlaylistSummary,
     actions: PlaylistEntryActions,
     reorder: PlaylistReorder,
     reorderState: ReorderableLazyListState,
-    currentTrackId: () -> String?,
 ) {
     val yours = summary.yours
     items(reorder.shown, key = { it.positionId }) { entry ->
@@ -183,7 +180,6 @@ fun LazyListScope.playlistEntries(
                 yours,
                 actions,
                 reorder,
-                currentTrackId,
                 handle,
             )
         }
@@ -197,17 +193,9 @@ private fun PlaylistEntry(
     yours: Boolean,
     actions: PlaylistEntryActions,
     reorder: PlaylistReorder,
-    currentTrackId: () -> String?,
     handle: Modifier,
 ) {
     val context = LocalContext.current
-    // Derived, so the entry runs again only when its track starts or stops being the playing one.
-    val current by remember(entry.track.trackId, currentTrackId) {
-        derivedStateOf {
-            entry.track.trackId ==
-                currentTrackId()
-        }
-    }
     val moveUp = stringResource(R.string.playlist_move_up)
     val moveDown = stringResource(R.string.playlist_move_down)
     val play = { actions.onPlay(entry.positionId) }
@@ -218,7 +206,7 @@ private fun PlaylistEntry(
                 .countsLayout("PlaylistEntry")
         }
     AndroidTrackRow(
-        data = context.listedTrackRow(entry.track, current = current),
+        data = context.listedTrackRow(entry.track, current = entry.current),
         // Play plays the playlist from the entry, and Remove from playlist is there when the playlist is the
         // person's own.
         menu =

@@ -512,6 +512,25 @@ extension AlbumPageTests {
         )
     }
 
+    /// The album's read marks the row of the track that plays, and a tap on
+    /// that row pauses it, after which the read marks the row as paused.
+    @objc
+    func testATapPlaysTheTrackAndATapOnItsMarkedRowPausesIt() async throws {
+        let (library, screen) = try await albumScreen()
+        let title = AlbumPageFixture.trackTitle
+        let playingRow = HostedQuery.button(starting: "Now playing, \(title),")
+        try await screen.tap(Self.track)
+        try await screen.untilSettled("the row marks its track as playing") {
+            screen.find(playingRow) != nil
+        }
+        try await screen.tap(playingRow)
+        XCTAssertEqual(library.line.calls.all.filter { $0.name == "pause" }.count, 1)
+        library.handle.deliverPlayback(AlbumPageFixture.paused)
+        try await screen.untilSettled("the row marks its track as paused") {
+            screen.find(.button(starting: "Paused, \(title),")) != nil
+        }
+    }
+
     private func checkPlay(
         _ action: Interaction,
         control: HostedQuery,

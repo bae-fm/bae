@@ -253,7 +253,7 @@ private fun PlayRow(
             data =
                 context.listedTrackRow(
                     play.track,
-                    current = false,
+                    current = null,
                     lead = TrackLead.Time(timeOf(context, play.startedAt, zone)),
                     who = play.member.face(),
                 ),

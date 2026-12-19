@@ -33,6 +33,7 @@ import uniffi.bae_bridge_people.WorkSectionsSubscription
 import uniffi.bae_bridge_people.WorkTracksSubscription
 import uniffi.bae_bridge_shared.BridgeListedTrack
 import uniffi.bae_bridge_shared.BridgeLookupCatalog
+import uniffi.bae_bridge_shared.BridgeTrackRow
 import uniffi.bae_bridge_shared.BridgeWorkSummary
 
 internal typealias FakePeoplePages<Row> = FakeListPaging<Row, BridgePeopleListRows, BridgePeopleListCount>
@@ -174,7 +175,22 @@ internal class FakePeople(
 
     override fun subscribeWorkReleases(): WorkReleasesSubscription = FakeWorkReleasesSubscription(FakeDetailRead(line) { workReleases[it] })
 
-    override fun subscribeWorkTracks(): WorkTracksSubscription = FakeWorkTracksSubscription(FakeDetailRead(line) { workTracks[it] })
+    private val workTrackReads = mutableListOf<FakeDetailRead<String, List<BridgeTrackRow>>>()
+
+    @Volatile private var currentTrack: FakeCurrentTrack? = null
+
+    /** Mark the row of [track] in each work's tracks, as core's read does when playback names it. */
+    fun markCurrentTrack(track: FakeCurrentTrack?) {
+        currentTrack = track
+        synchronized(workTrackReads) { workTrackReads.toList() }.forEach { it.reload() }
+    }
+
+    override fun subscribeWorkTracks(): WorkTracksSubscription =
+        FakeWorkTracksSubscription(
+            FakeDetailRead<String, List<BridgeTrackRow>>(line) { id ->
+                workTracks[id]?.map { BridgeTrackRow(track = it, current = currentTrack.markOf(it.trackId)) }
+            }.also { synchronized(workTrackReads) { workTrackReads += it } },
+        )
 
     override fun subscribeWorkSections(): WorkSectionsSubscription = FakeWorkSectionsSubscription(FakeDetailRead(line) { workSections[it] })
 

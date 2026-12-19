@@ -272,7 +272,8 @@ extension ShotScene {
                     ),
                     number: UInt64(index + 1),
                     canMoveUp: index > 0,
-                    canMoveDown: index < boardEntries.count - 1
+                    canMoveDown: index < boardEntries.count - 1,
+                    current: nil
                 )
             }
     ]

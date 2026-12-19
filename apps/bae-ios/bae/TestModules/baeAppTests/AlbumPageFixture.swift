@@ -178,12 +178,23 @@ enum AlbumPageFixture {
             durationClock: BridgeDurationClock(negative: false, hours: nil, minutes: 3, seconds: 0),
             displayArtist: nil,
             positionText: position,
-            rating: .stars(mine: nil)
+            rating: .stars(mine: nil),
+            current: nil
         )
     }
 
     static let playing = playing(trackId, title: trackTitle)
     static let playingReturnMarker = playing("return-marker", title: "Return Marker")
+
+    /// `playing` with the person's pause.
+    static let paused: BridgePlaybackValues = {
+        var values = playing
+        guard case .playing(let track) = values.state else {
+            preconditionFailure("the fixture's track plays")
+        }
+        values.state = .paused(track: track, reason: .manual)
+        return values
+    }()
 
     private static func playing(_ id: String, title: String) -> BridgePlaybackValues {
         BridgePlaybackValues(

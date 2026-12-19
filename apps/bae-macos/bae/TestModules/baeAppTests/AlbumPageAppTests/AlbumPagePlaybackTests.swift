@@ -37,6 +37,43 @@ struct AlbumPagePlaybackTests {
         )
     }
 
+    @Test("A pause of the track that plays marks its row as paused")
+    func pauseMarksTheRowPaused() async throws {
+        let track = WindowAlbum.listedTracks[2]
+        let now = BridgeNowPlayingTrack.fake(track)
+        let title = track.display.title
+        func seed(_ playback: FakePlayback) {
+            playback.queueStatus.owe(
+                .fake(hasContext: true, sourceTitle: PageAlbum.title)
+            )
+            playback.upNext.owe([])
+        }
+        try await WindowAlbum.open(prepare: seed) { run, app in
+            let playback = app.handle.fakePlayback
+            try await run.openPage(of: PageAlbum.title)
+            playback.owePlaybackValues(
+                .fake(.playing(track: now), volume: 0.25)
+            )
+            playback.timeline.owe(
+                FakePlaybackState.timeline(of: now, positionMs: 0)
+            )
+            try await run.settled("the row of \(title) to mark it playing") {
+                try run.pageMarksPlaying(title)
+            }
+            let mark = app.handle.line.calls.all.count
+            try run.pressBarPause()
+            try await run.settled("core to receive the pause") {
+                app.handle.line.calls.all.dropFirst(mark)
+                    .contains { $0.name == "pause" }
+            }
+            playback.owePlaybackValues(.fakePaused(now, volume: 0.25))
+            try await run.settled("the row of \(title) to mark it paused") {
+                try run.pageMarksPaused(title)
+            }
+            #expect(try !run.pageMarksPlaying(title))
+        }
+    }
+
     @Test("Play in a track's menu plays the album from that track")
     func playInTheMenuPlaysFromTheTrack() async throws {
         try await plays(

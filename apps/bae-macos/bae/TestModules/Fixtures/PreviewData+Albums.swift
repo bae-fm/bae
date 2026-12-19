@@ -26,6 +26,7 @@ extension PreviewData {
                     displayArtist: nil,
                     positionText: positionText(index),
                     rating: .stars(mine: nil),
+                    current: nil,
                 )
             }
     }

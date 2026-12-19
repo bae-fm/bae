@@ -7,9 +7,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import fm.bae.app.creditLineText
@@ -23,6 +20,7 @@ import fm.bae.app.ui.components.AndroidTrackRow
 import fm.bae.app.ui.components.TrackLead
 import fm.bae.app.ui.components.TrackMark
 import fm.bae.app.ui.components.TrackRowData
+import fm.bae.app.ui.components.trackMark
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge_albums.BridgeTrack
 import uniffi.bae_bridge_albums.BridgeTrackGroup
@@ -68,14 +66,13 @@ private fun TrackListItem.key(index: Int): String =
 internal fun LazyListScope.albumTrackGroups(
     items: List<TrackListItem>,
     positionColumnWidth: Dp,
-    playback: () -> AlbumPlaybackState,
     callbacks: AlbumDetailCallbacks,
     context: android.content.Context,
 ) {
     itemsIndexed(items, key = { index, item -> item.key(index) }) { _, item ->
         // The album page's column: the list pads no sides, so the details below the tracks can span the screen.
         Box(modifier = Modifier.padding(horizontal = ThemeSpace.edge)) {
-            TrackListItemRow(item, positionColumnWidth, playback, callbacks, context)
+            TrackListItemRow(item, positionColumnWidth, callbacks, context)
         }
     }
 }
@@ -84,7 +81,6 @@ internal fun LazyListScope.albumTrackGroups(
 private fun TrackListItemRow(
     item: TrackListItem,
     positionColumnWidth: Dp,
-    playback: () -> AlbumPlaybackState,
     callbacks: AlbumDetailCallbacks,
     context: android.content.Context,
 ) {
@@ -97,7 +93,6 @@ private fun TrackListItemRow(
             AlbumTrackRow(
                 item.track,
                 positionColumnWidth,
-                playback,
                 callbacks,
                 context,
                 modifier = Modifier.countsLayout("TrackListItemRow"),
@@ -119,13 +114,11 @@ private fun TrackListItemRow(
 private fun AlbumTrackRow(
     track: BridgeTrack,
     positionColumnWidth: Dp,
-    playback: () -> AlbumPlaybackState,
     callbacks: AlbumDetailCallbacks,
     context: android.content.Context,
     modifier: Modifier = Modifier,
 ) {
-    // Derived, so the row runs again only when its own mark changes.
-    val mark by remember(track.id, playback) { derivedStateOf { trackMark(track.id, playback()) } }
+    val mark = trackMark(track.current)
     AndroidTrackRow(
         data =
             TrackRowData(
@@ -151,16 +144,3 @@ private fun AlbumTrackRow(
         modifier = modifier.countsLayout("AlbumTrackRow"),
     )
 }
-
-/** The mark of the row of the track [trackId] while [playback] plays. */
-private fun trackMark(
-    trackId: String,
-    playback: AlbumPlaybackState,
-): TrackMark =
-    if (trackId != playback.currentTrackId) {
-        TrackMark.NONE
-    } else if (playback.isPlaying) {
-        TrackMark.PLAYING
-    } else {
-        TrackMark.CURRENT
-    }

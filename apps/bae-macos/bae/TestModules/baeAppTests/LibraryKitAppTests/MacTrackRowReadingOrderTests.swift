@@ -28,8 +28,6 @@ struct MacTrackRowReadingOrderTests {
                 ),
                 artist: "Mara Quill",
                 positionWidth: MacTrackRow.leadingSlotMinWidth,
-                isCurrent: false,
-                isPlaying: false,
                 rating: .hidden,
                 onPlay: {},
                 onTogglePlayPause: {}

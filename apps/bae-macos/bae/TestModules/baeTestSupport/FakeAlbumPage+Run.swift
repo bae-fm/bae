@@ -155,7 +155,8 @@ extension FakeAlbumPage {
             durationClock: .length(ms: runTrackDurationMs),
             displayArtist: nil,
             positionText: position,
-            rating: .stars(mine: nil)
+            rating: .stars(mine: nil),
+            current: nil
         )
     }
 }

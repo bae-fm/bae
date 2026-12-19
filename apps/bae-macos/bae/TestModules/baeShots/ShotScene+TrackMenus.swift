@@ -185,7 +185,8 @@ extension ShotScene {
                 // the empty slot for them after its length.
                 rating: .stars(mine: nil)
             )
-        },
+        }
+        .map { BridgeTrackRow(track: $0, current: nil) },
         sections: BridgeWorkSections(
             childWorkCount: 3,
             releaseCount: 2,

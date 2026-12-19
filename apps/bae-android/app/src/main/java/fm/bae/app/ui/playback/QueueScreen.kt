@@ -405,7 +405,8 @@ private fun ReorderableCollectionItemScope.QueueEntryRow(
         }
     }
     AndroidTrackRow(
-        data = LocalContext.current.listedTrackRow(item.track, current = false),
+        // A queued entry is not the playing one, which the queue's own row of the track playing shows.
+        data = LocalContext.current.listedTrackRow(item.track, current = null),
         menu =
             track.menu(
                 track = item.track,

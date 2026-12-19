@@ -83,7 +83,8 @@ extension ShotScene {
                 album: "Copper Sky",
                 seconds: 238
             ),
-        ],
+        ]
+        .map { BridgeTrackRow(track: $0, current: nil) },
         composers: [],
         works: [],
         found: true,

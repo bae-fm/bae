@@ -15,8 +15,6 @@ struct MacTrackColumns: View {
     /// The shown release's tracks by side, in playing order.
     let groups: [TrackGroup]
     let isCompilation: Bool
-    let currentTrackId: String?
-    let isPlaying: Bool
     let onPlayFromTrack: (String) -> Void
     let onTogglePlayPause: () -> Void
     let onAddNext: (String) -> Void
@@ -102,8 +100,6 @@ struct MacTrackColumns: View {
                     // Core sets this only for a compilation.
                     artist: track.displayArtist?.text,
                     positionWidth: positionWidth,
-                    isCurrent: currentTrackId == track.id,
-                    isPlaying: isPlaying,
                     onPlay: { onPlayFromTrack(track.id) },
                     onTogglePlayPause: onTogglePlayPause,
                     onAddNext: onAddNext,

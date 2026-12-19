@@ -3,9 +3,9 @@ import BaeKitViews
 extension WorkBudgets {
     static let playAlbumTurns = TurnException(
         interaction: .playAlbum,
-        turns: 8,
+        turns: 9,
         reason:
-            "the window lays out again at each step as what plays changes, as the track loads and then plays; some runs split the steps over two turns more"
+            "the window lays out again at each step as what plays changes, as the track loads and then plays, and again as the album's track list marks the track in a turn of its own; some runs split the steps over two turns more"
     )
 
     static let playAlbumExceptions = exceptions(

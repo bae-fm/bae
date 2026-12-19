@@ -39,21 +39,26 @@ extension ShotScene {
                         )
                     ],
                     tracks: [
-                        BridgeListedTrack(
-                            trackId: "track-ebb",
-                            display: BridgeTrackDisplay(
-                                title: "Low Tide Suite: I. Ebb",
-                                artistLine: .named("Northlight String Quartet"),
-                                albumId: "album-blue-room",
-                                releaseId: "rel-blue-room",
-                                albumTitle: "Blue Room Sessions",
-                                coverImage: cover("Blue Room Sessions")
+                        BridgeTrackRow(
+                            track: BridgeListedTrack(
+                                trackId: "track-ebb",
+                                display: BridgeTrackDisplay(
+                                    title: "Low Tide Suite: I. Ebb",
+                                    artistLine: .named(
+                                        "Northlight String Quartet"
+                                    ),
+                                    albumId: "album-blue-room",
+                                    releaseId: "rel-blue-room",
+                                    albumTitle: "Blue Room Sessions",
+                                    coverImage: cover("Blue Room Sessions")
+                                ),
+                                durationClock: BridgeDurationClock.length(
+                                    ms: 432_000
+                                ),
+                                durationMs: 432_000,
+                                rating: .stars(mine: nil)
                             ),
-                            durationClock: BridgeDurationClock.length(
-                                ms: 432_000
-                            ),
-                            durationMs: 432_000,
-                            rating: .stars(mine: nil)
+                            current: nil
                         )
                     ],
                     sections: BridgeWorkSections(

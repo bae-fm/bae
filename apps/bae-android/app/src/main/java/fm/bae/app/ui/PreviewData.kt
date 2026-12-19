@@ -104,6 +104,7 @@ object PreviewData {
             displayArtist = null,
             positionText = number.toString(),
             rating = BridgeTrackRating.Stars(mine = null),
+            current = null,
         )
 
     fun trackGroup(

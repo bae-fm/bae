@@ -43,7 +43,6 @@ class AlbumRevealedTrackTest {
                     AlbumDetailPage(
                         detail = detail,
                         cover = null,
-                        playback = { AlbumPlaybackState(currentTrackId = null, isPlaying = false) },
                         callbacks = noAlbumCallbacks,
                         storage = storageRead(BridgeFixtures.releaseStorage()),
                         releaseDownloadControl = {},

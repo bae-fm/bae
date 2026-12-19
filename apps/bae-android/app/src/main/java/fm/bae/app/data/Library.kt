@@ -46,9 +46,9 @@ import uniffi.bae_bridge_search.LibrarySearchSubscription
 import uniffi.bae_bridge_shared.BridgeAlbumAppearance
 import uniffi.bae_bridge_shared.BridgeArtistSummary
 import uniffi.bae_bridge_shared.BridgeComposerSummary
-import uniffi.bae_bridge_shared.BridgeListedTrack
 import uniffi.bae_bridge_shared.BridgeLookupCatalog
 import uniffi.bae_bridge_shared.BridgeSortCriterion
+import uniffi.bae_bridge_shared.BridgeTrackRow
 import uniffi.bae_bridge_shared.BridgeWorkSummary
 import uniffi.bae_bridge_transfers.BridgeDownloadOp
 import uniffi.bae_bridge_transfers.BridgePhoneReleaseFilter
@@ -448,7 +448,7 @@ class Library(
             )
         }
 
-    internal fun workTracks(): DetailRead<String, List<BridgeListedTrack>> =
+    internal fun workTracks(): DetailRead<String, List<BridgeTrackRow>> =
         handle.peopleArea.subscribeWorkTracks().let { read ->
             BridgeDetailRead(
                 set = read::setId,

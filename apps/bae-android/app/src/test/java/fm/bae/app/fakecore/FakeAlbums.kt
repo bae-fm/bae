@@ -88,6 +88,14 @@ internal class FakeAlbums(
         modelOf(request.albumId)?.page(request)
             ?: albumDetails[request.albumId]?.takeIf { synchronized(deleted) { request.albumId !in deleted } }
 
+    @Volatile private var currentTrack: FakeCurrentTrack? = null
+
+    /** Mark the row of [track] in each album track list, as core's read does when playback names it. */
+    fun markCurrentTrack(track: FakeCurrentTrack?) {
+        currentTrack = track
+        changed()
+    }
+
     private fun <R : FakeDetailRead<*, *>> R.tracked(): R = also { synchronized(pageReads) { pageReads += it } }
 
     /** The album the test's model of [albumId] holds, which a test changes the state of, then delivers with [changed]. */
@@ -173,7 +181,7 @@ internal class FakeAlbums(
 
     override fun subscribeAlbumTrackList(): AlbumTrackListSubscription =
         FakeAlbumTrackListSubscription(
-            FakeDetailRead<BridgeAlbumDetailRequest, BridgeAlbumTrackList>(line) { pageOf(it)?.trackList }.tracked(),
+            FakeDetailRead<BridgeAlbumDetailRequest, BridgeAlbumTrackList>(line) { pageOf(it)?.trackList?.marked(currentTrack) }.tracked(),
         )
 
     override fun subscribeReleaseDetails(): ReleaseDetailsSubscription =

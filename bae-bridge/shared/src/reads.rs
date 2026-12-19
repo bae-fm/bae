@@ -1,6 +1,7 @@
 //! Fragments that more than one area reads.
 
 pub mod album_card;
+pub mod current_track;
 pub mod name_order;
 pub mod person_rows;
 pub(crate) mod playlist_order;

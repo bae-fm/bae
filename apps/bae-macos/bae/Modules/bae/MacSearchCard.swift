@@ -95,11 +95,12 @@ struct MacSearchCard: View {
                 results.tracks,
                 count: results.sectionCounts.tracks,
                 id: \.id
-            ) { track in
+            ) { row in
                 SearchTrackRow(
-                    track: track,
+                    track: row.track,
+                    current: row.current,
                     list: .search(query: results.query),
-                    onSelect: { onSelectTrack(track) }
+                    onSelect: { onSelectTrack(row.track) }
                 )
             }
             writingSections(results)
@@ -172,6 +173,8 @@ private struct SearchTrackRow: View {
     private var countsBody
 
     let track: BridgeListedTrack
+    /// What playback does with the track while it is the current track.
+    let current: BridgeCurrentTrackState?
     /// The list of the tracks the search found, which core reads the order of
     /// the card's tracks from.
     let list: BridgeTrackList
@@ -179,8 +182,6 @@ private struct SearchTrackRow: View {
 
     @Environment(\.listedTrackActions)
     private var actions
-    @Environment(PlaybackStore.self)
-    private var playbackStore
 
     @State
     private var hovering = false
@@ -188,7 +189,7 @@ private struct SearchTrackRow: View {
     var body: some View {
         MacTrackRow(
             listed: track,
-            isCurrent: playbackStore.nowPlaying.trackId == track.trackId,
+            current: current,
             hover: hovering,
             picked: actions.picks.contains(track.trackId)
         )

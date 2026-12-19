@@ -28,7 +28,6 @@ import fm.bae.app.shots.storageRead
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.TestTheme
 import fm.bae.app.ui.albumdetail.AlbumDetailPage
-import fm.bae.app.ui.albumdetail.AlbumPlaybackState
 import fm.bae.app.ui.albumdetail.GalleryAccess
 import fm.bae.app.ui.components.AndroidDetailScreen
 import fm.bae.app.ui.components.BAR_SUBJECT_TAG
@@ -119,7 +118,6 @@ class DetailBarTitleTest {
             AlbumDetailPage(
                 detail = detail,
                 cover = null,
-                playback = { AlbumPlaybackState(currentTrackId = null, isPlaying = false) },
                 callbacks = noAlbumCallbacks,
                 storage = storageRead(BridgeFixtures.releaseStorage()),
                 releaseDownloadControl = {},
@@ -142,7 +140,6 @@ class DetailBarTitleTest {
                 entries = entries,
                 actions = PlaylistEntryActions(onPlay = {}, track = noTrackActions, onRemove = {}, onMove = { _, _, _ -> }),
                 listState = state,
-                currentTrackId = { null },
             )
         }
     }

@@ -27,8 +27,7 @@ extension ShotScene {
         component(id, width: 84, height: 50) {
             MacTrackLead(
                 text: "4",
-                isCurrent: current,
-                isPlaying: current,
+                current: current ? .playing : nil,
                 hover: hover,
                 width: MacTrackRow.leadingSlotMinWidth,
                 onPlay: {},

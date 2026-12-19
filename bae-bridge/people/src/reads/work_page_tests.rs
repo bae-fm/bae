@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::reads::work_rows::find_work_item;
-use crate::types::{BridgeListedTrack, BridgeWorkSummary};
+use crate::types::{BridgeListedTrack, BridgeTrackRow, BridgeWorkSummary};
 use bae_records::test_fixtures::composed_work::*;
 use bae_records::test_fixtures::library::RecordsFixture;
 use bae_records::test_fixtures::*;
@@ -18,9 +18,13 @@ async fn releases_of(db: &Store, work: &str) -> Vec<BridgeWorkReleaseSummary> {
     rows.into_iter().map(|row| row.listed.record().unwrap()).collect()
 }
 
-async fn tracks_of(db: &Store, work: &str) -> Vec<BridgeListedTrack> {
+async fn track_rows_of(db: &Store, work: &str) -> Vec<BridgeTrackRow> {
     let rows = db.read_rows(WorkTracksOfParams { work: work.to_string() }).await.unwrap();
     rows.into_iter().map(|row| row.listed.record().unwrap()).collect()
+}
+
+async fn tracks_of(db: &Store, work: &str) -> Vec<BridgeListedTrack> {
+    track_rows_of(db, work).await.into_iter().map(|row| row.track).collect()
 }
 
 #[tokio::test]
@@ -69,12 +73,13 @@ async fn a_works_release_rows_carry_the_album_and_release_display_fields() {
 async fn a_works_tracks_are_listed_with_what_a_track_row_shows() {
     let (db, _tmp) = composed_work_db(bae_app_base::SCHEMA).await;
 
-    let tracks = tracks_of(&db, WORK_CHILD_A).await;
+    let rows = track_rows_of(&db, WORK_CHILD_A).await;
 
-    assert_eq!(tracks.len(), 1);
-    assert_eq!(tracks[0].track_id, TRACK_A);
-    assert_eq!(tracks[0].display.title, "Track Title A");
-    assert_eq!(tracks[0].display.release_id, RELEASE_A);
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].track.track_id, TRACK_A);
+    assert_eq!(rows[0].track.display.title, "Track Title A");
+    assert_eq!(rows[0].track.display.release_id, RELEASE_A);
+    assert_eq!(rows[0].current, None, "a stopped library has no current track");
     assert!(tracks_of(&db, WORK_PARENT_A).await.is_empty());
 }
 

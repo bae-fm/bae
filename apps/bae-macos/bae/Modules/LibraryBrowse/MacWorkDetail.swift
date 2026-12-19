@@ -55,9 +55,10 @@ struct MacWorkDetail: View {
                 // The board stacks the recordings with no gap between them,
                 // where the releases above keep a hairline.
                 VStack(alignment: .leading, spacing: 0) {
-                    ForEach(detail.tracks, id: \.trackId) { track in
+                    ForEach(detail.tracks) { row in
                         PageTrackRow(
-                            track: track,
+                            track: row.track,
+                            current: row.current,
                             list: .work(workId: detail.work.workId)
                         )
                     }

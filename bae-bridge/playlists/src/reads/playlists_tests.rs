@@ -3,6 +3,7 @@
 use super::*;
 use bae_app_base::followed::query_matching;
 use bae_app_base::test_libraries::{own_profile, storage_library};
+use bae_bridge_shared::BridgeCurrentTrackState::{self, Paused, Playing};
 use bae_bridge_shared::BridgeTrackRating;
 use bae_members::collections::{RatingTarget, Stars};
 use bae_store::test_fixtures::query_plan::query_plan;
@@ -197,6 +198,33 @@ async fn the_playlist_reads_follow_each_change_to_a_playlist() {
     })
     .await
     .unwrap();
+
+    // The entry of the track playback names shows what playback does with
+    // it, and moves with each change of track and state.
+    let playback = bae_playback::tables::PlaybackNowRow::new(library.store().clone());
+    let track =
+        |id: &String| bae_playback::PlayingTrack { track_id: id.clone(), duration_ms: None };
+    for (state, marks) in [
+        (bae_playback::PlaybackState::Playing { track: track(&first) }, [None, Some(Playing)]),
+        (bae_playback::PlaybackState::Playing { track: track(&second) }, [Some(Playing), None]),
+        (
+            bae_playback::PlaybackState::Paused {
+                track: track(&second),
+                reason: bae_playback::PlaybackPauseReason::Manual,
+            },
+            [Some(Paused), None],
+        ),
+        (bae_playback::PlaybackState::Stopped, [None, None]),
+    ] {
+        playback.apply(&bae_playback::PlaybackChange::State(state)).await.unwrap();
+        let marks: [Option<BridgeCurrentTrackState>; 2] = marks;
+        page_matching(&mut entries, |entries| {
+            entries
+                .as_ref()
+                .is_some_and(|entries| entries.iter().map(|entry| entry.current).eq(marks))
+        })
+        .await;
+    }
 
     profiles.edit_playlist(id, "Gathering", Sharing::Household).await.unwrap();
     query_matching(&mut listing, |listing| {

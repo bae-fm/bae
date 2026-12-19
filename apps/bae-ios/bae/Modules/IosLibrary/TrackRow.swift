@@ -59,17 +59,6 @@ public enum TrackRowTap {
     case opensAlbum
 }
 
-/// Whether a track's row draws its title as the playing track's.
-public enum TrackRowCurrent {
-    /// When the track is the one playback names.
-    case byPlayback
-    /// Never: History is a record of past plays, and a queued entry is not
-    /// the playing one.
-    case never
-    /// Always: the queue's row of the track playing.
-    case always
-}
-
 /// A track of any list, as its place shows it: the one track row with the
 /// one track menu. The menu's actions and the tap run through the screen's
 /// playback, queue, navigation and `opener`, which its track menu host gives.
@@ -85,7 +74,9 @@ public struct TrackRow: View {
     let line: String?
     let duration: String
     var who: BridgeMemberRef?
-    var current: TrackRowCurrent = .byPlayback
+    /// What playback does with the track, on the row of the current track;
+    /// `nil` on every other row, and on each row of a list that marks none.
+    let current: BridgeCurrentTrackState?
     /// Whether the row is the one a move is writing: the track draws raised
     /// over the rows, as the boards draw the row being moved.
     var dragging = false
@@ -102,7 +93,7 @@ public struct TrackRow: View {
         line: String?,
         duration: String,
         who: BridgeMemberRef? = nil,
-        current: TrackRowCurrent = .byPlayback,
+        current: BridgeCurrentTrackState?,
         dragging: Bool = false,
         onAlbumPage: Bool = false,
         remove: IosTrackRemoval? = nil,
@@ -125,8 +116,6 @@ public struct TrackRow: View {
 
     @Environment(Playback.self)
     private var playback
-    @Environment(PlaybackStore.self)
-    private var playbackStore
     @Environment(Queue.self)
     private var queue
     @Environment(\.openLibraryRoute)
@@ -151,20 +140,11 @@ public struct TrackRow: View {
             line: line,
             duration: duration,
             who: who,
-            indicators: indicators,
+            current: current,
             dragging: dragging,
             menu: menu,
             tap: run
         )
-    }
-
-    private var indicators: () -> (current: Bool, playing: Bool) {
-        switch current {
-        case .never: { (false, false) }
-        case .always: { (true, false) }
-        case .byPlayback:
-            { [playbackStore, id = track.trackId] in playbackStore.trackIndicators(for: id) }
-        }
     }
 
     private func run() {
@@ -190,7 +170,7 @@ extension TrackRow {
         opener: TrackMenuOpener,
         lead: IosTrackRowLead = .none,
         who: BridgeMemberRef? = nil,
-        current: TrackRowCurrent = .byPlayback,
+        current: BridgeCurrentTrackState?,
         dragging: Bool = false,
         remove: IosTrackRemoval? = nil,
         tap: TrackRowTap

@@ -44,6 +44,7 @@ import fm.bae.app.ui.appearance.ThemeSize
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.work.countsLayout
+import uniffi.bae_bridge_shared.BridgeCurrentTrackState
 import uniffi.bae_bridge_shared.BridgeImageRef
 import uniffi.bae_bridge_shared.BridgeListedTrack
 import uniffi.bae_bridge_shared.BridgeTrackDisplay
@@ -95,15 +96,23 @@ data class TrackListing(
 )
 
 /**
- * Whether a track row is the playing track's: [NONE] is any other track, [CURRENT] the track while it is paused and
- * [PLAYING] while it plays. A current track's title is accent, and on a row with a position the number gives way to the
- * play mark while paused and the speaker while it plays.
+ * Whether a track row is the playing track's: [NONE] is any other track, [CURRENT] the track while it is paused or
+ * loads and [PLAYING] while it plays. A current track's title is accent, and on a row with a position the number gives
+ * way to the play mark while paused and the speaker while it plays.
  */
 enum class TrackMark {
     NONE,
     CURRENT,
     PLAYING,
 }
+
+/** How a row draws [current], what playback does with the row's track, which the row's read gives. */
+fun trackMark(current: BridgeCurrentTrackState?): TrackMark =
+    when (current) {
+        null -> TrackMark.NONE
+        BridgeCurrentTrackState.LOADING, BridgeCurrentTrackState.PAUSED -> TrackMark.CURRENT
+        BridgeCurrentTrackState.PLAYING -> TrackMark.PLAYING
+    }
 
 /**
  * What a track row shows. The album page's row has a position [lead] and no [listing], since the page's header shows
@@ -130,7 +139,7 @@ fun Context.trackLine(display: BridgeTrackDisplay): String? =
  */
 fun Context.listedTrackRow(
     track: BridgeListedTrack,
-    current: Boolean,
+    current: BridgeCurrentTrackState?,
     lead: TrackLead? = null,
     who: AvatarFace? = null,
 ) = TrackRowData(
@@ -138,7 +147,7 @@ fun Context.listedTrackRow(
     line = trackLine(track.display),
     duration = durationClockLabel(track.durationClock),
     lead = lead,
-    mark = if (current) TrackMark.CURRENT else TrackMark.NONE,
+    mark = trackMark(current),
     listing = TrackListing(track.display.coverImage, who),
 )
 

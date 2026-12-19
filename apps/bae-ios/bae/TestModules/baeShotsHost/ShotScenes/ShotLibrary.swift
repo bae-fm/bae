@@ -79,6 +79,9 @@ final class ShotLibrary {
     /// The track the bar plays once the scene plays.
     private let track: BoardAlbum.Playing
 
+    /// The id of the track the bar plays, which the scene's track lists mark.
+    var playingTrackId: String { track.trackId }
+
     /// A library whose bar plays `track`, Low Tide Hours unless the scene
     /// names another, `elapsed` seconds in: 1:42 unless the scene says.
     init(elapsed: Int64 = 102, track: BoardAlbum.Playing = .lowTideHours) {

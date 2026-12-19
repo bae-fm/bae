@@ -13,30 +13,32 @@ public struct PageTrackRow: View {
     private var countsBody
 
     let track: BridgeListedTrack
+    /// What playback does with the track while it is the current track.
+    let current: BridgeCurrentTrackState?
     /// The list the row is in, which core reads the order of the page's
     /// tracks from.
     let list: BridgeTrackList
 
     @Environment(\.listedTrackActions)
     private var actions
-    @Environment(PlaybackStore.self)
-    private var playbackStore
 
     @State
     private var hovering = false
 
     public init(
         track: BridgeListedTrack,
+        current: BridgeCurrentTrackState?,
         list: BridgeTrackList
     ) {
         self.track = track
+        self.current = current
         self.list = list
     }
 
     public var body: some View {
         MacTrackRow(
             listed: track,
-            isCurrent: playbackStore.nowPlaying.trackId == track.trackId,
+            current: current,
             hover: hovering,
             picked: actions.picks.contains(track.trackId),
             bleed: true

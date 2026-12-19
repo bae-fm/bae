@@ -41,8 +41,6 @@ struct PlaylistEntryList: View {
     private var uiStore
     @Environment(BugReports.self)
     private var bugReports
-    @Environment(PlaybackStore.self)
-    private var playbackStore
     @Environment(\.listedTrackActions)
     private var listedTrackActions
 
@@ -196,7 +194,6 @@ struct PlaylistEntryList: View {
                     id: drag.entry.positionId,
                     content: AnyView(
                         PlaylistEntryCopy(entry: drag.entry)
-                            .environment(playbackStore)
                             .environment(
                                 \.listedTrackActions,
                                 listedTrackActions
@@ -325,8 +322,6 @@ private struct PlaylistEntryRow: View {
 
     @Environment(\.listedTrackActions)
     private var actions
-    @Environment(PlaybackStore.self)
-    private var playbackStore
 
     @State
     private var hovering = false
@@ -338,7 +333,7 @@ private struct PlaylistEntryRow: View {
                 text: number.map { String($0) },
                 width: MacPlaylistPage.numberWidth
             ),
-            isCurrent: playbackStore.nowPlaying.trackId == entry.track.trackId,
+            current: entry.current,
             hover: hovering,
             picked: actions.picks.contains(entry.track.trackId),
             lift: lift
@@ -367,8 +362,6 @@ private struct PlaylistEntryCopy: View {
 
     @Environment(\.listedTrackActions)
     private var actions
-    @Environment(PlaybackStore.self)
-    private var playbackStore
 
     var body: some View {
         MacTrackRow(
@@ -377,7 +370,7 @@ private struct PlaylistEntryCopy: View {
                 text: String(entry.number),
                 width: MacPlaylistPage.numberWidth
             ),
-            isCurrent: playbackStore.nowPlaying.trackId == entry.track.trackId,
+            current: entry.current,
             hover: false,
             picked: actions.picks.contains(entry.track.trackId),
             lift: .dragging

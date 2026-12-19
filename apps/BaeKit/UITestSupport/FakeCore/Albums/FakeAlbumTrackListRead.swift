@@ -1,6 +1,10 @@
 #if DEBUG
     import BaeKit
 
+    /// One of the album page's reads, `albumTrackList`: it shows nothing until
+    /// `setId`, which owes the list the test gave for that id, marked as core's
+    /// read marks the current track, and then the list again each time it
+    /// changes.
     final class FakeAlbumTrackListRead: AlbumTrackListSubscription,
         @unchecked Sendable
     {
@@ -34,6 +38,10 @@
         }
 
         func changed(albumId: String) { read.changed { $0.albumId == albumId } }
+
+        /// Owe the list again when a change of the current track marks one of
+        /// its rows anew, as core's read reruns.
+        func currentTrackChanged() { read.changed { _ in true } }
 
         override func next() async throws -> BridgeAlbumTrackListSnapshot {
             try await read.next()

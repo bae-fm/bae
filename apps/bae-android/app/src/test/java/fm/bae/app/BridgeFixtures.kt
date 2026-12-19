@@ -66,6 +66,7 @@ import uniffi.bae_bridge_shared.BridgeSyncStatusWord
 import uniffi.bae_bridge_shared.BridgeSyncTone
 import uniffi.bae_bridge_shared.BridgeTrackDisplay
 import uniffi.bae_bridge_shared.BridgeTrackRating
+import uniffi.bae_bridge_shared.BridgeTrackRow
 import uniffi.bae_bridge_shared.BridgeWorkSummary
 import uniffi.bae_bridge_sync.BridgeSyncStatusSnapshot
 import uniffi.bae_bridge_transfers.BridgeDownloadCounts
@@ -235,6 +236,7 @@ object BridgeFixtures {
             number = 1uL,
             canMoveUp = canMoveUp,
             canMoveDown = canMoveDown,
+            current = null,
         )
 
     fun playlistRow(
@@ -323,7 +325,7 @@ object BridgeFixtures {
         BridgeSearchResults(
             albums = albums,
             artists = artists,
-            tracks = tracks,
+            tracks = tracks.map { BridgeTrackRow(track = it, current = null) },
             composers = composers,
             works = works,
             found =

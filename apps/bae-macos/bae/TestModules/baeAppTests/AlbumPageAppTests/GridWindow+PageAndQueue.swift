@@ -26,12 +26,24 @@ extension GridWindow {
     /// Whether the open page's row of the track `title` carries the mark of
     /// the playing track.
     func pageMarksPlaying(_ title: String) throws -> Bool {
+        try pageMarks(title, "Now playing")
+    }
+
+    /// Whether the open page's row of the track `title` carries the mark of
+    /// the paused track.
+    func pageMarksPaused(_ title: String) throws -> Bool {
+        try pageMarks(title, "Paused")
+    }
+
+    /// Whether an element on the line of the open page's row of the track
+    /// `title`, its lead included, is named `mark`.
+    private func pageMarks(_ title: String, _ mark: String) throws -> Bool {
         let nodes = try pageNodes()
         guard
             let row = nodes.first(where: { $0.textWords == title })
         else { return false }
         return nodes.contains {
-            names($0).contains("Now playing")
+            names($0).contains(mark)
                 && abs(frame(of: $0).midY - frame(of: row).midY) < 20
         }
     }
@@ -61,6 +73,17 @@ extension GridWindow {
                     && frame(of: $0).minX < next
             }
             .flatMap(names)
+    }
+
+    /// Clicks the now-playing bar's Pause: the Pause outside the open page,
+    /// since the playing row's lead names a Pause button too.
+    func pressBarPause() throws {
+        let page = try pageFrame()
+        let outside = try nodes()
+            .filter {
+                !page.contains(frame(of: $0).center)
+            }
+        try click(centerOf: enabledElement(named: "Pause", among: outside))
     }
 
     /// Command-clicks the open page's rows of `titles`, which picks them.

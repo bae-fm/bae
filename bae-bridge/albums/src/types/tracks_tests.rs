@@ -31,6 +31,7 @@ fn group_carries_heading_and_time(
             second_column_start: None,
         },
         false,
+        None,
     );
     assert_eq!(group.heading, heading);
     assert_eq!(
@@ -74,7 +75,7 @@ fn track_precomputes_duration_clock() {
 
     // A track's length renders as a clock.
     let present =
-        BridgeTrack::from_raw(track_row(TrackPosition::Flat { number: 1 }, 187_000), false);
+        BridgeTrack::from_raw(track_row(TrackPosition::Flat { number: 1 }, 187_000), false, None);
     let clock = present.duration_clock;
     assert_eq!((clock.minutes, clock.seconds), (3, 7));
 }

@@ -18,10 +18,10 @@ extension ShotScene {
             }
         },
         component("ios.component.track-row.playing") {
-            albumRow(current: true, playing: true)
+            albumRow(current: .playing)
         },
         component("ios.component.track-row.paused") {
-            albumRow(current: true)
+            albumRow(current: .paused)
         },
         component("ios.component.track-row.artist") {
             albumRow(line: "Mara Quill")
@@ -36,7 +36,7 @@ extension ShotScene {
             listedRow(cover: .cover(nil))
         },
         pictured("ios.component.track-row.listed-playing") {
-            listedRow(current: true)
+            listedRow(current: .playing)
         },
         pictured("ios.component.track-row.history") {
             VStack(spacing: 0) {
@@ -72,8 +72,7 @@ extension ShotScene {
     /// An album's track: its number leads.
     private static func albumRow(
         line: String? = nil,
-        current: Bool = false,
-        playing: Bool = false
+        current: BridgeCurrentTrackState? = nil
     ) -> IosTrackRow {
         IosTrackRow(
             lead: .position("4"),
@@ -81,7 +80,7 @@ extension ShotScene {
             title: "Low Tide Hours",
             line: line,
             duration: "5:03",
-            indicators: { (current, playing) },
+            current: current,
             menu: IosTrackMenuActions(
                 play: {},
                 playNext: {},
@@ -99,7 +98,7 @@ extension ShotScene {
     private static func listedRow(
         lead: IosTrackRowLead = .none,
         who: BridgeMemberRef? = nil,
-        current: Bool = false,
+        current: BridgeCurrentTrackState? = nil,
         dragging: Bool = false,
         cover: IosLibraryRowArt = .cover(picture("Northbound"))
     ) -> IosTrackRow {
@@ -110,7 +109,7 @@ extension ShotScene {
             line: "Mara Quill, Northbound",
             duration: "5:03",
             who: who,
-            indicators: { (current, false) },
+            current: current,
             dragging: dragging,
             menu: menuActions,
             tap: {}

@@ -17,15 +17,16 @@ public enum IosTrackRowLead {
 
 /// The row every iOS track list draws: an album's tracks, a playlist's, the
 /// queue's, History's, search's and a work's recordings. A place sets what
-/// the row shows (`lead`, `cover`, `line`, `who`, `indicators`); its menu is the
+/// the row shows (`lead`, `cover`, `line`, `who`, `current`); its menu is the
 /// same everywhere (`IosTrackMenuActions`) and opens with a long press over
 /// the screen's dimmed scrim, with the row on a rounded highlight set in from
 /// its edges, and VoiceOver offers its actions on the row. When the list permits reordering,
 /// moving the finger while it still holds the row closes the menu,
 /// and the list's own move takes the row. `tap` plays the track
 /// or opens its album, as the list says. The title is in the accent on the
-/// `current` track. No line divides the rows. `dragging` draws the row a move
-/// is writing, raised over the rows on the elevated fill.
+/// row of the current track, whose `current` says what playback does with
+/// it. No line divides the rows. `dragging` draws the row a move is
+/// writing, raised over the rows on the elevated fill.
 public struct IosTrackRow: View {
     @CountsBody(IosTrackRow.self)
     private var countsBody
@@ -36,7 +37,7 @@ public struct IosTrackRow: View {
     private let line: String?
     private let duration: String
     private let who: BridgeMemberRef?
-    private let indicators: () -> (current: Bool, playing: Bool)
+    private let current: BridgeCurrentTrackState?
     private let isDragging: Bool
     private let menu: IosTrackMenuActions?
     private let tap: () -> Void
@@ -53,6 +54,8 @@ public struct IosTrackRow: View {
     ///   - line: The words under the title.
     ///   - duration: The track's length; empty draws none.
     ///   - who: The person who played the track, drawn before the length.
+    ///   - current: What playback does with the track, on the row of the
+    ///     current track; `nil` on every other row.
     ///   - menu: What a long press opens; nil opens none, for a track the
     ///     library no longer holds.
     public init(
@@ -62,7 +65,7 @@ public struct IosTrackRow: View {
         line: String?,
         duration: String,
         who: BridgeMemberRef? = nil,
-        indicators: @escaping () -> (current: Bool, playing: Bool),
+        current: BridgeCurrentTrackState?,
         dragging: Bool = false,
         menu: IosTrackMenuActions?,
         tap: @escaping () -> Void
@@ -73,7 +76,7 @@ public struct IosTrackRow: View {
         self.line = line
         self.duration = duration
         self.who = who
-        self.indicators = indicators
+        self.current = current
         self.isDragging = dragging
         self.menu = menu
         self.tap = tap
@@ -131,9 +134,8 @@ public struct IosTrackRow: View {
     }
 
     private var content: some View {
-        let marks = indicators()
-        return HStack(spacing: gap) {
-            leadView(isCurrent: marks.current, isPlaying: marks.playing)
+        HStack(spacing: gap) {
+            leadView
             if case .cover(let image) = cover {
                 Artwork(image)
                     .frame(width: ThemeSize.rowArtwork, height: ThemeSize.rowArtwork)
@@ -141,7 +143,7 @@ public struct IosTrackRow: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text(verbatim: title)
                     .themeText(.body)
-                    .foregroundStyle(marks.current ? Theme.accent : Theme.textPrimary)
+                    .foregroundStyle(current == nil ? Theme.textPrimary : Theme.accent)
                 if let line {
                     Text(verbatim: line)
                         .themeText(.detail)
@@ -172,17 +174,20 @@ public struct IosTrackRow: View {
     }
 
     @ViewBuilder
-    private func leadView(isCurrent: Bool, isPlaying: Bool) -> some View {
+    private var leadView: some View {
         switch lead {
         case .none:
             EmptyView()
         case .position(let position):
             Group {
-                if isCurrent {
-                    Image(systemName: isPlaying ? "speaker.wave.2.fill" : "play.fill")
+                if let current {
+                    // A track that loads draws as playing, as the transport
+                    // does through a track change.
+                    let sounds = current != .paused
+                    Image(systemName: sounds ? "speaker.wave.2.fill" : "play.fill")
                         .themeIcon(.medium)
                         .foregroundStyle(Theme.accent)
-                        .accessibilityLabel(isPlaying ? Text("Now playing") : Text("Paused"))
+                        .accessibilityLabel(sounds ? Text("Now playing") : Text("Paused"))
                 }
                 else {
                     Text(verbatim: position)

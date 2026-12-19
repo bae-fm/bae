@@ -150,7 +150,8 @@ enum BoardAlbum {
                     ),
                     displayArtist: nil,
                     positionText: String(position),
-                    rating: .stars(mine: nil)
+                    rating: .stars(mine: nil),
+                    current: nil
                 )
             }
         return BridgeTrackGroup(
@@ -242,8 +243,18 @@ struct BoardAlbumDetail {
         )
     }
 
-    /// What the track list read returns.
-    var trackList: BridgeAlbumTrackList {
-        BridgeAlbumTrackList(trackGroups: trackGroups, revealedItemIndex: nil)
+    /// What the track list read returns while `playingTrackId` plays: that
+    /// track's row marked playing, as core's read marks it.
+    func trackList(playing playingTrackId: String) -> BridgeAlbumTrackList {
+        let groups = trackGroups.map { group in
+            var group = group
+            group.tracks = group.tracks.map { track in
+                var track = track
+                track.current = track.id == playingTrackId ? .playing : nil
+                return track
+            }
+            return group
+        }
+        return BridgeAlbumTrackList(trackGroups: groups, revealedItemIndex: nil)
     }
 }

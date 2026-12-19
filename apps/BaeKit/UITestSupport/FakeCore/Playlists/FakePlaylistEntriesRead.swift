@@ -5,7 +5,8 @@
 
     /// The read `PlaylistEntriesSubscription` over the fake core's playlists: it shows nothing until
     /// `setId`, which owes the playlist's value, and then the new value after
-    /// each change.
+    /// each change, a change of the current track that marks one of its
+    /// entries anew included.
     final class FakePlaylistEntriesRead: PlaylistEntriesSubscription,
         @unchecked Sendable
     {
@@ -20,6 +21,13 @@
                 state: state
             ) {
                 BridgePlaylistEntriesSnapshot(id: $0, value: state.entries($0))
+            }
+            state.observeCurrentTrack { [feed] old, new in
+                feed.changed { id in
+                    let ids = state.playlists.first { $0.id == id }?.entries
+                        .map(\.track.trackId)
+                    return old.changesAnyMark(to: new, of: ids ?? [])
+                }
             }
             super.init(noHandle: PlaylistEntriesSubscription.NoHandle())
         }

@@ -121,7 +121,8 @@ enum BoardPlaylists {
                     ),
                     number: UInt64(index + 1),
                     canMoveUp: index > 0,
-                    canMoveDown: index < entries.count - 1
+                    canMoveDown: index < entries.count - 1,
+                    current: nil
                 )
             }
     }()
@@ -197,7 +198,8 @@ enum BoardPlaylists {
                     ),
                     number: UInt64(index + 1),
                     canMoveUp: index > 0,
-                    canMoveDown: index < tracks.count - 1
+                    canMoveDown: index < tracks.count - 1,
+                    current: nil
                 )
             }
     }()

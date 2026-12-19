@@ -27,8 +27,6 @@ struct TrackRowView: View, @MainActor Equatable {
     let track: Track
     let artist: String?
     let positionWidth: CGFloat
-    let isCurrent: Bool
-    let isPlaying: Bool
     let onPlay: () -> Void
     let onTogglePlayPause: () -> Void
     let onAddNext: (String) -> Void
@@ -70,8 +68,6 @@ struct TrackRowView: View, @MainActor Equatable {
             track: track,
             artist: artist,
             positionWidth: positionWidth,
-            isCurrent: isCurrent,
-            isPlaying: isPlaying,
             hover: isHovered,
             picked: picked,
             flashes: flashes,
@@ -125,11 +121,20 @@ struct TrackRowView: View, @MainActor Equatable {
     /// SwiftUI runs no body for a row whose values stay when the page runs
     /// its own.
     static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.track == rhs.track && lhs.artist == rhs.artist
+        drawAlike(lhs.track, rhs.track) && lhs.artist == rhs.artist
             && lhs.positionWidth == rhs.positionWidth
-            && lhs.isCurrent == rhs.isCurrent && lhs.isPlaying == rhs.isPlaying
             && lhs.playlists.offersTheSame(as: rhs.playlists)
             && (lhs.picking == nil) == (rhs.picking == nil)
+    }
+
+    /// Whether the two tracks draw alike: the Mac draws a track that loads
+    /// as playing (`drawnOnMac`).
+    private static func drawAlike(_ lhs: Track, _ rhs: Track) -> Bool {
+        var lhs = lhs
+        var rhs = rhs
+        lhs.current = lhs.current.drawnOnMac
+        rhs.current = rhs.current.drawnOnMac
+        return lhs == rhs
     }
 
     /// The track's rating, with the heart the person just chose in place of

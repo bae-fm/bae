@@ -160,15 +160,6 @@ public class PlaybackStore {
         return prompt
     }
 
-    /// The marks for a track in a library list.
-    public func trackIndicators(for trackId: String) -> (
-        current: Bool, playing: Bool
-    ) {
-        let state = nowPlaying
-        let current = state.trackId == trackId
-        return (current, current && state.isPlaying)
-    }
-
     public func dismissSidePausePrompt(_ prompt: BridgeSidePausePrompt) {
         dismissedSidePausePromptId = prompt.id
     }
@@ -468,6 +459,17 @@ extension BridgePlaybackValueState {
         switch self {
         case .loading(_, let waitsOnStorage): waitsOnStorage
         case .playing, .paused, .stopped: false
+        }
+    }
+
+    /// What playback does with the track the state names, as the row of
+    /// that track draws it; `nil` while stopped.
+    public var currentTrackState: BridgeCurrentTrackState? {
+        switch self {
+        case .loading: .loading
+        case .playing: .playing
+        case .paused: .paused
+        case .stopped: nil
         }
     }
 

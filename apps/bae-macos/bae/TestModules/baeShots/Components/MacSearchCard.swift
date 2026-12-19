@@ -45,7 +45,8 @@ extension ShotScene {
                             durationMs: 272_000,
                             rating: .stars(mine: nil)
                         )
-                    ],
+                    ]
+                    .map { BridgeTrackRow(track: $0, current: nil) },
                     composers: [],
                     works: [],
                     found: true,

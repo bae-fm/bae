@@ -53,8 +53,6 @@ extension ShotScene {
         MacTrackColumns(
             groups: groups,
             isCompilation: false,
-            currentTrackId: nil,
-            isPlaying: false,
             onPlayFromTrack: { _ in },
             onTogglePlayPause: {},
             onAddNext: { _ in },

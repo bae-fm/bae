@@ -13,6 +13,7 @@ struct TrackTests {
                 displayArtist: nil,
                 positionText: "A",
                 rating: .stars(mine: nil),
+                current: nil,
             )
         )
 
@@ -29,6 +30,7 @@ struct TrackTests {
                 displayArtist: nil,
                 positionText: "1",
                 rating: .stars(mine: .four),
+                current: nil,
             )
         )
 

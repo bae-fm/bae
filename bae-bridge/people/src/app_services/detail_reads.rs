@@ -42,7 +42,7 @@ impl PeopleServices {
 
     /// The work page's tracks as it changes; see
     /// [`live_reads::subscribe_work_tracks`].
-    pub(crate) fn subscribe_work_tracks(&self) -> LiveDetail<Vec<crate::types::BridgeListedTrack>> {
+    pub(crate) fn subscribe_work_tracks(&self) -> LiveDetail<Vec<crate::types::BridgeTrackRow>> {
         live_reads::subscribe_work_tracks(self.library.manager(), self.library.store())
     }
 

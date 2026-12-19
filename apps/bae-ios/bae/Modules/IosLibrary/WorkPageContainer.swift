@@ -127,8 +127,13 @@ private struct WorkPageContent: View {
             }
             if detail.sections.trackCount > 0 {
                 IosListHeading(Text("Recordings"))
-                ForEach(detail.tracks) { track in
-                    TrackRow(listed: track, opener: opener, tap: .opensAlbum)
+                ForEach(detail.tracks) { row in
+                    TrackRow(
+                        listed: row.track,
+                        opener: opener,
+                        current: row.current,
+                        tap: .opensAlbum
+                    )
                 }
             }
         }

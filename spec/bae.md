@@ -4798,11 +4798,12 @@ line and the album, and the length. The rows have no More button: a long press
 opens the track's menu, and on Android TalkBack offers the menu's actions on the row. Android and iOS join
 the credit line and the album with a comma. The
 album page shows the track number in place of the cover and the album. History's
-row leads with the time it played and shows who played it before the length,
-and marks no playing track; every other list draws the playing track's title in
-the accent. A tap plays from the track on the album page, a playlist and the
-queue, and opens the track's album at the track in search, History, a work's
-recordings and a composer's track credits: the album page shows the release that
+row leads with the time it played and shows who played it before the length.
+History's rows and the queue's upcoming rows mark no current track; every other
+list draws the current track's title in the accent (§9.7). A tap plays from the
+track on the album page, a playlist and the queue, and opens the track's album
+at the track in search, History, a work's recordings and a composer's track
+credits: the album page shows the release that
 holds the track and scrolls to the track's row, or opens at its top when the
 album no longer holds the track. The menu offers
 *Play*, *Play next*, *Add to queue*, *Add to playlist…* and *Credits*, then
@@ -4825,10 +4826,10 @@ album joined by a comma, the length and the person's rating of the track under
 the library's system. The album page shows the track number in place of the
 cover and the album. A playlist's row shows its number, and History's row the
 time the play started, left of the cover. History's row also shows who played
-the track, before the length. Every list but History shows the playing track's
-title in the accent. The row's context menu offers *Play*, *Play next* and *Add
-to queue*; then *Rate* (or *Add heart* or *Remove heart*), *Add to playlist*,
-*Credits* and *Save as…*; then *Go to album* on every list but the album page. A
+the track, before the length. Every list but History and the queue's upcoming
+rows shows the current track's title in the accent (§9.7). The row's context
+menu offers *Play*, *Play next* and *Add to queue*; then *Rate* (or *Add
+heart* or *Remove heart*), *Add to playlist*, *Credits* and *Save as…*; then *Go to album* on every list but the album page. A
 playlist the person owns adds *Remove from playlist* and the queue adds *Remove
 from queue*, each under a line. The now-playing bar and the queue's now-playing
 card offer the same menu as a context menu without *Play* and *Remove*, and
@@ -7586,6 +7587,11 @@ changes what it shows. A read that fails shows its failure, and the screen
 goes on following the library, unless the library closed or can no longer be
 read or written.
 
+A screen draws the facts its own reads give each row. No screen works out a
+fact by comparing the rows of one read with those of another: a track list
+marks the current track because its own read joins what playback names
+(§9.7), not because the app compares each row with the now-playing row.
+
 On iOS, a screen reads only while it shows. A screen that a push or a
 full-screen cover hides stops its reads, and so does a sheet that a
 full-screen cover hides. When Back, a swipe-back or the cover's close uncovers
@@ -7951,6 +7957,15 @@ rows through its own live read. The value of the playing track, which the
 now-playing surfaces show, carries this person's rating of it too, so the
 playing track's menu can rate it.
 
+The read of each list that marks the current track (an album's tracks, a
+playlist's entries, search's tracks and a work's recordings) joins the track
+that playback names while it loads, plays or is paused (§9.4) onto its rows.
+That track's row carries what playback does with it, loading, playing or
+paused, and every other row carries no mark. The app draws the row's mark: it
+never compares a row with the now-playing row. A change of track or of state
+reruns these reads, and a change of the volume or of where playback goes does
+not.
+
 A track's Credits open from the track's id alone, so any list can open them:
 the read of a track's Credits gives the track's position as the album's track
 list shows it.
@@ -7963,8 +7978,10 @@ The rule has these exceptions:
    playlist from the entry on a playlist, a skip to the entry in the queue.
 3. *Remove from playlist* appears only on the owner's playlist page, and
    *Remove from queue* only in the queue (§5.3, §7.1).
-4. History rows mark no playing track and remove nothing: History is a record
-   of past plays.
+4. History rows mark no current track and remove nothing: History is a record
+   of past plays. The queue's upcoming rows mark no current track either: the
+   queue shows the current track in its own now-playing row, and an upcoming
+   entry of the same track is not the entry that plays.
 5. With several tracks picked, the menu offers only what acts on several
    tracks: Credits, Rate and Save as… act on one track (§2.1).
 6. A track shown as "Removed from library" in the queue or on the now-playing

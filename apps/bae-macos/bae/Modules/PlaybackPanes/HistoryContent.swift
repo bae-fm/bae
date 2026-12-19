@@ -238,7 +238,7 @@ private struct HistoryPlayRow: View {
                 width: timeWidth
             ),
             // History is a record of past plays: it marks no playing track.
-            isCurrent: false,
+            current: nil,
             hover: hovering,
             picked: actions.picks.contains(play.track.trackId),
             who: play.member

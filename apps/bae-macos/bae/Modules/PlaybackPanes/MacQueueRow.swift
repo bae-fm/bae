@@ -22,13 +22,13 @@ struct MacQueueRow: View {
 
     @Environment(\.listedTrackActions)
     private var actions
-    @Environment(PlaybackStore.self)
-    private var playbackStore
 
     var body: some View {
         MacTrackRow(
             listed: item.track,
-            isCurrent: playbackStore.nowPlaying.trackId == item.track.trackId,
+            // A queued entry is not the playing one, which the queue's
+            // now-playing card shows.
+            current: nil,
             hover: isHovered(),
             picked: actions.picks.contains(item.track.trackId),
             onRemove: { onRemove(item.id) }

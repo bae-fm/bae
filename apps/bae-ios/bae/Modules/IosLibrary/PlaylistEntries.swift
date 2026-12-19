@@ -70,6 +70,7 @@ struct PlaylistEntries: View, Equatable {
         return TrackRow(
             listed: entry.track,
             opener: opener,
+            current: entry.current,
             remove: yours
                 ? IosTrackRemoval(label: Text("Remove from playlist")) { remove(positionId) } : nil,
             tap: .plays {

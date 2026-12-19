@@ -317,9 +317,10 @@ private struct AlbumTrackRow: View, Equatable {
             title: track.title,
             line: track.displayArtist?.text,
             duration: track.durationLabel,
+            current: track.current,
             onAlbumPage: true,
             tap: .plays {
-                if playbackStore.nowPlaying.trackId == track.id {
+                if track.current != nil {
                     playback.playPause(for: playbackStore.nowPlaying)
                 }
                 else {

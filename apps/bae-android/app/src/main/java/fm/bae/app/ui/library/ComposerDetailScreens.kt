@@ -7,9 +7,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -34,7 +32,7 @@ import fm.bae.app.ui.tracks.rememberTrackActions
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge_people.BridgeWorkReleaseSummary
 import uniffi.bae_bridge_people.BridgeWorkSections
-import uniffi.bae_bridge_shared.BridgeListedTrack
+import uniffi.bae_bridge_shared.BridgeTrackRow
 import uniffi.bae_bridge_shared.BridgeWorkSummary
 
 /** What a work's page shows: the work, its parts, the releases that perform it, its recordings and their [sections]. */
@@ -42,7 +40,7 @@ data class WorkPage(
     val work: BridgeWorkSummary,
     val parts: List<BridgeWorkSummary>,
     val releases: List<BridgeWorkReleaseSummary>,
-    val tracks: List<BridgeListedTrack>,
+    val tracks: List<BridgeTrackRow>,
     val sections: BridgeWorkSections,
 )
 
@@ -55,7 +53,7 @@ fun workPageState(
     head: LiveQueryState<BridgeWorkSummary?>,
     parts: LiveQueryState<List<BridgeWorkSummary>?>,
     releases: LiveQueryState<List<BridgeWorkReleaseSummary>?>,
-    tracks: LiveQueryState<List<BridgeListedTrack>?>,
+    tracks: LiveQueryState<List<BridgeTrackRow>?>,
     sections: LiveQueryState<BridgeWorkSections?>,
 ): LiveQueryState<WorkPage?> {
     val reads = listOf(head, parts, releases, tracks, sections)
@@ -104,7 +102,6 @@ fun WorkDetailScreen(
 ) {
     val query = rememberWorkPage(session.libraryQueries, workId)
     val track = rememberTrackActions(session)
-    val nowPlaying = session.playback.nowPlaying.collectAsState()
     DisposableEffect(workId, session) {
         session.libraryQueries.showWork(workId)
         onDispose {
@@ -133,7 +130,6 @@ fun WorkDetailScreen(
                 detail = detail,
                 listState = listState,
                 track = track,
-                currentTrackId = { nowPlaying.value?.trackId },
                 onSelectWork = onSelectWork,
                 onSelectAlbum = onSelectAlbum,
             )
@@ -165,7 +161,6 @@ fun WorkDetailContent(
     detail: WorkPage,
     listState: LazyListState,
     track: TrackActions,
-    currentTrackId: () -> String?,
     onSelectWork: (String) -> Unit,
     onSelectAlbum: (String, String) -> Unit,
 ) {
@@ -205,14 +200,10 @@ fun WorkDetailContent(
         }
         if (detail.sections.trackCount > 0uL) {
             item { AndroidSearchSection(stringResource(R.string.search_section_recordings)) }
-            items(detail.tracks, key = { it.trackId }) { recording ->
-                // Derived, so that a play or a pause runs only the row whose mark changes.
-                val current by
-                    remember(currentTrackId, recording.trackId) {
-                        derivedStateOf { currentTrackId() == recording.trackId }
-                    }
+            items(detail.tracks, key = { it.track.trackId }) { row ->
+                val recording = row.track
                 AndroidTrackRow(
-                    data = context.listedTrackRow(recording, current = current),
+                    data = context.listedTrackRow(recording, current = row.current),
                     menu = track.menu(recording, onPlay = { track.playRelease(recording) }),
                     onClick = { track.openAlbum(recording) },
                 )

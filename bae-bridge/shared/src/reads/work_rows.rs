@@ -44,6 +44,23 @@ coven::fragment!(
 "#
 );
 
+// A track as a list that marks the current track shows it: the track, and
+// what playback does with it while it is the track playback names.
+coven::fragment!(
+    TrackListRow
+    record BridgeTrackRow {
+        track,
+        current: Option<crate::BridgeCurrentTrackState> =
+            crate::reads::current_track::state(current),
+    },
+    r#"
+    SELECT track.*, current.*
+    FROM @crate::reads::work_rows::ListedTrackRow AS track
+    LEFT JOIN @crate::reads::current_track::CurrentTrackMark AS current
+           ON current.current_track_id = track.listed_track_id
+"#
+);
+
 /// What playback shows of the track a document writes.
 fn display(
     listed: bae_records::records::track_display::ListedTrackDocument,
@@ -75,3 +92,17 @@ fn rating(
 fn cover(release: Option<String>, version: Option<String>) -> Option<crate::BridgeImageRef> {
     bae_records::cover_ref(&release?, version)
 }
+
+#[cfg(test)]
+coven::read!(
+    EveryTrackListRow,
+    r#"
+    SELECT listed.*
+    FROM @crate::reads::work_rows::TrackListRow AS listed
+    ORDER BY listed.listed_track_id
+"#
+);
+
+#[cfg(test)]
+#[path = "work_rows_tests.rs"]
+mod tests;

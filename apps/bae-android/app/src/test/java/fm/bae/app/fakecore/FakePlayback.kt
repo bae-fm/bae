@@ -64,6 +64,24 @@ internal open class FakePlayback(
     /** The playback values the player answers, which a test delivers to. */
     val playbackValues = FakePlaybackValuesSubscription(line)
 
+    private val currentTrackReaders = mutableListOf<(FakeCurrentTrack?) -> Unit>()
+
+    /** The track the player names now, which the fake's track-list reads mark; this fake names none. */
+    var currentTrack: FakeCurrentTrack? = null
+        private set
+
+    /** Call [reader] each time the current track or its state changes. */
+    fun watchCurrentTrack(reader: (FakeCurrentTrack?) -> Unit) {
+        synchronized(currentTrackReaders) { currentTrackReaders += reader }
+    }
+
+    /** Name [track] as the current track and tell each reader when that changes it. */
+    protected fun nameCurrentTrack(track: FakeCurrentTrack?) {
+        if (track == currentTrack) return
+        currentTrack = track
+        synchronized(currentTrackReaders) { currentTrackReaders.toList() }.forEach { it(track) }
+    }
+
     override fun subscribePlaybackValues(): PlaybackValuesSubscription = playbackValues
 
     /** The playback timeline the player answers, which a test delivers to. */

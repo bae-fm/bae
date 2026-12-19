@@ -19,6 +19,52 @@ struct BoardNowPlaying {
     let durationMs: UInt64
 }
 
+/// The track a board's playback names and what playback does with it, which
+/// the board's album track list marks as core's read does.
+struct BoardCurrentTrack: Sendable {
+    let trackId: String
+    let state: BridgeCurrentTrackState
+
+    /// Low Tide Hours playing, as `boardPlayback()` plays it.
+    static let playing = BoardCurrentTrack(
+        trackId: ShotScene.boardTrackId,
+        state: .playing
+    )
+
+    init(trackId: String, state: BridgeCurrentTrackState) {
+        self.trackId = trackId
+        self.state = state
+    }
+
+    /// The track `playback` names, or none while it is stopped.
+    @MainActor
+    init?(_ playback: PlaybackStore) {
+        guard let trackId = playback.nowPlaying.trackId,
+            let state = playback.nowPlaying.currentTrackState
+        else { return nil }
+        self.init(trackId: trackId, state: state)
+    }
+}
+
+extension BridgeAlbumTrackList {
+    /// The list with the row of `current`'s track marked, as core's read
+    /// marks it.
+    func marked(_ current: BoardCurrentTrack?) -> BridgeAlbumTrackList {
+        var list = self
+        list.trackGroups = trackGroups.map { group in
+            var group = group
+            group.tracks = group.tracks.map { track in
+                var track = track
+                track.current =
+                    track.id == current?.trackId ? current?.state : nil
+                return track
+            }
+            return group
+        }
+        return list
+    }
+}
+
 /// Whether the fixture has answered the open album's detail read.
 @MainActor
 @Observable
@@ -167,7 +213,8 @@ extension ShotScene {
     /// is as many cards as the scene's board draws, listed under `sections`
     /// when the grid groups by artist, with the first album open when
     /// `openAlbum` is set; `detailAnswered` learns when its detail is
-    /// answered.
+    /// answered. The album's track list marks the row of `currentTrack`,
+    /// Low Tide Hours playing unless the scene names another or none.
     @MainActor
     static func boardLibraryBacking(
         uiStore: UiStore,
@@ -178,6 +225,7 @@ extension ShotScene {
         detailAnswered: AlbumDetailAnswered? = nil,
         readDelay: Duration? = nil,
         detail: PreviewAlbum = boardAlbumDetail(),
+        currentTrack: BoardCurrentTrack? = .playing,
         otherDetails: [PreviewAlbum] = [],
         releaseStorage: BridgeReleaseStorageBand = .resting,
         releaseFiles: [BridgeFile] = PreviewData.previewReleaseFiles,
@@ -230,7 +278,11 @@ extension ShotScene {
                 albumHead: boardAlbumHead(readDelay, shown, detailAnswered),
                 albumReleaseChoices: boardAlbumChoices(readDelay, shown),
                 albumRelease: boardAlbumRelease(readDelay, shown),
-                albumTrackList: boardAlbumTrackList(readDelay, shown)
+                albumTrackList: boardAlbumTrackList(
+                    readDelay,
+                    shown,
+                    current: currentTrack
+                )
             ),
             personReads: personReads
         )
@@ -338,7 +390,8 @@ extension ShotScene {
     @MainActor
     static func boardAlbumTrackList(
         _ delay: Duration?,
-        _ details: [PreviewAlbum]
+        _ details: [PreviewAlbum],
+        current: BoardCurrentTrack?
     )
         -> @Sendable () -> KeyedDetailQuery<
             BridgeAlbumTrackList, BridgeAlbumDetailRequest
@@ -348,7 +401,7 @@ extension ShotScene {
             boardRead(
                 delay: delay,
                 .fixed(answers: UnansweredCount()) { request in
-                    boardAlbum(request, in: details)?.trackList
+                    boardAlbum(request, in: details)?.trackList.marked(current)
                 }
             )
         }
@@ -441,7 +494,7 @@ extension ShotScene {
 
     /// The id of "Low Tide Hours" in `PreviewData.boardAlbumDetail`'s track
     /// list, so the open album marks it as the track that plays.
-    static let boardTrackId = "t-d1-4"
+    nonisolated static let boardTrackId = "t-d1-4"
 
     /// "Low Tide Hours" by Mara Quill playing: 1:42 into 5:03, the slider at
     /// 34 percent, and 60 percent of the track held. With

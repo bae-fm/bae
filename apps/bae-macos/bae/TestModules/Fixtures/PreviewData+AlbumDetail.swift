@@ -42,7 +42,8 @@ extension PreviewData {
         title: String = "Track Title",
         position: String = "1",
         durationMs: UInt64 = 214_000,
-        displayArtist: String? = nil
+        displayArtist: String? = nil,
+        current: BridgeCurrentTrackState? = nil
     ) -> Track {
         Track(
             from: previewBridgeTrack(
@@ -50,7 +51,8 @@ extension PreviewData {
                 title: title,
                 position: position,
                 durationMs: durationMs,
-                displayArtist: displayArtist
+                displayArtist: displayArtist,
+                current: current
             )
         )
     }
@@ -61,7 +63,8 @@ extension PreviewData {
         title: String,
         position: String,
         durationMs: UInt64,
-        displayArtist: String? = nil
+        displayArtist: String? = nil,
+        current: BridgeCurrentTrackState? = nil
     ) -> BridgeTrack {
         BridgeTrack(
             id: id,
@@ -69,7 +72,8 @@ extension PreviewData {
             durationClock: BridgeDurationClock.length(ms: durationMs),
             displayArtist: displayArtist.map(BridgeCreditLine.named),
             positionText: position,
-            rating: .stars(mine: nil)
+            rating: .stars(mine: nil),
+            current: current
         )
     }
 }

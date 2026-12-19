@@ -12,7 +12,8 @@ use crate::{BridgeSearchResults, BridgeSearchSectionCounts};
 
 // The first `limit` tracks that hold the search pattern `pattern`, in title
 // order, ties going by id, each with its place in that order, from 1, how many
-// tracks these are, and the track as a list shows it.
+// tracks these are, and the track as a list that marks the current track shows
+// it.
 coven::fragment!(
     FoundTracks(pattern: Option<String>, limit: i64) { place: sql, listed: i64 },
     r#"
@@ -22,7 +23,7 @@ coven::fragment!(
           FROM @bae_views::library_search::TracksFoundByTitle(pattern: :pattern) AS found
           ORDER BY found.title_sort_key, found.track_id
           LIMIT :limit) AS picked
-    CROSS JOIN @bae_bridge_shared::reads::work_rows::ListedTrackRow AS shown
+    CROSS JOIN @bae_bridge_shared::reads::work_rows::TrackListRow AS shown
             ON shown.listed_track_id = picked.track_id
 "#
 );

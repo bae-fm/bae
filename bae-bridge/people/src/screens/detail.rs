@@ -44,7 +44,7 @@ detail_subscription! {
     object: WorkTracksSubscription,
     built by work_tracks,
     snapshot: BridgeWorkTracksSnapshot,
-    record: Vec<crate::types::BridgeListedTrack>,
+    record: Vec<crate::types::BridgeTrackRow>,
     id: String = String,
 }
 

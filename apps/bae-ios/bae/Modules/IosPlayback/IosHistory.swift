@@ -203,7 +203,8 @@ private struct HistoryPlays: View {
                     opener: opener,
                     lead: .time(HistoryWords.time(play.startedAt)),
                     who: play.member,
-                    current: .never,
+                    // History records past plays, so it marks no playing track.
+                    current: nil,
                     tap: .opensAlbum
                 )
             }

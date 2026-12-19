@@ -15,7 +15,8 @@
         private let trackRatings = Recorded<[String: BridgeTrackRating]>([:])
         private let choicesReads = CallLog<FakeAlbumReleaseChoicesRead>()
         private let releaseReads = CallLog<FakeAlbumReleaseRead>()
-        private let trackReads = CallLog<FakeAlbumTrackListRead>()
+        let trackReads = CallLog<FakeAlbumTrackListRead>()
+        let currentTrack = Recorded<FakeCurrentTrack?>(nil)
         private let storage = Recorded<[String: BridgeReleaseStorageBand]>([:])
         private let headReads = CallLog<FakeAlbumHeadRead>()
         private let storageReads = CallLog<FakeReleaseStorageBandRead>()
@@ -108,7 +109,7 @@
             -> AlbumTrackListSubscription
         {
             let read = FakeAlbumTrackListRead(line: line) {
-                [pages, missingAlbums, trackRatings] request in
+                [pages, missingAlbums, trackRatings, currentTrack] request in
                 guard
                     let page = Self.page(
                         for: request,
@@ -133,7 +134,7 @@
                         in: list.trackGroups
                     )
                 }
-                return list
+                return list.marked(currentTrack.value)
             }
             trackReads.record(read)
             return read

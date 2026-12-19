@@ -72,12 +72,11 @@ struct RedundantIconsHiddenTests {
                 track: PreviewData.previewTrack(
                     title: "Harbor Lights",
                     position: "1",
-                    durationMs: 272_000
+                    durationMs: 272_000,
+                    current: .playing
                 ),
                 artist: nil,
                 positionWidth: MacTrackRow.leadingSlotMinWidth,
-                isCurrent: true,
-                isPlaying: true,
                 rating: .stars(mine: nil),
                 onPlay: {},
                 onTogglePlayPause: {}

@@ -23,6 +23,7 @@ import uniffi.bae_bridge_shared.BridgeListedTrack
 import uniffi.bae_bridge_shared.BridgeReleaseName
 import uniffi.bae_bridge_shared.BridgeTrackDisplay
 import uniffi.bae_bridge_shared.BridgeTrackRating
+import uniffi.bae_bridge_shared.BridgeTrackRow
 
 /**
  * The shots of the work page: at its top, and with its header scrolled under the bar, which then shows the work: half
@@ -86,7 +87,7 @@ class WorkBoardShots : BaeBoardShot() {
                             durationMs = recording.seconds.toULong() * 1_000uL,
                             rating = BridgeTrackRating.Hidden,
                         )
-                    },
+                    }.map { BridgeTrackRow(track = it, current = null) },
                 sections = BridgeWorkSections(childWorkCount = 3uL, releaseCount = 2uL, trackCount = 6uL),
             )
         Covers {
@@ -103,7 +104,6 @@ class WorkBoardShots : BaeBoardShot() {
                             detail = detail,
                             listState = state,
                             track = noTrackActions,
-                            currentTrackId = { null },
                             onSelectWork = {},
                             onSelectAlbum = { _, _ -> },
                         )

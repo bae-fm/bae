@@ -130,12 +130,17 @@ internal class FakePlaylistLibrary(
                         number = (index + 1).toULong(),
                         canMoveUp = index > 0,
                         canMoveDown = index < entries.lastIndex,
+                        current = player.currentTrack.markOf(entry.track.trackId),
                     )
                 }
             }
         }
 
     private fun rows() = playlists.values.map { BridgePlaylistListRow(playlist = card(it), yours = true) }
+
+    init {
+        player.watchCurrentTrack { synchronized(lock) { entryReads.forEach { it.read.reload() } } }
+    }
 
     /** Deliver each read the change reached. */
     private fun changed() {

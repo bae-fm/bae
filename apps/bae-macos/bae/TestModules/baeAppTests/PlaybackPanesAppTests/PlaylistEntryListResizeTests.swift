@@ -38,7 +38,8 @@ struct PlaylistEntryListResizeTests {
                     ),
                     number: UInt64(index + 1),
                     canMoveUp: index > 0,
-                    canMoveDown: index < 5
+                    canMoveDown: index < 5,
+                    current: nil
                 )
             }
     }

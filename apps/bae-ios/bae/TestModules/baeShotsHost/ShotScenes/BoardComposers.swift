@@ -85,7 +85,8 @@ enum BoardComposers {
                         durationMs: (UInt64(length.0) * 60 + UInt64(length.1)) * 1_000,
                         rating: .hidden
                     )
-                },
+                }
+                .map { BridgeTrackRow(track: $0, current: nil) },
             sections: BridgeWorkSections(
                 childWorkCount: 3,
                 releaseCount: 2,

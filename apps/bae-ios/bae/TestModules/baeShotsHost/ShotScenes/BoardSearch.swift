@@ -26,7 +26,8 @@ enum BoardSearch {
         tracks: [
             searchTrack("Harbor Lights", "Mara Quill", "Low Tide Hours", 4, 32),
             searchTrack("Low Tide", "Odile Fen", "Copper Sky", 3, 58),
-        ],
+        ]
+        .map { BridgeTrackRow(track: $0, current: nil) },
         composers: [],
         works: [
             BridgeWorkSummary(

@@ -1,5 +1,7 @@
+use bae_bridge_shared::reads::current_track::CurrentTrackMark;
 use bae_bridge_shared::{
-    BridgeCreditLine, BridgeDurationClock, BridgeDurationUnits, BridgeSideHeading,
+    BridgeCreditLine, BridgeCurrentTrackState, BridgeDurationClock, BridgeDurationUnits,
+    BridgeSideHeading,
 };
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
@@ -32,15 +34,24 @@ pub struct BridgeTrack {
     pub position_text: String,
     /// How the track's row shows this person's rating of it.
     pub rating: crate::types::BridgeTrackRating,
+    /// What playback does with the track while it is the current track;
+    /// `None` on every other row.
+    pub current: Option<BridgeCurrentTrackState>,
 }
 
 impl BridgeTrack {
     /// The track `raw` as its page's row shows it. On a compilation each row
     /// carries its own artist, because the album header names no single one;
     /// on a single-artist album the row would only repeat the header, so it
-    /// shows none.
-    pub(crate) fn from_raw(raw: bae_records::DbTrackWithPeople, is_compilation: bool) -> Self {
+    /// shows none. The row carries the state `current` gives it when `current`
+    /// names its track.
+    pub(crate) fn from_raw(
+        raw: bae_records::DbTrackWithPeople,
+        is_compilation: bool,
+        current: Option<&CurrentTrackMark>,
+    ) -> Self {
         BridgeTrack {
+            current: bae_bridge_shared::reads::current_track::state_of_track(current, &raw.id),
             display_artist: is_compilation
                 .then(|| bae_records::credits::library_line(&raw.shown_people)),
             duration_clock: bae_bridge_shared::BridgeDurationClock::of_length(raw.duration_ms),
@@ -54,14 +65,18 @@ impl BridgeTrack {
 
 impl BridgeTrackGroup {
     /// The group `raw`, whose tracks show an artist each when the album is a
-    /// compilation.
-    pub(crate) fn from_raw(raw: bae_records::DbTrackGroup, is_compilation: bool) -> Self {
+    /// compilation, and whose track that `current` names carries its state.
+    pub(crate) fn from_raw(
+        raw: bae_records::DbTrackGroup,
+        is_compilation: bool,
+        current: Option<&CurrentTrackMark>,
+    ) -> Self {
         BridgeTrackGroup {
             heading: raw.heading.map(bae_bridge_shared::BridgeSideHeading::from_core),
             tracks: raw
                 .tracks
                 .into_iter()
-                .map(|track| BridgeTrack::from_raw(track, is_compilation))
+                .map(|track| BridgeTrack::from_raw(track, is_compilation, current))
                 .collect(),
             total_duration: raw
                 .displayed_duration_ms

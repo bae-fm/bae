@@ -34,7 +34,7 @@ import uniffi.bae_bridge_playlists.BridgePlaylistHead
 import uniffi.bae_bridge_search.BridgeLibrarySearchSnapshot
 import uniffi.bae_bridge_search.BridgeSearchResults
 import uniffi.bae_bridge_shared.BridgeException
-import uniffi.bae_bridge_shared.BridgeListedTrack
+import uniffi.bae_bridge_shared.BridgeTrackRow
 import uniffi.bae_bridge_shared.BridgeWorkSummary
 
 private val logger = BaeLogger("bae.LibraryQueryStores")
@@ -353,7 +353,7 @@ class LibraryQueryStores(
     val workHead = DetailQueryStore<String, BridgeWorkSummary>(scope, library::workHead)
     val workParts = DetailQueryStore<String, List<BridgeWorkSummary>>(scope, library::workParts)
     val workReleases = DetailQueryStore<String, List<BridgeWorkReleaseSummary>>(scope, library::workReleases)
-    val workTracks = DetailQueryStore<String, List<BridgeListedTrack>>(scope, library::workTracks)
+    val workTracks = DetailQueryStore<String, List<BridgeTrackRow>>(scope, library::workTracks)
     val workSections = DetailQueryStore<String, BridgeWorkSections>(scope, library::workSections)
     val playlistHead = DetailQueryStore<String, BridgePlaylistHead>(scope, library::playlistHead)
     val playlistEntries = DetailQueryStore<String, List<BridgePlaylistEntryRow>>(scope, library::playlistEntries)

@@ -14,6 +14,8 @@
         private let editor: FakePersonEditor?
         private let heads = Recorded<[String: BridgePersonHead]>([:])
         private let headReads = CallLog<FakePersonHeadRead>()
+        let workTrackReads = CallLog<FakeWorkTracksRead>()
+        let currentTrack = Recorded<FakeCurrentTrack?>(nil)
         private let pictures: FakePersonPictures
 
         init(
@@ -201,9 +203,7 @@
 
         public override func subscribeWorkTracks() -> WorkTracksSubscription {
             line.record("subscribeWorkTracks")
-            return FakeWorkTracksRead(line: line) { id in
-                try self.work(id, read: "workTracks")?.tracks
-            }
+            return workTracksRead()
         }
 
         public override func subscribeWorkSections() -> WorkSectionsSubscription
@@ -396,6 +396,17 @@
     }
 
     extension FakePeople {
+        /// A read of a work's tracks, each row marked as playback stands.
+        private func workTracksRead() -> FakeWorkTracksRead {
+            let read = FakeWorkTracksRead(
+                line: line,
+                currentTrack: { [currentTrack] in currentTrack.value },
+                answer: { id in try self.work(id, read: "workTracks")?.tracks }
+            )
+            workTrackReads.record(read)
+            return read
+        }
+
         func accessed() -> FakePeople {
             line.record("people")
             if state == nil {

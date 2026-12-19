@@ -79,8 +79,9 @@ public struct MacTrackRow: View {
     let subtitle: String?
     let duration: String
     let place: Place
-    let isCurrent: Bool
-    let isPlaying: Bool
+    /// What playback does with the track, on the current track's row; `nil`
+    /// on every other row, and on each row of a list that marks none.
+    let current: BridgeCurrentTrackState?
     /// Whether the pointer is over the row.
     var hover = false
     /// Whether the row is among the tracks picked together: it sits on the
@@ -121,8 +122,7 @@ public struct MacTrackRow: View {
         subtitle: String?,
         duration: String,
         place: Place,
-        isCurrent: Bool,
-        isPlaying: Bool,
+        current: BridgeCurrentTrackState?,
         hover: Bool = false,
         picked: Bool = false,
         flashes: AnyPublisher<Void, Never>? = nil,
@@ -133,8 +133,7 @@ public struct MacTrackRow: View {
         self.subtitle = subtitle
         self.duration = duration
         self.place = place
-        self.isCurrent = isCurrent
-        self.isPlaying = isPlaying
+        self.current = current
         self.hover = hover
         self.picked = picked
         self.flashes = flashes
@@ -190,7 +189,7 @@ public struct MacTrackRow: View {
                 Text(title)
                     .themeText(.rowTitle)
                     .foregroundStyle(
-                        isCurrent ? Theme.accent : Theme.textPrimary
+                        current == nil ? Theme.textPrimary : Theme.accent
                     )
                     .lineLimit(1)
                     .accessibilitySortPriority(3)
@@ -282,8 +281,6 @@ extension MacTrackRow {
         /// The widest position label in the release, so every row's number
         /// column is as wide and no label wraps.
         positionWidth: CGFloat,
-        isCurrent: Bool,
-        isPlaying: Bool,
         hover: Bool = false,
         picked: Bool = false,
         flashes: AnyPublisher<Void, Never>? = nil,
@@ -302,8 +299,7 @@ extension MacTrackRow {
             subtitle: artist,
             duration: track.durationLabel,
             place: .album,
-            isCurrent: isCurrent,
-            isPlaying: isPlaying,
+            current: track.current,
             hover: hover,
             picked: picked,
             flashes: flashes,
@@ -317,7 +313,7 @@ extension MacTrackRow {
     public init(
         listed track: BridgeListedTrack,
         lead: Lead = .none,
-        isCurrent: Bool,
+        current: BridgeCurrentTrackState?,
         hover: Bool = false,
         picked: Bool = false,
         who: BridgeMemberRef? = nil,
@@ -339,8 +335,7 @@ extension MacTrackRow {
                     onRemove: onRemove
                 )
             ),
-            isCurrent: isCurrent,
-            isPlaying: false,
+            current: current,
             hover: hover,
             picked: picked,
             rating: track.rating
@@ -395,8 +390,7 @@ extension MacTrackRow {
         case .position(let text, let width, let onPlay, let onTogglePlayPause):
             MacTrackLead(
                 text: text,
-                isCurrent: isCurrent,
-                isPlaying: isPlaying,
+                current: current,
                 hover: hover,
                 width: width,
                 onPlay: onPlay,

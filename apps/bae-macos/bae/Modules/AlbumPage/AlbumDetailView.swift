@@ -110,10 +110,8 @@ public struct AlbumDetailView: View, Equatable {
                     onSelectRelease: { releaseId in
                         selectRelease(releaseId, in: detail)
                     },
-                    currentTrackId: playbackStore.nowPlaying.trackId,
                     currentReleaseId: playbackStore.nowPlaying.display?.library?
                         .releaseId,
-                    isPlaying: playbackStore.nowPlaying.isPlaying,
                     onClose: { uiStore.closeAlbumDetail() },
                     onOpenArtist: { uiStore.navigate(to: $0) },
                     onPlay: {

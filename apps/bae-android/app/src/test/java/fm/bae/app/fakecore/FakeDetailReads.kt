@@ -46,7 +46,7 @@ import uniffi.bae_bridge_search.BridgeLibrarySearchSnapshot
 import uniffi.bae_bridge_search.BridgeSearchResults
 import uniffi.bae_bridge_search.LibrarySearchSubscription
 import uniffi.bae_bridge_shared.BridgeException
-import uniffi.bae_bridge_shared.BridgeListedTrack
+import uniffi.bae_bridge_shared.BridgeTrackRow
 import uniffi.bae_bridge_shared.BridgeWorkSummary
 import uniffi.bae_bridge_albums.NoHandle as AlbumsNoHandle
 import uniffi.bae_bridge_people.NoHandle as PeopleNoHandle
@@ -240,7 +240,7 @@ internal class FakeWorkReleasesSubscription(
 }
 
 internal class FakeWorkTracksSubscription(
-    val read: FakeDetailRead<String, List<BridgeListedTrack>>,
+    val read: FakeDetailRead<String, List<BridgeTrackRow>>,
 ) : WorkTracksSubscription(PeopleNoHandle) {
     override fun setId(id: String) = read.setId(id)
 

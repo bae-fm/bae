@@ -119,6 +119,61 @@ async fn deleting_the_albums_one_release_delivers_absence() {
     assert!(deleted.is_none());
 }
 
+/// The row of the track playback names carries what playback does with it, and
+/// the list reads again as playback loads, plays, moves to another track,
+/// pauses and stops.
+#[tokio::test]
+async fn the_current_tracks_row_follows_playback() {
+    use bae_bridge_shared::BridgeCurrentTrackState::{Loading, Paused, Playing};
+    use bae_playback::tables::PlaybackNowRow;
+    use bae_playback::{
+        LoadingTrack, PlaybackChange, PlaybackPauseReason, PlaybackState, PlayingTrack,
+    };
+    let (db, _temp) = temp_db(bae_app_base::SCHEMA).await;
+    person_album_release()
+        .tracks(RELEASE_A, &[(TRACK_A, "Opening"), (TRACK_B, "Closing")])
+        .write(&test_records(&db))
+        .await;
+    let mut live = subscribe_album_track_list(&db);
+    live.requests().set(Some(request(None, None))).unwrap();
+    let mut next_marks = async || {
+        let list = tokio::time::timeout(HANG_GUARD, live.next_inline())
+            .await
+            .expect("each change of playback reruns the track list")
+            .expect("the query stays open")
+            .result
+            .unwrap()
+            .expect("the album has releases");
+        list.track_groups
+            .iter()
+            .flat_map(|group| group.tracks.iter().map(|track| track.current))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(next_marks().await, [None, None], "a stopped library marks no row");
+
+    let playback = PlaybackNowRow::new(db.clone());
+    let track = |id: &str| PlayingTrack { track_id: id.to_string(), duration_ms: None };
+    for (state, marks) in [
+        (
+            PlaybackState::Loading {
+                track: LoadingTrack::Unprepared(TRACK_A.to_string()),
+                waits_on_storage: false,
+            },
+            [Some(Loading), None],
+        ),
+        (PlaybackState::Playing { track: track(TRACK_A) }, [Some(Playing), None]),
+        (PlaybackState::Playing { track: track(TRACK_B) }, [None, Some(Playing)]),
+        (
+            PlaybackState::Paused { track: track(TRACK_B), reason: PlaybackPauseReason::Manual },
+            [None, Some(Paused)],
+        ),
+        (PlaybackState::Stopped, [None, None]),
+    ] {
+        playback.apply(&PlaybackChange::State(state.clone())).await.unwrap();
+        assert_eq!(next_marks().await, marks, "{state:?}");
+    }
+}
+
 /// A track no one rated shows no stars of this person's.
 #[tokio::test]
 async fn a_track_no_one_rated_shows_no_stars() {

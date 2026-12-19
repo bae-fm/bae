@@ -26,7 +26,6 @@ import fm.bae.app.ui.albumdetail.AlbumMenuActions
 import fm.bae.app.ui.albumdetail.AlbumMenuItems
 import fm.bae.app.ui.albumdetail.AlbumOptionsMenu
 import fm.bae.app.ui.albumdetail.AlbumPage
-import fm.bae.app.ui.albumdetail.AlbumPlaybackState
 import fm.bae.app.ui.albumdetail.AlbumRatingAction
 import fm.bae.app.ui.albumdetail.AlbumRatingChoices
 import fm.bae.app.ui.albumdetail.DetailsRead
@@ -57,6 +56,7 @@ import uniffi.bae_bridge_albums.BridgeReleaseStorageBand
 import uniffi.bae_bridge_playback.BridgeNowPlayingDisplay
 import uniffi.bae_bridge_playback.BridgeTrackSpan
 import uniffi.bae_bridge_shared.BridgeCatalog
+import uniffi.bae_bridge_shared.BridgeCurrentTrackState
 import uniffi.bae_bridge_shared.BridgeDurationClock
 import uniffi.bae_bridge_shared.BridgeFile
 import uniffi.bae_bridge_shared.BridgeFileKind
@@ -123,7 +123,7 @@ class AlbumBoardShots : BaeBoardShot() {
     @Test
     fun androidAlbumPage() =
         shot("android.album.page") {
-            AlbumPage(boardAlbum(), playback = AlbumPlaybackState(playingLowTideHours.track.trackId, isPlaying = true))
+            AlbumPage(boardAlbum().playing(playingLowTideHours.track.trackId))
         }
 
     @Test
@@ -219,9 +219,11 @@ class AlbumBoardShots : BaeBoardShot() {
                     }
             ScreenScene {
                 AlbumPageContent(
-                    detail = detail.copy(trackList = detail.trackList.copy(trackGroups = sides)),
+                    detail =
+                        detail
+                            .copy(trackList = detail.trackList.copy(trackGroups = sides))
+                            .playing(playingLowTideHours.track.trackId),
                     bar = playingLowTideHours,
-                    playback = AlbumPlaybackState(playingLowTideHours.track.trackId, isPlaying = true),
                 ) { AlbumOptionsMenu(boardMenu) }
             }
         }
@@ -424,12 +426,26 @@ private fun AlbumPageWithMenu(
 
 /** The album page as the boards draw it: its detail screen, with [bar]'s track playing in its bar. */
 @Composable
-internal fun AlbumPage(
-    detail: AlbumPage,
-    playback: AlbumPlaybackState = AlbumPlaybackState(currentTrackId = null, isPlaying = false),
-) {
-    ScreenScene { AlbumPageContent(detail, playingLowTideHours, playback) { AlbumOptionsMenu(boardMenu) } }
+internal fun AlbumPage(detail: AlbumPage) {
+    ScreenScene { AlbumPageContent(detail, playingLowTideHours) { AlbumOptionsMenu(boardMenu) } }
 }
+
+/** [this] page with the row of the track [trackId] read as the track playback plays. */
+internal fun AlbumPage.playing(trackId: String): AlbumPage =
+    copy(
+        trackList =
+            trackList.copy(
+                trackGroups =
+                    trackList.trackGroups.map { group ->
+                        group.copy(
+                            tracks =
+                                group.tracks.map { track ->
+                                    if (track.id == trackId) track.copy(current = BridgeCurrentTrackState.PLAYING) else track
+                                },
+                        )
+                    },
+            ),
+    )
 
 /** What a tap on a name, a work or a catalog in the release's details opens in a shot: nothing. */
 internal val noDetailsOpens = DetailsOpens(person = {}, work = {})
@@ -444,9 +460,8 @@ internal fun AlbumPageAtDetails(
     LaunchedEffect(Unit) { state.scrollToItem(Int.MAX_VALUE) }
     ScreenScene {
         AlbumPageContent(
-            detail = detail,
+            detail = detail.playing(playingLowTideHours.track.trackId),
             bar = playingLowTideHours,
-            playback = AlbumPlaybackState(playingLowTideHours.track.trackId, isPlaying = true),
             details = details,
             state = state,
         ) { AlbumOptionsMenu(boardMenu) }
@@ -457,7 +472,6 @@ internal fun AlbumPageAtDetails(
 internal fun AlbumPageContent(
     detail: AlbumPage,
     bar: PlayerStaging,
-    playback: AlbumPlaybackState = AlbumPlaybackState(currentTrackId = null, isPlaying = false),
     details: BridgeReleaseDetails? = null,
     state: LazyListState = rememberLazyListState(),
     barSubject: BarSubject? = null,
@@ -480,7 +494,6 @@ internal fun AlbumPageContent(
                 AlbumDetailPage(
                     detail = detail,
                     cover = detail.shownRelease.cover,
-                    playback = { playback },
                     callbacks = noAlbumCallbacks,
                     storage = storageRead(storage),
                     releaseDownloadControl = downloadControl,

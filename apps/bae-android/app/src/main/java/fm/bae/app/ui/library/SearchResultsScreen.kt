@@ -37,7 +37,7 @@ import fm.bae.app.ui.tracks.rememberTrackActions
 import fm.bae.app.ui.work.countsLayout
 import fm.bae.app.yearText
 import uniffi.bae_bridge_search.BridgeSearchResults
-import uniffi.bae_bridge_shared.BridgeListedTrack
+import uniffi.bae_bridge_shared.BridgeTrackRow
 
 fun BridgeSearchResults.hasNoResults(): Boolean = !found
 
@@ -56,7 +56,6 @@ fun SearchResultsScreen(
     val state by session.libraryQueries.search.state
         .collectAsState()
     val track = rememberTrackActions(session)
-    val nowPlaying = session.playback.nowPlaying.collectAsState()
 
     LaunchedEffect(query, session) {
         session.libraryQueries.search.activate(query)
@@ -95,7 +94,6 @@ fun SearchResultsScreen(
                     SearchResultsList(
                         results = results,
                         track = track,
-                        currentTrackId = { nowPlaying.value?.trackId },
                         onSelectAlbum = onSelectAlbum,
                         onSelectArtist = onSelectArtist,
                         onSelectComposer = onSelectComposer,
@@ -111,7 +109,6 @@ fun SearchResultsScreen(
 private fun SearchResultsList(
     results: BridgeSearchResults,
     track: TrackActions,
-    currentTrackId: () -> String?,
     onSelectAlbum: (String) -> Unit,
     onSelectArtist: (String) -> Unit,
     onSelectComposer: (String) -> Unit,
@@ -145,7 +142,7 @@ private fun SearchResultsList(
                 )
             }
         }
-        if (results.sectionCounts.tracks > 0u) trackResults(results.tracks, track, currentTrackId, context)
+        if (results.sectionCounts.tracks > 0u) trackResults(results.tracks, track, context)
         if (results.sectionCounts.composers > 0u) {
             item { AndroidSearchSection(stringResource(R.string.search_section_composers)) }
             items(results.composers, key = { "composer:${it.personId}" }) { composer ->
@@ -174,15 +171,15 @@ private fun SearchResultsList(
 
 /** The matching tracks, each a track row: a tap opens the track's album at the track's release. */
 private fun LazyListScope.trackResults(
-    tracks: List<BridgeListedTrack>,
+    tracks: List<BridgeTrackRow>,
     track: TrackActions,
-    currentTrackId: () -> String?,
     context: Context,
 ) {
     item { AndroidSearchSection(stringResource(R.string.search_section_tracks)) }
-    items(tracks, key = { "track:${it.trackId}" }) { found ->
+    items(tracks, key = { "track:${it.track.trackId}" }) { row ->
+        val found = row.track
         AndroidTrackRow(
-            data = context.listedTrackRow(found, current = found.trackId == currentTrackId()),
+            data = context.listedTrackRow(found, current = row.current),
             menu = track.menu(found, onPlay = { track.playRelease(found) }),
             onClick = { track.openAlbum(found) },
         )

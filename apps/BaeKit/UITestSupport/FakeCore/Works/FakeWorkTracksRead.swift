@@ -4,19 +4,24 @@
     import Foundation
 
     /// One of the work page's reads, `workTracks`: it shows nothing until `setId`,
-    /// which owes the value the test gave for that work, and then each value
-    /// its test owes it.
+    /// which owes the rows of the tracks the test gave for that work, and
+    /// then the rows again each time the current track's change marks one
+    /// of them anew.
     final class FakeWorkTracksRead: WorkTracksSubscription, @unchecked Sendable
     {
         private let line: OwedAnswers
         private let values: PullQueue<BridgeWorkTracksSnapshot>
         private let answer: @Sendable (String) throws -> [BridgeListedTrack]?
+        private let currentTrack: @Sendable () -> FakeCurrentTrack?
+        private let shown = Recorded<String?>(nil)
 
         init(
             line: OwedAnswers,
+            currentTrack: @escaping @Sendable () -> FakeCurrentTrack?,
             answer: @escaping @Sendable (String) throws -> [BridgeListedTrack]?
         ) {
             self.line = line
+            self.currentTrack = currentTrack
             self.answer = answer
             values = PullQueue(
                 line: line,
@@ -34,7 +39,38 @@
         override func setId(id: String) throws {
             line.record("workTracks.setId", id)
             values.reads(id)
-            values.owe(BridgeWorkTracksSnapshot(id: id, value: try answer(id)))
+            let rows = try rows(of: id)
+            shown.change { shown in
+                shown = id
+                values.owe(BridgeWorkTracksSnapshot(id: id, value: rows))
+            }
+        }
+
+        /// The rows of the work's tracks, each marked as core's read marks
+        /// it.
+        private func rows(of id: String) throws -> [BridgeTrackRow]? {
+            let current = currentTrack()
+            return try answer(id)?
+                .map {
+                    BridgeTrackRow(
+                        track: $0,
+                        current: current.mark(of: $0.trackId)
+                    )
+                }
+        }
+
+        /// Owe the rows again when the change from `old` to `new` current
+        /// track marks one of them anew, as core's read reruns.
+        func currentTrackChanged(
+            from old: FakeCurrentTrack?,
+            to new: FakeCurrentTrack?
+        ) {
+            shown.change { shown in
+                guard let id = shown, let rows = try? rows(of: id),
+                    old.changesAnyMark(to: new, of: rows.map(\.track.trackId))
+                else { return }
+                values.owe(BridgeWorkTracksSnapshot(id: id, value: rows))
+            }
         }
 
         override func next() async throws -> BridgeWorkTracksSnapshot {

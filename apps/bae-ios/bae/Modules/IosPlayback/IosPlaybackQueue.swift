@@ -314,7 +314,9 @@ private struct QueuedTrack: View {
         TrackRow(
             listed: entry.track,
             opener: opener,
-            current: .never,
+            // A queued entry is not the playing one, which the queue's own
+            // row of the track playing shows.
+            current: nil,
             dragging: dragging,
             remove: IosTrackRemoval(label: Text("Remove from queue")) {
                 commands.send(messages, "Remove \(entry.entryId)") {
@@ -402,7 +404,7 @@ private struct NowPlayingQueueRow: View {
                     title: display.title,
                     line: display.creditAndAlbumLine,
                     duration: duration,
-                    current: .always,
+                    current: playbackStore.nowPlaying.currentTrackState,
                     tap: .plays(play)
                 )
             case .removed:
@@ -411,7 +413,7 @@ private struct NowPlayingQueueRow: View {
                     title: track.display.title,
                     line: nil,
                     duration: duration,
-                    indicators: { (true, false) },
+                    current: playbackStore.nowPlaying.currentTrackState,
                     menu: nil,
                     tap: play
                 )

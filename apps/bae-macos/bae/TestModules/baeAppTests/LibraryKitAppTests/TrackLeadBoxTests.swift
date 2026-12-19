@@ -15,14 +15,13 @@ struct TrackLeadBoxTests {
         let track = PreviewData.previewTrack(
             title: "Low Tide Hours",
             position: "4",
-            durationMs: 303_000
+            durationMs: 303_000,
+            current: current ? .playing : nil
         )
         return MacTrackRow(
             track: track,
             artist: nil,
             positionWidth: MacTrackRow.leadingSlotMinWidth,
-            isCurrent: current,
-            isPlaying: current,
             hover: hover,
             rating: .hidden,
             onPlay: {},

@@ -13,7 +13,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -165,7 +164,6 @@ internal fun PlaylistPage(
     listState: LazyListState,
 ) {
     val playlistId = head.summary.card.id
-    val nowPlaying = session.playback.nowPlaying.collectAsState()
     val track = rememberTrackActions(session)
     // The same actions for as long as the page shows this playlist, so the rows skip.
     val actions =
@@ -194,7 +192,6 @@ internal fun PlaylistPage(
         entries = entries,
         listState = listState,
         actions = actions,
-        currentTrackId = { nowPlaying.value?.trackId },
         modifier = Modifier.countsLayout("PlaylistPage"),
     )
 }
@@ -210,7 +207,6 @@ fun PlaylistContent(
     actions: PlaylistEntryActions,
     modifier: Modifier = Modifier,
     listState: LazyListState,
-    currentTrackId: () -> String?,
 ) {
     val summary = head.summary
     val reorder = rememberPlaylistReorder(entries, actions.onMove)
@@ -224,7 +220,7 @@ fun PlaylistContent(
         item {
             AndroidPlaylistHeader(summary = summary, onPlay = { actions.onPlay(null) })
         }
-        playlistEntries(summary, actions, reorder, reorderState, currentTrackId)
+        playlistEntries(summary, actions, reorder, reorderState)
     }
 }
 

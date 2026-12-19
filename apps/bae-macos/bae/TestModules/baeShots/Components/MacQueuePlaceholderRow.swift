@@ -40,7 +40,7 @@ extension ShotScene {
                         rating: .stars(mine: nil)
                     ),
                     lead: .none,
-                    isCurrent: false,
+                    current: nil,
                     hover: false,
                     who: nil,
                     lift: .resting,

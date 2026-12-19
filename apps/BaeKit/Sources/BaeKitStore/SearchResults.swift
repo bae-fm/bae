@@ -5,7 +5,7 @@ public struct SearchResults: Equatable, Sendable {
     public let query: String
     public let albums: [AlbumSearchResult]
     public let artists: [BridgeArtistSummary]
-    public let tracks: [BridgeListedTrack]
+    public let tracks: [BridgeTrackRow]
     public let composers: [BridgeComposerSummary]
     public let works: [BridgeWorkSummary]
     /// Whether the search found anything of any kind.
@@ -62,6 +62,10 @@ extension BridgeTrackDisplay {
             separator: localizedCoreString("core.label.list_separator")
         )
     }
+}
+
+extension BridgeTrackRow: Identifiable {
+    public var id: String { track.trackId }
 }
 
 extension BridgeWorkSummary: Identifiable {

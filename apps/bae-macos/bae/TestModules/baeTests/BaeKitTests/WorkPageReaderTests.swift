@@ -12,7 +12,7 @@ private struct WorkFeeds: Sendable {
     let head = DetailFeed<BridgeWorkSummary>()
     let parts = DetailFeed<[BridgeWorkSummary]>()
     let releases = DetailFeed<[BridgeWorkReleaseSummary]>()
-    let tracks = DetailFeed<[BridgeListedTrack]>()
+    let tracks = DetailFeed<[BridgeTrackRow]>()
     let sections = DetailFeed<BridgeWorkSections>()
 
     var reads: WorkPageReads {

@@ -12,14 +12,14 @@ public struct WorkPageValue: Equatable, Sendable {
     public let work: BridgeWorkSummary
     public let parts: [BridgeWorkSummary]
     public let releases: [BridgeWorkReleaseSummary]
-    public let tracks: [BridgeListedTrack]
+    public let tracks: [BridgeTrackRow]
     public let sections: BridgeWorkSections
 
     public init(
         work: BridgeWorkSummary,
         parts: [BridgeWorkSummary],
         releases: [BridgeWorkReleaseSummary],
-        tracks: [BridgeListedTrack],
+        tracks: [BridgeTrackRow],
         sections: BridgeWorkSections
     ) {
         self.work = work
@@ -68,7 +68,7 @@ public final class WorkPageReader {
     @ObservationIgnored
     private var releases: DetailDelivery<[BridgeWorkReleaseSummary]>?
     @ObservationIgnored
-    private var tracks: DetailDelivery<[BridgeListedTrack]>?
+    private var tracks: DetailDelivery<[BridgeTrackRow]>?
     @ObservationIgnored
     private var sections: DetailDelivery<BridgeWorkSections>?
     /// Why a read failed, until the next `show` or `retry`.
@@ -81,7 +81,7 @@ public final class WorkPageReader {
     @ObservationIgnored
     private var releasesReader: DetailReader<[BridgeWorkReleaseSummary]>?
     @ObservationIgnored
-    private var tracksReader: DetailReader<[BridgeListedTrack]>?
+    private var tracksReader: DetailReader<[BridgeTrackRow]>?
     @ObservationIgnored
     private var sectionsReader: DetailReader<BridgeWorkSections>?
 

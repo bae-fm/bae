@@ -15,7 +15,6 @@ import fm.bae.app.creditLineNamed
 import fm.bae.app.playback.NowPlaying
 import fm.bae.app.ui.PreviewData
 import fm.bae.app.ui.albumdetail.AlbumOptionsMenu
-import fm.bae.app.ui.albumdetail.AlbumPlaybackState
 import fm.bae.app.ui.components.AndroidDetailScreen
 import fm.bae.app.ui.components.BarPicture
 import fm.bae.app.ui.components.BarSubject
@@ -53,9 +52,8 @@ class DetailBarBoardShots : BaeBoardShot() {
         val bar = playingOn(detail)
         ScreenScene {
             AlbumPageContent(
-                detail = detail,
+                detail = detail.playing(bar.track.trackId),
                 bar = bar,
-                playback = AlbumPlaybackState(currentTrackId = bar.track.trackId, isPlaying = true),
                 state = state,
                 // The release's details under the tracks make the page long enough to scroll as far as the boards draw.
                 details = releaseDetails(),
@@ -139,7 +137,6 @@ class DetailBarBoardShots : BaeBoardShot() {
                             entries = entries,
                             actions = PlaylistEntryActions(onPlay = {}, track = noTrackActions, onRemove = {}, onMove = { _, _, _ -> }),
                             listState = state,
-                            currentTrackId = { null },
                         )
                     }
                 }
