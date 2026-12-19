@@ -94,8 +94,16 @@ class SettingsPageShots : BaeBoardShot() {
         shot("android.settings.playback.loudness") {
             ScreenScene {
                 AndroidScreen(title = "Playback", onBack = {}, modifier = Modifier.fillMaxSize()) {
+                    // The section is drawn where the page puts it, under the card above it: the column's 8 dp spacing
+                    // and the section's own top padding make the board's 24 dp.
                     Column(
-                        modifier = Modifier.fillMaxSize().padding(ThemeSpace.edge),
+                        modifier =
+                            Modifier.fillMaxSize().padding(
+                                start = ThemeSpace.edge,
+                                top = ThemeSpace.related,
+                                end = ThemeSpace.edge,
+                                bottom = ThemeSpace.edge,
+                            ),
                         verticalArrangement = Arrangement.spacedBy(ThemeSpace.related),
                     ) {
                         LoudnessChoices(selected = BridgeLoudness.ALBUM, onSelect = {})
