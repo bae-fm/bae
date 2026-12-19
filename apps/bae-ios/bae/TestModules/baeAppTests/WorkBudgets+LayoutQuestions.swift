@@ -125,7 +125,10 @@ extension WorkBudgets {
         .openAlbumReleaseChoices: 52,
         .pickAlbumRelease: 101,
         .askToDeleteAlbumOnIphone: 227,
-        .deleteAlbumOnIphone: 297,
+        // The More button carries the delete question, so that its popover
+        // points at the button, and SwiftUI asks 5 more questions with it
+        // there.
+        .deleteAlbumOnIphone: 302,
         .reportAlbumDeleteFailure: 172,
         .showAlbumDevice: 146,
         .showAlbumReleaseDetails: 86,
