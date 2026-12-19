@@ -61,14 +61,14 @@ extension ShotScene {
     static let storageManagerMenuScenes: [ShotScene] = [
         ShotScene(
             id: "mac.storage.release-menu",
-            size: CGSize(width: 1_100, height: 660),
+            size: storageManagerSize,
             frame: .window(title: "Storage Manager", titleBar: .themed)
         ) {
             releaseMenuStage()
         },
         ShotScene(
             id: "mac.storage.release-menu.move-failed",
-            size: CGSize(width: 1_100, height: 660),
+            size: storageManagerSize,
             frame: .window(title: "Storage Manager", titleBar: .themed)
         ) {
             moveFailedMenuStage()
@@ -86,8 +86,8 @@ extension ShotScene {
             return row
         }
         return storageManagerStage(
-            width: 1_100,
-            height: 660,
+            width: storageManagerSize.width,
+            height: storageManagerSize.height,
             inspector: true,
             rows: rows,
             contextMenu: StorageContextMenu(
@@ -110,8 +110,8 @@ extension ShotScene {
             return row
         }
         return storageManagerStage(
-            width: 1_100,
-            height: 660,
+            width: storageManagerSize.width,
+            height: storageManagerSize.height,
             inspector: true,
             rows: rows,
             contextMenu: StorageContextMenu(

@@ -7,36 +7,34 @@ import SwiftUI
 @testable import StorageManager
 
 extension ShotScene {
-    private static let transferSize = CGSize(width: 1_100, height: 660)
-
     /// The Storage Manager over the board's releases with its fifth, Glass
     /// Harbor, queued, moving or stopped, or its sixth pinning, and over
     /// fourteen releases in each storage state (`mac.storage.window.*`).
     static let storageManagerTransferScenes: [ShotScene] = [
         ShotScene(
             id: "mac.storage.window.pin-queued",
-            size: transferSize,
+            size: storageManagerSize,
             frame: .window(title: "Storage Manager", titleBar: .themed)
         ) {
             pinQueuedStage()
         },
         ShotScene(
             id: "mac.storage.window.pinning",
-            size: transferSize,
+            size: storageManagerSize,
             frame: .window(title: "Storage Manager", titleBar: .themed)
         ) {
             pinningStage()
         },
         ShotScene(
             id: "mac.storage.window.move-failed",
-            size: transferSize,
+            size: storageManagerSize,
             frame: .window(title: "Storage Manager", titleBar: .themed)
         ) {
             moveFailedStage()
         },
         ShotScene(
             id: "mac.storage.window.move-to-this-device-failed",
-            size: transferSize,
+            size: storageManagerSize,
             frame: .window(title: "Storage Manager", titleBar: .themed)
         ) {
             moveToThisDeviceStage(
@@ -47,7 +45,7 @@ extension ShotScene {
         },
         ShotScene(
             id: "mac.storage.window.move-to-this-device-queued",
-            size: transferSize,
+            size: storageManagerSize,
             frame: .window(title: "Storage Manager", titleBar: .themed)
         ) {
             moveToThisDeviceStage(
@@ -58,28 +56,28 @@ extension ShotScene {
         },
         ShotScene(
             id: "mac.storage.window.moving-to-mac",
-            size: transferSize,
+            size: storageManagerSize,
             frame: .window(title: "Storage Manager", titleBar: .themed)
         ) {
             movingToThisDeviceStage()
         },
         ShotScene(
             id: "mac.storage.window.upload-queued",
-            size: transferSize,
+            size: storageManagerSize,
             frame: .window(title: "Storage Manager", titleBar: .themed)
         ) {
             uploadStage(missing: nil)
         },
         ShotScene(
             id: "mac.storage.window.upload-waiting",
-            size: transferSize,
+            size: storageManagerSize,
             frame: .window(title: "Storage Manager", titleBar: .themed)
         ) {
             uploadStage(missing: "01 Harbor Lights.flac")
         },
         ShotScene(
             id: "mac.storage.window.every-row-state",
-            size: CGSize(width: 1_100, height: 700),
+            size: CGSize(width: 1_100, height: 648),
             frame: .window(title: "Storage Manager", titleBar: .themed)
         ) {
             everyRowStateStage()
@@ -182,8 +180,8 @@ extension ShotScene {
         pinning: String = "rel-row-6"
     ) -> ShotStage {
         storageManagerStage(
-            width: 1_100,
-            height: 660,
+            width: storageManagerSize.width,
+            height: storageManagerSize.height,
             selected: releaseId,
             inspector: true,
             rows: rows,
@@ -528,7 +526,7 @@ extension ShotScene {
             }
         return storageManagerStage(
             width: 1_100,
-            height: 700,
+            height: 648,
             columns: .everyState,
             rows: rows,
             uploadsWait: .metered,
