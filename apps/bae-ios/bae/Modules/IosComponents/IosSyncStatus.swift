@@ -82,13 +82,16 @@ public struct IosSyncStatus<Countdown: View>: View {
                     .lineLimit(1)
                     .foregroundStyle(tone?.color ?? Theme.textSecondary)
             }
+            // Each takes the role on its own, as the role pads the lines of
+            // one text, and on the stack it would pad the pair once.
             VStack(alignment: .leading, spacing: 0) {
                 cause
+                    .themeText(.detail)
                 countdown
+                    .themeText(.detail)
                     .monospacedDigit()
                     .accessibilityAddTraits(.updatesFrequently)
             }
-            .themeText(.detail)
             .foregroundStyle(Theme.textSecondary)
             .multilineTextAlignment(.leading)
         }
