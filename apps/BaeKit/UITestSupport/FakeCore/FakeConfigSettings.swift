@@ -166,6 +166,11 @@
             }
         }
 
+        public override func setLibraryFullWidth(enabled: Bool) async throws {
+            try await line.call("setLibraryFullWidth", "\(enabled)") {}
+            changeConfig { $0.libraryFullWidth = enabled }
+        }
+
         public override func setSidePauseCountdown(
             countdown: BridgeSidePauseCountdown
         )

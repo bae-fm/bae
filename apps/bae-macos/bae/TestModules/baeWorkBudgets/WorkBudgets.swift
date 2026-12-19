@@ -542,6 +542,18 @@ enum Interaction: Hashable, Sendable {
     /// Heart in the Albums or Tracks pop-up of Settings' Library pane makes
     /// the library rate albums or tracks with hearts.
     case chooseAlbumRatingSystem, chooseTrackRatingSystem
+    /// A click on the title bar's Import or Library tab shows that section.
+    case showImportSection, showLibrarySection
+    /// Playlists in the person's menu opens the list of playlists.
+    case openPlaylistsFromPersonMenu
+    /// Toggle Queue in the View menu opens the side pane on the queue.
+    case toggleQueueFromViewMenu
+    /// Full-Width Library in the View menu lets the albums take the width.
+    case fullWidthFromViewMenu
+    /// Artists in the View menu shows the library's artists.
+    case artistsFromViewMenu
+    /// Shuffle Library in the Playback menu plays the library shuffled.
+    case shuffleLibraryFromMenu
     case releaseEditor(ReleaseEditorInteraction)
 }
 
@@ -595,6 +607,9 @@ enum WorkBudgets: WorkBudgetTableWithTurns {
             openSearchWorkTurns,
             removeAlbumSortCriterionTurns,
             openPlaylistTurns,
+            openPlaylistsFromPersonMenuTurns,
+            toggleQueueFromViewMenuTurns,
+            artistsFromViewMenuTurns,
             openNewPlaylistTurns,
             createPlaylistTurns,
             savePlaylistTurns,
@@ -734,6 +749,7 @@ extension WorkBudgets {
         openSearchWorkExceptions,
         removeAlbumSortCriterionExceptions,
         openPlaylistExceptions,
+        artistsFromViewMenuExceptions,
         backToPlaylistsExceptions,
         openNewPlaylistExceptions,
         createPlaylistExceptions,

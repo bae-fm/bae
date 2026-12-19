@@ -135,6 +135,15 @@ extension WorkBudgets {
         .deletePlaylist: 1176,
         .playPlaylistEntry: 0,
         .removePlaylistEntry: 180,
+        // Repeats count 247 or 279.
+        .showImportSection: 279,
+        .showLibrarySection: 443,
+        .openPlaylistsFromPersonMenu: 421,
+        .toggleQueueFromViewMenu: 182,
+        .fullWidthFromViewMenu: 66,
+        // Repeats count 422 or 436.
+        .artistsFromViewMenu: 436,
+        .shuffleLibraryFromMenu: 14,
         .selectQueueTab: 215,
         .resumeFromQueueCard: 249,
         .pauseFromQueueCard: 249,
