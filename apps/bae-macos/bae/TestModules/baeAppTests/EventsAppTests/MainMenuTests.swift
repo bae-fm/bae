@@ -55,7 +55,10 @@ struct MainMenuTests {
                     $0.isVisible && $0.canBecomeMain
                 }
                 #expect(windows == [run.window])
-                #expect(run.window.isKeyWindow)
+                #expect(
+                    run.window.isKeyWindow,
+                    "bae was \(NSApp.isActive ? "active" : "inactive"), and its key window was \(NSApp.keyWindow.map { "\(type(of: $0)) \($0.windowNumber)" } ?? "none"), not the test's window \(run.window.windowNumber)"
+                )
             }
         }
     }
