@@ -181,8 +181,8 @@
 .bae-m-queue-body > .bae-m-track-listed, .bae-m-queue-body > .sc-host-x > .bae-m-track-listed { flex: none; }
 .bae-m-cu-title { font: var(--type-content-title-weight) var(--type-content-title-size)/var(--type-content-title-line-height) var(--font-sans); color: var(--text-primary); }
 .bae-m-cu-desc { font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); color: var(--text-secondary); }
-/* The actions sit the same gap under the text as the line does, as in SwiftUI's ContentUnavailableView. */
-.bae-m-cu-actions { display: flex; gap: var(--space-related); }
+/* SwiftUI's ContentUnavailableView sets its actions 12pt further under the text than the line under the title, 17pt apart, and with 11pt of empty room before them, so the row's buttons sit 5.5pt right of the text's centre. */
+.bae-m-cu-actions { display: flex; gap: calc(var(--space-edge) + var(--space-hairline)); margin-top: var(--space-group); padding-left: calc(var(--space-field-inset) + var(--space-hairline)); }
 .bae-m-queue-section { display: flex; align-items: center; gap: var(--space-compact); padding: var(--space-group) var(--space-related) var(--space-inline); }
 .bae-m-queue-section-title { flex: 1; min-width: 0; font: var(--type-eyebrow-weight) var(--type-eyebrow-size)/var(--type-eyebrow-line-height) var(--font-sans); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bae-m-queue-clear { font: var(--type-eyebrow-weight) var(--type-eyebrow-size)/var(--type-eyebrow-line-height) var(--font-sans); color: var(--text-secondary); }

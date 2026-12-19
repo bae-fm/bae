@@ -1,4 +1,4 @@
-<!-- @dsCard section="macOS" group="Waits, notices and errors" height=200 -->
+<!-- @dsCard section="macOS" group="Waits, notices and errors" height=820 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>MacContentUnavailable</title></head>
@@ -9,7 +9,11 @@
   function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
-  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null, h(B.MacContentUnavailable, { title: 'Composers' })));
+  // Each row is a pane 240 points high, the least the message takes, with the message centred in it.
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Title', h(B.MacContentUnavailable, { title: 'No albums' })),
+    W('Description', h(B.MacContentUnavailable, { title: 'No albums', description: 'Import some music to get started' })),
+    W('Actions', h(B.MacContentUnavailable, { title: 'No albums', description: 'Import some music to get started' }, h(B.MacButton, null, 'Import folder…'), h(B.MacButton, null, 'Add Discogs key…')))));
 </script>
 </body>
 </html>
