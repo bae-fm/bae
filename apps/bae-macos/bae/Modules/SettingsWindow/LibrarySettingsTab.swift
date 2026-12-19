@@ -74,12 +74,9 @@ struct LibrarySettingsTab: View {
                 MacSection {
                     syncRow
                     if configStore.syncs {
-                        MacRow("People and devices") {
-                            if let count = peopleAndDevices {
-                                Text(count)
-                            }
-                        }
-                        .pressing(.opens { path.append(.people) })
+                        MacRow("People and devices") {}
+                            .value(peopleAndDevices)
+                            .pressing(.opens { path.append(.people) })
                     }
                 }
 
