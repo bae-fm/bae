@@ -221,6 +221,10 @@
         {
             try await line.call("setCacheLimit", "\(choice)") {}
         }
+
+        public override func deleteDataFromBeforeReset() async throws {
+            try await line.call("deleteDataFromBeforeReset") {}
+        }
     }
 
     extension FakeSettings {

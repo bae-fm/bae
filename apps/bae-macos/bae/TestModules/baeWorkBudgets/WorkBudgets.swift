@@ -554,6 +554,20 @@ enum Interaction: Hashable, Sendable {
     case artistsFromViewMenu
     /// Shuffle Library in the Playback menu plays the library shuffled.
     case shuffleLibraryFromMenu
+    /// Clear cache in Storage settings removes the cached files.
+    case clearStorageCache
+    /// Choosing a size in Storage settings' Keep up to sets the cache limit.
+    case chooseStorageCacheLimit
+    /// The Ask before unpinning switch saves the choice.
+    case toggleAskBeforeUnpinning
+    /// Delete… beside Old library asks before it deletes.
+    case askToDeleteBeforeReset
+    /// Cancel in the question keeps the old library.
+    case cancelDeleteBeforeReset
+    /// Delete in the question deletes the old library.
+    case confirmDeleteBeforeReset
+    /// Retry under a failed storage measurement reads it again.
+    case retryStorageRead
     case releaseEditor(ReleaseEditorInteraction)
 }
 
@@ -780,6 +794,9 @@ extension WorkBudgets {
         deleteReleaseExceptions,
         heartAlbumExceptions,
         heartTrackExceptions,
+        askToDeleteBeforeResetExceptions,
+        cancelDeleteBeforeResetExceptions,
+        confirmDeleteBeforeResetExceptions,
         manageStorageExceptions,
         newPlaylistWithTrackExceptions,
         openArtistFromAlbumExceptions,

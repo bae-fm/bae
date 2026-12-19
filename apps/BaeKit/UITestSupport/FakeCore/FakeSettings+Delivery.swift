@@ -18,6 +18,11 @@
             for read in storageReads.all { read.values.deliver(storage) }
         }
 
+        /// The read of what this device keeps failed with `error`.
+        public func failDeviceStorage(_ error: any Error) {
+            for read in storageReads.all { read.values.fail(error) }
+        }
+
         public func deliverRatingSystems(_ systems: BridgeRatingSystems) {
             ratingSystems = systems
             for read in ratingReads.all { read.values.deliver(systems) }
