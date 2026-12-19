@@ -6,46 +6,27 @@ import BaeKit
 
     /// A sentence whose Markdown links open their addresses, as a
     /// `LinkSentenceTextView`, so VoiceOver reads each link as an enabled link
-    /// of its own: in `text`'s type, the links in `linkColor` and the other
-    /// words in `wordColor`.
+    /// of its own: in the body text style, the links in the accent colour and the
+    /// other words in the secondary text colour.
     public struct MacLinkedText: View {
         @CountsBody(MacLinkedText.self)
         private var countsBody
 
         private let sentence: AttributedString
-        private let text: ThemeText
-        private let linkColor: Color
-        private let wordColor: Color
 
-        public init(
-            _ sentence: AttributedString,
-            text: ThemeText,
-            linkColor: Color,
-            wordColor: Color
-        ) {
+        public init(_ sentence: AttributedString) {
             self.sentence = sentence
-            self.text = text
-            self.linkColor = linkColor
-            self.wordColor = wordColor
         }
 
         public var body: some View {
-            AddressSentenceView(
-                sentence: sentence,
-                text: text,
-                linkColor: linkColor,
-                wordColor: wordColor
-            )
-            .countsLayout(countsBody)
+            AddressSentenceView(sentence: sentence)
+                .countsLayout(countsBody)
         }
     }
 
     /// The text view behind `MacLinkedText`.
     private struct AddressSentenceView: NSViewRepresentable {
         let sentence: AttributedString
-        let text: ThemeText
-        let linkColor: Color
-        let wordColor: Color
 
         func makeNSView(context: Context) -> LinkSentenceTextView {
             LinkSentenceTextView()
@@ -66,9 +47,9 @@ import BaeKit
                         isLink: $0.address != nil
                     )
                 },
-                text: text,
-                linkColor: NSColor(linkColor),
-                wordColor: NSColor(wordColor),
+                text: .body,
+                linkColor: NSColor(Theme.accent),
+                wordColor: NSColor(Theme.textSecondary),
                 pointerOver: nil
             )
         }
