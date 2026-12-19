@@ -176,24 +176,16 @@ struct PressingTableLayout: Layout {
         _ result: inout PressingColumnWidths,
         widths: [PressingColumn: CGFloat]
     ) {
-        func columnWidth(of column: PressingColumn) -> CGFloat {
-            guard let width = widths[column] else {
-                preconditionFailure(
-                    "the pressing table has no column \(column)"
-                )
-            }
-            return width
-        }
         var x = MacPressingRow.horizontalPadding
         for column in PressingColumn.beforeDetails {
-            let placed = columnWidth(of: column)
+            let placed = widths[column, default: 0]
             result.extents[column] = .init(start: x, width: placed)
             x += placed + ThemeSpace.edge
         }
         result.detailsStart = x
         x += result.details + ThemeSpace.edge
         for kind in kinds {
-            let placed = columnWidth(of: .kind(kind))
+            let placed = widths[.kind(kind), default: 0]
             result.extents[.kind(kind)] = .init(start: x, width: placed)
             x += placed + ThemeSpace.edge
         }
