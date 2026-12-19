@@ -33,7 +33,7 @@ enum GridHost {
         }
         catch {
             let reason =
-                "\(error); \(RunningApp.host.state); the app's log ends:\n\(appLogEnd(4_000))"
+                "\(error); \(RunningApp.host.state); the app's log ends:\n\(LaunchLog.read { String($0.suffix(4_000)) })"
             libraryFailure = reason
             throw LibraryNotOpen(reason: reason)
         }
@@ -69,20 +69,5 @@ enum GridHost {
             }
         }
         return try await body()
-    }
-
-    /// The last `count` characters of the log the app writes for the run.
-    private static func appLogEnd(_ count: Int) -> String {
-        guard let path = RunningApp.host.launchLogPath else {
-            return "The test host has no log path."
-        }
-        RunningApp.host.flushLaunchLog()
-        do {
-            let log = try String(contentsOfFile: path, encoding: .utf8)
-            return String(log.suffix(count))
-        }
-        catch {
-            return "The test host could not read its log at \(path). \(error)"
-        }
     }
 }

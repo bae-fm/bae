@@ -20,6 +20,7 @@ bae_swift_test_library(
         "ImportFixture.swift",
         "KeyFocusCheck.swift",
         "KeyFocusScope.swift",
+        "LaunchLog.swift",
         "LayerPanels.swift",
         "MenuLookup.swift",
         "NSView+FirstDescendant.swift",
