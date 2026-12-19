@@ -81,6 +81,14 @@ extension EnvironmentValues {
     var revealedTrack: RevealedTrack?
 }
 
+extension EnvironmentValues {
+    /// The id of the track the grid's reveal names, which a list builds the
+    /// row of whether or not the row is in view; `nil` outside a grid or with
+    /// no reveal.
+    @MainActor
+    public var revealedTrackId: String? { revealedTrack?.id }
+}
+
 extension View {
     /// Marks this view as `trackId`'s row, which a reveal naming the track
     /// scrolls into view and then flashes.

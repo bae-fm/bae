@@ -61,12 +61,23 @@ struct AlbumDetailOpensTests {
                 #expect(firstHeight > 0)
                 #expect(heights.allSatisfy { $0 == firstHeight })
                 #expect(counter.work(of: "AlbumDetailView")?.bodies == 1)
-                for track in ["Track 1-01", "Track 12-13"] {
-                    #expect(
-                        try run.lists("\(Self.album) \(track)"),
-                        "the detail lists no \(Self.album) \(track)"
-                    )
+                // The detail opens below the window and builds none of its
+                // rows. Scrolled to the end, it builds the rows in view and
+                // leaves the first discs' rows unbuilt.
+                #expect(
+                    try !run.lists("\(Self.album) Track 12-13"),
+                    "the detail lists \(Self.album) Track 12-13, below its window"
+                )
+                try await run.scroll(to: .end)
+                try await run.settled(
+                    "the detail's last rows to be built"
+                ) {
+                    try run.lists("\(Self.album) Track 12-13")
                 }
+                #expect(
+                    try !run.lists("\(Self.album) Track 1-01"),
+                    "the detail lists \(Self.album) Track 1-01, above its window"
+                )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }

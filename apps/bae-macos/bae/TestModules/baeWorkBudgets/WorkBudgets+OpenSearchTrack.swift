@@ -13,10 +13,16 @@ extension WorkBudgets {
             (
                 "picking a result empties the field, closes the card and gives up the keyboard, and the title bar draws as they change",
                 [
-                    "MacSearchField": [.body: 3],
+                    "MacSearchField": [.body: 4],
                     "MacTitleBar": [.body: 5],
                 ]
-            )
+            ),
+            (
+                "the album's detail builds no track row until its column knows which rows the scroll shows, then builds those, and the scroll to the track's row shows others",
+                [
+                    "VisibleTrackColumn": [.body: 6]
+                ]
+            ),
         ]
     )
 }

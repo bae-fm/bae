@@ -188,7 +188,7 @@ extension WorkBudgets {
         .openSyncSettings: 1157,
         .showRestoreCode: 971,
         // In the Library alone, 20 of the questions are the albums view's.
-        .openAlbumDetail: 3628,
+        .openAlbumDetail: 773,
         // Settings interaction totals.
         .addSettingsFilenameValue: 97,
         .addSettingsFolderValue: 94,
@@ -364,7 +364,7 @@ extension WorkBudgets {
         .importList(.showIdentifiedFound): 178,
         .importList(.showUnmatchedFound): 178,
         .importList(.showNotLookedUpFound): 178,
-        .openSearchTrack: 1841,
+        .openSearchTrack: 1925,
         // The artist's page lays the window out again as each read and cover
         // answers. 4 of the questions place the strip that covers the gap
         // above the page's section headings.

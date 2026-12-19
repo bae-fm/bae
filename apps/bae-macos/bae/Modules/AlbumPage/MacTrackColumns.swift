@@ -1,4 +1,6 @@
+import AlbumGrid
 import AlbumTracks
+import AppKit
 import BaeKit
 import BaeKitStore
 import BaeKitViews
@@ -91,39 +93,188 @@ struct MacTrackColumns: View {
         tracks: [Track],
         positionWidth: CGFloat
     ) -> some View {
-        TrackColumnLayout(
+        VisibleTrackColumn(
+            tracks: tracks,
             rowHeight: isCompilation ? rowHeightCompilation : rowHeight
-        ) {
-            ForEach(tracks, id: \.id) { track in
-                TrackRowView(
-                    track: track,
-                    // Core sets this only for a compilation.
-                    artist: track.displayArtist?.text,
-                    positionWidth: positionWidth,
-                    onPlay: { onPlayFromTrack(track.id) },
-                    onTogglePlayPause: onTogglePlayPause,
-                    onAddNext: onAddNext,
-                    onAddToQueue: onAddToQueue,
-                    onExportTrack: onExportTrack,
-                    onRate: { onRateTrack(track.id, $0) },
-                    onSetHearted: { await onSetTrackHearted(track.id, $0) },
-                    playlists: playlists,
-                    picking: picking
-                )
-                .equatable()
-            }
+        ) { track in
+            TrackRowView(
+                track: track,
+                // Core sets this only for a compilation.
+                artist: track.displayArtist?.text,
+                positionWidth: positionWidth,
+                onPlay: { onPlayFromTrack(track.id) },
+                onTogglePlayPause: onTogglePlayPause,
+                onAddNext: onAddNext,
+                onAddToQueue: onAddToQueue,
+                onExportTrack: onExportTrack,
+                onRate: { onRateTrack(track.id, $0) },
+                onSetHearted: { await onSetTrackHearted(track.id, $0) },
+                playlists: playlists,
+                picking: picking
+            )
+            .equatable()
         }
         // VoiceOver reads each column in track order before moving to the next.
         .accessibilityElement(children: .contain)
     }
 }
 
+/// A column of track rows that builds the rows in the visible part of its
+/// scroll and a margin around it, and the row of the track a reveal names.
+/// The column is as tall as all its rows, so its scroll and the rows' places
+/// do not change as rows are built.
+private struct VisibleTrackColumn<Row: View>: View {
+    @CountsBody(VisibleTrackColumn.self)
+    private var countsBody
+
+    /// The rows built beyond each edge of the visible part.
+    private static var margin: Int { 10 }
+
+    let tracks: [Track]
+    let rowHeight: CGFloat
+    @ViewBuilder
+    let row: (Track) -> Row
+
+    @Environment(\.revealedTrackId)
+    private var revealedTrackId
+    /// The rows in view, in blocks of `margin`, as the scroll last reported;
+    /// none until the column is in a window.
+    @State
+    private var visible: Range<Int>?
+
+    var body: some View {
+        let built = builtRows
+        TrackColumnLayout(rowHeight: rowHeight, count: tracks.count) {
+            ForEach(built, id: \.self) { index in
+                row(tracks[index])
+                    .layoutValue(key: TrackRowIndex.self, value: index)
+            }
+        }
+        .background(
+            VisibleSpanReader(rowHeight: rowHeight) { span in
+                visible = span
+            }
+        )
+        .countsLayout(countsBody)
+    }
+
+    /// The indexes of the rows to build, in order.
+    private var builtRows: [Int] {
+        let shown = visible ?? 0..<0
+        let revealed = tracks.firstIndex { $0.id == revealedTrackId }
+        return (0..<tracks.count)
+            .filter {
+                shown.contains($0) || $0 == revealed
+            }
+    }
+}
+
+/// The index of a track row in its column.
+private struct TrackRowIndex: LayoutValueKey {
+    static let defaultValue = 0
+}
+
+/// Reports the rows of a column that its scroll shows, plus a margin, in
+/// blocks, when its scroll or its place moves them.
+private struct VisibleSpanReader: NSViewRepresentable {
+    let rowHeight: CGFloat
+    let report: (Range<Int>?) -> Void
+
+    func makeNSView(context: Context) -> SpanView {
+        SpanView()
+    }
+
+    func updateNSView(_ view: SpanView, context: Context) {
+        view.rowHeight = rowHeight
+        view.report = report
+        view.measure()
+    }
+
+    final class SpanView: NSView {
+        var rowHeight: CGFloat = 1
+        var report: ((Range<Int>?) -> Void)?
+        private var last: Range<Int>?
+        /// The views whose scroll or place moves this one in the window: the
+        /// clip view and each view between this one and its scroll's
+        /// document.
+        private var observed: [NSView] = []
+
+        override var isFlipped: Bool { true }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            let center = NotificationCenter.default
+            for view in observed {
+                center.removeObserver(self, name: nil, object: view)
+            }
+            observed = []
+            if let clip = enclosingScrollView?.contentView {
+                clip.postsBoundsChangedNotifications = true
+                center.addObserver(
+                    self,
+                    selector: #selector(moved),
+                    name: NSView.boundsDidChangeNotification,
+                    object: clip
+                )
+                observed.append(clip)
+                var view: NSView? = self
+                while let current = view, current !== clip {
+                    current.postsFrameChangedNotifications = true
+                    center.addObserver(
+                        self,
+                        selector: #selector(moved),
+                        name: NSView.frameDidChangeNotification,
+                        object: current
+                    )
+                    observed.append(current)
+                    view = current.superview
+                }
+            }
+            measure()
+        }
+
+        override func layout() {
+            super.layout()
+            measure()
+        }
+
+        @objc
+        private func moved() {
+            measure()
+        }
+
+        /// Reports the rows that `visibleRect` reaches, once it differs from
+        /// the last report.
+        func measure() {
+            guard window != nil, rowHeight > 0 else { return }
+            // The visible rectangle reaches past this view's own bounds.
+            let rect = visibleRect.intersection(bounds)
+            let block = 10
+            var span = 0..<0
+            if !rect.isNull, !rect.isEmpty {
+                let first = Int((rect.minY / rowHeight).rounded(.down))
+                let end = Int((rect.maxY / rowHeight).rounded(.up))
+                span =
+                    max(0, first / block * block - block)..<max(
+                        0,
+                        end / block + 2
+                    ) * block
+            }
+            guard span != last else { return }
+            last = span
+            report?(span)
+        }
+    }
+}
+
 /// A column of track rows, each `rowHeight` tall and as wide as the column,
 /// one under another. The column's height and each row's place follow from
-/// the number of rows, so the layout asks no row its size, and it gives no
+/// the number of rows and each row's index, so the layout asks no row its size, and it gives no
 /// guide, so its parent asks no row where its guides are.
 private struct TrackColumnLayout: GuidelessLayout {
     let rowHeight: CGFloat
+    /// The rows of the whole column, built or not.
+    let count: Int
 
     func sizeThatFits(
         proposal: ProposedViewSize,
@@ -132,7 +283,7 @@ private struct TrackColumnLayout: GuidelessLayout {
     ) -> CGSize {
         CGSize(
             width: proposal.replacingUnspecifiedDimensions().width,
-            height: rowHeight * CGFloat(subviews.count)
+            height: rowHeight * CGFloat(count)
         )
     }
 
@@ -143,7 +294,8 @@ private struct TrackColumnLayout: GuidelessLayout {
         cache: inout ()
     ) {
         let row = ProposedViewSize(width: bounds.width, height: rowHeight)
-        for (index, subview) in subviews.enumerated() {
+        for subview in subviews {
+            let index = subview[TrackRowIndex.self]
             subview.place(
                 at: CGPoint(
                     x: bounds.minX,
