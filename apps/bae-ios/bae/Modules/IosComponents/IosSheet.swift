@@ -1,6 +1,5 @@
 import BaeKit
 import BaeKitViews
-import IosServices
 import SwiftUI
 import UIKit
 import os.log
@@ -87,6 +86,9 @@ public struct IosSheet<Content: View>: View {
     private var indicatorBelow: CGFloat = 0
     @State
     private var sheetWindow: IosSheetWindow?
+    /// The bug of a presenting window with no width, shown over the sheet.
+    @State
+    private var failure: DisplayError?
 
     /// The heights of the grabber and bar, and of the content of a sheet as
     /// tall as its content, once laid out.
@@ -157,12 +159,14 @@ public struct IosSheet<Content: View>: View {
         .presentationDragIndicator(.hidden)
         .presentationCornerRadius(ThemeRadius.panel)
         .presentationBackground(Theme.background)
+        .failureAlert($failure)
         .modifier(
             IosSheetDrawnDetents(
                 height: height,
                 measured: measured,
                 presenter: presenter,
-                attachedWindow: $sheetWindow
+                attachedWindow: $sheetWindow,
+                failure: $failure
             )
         )
         .countsLayout(countsBody)
@@ -263,15 +267,17 @@ struct IosSheetWindow: Equatable {
 }
 
 /// A sheet presented directly by SwiftUI can measure its own window once it
-/// attaches. The app's presenters supply that geometry before it appears.
+/// attaches. The app's presenters supply that geometry before it appears. A
+/// window with no width is a bug, which the reader reports and gives the
+/// sheet to show (`failure`).
 private struct IosSheetWindowReader: UIViewRepresentable {
     @Binding
     var window: IosSheetWindow?
+    @Binding
+    var failure: DisplayError?
 
     @Environment(BugReports.self)
     private var bugReports
-    @Environment(SessionMessages.self)
-    private var messages
 
     func makeUIView(context _: Context) -> Reader {
         Reader()
@@ -279,13 +285,13 @@ private struct IosSheetWindowReader: UIViewRepresentable {
 
     func updateUIView(_ view: Reader, context _: Context) {
         view.measure = { window = $0 }
-        view.reportNoWidth = { [bugReports, messages] in
-            BugReports.reportAndTell(
-                "measure the window presenting a sheet",
-                detail: "the window has no width",
-                reporter: bugReports,
-                messages: messages,
-                logger: logger
+        view.reportNoWidth = { [bugReports] in
+            failure = DisplayError(
+                logger.reportBug(
+                    operation: "measure the window presenting a sheet",
+                    detail: "the window has no width",
+                    to: bugReports
+                )
             )
         }
         view.publishWindow()
@@ -340,6 +346,8 @@ private struct IosSheetDrawnDetents: ViewModifier {
     let presenter: IosSheetWindow?
     @Binding
     var attachedWindow: IosSheetWindow?
+    @Binding
+    var failure: DisplayError?
 
     /// How far in from each side the system draws a partial-height sheet,
     /// and how much taller than its detent it makes one above a keyboard:
@@ -361,7 +369,7 @@ private struct IosSheetDrawnDetents: ViewModifier {
             content.presentationDetents(detents(height, in: presenter ?? attachedWindow))
                 .background {
                     if presenter == nil {
-                        IosSheetWindowReader(window: $attachedWindow)
+                        IosSheetWindowReader(window: $attachedWindow, failure: $failure)
                             .allowsHitTesting(false)
                             .accessibilityHidden(true)
                     }
