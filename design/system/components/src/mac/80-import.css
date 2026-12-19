@@ -131,7 +131,7 @@
 /* The year cell is at least as wide as an album's 40pt cover, so the year column, with the row's inset, is at least 48pt. The label cell is at least 200pt, its space after it included. */
 .bae-m-prow-year { min-width: 40px; }
 /* The label takes a related space more after it, and the details a group's before the identifier columns. */
-.bae-m-prow-label { box-sizing: border-box; min-width: 200px; padding-right: var(--space-related); }
+.bae-m-prow-label { box-sizing: border-box; padding-right: var(--space-related); }
 .bae-m-prow-details { padding-right: var(--space-group); }
 .bae-m-prow-details-line { display: grid; align-items: center; column-gap: var(--space-compact); }
 /* Each word is a column of its own that grows to the word's width, so the words share the line as the details' texts do (MacPressingRow). */

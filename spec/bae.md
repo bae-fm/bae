@@ -2764,8 +2764,8 @@ album, and the other columns have no headings. A pressing that an identifier
 kind names shows a dot in that column, and the cell is empty otherwise. A run
 that found its releases by the title search has no identifier columns, and
 neither has a typed search. The label column is as wide as its widest label,
-at least 200pt, with 8pt more space after it, and the details column takes the
-spare width. Columns are 16pt apart, and the chevron is 40pt from the last
+and 200pt where the pane has room, with 8pt more space after it, and the
+details column takes the spare width, at least 100pt. Columns are 16pt apart, and the chevron is 40pt from the last
 column. The year is strong, the label secondary, and the catalog number,
 country, format and details tertiary. The details cell shows each detail in the
 catalog's own words and casing, such as `Club edition` or `LP`, as separate

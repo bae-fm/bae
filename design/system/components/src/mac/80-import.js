@@ -452,7 +452,7 @@
   var PressingKinds = React.createContext([]);
   function MacPressingTable(props) {
     var kinds = list(props.kinds);
-    var tracks = ['max-content', 'max-content', 'max-content', 'max-content', 'max-content', 'minmax(150px, 1fr)'].concat(kinds.map(function () { return 'max-content'; }), ['calc(11px + var(--space-section))']);
+    var tracks = ['max-content', 'minmax(max-content, 200px)', 'max-content', 'max-content', 'max-content', 'minmax(100px, 1fr)'].concat(kinds.map(function () { return 'max-content'; }), ['calc(11px + var(--space-section))']);
     return h(PressingKinds.Provider, { value: kinds }, h('div', { className: 'bae-m-ptable', style: { gridTemplateColumns: tracks.join(' ') } },
       kinds.length ? h('div', { className: 'bae-m-ptable-kinds' }, kinds.map(function (k, i) { return h('span', { key: k, className: 'bae-m-ptable-kind', style: { gridColumn: 7 + i } }, k); })) : null,
       h('div', { className: 'bae-m-ptable-groups' }, props.children)));

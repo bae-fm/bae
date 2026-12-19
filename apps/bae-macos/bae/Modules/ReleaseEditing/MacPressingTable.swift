@@ -66,7 +66,7 @@ enum PressingColumn: Hashable {
         switch self {
         // The board's 48 point column holds the row's 8 point inset.
         case .year: 40
-        case .label: 200
+        case .label: 0
         case .kind: pressingDotSize
         case .catalog, .country, .format: 0
         }
@@ -80,7 +80,11 @@ struct PressingTableColumns: Equatable {
     /// The widest each column's cells are drawn, as the rows last reported.
     var measured: [PressingColumn: CGFloat] = [:]
 
-    /// The column's width; `nil` until a row has reported its cells.
+    /// The width the label column takes where the table's box has room.
+    static let labelRoomyWidth: CGFloat = 200
+
+    /// The column's width, the least one for the label column; `nil` until a
+    /// row has reported its cells.
     func width(of column: PressingColumn) -> CGFloat? {
         measured[column].map { max($0, column.leastWidth) }
     }
@@ -89,6 +93,30 @@ struct PressingTableColumns: Equatable {
 extension EnvironmentValues {
     @Entry
     var pressingTable = PressingTableColumns()
+}
+
+extension View {
+    /// The view at `column`'s width in `table`. The label column grows from
+    /// its widest label to 200 points where the table's box has room, and
+    /// every other column keeps one width.
+    @ViewBuilder
+    fileprivate func pressingColumnFrame(
+        _ column: PressingColumn,
+        of table: PressingTableColumns,
+        alignment: Alignment = .center
+    ) -> some View {
+        let width = table.width(of: column)
+        if column == .label, let width {
+            frame(
+                minWidth: width,
+                maxWidth: max(width, PressingTableColumns.labelRoomyWidth),
+                alignment: alignment
+            )
+        }
+        else {
+            frame(width: width, alignment: alignment)
+        }
+    }
 }
 
 private struct PressingColumnWidths: PreferenceKey {
@@ -129,10 +157,8 @@ struct MacPressingTable<Content: View>: View {
                     }
                     else {
                         Color.clear
-                            .frame(
-                                width: pressingTable.width(of: column),
-                                height: 0
-                            )
+                            .frame(height: 0)
+                            .pressingColumnFrame(column, of: pressingTable)
                     }
                 } details: {
                     Color.clear.frame(height: 0)
@@ -161,7 +187,7 @@ struct PressingTableRow<Cell: View, Details: View, Chevron: View>: View {
     private var countsBody
 
     /// The least width of the details column.
-    private static var detailsLeastWidth: CGFloat { 150 }
+    private static var detailsLeastWidth: CGFloat { 100 }
     /// The chevron's column: its 11 point frame and a section's space before
     /// it, less the row's 8 point inset that the board's column holds.
     private static var chevronColumnWidth: CGFloat {
@@ -181,7 +207,9 @@ struct PressingTableRow<Cell: View, Details: View, Chevron: View>: View {
     var body: some View {
         HStack(spacing: ThemeSpace.edge) {
             ForEach(PressingColumn.beforeDetails, id: \.self) { column in
+                // The label column takes its room before the details do.
                 cell(column)
+                    .layoutPriority(column == .label ? 1 : 0)
             }
             details
                 .frame(
@@ -216,7 +244,7 @@ struct PressingCell<Content: View>: View {
     var body: some View {
         content
             .cutLine(.prose)
-            .frame(width: table.width(of: column), alignment: alignment)
+            .pressingColumnFrame(column, of: table, alignment: alignment)
             .background(alignment: .leading) {
                 content
                     .lineLimit(1)
