@@ -84,7 +84,9 @@ public struct IosLibraryRow: View {
                     .buttonStyle(IosLibraryRowPressStyle())
             }
             else {
-                content
+                // The sort that reads the trailing words after the subtitle
+                // holds within the row's container.
+                content.accessibilityElement(children: .contain)
             }
         }
         .countsLayout(countsBody)
@@ -111,6 +113,9 @@ public struct IosLibraryRow: View {
                     .themeText(.detail)
                     .monospacedDigit()
                     .foregroundStyle(Theme.textSecondary)
+                    // The words sit between the title's and the subtitle's
+                    // heights, and VoiceOver reads them after both.
+                    .accessibilitySortPriority(-1)
             }
         }
         .padding(.vertical, ThemeSpace.compact)
