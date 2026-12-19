@@ -105,7 +105,7 @@ extension ShotScene {
         ShotScene(id: "ios.playback.full-player") {
             fullPlayer(albumsLibrary(BoardLibrary.albums, readsPlaylists: true))
         },
-        ShotScene(id: "ios.playback.full-player.more", taps: "More") {
+        ShotScene(id: "ios.playback.full-player.more", touches: "More") {
             fullPlayer(albumsLibrary(BoardLibrary.albums, readsPlaylists: true))
         },
         ShotScene(id: "ios.playback.full-player.no-volume") {

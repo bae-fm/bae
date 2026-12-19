@@ -47,13 +47,13 @@ extension ShotScene {
                 scrolled: 440
             )
         },
-        ShotScene(id: "ios.playlists.menu", taps: "Playlist options") {
+        ShotScene(id: "ios.playlists.menu", touches: "Playlist options") {
             lateNight()
         },
-        ShotScene(id: "ios.playlists.edit", taps: ["Playlist options", "Edit playlist…"]) {
+        ShotScene(id: "ios.playlists.edit", touches: ["Playlist options", "Edit playlist…"]) {
             lateNight()
         },
-        ShotScene(id: "ios.playlists.delete", taps: ["Playlist options", "Delete playlist…"]) {
+        ShotScene(id: "ios.playlists.delete", touches: ["Playlist options", "Delete playlist…"]) {
             lateNight()
         },
         // Add to playlist… opens from a track's long-press menu, which a shot

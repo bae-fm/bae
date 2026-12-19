@@ -38,7 +38,7 @@ extension ShotScene {
         home(
             "ios.component.welcome-home.menu-open",
             .resting,
-            taps: "Options for Home music"
+            touches: "Options for Home music"
         ),
     ]
 
@@ -55,9 +55,9 @@ extension ShotScene {
     private static func home(
         _ id: String,
         _ state: WelcomeLibraries,
-        taps: ShotTaps = []
+        touches: ShotTouches = []
     ) -> ShotScene {
-        ShotScene(id: id, frame: .component, taps: taps) {
+        ShotScene(id: id, frame: .component, touches: touches) {
             ShotStage(
                 asScreen: IosScreen {
                     IosWelcomeHome {

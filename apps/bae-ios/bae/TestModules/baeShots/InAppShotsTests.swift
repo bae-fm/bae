@@ -28,6 +28,7 @@ final class InAppShotsTests: XCTestCase {
         try InAppScreen.requireAccessibility()
         let environment = ProcessInfo.processInfo.environment
         let request = try ShotRequest(environment)
+        try request.part?.claim()
         let out = request.out
         try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
         // A scene that crashes the host ends this process, and xcodebuild runs
@@ -81,9 +82,13 @@ final class InAppShotsTests: XCTestCase {
     private func shoot(_ id: String, on scene: UIWindowScene, into out: URL) async throws -> Int {
         var mark = try await mark(ShotLaunch.ready(id), ShotLaunch.failed(id), on: scene)
         var number = 0
-        while let label = mark.accessibilityValue, !label.isEmpty {
+        while let value = mark.accessibilityValue, !value.isEmpty {
             number += 1
-            try tap(label, scene: id, mark: mark, on: scene)
+            let touch = try ShotTouch(markValue: value)
+            guard touch.gesture == .tap else {
+                throw Failed(description: "the in-app test cannot \(touch)")
+            }
+            try tap(touch.label, scene: id, mark: mark, on: scene)
             mark = try await self.mark(
                 ShotLaunch.opened(id, after: number),
                 ShotLaunch.failed(id),

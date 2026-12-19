@@ -14,7 +14,7 @@ extension ShotScene {
     static let libraryPageScenes: [ShotScene] = [
         ShotScene(id: "ios.library.person") { personPage(BoardPerson.juno) },
         // The bar's menu button comes before the bio's More in reading order.
-        ShotScene(id: "ios.library.person.menu", taps: "More#1") {
+        ShotScene(id: "ios.library.person.menu", touches: "More#1") {
             personPage(BoardPerson.juno)
         },
         ShotScene(id: "ios.library.person.band") { personPage(BoardPerson.band) },

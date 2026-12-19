@@ -377,15 +377,16 @@ git_override(
 )
 
 # The native tests' screenshot sources and the programs that draw and compare
-# the boards come from the shots module. The pin is the commit that builds pins,
-# so the take's BUILD file and the harness come from the same shots. The
+# the boards come from the shots module. builds writes the take's BUILD file,
+# which loads this module's rules (shots/rules.bzl, shots/take.bzl), so those
+# files must be the same here as in the commit that builds pins. The
 # install-shots action reads this pin. To check a change to the sources
 # or the programs before it lands, pass `--override_module=shots=<shots
 # worktree>` to `builds bazel`.
 bazel_dep(name = "shots")
 git_override(
     module_name = "shots",
-    commit = "bc45c278e34ccd97cc3e8bf5630cff4c1744c134",
+    commit = "931e0c8b3961c4a4644561bc34961298908ce7d6",
     remote = "https://github.com/bae-fm/shots.git",
 )
 

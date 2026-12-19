@@ -58,7 +58,7 @@ extension ShotScene {
             )
             return fullPlayer(shot)
         },
-        ShotScene(id: "ios.component.full-player.menu", taps: "More") {
+        ShotScene(id: "ios.component.full-player.menu", touches: "More") {
             fullPlayer(albumsLibrary(BoardLibrary.albums, readsPlaylists: true))
         },
     ]

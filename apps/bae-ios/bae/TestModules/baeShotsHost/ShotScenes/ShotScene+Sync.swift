@@ -20,7 +20,7 @@ extension ShotScene {
         ShotScene(id: "ios.settings.sync.onedrive") {
             syncPage(BoardSync.oneDrive)
         },
-        ShotScene(id: "ios.settings.sync.code-shown", taps: "Show code") {
+        ShotScene(id: "ios.settings.sync.code-shown", touches: "Show code") {
             syncPage(BoardSync.dropbox)
         },
         ShotScene(id: "ios.settings.sync.pending") {

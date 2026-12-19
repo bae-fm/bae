@@ -100,10 +100,10 @@ extension ShotScene {
                 in: ShotLibrary(elapsed: 88, track: .northbound)
             )
         },
-        ShotScene(id: "ios.album.menu", taps: "Album options") {
+        ShotScene(id: "ios.album.menu", touches: "Album options") {
             albumPage(BoardAlbum.lowTideHours.pinned)
         },
-        ShotScene(id: "ios.album.rate", taps: ["Album options", "Rate"]) {
+        ShotScene(id: "ios.album.rate", touches: ["Album options", "Rate"]) {
             var detail = BoardAlbum.lowTideHours.pinned
             detail.rating = .stars(
                 mine: .four,
@@ -111,34 +111,34 @@ extension ShotScene {
             )
             return albumPage(detail)
         },
-        ShotScene(id: "ios.album.rating.heart", taps: "Album options") {
+        ShotScene(id: "ios.album.rating.heart", touches: "Album options") {
             var detail = BoardAlbum.lowTideHours.pinned
             detail.rating = .heart(hearted: true, hearters: [.you, .member(name: "Ana")])
             return albumPage(detail)
         },
-        ShotScene(id: "ios.album.rating.none", taps: "Album options") {
+        ShotScene(id: "ios.album.rating.none", touches: "Album options") {
             var detail = BoardAlbum.lowTideHours.pinned
             detail.rating = .hidden
             return albumPage(detail)
         },
-        ShotScene(id: "ios.album.set-primary-release", taps: "Album options") {
+        ShotScene(id: "ios.album.set-primary-release", touches: "Album options") {
             var detail = BoardAlbum.lowTideHours.pinned.withReissue
             detail.shownReleaseCanBecomePrimary = true
             return albumPage(detail)
         },
-        ShotScene(id: "ios.album.delete", taps: ["Album options", "Delete album…"]) {
+        ShotScene(id: "ios.album.delete", touches: ["Album options", "Delete album…"]) {
             albumPage(BoardAlbum.lowTideHours.pinned)
         },
         ShotScene(
             id: "ios.album.delete.failed",
-            taps: ["Album options", "Delete album…", "Delete"]
+            touches: ["Album options", "Delete album…", "Delete"]
         ) {
             albumPage(BoardAlbum.lowTideHours.pinned, deleteFailure: deleteFailure)
         },
-        ShotScene(id: "ios.album.unpin", taps: ["Album options", "Unpin"]) {
+        ShotScene(id: "ios.album.unpin", touches: ["Album options", "Unpin"]) {
             albumPage(BoardAlbum.lowTideHours.pinned)
         },
-        ShotScene(id: "ios.album.on-another-device-sheet", taps: "Show where it is") {
+        ShotScene(id: "ios.album.on-another-device-sheet", touches: "Show where it is") {
             albumPage(
                 BoardAlbum.lowTideHours.changingRelease { release in
                     release.playability = .onOtherDevice(device: .active(name: "Ana’s Mac"))

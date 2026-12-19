@@ -12,7 +12,7 @@ extension ShotScene {
         component("ios.component.more-menu.closed") {
             menuRow()
         },
-        ShotScene(id: "ios.component.more-menu.open", frame: .component, taps: "More") {
+        ShotScene(id: "ios.component.more-menu.open", frame: .component, touches: "More") {
             ShotStage(menuRow())
         },
     ]

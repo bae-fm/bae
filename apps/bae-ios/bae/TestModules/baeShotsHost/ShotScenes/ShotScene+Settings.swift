@@ -41,7 +41,7 @@ extension ShotScene {
         ShotScene(id: "ios.settings.library.sync-problem") {
             libraryPage(sync: BoardSettings.cloudFull)
         },
-        ShotScene(id: "ios.settings.library.rename", taps: "Name, Home music") {
+        ShotScene(id: "ios.settings.library.rename", touches: "Name, Home music") {
             libraryPage()
         },
         ShotScene(id: "ios.settings.library.rename-waiting") {
@@ -68,13 +68,13 @@ extension ShotScene {
         },
         ShotScene(
             id: "ios.settings.playback.receiver-menu",
-            taps: "Options for Living Room"
+            touches: "Options for Living Room"
         ) {
             playbackPage(castEnabled: true, receivers: BoardSettings.receivers)
         },
         ShotScene(
             id: "ios.settings.playback.receiver-details",
-            taps: ["Options for Living Room", "Details…"]
+            touches: ["Options for Living Room", "Details…"]
         ) {
             playbackPage(castEnabled: true, receivers: BoardSettings.receivers)
         },
@@ -96,7 +96,7 @@ extension ShotScene {
         },
         ShotScene(
             id: "ios.settings.storage.delete-from-before-reset",
-            taps: "Delete this data, 540 MB · nothing uses it"
+            touches: "Delete this data, 540 MB · nothing uses it"
         ) {
             storagePage(BoardStorage.beforeReset)
         },

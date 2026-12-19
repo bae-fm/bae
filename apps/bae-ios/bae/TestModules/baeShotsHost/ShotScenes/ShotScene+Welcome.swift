@@ -19,21 +19,21 @@ extension ShotScene {
         ShotScene(id: "ios.welcome.libraries") {
             ShotWelcome().firstScreen()
         },
-        ShotScene(id: "ios.welcome.add-library", taps: "Add library") {
+        ShotScene(id: "ios.welcome.add-library", touches: "Add library") {
             ShotWelcome().firstScreen()
         },
-        ShotScene(id: "ios.welcome.library-menu", taps: "Options for Home music") {
+        ShotScene(id: "ios.welcome.library-menu", touches: "Options for Home music") {
             ShotWelcome().firstScreen()
         },
         ShotScene(
             id: "ios.welcome.library-details",
-            taps: ["Options for Home music", "Details…"]
+            touches: ["Options for Home music", "Details…"]
         ) {
             ShotWelcome().firstScreen()
         },
         ShotScene(
             id: "ios.welcome.library-details.unsent-changes",
-            taps: ["Options for Home music", "Details…"]
+            touches: ["Options for Home music", "Details…"]
         ) {
             ShotWelcome(standing: BoardWelcome.standing(unsent: true)).firstScreen()
         },
@@ -44,7 +44,7 @@ extension ShotScene {
             ShotWelcome(unreadableInstallation: BoardWelcome.unreadableInstallationId)
                 .firstScreen()
         },
-        ShotScene(id: "ios.welcome.libraries.discard-join", taps: "Discard…") {
+        ShotScene(id: "ios.welcome.libraries.discard-join", touches: "Discard…") {
             ShotWelcome(unreadableInstallation: BoardWelcome.unreadableInstallationId)
                 .firstScreen()
         },
@@ -55,7 +55,7 @@ extension ShotScene {
         ShotScene(id: "ios.welcome.libraries.saved-codes") {
             ShotWelcome(savedCodes: BoardWelcome.savedCodes).firstScreen()
         },
-        ShotScene(id: "ios.welcome.saved-code.delete", taps: ["Options for Garden", "Delete…"]) {
+        ShotScene(id: "ios.welcome.saved-code.delete", touches: ["Options for Garden", "Delete…"]) {
             ShotWelcome(savedCodes: BoardWelcome.savedCodes).firstScreen()
         },
         ShotScene(id: "ios.welcome.remove") {
@@ -203,7 +203,7 @@ extension ShotScene {
                     reads: 0
                 )
         },
-        ShotScene(id: "ios.welcome.reset.confirm", taps: "Reset from cloud…") {
+        ShotScene(id: "ios.welcome.reset.confirm", touches: "Reset from cloud…") {
             ShotWelcome()
                 .stage(
                     ResetOfferedScreen(

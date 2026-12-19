@@ -184,16 +184,16 @@ extension ShotScene {
             shot.messages.show(problem)
             return albumsScreen(shot)
         },
-        ShotScene(id: "ios.library.view-menu", taps: "Albums") {
+        ShotScene(id: "ios.library.view-menu", touches: "Albums") {
             albumsScreen(albumsLibrary(BoardLibrary.albums))
         },
-        ShotScene(id: "ios.library.avatar-menu", taps: "Your menu") {
+        ShotScene(id: "ios.library.avatar-menu", touches: "Your menu") {
             albumsScreen(albumsLibrary(BoardLibrary.albums))
         },
-        ShotScene(id: "ios.library.more-menu", taps: "More") {
+        ShotScene(id: "ios.library.more-menu", touches: "More") {
             albumsScreen(albumsLibrary(BoardLibrary.albums))
         },
-        ShotScene(id: "ios.activity.sheet.moving", taps: "Activity") {
+        ShotScene(id: "ios.activity.sheet.moving", touches: "Activity") {
             activitySheet(
                 ActivityShot(
                     moving: true,
@@ -214,7 +214,7 @@ extension ShotScene {
                 bars: [.uploads: 0.43, .pins: 0.3]
             )
         },
-        ShotScene(id: "ios.activity.sheet.launch-problem", taps: "Activity") {
+        ShotScene(id: "ios.activity.sheet.launch-problem", touches: "Activity") {
             activitySheet(
                 waitingUploads(failure: nil),
                 bars: [.uploads: 0],
@@ -226,7 +226,7 @@ extension ShotScene {
                 )
             )
         },
-        ShotScene(id: "ios.activity.sheet.needs-attention", taps: "Activity") {
+        ShotScene(id: "ios.activity.sheet.needs-attention", touches: "Activity") {
             activitySheet(
                 waitingUploads(
                     failure: BridgeError.Diagnostic(
@@ -237,7 +237,7 @@ extension ShotScene {
                 bars: [.uploads: 0]
             )
         },
-        ShotScene(id: "ios.activity.sheet.paused", taps: "Activity") {
+        ShotScene(id: "ios.activity.sheet.paused", touches: "Activity") {
             activitySheet(
                 ActivityShot(
                     moving: false,
@@ -255,7 +255,7 @@ extension ShotScene {
                 bars: [.pins: 0]
             )
         },
-        ShotScene(id: "ios.activity.sheet.status-failed", taps: "Activity") {
+        ShotScene(id: "ios.activity.sheet.status-failed", touches: "Activity") {
             activitySheet(
                 nil,
                 statusFailure: BridgeError.Diagnostic(

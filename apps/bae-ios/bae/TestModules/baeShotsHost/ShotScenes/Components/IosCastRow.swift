@@ -30,19 +30,19 @@ extension ShotScene {
             "ios.component.cast-row.menu-open",
             kind: .airPlay,
             end: menu,
-            taps: "Options for Kitchen"
+            touches: "Options for Kitchen"
         ),
         castRow(
             "ios.component.cast-row.menu-open-playing",
             kind: .airPlay,
             active: true,
             end: menu,
-            taps: "Options for Kitchen"
+            touches: "Options for Kitchen"
         ),
         ShotScene(
             id: "ios.component.cast-row.menu-open-upward",
             frame: .component,
-            taps: "Options for Kitchen"
+            touches: "Options for Kitchen"
         ) {
             ShotStage(
                 VStack(spacing: 0) {
@@ -78,9 +78,9 @@ extension ShotScene {
         active: Bool = false,
         waiting: Text? = nil,
         end: IosCastRowEnd = picker,
-        taps: ShotTaps = []
+        touches: ShotTouches = []
     ) -> ShotScene {
-        ShotScene(id: id, frame: .component, taps: taps) {
+        ShotScene(id: id, frame: .component, touches: touches) {
             ShotStage(
                 IosList {
                     IosCastRow(
