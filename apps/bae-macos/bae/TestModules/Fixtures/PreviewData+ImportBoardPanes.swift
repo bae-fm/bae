@@ -313,7 +313,10 @@ extension PreviewData {
     static func lowTideHoursCandidate(
         cover: BridgeMappingImage,
         session: CandidatePaneState = CandidatePaneState(),
-        inLibrary: Bool = true
+        inLibrary: Bool = true,
+        live: BridgeCandidateLiveState = BridgeCandidateLiveState(
+            actions: boardDraftActions
+        )
     ) -> ImportPaneFixture {
         let tracks = lowTideHoursTracks
         let edit = lowTideHoursEdit()
@@ -351,7 +354,7 @@ extension PreviewData {
             cover: boardCover(cover),
             session: session,
             records: records,
-            live: BridgeCandidateLiveState(actions: boardDraftActions),
+            live: live,
             libraryStatus: inLibrary ? lowTideHoursInLibrary : nil,
             album: inLibrary
                 ? .named(

@@ -213,6 +213,45 @@ extension ShotScene {
             )
         },
         ShotScene(
+            id: "mac.import.identify.automatic",
+            size: CGSize(width: 1_400, height: 900),
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            try importPaneStage(
+                .found(
+                    northbound: .importing,
+                    opening: .lowTideHoursMatches(.plain)
+                ),
+                size: CGSize(width: 1_400, height: 900)
+            )
+        },
+        ShotScene(
+            id: "mac.import.identify.long-catalog",
+            size: CGSize(width: 1_400, height: 900),
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            try importPaneStage(
+                .found(
+                    northbound: .importing,
+                    opening: .lowTideHoursMatches(.longCatalog)
+                ),
+                size: CGSize(width: 1_400, height: 900)
+            )
+        },
+        ShotScene(
+            id: "mac.import.identify.records-differ",
+            size: CGSize(width: 1_400, height: 900),
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            try importPaneStage(
+                .found(
+                    northbound: .importing,
+                    opening: .lowTideHoursMatches(.recordsDiffer)
+                ),
+                size: CGSize(width: 1_400, height: 900)
+            )
+        },
+        ShotScene(
             id: "mac.import.identify.no-discogs-key",
             size: CGSize(width: 1_400, height: 900),
             frame: .window(title: "bae", titleBar: .hidden)

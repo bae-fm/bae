@@ -147,11 +147,12 @@ extension PreviewData {
     /// and setting `narrowedOut` aside.
     static func lowTideHoursRunGroup(
         pressings: [BridgePressing],
-        narrowedOut: [BridgePressing]
+        narrowedOut: [BridgePressing],
+        titles: [String] = ["Low Tide Hours"]
     ) throws -> BridgeReleaseGroup {
         BridgeReleaseGroup(
             id: lowTideHoursRunGroupId,
-            titles: ["Low Tide Hours"],
+            titles: titles,
             artists: [.named("Mara Quill")],
             // The catalog serves the cover as a file the scene's image store
             // reads, so the card draws it as the board does.

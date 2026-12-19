@@ -35,7 +35,7 @@ extension PreviewData {
     }
 
     /// The folder a Found board opens, as its pane shows it.
-    public enum FoundPane {
+    public enum FoundPane: Equatable {
         /// Northbound on its draft, or on its running import when the list
         /// has it importing.
         case northbound
@@ -61,6 +61,21 @@ extension PreviewData {
         case lowTideHoursSearching
         /// Low Tide Hours on Find online's Automatic after a lookup failed.
         case lowTideHoursLookupFailed
+        /// Low Tide Hours on Find online's Automatic after its run found
+        /// three releases.
+        case lowTideHoursMatches(LowTideHoursMatches)
+    }
+
+    /// What a finished run of Low Tide Hours shows besides its three
+    /// releases.
+    public enum LowTideHoursMatches: Equatable {
+        /// Nothing more.
+        case plain
+        /// Thirty catalog numbers that no release confirms.
+        case longCatalog
+        /// Ten ISRCs, and a pressing whose records state the year and the
+        /// notes differently.
+        case recordsDiffer
     }
 
     /// The store, lists, selection and streams of one import board: the
@@ -92,6 +107,21 @@ extension PreviewData {
         guard let pane else {
             return (items, ImportSelection())
         }
+        let fixture = try foundPaneFixture(
+            pane,
+            northbound: northbound,
+            images: images
+        )
+        return (items, selectBoardCandidate(fixture, in: store))
+    }
+
+    /// The folder `pane` opens in the Found list, as its read answers it.
+    @MainActor
+    private static func foundPaneFixture(
+        _ pane: FoundPane,
+        northbound: NorthboundStanding,
+        images: FoundBoardImages
+    ) throws -> ImportPaneFixture {
         let fixture: ImportPaneFixture
         switch pane {
         case .northbound:
@@ -139,8 +169,15 @@ extension PreviewData {
                 session: paneSession(presentation: .findOnline),
                 inLibrary: false
             )
+        case .lowTideHoursMatches:
+            fixture = lowTideHoursCandidate(
+                cover: images.lookup.lowTideHours,
+                session: paneSession(presentation: .findOnline),
+                inLibrary: false,
+                live: needsYou(.matches(count: 3)).paneFixtureState
+            )
         }
-        return (items, selectBoardCandidate(fixture, in: store))
+        return fixture
     }
 
     /// What the folder `board` opens has in flight, by its key: what
@@ -176,6 +213,12 @@ extension PreviewData {
             [
                 BoardFolder.lowTideHours.key: try lowTideHoursLookupRuntime(
                     .failed
+                )
+            ]
+        case .found(_, .lowTideHoursMatches(let matches)?):
+            [
+                BoardFolder.lowTideHours.key: try lowTideHoursMatchesRuntime(
+                    matches
                 )
             ]
         case .found, .several, .severalIdentifying, .imported, .skipped:

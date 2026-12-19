@@ -37,6 +37,7 @@ bae_swift_test_library(
         "PreviewData+Import.swift",
         "PreviewData+ImportBoard.swift",
         "PreviewData+ImportBoardLookups.swift",
+        "PreviewData+ImportBoardMatches.swift",
         "PreviewData+ImportBoardPanes.swift",
         "PreviewData+ImportBoardRows.swift",
         "PreviewData+ImportBoardScenes.swift",
