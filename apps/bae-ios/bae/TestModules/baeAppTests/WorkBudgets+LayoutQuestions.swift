@@ -299,6 +299,7 @@ extension WorkBudgets {
         .people(.setInviteRole): 35,
         .people(.setInviteLifetime): 35,
         .people(.useOwnInviteKey): 94,
+        .people(.useTheirInviteKey): 165,
         .people(.createInvite): 469,
         .people(.openInvite): 523,
         .people(.askToCancelInvite): 252,

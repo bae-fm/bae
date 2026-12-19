@@ -21,10 +21,20 @@ extension HostedScreen {
             _ = try await textField(query)
             return
         }
-        let shown = KeyboardShown()
-        defer { shown.stop() }
-        _ = try await textField(query)
-        try await wait(for: "the keyboard to show") { shown.hasShown }
+        try await awaitingKeyboard(.shows) { _ = try await textField(query) }
+    }
+
+    /// Runs `input`, which makes the keyboard show or hide, and returns once
+    /// it has, so the window's layout for the keyboard is over. The app's
+    /// settled state doesn't cover the keyboard's animation.
+    func awaitingKeyboard(
+        _ change: KeyboardChange,
+        _ input: () async throws -> Void
+    ) async throws {
+        let notice = KeyboardNotice(change.notification)
+        defer { notice.stop() }
+        try await input()
+        try await wait(for: "the keyboard to \(change)") { notice.hasArrived }
     }
 
     /// Types `text` into the field `query` matches, as the keyboard does,
@@ -286,20 +296,34 @@ extension HostedScreen {
     }
 }
 
-/// Whether the keyboard has shown since this was made, so an arrival that
-/// comes before the test reads it still counts.
+/// A change of the keyboard that a test waits for.
+enum KeyboardChange {
+    case shows
+    case hides
+
+    @MainActor
+    var notification: Notification.Name {
+        switch self {
+        case .shows: UIResponder.keyboardDidShowNotification
+        case .hides: UIResponder.keyboardDidHideNotification
+        }
+    }
+}
+
+/// Whether the keyboard's notification has arrived since this was made, so
+/// one that comes before the test reads it still counts.
 @MainActor
-private final class KeyboardShown {
-    private(set) var hasShown = false
+private final class KeyboardNotice {
+    private(set) var hasArrived = false
     private var observer: (any NSObjectProtocol)?
 
-    init() {
+    init(_ name: Notification.Name) {
         observer = NotificationCenter.default.addObserver(
-            forName: UIResponder.keyboardDidShowNotification,
+            forName: name,
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.hasShown = true }
+            MainActor.assumeIsolated { self?.hasArrived = true }
         }
     }
 

@@ -76,6 +76,8 @@ enum PeopleInteraction {
     case setInviteLifetime
     /// A tap on Use my key instead says the person will use it.
     case useOwnInviteKey
+    /// A tap on Use their own key instead asks for the person's key again.
+    case useTheirInviteKey
     /// A tap on Create invite shows the new invite's code.
     case createInvite
     /// A tap on an open invite's row shows its code.
