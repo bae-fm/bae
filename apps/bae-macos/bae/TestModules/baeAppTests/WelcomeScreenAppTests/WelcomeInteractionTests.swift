@@ -229,6 +229,28 @@ struct WelcomeInteractionTests {
         }
     }
 
+    /// An edit that names no field is a bug, which the sheet shows under
+    /// the field.
+    @Test("A code edit with no editor says that something went wrong")
+    func codeEditWithNoEditorSaysSomethingWentWrong() async throws {
+        try await withWelcome { welcome in
+            try await welcome.withKeyFocus {
+                try await welcome.openCodeSheet()
+                let field = try #require(
+                    welcome.codeEditor()?.delegate as? NSTextField
+                )
+                field.delegate?.controlTextDidChange?(
+                    Notification(
+                        name: NSControl.textDidChangeNotification,
+                        object: nil
+                    )
+                )
+                try await welcome.settle()
+                #expect(try welcome.shows("Something went wrong."))
+            }
+        }
+    }
+
     @Test("Cancel closes the Enter code sheet")
     func cancelClosesCodeEntry() async throws {
         try await withWelcome { welcome in

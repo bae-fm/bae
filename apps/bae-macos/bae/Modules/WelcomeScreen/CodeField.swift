@@ -35,6 +35,7 @@ struct CodeField: View {
             code: form.codeInput,
             placeholder: String(localized: "Restore code or invite"),
             onEdit: { form.edit(code: $0) },
+            onBug: { form.show(bug: $0) },
             focused: $focused,
             bugReporter: bugReports
         )
@@ -52,11 +53,12 @@ struct CodeField: View {
 /// takes and groups it in the field's own editor as the person types, so the
 /// caret stays after the character it followed. It hands each grouped edit
 /// to `onEdit`, and shows `code` when the code changes another way, as a
-/// scan changes it.
+/// scan changes it. A bug that loses an edit goes to `onBug`.
 private struct CodeEditor: NSViewRepresentable {
     let code: String
     let placeholder: String
     let onEdit: (String) -> Void
+    let onBug: (BridgeError) -> Void
     @Binding
     var focused: Bool
     let bugReporter: any BridgeBugReporter
@@ -157,10 +159,12 @@ private struct CodeEditor: NSViewRepresentable {
             else {
                 let detail =
                     "a code edit came from \(String(describing: notification.object)) with no editor"
-                logger.reportBug(
-                    operation: "edit a code",
-                    detail: detail,
-                    to: parent.bugReporter
+                parent.onBug(
+                    logger.reportBug(
+                        operation: "edit a code",
+                        detail: detail,
+                        to: parent.bugReporter
+                    )
                 )
                 return
             }

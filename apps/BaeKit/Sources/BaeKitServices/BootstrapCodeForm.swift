@@ -297,6 +297,12 @@ public final class BootstrapCodeForm {
         clearReading()
     }
 
+    /// Show the diagnostic of a bug that the screen's own code hit while it
+    /// took the person's code.
+    public func show(bug: BridgeError) {
+        error = DisplayError(bug)
+    }
+
     /// Forget what the entered code read as: the text changed, or the person
     /// went back from the S3 key to the code.
     public func clearReading() {
