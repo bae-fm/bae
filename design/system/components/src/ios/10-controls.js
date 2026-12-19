@@ -246,8 +246,8 @@
     var x = Number(props.x == null ? 201 : props.x);
     var y = Number(props.y == null ? 320 : props.y);
     var place = arrow === 'right' ? { right: 'calc(100% - ' + (x - 13) + 'px)', top: y - 21 }
-      : arrow === 'up' ? { left: x - 119, top: y + 13 }
-      : { left: x - 119, bottom: 'calc(100% - ' + (y - 13) + 'px)' };
+      : arrow === 'up' ? { left: x - 120, top: y + 13 }
+      : { left: x - 120, bottom: 'calc(100% - ' + (y - 13) + 'px)' };
     return h('div', { className: 'bae-i-confirm-layer' },
       h('div', { role: 'alertdialog', 'aria-label': props.title, className: 'bae-i-confirm bae-i-confirm-' + arrow, style: place },
         props.title ? h('div', { className: 'bae-i-confirm-title' }, props.title) : null,

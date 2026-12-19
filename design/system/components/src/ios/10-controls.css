@@ -182,13 +182,13 @@
 
 /* A confirmation dialog: a popover with a tip that points at the control that asked, its title and message over a pill for each button. */
 .bae-i-confirm-layer { position: absolute; inset: 0; z-index: 10; }
-.bae-i-confirm { position: absolute; box-sizing: border-box; width: 238px; display: flex; flex-direction: column; gap: var(--space-inline); padding: calc(var(--space-edge) + var(--space-inline)) calc(var(--space-section) + var(--space-inline)) var(--space-edge); background: var(--elevated); border-radius: calc(var(--radius-panel) + var(--space-group)); }
+.bae-i-confirm { position: absolute; box-sizing: border-box; width: 240px; display: flex; flex-direction: column; gap: var(--space-compact); padding: calc(var(--space-edge) + var(--space-inline) + var(--space-hairline)) calc(var(--space-section) + var(--space-inline)) var(--space-edge); background: var(--elevated); border-radius: calc(var(--radius-panel) + var(--space-group)); }
 .bae-i-confirm::after { content: ""; position: absolute; background: inherit; }
-.bae-i-confirm-down::after { top: 100%; left: 105px; width: 28px; height: 13px; clip-path: polygon(0 0, 100% 0, 50% 100%); }
-.bae-i-confirm-up::after { bottom: 100%; left: 105px; width: 28px; height: 13px; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.bae-i-confirm-down::after { top: 100%; left: 106px; width: 28px; height: 13px; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.bae-i-confirm-up::after { bottom: 100%; left: 106px; width: 28px; height: 13px; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 .bae-i-confirm-right::after { left: 100%; top: 7px; width: 13px; height: 28px; clip-path: polygon(0 0, 100% 50%, 0 100%); }
-.bae-i-confirm-title { color: var(--text-primary); font: var(--type-heading-ios-weight) var(--type-heading-ios-size)/var(--type-heading-ios-line-height) var(--font-sans); }
+.bae-i-confirm-title { color: var(--text-primary); font: var(--type-heading-ios-weight) var(--type-heading-ios-size)/var(--type-heading-ios-line-height) var(--font-sans); text-wrap: balance; }
 .bae-i-confirm-message { color: var(--text-secondary); font: var(--type-dialog-message-ios-weight) var(--type-dialog-message-ios-size)/var(--type-dialog-message-ios-line-height) var(--font-sans); }
-.bae-i-confirm-buttons { display: flex; flex-direction: column; gap: var(--space-related); margin: var(--space-edge) calc(-1 * var(--space-group)) 0; }
+.bae-i-confirm-buttons { display: flex; flex-direction: column; gap: var(--space-related); margin: calc(var(--space-group) + var(--space-hairline)) calc(-1 * var(--space-group)) 0; }
 .bae-i-confirm-btn { height: 48px; border: 0; border-radius: 999px; background: var(--control); color: var(--accent); cursor: pointer; font: var(--type-body-ios-weight) var(--type-body-ios-size)/var(--type-body-ios-line-height) var(--font-sans); }
 .bae-i-confirm-btn-destructive { color: var(--danger); }
