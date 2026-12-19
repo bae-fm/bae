@@ -48,7 +48,6 @@ extension ShotScene {
                         PreviewData.makeConfigStore(
                             libraryFullWidth: false,
                             discogsUsable: false,
-                            discogs: .on,
                             storage: PreviewData.previewStorage
                         )
                     )
@@ -161,7 +160,6 @@ extension ShotScene {
                         PreviewData.makeConfigStore(
                             libraryFullWidth: false,
                             discogsUsable: false,
-                            discogs: .on,
                             storage: PreviewData.previewStorage
                         )
                     )
