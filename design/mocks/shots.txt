@@ -103,7 +103,6 @@ android.settings.playback.receiver-details
 android.settings.playback.receiver-menu
 android.settings.playback.receivers-found
 android.settings.playback.receivers-looking
-android.settings.restore-code.printed
 android.settings.storage
 android.settings.storage.delete-from-before-reset
 android.settings.storage.from-before-reset
@@ -165,7 +164,6 @@ mac.activity.panel.problem-open
 mac.activity.panel.problems
 mac.activity.panel.status-failed
 mac.activity.panel.subsonic-not-running
-mac.activity.panel.up-to-date
 mac.album.change-cover
 mac.album.change-cover.no-linked-release
 mac.album.delete-album
@@ -241,7 +239,6 @@ mac.playback.cast-picker
 mac.playback.casting
 mac.playback.casting.no-volume
 mac.playback.queue
-mac.playback.queue.dropping
 mac.playback.queue.nothing-up-next
 mac.playback.queue.now-playing-menu
 mac.playback.queue.tail-failed
