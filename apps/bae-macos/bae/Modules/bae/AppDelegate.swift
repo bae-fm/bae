@@ -93,6 +93,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let reloadSlot = CancellableTaskSlot()
     /// In-flight rename, cancelled on library close.
     private let renameSlot = CancellableTaskSlot()
+    /// The read of the name that Rename Library opens on, cancelled when a
+    /// newer one starts and on library close.
+    @ObservationIgnored
+    private var renameRead: Task<Void, Never>?
     /// In-flight device reset.
     private let resetSlot = CancellableTaskSlot()
     /// The open library's wait for core to decide that its copy is behind and
@@ -164,37 +168,35 @@ extension AppDelegate {
         }
         let libraryId = appService.libraryId
         let names = appService.libraryNameStore
-        // The read counts as unanswered from this call until the sheet's state
-        // is set, on every path: the span before the task calls into core and
-        // the span after core answers are outside core's own count. The live
-        // wiring has no shared count, so the read then feeds the process's total.
-        #if DEBUG
-            let unanswered =
-                requiredApplicationServices.wiring.unanswered
-                ?? UnansweredCount()
-            unanswered.change(by: 1)
-        #endif
-        renameSlot.replace(
-            "name read of \(libraryId)",
-            work: { try await names.current() },
-            onSuccess: { name in
-                self.renameLibrarySheet = RenameLibrarySheetState(
+        renameRead?.cancel()
+        // The read is a command of the press: it counts as unanswered from
+        // this call until the sheet's state is set, except while its call
+        // waits in a fake core for the answer that the test hands on. The
+        // live wiring has no shared count, so the read then feeds the
+        // process's total.
+        renameRead = UnansweredCommand.task(
+            counting: requiredApplicationServices.wiring.unanswered
+        ) { [self] in
+            do {
+                let name = try await names.current()
+                try Task.checkCancellation()
+                renameLibrarySheet = RenameLibrarySheetState(
                     id: libraryId,
                     newName: name
                 )
-            },
-            onError: {
-                baeAppLogger.error(
-                    "Failed to read the name of \(libraryId): \(String(reflecting: $0))"
-                )
-                if let shown = DisplayError($0) { appService.showError(shown) }
-            },
-            onFinish: {
-                #if DEBUG
-                    unanswered.change(by: -1)
-                #endif
             }
-        )
+            catch is CancellationError {
+                baeAppLogger.debug("name read of \(libraryId) cancelled")
+            }
+            catch {
+                baeAppLogger.error(
+                    "Failed to read the name of \(libraryId): \(String(reflecting: error))"
+                )
+                if let shown = DisplayError(error) {
+                    appService.showError(shown)
+                }
+            }
+        }
     }
 
     func syncNow() {
@@ -684,6 +686,7 @@ extension AppDelegate {
     func prepareForLibraryShutdown() {
         // An open still in flight must not replace this session.
         opener.cancel()
+        renameRead?.cancel()
         renameSlot.cancel()
         copyResetSlot.cancel()
     }
