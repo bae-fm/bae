@@ -6,8 +6,8 @@ import AppKit
 
 /// The steps of a case that need the Mac's key focus (`KeyFocusScope`).
 extension HarnessWindow {
-    /// Runs `body` with the window, or `sheet` while one is attached to it,
-    /// as the key window of the active app, and returns what `body` returns.
+    /// Runs `body` with the window as the key window of the active app, and
+    /// returns what `body` returns.
     /// Typed keys, the main menu's commands, a sheet's life, an open menu's
     /// life and a step whose behavior or budget differs in the inactive app
     /// go in such a scope; clicks, scrolls, reads and counts that behave the
@@ -29,12 +29,10 @@ extension HarnessWindow {
     /// and 0.37 s, before the window's redraw settles. Two steps that need
     /// the key focus with less than that between them go in one scope.
     func withKeyFocus<Result>(
-        _ sheet: NSWindow? = nil,
         _ body: () async throws -> Result
     ) async throws -> Result {
         try await KeyFocusScope.run(
             window,
-            key: sheet,
             settle: {
                 try await settled("the window to draw as an inactive app's") {
                     !window.isKeyWindow

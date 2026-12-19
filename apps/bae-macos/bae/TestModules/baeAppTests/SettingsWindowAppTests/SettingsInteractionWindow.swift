@@ -295,7 +295,7 @@ extension SettingsInteractionWindow {
     func withKeyFocus<Result>(_ body: () async throws -> Result)
         async throws -> Result
     {
-        try await screen.withKeyFocus(nil, body)
+        try await screen.withKeyFocus(body)
     }
 
     func reveal(_ node: AccessibilityTree.Node) async throws {

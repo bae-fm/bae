@@ -50,27 +50,31 @@ enum KeyFocusScope {
         return result
     }
 
+    /// Activates the app and makes `window` its key window, or only
+    /// activates the app when `window` is nil. `run` calls it once the case
+    /// holds a turn.
     private static func focus(_ window: NSWindow?) async throws {
         if let window {
-            try await makeKey(window)
+            try await makeKeyInTurn(window)
         }
         else {
-            try requireTurn()
             try await ForegroundTest.activate()
         }
     }
 
-    private static func requireTurn() throws {
+    /// Activates the app and makes `window` its key window, which the main
+    /// menu's commands and typed keys reach, for a step inside a scope that
+    /// already holds the case's turn, such as a sheet that opens in the
+    /// scope. Fails when the case holds no turn.
+    static func makeKey(_ window: NSWindow) async throws {
         try #require(
             KeyFocusCheck.turnHeld,
             "a case takes the key focus only in a foreground turn: run the steps that need it in a key focus scope (HarnessWindow.withKeyFocus)"
         )
+        try await makeKeyInTurn(window)
     }
 
-    /// Activates the app and makes `window` its key window, which the main
-    /// menu's commands and typed keys reach. The case holds a turn.
-    static func makeKey(_ window: NSWindow) async throws {
-        try requireTurn()
+    private static func makeKeyInTurn(_ window: NSWindow) async throws {
         try await ForegroundTest.activate()
         if window.isKeyWindow { return }
         window.makeKeyAndOrderFront(nil)
