@@ -24,6 +24,12 @@ extension WorkBudgets {
                     "BoxedField": [.body: 2]
                 ]
             ),
+            (
+                "the code field draws once as SwiftUI makes it and once as focused when the sheet's text view takes the keyboard; 3 named repeats counted 2 each",
+                [
+                    "CodeField": [.body: 2]
+                ]
+            ),
         ]
     )
 }
