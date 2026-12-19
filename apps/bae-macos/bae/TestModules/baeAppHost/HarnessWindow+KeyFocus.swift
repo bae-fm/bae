@@ -1,6 +1,7 @@
 import AppKit
 
 @testable import MacServices
+@testable import bae
 @testable import baeAppTestSupport
 
 /// The steps of a case that need the Mac's key focus (`KeyFocusScope`).
