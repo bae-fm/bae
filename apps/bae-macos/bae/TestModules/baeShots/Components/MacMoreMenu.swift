@@ -44,7 +44,7 @@ extension ShotScene {
             .frame(maxWidth: .infinity, alignment: .trailing)
         },
         component("mac.component.more-menu.overlay", width: 580, height: 60) {
-            MacMoreMenu(look: .overlay) {
+            MacMoreMenu(look: .overlay()) {
                 MacMenuItem("Details…") {}
             }
             .frame(maxWidth: .infinity, alignment: .trailing)

@@ -10,23 +10,21 @@ public struct MacMoreMenu<Items: MacMenuPart>: View {
     public enum Look {
         case plain
         case boxed
-        case overlay
+        /// `isOpen`, when given, follows the menu opening and closing.
+        case overlay(isOpen: Binding<Bool>? = nil)
     }
 
     private let look: Look
     private let label: Text?
-    private let isOpen: Binding<Bool>?
     private let items: Items
 
     public init(items: Items) {
-        self.init(look: .plain, label: nil, isOpen: nil, items: items)
+        self.init(look: .plain, label: nil, items: items)
     }
 
-    private init(look: Look, label: Text?, isOpen: Binding<Bool>?, items: Items)
-    {
+    private init(look: Look, label: Text?, items: Items) {
         self.look = look
         self.label = label
-        self.isOpen = isOpen
         self.items = items
     }
 
@@ -55,7 +53,7 @@ public struct MacMoreMenu<Items: MacMenuPart>: View {
                     BoxedIconFace(size: .control, isPressed: false) { glyph }
                 }
             )
-        case .overlay:
+        case .overlay(let isOpen):
             MacButton(
                 kind: .plain,
                 isOpen: isOpen,
@@ -87,13 +85,11 @@ extension MacMoreMenu where Items == MacMoreMenuItems {
     public init(
         look: Look = .plain,
         label: Text? = nil,
-        isOpen: Binding<Bool>? = nil,
         @MacMenuBuilder items: @escaping () -> [MacMenuEntry]
     ) {
         self.init(
             look: look,
             label: label,
-            isOpen: isOpen,
             items: MacMoreMenuItems(build: items)
         )
     }

@@ -57,9 +57,8 @@ final class AlbumGridMoreMenu {
         )
         button.rootView = hosted.installed(
             on: MacMoreMenu(
-                look: .overlay,
-                label: Text("Album options"),
-                isOpen: isOpen
+                look: .overlay(isOpen: isOpen),
+                label: Text("Album options")
             ) { [weak self] in
                 guard let self else { return [] }
                 guard let tile, button.superview === tile else {
