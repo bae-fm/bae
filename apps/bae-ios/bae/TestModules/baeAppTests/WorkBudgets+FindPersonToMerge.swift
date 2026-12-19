@@ -3,13 +3,9 @@ extension WorkBudgets {
         of: .findPersonToMerge,
         [
             (
-                "The new query changes the finder’s count and rows and the sheet measures their height.",
-                ["IosSheet": [.body: 2]]
-            ),
-            (
                 "The list runs before its task opens the read and again when the list becomes available.",
                 ["PaginatedListContainer": [.body: 2]]
-            ),
+            )
         ]
     )
 }

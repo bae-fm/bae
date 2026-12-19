@@ -103,7 +103,6 @@ bae_ios_swift_test_library(
         "WorkBudgets+OpenPlayedAlbum.swift",
         "WorkBudgets+OpenPlaylist.swift",
         "WorkBudgets+OpenQueue.swift",
-        "WorkBudgets+OpenRenameLibrary.swift",
         "WorkBudgets+OpenS3KeySheet.swift",
         "WorkBudgets+OpenS3KeySheetFromSignIn.swift",
         "WorkBudgets+OpenSettingsFromMenu.swift",

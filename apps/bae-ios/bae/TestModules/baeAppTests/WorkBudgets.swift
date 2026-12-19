@@ -513,7 +513,6 @@ enum WorkBudgets: WorkBudgetTable {
             openPersonPicturesExceptions,
             openPlayedAlbumExceptions,
             openQueueExceptions,
-            openRenameLibraryExceptions,
             openS3KeySheetExceptions,
             openS3KeySheetFromSignInExceptions,
             openSettingsFromMenuExceptions,

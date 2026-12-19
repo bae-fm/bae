@@ -6,7 +6,7 @@ extension WorkBudgets {
                 "The link sheet dismisses and the editor draws the linked record when the person head changes.",
                 [
                     "IosLibraryRow": [.body: 2], "IosList": [.body: 2], "IosSection": [.body: 2],
-                    "IosSheet": [.body: 3], "PersonLinkSheet": [.body: 2],
+                    "PersonLinkSheet": [.body: 2],
                 ]
             ),
             (
