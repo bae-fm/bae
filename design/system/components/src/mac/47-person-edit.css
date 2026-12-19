@@ -1,4 +1,4 @@
-.bae-m-srcfield { position: relative; display: flex; flex-direction: column; gap: var(--space-inline); }
+.bae-m-srcfield { position: relative; display: flex; flex-direction: column; gap: var(--space-inline); font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); }
 .bae-m-srcfield-label { color: var(--text-secondary); }
 .bae-m-srcfield-row { display: flex; align-items: flex-start; gap: var(--space-group); }
 .bae-m-srcfield-value { flex: 1; min-width: 0; padding-top: var(--space-compact); line-height: var(--type-body-line-height); color: var(--text-primary); }
@@ -20,7 +20,7 @@
 .bae-m-othernames-edit { display: flex; flex-direction: column; gap: var(--space-related); }
 .bae-m-othernames-row { display: flex; align-items: center; gap: var(--space-related); }
 .bae-m-othernames-row > :first-child { flex: 1; min-width: 0; }
-.bae-m-linked { display: flex; flex-direction: column; gap: var(--space-related); }
+.bae-m-linked { display: flex; flex-direction: column; gap: var(--space-related); font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); }
 .bae-m-linked-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-related); }
 .bae-m-linked-chip { display: flex; align-items: baseline; gap: var(--space-compact); padding: var(--space-compact) var(--space-related) var(--space-compact) var(--space-field-inset); border-radius: var(--radius-chip); background: var(--well); }
 .bae-m-linked-chip b { font-weight: var(--type-row-title-weight); }
