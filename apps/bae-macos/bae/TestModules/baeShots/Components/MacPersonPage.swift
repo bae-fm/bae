@@ -184,8 +184,7 @@ extension ShotScene {
 
     /// Scrolls the page under `host` to `offset`, and returns whether it
     /// stands there.
-    private static func scrollPage(in host: NSView, to offset: CGFloat) -> Bool
-    {
+    static func scrollPage(in host: NSView, to offset: CGFloat) -> Bool {
         var views = [host]
         while let view = views.popLast() {
             guard let scrollView = view as? NSScrollView else {

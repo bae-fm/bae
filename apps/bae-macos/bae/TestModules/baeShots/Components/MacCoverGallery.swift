@@ -27,6 +27,16 @@ extension ShotScene {
         ) {
             coverGallery(lightboxGallery(catalogs: .unlinked))
         },
+        stuckGalleryScene(
+            "mac.component.cover-gallery.embedded-stuck",
+            scrolled: 400,
+            height: 820
+        ),
+        stuckGalleryScene(
+            "mac.component.cover-gallery.discogs-stuck",
+            scrolled: 1_581,
+            height: 500
+        ),
         galleryScene(
             "mac.component.cover-gallery.cover-from-a-catalog",
             lightboxGallery(cover: .remote(url: discogsFrontUrl))
@@ -70,6 +80,27 @@ extension ShotScene {
             )
         },
     ]
+
+    /// The gallery with its sections scrolled `offset` points, so that a
+    /// section's heading is stuck at the top with the rule under it.
+    private static func stuckGalleryScene(
+        _ id: String,
+        scrolled: CGFloat,
+        height: CGFloat
+    ) -> ShotScene {
+        let isDrawn: @MainActor (NSView) -> Bool = { host in
+            scrollPage(in: host, to: scrolled)
+        }
+        return component(
+            id,
+            width: 842,
+            height: height,
+            images: coverGalleryImages(),
+            isDrawn: isDrawn
+        ) {
+            coverGallery(lightboxGallery(), height: height)
+        }
+    }
 
     private static func galleryScene(
         _ id: String,
@@ -129,7 +160,8 @@ extension ShotScene {
     private static func coverGallery(
         _ gallery: BridgeReleaseGallery,
         isLookingUp: Bool = false,
-        lookupFailure: DisplayError? = nil
+        lookupFailure: DisplayError? = nil,
+        height: CGFloat = 820
     ) -> some View {
         MacCoverGallery(
             content: GalleryContent(gallery.shown(focus: nil)),
@@ -143,6 +175,6 @@ extension ShotScene {
             onSelect: { _ in },
             onDone: {}
         )
-        .frame(width: 842, height: 820)
+        .frame(width: 842, height: height, alignment: .top)
     }
 }
