@@ -139,8 +139,8 @@ public struct IosSheet<Content: View>: View {
         }
         .modifier(
             IosSheetAccessibilityBox(
-                window: height == nil ? nil : presenter,
-                measures: height == nil ? nil : measures
+                drawn: height == nil
+                    ? nil : IosSheetIndicator(presenter: presenter, measures: measures)
             )
         )
         .accessibilityElement(children: .contain)
@@ -255,23 +255,28 @@ private final class IosSheetMeasures {
 }
 
 /// VoiceOver frames a sheet at a drawn height by its whole box, as the board
-/// does: the home indicator's area included, and a keyboard's not. The
-/// indicator's is that of the presenting `window`, or of the window the
-/// sheet attached to; a sheet with no drawn height (`measures` nil) adds
-/// none.
+/// does: the home indicator's area included, and a keyboard's not. A sheet
+/// with no drawn height (`drawn` nil) adds none.
 private struct IosSheetAccessibilityBox: ViewModifier {
-    let window: IosSheetWindow?
-    let measures: IosSheetMeasures?
+    let drawn: IosSheetIndicator?
 
     func body(content: Content) -> some View {
-        content.contentShape(.accessibility, IosSheetBox(below: below))
+        content.contentShape(.accessibility, IosSheetBox(below: drawn?.below ?? 0))
     }
+}
+
+/// The home indicator under a sheet at a drawn height: that of the
+/// `presenter`'s window, or of the window the sheet attached to.
+private struct IosSheetIndicator {
+    let presenter: IosSheetWindow?
+    let measures: IosSheetMeasures
 
     /// The home indicator's area under the content: none while a keyboard's
     /// inset, which differs from the indicator's, is under it. Layout can
     /// round the indicator's inset by a fraction of a point.
-    private var below: CGFloat {
-        guard let measures, let indicator = (window ?? measures.attachedWindow)?.indicator
+    @MainActor
+    var below: CGFloat {
+        guard let indicator = (presenter ?? measures.attachedWindow)?.indicator
         else { return 0 }
         return abs(measures.bottomInset - indicator) < 1 ? indicator : 0
     }
