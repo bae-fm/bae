@@ -32,6 +32,7 @@ struct SettingsInteractionWindow {
         _ pane: SettingsTab = .appearance,
         config: BridgeConfig = .fake(),
         seed: LibrarySessionSeed = .fake,
+        restoreCode: BridgeRestoreCodeShare? = nil,
         appearance: AppearanceMode? = nil,
         copySubsonicAddress: @escaping @MainActor (String) -> Void = { _ in },
         withMainWindow: Bool = false,
@@ -46,6 +47,7 @@ struct SettingsInteractionWindow {
         try await GridHost.alone {
             try await FakeApp.with(
                 albums: [],
+                restoreCode: restoreCode,
                 config: config,
                 seed: seed,
                 prepare: { app in

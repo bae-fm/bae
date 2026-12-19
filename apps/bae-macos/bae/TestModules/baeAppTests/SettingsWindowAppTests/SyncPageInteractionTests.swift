@@ -1,0 +1,132 @@
+import AppKit
+import ApplicationServices
+import BaeKit
+import FakeCore
+import Testing
+
+@testable import ShotsHarness
+@testable import baeAppHost
+@testable import baeAppTestSupport
+@testable import baeTestSupport
+@testable import baeWorkBudgets
+
+/// Spec, §6.4, *The Sync page*: the Library pane's Sync page shows the
+/// library's sync state, with the button of its fix; §6.2, *Replacing the S3
+/// key*: the page of an S3 library replaces the library's key.
+@MainActor
+@Suite("Sync page interactions", .serialized)
+struct SyncPageInteractionTests {
+    private static let keyId = "AKIAFAKEKEY"
+
+    @Test("Retry now under a waiting status asks core to sync again")
+    func retryNowAsksCoreToSync() async throws {
+        try await Self.open(shown: Self.offline(fix: .retryNow)) { settings in
+            let retry = try settings.control("Retry now", role: kAXButtonRole)
+            try await settings.interact(
+                .syncPage(.retrySyncNow),
+                calls: [RecordedCall("retryNow")]
+            ) {
+                try settings.click(retry)
+            } check: {
+                try settings.expectText("Offline")
+            }
+        }
+    }
+
+    @Test("Replace key… opens the S3 key sheet with Save off")
+    func replaceKeyOpensTheKeySheet() async throws {
+        try await Self.open { settings in
+            try await settings.withKeyFocus {
+                try settings.expectText(Self.keyId)
+                let replace = try settings.control(
+                    "Replace key…",
+                    role: kAXButtonRole
+                )
+                try await settings.interact(.syncPage(.openS3KeySheet)) {
+                    try settings.click(replace)
+                    try await settings.settled("the S3 key sheet to open") {
+                        settings.window.attachedSheet != nil
+                    }
+                } check: {
+                    try Self.expectKeySheet(settings)
+                }
+            }
+        }
+    }
+
+    @Test("Back to Library in the heading goes back to the Library pane")
+    func libraryGoesBack() async throws {
+        try await Self.open { settings in
+            let back = try settings.control(
+                "Back to Library",
+                role: kAXButtonRole
+            )
+            try await settings.interact(.syncPage(.leaveSyncPage)) {
+                try settings.click(back)
+            } check: {
+                _ = try settings.control("Show in Finder", role: kAXButtonRole)
+            }
+        }
+    }
+
+    private static func expectKeySheet(_ settings: SettingsInteractionWindow)
+        throws
+    {
+        let sheet = try #require(settings.window.attachedSheet)
+        try settings.expectText("S3 key", in: sheet)
+        let save = try settings.control("Save", role: kAXButtonRole, in: sheet)
+        #expect(!save.enabled)
+    }
+
+    /// A status that says sync is offline and offers `fix`.
+    private static func offline(fix: BridgeSyncFix) -> BridgeSyncShown {
+        var shown = BridgeSyncShown.fixtureOffline
+        shown.fix = fix
+        return shown
+    }
+
+    /// The Library pane's Sync page of a library with S3 storage, showing
+    /// `shown`.
+    private static func open(
+        shown: BridgeSyncShown = .fixtureSynced,
+        _ body: (SettingsInteractionWindow) async throws -> Void
+    ) async throws {
+        try await SettingsInteractionWindow.open(
+            .library,
+            seed: .withStorage(.fakeS3(keyId: keyId)),
+            restoreCode: .fake,
+            prepare: { app in
+                app.handle.deliverSyncStatus(
+                    BridgeSyncStatusSnapshot(
+                        shown: shown,
+                        setupRunning: false,
+                        hasCloudHome: true,
+                        undoneSetup: nil
+                    )
+                )
+            },
+            body: { settings in
+                try await settings.settled("the Sync row to show") {
+                    try Self.syncRow(settings) != nil
+                }
+                if let row = try Self.syncRow(settings) {
+                    try settings.click(row)
+                }
+                try await settings.settled("the Sync page to open") {
+                    try settings.nodes().contains { $0.textWords == "Status" }
+                }
+                try await body(settings)
+            }
+        )
+    }
+
+    private static func syncRow(_ settings: SettingsInteractionWindow) throws
+        -> AccessibilityTree.Node?
+    {
+        try settings.nodes()
+            .first {
+                $0.role == kAXButtonRole
+                    && $0.description?.hasPrefix("Sync, ") == true
+            }
+    }
+}

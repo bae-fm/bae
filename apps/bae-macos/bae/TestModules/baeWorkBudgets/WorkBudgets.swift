@@ -591,6 +591,8 @@ enum Interaction: Hashable, Sendable {
     /// Retry under a failed storage measurement reads it again.
     case retryStorageRead
     case releaseEditor(ReleaseEditorInteraction)
+    case syncPage(SyncPageInteraction)
+    case peoplePage(PeoplePageInteraction)
 }
 
 // swiftlint:enable type_body_length
@@ -605,7 +607,7 @@ enum WorkBudgets: WorkBudgetTableWithTurns {
 
     static let turnExceptions: [TurnException] =
         settingsTurnExceptions + welcomeTurnExceptions
-        + releaseEditorTurnExceptions + [
+        + releaseEditorTurnExceptions + syncAndPeopleTurnExceptions + [
             openAlbumDetailTurns,
             playAlbumFromCardMenuTurns,
             addAlbumSortCriterionTurns,
@@ -747,7 +749,7 @@ extension WorkBudgets {
 
     static let exceptions: [Exception] =
         (welcomeExceptions + openingExceptions + settingsExceptions
-        + libraryExceptions + releaseEditorExceptions)
+        + libraryExceptions + releaseEditorExceptions + syncAndPeopleExceptions)
         .flatMap { $0 }
 
     private static let openingExceptions: [[Exception]] = [
