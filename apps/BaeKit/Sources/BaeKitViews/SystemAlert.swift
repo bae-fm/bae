@@ -74,6 +74,25 @@ import BaeKit
     /// less the 20 points it keeps on each side.
     let alertAccessoryWidth: CGFloat = 220
 
+    /// `message` with a no-break space between the last two words of each of
+    /// its paragraphs. `NSAlert` wraps its message at the last word that fits
+    /// and takes no line break strategy for it, so without the no-break space
+    /// a paragraph's last line can hold one word alone, where the message
+    /// under a headline wraps as balanced as the headline.
+    func keepingLastWordsTogether(_ message: String) -> String {
+        message.split(separator: "\n", omittingEmptySubsequences: false)
+            .map { paragraph in
+                guard let space = paragraph.lastIndex(of: " ") else {
+                    return String(paragraph)
+                }
+                return paragraph.replacingCharacters(
+                    in: space...space,
+                    with: "\u{00a0}"
+                )
+            }
+            .joined(separator: "\n")
+    }
+
     /// macOS's alert, `NSAlert`, presented as a sheet on a window: the app
     /// icon, the title, the message, the causes in its accessory view, the
     /// suppression box and the buttons, as macOS draws them.
@@ -107,7 +126,9 @@ import BaeKit
             let alert = NSAlert()
             alert.icon = NSApp.applicationIconImage
             alert.messageText = words.title
-            alert.informativeText = words.message ?? ""
+            alert.informativeText = keepingLastWordsTogether(
+                words.message ?? ""
+            )
             for button in buttons {
                 let added = alert.addButton(withTitle: button.title)
                 switch button.role {
