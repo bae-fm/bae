@@ -65,7 +65,6 @@ class ActivityBoardShots : BaeBoardShot() {
                 }
             ActivityOverLibrary(
                 activity = paused,
-                pins = 0.3,
                 words = ActivityWords(failure = null, uploadsWait = null, pinsWait = "Paused"),
             )
         }
@@ -84,7 +83,7 @@ class ActivityBoardShots : BaeBoardShot() {
         }
 }
 
-/** The Activity sheet, with [dialog] over it when a problem is opened, rising over the albums library screen. */
+/** The Activity sheet, or [dialog] in its place when a problem is opened, rising over the albums library screen. */
 @Composable
 private fun ActivityOverLibrary(
     activity: PreviewActivity?,
@@ -97,9 +96,13 @@ private fun ActivityOverLibrary(
     glyph: PreviewActivity? = null,
 ) = ScreenScene {
     Box(modifier = Modifier.fillMaxSize()) {
-        PlayingLibraryScreen(syncActivity = { ActivityButton(glyph ?: activity ?: idleActivity, app) })
-        SheetOverScrim { ActivityContent(activity, uploads, pins, words, error, app) }
-        dialog?.let { DialogInCell(it) }
+        PlayingLibraryScreen(syncActivity = { ActivityButton(glyph ?: activity ?: idleActivity, app, error) })
+        // Opening a problem's details closes the sheet, so the dialog stands over the library alone.
+        if (dialog == null) {
+            SheetOverScrim { ActivityContent(activity, uploads, pins, words, error, app) }
+        } else {
+            DialogInCell(dialog)
+        }
     }
 }
 

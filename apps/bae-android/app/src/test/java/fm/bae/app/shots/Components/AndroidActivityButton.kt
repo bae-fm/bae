@@ -2,6 +2,7 @@ package fm.bae.app.shots
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import fm.bae.app.DisplayError
 import fm.bae.app.data.SyncActivityStore
 import fm.bae.app.ui.AppProblem
 import fm.bae.app.ui.PreviewData
@@ -27,11 +28,12 @@ class AndroidActivityButtonShots : BaeBoardShot() {
         }
 }
 
-/** The Activity button over [activity], as the library's header holds it. */
+/** The Activity button over [activity], as the library's header holds it, after a status read failed with [error]. */
 @Composable
 internal fun ActivityButton(
     activity: PreviewActivity,
     app: List<AppProblem> = emptyList(),
+    error: DisplayError? = null,
 ) {
     val store =
         remember {
@@ -40,6 +42,7 @@ internal fun ActivityButton(
                 it.applySyncing(activity.lines.syncing)
                 it.applyUploads(activity.lines.uploads)
                 it.applyPins(activity.lines.pins)
+                if (error != null) it.fail(SyncActivityStore.Read.INDICATOR, error)
             }
         }
     AndroidActivityButton(

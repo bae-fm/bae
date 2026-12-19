@@ -46,7 +46,8 @@ class LibraryAlbumShots : BaeBoardShot() {
     fun androidLibraryAlbumsEmpty() =
         shot("android.library.albums.empty") {
             ScreenScene {
-                LibraryViewScene {
+                // An empty library has played nothing, so it has no bar.
+                LibraryViewScene(nowPlayingBar = {}) {
                     ListPlaceholder {
                         AndroidContentUnavailable(
                             stringResource(R.string.library_empty_albums),
@@ -180,7 +181,7 @@ class LibraryAlbumShots : BaeBoardShot() {
             ScreenScene {
                 PlayingLibraryScreen(
                     nowPlayingBar = {
-                        Bar(playing, failure = DisplayError("Could not read what is playing."), isPlaying = false)
+                        Bar(playing, failure = DisplayError("Could not read what is playing."))
                     },
                 )
             }
@@ -189,7 +190,7 @@ class LibraryAlbumShots : BaeBoardShot() {
     @Test
     fun androidPlaybackBarWaitingOnCloud() =
         shot("android.playback.bar.waiting-on-cloud") {
-            ScreenScene { PlayingLibraryScreen(nowPlayingBar = { Bar(playingWaitingOnStorage) }) }
+            ScreenScene { PlayingLibraryScreen(nowPlayingBar = { Bar(startingFromStorage) }) }
         }
 }
 
@@ -197,6 +198,7 @@ class LibraryAlbumShots : BaeBoardShot() {
 @Composable
 private fun LibraryViewScene(
     mode: LibraryBrowserMode = LibraryBrowserMode.ALBUMS,
+    nowPlayingBar: @Composable () -> Unit = { Bar(playing) },
     content: @Composable () -> Unit,
 ) {
     val state = remember { LibraryBrowserState().apply { this.mode = mode } }
@@ -207,7 +209,7 @@ private fun LibraryViewScene(
             onLibraries = {},
             person = { BoardLibraryPerson(state) },
             syncActivity = {},
-            nowPlayingBar = { Bar(playing) },
+            nowPlayingBar = nowPlayingBar,
         ) { modifier -> Box(modifier) { content() } }
     }
 }

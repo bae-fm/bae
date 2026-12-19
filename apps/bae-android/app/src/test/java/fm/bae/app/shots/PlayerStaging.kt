@@ -120,6 +120,10 @@ internal val waiting =
 internal val playingWaitingOnStorage =
     PlayerStaging(elapsedSeconds = 102, held = listOf(BridgeTrackSpan(0.0, 0.6)), waitsOnStorage = true)
 
+/** A track whose first five seconds are here while its load waits on storage. */
+internal val startingFromStorage =
+    PlayerStaging(elapsedSeconds = 5, held = listOf(BridgeTrackSpan(0.0, 0.04)), waitsOnStorage = true)
+
 /** [playing], for a track with no cover. */
 internal val withoutCover =
     PlayerStaging(elapsedSeconds = 102, held = listOf(BridgeTrackSpan(0.0, 0.6)), track = northboundTrack(cover = null))
