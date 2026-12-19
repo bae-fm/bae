@@ -70,7 +70,8 @@ struct MacPlaylistPage: View {
                 onSave: { save(sheet.playlistId, name: $0, sharing: $1) }
             )
         }
-        .macAlert(item: $deleting) { playlist in
+        .macAlert(item: Binding(get: { deleting }, set: { deleting = $0 })) {
+            playlist in
             DeletePlaylistConfirmation.alert(name: playlist.card.name) {
                 delete(playlist)
             }

@@ -158,7 +158,6 @@ final class ApplicationServices {
                 bugReporter: bugReports,
                 wiring: wiring
             ),
-            bugReports: bugReports,
             openLocalHandle: openLocalHandle
         )
     }
@@ -171,7 +170,6 @@ final class ApplicationServices {
         diagnostics: BridgeDiagnostics,
         deviceName: String,
         librarySetup: LibrarySetup,
-        bugReports: BugReports,
         openLocalHandle:
             @escaping @Sendable (String, Bool, BridgeLibraryOpening) throws
             -> AppHandle
