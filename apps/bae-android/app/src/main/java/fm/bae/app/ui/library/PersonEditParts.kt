@@ -1,7 +1,6 @@
 package fm.bae.app.ui.library
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,28 +12,23 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import fm.bae.app.R
 import fm.bae.app.ui.BaeTheme
-import fm.bae.app.ui.appearance.ThemeRadius
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidButton
@@ -43,11 +37,8 @@ import fm.bae.app.ui.components.AndroidSegmentedControl
 import fm.bae.app.ui.components.AndroidTextField
 import fm.bae.app.ui.components.ButtonKind
 import fm.bae.app.ui.components.ButtonTone
-import fm.bae.app.ui.components.wholeLink
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge_people.BridgeLinkedRecord
 import uniffi.bae_bridge_people.BridgePersonPicture
-import uniffi.bae_bridge_shared.BridgeLookupCatalog
 import uniffi.bae_bridge_shared.BridgeOtherName
 
 /** The side of a kept picture's round tile in the editor. */
@@ -236,89 +227,6 @@ fun AndroidOtherNames(
         }
     }
 }
-
-/** The catalog records the person links, each a chip that opens its catalog page, and why a wrong link stays. */
-@Composable
-fun LinkedRecords(
-    records: List<BridgeLinkedRecord>,
-    unlinked: List<BridgeLookupCatalog>,
-    onLink: (BridgeLookupCatalog) -> Unit,
-) {
-    val uriHandler = LocalUriHandler.current
-    Column(
-        verticalArrangement = Arrangement.spacedBy(ThemeSpace.group),
-        modifier = Modifier.countsLayout("LinkedRecords"),
-    ) {
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(ThemeSpace.group),
-            verticalArrangement = Arrangement.spacedBy(ThemeSpace.related),
-        ) {
-            records.forEach { record ->
-                Row(
-                    modifier =
-                        Modifier
-                            .clip(RoundedCornerShape(ThemeRadius.chip))
-                            .background(BaeTheme.surfaces.well)
-                            .clickable { uriHandler.openUri(record.url) }
-                            .wholeLink()
-                            .padding(
-                                start = ThemeSpace.fieldInset,
-                                end = ThemeSpace.related,
-                                top = ThemeSpace.compact,
-                                bottom = ThemeSpace.compact,
-                            ),
-                    horizontalArrangement = Arrangement.spacedBy(ThemeSpace.compact),
-                ) {
-                    Text(
-                        text = record.catalog.catalogName(),
-                        style = ThemeText.heading.style,
-                        modifier = Modifier.alignByBaseline(),
-                    )
-                    Text(
-                        text = record.recordId,
-                        style = ThemeText.detail.style,
-                        color = BaeTheme.colors.textTertiary,
-                        modifier = Modifier.alignByBaseline(),
-                    )
-                    // The arrow only marks the chip as a link, so a screen reader skips it.
-                    Text(
-                        text = "↗",
-                        style = ThemeText.detail.style,
-                        color = BaeTheme.colors.textTertiary,
-                        modifier = Modifier.alignByBaseline().clearAndSetSemantics {},
-                    )
-                }
-            }
-            unlinked.forEach { catalog ->
-                Text(
-                    text = stringResource(R.string.person_edit_link_catalog, catalog.catalogName()),
-                    style = ThemeText.body.style,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier =
-                        Modifier
-                            .align(
-                                Alignment.CenterVertically,
-                            ).clickable(role = Role.Button) { onLink(catalog) },
-                )
-            }
-        }
-        Text(
-            text = stringResource(R.string.person_edit_link_fix),
-            style = ThemeText.detail.style,
-            color = BaeTheme.colors.textTertiary,
-        )
-    }
-}
-
-/** A catalog's name. */
-@Composable
-internal fun BridgeLookupCatalog.catalogName(): String =
-    stringResource(
-        when (this) {
-            BridgeLookupCatalog.MUSIC_BRAINZ -> R.string.site_musicbrainz
-            BridgeLookupCatalog.DISCOGS -> R.string.site_discogs
-        },
-    )
 
 /** A field with the button at its end. */
 @Composable

@@ -24,6 +24,7 @@ kt_jvm_library(
         "MergePreview.kt",
         "PersonEditDraft.kt",
         "PersonEditFields.kt",
+        "PersonEditLinks.kt",
         "PersonEditParts.kt",
         "PersonEditReads.kt",
         "PersonEditing.kt",
