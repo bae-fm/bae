@@ -15,9 +15,13 @@ final class BackTitleReader {
         let text: String
     }
 
+    /// Forgetting a title notifies no view: a view reads only the title of
+    /// its own target, and forgets it by changing target or going away.
+    @ObservationIgnored
     private var lastTitle: Title?
 
     func title(for target: LibraryBackTarget) -> String? {
+        access(keyPath: \.lastTitle)
         guard let lastTitle, lastTitle.target == target else { return nil }
         return lastTitle.text
     }
@@ -31,7 +35,8 @@ final class BackTitleReader {
         library: Library,
         onError: @escaping @MainActor (any Error) -> Void
     ) {
-        close()
+        stopReading()
+        if let lastTitle, lastTitle.target != target { self.lastTitle = nil }
         switch target {
         case .seeAll, .view:
             break
@@ -69,11 +74,19 @@ final class BackTitleReader {
     }
 
     private func take(_ title: String?, for target: LibraryBackTarget) {
-        lastTitle = title.map { Title(target: target, text: $0) }
+        withMutation(keyPath: \.lastTitle) {
+            lastTitle = title.map { Title(target: target, text: $0) }
+        }
     }
 
-    /// End the read when its button goes away.
+    /// End the read when its button goes away, and forget its title, which
+    /// no longer follows the database.
     func close() {
+        stopReading()
+        lastTitle = nil
+    }
+
+    private func stopReading() {
         endRead?()
         endRead = nil
     }
