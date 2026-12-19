@@ -79,8 +79,21 @@ extension AlbumGridDocumentView {
         placePinnedStrip(rows: rows, fit: fit, input: input, viewport: viewport)
         if let start {
             self.start = nil
+            if case .own = start.old.kind { layOutSlots() }
             startSprings(start, edges: edges)
         }
+    }
+
+    /// Lays out the slots and the strip that the pass built or resized, so
+    /// that a change of the grid's own begins its springs after their first
+    /// layout. AppKit would otherwise lay a new detail's page out after the
+    /// pass and before the screen gets the springs, and the first frame would
+    /// show the springs as far along as that layout took.
+    private func layOutSlots() {
+        for slot in slots.values {
+            slot.view.layoutSubtreeIfNeeded()
+        }
+        pinned.view?.layoutSubtreeIfNeeded()
     }
 
     /// Places the pinned strip in the pass that has just placed the slots,

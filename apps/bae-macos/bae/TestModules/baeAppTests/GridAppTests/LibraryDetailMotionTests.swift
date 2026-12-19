@@ -162,7 +162,7 @@ struct LibraryDetailMotionTests {
                 after: after,
                 opened: key
             )
-            found += GridMotionChecks.grows(change.samples, end: after)
+            found += GridMotionChecks.grows(change, end: after)
 
             // Open the album beside it in its place.
             before = try #require(recording.passes().last)

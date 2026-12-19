@@ -523,7 +523,9 @@ heading once a change has settled.
 When a detail opens, grows, closes or switches, or the window's width changes
 the column count, the grid sets the scroll offset to the place the new rows give
 it as the change begins, and moves every card and detail on screen from where it
-stood to where the new rows put it, on the change's spring. When the side pane
+stood to where the new rows put it, on the change's spring. A change of the
+grid's own begins its springs once the slots it moves have laid out, so the
+first frame of a detail that opens shows its row at its start. When the side pane
 opens or closes, the grid does the same on the pane's spring, which begins with
 the pane's. A card that comes into view moves
 from where the old rows put it, off screen too, and shows at full opacity

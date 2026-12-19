@@ -306,18 +306,34 @@ extension GridMotionChecks {
     /// the height it ends at: its row opens on the spring, not in one frame.
     /// Spec: "The detail opens once it has read what it shows, and shows as
     /// much of itself as its row has opened on the detail's spring."
+    /// A failure also names the first samples after the motion's first pass,
+    /// each with how long after that pass it came and the detail's height.
     static func grows(
-        _ samples: [MotionRecording.Sample],
+        _ change: RecordedChange,
         end: MotionRecording.Pass
     ) -> [String] {
         guard let full = end.detail?.height, full > 40 else { return [] }
+        let samples = change.samples
         let heights = samples.compactMap { $0.detail?.height }
         let between = Set(heights.filter { $0 > 2 && $0 < full - 2 })
-        return between.count > 1
-            ? []
-            : [
-                "the detail's slot grows to \(Int(full)) with \(between.count) heights between; heights: \(heights.map { String(Int($0)) }.joined(separator: " "))"
-            ]
+        guard between.count <= 1 else { return [] }
+        let first =
+            change.passes.first(where: \.motion)
+            .map { pass in
+                samples.filter { $0.time > pass.time }.prefix(3)
+                    .map { sample in
+                        let after = Int((sample.time - pass.time) * 1000)
+                        let height =
+                            sample.detail.map { String(Int($0.height)) }
+                            ?? "no detail"
+                        return "+\(after) ms \(height)"
+                    }
+                    .joined(separator: ", ")
+            }
+            ?? "no pass of a motion"
+        return [
+            "the detail's slot grows to \(Int(full)) with \(between.count) heights between; first samples after the motion's first pass: \(first); heights: \(heights.map { String(Int($0)) }.joined(separator: " "))"
+        ]
     }
 
     /// The detail's slot shows at more than one height between the height it
