@@ -60,6 +60,33 @@ extension ShotScene {
             bleed: true
         ),
         libraryRow(
+            "mac.component.library-row.no-picture",
+            title: "Elin Sand",
+            subtitle: "Second violin"
+        ),
+        libraryRow(
+            "mac.component.library-row.on-a-page-no-picture",
+            title: "Elin Sand",
+            subtitle: "Second violin",
+            bleed: true
+        ),
+        libraryRow(
+            "mac.component.library-row.chip-after-the-name",
+            title: "Juno Vale",
+            chip: "New"
+        ),
+        libraryRow(
+            "mac.component.library-row.ending-in-a-chevron",
+            title: "Mara Quill",
+            subtitle: "Also known as Mara Quil",
+            chevron: true
+        ),
+        libraryRow(
+            "mac.component.library-row.ending-in-a-remove-button",
+            title: "Mara Quill",
+            removes: true
+        ),
+        libraryRow(
             "mac.component.library-row.credit",
             title: "Paper Lanterns",
             subtitle: "Arranger",
@@ -89,14 +116,27 @@ extension ShotScene {
         loading: Bool = false,
         bleed: Bool = false,
         credit: Bool = false,
-        part: Bool = false
+        part: Bool = false,
+        chip: String? = nil,
+        chevron: Bool = false,
+        removes: Bool = false
     ) -> ShotScene {
         component(id, width: 842, height: 76, images: coverStore()) {
             let picture = art.map {
                 BridgeImageRef(id: $0, version: "1", imageType: .cover)
             }
             Group {
-                if credit {
+                if removes || chip != nil || chevron {
+                    MacLibraryRow(
+                        picture: picture,
+                        title: title,
+                        subtitle: subtitle,
+                        chip: chip,
+                        chevron: chevron,
+                        remove: removes ? {} : nil
+                    )
+                }
+                else if credit {
                     MacLibraryRow(
                         picture: picture,
                         title: title,

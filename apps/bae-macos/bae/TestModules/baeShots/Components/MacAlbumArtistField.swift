@@ -20,6 +20,10 @@ extension ShotScene {
             artist: .own(field: newArtists)
         ),
         albumArtistFieldScene(
+            "mac.component.album-artist-field.new-artists",
+            artist: .own(field: oneOfTwoNew)
+        ),
+        albumArtistFieldScene(
             "mac.component.album-artist-field.no-artist",
             artist: .empty
         ),
@@ -49,6 +53,19 @@ extension ShotScene {
             column: true
         ),
     ]
+
+    /// Mara Quill, who the library has, with Juno Vale, who is new.
+    private static var oneOfTwoNew: BridgeArtistField {
+        BridgeArtistField(
+            standing: .someNew(count: 1),
+            credits: PreviewData.boardLibraryArtists("Mara Quill").credits + [
+                BridgeStandingCredit(
+                    credited: PreviewData.artistCredit("Juno Vale"),
+                    standing: .new(suggested: nil)
+                )
+            ]
+        )
+    }
 
     /// One `MacAlbumArtistField`: on a header line as wide as its value, or
     /// (`column`) filling a 240pt table column; `secondary` is the album

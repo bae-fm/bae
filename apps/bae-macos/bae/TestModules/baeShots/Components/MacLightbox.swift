@@ -21,7 +21,150 @@ extension ShotScene {
             state: .failedWithCauses
         ),
         lightbox("mac.component.lightbox.one-image", single: true),
+        sourcesLightbox(
+            "mac.component.lightbox.spread-shown",
+            groups: [LightboxGroup(title: "Your files", items: yourFiles)],
+            current: yourFiles[3]
+        ),
+        sourcesLightbox(
+            "mac.component.lightbox.catalog-cover-catalogs-loading",
+            groups: [
+                LightboxGroup(title: "Your files", items: yourFiles),
+                LightboxGroup(
+                    title: "Cover Art Archive",
+                    items: [archiveFront]
+                ),
+                LightboxGroup(
+                    title: "Discogs",
+                    items: [
+                        catalogPicture("Discogs", "Front", art: nil),
+                        catalogPicture("Discogs", "Back", art: nil),
+                    ]
+                ),
+            ],
+            current: archiveFront,
+            loading: true
+        ),
+        sourcesLightbox(
+            "mac.component.lightbox.embedded-cover-no-stored-list",
+            groups: [
+                LightboxGroup(title: "Your files", items: yourFiles),
+                LightboxGroup(title: "Embedded", items: [embeddedFront]),
+                LightboxGroup(
+                    title: "Cover Art Archive",
+                    items: [],
+                    waiting: true
+                ),
+                LightboxGroup(title: "Discogs", items: [], waiting: true),
+            ],
+            current: embeddedFront
+        ),
+        sourcesLightbox(
+            "mac.component.lightbox.catalog-cover-no-stored-list",
+            groups: [
+                LightboxGroup(title: "Your files", items: yourFiles),
+                LightboxGroup(
+                    title: "Cover Art Archive",
+                    items: [archiveFront],
+                    waiting: true
+                ),
+                LightboxGroup(title: "Discogs", items: [], waiting: true),
+            ],
+            current: archiveFront
+        ),
+        sourcesLightbox(
+            "mac.component.lightbox.folder",
+            groups: [LightboxGroup(title: "Images", items: yourFiles)],
+            current: yourFiles[0]
+        ),
     ]
+
+    private static var yourFiles: [GalleryPicture] { lightboxItems() }
+
+    private static var archiveFront: GalleryPicture {
+        catalogPicture("Cover Art Archive", "Front", art: lightboxImages[0])
+    }
+
+    private static var embeddedFront: GalleryPicture {
+        catalogPicture("Embedded", "Front", art: lightboxImages[0])
+    }
+
+    /// The picture `name` of the source `source`, drawing `art`, or a picture
+    /// that never arrives when `art` is `nil`.
+    private static func catalogPicture(
+        _ source: String,
+        _ name: String,
+        art: String?
+    ) -> GalleryPicture {
+        let id = "\(source)/\(name)"
+        return GalleryPicture(
+            id: .file(fileId: id),
+            image: .libraryImage(cover(art ?? pendingPrefix + id)),
+            label: name,
+            countLine: nil,
+            selection: .releaseImage(fileId: id),
+            isCover: false,
+            sourceLabel: source
+        )
+    }
+
+    /// What a picture's id starts with when its fetch never answers.
+    private nonisolated static let pendingPrefix = "pending "
+
+    /// The lightbox on `current` among the pictures of `groups`; `loading`
+    /// when some of them never arrive.
+    private static func sourcesLightbox(
+        _ id: String,
+        groups: [LightboxGroup<GalleryPicture>],
+        current: GalleryPicture,
+        loading: Bool = false
+    ) -> ShotScene {
+        ShotScene(
+            id: id,
+            size: CGSize(width: 800, height: 640)
+        ) {
+            let images = ImageStore(
+                fetchLibraryImageBytes: { ref, _ in
+                    if ref.id.hasPrefix(pendingPrefix) {
+                        try await Task.sleep(for: .seconds(3_600))
+                    }
+                    return try BoardArtwork.data(named: ref.id)
+                }
+            )
+            let load = LightboxImageLoad()
+            let all = groups.flatMap(\.items)
+            let index = all.firstIndex { $0.id == current.id } ?? 0
+            let view = MacLightbox(
+                place: LightboxPlace(
+                    groups: groups,
+                    current: current,
+                    neighbors: LightboxNeighbors(
+                        previous: all[(index + all.count - 1) % all.count].id,
+                        next: all[(index + 1) % all.count].id
+                    ),
+                    showsStrip: true
+                ),
+                load: load,
+                onSelect: { _ in },
+                onDismiss: {}
+            )
+            .environment(images)
+            guard loading else {
+                return ShotStage(view, images: images) {
+                    load.phase.image != nil
+                }
+            }
+            // A store with pictures that never arrive is never idle: the
+            // lightbox is ready once its image shows and it has asked for
+            // them.
+            return ShotStage(
+                view,
+                isReady: {
+                    load.phase.image != nil && images.unansweredImages > 0
+                }
+            )
+        }
+    }
 
     /// The widest a thumbnail's copy is, in pixels; the large image asks for
     /// more.
