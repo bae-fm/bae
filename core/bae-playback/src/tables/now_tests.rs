@@ -258,33 +258,66 @@ async fn current(db: &Store) -> Option<(String, CurrentTrackState)> {
     rows.into_iter().next().map(|row| (row.current.current_track_id, row.current.current_state))
 }
 
-/// The fragment names the track each state names, with its state, and no
-/// track while playback is stopped.
-#[tokio::test]
-async fn names_the_track_of_each_state_and_none_while_stopped() {
+/// What the fragment names once playback applies the state that `state`
+/// makes of the library's two tracks.
+async fn current_after(
+    state: impl FnOnce(&[String]) -> PlaybackState,
+) -> (Vec<String>, Option<(String, CurrentTrackState)>) {
     let (db, _tmp, tracks) = release_db(2).await;
     let row = PlaybackNowRow::new(db.clone());
-    let track = |index: usize| PlayingTrack { track_id: tracks[index].clone(), duration_ms: None };
-    assert_eq!(current(&db).await, None, "a library opens stopped");
-    for (state, expected) in [
-        (
-            PlaybackState::Loading {
-                track: LoadingTrack::Unprepared(tracks[0].clone()),
-                waits_on_storage: false,
-            },
-            Some((tracks[0].clone(), CurrentTrackState::Loading)),
-        ),
-        (
-            PlaybackState::Playing { track: track(0) },
-            Some((tracks[0].clone(), CurrentTrackState::Playing)),
-        ),
-        (
-            PlaybackState::Paused { track: track(1), reason: PlaybackPauseReason::Manual },
-            Some((tracks[1].clone(), CurrentTrackState::Paused)),
-        ),
-        (PlaybackState::Stopped, None),
-    ] {
-        row.apply(&PlaybackChange::State(state.clone())).await.unwrap();
-        assert_eq!(current(&db).await, expected, "{state:?}");
-    }
+    row.apply(&PlaybackChange::State(state(&tracks))).await.unwrap();
+    let current = current(&db).await;
+    (tracks, current)
+}
+
+fn playing(track_id: &str) -> PlayingTrack {
+    PlayingTrack { track_id: track_id.to_string(), duration_ms: None }
+}
+
+/// A library opens stopped, and the fragment names no track.
+#[tokio::test]
+async fn names_no_track_when_the_library_opens() {
+    let (db, _tmp, _tracks) = release_db(1).await;
+    assert_eq!(current(&db).await, None);
+}
+
+/// The fragment names the track that loads, as loading.
+#[tokio::test]
+async fn names_the_loading_track_as_loading() {
+    let (tracks, current) = current_after(|tracks| PlaybackState::Loading {
+        track: LoadingTrack::Unprepared(tracks[0].clone()),
+        waits_on_storage: false,
+    })
+    .await;
+    assert_eq!(current, Some((tracks[0].clone(), CurrentTrackState::Loading)));
+}
+
+/// The fragment names the track that plays, as playing.
+#[tokio::test]
+async fn names_the_playing_track_as_playing() {
+    let (tracks, current) =
+        current_after(|tracks| PlaybackState::Playing { track: playing(&tracks[1]) }).await;
+    assert_eq!(current, Some((tracks[1].clone(), CurrentTrackState::Playing)));
+}
+
+/// The fragment names the paused track, as paused.
+#[tokio::test]
+async fn names_the_paused_track_as_paused() {
+    let (tracks, current) = current_after(|tracks| PlaybackState::Paused {
+        track: playing(&tracks[1]),
+        reason: PlaybackPauseReason::Manual,
+    })
+    .await;
+    assert_eq!(current, Some((tracks[1].clone(), CurrentTrackState::Paused)));
+}
+
+/// Once playback stops, the fragment names no track.
+#[tokio::test]
+async fn names_no_track_once_playback_stops() {
+    let (db, _tmp, tracks) = release_db(1).await;
+    let row = PlaybackNowRow::new(db.clone());
+    let state = PlaybackState::Playing { track: playing(&tracks[0]) };
+    row.apply(&PlaybackChange::State(state)).await.unwrap();
+    row.apply(&PlaybackChange::State(PlaybackState::Stopped)).await.unwrap();
+    assert_eq!(current(&db).await, None);
 }
