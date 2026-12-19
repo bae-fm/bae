@@ -69,7 +69,7 @@ enum BoardComposers {
                     cover: BoardArtwork.ref("Glass Harbor")
                 ),
             ],
-            tracks: [("I. Ebb", (7, 12)), ("II. Slack Water", (6, 48))]
+            tracks: [("I. Ebb", (7, 12)), ("II. Slack Water", (6, 48)), ("III. Flood", (8, 2))]
                 .map { (part: String, length: (UInt32, UInt32)) in
                     BridgeListedTrack(
                         trackId: BoardLibrary.id("Low Tide Suite: \(part)"),
@@ -89,7 +89,7 @@ enum BoardComposers {
             sections: BridgeWorkSections(
                 childWorkCount: 3,
                 releaseCount: 2,
-                trackCount: 2
+                trackCount: 3
             )
         )
     }
