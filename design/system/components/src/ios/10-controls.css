@@ -86,7 +86,7 @@
 .bae-i-field-title { flex: none; width: 120px; }
 .bae-i-field-text { flex: 1; min-width: 0; min-height: 1lh; overflow-wrap: anywhere; }
 .bae-i-field-placeholder { color: var(--text-tertiary); }
-/* The app's one-line field keeps its placeholder on one line. */
+/* iOS keeps a one-line field's placeholder on one line. */
 .bae-i-field:not(.bae-i-field-code) .bae-i-field-text { overflow: hidden; white-space: nowrap; }
 /* iOS draws the caret over the placeholder's start, so it takes no width. */
 .bae-i-field-caret-first { margin: 0 calc(-2 * var(--space-hairline)) 0 0; }
