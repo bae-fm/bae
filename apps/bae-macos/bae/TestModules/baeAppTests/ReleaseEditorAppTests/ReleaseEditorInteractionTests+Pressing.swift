@@ -273,7 +273,8 @@ extension ReleaseEditorInteractionTests {
         as interaction: Interaction
     ) async throws {
         try await EditorFixture.open(
-            handle: EditorFixture.handle()
+            handle: EditorFixture.handle(),
+            debounceClock: ManualClock()
         ) { run in
             try await EditorFixture.openEditor(in: run)
             let sheet = try #require(run.window.attachedSheet)

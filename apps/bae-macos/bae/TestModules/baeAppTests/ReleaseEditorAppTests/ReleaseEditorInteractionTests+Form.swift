@@ -466,7 +466,8 @@ extension ReleaseEditorInteractionTests {
         )
         let refuse: EditorFixture.Save = { _, _, _ in throw failure }
         try await EditorFixture.open(
-            handle: EditorFixture.handle(save: refuse)
+            handle: EditorFixture.handle(save: refuse),
+            debounceClock: ManualClock()
         ) { run in
             let sheet = try await EditorFixture.openWithEditedTitle(in: run)
             let save = try await run.layerControl(
@@ -496,7 +497,8 @@ extension ReleaseEditorInteractionTests {
     @Test("Committing a track title keeps its audio assignment")
     func commitsTrackTitle() async throws {
         try await EditorFixture.open(
-            handle: EditorFixture.handle()
+            handle: EditorFixture.handle(),
+            debounceClock: ManualClock()
         ) { run in
             try await EditorFixture.openEditor(in: run)
             let sheet = try #require(run.window.attachedSheet)
@@ -594,7 +596,8 @@ extension ReleaseEditorInteractionTests {
     ) async throws {
         let year = "2004"
         try await EditorFixture.open(
-            handle: EditorFixture.handle()
+            handle: EditorFixture.handle(),
+            debounceClock: ManualClock()
         ) { run in
             try await EditorFixture.openEditor(in: run)
             let sheet = try #require(run.window.attachedSheet)

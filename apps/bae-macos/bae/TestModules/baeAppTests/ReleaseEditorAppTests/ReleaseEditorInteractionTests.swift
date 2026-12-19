@@ -146,7 +146,8 @@ extension ReleaseEditorInteractionTests {
     @Test("Cancel restores the library's title and artist credit")
     func cancelsReleaseEdits() async throws {
         try await EditorFixture.open(
-            handle: EditorFixture.handle()
+            handle: EditorFixture.handle(),
+            debounceClock: ManualClock()
         ) { run in
             let sheet = try await EditorFixture.openWithEditedTitle(in: run)
             let (_, remove) = try await EditorFixture.creditToRemove(in: run)
