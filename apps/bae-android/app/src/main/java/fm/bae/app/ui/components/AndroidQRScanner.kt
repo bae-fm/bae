@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import com.google.common.util.concurrent.ListenableFuture
@@ -251,7 +252,7 @@ private fun AndroidQRScannerOverlay(
         if (instructions != null) {
             Text(
                 text = instructions,
-                style = ThemeText.detail.style,
+                style = ThemeText.detail.style.copy(textAlign = TextAlign.Center),
                 color = BaeTheme.colors.onFill,
                 modifier =
                     Modifier
