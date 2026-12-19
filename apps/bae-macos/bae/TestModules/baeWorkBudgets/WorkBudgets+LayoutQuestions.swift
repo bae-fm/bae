@@ -186,7 +186,9 @@ extension WorkBudgets {
         .enableSettingsCast: 159,
         .openAboutSettings: 80,
         .openAppearanceSettings: 299,
-        .openAutomationSettings: 265,
+        // The port field is a counted MacPortField, which SwiftUI asks 32
+        // questions as it lays out the pane.
+        .openAutomationSettings: 297,
         .openImportSettings: 634,
         .openPlaybackSettings: 244,
         .openSaveAsSettings: 285,
