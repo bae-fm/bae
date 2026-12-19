@@ -64,7 +64,9 @@ extension ShotScene {
                 progress: { libraryId in
                     guard libraryId == PreviewData.homeMusic.id, let progress
                     else { return nil }
-                    return .removing(steps: progress, opening: nil)
+                    return .removing(
+                        LibraryRemovalSources(closing: progress, opening: nil)
+                    )
                 },
                 openFailure: openFailure,
                 unreadableInstallation: unreadableInstallation,

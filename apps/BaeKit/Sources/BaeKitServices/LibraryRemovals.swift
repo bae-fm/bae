@@ -25,16 +25,12 @@ public final class LibraryRemovals {
 
     /// The operation's step sources for one library row.
     public func progress(for libraryId: String) -> LibraryRemovalProgress? {
-        let opening = counting.flatMap {
-            $0.libraryId == libraryId ? $0.steps : nil
-        }
         if let removing, removing.libraryId == libraryId {
-            return .removing(
-                steps: removing.steps,
-                opening: opening ?? removing.opening
-            )
+            return .removing(removing.sources)
         }
-        return opening.map { .counting($0) }
+        return counting.flatMap {
+            $0.libraryId == libraryId ? .counting($0.steps) : nil
+        }
     }
     /// A removal that left the store but not this device's files for it.
     /// A removal that stopped before the store was deleted shows only its
@@ -212,8 +208,10 @@ public final class LibraryRemovals {
         let steps = makeRemovalSteps()
         removing = RunningRemoval(
             libraryId: library.id,
-            steps: steps.steps,
-            opening: opening?.steps
+            sources: LibraryRemovalSources(
+                closing: steps.steps,
+                opening: opening?.steps
+            )
         )
         dismissFailure()
         let task = Task {
@@ -396,21 +394,33 @@ extension LibraryRemovals {
 /// The steps a library row can show during a count or removal.
 public enum LibraryRemovalProgress: Sendable {
     case counting(LatestSource<BridgeOpenProgress>)
-    case removing(
-        steps: LatestSource<BridgeClosingProgress>,
-        opening: LatestSource<BridgeOpenProgress>?
-    )
+    case removing(LibraryRemovalSources)
 
     public var opening: LatestSource<BridgeOpenProgress>? {
         switch self {
         case .counting(let steps): steps
-        case .removing(_, let opening): opening
+        case .removing(let sources): sources.opening
         }
     }
 
     public var closing: LatestSource<BridgeClosingProgress>? {
-        if case .removing(let steps, _) = self { return steps }
+        if case .removing(let sources) = self { return sources.closing }
         return nil
+    }
+}
+
+/// The steps of a removal: its own, and the open's when it opens the library
+/// first.
+public struct LibraryRemovalSources: Sendable {
+    public let closing: LatestSource<BridgeClosingProgress>
+    public let opening: LatestSource<BridgeOpenProgress>?
+
+    public init(
+        closing: LatestSource<BridgeClosingProgress>,
+        opening: LatestSource<BridgeOpenProgress>?
+    ) {
+        self.closing = closing
+        self.opening = opening
     }
 }
 
@@ -418,6 +428,5 @@ public enum LibraryRemovalProgress: Sendable {
 /// library is open, or at once for one that can't open.
 public struct RunningRemoval: Sendable {
     public let libraryId: String
-    public let steps: LatestSource<BridgeClosingProgress>
-    let opening: LatestSource<BridgeOpenProgress>?
+    public let sources: LibraryRemovalSources
 }
