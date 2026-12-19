@@ -85,25 +85,6 @@ struct WelcomeHome: View {
                     .padding(.vertical, ThemeSpace.section)
             }
         }
-        .confirmationDialog(
-            Text("Discard the unfinished join?"),
-            isPresented: Binding(
-                get: { discarding != nil },
-                set: { if !$0 { discarding = nil } }
-            ),
-            titleVisibility: .visible,
-            presenting: discarding
-        ) { libraryId in
-            Button(role: .destructive) {
-                Task { await onDiscardInstallation(libraryId) }
-            } label: {
-                Text("Discard")
-            }
-        } message: { _ in
-            Text(
-                "It did not finish, and this iPhone cannot read what it saved. Discarding removes it from this iPhone. The library in the cloud is not touched."
-            )
-        }
         .readTaskUntilComplete {
             await listings.load(from: setup)
             askRequested()
@@ -209,6 +190,25 @@ struct WelcomeHome: View {
                     ) {
                         IosButton(Text("Discard…"), kind: .plain) {
                             discarding = unreadableInstallation
+                        }
+                        .confirmationDialog(
+                            Text("Discard the unfinished join?"),
+                            isPresented: Binding(
+                                get: { discarding != nil },
+                                set: { if !$0 { discarding = nil } }
+                            ),
+                            titleVisibility: .visible,
+                            presenting: discarding
+                        ) { libraryId in
+                            Button(role: .destructive) {
+                                Task { await onDiscardInstallation(libraryId) }
+                            } label: {
+                                Text("Discard")
+                            }
+                        } message: { _ in
+                            Text(
+                                "It did not finish, and this iPhone cannot read what it saved. Discarding removes it from this iPhone. The library in the cloud is not touched."
+                            )
                         }
                     }
                     .modifier(LibraryActionAvailability(removals: removals))
