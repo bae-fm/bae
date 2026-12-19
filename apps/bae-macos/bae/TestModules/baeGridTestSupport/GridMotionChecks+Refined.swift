@@ -88,21 +88,13 @@ extension GridMotionChecks {
         _ a: MotionRecording.Sample,
         _ b: MotionRecording.Sample
     ) -> Double {
-        func edges(_ from: CGRect, _ to: CGRect) -> Double {
-            max(
-                abs(from.minX - to.minX),
-                abs(from.minY - to.minY),
-                abs(from.maxX - to.maxX),
-                abs(from.maxY - to.maxY)
-            )
-        }
-        var furthest = edges(a.visible, b.visible)
+        var furthest = distance(a.visible, b.visible)
         if let from = a.pinned, let to = b.pinned {
-            furthest = max(furthest, edges(from, to))
+            furthest = max(furthest, distance(from, to))
         }
         for (key, from) in a.slots {
             if let to = b.slots[key] {
-                furthest = max(furthest, edges(from, to))
+                furthest = max(furthest, distance(from, to))
             }
         }
         return furthest
