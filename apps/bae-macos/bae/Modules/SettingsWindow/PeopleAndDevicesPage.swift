@@ -516,14 +516,6 @@ extension PeopleAndDevicesPage {
                 }
             }
             .disabled(task != nil)
-            // Every member of a library reaches it the same way, so every
-            // person has this line, or none does.
-            if let keyLine = member.access?.keyLine {
-                Text(verbatim: keyLine)
-                    .themeText(.detail)
-                    .foregroundStyle(Theme.textSecondary)
-                    .textSelection(.enabled)
-            }
             if member.canRemove {
                 MacRow("Remove from library…") {}
                     .pressing(
@@ -532,6 +524,13 @@ extension PeopleAndDevicesPage {
                         }
                     )
                     .disabled(task != nil)
+            }
+        } footer: {
+            // Every member of a library reaches it the same way, so every
+            // person has this line, or none does.
+            if let keyLine = member.access?.keyLine {
+                Text(verbatim: keyLine)
+                    .textSelection(.enabled)
             }
         }
         devicesSections(person)
