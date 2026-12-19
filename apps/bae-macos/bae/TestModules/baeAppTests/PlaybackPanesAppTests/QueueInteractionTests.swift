@@ -202,8 +202,7 @@ extension QueueInteractionTests {
                 playback.queueStatus.owe(
                     Fixture.status(
                         upNext: upNext ? [] : Self.manual,
-                        hasContext: upNext,
-                        hasPrevious: upNext
+                        hasContext: upNext
                     )
                 )
                 if upNext { playback.upNext.owe([]) }
@@ -251,8 +250,7 @@ extension QueueInteractionTests {
                     Fixture.status(
                         shuffled: selected,
                         upNext: Self.manual,
-                        hasContext: true,
-                        hasPrevious: true
+                        hasContext: true
                     )
                 )
             } perform: {

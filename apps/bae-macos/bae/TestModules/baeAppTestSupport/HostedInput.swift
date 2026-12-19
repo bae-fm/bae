@@ -263,11 +263,10 @@ extension HostedInput {
     static func track(
         _ control: NSControl,
         at point: NSPoint,
-        releasedAt end: NSPoint? = nil,
         modifiers: NSEvent.ModifierFlags = []
     ) throws {
         let window = try #require(control.window)
-        try track(at: point, releasedAt: end, modifiers: modifiers, in: window)
+        try track(at: point, releasedAt: nil, modifiers: modifiers, in: window)
         {
             control.mouseDown(with: $0)
         }

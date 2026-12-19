@@ -131,7 +131,7 @@ extension FakeAlbumPage {
             trackId: track.id,
             display: BridgeTrackDisplay(
                 title: track.title,
-                artistLine: track.displayArtist ?? album.artistLine,
+                artistLine: album.artistLine,
                 albumId: album.id,
                 releaseId: release.id,
                 albumTitle: album.title,

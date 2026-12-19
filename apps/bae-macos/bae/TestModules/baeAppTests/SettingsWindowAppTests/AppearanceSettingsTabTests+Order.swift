@@ -23,7 +23,7 @@ extension AppearanceSettingsTabTests {
                 line.handOnHeld(call: method)
             }
 
-            try await chooseDetail("More", in: settings, calls: [first])
+            try await chooseDetail("More", in: settings, call: first)
             try await showPane("About", .openAboutSettings, in: settings)
             try await showPane(
                 "Appearance",
@@ -65,12 +65,15 @@ extension AppearanceSettingsTabTests {
     private func chooseDetail(
         _ choice: String,
         in settings: SettingsInteractionWindow,
-        calls: [RecordedCall] = []
+        call: RecordedCall? = nil
     ) async throws {
         let point = try settings.point(of: settings.radio(choice, in: "Detail"))
-        try await settings.interact(.changeAlbumDetail, calls: calls) {
+        try await settings.interact(
+            .changeAlbumDetail,
+            calls: call.map { [$0] } ?? []
+        ) {
             try HostedInput.click(at: point, in: settings.window)
-            if let call = calls.first {
+            if let call {
                 try await Wait.until("the first Detail write to reach core") {
                     settings.app.line.calls.all.contains(call)
                 }

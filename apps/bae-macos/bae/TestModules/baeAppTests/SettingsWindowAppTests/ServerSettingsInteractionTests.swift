@@ -202,7 +202,11 @@ struct ServerSettingsInteractionTests {
                         role: kAXTextFieldRole
                     )
                     #expect(field.focused != true)
-                    try expectValue("listener", field: "Username", in: settings)
+                    guard case .text(let shown) = field.value else {
+                        Issue.record("The Username field has no value")
+                        return
+                    }
+                    #expect(shown == "listener")
                 }
             }
         }

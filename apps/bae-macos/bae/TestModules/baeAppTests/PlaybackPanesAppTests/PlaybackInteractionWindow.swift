@@ -108,8 +108,7 @@ enum PlaybackInteractionWindow {
                     repeatMode: repeatMode,
                     shuffled: shuffled,
                     upNext: upNext,
-                    hasContext: !upcoming.isEmpty,
-                    hasPrevious: !upcoming.isEmpty
+                    hasContext: !upcoming.isEmpty
                 )
             )
             playback.upNext.owe(upNext)
@@ -200,8 +199,7 @@ enum PlaybackInteractionWindow {
         repeatMode: BridgeRepeatMode = .off,
         shuffled: Bool = false,
         upNext: [BridgeQueueEntry] = [],
-        hasContext: Bool = false,
-        hasPrevious: Bool = false
+        hasContext: Bool = false
     ) -> BridgeQueueStatus {
         .fake(
             upNextCount: UInt32(upNext.count),
@@ -209,7 +207,7 @@ enum PlaybackInteractionWindow {
             repeatMode: repeatMode,
             shuffled: shuffled,
             sourceTitle: album.album.title,
-            hasPrevious: hasPrevious
+            hasPrevious: hasContext
         )
     }
 
