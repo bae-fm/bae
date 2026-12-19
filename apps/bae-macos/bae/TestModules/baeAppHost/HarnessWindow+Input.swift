@@ -533,8 +533,7 @@ extension HarnessWindow {
                 try await settled()
             }
         )
-        let over = WorkBudgets.overBudget(interaction, counter: viewWork)
-        #expect(over.isEmpty, "\(interaction): \(over.joined(separator: "\n"))")
+        WorkBudgets.expectWithin(interaction, counter: viewWork)
         #expect(Array(app.line.calls.all.dropFirst(before)) == expected)
         try check()
     }
@@ -660,4 +659,22 @@ extension HarnessWindow {
 extension CGRect {
     /// The point in the middle of the rectangle.
     var center: CGPoint { CGPoint(x: midX, y: midY) }
+}
+
+extension WorkBudgets {
+    /// Fails the test, naming `interaction`, when a view type did more work on
+    /// `counter` than the interaction's budget allows.
+    @MainActor
+    static func expectWithin(
+        _ interaction: baeWorkBudgets.Interaction,
+        counter: ViewWorkCounter,
+        sourceLocation: SourceLocation = #_sourceLocation
+    ) {
+        let over = overBudget(interaction, counter: counter)
+        #expect(
+            over.isEmpty,
+            "\(interaction): \(over.joined(separator: "\n"))",
+            sourceLocation: sourceLocation
+        )
+    }
 }

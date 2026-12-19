@@ -48,7 +48,7 @@ struct SyncPageTests {
                 }
             )
             #expect(app.line.calls.all == calls)
-            Self.expectWork(.openSyncSettings, counter: counter)
+            WorkBudgets.expectWithin(.openSyncSettings, counter: counter)
         }
     }
 
@@ -93,7 +93,7 @@ struct SyncPageTests {
                 }
             )
             #expect(app.line.calls.all == calls)
-            Self.expectWork(.showRestoreCode, counter: counter)
+            WorkBudgets.expectWithin(.showRestoreCode, counter: counter)
         }
     }
 
@@ -148,14 +148,6 @@ struct SyncPageTests {
 
     private static func restoreCodeCalls(_ app: FakeApp) -> [RecordedCall] {
         app.line.calls.all.filter { $0.name == "generateRestoreCode" }
-    }
-
-    private static func expectWork(
-        _ interaction: Interaction,
-        counter: ViewWorkCounter
-    ) {
-        let over = WorkBudgets.overBudget(interaction, counter: counter)
-        #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
     }
 
     private static func nodes(in window: NSWindow) throws -> [AccessibilityTree
