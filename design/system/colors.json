@@ -15,7 +15,8 @@
         { "colors": ["field", "field-edge", "field-hover"] },
         { "colors": ["missing-art", "well"] },
         { "colors": ["tile", "control", "control-edge"] },
-        { "colors": ["glass", "on-glass", "glass-control", "glass-control-box", "glass-danger", "glass-danger-wash"] }
+        { "colors": ["glass", "on-glass", "glass-control", "glass-control-box", "glass-danger", "glass-danger-wash"] },
+        { "colors": ["ios-glass", "ios-glass-control", "on-ios-glass-secondary"] }
       ],
       "scene": "surfaces"
     },

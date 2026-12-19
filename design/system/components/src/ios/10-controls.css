@@ -183,14 +183,18 @@
 .bae-i-more:disabled { opacity: var(--opacity-off); cursor: default; }
 .bae-i-moremenu { position: relative; display: inline-flex; }
 
-/* A confirmation dialog: a popover with a tip that points at the control that asked, its title and message over a pill for each button. */
+/* A confirmation dialog: a popover with a tip that points at the control that asked, its title and message over a pill for each button. Its shadow is a quarter of a sheet's, as faint as iOS draws it. */
 .bae-i-confirm-layer { position: absolute; inset: 0; z-index: 10; }
-.bae-i-confirm { position: absolute; box-sizing: border-box; width: 240px; display: flex; flex-direction: column; gap: var(--space-compact); padding: calc(var(--space-edge) + var(--space-inline) + var(--space-hairline)) calc(var(--space-section) + var(--space-inline) + var(--space-line)) var(--space-edge); background: var(--glass); backdrop-filter: blur(var(--size-glass-blur)); box-shadow: inset 0 1px 0 var(--hairline-strong), inset 0 -1px 0 var(--hairline-strong), 0 8px 32px var(--shadow); border-radius: calc(var(--radius-panel) + var(--space-group)); }
+.bae-i-confirm { position: absolute; box-sizing: border-box; width: 240px; display: flex; flex-direction: column; gap: var(--space-compact); padding: calc(var(--space-edge) + var(--space-inline) + var(--space-hairline)) calc(var(--space-section) + var(--space-inline) + var(--space-line)) var(--space-edge); background: var(--ios-glass); backdrop-filter: blur(var(--size-glass-blur)); box-shadow: inset 0 1px 0 var(--hairline-strong), inset 0 -1px 0 var(--hairline-strong), 0 8px 32px color-mix(in srgb, var(--shadow) 25%, transparent); border-radius: calc(var(--radius-panel) + var(--space-group)); }
 .bae-i-confirm::after { content: ""; position: absolute; background: inherit; backdrop-filter: inherit; }
-.bae-i-confirm-down::after { top: 100%; left: 106px; width: 28px; height: 13px; clip-path: polygon(0 0, 100% 0, 50% 100%); }
-.bae-i-confirm-right::after { left: 100%; top: calc(var(--bae-i-confirm-tip, 50%) - 14px); width: 13px; height: 28px; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+/* iOS's tip: 33 pt across where it curves out of the popover's edge, 13 pt deep, with a rounded point. It covers the edge's hairline where it joins. */
+.bae-i-confirm-down::after { top: calc(100% - 1px); left: 103.5px; width: 33px; height: 14px; clip-path: path('M0 1 C3 1 5 2 6.5 4 L14.3 12.3 Q16.5 14.6 18.7 12.3 L26.5 4 C28 2 30 1 33 1 L33 0 L0 0 Z'); }
+.bae-i-confirm-right::after { left: calc(100% - 1px); top: calc(var(--bae-i-confirm-tip, 50%) - 16.5px); width: 14px; height: 33px; clip-path: path('M1 0 C1 3 2 5 4 6.5 L12.3 14.3 Q14.6 16.5 12.3 18.7 L4 26.5 C2 28 1 30 1 33 L0 33 L0 0 Z'); }
+/* A tip that iOS moved into the popover's top corner starts at the popover's top edge, and the corner beside it is square. */
+.bae-i-confirm-right.bae-i-confirm-corner { border-top-right-radius: 0; }
+.bae-i-confirm-right.bae-i-confirm-corner::after { top: 0; height: calc(var(--bae-i-confirm-tip) + 14px); clip-path: polygon(0 0, 1px 0, 100% var(--bae-i-confirm-tip), 1px 100%, 0 100%); }
 .bae-i-confirm-title { color: var(--text-primary); font: var(--type-heading-ios-weight) var(--type-heading-ios-size)/var(--type-heading-ios-line-height) var(--font-sans); text-wrap: balance; }
-.bae-i-confirm-message { color: var(--text-secondary); font: var(--type-dialog-message-ios-weight) var(--type-dialog-message-ios-size)/var(--type-dialog-message-ios-line-height) var(--font-sans); }
+.bae-i-confirm-message { color: var(--on-ios-glass-secondary); font: var(--type-dialog-message-ios-weight) var(--type-dialog-message-ios-size)/var(--type-dialog-message-ios-line-height) var(--font-sans); }
 .bae-i-confirm-buttons { display: flex; flex-direction: column; gap: var(--space-related); margin: calc(var(--space-group) + var(--space-hairline)) calc(-1 * (var(--space-group) + var(--space-line))) 0; }
-.bae-i-confirm-btn { height: 48px; border: 0; border-radius: 999px; background: var(--hairline); color: var(--accent); cursor: pointer; font: var(--type-body-ios-weight) var(--type-body-ios-size)/var(--type-body-ios-line-height) var(--font-sans); }
+.bae-i-confirm-btn { height: 48px; border: 0; border-radius: 999px; background: var(--ios-glass-control); color: var(--accent); cursor: pointer; font: var(--type-body-ios-weight) var(--type-body-ios-size)/var(--type-body-ios-line-height) var(--font-sans); }
 .bae-i-confirm-btn-destructive { color: var(--danger); }
