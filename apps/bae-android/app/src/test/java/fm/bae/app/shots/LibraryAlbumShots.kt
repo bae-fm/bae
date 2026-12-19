@@ -60,12 +60,17 @@ class LibraryAlbumShots : BaeBoardShot() {
     @Test
     fun androidLibraryAlbumsGrouped() = shot("android.library.albums.grouped") { ScreenScene { GroupedLibrary(coldAssassinsAndBrell) } }
 
+    /** Scrolled into the second artist's group, a pixel past its header, so the header is pinned and the bar slim. */
     @Test
     fun androidLibraryAlbumsGroupedScrolled() =
         shot("android.library.albums.grouped-scrolled") {
             ScreenScene {
-                val offset = with(LocalDensity.current) { GROUPED_SCROLL_OFFSET.roundToPx() }
-                GroupedLibrary(quillAndFen, remember { LibraryBrowserState().apply { gridState.requestScrollToItem(0, offset) } })
+                val above = coldAssassinsAndBrell.first()
+                val secondHeader = above.albums.size + 1
+                GroupedLibrary(
+                    listOf(above) + quillAndFen,
+                    remember { LibraryBrowserState().apply { gridState.requestScrollToItem(secondHeader, 1) } },
+                )
             }
         }
 
@@ -308,7 +313,6 @@ private val quillAndFen =
 private val UNCOVERED = setOf(1, 2, 5)
 private val SCROLL_OFFSET = 0.dp
 private const val SCROLL_ITEM = 2
-private val GROUPED_SCROLL_OFFSET = 4.dp
 private const val SIDE_COUNTDOWN_SECONDS = 12L
 private val VIEW_MENU_TOP = 52.dp
 private val VIEW_MENU_END_PADDING = 303.dp
