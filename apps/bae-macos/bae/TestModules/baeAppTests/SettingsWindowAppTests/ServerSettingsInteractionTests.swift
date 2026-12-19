@@ -142,7 +142,7 @@ struct ServerSettingsInteractionTests {
 
     @Test("Submitting a Subsonic password shows the saved-password placeholder")
     func submittingPasswordShowsTheSavedMarker() async throws {
-        var config = SettingsInteractionWindow.defaultConfig
+        var config = BridgeConfig.fake()
         config.subsonic.username = "listener"
         let network = BridgeNetworkChoice(
             interface: "en0",

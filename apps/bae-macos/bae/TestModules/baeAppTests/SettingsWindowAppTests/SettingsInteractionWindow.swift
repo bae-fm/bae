@@ -28,26 +28,9 @@ struct SettingsInteractionWindow {
     var window: NSWindow { screen.window }
     var app: FakeApp { screen.app }
 
-    static var defaultConfig: BridgeConfig {
-        var config = BridgeConfig.fake()
-        config.lookupCatalogs = [
-            BridgeLookupCatalogSetting(
-                catalog: .musicBrainz,
-                availability: .on,
-                canChange: false
-            ),
-            BridgeLookupCatalogSetting(
-                catalog: .discogs,
-                availability: .notConfigured,
-                canChange: true
-            ),
-        ]
-        return config
-    }
-
     static func open(
         _ pane: SettingsTab = .appearance,
-        config: BridgeConfig = defaultConfig,
+        config: BridgeConfig = .fake(),
         seed: LibrarySessionSeed = .fake,
         appearance: AppearanceMode? = nil,
         copySubsonicAddress: @escaping @MainActor (String) -> Void = { _ in },

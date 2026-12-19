@@ -4,7 +4,8 @@
 
     extension BridgeConfig {
         /// The configuration of a freshly opened library: every setting at
-        /// core's default, with both metadata catalogs asked.
+        /// core's default. MusicBrainz is asked, and Discogs, which has no
+        /// key, is not configured.
         public static func fake(
             libraryId: String = "library-1",
             castEnabled: Bool = false,
@@ -26,11 +27,11 @@
                     BridgeLookupCatalogSetting(
                         catalog: .musicBrainz,
                         availability: .on,
-                        canChange: true
+                        canChange: false
                     ),
                     BridgeLookupCatalogSetting(
                         catalog: .discogs,
-                        availability: .on,
+                        availability: .notConfigured,
                         canChange: true
                     ),
                 ],

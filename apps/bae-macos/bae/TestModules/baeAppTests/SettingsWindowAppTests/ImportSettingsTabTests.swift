@@ -330,6 +330,14 @@ extension ImportSettingsTabTests {
         var config = BridgeConfig.fake()
         config.discogsTokenStatus = .valid
         config.discogsUsable = true
+        config.lookupCatalogs = [BridgeLookupCatalog.musicBrainz, .discogs]
+            .map {
+                BridgeLookupCatalogSetting(
+                    catalog: $0,
+                    availability: .on,
+                    canChange: true
+                )
+            }
         return config
     }
 
