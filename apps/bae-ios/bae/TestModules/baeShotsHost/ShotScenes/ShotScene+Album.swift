@@ -208,7 +208,7 @@ extension ShotScene {
                 }
             )
         )
-        shot.albumDetailsReads = albumDetailsReads(shot, details: details)
+        shot.albumDetailsReads = albumDetailsReads(shot, of: detail, details: details)
         shot.storageReads = storageReads(shot, detail: detail)
         shot.playing()
         let page = AlbumPageContainer(albumId: detail.album.id, back: Text("Albums"))
@@ -242,10 +242,12 @@ extension ShotScene {
     /// links end above the player bar as the board draws them.
     private static var detailsScroll: CGFloat { 383 }
 
-    /// `details` for Low Tide Hours and the boards' Credits of its fourth
-    /// track, as the reads of the album page answer them.
+    /// `details` for the release the page shows and the boards' Credits of
+    /// Low Tide Hours' fourth track, as the reads of the album page answer
+    /// them.
     private static func albumDetailsReads(
         _ shot: ShotLibrary,
+        of detail: BoardAlbumDetail,
         details: BridgeReleaseDetails
     ) -> AlbumDetailsReads {
         // The page asks for the details as it shows, so the shot waits for
@@ -253,7 +255,7 @@ extension ShotScene {
         let release = shot.awaited(
             KeyedDetailQuery.fixed(answers: shot.answers) {
                 (id: String) in
-                id == BoardAlbum.lowTideHours.shownRelease.id ? details : nil
+                id == detail.shownRelease.id ? details : nil
             }
         )
         let track = KeyedDetailQuery.fixed(answers: shot.answers) {
