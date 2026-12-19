@@ -62,16 +62,20 @@ public struct IosNameSheet<Failure: View>: View {
         IosSheet(
             title,
             end: .action(action, off: isSaving || enteredNameIsBlank(text: draft), run: save),
-            onCancel: close,
-            height: .ofContent(aboveKeyboard: true)
+            onCancel: close
         ) {
-            IosSection(note: Text("Everyone in the library sees this name.")) {
-                IosList {
-                    IosTextField(text: $draft, placeholder: placeholder, label: label)
-                        .focused($isFocused)
+            // Large text can push the failure notice under the keyboard.
+            ScrollView {
+                VStack(spacing: 0) {
+                    IosSection(note: Text("Everyone in the library sees this name.")) {
+                        IosList {
+                            IosTextField(text: $draft, placeholder: placeholder, label: label)
+                                .focused($isFocused)
+                        }
+                    }
+                    notice
                 }
             }
-            notice
         }
         .background { IosNameSheetDismissal.Anchor(dismissal: dismissal).allowsHitTesting(false) }
         .onAppear { isFocused = true }

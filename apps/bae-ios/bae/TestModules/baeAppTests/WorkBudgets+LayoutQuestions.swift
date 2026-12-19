@@ -192,7 +192,7 @@ extension WorkBudgets {
         .openAbout: 240,
         .chooseTone: 415,
         .openLibraryPage: 433,
-        .openRenameLibrary: 452,
+        .openRenameLibrary: 463,
         .chooseTrackRatings: 306,
         .turnOffPauseBetweenSides: 66,
         .turnOffRestoreOnLaunch: 66,

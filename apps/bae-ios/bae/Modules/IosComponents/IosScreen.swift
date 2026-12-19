@@ -70,12 +70,16 @@ public struct IosScreen<Trailing: View, Content: View>: View {
                     content: bar
                 )
             }
-            content
-                .frame(
-                    maxWidth: .infinity,
-                    maxHeight: .infinity,
-                    alignment: .top
-                )
+            // One stack from the top: a frame on several views would give each
+            // an equal share of the height.
+            VStack(spacing: 0) {
+                content
+            }
+            .frame(
+                maxWidth: .infinity,
+                maxHeight: .infinity,
+                alignment: .top
+            )
         }
         .foregroundStyle(Theme.textPrimary)
         .background(Theme.background)
