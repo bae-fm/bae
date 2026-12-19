@@ -400,6 +400,10 @@ pub(crate) struct AutomationReleaseGroupSource {
 pub(crate) struct AutomationPressing {
     pub releases: Vec<AutomationMetadataResult>,
     pub pick: AutomationPressingLink,
+    /// The row's badges and notes; absent where no agreement check judged the
+    /// row, as in a typed search.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub agreements: Option<identify::AutomationAgreements>,
 }
 
 #[derive(Debug, Clone, Serialize)]

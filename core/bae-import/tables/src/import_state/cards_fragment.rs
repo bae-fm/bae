@@ -77,7 +77,8 @@ coven::fragment!(
                     GROUP BY g.list, g.card, g.pressing, g.kind
                     ), rowj AS (
                         SELECT p.*, json_object('records', json(p.records), 'in_library',
-                            p.in_library, 'agreed', json(p.agreed), 'chosen', p.chosen,
+                            p.in_library, 'agreed', json(CASE WHEN p.kind IN ('offered',
+                            'narrowed_out') THEN p.agreed END), 'chosen', p.chosen,
                             'pick_being_read', p.pick_being_read, 'notes',
                             json(COALESCE(n.notes, '[]')), 'statements', json((
                         SELECT json_group_array(json_object('fact', t.fact, 'line', t.line,

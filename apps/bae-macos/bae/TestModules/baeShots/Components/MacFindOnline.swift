@@ -192,7 +192,6 @@ extension ShotScene {
                 identifyState: nil,
                 identifiedGroups: [],
                 hasIdentifiedGroups: false,
-                identifiedAgreements: [:],
                 error: nil,
                 search: nil,
                 loadingPick: nil,

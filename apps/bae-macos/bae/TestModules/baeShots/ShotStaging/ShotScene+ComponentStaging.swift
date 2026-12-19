@@ -486,7 +486,8 @@ extension ShotScene {
         sources: [BridgeLookupCatalog],
         barcode: String? = nil,
         chosen: Bool = false,
-        inLibrary: Bool = false
+        inLibrary: Bool = false,
+        agreements: BridgeAgreements? = nil
     ) -> BridgePressing {
         BridgePressing(
             releases: sources.map {
@@ -506,7 +507,8 @@ extension ShotScene {
             ],
             pick: pick(releaseId, sources[0]),
             chosen: chosen,
-            inLibrary: inLibrary
+            inLibrary: inLibrary,
+            agreements: agreements
         )
     }
 
@@ -516,7 +518,8 @@ extension ShotScene {
         chosen: Bool = false,
         inLibrary: Bool = false,
         barcode: String? = "0 41234 56789 2",
-        details: [BridgeDiscogsDetail] = []
+        details: [BridgeDiscogsDetail] = [],
+        agreements: BridgeAgreements? = nil
     ) -> BridgePressing {
         pressing(
             releaseId: "hr-1042",
@@ -530,7 +533,8 @@ extension ShotScene {
             sources: [.musicBrainz, .discogs],
             barcode: barcode,
             chosen: chosen,
-            inLibrary: inLibrary
+            inLibrary: inLibrary,
+            agreements: agreements
         )
     }
 

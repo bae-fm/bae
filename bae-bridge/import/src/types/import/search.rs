@@ -181,6 +181,9 @@ pub struct BridgePressing {
     /// Whether the library holds the lead record's release as a pressing, as
     /// the statement that read the row found: the row shows it dimmed.
     pub in_library: bool,
+    /// The row's badges and notes; `None` where no agreement check judged the
+    /// row, as in a typed search.
+    pub agreements: Option<crate::types::BridgeAgreements>,
 }
 
 /// A label line of a pressing with each catalog number as the records state

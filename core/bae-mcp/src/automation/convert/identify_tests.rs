@@ -2,7 +2,7 @@
 
 use super::*;
 use bae_catalogs::search::MetadataResult;
-use bae_identify::release_group::{group_formed_rows, unranked, ReleaseGroup};
+use bae_identify::release_group::{group_formed_rows, unranked, Pressing, ReleaseGroup};
 use bae_identify::signals::{DiscIdSignal, SourcedValue};
 use bae_identify::state::{DiscIdEvidence, SignalsContext};
 use bae_identify::{
@@ -65,10 +65,28 @@ fn card_of(releases: Vec<MetadataResult>) -> Vec<ReleaseGroup> {
     group_formed_rows(unranked(releases), &rows, Vec::new(), &[], None)
 }
 
-/// The badges of the row of `release_id`: the fields the folder's text
-/// agrees with.
-fn badges(release_id: &str, fields: Agreements) -> (String, RowAgreements) {
-    (release_id.to_string(), RowAgreements { fields, notes: Vec::new() })
+/// `groups` with each row judged: the badges `badges` gives for its lead
+/// release, as the verdict's rows store them.
+fn judged(mut groups: Vec<ReleaseGroup>, badges: &[(&str, Agreements)]) -> Vec<ReleaseGroup> {
+    for row in groups
+        .iter_mut()
+        .flat_map(|group| &mut group.sections)
+        .flat_map(|section| &mut section.pressings)
+    {
+        let fields = badges
+            .iter()
+            .find(|(release_id, _)| *release_id == row.lead().release_id)
+            .expect("each row has its badges")
+            .1;
+        *row = Pressing::stored(
+            row.releases.clone(),
+            row.statements().clone(),
+            row.choice(),
+            row.in_library(),
+            Some(RowAgreements { fields, notes: Vec::new() }),
+        );
+    }
+    groups
 }
 
 /// `result`, printing the barcode `code`.
@@ -107,7 +125,7 @@ fn disc_id_ledger(found: &[bae_catalogs::search::MetadataResult]) -> bae_identif
 }
 
 #[test]
-fn found_state_aligns_agreements_and_pressings_by_release_id() {
+fn found_state_crosses_each_row_with_its_badges_in_card_order() {
     let matches = vec![
         metadata_result("rel-1", "group-1"),
         printing(metadata_result("rel-2", "group-1"), "0123456789012"),
@@ -126,11 +144,13 @@ fn found_state_aligns_agreements_and_pressings_by_release_id() {
     // barcode as well, so its row is on top.
     let cards = VerdictCards {
         cards: MatchCards {
-            groups: card_of(vec![matches[1].clone(), matches[0].clone()]),
-            agreements: vec![
-                badges("rel-2", Agreements { disc_id: true, barcode: true, ..Agreements::NONE }),
-                badges("rel-1", Agreements { disc_id: true, ..Agreements::NONE }),
-            ],
+            groups: judged(
+                card_of(vec![matches[1].clone(), matches[0].clone()]),
+                &[
+                    ("rel-2", Agreements { disc_id: true, barcode: true, ..Agreements::NONE }),
+                    ("rel-1", Agreements { disc_id: true, ..Agreements::NONE }),
+                ],
+            ),
         },
         decision: Some(FoundDecision::Declined(None)),
         ..VerdictCards::default()
@@ -144,23 +164,16 @@ fn found_state_aligns_agreements_and_pressings_by_release_id() {
     let pressings = groups[0]["sections"][0]["pressings"].as_array().unwrap();
     assert_eq!(pressings[0]["releases"][0]["release_id"], "rel-2");
     assert_eq!(pressings[1]["releases"][0]["release_id"], "rel-1");
-    // Agreements and statuses are keyed by release id and travel in the
-    // rows' order, so a reader aligns them by id, never by position.
-    let by_release = |field: &str, release_id: &str| {
-        json[field]
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|entry| entry["release_id"] == release_id)
-            .cloned()
-            .unwrap_or_else(|| panic!("{field} names {release_id}"))
-    };
-    assert_eq!(by_release("agreements", "rel-1")["disc_id"], true);
-    let second = by_release("agreements", "rel-2");
-    assert_eq!(second["disc_id"], true);
-    assert_eq!(second["barcode"], true);
-    by_release("library_statuses", "rel-1");
-    by_release("library_statuses", "rel-2");
+    // Each row carries its own badges.
+    assert_eq!(pressings[0]["agreements"]["disc_id"], true);
+    assert_eq!(pressings[0]["agreements"]["barcode"], true);
+    assert_eq!(pressings[1]["agreements"]["disc_id"], true);
+    assert_eq!(pressings[1]["agreements"]["barcode"], false);
+    // Statuses are keyed by release id, so a reader aligns them by id.
+    let statuses = json["library_statuses"].as_array().unwrap();
+    for release_id in ["rel-1", "rel-2"] {
+        assert!(statuses.iter().any(|entry| entry["release_id"] == release_id));
+    }
 }
 
 /// A found verdict over several albums crosses with each release on its own
@@ -181,11 +194,13 @@ fn a_found_verdict_crosses_each_card_with_its_badges() {
     });
     let cards = VerdictCards {
         cards: MatchCards {
-            groups: [card_of(vec![disc]), card_of(vec![bar])].concat(),
-            agreements: vec![
-                badges("rel-disc", Agreements { disc_id: true, ..Agreements::NONE }),
-                badges("rel-bar", Agreements { barcode: true, ..Agreements::NONE }),
-            ],
+            groups: judged(
+                [card_of(vec![disc]), card_of(vec![bar])].concat(),
+                &[
+                    ("rel-disc", Agreements { disc_id: true, ..Agreements::NONE }),
+                    ("rel-bar", Agreements { barcode: true, ..Agreements::NONE }),
+                ],
+            ),
         },
         decision: Some(FoundDecision::Declined(None)),
         ..VerdictCards::default()
@@ -197,9 +212,8 @@ fn a_found_verdict_crosses_each_card_with_its_badges() {
     assert_eq!(groups.len(), 2, "the two releases are two release groups");
     assert_eq!(groups[0]["sections"][0]["pressings"][0]["releases"][0]["release_id"], "rel-disc");
     assert_eq!(groups[1]["sections"][0]["pressings"][0]["releases"][0]["release_id"], "rel-bar");
-    let agreements = json["agreements"].as_array().unwrap();
-    assert_eq!(agreements[0]["disc_id"], true);
-    assert_eq!(agreements[1]["barcode"], true);
+    assert_eq!(groups[0]["sections"][0]["pressings"][0]["agreements"]["disc_id"], true);
+    assert_eq!(groups[1]["sections"][0]["pressings"][0]["agreements"]["barcode"], true);
     assert_eq!(json["track_count"], 9);
 }
 
@@ -278,8 +292,10 @@ fn triangulating_lists_each_code_with_one_cell_per_provider() {
     // Discogs's match is already on the list while MusicBrainz is out.
     let cards = VerdictCards {
         cards: MatchCards {
-            groups: card_of(vec![printing(metadata_result("rel-dg", "group-1"), "0123456789012")]),
-            agreements: vec![badges("rel-dg", Agreements { barcode: true, ..Agreements::NONE })],
+            groups: judged(
+                card_of(vec![printing(metadata_result("rel-dg", "group-1"), "0123456789012")]),
+                &[("rel-dg", Agreements { barcode: true, ..Agreements::NONE })],
+            ),
         },
         ..VerdictCards::default()
     };
@@ -312,6 +328,5 @@ fn triangulating_lists_each_code_with_one_cell_per_provider() {
     let groups = json["groups"].as_array().unwrap();
     assert_eq!(groups.len(), 1);
     assert_eq!(groups[0]["sections"][0]["pressings"][0]["releases"][0]["release_id"], "rel-dg");
-    assert_eq!(json["agreements"][0]["release_id"], "rel-dg");
-    assert_eq!(json["agreements"][0]["barcode"], true);
+    assert_eq!(groups[0]["sections"][0]["pressings"][0]["agreements"]["barcode"], true);
 }

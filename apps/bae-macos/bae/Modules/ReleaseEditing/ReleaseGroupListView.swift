@@ -12,9 +12,6 @@ struct ReleaseGroupListView<Trailing: View>: View {
 
     let groups: [ReleaseGroup]
     let isImporting: Bool
-    /// What the candidate's own text agrees with about each release, keyed by
-    /// release id; empty for typed-search results.
-    var agreements: [String: BridgeAgreements] = [:]
     /// The pick the person made that core is reading, if any.
     let loadingPick: LoadingPick?
     var releaseSelectionFailure: ReleaseSelectionFailure?
@@ -27,7 +24,6 @@ struct ReleaseGroupListView<Trailing: View>: View {
             ReleaseGroupListContent(
                 groups: groups,
                 isImporting: isImporting,
-                agreements: agreements,
                 loadingPick: loadingPick,
                 releaseSelectionFailure: releaseSelectionFailure,
                 onSelect: onSelect,
@@ -48,7 +44,6 @@ struct ReleaseGroupListContent<Trailing: View>: View {
     /// Whether the rows a run's agreement set aside show on their cards.
     var showsNarrowedOut = false
     let isImporting: Bool
-    var agreements: [String: BridgeAgreements] = [:]
     /// The identifier kinds the run found, which head the table's columns;
     /// none for typed-search results.
     var kinds: [PressingKind] = []
@@ -70,7 +65,6 @@ struct ReleaseGroupListContent<Trailing: View>: View {
                             group: group,
                             showsNarrowedOut: showsNarrowedOut,
                             isImporting: isImporting,
-                            agreements: agreements,
                             loadingPick: loadingPick,
                             releaseSelectionFailure: releaseSelectionFailure,
                             onRetryUnread: onRetryUnread,
@@ -143,7 +137,6 @@ struct MacReleaseGroup: View {
     /// ones.
     var showsNarrowedOut = false
     let isImporting: Bool
-    var agreements: [String: BridgeAgreements] = [:]
     /// The pick the person made that core is reading right now, if any.
     var loadingPick: LoadingPick?
     var releaseSelectionFailure: ReleaseSelectionFailure?
@@ -195,7 +188,6 @@ struct MacReleaseGroup: View {
                     MacPressingRow(
                         pressing: pressing,
                         isImporting: isImporting,
-                        agreements: agreements[pressing.id],
                         isSelected: pressing.chosen,
                         loading: loading(pressing),
                         failure: releaseSelectionFailure,

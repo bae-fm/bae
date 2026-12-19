@@ -35,6 +35,9 @@ public struct Pressing: Equatable, Identifiable, Sendable {
     /// Whether the library holds the lead release, as core's statement read
     /// it: the row shows dimmed.
     public let inLibrary: Bool
+    /// The row's badges and notes; `nil` where no agreement check judged the
+    /// row, as in a typed search.
+    public let agreements: BridgeAgreements?
 
     /// Row identity is the lead release's id — stable across a re-search of
     /// the same pressing, so SwiftUI keeps the row rather than tearing it down.
@@ -57,5 +60,6 @@ public struct Pressing: Equatable, Identifiable, Sendable {
         chosen = bridge.chosen
         pickBeingRead = bridge.pickBeingRead
         inLibrary = bridge.inLibrary
+        agreements = bridge.agreements
     }
 }

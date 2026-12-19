@@ -314,7 +314,6 @@ struct FindOnlineAutomaticSection: View {
             groups: state.identifiedGroups,
             showsNarrowedOut: narrowedOutExpanded,
             isImporting: state.isImporting,
-            agreements: state.identifiedAgreements,
             kinds: (state.run?.foundKinds ?? []).map(PressingKind.init),
             loadingPick: state.loadingPick,
             releaseSelectionFailure: state.releaseSelectionFailure,

@@ -13,29 +13,21 @@ extension ShotScene {
         releaseGroupScene(
             "mac.component.release-group.one-pressing",
             lowTideHoursGroup(pressings: [
-                cdPressing(chosen: true, barcode: nil)
+                cdPressing(
+                    chosen: true,
+                    barcode: nil,
+                    agreements: agreements()
+                )
             ]),
-            agreements: [recordId("hr-1042", .musicBrainz): agreements()],
             height: 150
         ),
         releaseGroupScene(
             "mac.component.release-group.several-pressings",
             lowTideHoursGroup(pressings: [
-                cdPressing(barcode: nil), europeanCdPressing(),
+                cdPressing(barcode: nil, agreements: agreements()),
+                europeanCdPressing(),
                 lpReissuePressing(),
             ]),
-            agreements: [
-                recordId("hr-1042", .musicBrainz): agreements(),
-                recordId("hr-1042-eu", .musicBrainz): BridgeAgreements(
-                    discId: false,
-                    barcode: true,
-                    catalog: false,
-                    label: false,
-                    year: false,
-                    country: false,
-                    notes: []
-                ),
-            ],
             height: 270
         ),
     ]
@@ -52,7 +44,16 @@ extension ShotScene {
                 media: PreviewData.media(.cd),
                 discogsDetails: [.clubEdition]
             ),
-            sources: [.musicBrainz, .discogs]
+            sources: [.musicBrainz, .discogs],
+            agreements: BridgeAgreements(
+                discId: false,
+                barcode: true,
+                catalog: false,
+                label: false,
+                year: false,
+                country: false,
+                notes: []
+            )
         )
     }
 
@@ -74,7 +75,6 @@ extension ShotScene {
     private static func releaseGroupScene(
         _ id: String,
         _ group: ReleaseGroup,
-        agreements: [String: BridgeAgreements],
         height: CGFloat
     ) -> ShotScene {
         component(
@@ -87,7 +87,6 @@ extension ShotScene {
                 MacReleaseGroup(
                     group: group,
                     isImporting: false,
-                    agreements: agreements,
                     onSelect: { _ in }
                 )
             }

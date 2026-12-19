@@ -136,18 +136,19 @@ async fn the_ledger_round_trips_every_cell_and_every_release_it_found() {
     // The verdict's write judges the Disc ID agreement from its ledger: the
     // releases a disc ID's lookup found agree on it, and no other.
     let (db, hash, _tmp) = stored_verdict(&verdict).await;
-    let agreements = crate::ImportTables::new(db.clone())
+    let cards = crate::ImportTables::new(db.clone())
         .load_verdict_cards_for_test(&hash)
         .await
         .unwrap()
-        .cards
-        .agreements;
+        .cards;
     let by_disc_id = |id: &str| {
-        agreements
+        cards
+            .groups
             .iter()
-            .find(|(release, _)| release == id)
-            .unwrap_or_else(|| panic!("{id} has badges: {agreements:?}"))
-            .1
+            .flat_map(|group| group.pressings().chain(group.narrowed_out()))
+            .find(|row| row.lead().release_id == id)
+            .and_then(|row| row.stated_agreements())
+            .unwrap_or_else(|| panic!("{id} has badges: {cards:?}"))
             .fields
             .disc_id
     };

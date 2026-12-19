@@ -751,7 +751,7 @@ extension PreviewData {
                 ),
                 hasGroups: false
             ),
-            cards: BridgeCandidateCards(groups: [], agreements: [:]),
+            cards: BridgeCandidateCards(groups: []),
             search: searchRead(search)
         )
     }
@@ -797,7 +797,8 @@ extension PreviewData {
         _ record: BridgeMetadataResult,
         label: String,
         catalog: String,
-        inLibrary: Bool = false
+        inLibrary: Bool = false,
+        agreements: BridgeAgreements? = nil
     ) -> BridgePressing {
         BridgePressing(
             releases: [record],
@@ -811,7 +812,8 @@ extension PreviewData {
                 ),
                 partners: []
             ),
-            inLibrary: inLibrary
+            inLibrary: inLibrary,
+            agreements: agreements
         )
     }
 

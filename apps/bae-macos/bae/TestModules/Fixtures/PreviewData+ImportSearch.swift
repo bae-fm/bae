@@ -38,6 +38,15 @@ extension PreviewData {
                     key: "rel-123"
                 ),
                 partners: []
+            ),
+            agreements: BridgeAgreements(
+                discId: true,
+                barcode: false,
+                catalog: true,
+                label: true,
+                year: true,
+                country: false,
+                notes: []
             )
         ),
         BridgePressing(
@@ -84,6 +93,15 @@ extension PreviewData {
                         key: "rel-456-d"
                     )
                 ]
+            ),
+            agreements: BridgeAgreements(
+                discId: false,
+                barcode: true,
+                catalog: false,
+                label: false,
+                year: false,
+                country: false,
+                notes: []
             )
         ),
     ]
@@ -122,28 +140,6 @@ extension PreviewData {
     public static let searchGroupExact = ReleaseGroup(
         bridge: searchGroupExactBridge
     )
-
-    /// What the folder's text agrees with about each exact-album pressing.
-    public static let searchAgreementsExact: [String: BridgeAgreements] = [
-        "rel-123": BridgeAgreements(
-            discId: true,
-            barcode: false,
-            catalog: true,
-            label: true,
-            year: true,
-            country: false,
-            notes: []
-        ),
-        "rel-456": BridgeAgreements(
-            discId: false,
-            barcode: true,
-            catalog: false,
-            label: false,
-            year: false,
-            country: false,
-            notes: []
-        ),
-    ]
 
     /// Two distinct albums — the typed-search results state.
     static let searchGroupsManualBridge: [BridgeReleaseGroup] = [
@@ -353,6 +349,15 @@ extension PreviewData {
                                 key: "rel-disc-1"
                             ),
                             partners: []
+                        ),
+                        agreements: BridgeAgreements(
+                            discId: true,
+                            barcode: false,
+                            catalog: false,
+                            label: false,
+                            year: true,
+                            country: false,
+                            notes: []
                         )
                     )
                 ],
@@ -405,6 +410,15 @@ extension PreviewData {
                                 key: "rel-bar-1"
                             ),
                             partners: []
+                        ),
+                        agreements: BridgeAgreements(
+                            discId: false,
+                            barcode: true,
+                            catalog: false,
+                            label: false,
+                            year: false,
+                            country: false,
+                            notes: []
                         )
                     )
                 ],
@@ -412,28 +426,6 @@ extension PreviewData {
             )
         ]
     )
-
-    /// What each disagreeing row's lookups and text agree with.
-    static let disagreementAgreements: [String: BridgeAgreements] = [
-        "rel-disc-1": BridgeAgreements(
-            discId: true,
-            barcode: false,
-            catalog: false,
-            label: false,
-            year: true,
-            country: false,
-            notes: []
-        ),
-        "rel-bar-1": BridgeAgreements(
-            discId: false,
-            barcode: true,
-            catalog: false,
-            label: false,
-            year: false,
-            country: false,
-            notes: []
-        ),
-    ]
 
     /// Settled OCR/text signals — catalogs plus cover free-text.
     public static let settledSignals = Signals(
@@ -527,7 +519,6 @@ extension PreviewData {
             narrowedOutCount: 0
         ),
         groups: [searchGroupExact],
-        agreements: searchAgreementsExact,
         signals: settledSignals
     )
 
@@ -541,7 +532,6 @@ extension PreviewData {
             offersSharedAlbum: false
         ),
         groups: [searchGroupExact],
-        agreements: searchAgreementsExact,
         signals: settledSignals
     )
 
@@ -584,9 +574,6 @@ extension PreviewData {
             + [discidOnlyGroup, barcodeOnlyGroup]
             .map(setAside)
             .map(ReleaseGroup.init(bridge:)),
-        agreements: searchAgreementsExact.merging(
-            disagreementAgreements
-        ) { offered, _ in offered },
         signals: settledSignals
     )
 
@@ -637,8 +624,7 @@ extension PreviewData {
             narrowedOutCount: 0,
             offersSharedAlbum: false
         ),
-        groups: [searchGroupExact],
-        agreements: searchAgreementsExact
+        groups: [searchGroupExact]
     )
 
     /// Nothing answered, and the band's failed cells say why.
@@ -711,7 +697,6 @@ extension PreviewData {
                 )
             )
         ],
-        agreements: searchAgreementsExact,
         signals: settledSignals
     )
 
@@ -752,7 +737,6 @@ extension PreviewData {
                 )
             )
         ],
-        agreements: searchAgreementsExact,
         signals: settledSignals
     )
 
@@ -760,7 +744,6 @@ extension PreviewData {
     public static func searchState(
         identifyState: IdentifyState,
         groups: [ReleaseGroup] = [],
-        agreements: [String: BridgeAgreements] = [:],
         search: TypedSearch? = nil,
         signals: Signals? = nil,
         loadingPick: LoadingPick? = nil,
@@ -770,7 +753,6 @@ extension PreviewData {
             identifyState: identifyState,
             identifiedGroups: groups,
             hasIdentifiedGroups: !groups.isEmpty,
-            identifiedAgreements: agreements,
             error: nil,
             search: search,
             loadingPick: loadingPick,

@@ -56,7 +56,7 @@
         func identifyCards(_ key: Data) -> CandidateCardsSubscription {
             line.record("import.subscribeCandidateCards")
             let read = FakeCandidateCardsRead(line: line, key: key)
-            read.values.owe(BridgeCandidateCards(groups: [], agreements: [:]))
+            read.values.owe(BridgeCandidateCards(groups: []))
             return read
         }
 

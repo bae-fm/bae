@@ -73,7 +73,11 @@ extension PreviewData {
                     id: "run-cd-eu",
                     year: 1992,
                     catalog: "HR-1042",
-                    facts: pressingFacts(region: .europe, media: media(.cd))
+                    facts: pressingFacts(region: .europe, media: media(.cd)),
+                    agreements: pressingBoardAgreement(
+                        discId: false,
+                        barcode: true
+                    )
                 )
             case .japan:
                 lowTideHoursRunPressing(
@@ -108,7 +112,8 @@ extension PreviewData {
             id: "run-cd-us",
             year: 1992,
             catalog: "HR-1042",
-            facts: pressingFacts(country: "US", media: media(.cd))
+            facts: pressingFacts(country: "US", media: media(.cd)),
+            agreements: pressingBoardAgreement(discId: true, barcode: true)
         )
         if usIsBeingRead {
             us.chosen = true
@@ -123,12 +128,7 @@ extension PreviewData {
         )
     }
 
-    /// Which identifiers name each of the pressing boards' pressings.
-    static let pressingBoardAgreements: [String: BridgeAgreements] = [
-        "run-cd-us": pressingBoardAgreement(discId: true, barcode: true),
-        "run-cd-eu": pressingBoardAgreement(discId: false, barcode: true),
-    ]
-
+    /// Which identifiers name one of the pressing boards' pressings.
     private static func pressingBoardAgreement(
         discId: Bool,
         barcode: Bool
@@ -171,7 +171,6 @@ extension PreviewData {
                 offersSharedAlbum: false
             ),
             groups: [group],
-            agreements: pressingBoardAgreements,
             signals: settledSignals
         )
     }

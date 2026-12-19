@@ -147,7 +147,8 @@ extension PreviewData {
         year: Int32,
         catalog: String,
         facts: BridgePressingFacts,
-        inLibrary: Bool = false
+        inLibrary: Bool = false,
+        agreements: BridgeAgreements? = nil
     ) -> BridgePressing {
         boardMusicBrainzPressing(
             boardMusicBrainzRecord(
@@ -158,7 +159,8 @@ extension PreviewData {
             ),
             label: "Harbor Records",
             catalog: catalog,
-            inLibrary: inLibrary
+            inLibrary: inLibrary,
+            agreements: agreements
         )
     }
 
@@ -168,11 +170,13 @@ extension PreviewData {
     private static func lowTideHoursLookupGroup(
         _ lookup: LowTideHoursLookup
     ) throws -> BridgeReleaseGroup {
+        let agreements = lowTideHoursAgreements(lookup)
         var us = lowTideHoursRunPressing(
             id: "run-cd-us",
             year: 1992,
             catalog: "HR-1042",
-            facts: pressingFacts(country: "US", media: media(.cd))
+            facts: pressingFacts(country: "US", media: media(.cd)),
+            agreements: agreements["run-cd-us"]
         )
         if case .found = lookup {
             us.chosen = true
@@ -190,7 +194,8 @@ extension PreviewData {
                     id: "run-cd-eu",
                     year: 1992,
                     catalog: "HR-1042",
-                    facts: pressingFacts(region: .europe, media: media(.cd))
+                    facts: pressingFacts(region: .europe, media: media(.cd)),
+                    agreements: agreements["run-cd-eu"]
                 )
             )
         }
@@ -284,10 +289,7 @@ extension PreviewData {
                 identifyState: .state(state: state),
                 hasGroups: true
             ),
-            cards: BridgeCandidateCards(
-                groups: [group],
-                agreements: lowTideHoursAgreements(lookup)
-            ),
+            cards: BridgeCandidateCards(groups: [group]),
             search: searchRead()
         )
     }

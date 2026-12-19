@@ -20,7 +20,6 @@ struct NotSureOfferTests {
             offersSharedAlbum: true
         ),
         groups: [PreviewData.searchGroupExact],
-        agreements: PreviewData.searchAgreementsExact,
         signals: PreviewData.settledSignals,
         needsYou: .matches(count: 2)
     )

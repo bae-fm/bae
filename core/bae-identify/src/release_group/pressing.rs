@@ -3,6 +3,7 @@
 
 use super::{Judged, Statements};
 use crate::agreements::Agreements;
+use crate::view::RowAgreements;
 use bae_catalogs::catalog::LookupCatalog;
 use bae_catalogs::records::{LookupRef, MetadataRef};
 use bae_catalogs::search::MetadataResult;
@@ -63,6 +64,10 @@ pub struct Pressing {
     /// the statement that read the row found. No statement reads a row that
     /// bae forms in memory against the library, so such a row says false.
     in_library: bool,
+    /// What the folder's text agrees with about the row, as a run's agreement
+    /// check stored it. `None` where no check judged the row: a typed
+    /// search's row, one lookup's answer, or a row bae forms in memory.
+    agreements: Option<RowAgreements>,
 }
 
 impl Pressing {
@@ -113,21 +118,29 @@ impl Pressing {
             releases,
             choice: RowChoice::default(),
             in_library: false,
+            agreements: None,
         }
     }
 
     /// The row whose records, in the order they lead, and whose statements a
     /// store holds. The list's SQL query reads each row as the grouping
-    /// formed it, with what the list's candidate picked among the rows and
-    /// whether the library holds the lead record's release.
+    /// formed it, with what the list's candidate picked among the rows,
+    /// whether the library holds the lead record's release, and what an
+    /// agreement check that judged the row found.
     pub fn stored(
         releases: Vec<MetadataResult>,
         statements: Statements,
         choice: RowChoice,
         in_library: bool,
+        agreements: Option<RowAgreements>,
     ) -> Self {
         assert!(!releases.is_empty(), "a pressing is built from at least one release");
-        Self { releases, statements, choice, in_library }
+        Self { releases, statements, choice, in_library, agreements }
+    }
+
+    /// The badges and notes the row lists, where an agreement check judged it.
+    pub fn stated_agreements(&self) -> Option<&RowAgreements> {
+        self.agreements.as_ref()
     }
 
     /// Whether the library holds the lead record's release as a pressing.

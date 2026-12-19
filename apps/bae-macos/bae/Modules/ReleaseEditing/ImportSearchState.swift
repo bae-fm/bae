@@ -16,9 +16,6 @@ public struct ImportSearchState: Sendable {
     let identifiedGroups: [ReleaseGroup]
     /// Whether the identify state has any card, as core says.
     let hasIdentifiedGroups: Bool
-    /// What the candidate's own text agrees with about each offered pressing,
-    /// keyed by release id — the row badges, and what ordered the rows.
-    let identifiedAgreements: [String: BridgeAgreements]
     let error: String?
     /// The typed search submitted for this candidate, as its providers land.
     /// `nil` before one is submitted and after it is cleared.

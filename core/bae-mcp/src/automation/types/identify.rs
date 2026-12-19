@@ -143,11 +143,9 @@ pub(crate) struct AutomationIdentifyRun {
     pub search: AutomationSearchStep,
 }
 
-/// Mirrors bae-identify's `RowAgreements`, with the release id it
-/// belongs to.
+/// Mirrors bae-identify's `RowAgreements`.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct AutomationAgreements {
-    pub release_id: String,
     pub disc_id: bool,
     pub barcode: bool,
     pub catalog: bool,
@@ -191,7 +189,6 @@ pub(crate) enum AutomationIdentifyState {
         run: AutomationIdentifyRun,
         groups: Vec<AutomationReleaseGroup>,
         library_statuses: Vec<AutomationLibraryStatus>,
-        agreements: Vec<AutomationAgreements>,
         narrowed_out_count: u32,
     },
     /// A settled state carries the run it settled as, or none when there was
@@ -201,7 +198,6 @@ pub(crate) enum AutomationIdentifyState {
         groups: Vec<AutomationReleaseGroup>,
         library_statuses: Vec<AutomationLibraryStatus>,
         track_count: u32,
-        agreements: Vec<AutomationAgreements>,
         narrowed_out_count: u32,
         /// Why the verdict picks none of its releases, when a check against
         /// the folder failed.
@@ -232,7 +228,6 @@ pub(crate) enum AutomationIdentifyState {
         failure_lines: Vec<AutomationIdentifyFailure>,
         groups: Vec<AutomationReleaseGroup>,
         library_statuses: Vec<AutomationLibraryStatus>,
-        agreements: Vec<AutomationAgreements>,
         narrowed_out_count: u32,
         /// Whether the offered rows are several pressings of one album, as for
         /// `Found`.

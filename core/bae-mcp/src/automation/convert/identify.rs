@@ -188,50 +188,32 @@ impl AutomationIdentifyFailure {
     }
 }
 
-/// Moves each pair's release id inside its entry.
-#[cfg(desktop)]
-fn automation_agreements(
-    agreements: Vec<(String, bae_identify::RowAgreements)>,
-) -> Vec<AutomationAgreements> {
-    agreements
-        .into_iter()
-        .map(|(release_id, agreements)| {
-            let bae_identify::RowAgreements { fields, notes } = agreements;
-            let notes = notes
-                .into_iter()
-                .map(|statement| AutomationNote {
-                    note: statement.value,
-                    catalogs: statement
-                        .catalogs
-                        .into_iter()
-                        .map(AutomationLookupCatalog::from_core)
-                        .collect(),
-                })
-                .collect();
-            let bae_identify::Agreements {
-                disc_id,
-                barcode,
-                catalog,
-                label,
-                year,
-                country,
-                title,
-                artist,
-            } = fields;
-            AutomationAgreements {
-                release_id,
-                disc_id,
-                barcode,
-                catalog,
-                label,
-                year,
-                country,
-                title,
-                artist,
-                notes,
-            }
-        })
-        .collect()
+impl AutomationAgreements {
+    pub(crate) fn from_core(agreements: bae_identify::RowAgreements) -> Self {
+        let bae_identify::RowAgreements { fields, notes } = agreements;
+        let notes = notes
+            .into_iter()
+            .map(|statement| AutomationNote {
+                note: statement.value,
+                catalogs: statement
+                    .catalogs
+                    .into_iter()
+                    .map(AutomationLookupCatalog::from_core)
+                    .collect(),
+            })
+            .collect();
+        let bae_identify::Agreements {
+            disc_id,
+            barcode,
+            catalog,
+            label,
+            year,
+            country,
+            title,
+            artist,
+        } = fields;
+        Self { disc_id, barcode, catalog, label, year, country, title, artist, notes }
+    }
 }
 
 /// Every release `view` offers or sets aside, as the library check reads it.
@@ -275,7 +257,6 @@ pub(crate) fn automation_identify_state(
                     .into_iter()
                     .map(AutomationLibraryStatus::from_core)
                     .collect(),
-                agreements: automation_agreements(cards.agreements),
                 narrowed_out_count,
             }
         }
@@ -294,7 +275,6 @@ pub(crate) fn automation_identify_state(
                 .map(AutomationLibraryStatus::from_core)
                 .collect(),
             track_count,
-            agreements: automation_agreements(cards.agreements),
             narrowed_out_count,
             folder_check: decision.folder_check().cloned().map(AutomationFolderCheck::from_core),
             unattended_pick: decision.pick().map(str::to_string),
@@ -330,7 +310,6 @@ pub(crate) fn automation_identify_state(
                 .into_iter()
                 .map(AutomationLibraryStatus::from_core)
                 .collect(),
-            agreements: automation_agreements(cards.agreements),
             narrowed_out_count,
             offers_shared_album,
         },

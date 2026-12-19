@@ -69,7 +69,7 @@ private func trackCount(_ read: CandidateIdentifyRead?) -> UInt32? {
 }
 
 private func cards(groups: [BridgeReleaseGroup] = []) -> BridgeCandidateCards {
-    BridgeCandidateCards(groups: groups, agreements: [:])
+    BridgeCandidateCards(groups: groups)
 }
 
 @MainActor

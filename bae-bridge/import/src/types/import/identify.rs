@@ -392,13 +392,11 @@ pub enum BridgeIdentifyState {
 
 /// The match cards of the identify state a candidate's pane shows: `groups`
 /// are every card, ranked, the rows the agreement check set aside on their
-/// album's card beside the offered ones, and `agreements` are each row's
-/// badges by release id, offered or set aside.
+/// album's card beside the offered ones.
 #[cfg(desktop)]
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct BridgeCandidateCards {
     pub groups: Vec<BridgeReleaseGroup>,
-    pub agreements: std::collections::HashMap<String, BridgeAgreements>,
 }
 
 /// The failures of a failed verdict that no cell of its ledger shows, in the

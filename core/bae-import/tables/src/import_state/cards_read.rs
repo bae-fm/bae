@@ -49,46 +49,6 @@ impl StoredDecision {
     }
 }
 
-/// Each release id of each row of `cards` with the badges and notes its row
-/// states.
-fn agreements_of(cards: &[StoredCard]) -> Result<Vec<(String, RowAgreements)>, DbError> {
-    let mut agreements: Vec<(String, RowAgreements)> = Vec::new();
-    for card in cards {
-        let rows = card
-            .sections
-            .iter()
-            .flat_map(|section| &section.pressings)
-            .chain(card.sections.iter().flat_map(|section| &section.narrowed_out));
-        for row in rows {
-            let stated = RowAgreements {
-                fields: row.agreed.agreements(),
-                notes: row
-                    .notes
-                    .iter()
-                    .map(|note| {
-                        Ok(Statement {
-                            value: note.note.clone(),
-                            catalogs: note
-                                .catalogs
-                                .iter()
-                                .map(|catalog| {
-                                    LookupCatalog::from_str(catalog).map_err(|_unknown| {
-                                        DbError::unreadable("a note's catalog", catalog)
-                                    })
-                                })
-                                .collect::<Result<_, DbError>>()?,
-                        })
-                    })
-                    .collect::<Result<_, DbError>>()?,
-            };
-            for record in &row.records {
-                agreements.push((record.release_id.clone(), stated.clone()));
-            }
-        }
-    }
-    Ok(agreements)
-}
-
 /// The cards the rows of a card rows fragment hold, which list each pressing
 /// row in the order the pane draws them.
 pub(crate) fn match_cards_of(
@@ -137,8 +97,7 @@ pub(crate) fn match_cards_of(
             section.pressings.push(stored);
         }
     }
-    let agreements = agreements_of(&cards)?;
-    Ok(bae_identify::MatchCards { groups: groups_from(cards)?, agreements })
+    Ok(bae_identify::MatchCards { groups: groups_from(cards)? })
 }
 
 /// What a verdict states beside its cards: its `facts`, and the cards the
@@ -298,7 +257,8 @@ struct StoredRow {
     /// 1 when the library holds the lead record's release as a pressing.
     in_library: i64,
     statements: Vec<StoredStatement>,
-    agreed: StoredAgreed,
+    /// Null for a row no agreement check judged.
+    agreed: Option<StoredAgreed>,
     notes: Vec<StoredNote>,
     chosen: i64,
     pick_being_read: i64,
@@ -427,6 +387,28 @@ fn statements_of(stored: Vec<StoredStatement>) -> Result<Statements, DbError> {
     Ok(statements)
 }
 
+/// The badges and notes a judged row states.
+fn row_agreements_of(
+    agreed: &StoredAgreed,
+    notes: Vec<StoredNote>,
+) -> Result<RowAgreements, DbError> {
+    let notes = notes
+        .into_iter()
+        .map(|note| {
+            let catalogs = note
+                .catalogs
+                .iter()
+                .map(|catalog| {
+                    LookupCatalog::from_str(catalog)
+                        .map_err(|_unknown| DbError::unreadable("a note's catalog", catalog))
+                })
+                .collect::<Result<_, DbError>>()?;
+            Ok(Statement { value: note.note, catalogs })
+        })
+        .collect::<Result<_, DbError>>()?;
+    Ok(RowAgreements { fields: agreed.agreements(), notes })
+}
+
 /// The cards of a list that [`cards_sql`] answered, already read from their
 /// JSON.
 pub(super) fn groups_from(cards: Vec<StoredCard>) -> Result<Vec<ReleaseGroup>, DbError> {
@@ -437,11 +419,14 @@ pub(super) fn groups_from(cards: Vec<StoredCard>) -> Result<Vec<ReleaseGroup>, D
         let records = stored.records.into_iter().map(release).collect::<Result<Vec<_>, _>>()?;
         let choice =
             RowChoice { chosen: stored.chosen != 0, pick_being_read: stored.pick_being_read != 0 };
+        let agreements =
+            stored.agreed.map(|agreed| row_agreements_of(&agreed, stored.notes)).transpose()?;
         Ok(Pressing::stored(
             records,
             statements_of(stored.statements)?,
             choice,
             stored.in_library != 0,
+            agreements,
         ))
     };
     cards

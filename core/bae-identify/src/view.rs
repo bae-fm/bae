@@ -296,19 +296,18 @@ pub struct RowAgreements {
     pub notes: Vec<Statement<String>>,
 }
 
-/// The album cards of a verdict or a run, with each row's agreements.
+/// The album cards of a verdict or a run.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct MatchCards {
     /// The cards that offer a row first, then the cards whose every row the
     /// agreement check set aside.
     pub groups: Vec<ReleaseGroup>,
-    pub agreements: Vec<(String, RowAgreements)>,
 }
 
 /// The album cards of a verdict or a run that is still running, and what a
 /// surface shows beside them, as the verdict's rows stored them: the rows
 /// that the agreement check set aside on their album's card beside the
-/// offered ones, each row's badges keyed by every release id in the row, and
+/// offered ones, and
 /// the counts the "more" disclosure and the album link read.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct VerdictCards {

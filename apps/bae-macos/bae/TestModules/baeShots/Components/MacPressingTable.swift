@@ -32,7 +32,16 @@ extension ShotScene {
                 media: PreviewData.media(.cd),
                 discogsDetails: [.limitedEdition, .numbered]
             ),
-            sources: [.musicBrainz, .discogs]
+            sources: [.musicBrainz, .discogs],
+            agreements: BridgeAgreements(
+                discId: false,
+                barcode: true,
+                catalog: false,
+                label: false,
+                year: false,
+                country: false,
+                notes: []
+            )
         )
     }
 
@@ -61,7 +70,11 @@ extension ShotScene {
             pressings: [laterLpPressing()]
         )
         let first = lowTideHoursGroup(pressings: [
-            cdPressing(chosen: true, barcode: nil),
+            cdPressing(
+                chosen: true,
+                barcode: nil,
+                agreements: agreements()
+            ),
             japaneseCdPressing(),
         ])
         return component(
@@ -75,19 +88,6 @@ extension ShotScene {
                     MacReleaseGroup(
                         group: first,
                         isImporting: false,
-                        agreements: [
-                            recordId("hr-1042", .musicBrainz): agreements(),
-                            recordId("hrcd-1042", .musicBrainz):
-                                BridgeAgreements(
-                                    discId: false,
-                                    barcode: true,
-                                    catalog: false,
-                                    label: false,
-                                    year: false,
-                                    country: false,
-                                    notes: []
-                                ),
-                        ],
                         onSelect: { _ in }
                     )
                     MacReleaseGroup(

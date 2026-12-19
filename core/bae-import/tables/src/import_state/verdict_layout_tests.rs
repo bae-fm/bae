@@ -244,10 +244,12 @@ async fn verdict_cards_statement_reads_the_stored_cards() {
     assert_eq!(read.narrowed_out_count, 1);
     let catalog_agrees = |release: &str| {
         read.cards
-            .agreements
+            .groups
             .iter()
-            .find(|(id, _)| id == release)
-            .map(|(_, row)| row.fields.catalog)
+            .flat_map(|group| group.pressings().chain(group.narrowed_out()))
+            .find(|row| row.lead().release_id == release)
+            .and_then(|row| row.stated_agreements())
+            .map(|row| row.fields.catalog)
     };
     assert_eq!(["a", "b", "c"].map(catalog_agrees), [Some(true), Some(false), Some(false)]);
 }

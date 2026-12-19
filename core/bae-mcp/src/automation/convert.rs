@@ -304,6 +304,7 @@ impl AutomationPressing {
     pub(crate) fn from_core(pressing: bae_identify::release_group::Pressing) -> Self {
         Self {
             pick: AutomationPressingLink::from_core(pressing.pick()),
+            agreements: pressing.stated_agreements().cloned().map(AutomationAgreements::from_core),
             releases: pressing
                 .releases
                 .into_iter()

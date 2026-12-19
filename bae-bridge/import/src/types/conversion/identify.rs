@@ -310,6 +310,7 @@ impl BridgePressing {
         // `releases`.
         let facts = BridgePressingFacts::from_core(pressing.lead().facts());
         let choice = pressing.choice();
+        let agreements = pressing.stated_agreements().cloned().map(BridgeAgreements::from_core);
         // The table lists no barcode and no source tags in a row.
         let bae_identify::release_group::Statements { years, labels, barcodes: _, areas, media } =
             pressing.statements().clone();
@@ -328,6 +329,7 @@ impl BridgePressing {
             releases: pressing.releases.into_iter().map(BridgeMetadataResult::from_core).collect(),
             chosen: choice.chosen,
             pick_being_read: choice.pick_being_read,
+            agreements,
         }
     }
 }
@@ -405,14 +407,8 @@ impl BridgeSignals {
 
 impl BridgeCandidateCards {
     pub(crate) fn from_core(cards: bae_identify::MatchCards) -> Self {
-        let bae_identify::MatchCards { groups, agreements } = cards;
-        Self {
-            groups: groups.into_iter().map(BridgeReleaseGroup::from_core).collect(),
-            agreements: agreements
-                .into_iter()
-                .map(|(release_id, a)| (release_id, BridgeAgreements::from_core(a)))
-                .collect(),
-        }
+        let bae_identify::MatchCards { groups } = cards;
+        Self { groups: groups.into_iter().map(BridgeReleaseGroup::from_core).collect() }
     }
 }
 

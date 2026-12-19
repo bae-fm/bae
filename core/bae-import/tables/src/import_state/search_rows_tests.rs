@@ -459,6 +459,8 @@ async fn only_a_part_still_searching_takes_an_answer() {
     assert_eq!(search.source(LookupCatalog::MusicBrainz), None);
     assert_eq!(search.groups.len(), 1);
     assert_eq!(search.groups[0].sections[0].pressings[0].lead().release_id, "dg-1");
+    // No agreement check judges a typed search's row.
+    assert_eq!(search.groups[0].sections[0].pressings[0].stated_agreements(), None);
 }
 
 /// Switching a source off closes its part of every search, wherever the

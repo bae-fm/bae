@@ -12,8 +12,7 @@ extension ShotScene {
         pressingRowScene("mac.component.pressing-row.plain", clubCdPressing()),
         pressingRowScene(
             "mac.component.pressing-row.matches",
-            clubCdPressing(),
-            agreements: agreements()
+            clubCdPressing(agreements: agreements())
         ),
         pressingRowScene(
             "mac.component.pressing-row.selected",
@@ -29,11 +28,15 @@ extension ShotScene {
         ),
         pressingRowScene(
             "mac.component.pressing-row.notes",
-            clubCdPressing(),
-            agreements: agreesInNothing(
-                notes: [
-                    BridgeTextStatement(text: "first pressing", catalogs: [])
-                ]
+            clubCdPressing(
+                agreements: agreesInNothing(
+                    notes: [
+                        BridgeTextStatement(
+                            text: "first pressing",
+                            catalogs: []
+                        )
+                    ]
+                )
             )
         ),
         pressingRowScene(
@@ -70,12 +73,14 @@ extension ShotScene {
     /// The 1992 CD as a club edition.
     private static func clubCdPressing(
         chosen: Bool = false,
-        inLibrary: Bool = false
+        inLibrary: Bool = false,
+        agreements: BridgeAgreements? = nil
     ) -> BridgePressing {
         cdPressing(
             chosen: chosen,
             inLibrary: inLibrary,
-            details: [.clubEdition]
+            details: [.clubEdition],
+            agreements: agreements
         )
     }
 
@@ -137,14 +142,14 @@ extension ShotScene {
             details: bridgePressingDetails(facts: cd),
             chosen: false,
             pickBeingRead: false,
-            inLibrary: false
+            inLibrary: false,
+            agreements: nil
         )
     }
 
     @ViewBuilder
     private static func pressingRow(
         _ bridge: BridgePressing,
-        agreements: BridgeAgreements? = nil,
         loading: PickReading? = nil
     ) -> some View {
         if let pressing = Pressing(bridge: bridge) {
@@ -152,7 +157,6 @@ extension ShotScene {
                 MacPressingRow(
                     pressing: pressing,
                     isImporting: false,
-                    agreements: agreements,
                     isSelected: bridge.chosen,
                     loading: loading,
                     onSelect: { _ in }
@@ -164,7 +168,6 @@ extension ShotScene {
     private static func pressingRowScene(
         _ id: String,
         _ bridge: BridgePressing,
-        agreements: BridgeAgreements? = nil,
         loading: PickReading? = nil,
         height: CGFloat = 52
     ) -> ShotScene {
@@ -173,7 +176,7 @@ extension ShotScene {
             width: 842,
             height: height
         ) {
-            pressingRow(bridge, agreements: agreements, loading: loading)
+            pressingRow(bridge, loading: loading)
                 .frame(width: 900, alignment: .leading)
                 // The preview's table is 900 points wide in a 842 point cell, which
                 // cuts it at the cell's edge.

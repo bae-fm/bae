@@ -43,7 +43,8 @@ extension BridgePressing {
         pick: BridgePressingLink,
         chosen: Bool = false,
         pickBeingRead: Bool = false,
-        inLibrary: Bool = false
+        inLibrary: Bool = false,
+        agreements: BridgeAgreements? = nil
     ) {
         let lead = releases.first
         let facts = lead?.facts ?? PreviewData.pressingFacts()
@@ -72,7 +73,8 @@ extension BridgePressing {
             details: bridgePressingDetails(facts: facts),
             chosen: chosen,
             pickBeingRead: pickBeingRead,
-            inLibrary: inLibrary
+            inLibrary: inLibrary,
+            agreements: agreements
         )
     }
 }

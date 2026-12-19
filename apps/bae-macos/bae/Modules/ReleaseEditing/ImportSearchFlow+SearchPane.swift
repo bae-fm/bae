@@ -275,7 +275,6 @@ extension ImportSearchFlow {
             identifiedGroups: input.read?.cards.groups
                 .map(ReleaseGroup.init(bridge:)) ?? [],
             hasIdentifiedGroups: input.read?.runtime.hasGroups ?? false,
-            identifiedAgreements: input.read?.cards.agreements ?? [:],
             error: candidate.error,
             search: input.read?.search.typed,
             loadingPick: importStore.loadingPick(forKey: input.key),

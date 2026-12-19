@@ -22,9 +22,6 @@ struct MacPressingRow: View {
 
     let pressing: Pressing
     let isImporting: Bool
-    /// What the candidate's own text agrees with about this pressing; `nil`
-    /// for typed-search results.
-    var agreements: BridgeAgreements?
     let isSelected: Bool
     /// The pick being read on this row, while one is: the row names the
     /// network read it waits on.
@@ -211,7 +208,8 @@ struct MacPressingRow: View {
             PressingCell(column: column, alignment: .center) {
                 // A cell with nothing in it still holds its place in the
                 // row, so the columns after it keep theirs.
-                if let agreements, kind.names(agreements) {
+                if let agreements = pressing.agreements, kind.names(agreements)
+                {
                     Circle()
                         .fill(Theme.textSecondary)
                         .frame(width: pressingDotSize, height: pressingDotSize)
@@ -260,7 +258,7 @@ struct MacPressingRow: View {
                     }
                 }
             }
-            if let notes = agreements?.notes, !notes.isEmpty {
+            if let notes = pressing.agreements?.notes, !notes.isEmpty {
                 MacSourcedValue(notes.map(\.stated))
                     .italic()
             }
