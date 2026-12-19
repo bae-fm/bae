@@ -72,13 +72,13 @@ extension ShotScene {
                     pictures: [
                         BridgePersonPicture(
                             pictureId: "1",
-                            image: BoardArtwork.ref(head.name, type: .artist),
+                            image: BoardArtwork.keptPicture(of: head.name, index: 1),
                             isMain: true,
                             originUrl: nil
                         ),
                         BridgePersonPicture(
                             pictureId: "2",
-                            image: BoardArtwork.ref("Glass Weather"),
+                            image: BoardArtwork.keptPicture(of: head.name, index: 2),
                             isMain: false,
                             originUrl: nil
                         ),
