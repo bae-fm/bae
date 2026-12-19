@@ -368,9 +368,10 @@ extension WorkBudgets {
         .heartAlbum: 2757,
         .heartTrack: 2610,
         // the release picker marks the playing release with a speaker, and
-        // the now playing bar shows the album's cover; a ceiling, as some runs
-        // split the play's steps over two turns more
-        .playAlbum: 1129,
+        // the now playing bar shows the album's cover; a ceiling, as the main
+        // window's outer views ask 26 more in some runs than in others, over
+        // the same number of layout turns
+        .playAlbum: 1127,
         // a ceiling: the highest of the runs, whose counts differ
         .playAlbumNext: 3272,
         // the release picker marks the playing release with a speaker; a
