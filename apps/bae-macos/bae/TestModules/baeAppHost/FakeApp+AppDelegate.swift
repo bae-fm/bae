@@ -23,31 +23,3 @@ extension FakeApp {
         return delegate
     }
 }
-
-extension AppDelegate {
-    /// The app's delegate over a test's fake host, before it shows anything.
-    static func overFake(
-        _ host: FakeBridgeHost,
-        wiring: HostWiring,
-        restoresPlaybackOnLaunch: Bool,
-        openLocalHandle: @escaping FakeWelcomeApp.OpenHandle
-    ) -> AppDelegate {
-        AppDelegate(
-            runtime: .application,
-            bugReports: .recording(),
-            restoresPlaybackOnLaunch: { restoresPlaybackOnLaunch },
-            makeApplicationServices: { bugReports in
-                ApplicationServices(
-                    host: host,
-                    wiring: wiring,
-                    diagnostics: BaeDiagnostics.disabled(
-                        bugReporter: bugReports
-                    ),
-                    deviceName: "Test Mac",
-                    bugReports: bugReports,
-                    openLocalHandle: openLocalHandle
-                )
-            }
-        )
-    }
-}
