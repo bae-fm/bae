@@ -5,6 +5,7 @@ import BaeKitViews
 import FormFields
 import MacComponents
 import MacServices
+import Observation
 import SwiftUI
 import os.log
 
@@ -57,16 +58,10 @@ struct AutomationSettingsContent: View {
     private var saves = 0
     @State
     private var portText: String
+    /// The server's status, which only the Status row reads, so that a read
+    /// redraws that row alone.
     @State
-    private var status: BridgeServerStatus = .disabled
-    @State
-    private var statusRead = CancellableTaskSlot()
-    /// How many status reads have started, which names each read.
-    @State
-    private var statusReads = 0
-    /// The status read that runs now, while Refresh is off.
-    @State
-    private var runningStatusRead: Int?
+    private var statusRead: McpStatusRead
     @State
     private var mutationTask: Task<Void, Never>?
     @State
@@ -94,6 +89,7 @@ struct AutomationSettingsContent: View {
         self.configStore = configStore
         self.copyToPasteboard = copyToPasteboard
         _portText = State(initialValue: String(configStore.config.mcp.port))
+        _statusRead = State(initialValue: McpStatusRead(automation: automation))
         _message = State(
             initialValue: initialFeedback.map(
                 AutomationSettingsMessage.feedback
@@ -142,14 +138,18 @@ struct AutomationSettingsContent: View {
                     MacButton("Save", action: applyPort)
                         .disabled(isWorking)
                 }
-                statusRow
-                if case .error(let error) = status {
+                McpStatusRow(
+                    read: statusRead,
+                    isWorking: isWorking,
+                    refresh: refreshStatus
+                )
+                if let failure = statusRead.failure {
                     MacNotice(
-                        title: error.mcpSummary,
+                        title: failure.mcpSummary,
                         advice: nil,
                         error: DisplayError(
-                            line: error.mcpSummary,
-                            detail: error.detail
+                            line: failure.mcpSummary,
+                            detail: failure.detail
                         )
                     )
                     .settingsNoticeRow()
@@ -345,36 +345,95 @@ extension AutomationSettingsContent {
     }
 
     private func readStatus() {
-        statusReads += 1
-        let read = statusReads
-        runningStatusRead = read
+        statusRead.read(showError: showError)
+    }
+}
+
+/// The MCP server's status as last read, and whether a read of it runs.
+/// Settings' Automation pane reads it when it opens, after each save and on
+/// Refresh. The Status row reads the status, and the pane reads only why a
+/// server failed, which adds a row under it, so that a read that changes
+/// neither redraws the Status row alone.
+@MainActor
+@Observable
+final class McpStatusRead {
+    private(set) var status: BridgeServerStatus = .disabled
+    /// Why the server stopped, while the status says it failed.
+    private(set) var failure: BridgeServerError?
+    /// The read that runs now, while Refresh is off.
+    private var running: Int?
+    @ObservationIgnored
+    private let automation: Automation
+    @ObservationIgnored
+    private let slot = CancellableTaskSlot()
+    /// How many reads have started, which names each read.
+    @ObservationIgnored
+    private var reads = 0
+
+    init(automation: Automation) {
+        self.automation = automation
+    }
+
+    var isReading: Bool { running != nil }
+
+    /// Reads the status in place of a read that runs; a failed read goes to
+    /// `showError`, unless a newer read replaced it.
+    func read(showError: @escaping @MainActor (any Error) -> Void) {
+        reads += 1
+        let read = reads
+        running = read
         let automation = automation
-        statusRead.replace(
+        slot.replace(
             "MCP status read",
             work: { try await automation.getMcpServerStatus() },
-            onSuccess: { status = $0 },
+            onSuccess: { [weak self] in self?.show($0) },
             onError: { error in
                 logger.error(
                     "MCP status read failed: \(String(reflecting: error))"
                 )
-                // A read that a newer one replaced shows nothing.
                 guard !Task.isCancelled else { return }
                 showError(error)
             },
-            onFinish: {
-                if runningStatusRead == read { runningStatusRead = nil }
+            onFinish: { [weak self] in
+                if self?.running == read { self?.running = nil }
             }
         )
     }
+
+    func cancel() {
+        slot.cancel()
+    }
+
+    private func show(_ status: BridgeServerStatus) {
+        self.status = status
+        if case .error(let error) = status {
+            failure = error
+        }
+        else if failure != nil {
+            failure = nil
+        }
+    }
 }
 
-/// The Status row.
-extension AutomationSettingsContent {
-    @ViewBuilder
-    private var statusRow: some View {
+/// The Status row of Settings' Automation pane: what the MCP server does now,
+/// with Refresh.
+struct McpStatusRow: View {
+    @CountsBody(McpStatusRow.self)
+    private var countsBody
+
+    let read: McpStatusRead
+    /// Whether a save or a token action runs, which turns Refresh off too.
+    let isWorking: Bool
+    let refresh: @MainActor () -> Void
+
+    var body: some View {
+        // The row counts its body runs alone, as `MacRow` does, so that the
+        // settings box reads the row's placement.
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
         MacRow("Status") {
             HStack(spacing: ThemeSpace.group) {
-                switch status {
+                switch read.status {
                 case .disabled:
                     Text("Disabled")
                         .foregroundStyle(Theme.textSecondary)
@@ -387,8 +446,8 @@ extension AutomationSettingsContent {
                     Text("Not running")
                         .foregroundStyle(Theme.textSecondary)
                 }
-                MacButton("Refresh", action: refreshStatus)
-                    .disabled(isWorking || runningStatusRead != nil)
+                MacButton("Refresh", action: refresh)
+                    .disabled(isWorking || read.isReading)
             }
         }
     }

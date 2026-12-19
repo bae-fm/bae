@@ -11,20 +11,21 @@ extension WorkBudgets {
         of: .toggleSettingsMcp,
         [
             (
-                "The form redraws for the pending switch, stored preferences, server status and the end of the save.",
+                "The form redraws for the pending switch, the stored preferences and the end of the save, and the Status row also as the status read starts and answers.",
                 [
-                    "AutomationSettingsContent": [.body: 4],
+                    "AutomationSettingsContent": [.body: 3],
                     "MacBoxRows": [.body: 8],
-                    // Repeats count from 12 to 16.
-                    "MacButton": [.body: 16],
-                    "MacFieldRow": [.body: 4],
-                    // Repeats count 7 or 8.
-                    "MacRow": [.body: 8],
-                    // Repeats count 7 or 8.
-                    "MacSection": [.body: 8],
-                    "MacSwitch": [.body: 4],
+                    // Repeats count 9 or 12.
+                    "MacButton": [.body: 12],
+                    "MacFieldRow": [.body: 3],
+                    // Repeats count 6 or 7.
+                    "MacRow": [.body: 7],
+                    "MacSection": [.body: 6],
+                    "MacSwitch": [.body: 3],
+                    // Repeats count 3 or 4.
+                    "McpStatusRow": [.body: 4],
                     "SettingsFormSection": [.body: 8],
-                    "SettingsPane": [.body: 4],
+                    "SettingsPane": [.body: 3],
                 ]
             )
         ]

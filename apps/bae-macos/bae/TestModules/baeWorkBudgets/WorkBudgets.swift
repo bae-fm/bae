@@ -878,6 +878,7 @@ extension WorkBudgets {
         copySettingsSubsonicAddressExceptions,
         deleteSettingsSaveFormatExceptions,
         openAppearanceSettingsExceptions,
+        openAutomationSettingsExceptions,
         openImportSettingsExceptions,
         openSettingsSaveFormatExceptions,
         openSubsonicSettingsExceptions,

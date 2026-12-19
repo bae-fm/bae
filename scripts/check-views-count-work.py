@@ -114,6 +114,7 @@ BODY_ONLY = {
     f"{APP}SettingsWindow/MacCloudHome.swift:MacCloudHome": (
         "its body is the provider's rows or the section that holds them"
     ),
+    f"{APP}SettingsWindow/AutomationSettingsTab.swift:McpStatusRow": OWN_ROW,
     f"{APP}SettingsWindow/MacSyncStatus.swift:MacSyncStatus": OWN_ROW,
     f"{APP}SettingsWindow/UndoneSetupLine.swift:UndoneSetupLine": (
         "its body is a notice that the form draws above its box"

@@ -76,6 +76,7 @@ bae_swift_test_library(
         "WorkBudgets+OpenArtistFromDetails.swift",
         "WorkBudgets+OpenArtistFromGridHeading.swift",
         "WorkBudgets+OpenArtistFromPinnedStrip.swift",
+        "WorkBudgets+OpenAutomationSettings.swift",
         "WorkBudgets+OpenDetails.swift",
         "WorkBudgets+OpenFromTrackCredits.swift",
         "WorkBudgets+OpenHistory.swift",
