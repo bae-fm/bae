@@ -630,6 +630,7 @@
     <string name="person_edit_another_name">Jeszcze jedna nazwa</string>
     <string name="person_edit_linked_to">Powiązano z</string>
     <string name="person_edit_link_fix">Błędny link pochodzi z wpisu autora wydania i poprawia się go w Discogs lub MusicBrainz.</string>
+    <string name="link_no_app">Żadna aplikacja na tym urządzeniu nie otworzyła strony.</string>
     <string name="person_pictures_kept">Zachowane</string>
     <string name="person_pictures_kept_where">Zachowane w Twojej bibliotece</string>
     <string name="person_pictures_use_as_main">Użyj jako głównego</string>

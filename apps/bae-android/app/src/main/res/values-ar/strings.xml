@@ -648,6 +648,7 @@
     <string name="person_edit_another_name">اسم آخر إضافي</string>
     <string name="person_edit_linked_to">مرتبط بـ</string>
     <string name="person_edit_link_fix">يأتي الرابط الخاطئ من اعتماد إصدار، ويُصحَّح على Discogs أو MusicBrainz.</string>
+    <string name="link_no_app">لم يفتح أي تطبيق على هذا الجهاز الصفحة.</string>
     <string name="person_pictures_kept">المحفوظة</string>
     <string name="person_pictures_kept_where">محفوظة في مكتبتك</string>
     <string name="person_pictures_use_as_main">استخدام كصورة رئيسية</string>

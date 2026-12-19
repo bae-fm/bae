@@ -1130,7 +1130,8 @@ into it both have is listed once, and renaming or removing it changes every
 credit that prints it. Adding a name the person already goes by adds nothing.
 A linked record opens its catalog page and
 can't be removed here: a line says a wrong link comes from a release's credit,
-to be fixed on Discogs or MusicBrainz. A person links at most one record in each
+to be fixed on Discogs or MusicBrainz. On Android, when no app on the device
+opens a record's page, the editor says so under the records. A person links at most one record in each
 catalog, so the editor offers **Link <catalog>…** only for a catalog with none
 yet (core says which, with the person's head); it searches that catalog for the person's name and lists each match with
 what the catalog says about it, and picking one links it and looks the person

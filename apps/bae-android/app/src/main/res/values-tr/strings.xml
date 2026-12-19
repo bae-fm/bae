@@ -612,6 +612,7 @@
     <string name="person_edit_another_name">Bir ad daha</string>
     <string name="person_edit_linked_to">Bağlı olduğu</string>
     <string name="person_edit_link_fix">Yanlış bir bağlantı bir yayının kredisinden gelir ve Discogs ya da MusicBrainz üzerinde düzeltilir.</string>
+    <string name="link_no_app">Bu cihazdaki hiçbir uygulama sayfayı açmadı.</string>
     <string name="person_pictures_kept">Saklananlar</string>
     <string name="person_pictures_kept_where">Kitaplığınızda saklandı</string>
     <string name="person_pictures_use_as_main">Ana resim olarak kullan</string>

@@ -613,6 +613,7 @@
     <string name="person_edit_another_name">Mais um nome</string>
     <string name="person_edit_linked_to">Associado a</string>
     <string name="person_edit_link_fix">Uma ligação errada vem do crédito de uma edição e corrige-se no Discogs ou no MusicBrainz.</string>
+    <string name="link_no_app">Nenhuma app deste dispositivo abriu a página.</string>
     <string name="person_pictures_kept">Mantidas</string>
     <string name="person_pictures_kept_where">Mantida na sua biblioteca</string>
     <string name="person_pictures_use_as_main">Usar como principal</string>

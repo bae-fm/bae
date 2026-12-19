@@ -630,6 +630,7 @@
     <string name="person_edit_another_name">Ще одне ім’я</string>
     <string name="person_edit_linked_to">Пов’язано з</string>
     <string name="person_edit_link_fix">Хибне посилання походить із зазначення у випуску й виправляється в Discogs або MusicBrainz.</string>
+    <string name="link_no_app">Жоден застосунок на цьому пристрої не відкрив сторінку.</string>
     <string name="person_pictures_kept">Збережені</string>
     <string name="person_pictures_kept_where">Збережено у вашій фонотеці</string>
     <string name="person_pictures_use_as_main">Використати як основне</string>

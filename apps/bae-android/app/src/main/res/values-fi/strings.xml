@@ -610,6 +610,7 @@
     <string name="person_edit_another_name">Vielä yksi nimi</string>
     <string name="person_edit_linked_to">Linkitetty</string>
     <string name="person_edit_link_fix">Väärä linkki tulee julkaisun tekijätiedoista, ja se korjataan Discogsissa tai MusicBrainzissa.</string>
+    <string name="link_no_app">Mikään tämän laitteen sovellus ei avannut sivua.</string>
     <string name="person_pictures_kept">Säilytetyt</string>
     <string name="person_pictures_kept_where">Säilytetty kirjastossasi</string>
     <string name="person_pictures_use_as_main">Käytä pääkuvana</string>

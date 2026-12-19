@@ -610,6 +610,7 @@
     <string name="person_edit_another_name">Még egy név</string>
     <string name="person_edit_linked_to">Társítva:</string>
     <string name="person_edit_link_fix">A hibás hivatkozás egy kiadás közreműködői adatából jön, és a Discogson vagy a MusicBrainzen javítható.</string>
+    <string name="link_no_app">Az eszközön egyetlen alkalmazás sem nyitotta meg az oldalt.</string>
     <string name="person_pictures_kept">Megtartott</string>
     <string name="person_pictures_kept_where">Megtartva a könyvtáradban</string>
     <string name="person_pictures_use_as_main">Beállítás főképként</string>

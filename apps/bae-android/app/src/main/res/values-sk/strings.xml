@@ -628,6 +628,7 @@
     <string name="person_edit_another_name">Ešte jedno meno</string>
     <string name="person_edit_linked_to">Prepojené s</string>
     <string name="person_edit_link_fix">Chybný odkaz pochádza z uvedenia pri vydaní a opravuje sa na Discogs alebo MusicBrainz.</string>
+    <string name="link_no_app">Žiadna aplikácia v tomto zariadení stránku neotvorila.</string>
     <string name="person_pictures_kept">Uložené</string>
     <string name="person_pictures_kept_where">Uložené vo Tvojej knižnici</string>
     <string name="person_pictures_use_as_main">Použiť ako hlavný</string>

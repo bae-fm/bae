@@ -612,6 +612,7 @@
     <string name="person_edit_another_name">Nog een naam</string>
     <string name="person_edit_linked_to">Gekoppeld aan</string>
     <string name="person_edit_link_fix">Een onjuiste link komt uit de vermelding van een release en wordt gecorrigeerd op Discogs of MusicBrainz.</string>
+    <string name="link_no_app">Geen app op dit apparaat heeft de pagina geopend.</string>
     <string name="person_pictures_kept">Bewaard</string>
     <string name="person_pictures_kept_where">Bewaard in je bibliotheek</string>
     <string name="person_pictures_use_as_main">Gebruiken als hoofdafbeelding</string>

@@ -610,6 +610,7 @@
     <string name="person_edit_another_name">Ytterligare ett namn</string>
     <string name="person_edit_linked_to">Länkad till</string>
     <string name="person_edit_link_fix">En felaktig länk kommer från en utgivnings krediter och rättas på Discogs eller MusicBrainz.</string>
+    <string name="link_no_app">Ingen app på den här enheten öppnade sidan.</string>
     <string name="person_pictures_kept">Sparade</string>
     <string name="person_pictures_kept_where">Sparad i ditt bibliotek</string>
     <string name="person_pictures_use_as_main">Använd som huvudbild</string>

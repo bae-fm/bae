@@ -619,6 +619,7 @@
     <string name="person_edit_another_name">Un altro nome</string>
     <string name="person_edit_linked_to">Collegato a</string>
     <string name="person_edit_link_fix">Un link sbagliato deriva dai crediti di un’uscita e si corregge su Discogs o MusicBrainz.</string>
+    <string name="link_no_app">Nessuna app su questo dispositivo ha aperto la pagina.</string>
     <string name="person_pictures_kept">Conservate</string>
     <string name="person_pictures_kept_where">Conservata nella tua libreria</string>
     <string name="person_pictures_use_as_main">Usa come principale</string>

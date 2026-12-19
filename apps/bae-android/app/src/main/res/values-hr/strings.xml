@@ -621,6 +621,7 @@
     <string name="person_edit_another_name">Još jedno ime</string>
     <string name="person_edit_linked_to">Povezano s</string>
     <string name="person_edit_link_fix">Pogrešna poveznica dolazi iz navoda izdanja i ispravlja se na Discogsu ili MusicBrainzu.</string>
+    <string name="link_no_app">Nijedna aplikacija na ovom uređaju nije otvorila stranicu.</string>
     <string name="person_pictures_kept">Spremljene</string>
     <string name="person_pictures_kept_where">Spremljena u vašoj fonoteci</string>
     <string name="person_pictures_use_as_main">Koristi kao glavnu</string>

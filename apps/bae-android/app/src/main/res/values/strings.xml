@@ -674,6 +674,7 @@
     <string name="person_edit_another_name">Another name</string>
     <string name="person_edit_linked_to">Linked to</string>
     <string name="person_edit_link_fix">A wrong link comes from a release’s credit, to be fixed on Discogs or MusicBrainz.</string>
+    <string name="link_no_app">No app on this device opened the page.</string>
     <string name="person_pictures_kept">Kept</string>
     <string name="person_pictures_kept_where">Kept in your library</string>
     <string name="person_pictures_use_as_main">Use as main</string>

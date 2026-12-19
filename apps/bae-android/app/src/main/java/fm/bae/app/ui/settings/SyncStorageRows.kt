@@ -1,9 +1,5 @@
 package fm.bae.app.ui.settings
 
-import android.content.ActivityNotFoundException
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
@@ -14,7 +10,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import fm.bae.app.BaeLogger
 import fm.bae.app.DisplayError
 import fm.bae.app.R
 import fm.bae.app.ui.appearance.ThemeSpace
@@ -23,12 +18,11 @@ import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.components.AndroidRow
 import fm.bae.app.ui.components.AndroidSection
 import fm.bae.app.ui.components.StatusTone
+import fm.bae.app.ui.components.openInBrowser
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge_settings.BridgeMemberAccess
 import uniffi.bae_bridge_shared.BridgeFolderLabel
 import uniffi.bae_bridge_shared.BridgeStorageLocation
-
-private val logger = BaeLogger("bae.SyncStorageRows")
 
 /**
  * The library's storage: its provider, then for S3 the endpoint, region and bucket it names, and for Dropbox and
@@ -156,20 +150,7 @@ private fun OpenFolderRow(folder: BridgeFolderLabel) {
     AndroidRow(
         title = stringResource(R.string.settings_open_in_browser),
         action = true,
-        onClick = { openFailure = openInBrowser(context, folder.webUrl) },
+        onClick = { openFailure = openInBrowser(context, folder.webUrl, R.string.settings_folder_no_app) },
     )
     openFailure?.let { AndroidNotice(it) }
 }
-
-/** Open `webUrl` in the browser; the error to show when no app on this device opens it. */
-internal fun openInBrowser(
-    context: Context,
-    webUrl: String,
-): DisplayError? =
-    try {
-        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(webUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        null
-    } catch (e: ActivityNotFoundException) {
-        logger.warning("no app opened the folder's web address $webUrl", e)
-        DisplayError(context.getString(R.string.settings_folder_no_app))
-    }

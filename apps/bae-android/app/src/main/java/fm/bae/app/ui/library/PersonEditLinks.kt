@@ -11,18 +11,25 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import fm.bae.app.DisplayError
 import fm.bae.app.R
 import fm.bae.app.ui.BaeTheme
 import fm.bae.app.ui.appearance.ThemeRadius
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
+import fm.bae.app.ui.components.AndroidNotice
+import fm.bae.app.ui.components.openInBrowser
 import fm.bae.app.ui.components.wholeLink
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge_people.BridgeLinkedRecord
@@ -35,7 +42,8 @@ fun LinkedRecords(
     unlinked: List<BridgeLookupCatalog>,
     onLink: (BridgeLookupCatalog) -> Unit,
 ) {
-    val uriHandler = LocalUriHandler.current
+    val context = LocalContext.current
+    var openFailure by remember { mutableStateOf<DisplayError?>(null) }
     Column(
         verticalArrangement = Arrangement.spacedBy(ThemeSpace.group),
         modifier = Modifier.countsLayout("LinkedRecords"),
@@ -44,7 +52,12 @@ fun LinkedRecords(
             horizontalArrangement = Arrangement.spacedBy(ThemeSpace.group),
             verticalArrangement = Arrangement.spacedBy(ThemeSpace.related),
         ) {
-            records.forEach { record -> LinkedRecordChip(record, onOpen = { uriHandler.openUri(record.url) }) }
+            records.forEach { record ->
+                LinkedRecordChip(record, onOpen = {
+                    openFailure =
+                        openInBrowser(context, record.url, R.string.link_no_app)
+                })
+            }
             unlinked.forEach { catalog ->
                 Text(
                     text = stringResource(R.string.person_edit_link_catalog, catalog.catalogName()),
@@ -58,6 +71,7 @@ fun LinkedRecords(
                 )
             }
         }
+        openFailure?.let { AndroidNotice(it) }
         Text(
             text = stringResource(R.string.person_edit_link_fix),
             style = ThemeText.detail.style,

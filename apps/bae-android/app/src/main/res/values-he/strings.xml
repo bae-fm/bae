@@ -621,6 +621,7 @@
     <string name="person_edit_another_name">עוד שם</string>
     <string name="person_edit_linked_to">מקושר אל</string>
     <string name="person_edit_link_fix">קישור שגוי מגיע מהקרדיט של הוצאה, ומתקנים אותו ב-Discogs או ב-MusicBrainz.</string>
+    <string name="link_no_app">אף אפליקציה במכשיר הזה לא פתחה את הדף.</string>
     <string name="person_pictures_kept">שמורות</string>
     <string name="person_pictures_kept_where">שמורה בספרייה שלך</string>
     <string name="person_pictures_use_as_main">שימוש כתמונה ראשית</string>

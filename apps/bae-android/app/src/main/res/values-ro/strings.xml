@@ -619,6 +619,7 @@
     <string name="person_edit_another_name">Încă un nume</string>
     <string name="person_edit_linked_to">Legat de</string>
     <string name="person_edit_link_fix">Un link greșit vine din creditul unei lansări și se corectează pe Discogs sau MusicBrainz.</string>
+    <string name="link_no_app">Nicio aplicație de pe acest dispozitiv nu a deschis pagina.</string>
     <string name="person_pictures_kept">Păstrate</string>
     <string name="person_pictures_kept_where">Păstrată în biblioteca ta</string>
     <string name="person_pictures_use_as_main">Folosește ca principală</string>

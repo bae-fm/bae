@@ -49,6 +49,7 @@ import fm.bae.app.ui.components.AndroidScreen
 import fm.bae.app.ui.components.ErrorAction
 import fm.bae.app.ui.components.StatusTone
 import fm.bae.app.ui.components.joinsTileAbove
+import fm.bae.app.ui.components.openInBrowser
 import fm.bae.app.ui.rememberCountdownLine
 import fm.bae.app.ui.rememberScreenScope
 import fm.bae.app.ui.work.countsLayout
@@ -147,7 +148,7 @@ private class SyncFixRunner(
             }
 
             is BridgeSyncFix.OpenInBrowser -> {
-                error = openInBrowser(context, fix.folder.webUrl)
+                error = openInBrowser(context, fix.folder.webUrl, R.string.settings_folder_no_app)
             }
 
             // iCloud isn't reachable from Android, so no library here is signed out of it.

@@ -610,6 +610,7 @@
     <string name="person_edit_another_name">Enda et navn</string>
     <string name="person_edit_linked_to">Knyttet til</string>
     <string name="person_edit_link_fix">En feil lenke kommer fra en utgivelses kreditering og rettes på Discogs eller MusicBrainz.</string>
+    <string name="link_no_app">Ingen app på denne enheten åpnet siden.</string>
     <string name="person_pictures_kept">Beholdt</string>
     <string name="person_pictures_kept_where">Beholdt i biblioteket ditt</string>
     <string name="person_pictures_use_as_main">Bruk som hovedbilde</string>

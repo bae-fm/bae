@@ -612,6 +612,7 @@
     <string name="person_edit_another_name">Още едно име</string>
     <string name="person_edit_linked_to">Свързан с</string>
     <string name="person_edit_link_fix">Грешна връзка идва от посочването на изданието и се поправя в Discogs или MusicBrainz.</string>
+    <string name="link_no_app">Нито едно приложение на това устройство не отвори страницата.</string>
     <string name="person_pictures_kept">Запазени</string>
     <string name="person_pictures_kept_where">Запазена във Вашата библиотека</string>
     <string name="person_pictures_use_as_main">Използване като основна</string>

@@ -603,6 +603,7 @@
     <string name="person_edit_another_name">名前をもう1つ</string>
     <string name="person_edit_linked_to">リンク先</string>
     <string name="person_edit_link_fix">誤ったリンクはリリースのクレジットに由来するため、DiscogsまたはMusicBrainzで修正します。</string>
+    <string name="link_no_app">このデバイスのアプリでページを開けませんでした。</string>
     <string name="person_pictures_kept">保存済み</string>
     <string name="person_pictures_kept_where">ライブラリに保存済み</string>
     <string name="person_pictures_use_as_main">メインに設定</string>

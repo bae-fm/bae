@@ -630,6 +630,7 @@
     <string name="person_edit_another_name">Ještě jedno jméno</string>
     <string name="person_edit_linked_to">Propojeno s</string>
     <string name="person_edit_link_fix">Chybný odkaz pochází z uvedení u vydání a opravuje se na Discogs nebo MusicBrainz.</string>
+    <string name="link_no_app">Žádná aplikace v tomto zařízení stránku neotevřela.</string>
     <string name="person_pictures_kept">Uložené</string>
     <string name="person_pictures_kept_where">Uloženo ve vaší knihovně</string>
     <string name="person_pictures_use_as_main">Použít jako hlavní</string>

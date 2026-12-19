@@ -603,6 +603,7 @@
     <string name="person_edit_another_name">再添加一个名称</string>
     <string name="person_edit_linked_to">已关联到</string>
     <string name="person_edit_link_fix">错误的链接来自某个发行版的署名，请在 Discogs 或 MusicBrainz 上修正。</string>
+    <string name="link_no_app">此设备上没有应用打开此页面。</string>
     <string name="person_pictures_kept">已保留</string>
     <string name="person_pictures_kept_where">已保留在你的音乐库中</string>
     <string name="person_pictures_use_as_main">设为主图</string>

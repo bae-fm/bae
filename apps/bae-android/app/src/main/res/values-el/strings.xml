@@ -610,6 +610,7 @@
     <string name="person_edit_another_name">Ένα ακόμη όνομα</string>
     <string name="person_edit_linked_to">Συνδέεται με</string>
     <string name="person_edit_link_fix">Ένας λάθος σύνδεσμος προέρχεται από την απόδοση μιας κυκλοφορίας και διορθώνεται στο Discogs ή στο MusicBrainz.</string>
+    <string name="link_no_app">Καμία εφαρμογή σε αυτήν τη συσκευή δεν άνοιξε τη σελίδα.</string>
     <string name="person_pictures_kept">Διατηρημένες</string>
     <string name="person_pictures_kept_where">Διατηρείται στη βιβλιοθήκη σας</string>
     <string name="person_pictures_use_as_main">Χρήση ως κύρια</string>
