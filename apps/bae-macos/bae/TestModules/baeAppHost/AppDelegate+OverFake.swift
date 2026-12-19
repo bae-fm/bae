@@ -30,7 +30,6 @@ extension AppDelegate {
                         wiring: wiring,
                         bugReporter: bugReports
                     ),
-                    bugReports: bugReports,
                     openLocalHandle: openLocalHandle
                 )
             }
