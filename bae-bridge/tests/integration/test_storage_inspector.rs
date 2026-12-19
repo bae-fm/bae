@@ -1,4 +1,5 @@
-//! What the Storage Manager inspector shows of each file while a release pins.
+//! What the Storage Manager inspector shows of each file while a release pins,
+//! and counts while it moves to this device.
 
 use crate::test_live_reads::inspector_until as shown_until;
 use bae_app_base::test_libraries::{
@@ -114,6 +115,32 @@ async fn the_inspector_shows_each_files_pin_while_the_release_pins() {
     assert!(
         all_files_kept(library.manager(), &release_id).await,
         "the finished pin kept every file"
+    );
+}
+
+/// While a release waits to move to this device, the inspector counts its
+/// files waiting to move.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_inspector_counts_the_files_a_move_to_this_device_waits_on() {
+    let (library, release_id, folder) = library_with_uploaded_release().await;
+    let transfers = library.transfers();
+
+    transfers.set_downloads_paused(true).await.unwrap();
+    transfers.move_releases_to_this_device(vec![release_id.clone()], folder.path()).await.unwrap();
+    let inspector = inspector_of(&library, &release_id);
+    let moving = shown_until(&inspector, |value| !value.transfers.is_empty()).await;
+
+    let [BridgeStorageInspectorTransfer::Download { summary: Some(summary), .. }] =
+        moving.transfers.as_slice()
+    else {
+        panic!("the moving release's download counts its files: {:?}", moving.transfers);
+    };
+    assert_eq!(
+        summary
+            .iter()
+            .map(|count| (count.label.key.as_str(), count.label.count))
+            .collect::<Vec<_>>(),
+        vec![("core.queue.queued_to_move_to_this_device", 1)],
     );
 }
 

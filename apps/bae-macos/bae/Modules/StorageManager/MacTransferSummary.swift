@@ -3,7 +3,7 @@ import BaeKitStore
 import BaeKitViews
 import SwiftUI
 
-/// A release's upload or pin in the Storage Manager's inspector: how many of
+/// A release's upload, pin or move to this Mac in the Storage Manager's inspector: how many of
 /// its files are moving, waiting and done, as core counts them, with the
 /// button that cancels the transfer; while files are moving, the bytes of its
 /// size stored or sent and how fast they go, over a bar of the same bytes,
@@ -73,6 +73,15 @@ private struct TransferReadoutContainer: View {
                         downloadStore.downloadProgress(forRelease: releaseId)
                     ),
                     kind: .pin
+                )
+            case .moveToThisDevice:
+                MacTransferReadout(
+                    stream: .moveToThisDevice(
+                        downloadStore.moveToThisDeviceProgress(
+                            forRelease: releaseId
+                        )
+                    ),
+                    kind: .moveToThisDevice
                 )
             }
         }

@@ -46,7 +46,7 @@ struct StorageTransferControls: View {
         case .download(let operation, let summary?):
             underlined {
                 MacTransferSummary(
-                    kind: .pin,
+                    kind: operation.transferKind,
                     counts: summary,
                     releaseId: operation.releaseId,
                     moving: operation.isRunning
@@ -175,6 +175,13 @@ struct StorageTransferControls: View {
 }
 
 extension BridgeDownloadOp {
+    fileprivate var transferKind: StorageTransferKind {
+        switch kind {
+        case .pin: .pin
+        case .moveToThisDevice: .moveToThisDevice
+        }
+    }
+
     /// Whether the download runs now, rather than waiting its turn or
     /// having failed.
     fileprivate var isRunning: Bool {

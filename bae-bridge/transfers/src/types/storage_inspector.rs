@@ -49,8 +49,9 @@ pub struct BridgeInspectedRelease {
 /// Storage Manager's footer's, not the release's.
 #[derive(Debug, Clone, PartialEq, uniffi::Enum)]
 pub enum BridgeStorageInspectorTransfer {
-    /// `summary` counts the release's files waiting and kept, each left out
-    /// at zero, while its download waits or runs.
+    /// `summary` counts the release's files by where its pin or its move to
+    /// this device has got with them, each count left out at zero, while the
+    /// download waits or runs.
     Download {
         operation: BridgeDownloadOp,
         summary: Option<Vec<super::BridgeTransferCount>>,

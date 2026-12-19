@@ -17,24 +17,25 @@ use bae_transfers::TransferStage;
 // The release `release` as the inspector's transfers show it: its album's
 // title, its storage row (its files' count and size, its upload and its failed
 // move), its entries in the download and export queues, and, while the download
-// queue pins it, how many of its files are downloading, waiting and kept. No
-// row for a release the library does not hold.
+// queue pins it or moves it to this device, how many of its files are
+// downloading, waiting and done. No row for a release the library does not
+// hold.
 coven::read!(
     InspectedRelease(release: String) {
-        struct PinCounts { downloading: u32, waiting: u32, kept: u32 }
-        pins: json<Option<PinCounts>>,
+        struct StageCounts { downloading: u32, waiting: u32, done: u32 }
+        stages: json<Option<StageCounts>>,
     },
     r#"
     SELECT album.*, storage.*, download.*, output.*,
            (SELECT json_object(
                        'downloading',
-                       COUNT(*) FILTER (WHERE pinning.download_stage = 'downloading'),
+                       COUNT(*) FILTER (WHERE fetching.download_stage = 'downloading'),
                        'waiting',
-                       COUNT(*) FILTER (WHERE pinning.download_stage = 'waiting'),
-                       'kept', COUNT(*) FILTER (WHERE pinning.download_stage = 'done'))
-            FROM @bae_transfers::file_downloads::ReleaseFileDownload AS pinning
-            WHERE pinning.download_release_id = :release AND pinning.download_kind = 'pin'
-            HAVING COUNT(*) > 0) AS pins
+                       COUNT(*) FILTER (WHERE fetching.download_stage = 'waiting'),
+                       'done', COUNT(*) FILTER (WHERE fetching.download_stage = 'done'))
+            FROM @bae_transfers::file_downloads::ReleaseFileDownload AS fetching
+            WHERE fetching.download_release_id = :release
+            HAVING COUNT(*) > 0) AS stages
     FROM @bae_records::records::fragments::ReleaseAlbum AS held
     JOIN @bae_records::records::fragments::AlbumTitle AS album
       ON album.album_id = held.album_id
@@ -179,7 +180,7 @@ struct InspectedTransfers {
 }
 
 fn transfers_of(release_id: &str, row: InspectedReleaseRow) -> Result<InspectedTransfers, DbError> {
-    let InspectedReleaseRow { album, storage, download, output, pins } = row;
+    let InspectedReleaseRow { album, storage, download, output, stages } = row;
     let release = BridgeInspectedRelease {
         id: release_id.to_string(),
         title: album.into_title(),
@@ -189,10 +190,11 @@ fn transfers_of(release_id: &str, row: InspectedReleaseRow) -> Result<InspectedT
     let has_files = release.file_count > 0;
     let mut transfers = Vec::new();
     if let Some(download) = download {
-        transfers.push(BridgeStorageInspectorTransfer::Download {
-            operation: download.record()?,
-            summary: pins.map(|pins| pin_summary(pins.downloading, pins.waiting, pins.kept)),
+        let operation = download.record()?;
+        let summary = stages.map(|stages| {
+            download_summary(operation.kind, stages.downloading, stages.waiting, stages.done)
         });
+        transfers.push(BridgeStorageInspectorTransfer::Download { operation, summary });
     }
     if let Some(output) = output {
         transfers.push(BridgeStorageInspectorTransfer::Output { operation: output.record()? });
@@ -220,12 +222,34 @@ fn file_count(storage: &ReleaseStorage) -> Result<u64, DbError> {
     u64::try_from(count).map_err(|_negative| DbError::unreadable("a release's file count", count))
 }
 
-/// The counts of a pinning release's files by where their pins stand.
-fn pin_summary(downloading: u32, waiting: u32, kept: u32) -> Vec<BridgeTransferCount> {
+/// The counts of a downloading release's files by where each one stands, in
+/// the words of what the download does.
+fn download_summary(
+    kind: BridgeDownloadKind,
+    downloading: u32,
+    waiting: u32,
+    done: u32,
+) -> Vec<BridgeTransferCount> {
+    let [moving_key, waiting_key, done_key] = match kind {
+        BridgeDownloadKind::Pin => {
+            ["core.queue.pinning", "core.queue.queued_to_pin", "core.queue.pinned"]
+        }
+        BridgeDownloadKind::MoveToThisDevice => [
+            "core.queue.moving_to_this_device",
+            // After the count of files moving, which names the move, the
+            // count of files waiting does not name it again.
+            if downloading > 0 {
+                "core.queue.queued_behind_move"
+            } else {
+                "core.queue.queued_to_move_to_this_device"
+            },
+            "core.queue.moved_to_this_device",
+        ],
+    };
     bae_transfers::transfer_summary([
-        ("core.queue.pinning", downloading, TransferStage::Moving),
-        ("core.queue.queued_to_pin", waiting, TransferStage::Waiting),
-        ("core.queue.pinned", kept, TransferStage::Done),
+        (moving_key, downloading, TransferStage::Moving),
+        (waiting_key, waiting, TransferStage::Waiting),
+        (done_key, done, TransferStage::Done),
     ])
     .into_iter()
     .map(BridgeTransferCount::from_core)

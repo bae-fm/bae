@@ -127,7 +127,7 @@
       props.pins ? h(MacQueueRate, { kind: 'pins', rate: props.pins, wait: props.pinsWait }) : null,
       props.exports ? h(MacQueueRate, { kind: 'exports', rate: props.exports, wait: props.exportsWait }) : null);
   }
-  // A release's upload or pin in the inspector: the counts line with Cancel, then bytes, rate and a bar. The first count is strong in the accent when its files are moving, and plain while the transfer only waits (`waiting`); the last of several is muted.
+  // A release's upload, pin or move to This Mac in the inspector: the counts line with Cancel, then bytes, rate and a bar. The first count is strong in the accent when its files are moving, and plain while the transfer only waits (`waiting`); the last of several is muted.
   function MacTransferSummary(props) {
     var kind = props.kind || 'upload';
     var parts = list(props.counts);
@@ -137,12 +137,12 @@
         h('span', { style: { flex: 1 } }), props.cancel === false ? null : h(MacButton, { size: 'small' }, 'Cancel')),
       props.bytes ? h(MacTransferReadout, { kind: kind, bytes: props.bytes, rate: props.rate, progress: props.progress }) : null);
   }
-  // A transfer's bytes and rate over its 4pt bar, AppKit's own view, since both change many times a second: the bytes moved (`bytes`) at the start and the rate (`rate`, or for a move to This Mac the current file's bytes) at the end, in secondary tabular figures, then the bar filled to `progress` in the accent; `kind: 'pin'` names the bar Pinning, and an upload's is Uploading.
+  // A transfer's bytes and rate over its 4pt bar, AppKit's own view, since both change many times a second: the bytes moved (`bytes`) at the start and the rate (`rate`, or for a move to This Mac the current file's bytes) at the end, in secondary tabular figures, then the bar filled to `progress` in the accent; `kind: 'pin'` names the bar Pinning, `kind: 'moveToThisDevice'` names it Moving to This Mac…, and an upload's is Uploading.
   function MacTransferReadout(props) {
-    var pin = props.kind === 'pin';
+    var name = props.kind === 'pin' ? 'Pinning' : props.kind === 'moveToThisDevice' ? 'Moving to This Mac…' : 'Uploading';
     return h('div', { className: 'bae-m-readout' },
       h('div', { className: 'bae-m-readout-line bae-num' }, h('span', null, props.bytes), h('span', null, props.rate)),
-      h('div', { className: 'bae-m-readout-bar' }, h(ProgressBar, { value: Number(props.progress || 0.3), label: pin ? 'Pinning' : 'Uploading' })));
+      h('div', { className: 'bae-m-readout-bar' }, h(ProgressBar, { value: Number(props.progress || 0.3), label: name })));
   }
   var filenameGraphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
   // Each half can shrink toward the middle without cutting a character at the split.

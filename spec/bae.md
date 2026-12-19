@@ -7642,9 +7642,12 @@ pin runs, the inspector counts files pinning, queued to pin and pinned, omits
 zero counts and offers cancellation. During the download, the inspector
 shows how many bytes the release holds and how fast they arrive. Each
 waiting file indicates it is queued, and each downloading file shows
-its progress. During a move to This Mac, the inspector indicates when each
-file is waiting or downloading and shows download progress. The status
-clears once coven places the copy. On the Mac, VoiceOver reads each file's
+its progress. During a move to This Mac, the inspector counts files moving,
+queued and done, omits zero counts and offers cancellation; before a file
+moves, the count of waiting files names the move. While the move runs, it shows
+the bytes downloaded of the release's size and of the current file. Each file
+indicates when it is waiting or downloading and shows its download progress.
+The status clears once coven places the copy. On the Mac, VoiceOver reads each file's
 status as Queued to upload, Queued to pin, Queued to move to This Mac,
 Uploading, Pinning, Moving to This Mac…, Waiting for a file or Could not
 move to the cloud. For a failed pin, the inspector says the pin failed

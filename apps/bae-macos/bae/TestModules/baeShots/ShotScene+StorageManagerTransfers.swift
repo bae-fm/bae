@@ -51,7 +51,14 @@ extension ShotScene {
             moveToThisDeviceStage(
                 status: .movingToThisDevice(step: .queued),
                 state: .queued,
-                download: { _ in .waiting(kind: .moveToThisDevice) }
+                download: { _ in .waiting(kind: .moveToThisDevice) },
+                summary: [
+                    PreviewData.transferCount(
+                        "core.queue.queued_to_move_to_this_device",
+                        9,
+                        .waiting
+                    )
+                ]
             )
         },
         ShotScene(
@@ -324,12 +331,13 @@ extension ShotScene {
         )
     }
 
-    /// Glass Harbor's move to This Mac, `state` in the download queue, which
-    /// core counts no files of.
+    /// Glass Harbor's move to This Mac, `state` in the download queue, with
+    /// core's counts of its files.
     private static func moveToThisDeviceStage(
         status: BridgeStorageRowStatus,
         state: BridgeDownloadState,
         download: (String) -> BridgeFileDownload?,
+        summary: [BridgeTransferCount]? = nil,
         rows glassHarborRows: [BridgeStorageRow]? = nil,
         streams: BoardTransferStreams? = nil,
         pinning: String = "rel-row-6"
@@ -345,7 +353,7 @@ extension ShotScene {
             ? glassHarborMoveFiles : glassHarborFiles
         return inspectorStage(
             rows: glassHarborRows ?? rows(glassHarbor: status),
-            transfers: [.download(operation: operation, summary: nil)],
+            transfers: [.download(operation: operation, summary: summary)],
             files: files.map {
                 inspectorFile($0.0, $0.1, download: download($0.0))
             },
@@ -368,6 +376,23 @@ extension ShotScene {
                     ? .downloading(kind: .moveToThisDevice, fileId: name)
                     : .waiting(kind: .moveToThisDevice)
             },
+            summary: [
+                PreviewData.transferCount(
+                    "core.queue.moving_to_this_device",
+                    1,
+                    .moving
+                ),
+                PreviewData.transferCount(
+                    "core.queue.queued_behind_move",
+                    5,
+                    .waiting
+                ),
+                PreviewData.transferCount(
+                    "core.queue.moved_to_this_device",
+                    3,
+                    .done
+                ),
+            ],
             // The sixth release's pin waits its turn behind the move.
             rows: rows(glassHarbor: .movingToThisDevice(step: .running))
                 .map { row in

@@ -34,6 +34,10 @@ const DIRECT_KEYS: &[&str] = &[
     "core.queue.stored",
     "core.queue.pinning",
     "core.queue.pinned",
+    "core.queue.moving_to_this_device",
+    "core.queue.queued_to_move_to_this_device",
+    "core.queue.queued_behind_move",
+    "core.queue.moved_to_this_device",
     // A release gallery's cover slot, and the parts of a cover picker label
     // the surface composes (the image types are `bridge_cover_image_type_key`).
     "core.gallery.cover",
