@@ -5,7 +5,7 @@ extension WorkBudgets {
         interaction: .openArtistFromGridHeading,
         turns: 19,
         reason:
-            "The window lays out as the grid gives way to the page and as the page receives its content and covers."
+            "The window lays out as the grid gives way to the page, as the page receives its content, and once for each of its 12 covers as the cover decodes."
     )
     static let openArtistFromGridHeadingExceptions = exceptions(
         of: .openArtistFromGridHeading,

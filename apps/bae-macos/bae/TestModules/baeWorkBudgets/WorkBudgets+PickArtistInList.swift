@@ -5,7 +5,7 @@ extension WorkBudgets {
         interaction: .pickArtistInList,
         turns: 19,
         reason:
-            "the window lays out again at each step as the row is picked, as the page's head, bio, sections and first tiles each answer, and as the page takes the column's width for its tiles"
+            "the window lays out again at each step as the row is picked, as the page's head, bio and sections each answer, as the page takes the column's width for its tiles, and once for each of its 12 covers as the cover decodes"
     )
 
     static let pickArtistInListExceptions = exceptions(

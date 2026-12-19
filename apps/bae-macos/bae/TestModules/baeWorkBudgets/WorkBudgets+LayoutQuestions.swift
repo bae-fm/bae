@@ -249,7 +249,10 @@ extension WorkBudgets {
         .scrollAlbumGrid: 28,
         // 8 of the questions are the albums view's.
         .scrollGroupedAlbumGrid: 59,
+        // Each of the page's 12 covers lays the whole window out in a turn
+        // of its own as it decodes, so the window lays out in 19 turns.
         .openArtistFromGridHeading: 2183,
+        // As for a heading.
         .openArtistFromPinnedStrip: 2198,
         // In the Library alone, a pick changes only the tints of AppKit's
         // cards, which asks SwiftUI no layout question.
@@ -312,7 +315,10 @@ extension WorkBudgets {
         .importList(.showUnmatchedFound): 178,
         .importList(.showNotLookedUpFound): 178,
         .openSearchTrack: 1882,
+        // The artist's page lays the window out again as each read and cover
+        // answers.
         .openSearchArtist: 889,
+        // As for an artist.
         .openSearchComposer: 901,
         .openSearchWork: 322,
         // a ceiling: the highest of the runs, whose counts differ
@@ -400,9 +406,15 @@ extension WorkBudgets {
         // answer one alignment question. Repeats count 18, and CI's runs on
         // main counted up to 20.
         .playNextFromHistoryMenu: 20,
+        // As for Play next: repeats count 18, and CI's runs on main counted
+        // up to 20.
         .addToQueueFromHistoryMenu: 20,
         .scrollMenuToHighlight: 21,
+        // Each of the page's 12 covers lays the whole window out in a turn
+        // of its own as it decodes, so the window lays out in 19 turns.
         .pickArtistInList: 2156,
+        // The window lays out again as each read and cover of the page
+        // answers, in seven turns.
         .pickComposerInList: 720,
         .goBackToArtistList: 77,
         .openSeeAll: 5094,
@@ -411,6 +423,9 @@ extension WorkBudgets {
         .goBackFromPersonPage: 273,
         // The albums view, a child view whose layout counts on its own, asks 36.
         .openAlbumFromPersonPage: 630,
+        // The sheet lays out in five turns as it attaches and as the
+        // person's head and texts answer, and each layout asks again its five
+        // buttons, three source menus and bio field.
         .editPerson: 567,
         .cancelPersonEdit: 52,
         .addOtherName: 226,
@@ -421,6 +436,9 @@ extension WorkBudgets {
         // around them measure their flexibility, and each button asks its
         // face for its alignment guides.
         .browsePersonSources: 1210,
+        // The search field and the sheet's two buttons answer most of the
+        // questions, in the three turns in which the sheet attaches and the
+        // catalog's artists answer.
         .openLinkCatalogSheet: 857,
         .openMergeSheet: 681,
         .findMergePerson: 117,
@@ -430,10 +448,16 @@ extension WorkBudgets {
         .openWorkFromComposerPage: 864,
         .openPartFromComposerPage: 864,
         .openPartFromWorkPage: 194,
+        // The window lays out in seven turns as the grid replaces the work's
+        // page, scrolls to the album and opens its detail, and the main
+        // window's root answers about 11 questions in each.
         .openReleaseFromWorkPage: 764,
-        // 36 of the questions are the albums view's.
+        // 36 of the questions are the albums view's. The window lays out in
+        // seven turns, as for a release on the work's page.
         .openAlbumFromRecording: 764,
         .showRecordingCredits: 278,
+        // The window lays out in seven turns as the composer's page replaces
+        // the work's page and its head, links, sections and covers answer.
         .backFromWorkPage: 808,
     ]
 }
