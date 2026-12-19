@@ -44,13 +44,15 @@ public struct ResetOfferedScreen: View {
 
     public var body: some View {
         NoticeScreen(notice: notice, details: $details)
-            .resetConfirmation($offered, onReset: onReset)
             .countsLayout(countsBody)
     }
 
     private var notice: IosNotice {
         let shown = prepareFailure ?? failure
-        let offer = IosNoticeButton(label: Text("Reset from cloud…")) {
+        let offer = IosNoticeButton(
+            label: Text("Reset from cloud…"),
+            confirmation: .reset($offered, onReset: onReset)
+        ) {
             prepared { offered = $0 }
         }
         let detailsButton = shown?.error
@@ -111,31 +113,30 @@ public struct ResetOfferedScreen: View {
     }
 }
 
-extension View {
-    /// The question a reset asks over this view while `offered` holds a
-    /// prepared reset: Reset from cloud?, the reset's warning, and Reset,
-    /// which runs `onReset`.
-    public func resetConfirmation(
+extension IosConfirmation {
+    /// The question a reset asks while `offered` holds a prepared reset:
+    /// Reset from cloud?, the reset's warning, and Reset, which runs
+    /// `onReset`.
+    public static func reset(
         _ offered: Binding<BridgeDeviceReset?>,
         onReset: @escaping (BridgeDeviceReset) -> Void
-    ) -> some View {
-        confirmationDialog(
+    ) -> IosConfirmation {
+        // The question shows only while a reset is offered, so Reset runs
+        // the reset it was drawn for.
+        let reset = offered.wrappedValue
+        return IosConfirmation(
             Text("Reset from cloud?"),
+            message: Text(verbatim: localizedCoreString(bridgeRecoveryLines().resetWarning)),
+            confirm: Text("Reset"),
             isPresented: Binding(
                 get: { offered.wrappedValue != nil },
                 set: { if !$0 { offered.wrappedValue = nil } }
-            ),
-            titleVisibility: .visible,
-            presenting: offered.wrappedValue
-        ) { reset in
-            Button(role: .destructive) {
-                offered.wrappedValue = nil
+            )
+        ) {
+            offered.wrappedValue = nil
+            if let reset {
                 onReset(reset)
-            } label: {
-                Text("Reset")
             }
-        } message: { _ in
-            Text(verbatim: localizedCoreString(bridgeRecoveryLines().resetWarning))
         }
     }
 }

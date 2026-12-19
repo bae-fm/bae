@@ -2,16 +2,21 @@ import BaeKit
 import BaeKitViews
 import SwiftUI
 
-/// The button that fixes the sync state: its words and what it runs.
+/// The button that fixes the sync state: its words, what it runs, and the
+/// destructive choice it asks from itself (`confirmation`), which its action
+/// presents.
 public struct IosSyncFix {
     let label: Text
+    let confirmation: IosConfirmation?
     let action: () -> Void
 
     public init(
         label: Text,
+        confirmation: IosConfirmation? = nil,
         action: @escaping () -> Void
     ) {
         self.label = label
+        self.confirmation = confirmation
         self.action = action
     }
 }
@@ -58,7 +63,7 @@ public struct IosSyncStatus<Countdown: View>: View {
                     IosRow(Text("Status"), value: status, tone: tone)
                 }
                 if let fix {
-                    IosRow(fix.label, look: .action, press: .runs(fix.action))
+                    fixRow(fix)
                 }
                 if let lastSynced {
                     IosRow(Text("Last synced"), value: lastSynced)
@@ -66,6 +71,18 @@ public struct IosSyncStatus<Countdown: View>: View {
             }
         }
         .countsLayout(countsBody)
+    }
+
+    /// The fix's row in the accent, which asks its confirmation from itself.
+    @ViewBuilder
+    private func fixRow(_ fix: IosSyncFix) -> some View {
+        let row = IosRow(fix.label, look: .action, press: .runs(fix.action))
+        if let confirmation = fix.confirmation {
+            row.confirmation(confirmation)
+        }
+        else {
+            row
+        }
     }
 
     /// The Status row with the state on its first line, and the cause and

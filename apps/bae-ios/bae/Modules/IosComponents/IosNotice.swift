@@ -3,19 +3,23 @@ import BaeKitViews
 import SwiftUI
 
 /// One button of an `IosNotice`: its words and what it does, dimmed and
-/// inert while it is `off`.
+/// inert while it is `off`, and the destructive choice it asks from itself
+/// (`confirmation`), which its action presents.
 public struct IosNoticeButton {
     let label: Text
     var off = false
+    let confirmation: IosConfirmation?
     let action: () -> Void
 
     public init(
         label: Text,
         off: Bool = false,
+        confirmation: IosConfirmation? = nil,
         action: @escaping () -> Void
     ) {
         self.label = label
         self.off = off
+        self.confirmation = confirmation
         self.action = action
     }
 }
@@ -113,20 +117,10 @@ public struct IosNotice: View {
             if primary != nil || secondary != nil {
                 HStack(spacing: ThemeSpace.group) {
                     if let secondary {
-                        IosButton(
-                            secondary.label,
-                            kind: secondaryKind,
-                            off: secondary.off,
-                            action: secondary.action
-                        )
+                        button(secondary, kind: secondaryKind)
                     }
                     if let primary {
-                        IosButton(
-                            primary.label,
-                            kind: .tinted,
-                            off: primary.off,
-                            action: primary.action
-                        )
+                        button(primary, kind: .tinted)
                     }
                 }
             }
@@ -137,6 +131,19 @@ public struct IosNotice: View {
             .horizontal,
             look == .centeredOnStage ? 0 : ThemeSpace.section
         )
+    }
+
+    /// `button` as an `IosButton` of `kind`, which asks its confirmation
+    /// from itself.
+    @ViewBuilder
+    private func button(_ button: IosNoticeButton, kind: IosButton.Kind) -> some View {
+        let drawn = IosButton(button.label, kind: kind, off: button.off, action: button.action)
+        if let confirmation = button.confirmation {
+            drawn.confirmation(confirmation)
+        }
+        else {
+            drawn
+        }
     }
 
     /// The centred title is the line to read over a subtitle, in the
@@ -176,20 +183,10 @@ public struct IosNotice: View {
                 if primary != nil || secondary != nil {
                     HStack(spacing: ThemeSpace.edge) {
                         if let secondary {
-                            IosButton(
-                                secondary.label,
-                                kind: secondaryKind,
-                                off: secondary.off,
-                                action: secondary.action
-                            )
+                            button(secondary, kind: secondaryKind)
                         }
                         if let primary {
-                            IosButton(
-                                primary.label,
-                                kind: .plain,
-                                off: primary.off,
-                                action: primary.action
-                            )
+                            button(primary, kind: .plain)
                         }
                     }
                     .padding(.top, ThemeSpace.compact)

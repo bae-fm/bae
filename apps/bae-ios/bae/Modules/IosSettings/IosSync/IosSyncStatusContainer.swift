@@ -70,7 +70,6 @@ struct IosSyncStatusContainer: View {
                 }
             }
         }
-        .resetConfirmation($offered, onReset: actions.resetDevice)
         .onDisappear {
             reconnecting?.cancel()
             signIns.cancel()
@@ -105,7 +104,11 @@ struct IosSyncStatusContainer: View {
         case .openSystemSettings:
             nil
         case .resetDevice:
-            row(Text(verbatim: localizedCoreString("core.sync.reset_from_cloud")), prepareReset)
+            row(
+                Text(verbatim: localizedCoreString("core.sync.reset_from_cloud")),
+                confirmation: .reset($offered, onReset: actions.resetDevice),
+                prepareReset
+            )
         case .enterRestoreCode:
             row(
                 Text(verbatim: localizedCoreString("core.sync.enter_restore_code")),
@@ -122,8 +125,12 @@ struct IosSyncStatusContainer: View {
         }
     }
 
-    private func row(_ label: Text, _ action: @escaping () -> Void) -> IosSyncFix {
-        IosSyncFix(label: label) {
+    private func row(
+        _ label: Text,
+        confirmation: IosConfirmation? = nil,
+        _ action: @escaping () -> Void
+    ) -> IosSyncFix {
+        IosSyncFix(label: label, confirmation: confirmation) {
             failure = nil
             action()
         }

@@ -21,6 +21,7 @@ bae_ios_swift_library(
         "IosCastRow.swift",
         "IosChevron.swift",
         "IosCloudHome.swift",
+        "IosConfirmation.swift",
         "IosContentUnavailable.swift",
         "IosDetailScreen.swift",
         "IosDetailsSections.swift",
