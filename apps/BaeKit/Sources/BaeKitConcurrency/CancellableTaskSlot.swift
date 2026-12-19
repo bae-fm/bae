@@ -13,10 +13,30 @@ public final class CancellableTaskSlot {
 
     public init() {}
 
+    /// Makes the task that runs a slot's operation on the main actor, such as
+    /// one that counts the operation as a command of a press.
+    public typealias TaskStart = (
+        @escaping @MainActor () async -> Void
+    ) -> Task<Void, Never>
+
+    /// A plain main-actor task.
+    private static let plainTask: TaskStart = { operation in
+        Task { @MainActor in await operation() }
+    }
+
     /// Cancel the run in flight and start `operation` in its place.
     public func replace(_ operation: @escaping @MainActor () async -> Void) {
+        replace(starting: Self.plainTask, operation)
+    }
+
+    /// Cancel the run in flight and start `operation` in its place, in the
+    /// task that `start` makes.
+    private func replace(
+        starting start: TaskStart,
+        _ operation: @escaping @MainActor () async -> Void
+    ) {
         task?.cancel()
-        task = Task { @MainActor in await operation() }
+        task = start(operation)
     }
 
     /// Cancel the run in flight, ship `work` to a detached worker via
@@ -47,15 +67,17 @@ public final class CancellableTaskSlot {
     /// Cancel the run in flight, await `work`, and deliver its result on the
     /// main actor. The operation itself owns the runtime on which it executes;
     /// this slot owns only replacement and UI delivery. `onFinish` runs last,
-    /// after the success, error or cancellation path has finished.
+    /// after the success, error or cancellation path has finished. `start`
+    /// makes the run's task, a plain main-actor task when it is nil.
     public func replace<T: Sendable>(
         _ label: String,
+        starting start: TaskStart? = nil,
         work: @escaping @MainActor @Sendable () async throws -> T,
         onSuccess: @escaping @MainActor (T) -> Void,
         onError: @escaping @MainActor (Error) -> Void,
         onFinish: @escaping @MainActor () -> Void = {}
     ) {
-        replace {
+        let operation: @MainActor () async -> Void = {
             defer { onFinish() }
             do {
                 let value = try await work()
@@ -69,6 +91,7 @@ public final class CancellableTaskSlot {
                 onError(error)
             }
         }
+        replace(starting: start ?? Self.plainTask, operation)
     }
 
     /// Cancel the run in flight without starting a new one.
