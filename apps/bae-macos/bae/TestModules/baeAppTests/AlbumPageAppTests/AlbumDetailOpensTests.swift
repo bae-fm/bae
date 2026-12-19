@@ -1,6 +1,7 @@
 import FakeCore
 import Testing
 
+@testable import MacServices
 @testable import bae
 @testable import baeAppHost
 @testable import baeAppTestSupport
@@ -79,6 +80,46 @@ struct AlbumDetailOpensTests {
                     "the detail lists \(Self.album) Track 1-01, above its window"
                 )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test(
+        "A reveal builds the open detail's unbuilt row and scrolls it into view"
+    )
+    func revealBuildsTheOpenDetailsUnbuiltRow() async throws {
+        // The last track of the last disc, whose column lies below the window
+        // while the album's card stands at the top.
+        let title = "\(Self.album) Track 12-13"
+        try await FakeApp.with(
+            albums: FakeAlbumPage.runLibrary(),
+            cover: FakeAlbumPage.runCover
+        ) { app in
+            try await GridWindow.open(.landscape, hosting: .library, on: app) {
+                run in
+                let uiStore = run.target.uiStore
+                try await run.scroll(to: .end)
+                try await run.settled("the card of \(Self.album) to be drawn") {
+                    run.recording.card(Self.album) != nil
+                }
+                try await run.clickAndSettle(card: Self.album, then: .open)
+                uiStore.navigateToAlbum("album-40")
+                try await run.settled("the detail's first rows to show") {
+                    try run.gridShows("\(Self.album) Track 1-01")
+                }
+                #expect(
+                    try !run.lists(title),
+                    "the detail lists \(title), below its window"
+                )
+
+                // Go to Now Playing reveals a track this way: the detail stays
+                // open and built, and only the reveal changes.
+                let mark = run.recording.mark()
+                uiStore.navigateToAlbum("album-40", trackId: "track-40-12-13")
+                try await run.settled("the revealed track's row to show") {
+                    run.recording.has(.trackRevealed, since: mark)
+                }
+                #expect(try run.gridShows(title))
             }
         }
     }

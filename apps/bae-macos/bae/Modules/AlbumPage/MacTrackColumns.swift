@@ -132,8 +132,11 @@ private struct VisibleTrackColumn<Row: View>: View {
     @ViewBuilder
     let row: (Track) -> Row
 
-    @Environment(\.revealedTrackId)
-    private var revealedTrackId
+    /// The grid's reveal, whose track this column builds the row of: the
+    /// body reads its id, so a reveal that starts on a built column runs the
+    /// body again.
+    @Environment(\.revealedTrack)
+    private var revealedTrack
     /// The rows in view, in blocks of `VisibleSpanReader.block`, as the scroll last reported;
     /// none until the column is in a window.
     @State
@@ -158,6 +161,7 @@ private struct VisibleTrackColumn<Row: View>: View {
     /// The indexes of the rows to build, in order.
     private var builtRows: [Int] {
         let shown = visible ?? 0..<0
+        let revealedTrackId = revealedTrack?.id
         let revealed = tracks.firstIndex { $0.id == revealedTrackId }
         return (0..<tracks.count)
             .filter {

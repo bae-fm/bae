@@ -28,15 +28,16 @@ struct RevealedTrackRowKey: PreferenceKey {
 /// slot keeps the view it was built with.
 @MainActor
 @Observable
-final class RevealedTrack {
+public final class RevealedTrack {
     private(set) var reveal: AlbumReveal?
     @ObservationIgnored
     private var destination: BridgeAlbumPlace?
     @ObservationIgnored
     private let scroll = CancellableTaskSlot()
 
-    /// The track whose row the reveal names, if any.
-    var id: String? { reveal?.trackId }
+    /// The track whose row the reveal names, if any. A list reads it in its
+    /// body to build that row whether or not the row is in view.
+    public var id: String? { reveal?.trackId }
 
     func begin(_ request: AlbumReveal) {
         waitForPlace()
@@ -78,15 +79,7 @@ extension EnvironmentValues {
     /// The album grid's revealed track, which the grid sets on the album
     /// detail it lays out; outside a grid, no track.
     @Entry
-    var revealedTrack: RevealedTrack?
-}
-
-extension EnvironmentValues {
-    /// The id of the track the grid's reveal names, which a list builds the
-    /// row of whether or not the row is in view; `nil` outside a grid or with
-    /// no reveal.
-    @MainActor
-    public var revealedTrackId: String? { revealedTrack?.id }
+    public var revealedTrack: RevealedTrack?
 }
 
 extension View {
