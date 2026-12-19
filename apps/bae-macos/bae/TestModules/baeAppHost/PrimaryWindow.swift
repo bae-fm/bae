@@ -25,8 +25,13 @@ enum PrimaryWindow {
             },
             motionRecorder: temporary.recorder,
             filePanels: SystemPanel.Asked(),
-            clockNow: Date(timeIntervalSince1970: 0),
-            allowsAnimations: false,
+            root: {
+                $0.environment(\.clockNow, Date(timeIntervalSince1970: 0))
+                    .transaction {
+                        $0.animation = nil
+                        $0.disablesAnimations = true
+                    }
+            },
             onClose: {}
         )
         let window = try #require(controller.window)

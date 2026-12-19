@@ -15,14 +15,15 @@ final class MainWindowController: LibraryWindowController {
     /// Applies each change of the size limits that the content sends.
     private var limitsSubscription: AnyCancellable?
 
-    /// The primary window over `appDelegate`'s session.
+    /// The primary window over `appDelegate`'s session. Its root view is
+    /// `root` applied to the window's own root view, which a test gives a
+    /// fixed clock and no animation.
     init(
         appDelegate: AppDelegate,
         library: @escaping @MainActor () -> MainAppMenuTarget?,
         motionRecorder: MotionRecorderHandle? = nil,
         filePanels: any FilePanelPresenter = SystemFilePanels(),
-        clockNow: Date? = nil,
-        allowsAnimations: Bool = true,
+        root: (MainWindowRoot) -> some View,
         onClose: @escaping () -> Void
     ) {
         self.appDelegate = appDelegate
@@ -37,18 +38,13 @@ final class MainWindowController: LibraryWindowController {
                 },
                 searchFocusRequests: searchFocusRequests,
                 limits: MainWindowRoot.windowLimits(of: appDelegate),
-                content: MainWindowRoot(
-                    appDelegate: appDelegate,
-                    searchFocusRequests: searchFocusRequests,
-                    showLimits: { limitChanges.send($0) }
+                content: root(
+                    MainWindowRoot(
+                        appDelegate: appDelegate,
+                        searchFocusRequests: searchFocusRequests,
+                        showLimits: { limitChanges.send($0) }
+                    )
                 )
-                .environment(\.clockNow, clockNow)
-                .transaction {
-                    if !allowsAnimations {
-                        $0.animation = nil
-                        $0.disablesAnimations = true
-                    }
-                }
                 .mainWindowShell(
                     motionRecorder: motionRecorder,
                     filePanels: filePanels,
@@ -59,6 +55,24 @@ final class MainWindowController: LibraryWindowController {
         limitsSubscription = limitChanges.sink { [unowned self] limits in
             apply(limits)
         }
+    }
+
+    /// The primary window over `appDelegate`'s session.
+    convenience init(
+        appDelegate: AppDelegate,
+        library: @escaping @MainActor () -> MainAppMenuTarget?,
+        motionRecorder: MotionRecorderHandle? = nil,
+        filePanels: any FilePanelPresenter = SystemFilePanels(),
+        onClose: @escaping () -> Void
+    ) {
+        self.init(
+            appDelegate: appDelegate,
+            library: library,
+            motionRecorder: motionRecorder,
+            filePanels: filePanels,
+            root: { $0 },
+            onClose: onClose
+        )
     }
 
     /// Gives the window the size limits of what its content shows.
