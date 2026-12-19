@@ -11,7 +11,7 @@ import UIKit
 /// through the Objective-C runtime.
 @MainActor
 enum MacTestDisplay {
-    /// Moves the app's window onto the run's display, once AppKit lists the
+    /// Moves the app's windows onto the run's display, once AppKit lists the
     /// display, waiting at most `seconds` for AppKit.
     static func showTheAppsWindow(within seconds: Double) throws {
         guard
@@ -25,11 +25,13 @@ enum MacTestDisplay {
         let screen = try screen(listed: id, within: seconds)
         let area = (MacAppKit.value("frame", of: screen) as NSValue).cgRectValue
         let windows: [NSObject] = MacAppKit.value("windows", of: MacAppKit.application)
-        let shown = windows.filter { window in MacAppKit.value("isVisible", of: window) }
-        guard !shown.isEmpty else {
-            throw MacTestDisplayError("the app shows no window to move onto display \(id)")
+        // The app starts hidden (`AppRuntime.hideOnMacForUITesting`), so its
+        // windows read as not visible: move each window AppKit made for the
+        // scene, then show the app without activating it.
+        guard !windows.isEmpty else {
+            throw MacTestDisplayError("the app has no window to move onto display \(id)")
         }
-        for window in shown {
+        for window in windows {
             let frame = (MacAppKit.value("frame", of: window) as NSValue).cgRectValue
             place(
                 window,
@@ -44,6 +46,8 @@ enum MacTestDisplay {
                 throw MacTestDisplayError("AppKit left the app's window off display \(id)")
             }
         }
+        // `unhideWithoutActivation`: the app never becomes the Mac's active app.
+        MacAppKit.application.perform(NSSelectorFromString("unhideWithoutActivation"))
     }
 
     /// NSWindow's `setFrame:display:`.

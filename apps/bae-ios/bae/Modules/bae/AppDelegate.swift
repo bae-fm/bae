@@ -15,6 +15,15 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 
     let launch = BaeApp.makeLaunch()
 
+    override init() {
+        super.init()
+        #if DEBUG
+        // Before AppKit finishes launching, so no window shows until the hosted
+        // tests have put it on their display.
+        AppRuntime.hideOnMacForUITesting(environment: ProcessInfo.processInfo.environment)
+        #endif
+    }
+
     #if DEBUG
     // periphery:ignore - the hosted test support calls this method
     /// The session for fixture-backed tests. SwiftUI forwards the message

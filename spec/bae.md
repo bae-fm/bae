@@ -8710,8 +8710,9 @@ they change and when the move returns.
 The simulator run turns on the
 simulator's accessibility default that SwiftUI reads before it builds the
 elements the tests read. The run on a Mac
-moves the iPhone app's window onto the virtual display that builds leases to
-the run (§11.7), so the run never shows on the person's displays. A library that a bundle carries names its audio
+starts the iPhone app hidden, moves its windows onto the virtual display that
+builds leases to the run (§11.7), and only then shows the app without
+activating it, so no window of the run shows on the person's displays. A library that a bundle carries names its audio
 files by paths relative to its own folder, and the app's bundle holds the tests' bundle, so the app
 reads the library inside its sandbox wherever it runs. The app logs the tests'
 run to a file in its own temporary folder, which it can write inside its

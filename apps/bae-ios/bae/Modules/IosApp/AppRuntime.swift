@@ -21,6 +21,41 @@ public enum AppRuntime {
         environment["BAE_UI_TESTING"] == "1"
     }
 
+    /// Hides the iPhone app on a Mac for a UI test's launch, which the hosted
+    /// tests' support shows again once its window is on the display builds
+    /// leased to the run: AppKit opens the window wherever its saved frame
+    /// puts it, and a hidden app's windows are on no display while AppKit
+    /// orders them in. AppKit shows the app again as it finishes launching,
+    /// so the app hides again at both of its launch notifications. The iOS
+    /// SDK declares no AppKit, so this reaches NSApplication through the
+    /// Objective-C runtime.
+    @MainActor
+    public static func hideOnMacForUITesting(environment: [String: String]) {
+        guard isUITesting(environment: environment), ProcessInfo.processInfo.isiOSAppOnMac else {
+            return
+        }
+        guard let type = NSClassFromString("NSApplication"),
+            let application = (type as AnyObject).value(forKey: "sharedApplication") as? NSObject
+        else {
+            preconditionFailure("the iPhone app on a Mac runs in AppKit's application")
+        }
+        nonisolated(unsafe) let hidden = application
+        func hide() {
+            hidden.perform(NSSelectorFromString("hide:"), with: nil)
+        }
+        hide()
+        for name in [
+            "NSApplicationWillFinishLaunchingNotification",
+            "NSApplicationDidFinishLaunchingNotification",
+        ] {
+            NotificationCenter.default.addObserver(
+                forName: Notification.Name(name),
+                object: nil,
+                queue: nil
+            ) { _ in hide() }
+        }
+    }
+
     /// The test bundle supplies the screens and library for this launch.
     public static func hostsFakeInteractions(environment: [String: String]) -> Bool {
         environment["BAE_HOSTED_FAKE_INTERACTIONS"] == "1"
