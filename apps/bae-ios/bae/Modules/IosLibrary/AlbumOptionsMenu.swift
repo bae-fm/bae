@@ -28,8 +28,11 @@ struct AlbumOptionsMenu: View {
     private var countsBody
 
     let detail: AlbumPageValue
-    /// The person's rating as the page shows it.
+    /// The album's rating as its read answered it.
     let rating: BridgeAlbumRating
+    /// A heart the person chose, which the menu shows in place of the read's
+    /// until its write returns.
+    let pendingHeart: PendingHeart
     /// The shown release's storage, nil until its read answers.
     let storage: BridgeReleaseStorageBand?
     let unpinning: Bool
@@ -62,7 +65,7 @@ struct AlbumOptionsMenu: View {
                     Button("Set as primary release", action: actions.setPrimary)
                 }
             } header: {
-                if case .heart(_, let hearters?) = rating {
+                if case .heart(_, let hearters?) = pendingHeart.shown(rating) {
                     Text(verbatim: hearters.text)
                 }
             }
@@ -77,7 +80,7 @@ struct AlbumOptionsMenu: View {
     /// under None.
     @ViewBuilder
     private var ratingItem: some View {
-        switch rating {
+        switch pendingHeart.shown(rating) {
         case .hidden:
             EmptyView()
         case .stars(let mine, let raters):

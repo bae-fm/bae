@@ -3,13 +3,11 @@ extension WorkBudgets {
         of: .unheartAlbumOnIphone,
         [
             (
-                "AlbumScreen passes the pending cleared heart to the header and menu and runs again when the write and the rating read update it.",
+                "The album's head and menu read the pending cleared heart, and run again when the person chooses it, when the rating read answers and when the write ends.",
                 [
-                    "AlbumOptionsMenu": [.body: 3], "AlbumPage": [.body: 3],
-                    "AlbumScreen": [.body: 3], "IosAlbumHeader": [.body: 3],
-                    "IosButton": [.body: 3], "IosDetailScreen": [.body: 3],
-                    "IosMoreMenu": [.body: 3], "IosNavBar": [.body: 3], "IosPageHead": [.body: 3],
-                    "IosScreen": [.body: 3],
+                    "AlbumOptionsMenu": [.body: 3], "AlbumPageHead": [.body: 3],
+                    "IosAlbumHeader": [.body: 3], "IosMoreMenu": [.body: 3],
+                    "IosPageHead": [.body: 3],
                 ]
             )
         ]

@@ -17,9 +17,9 @@ struct AlbumPage<Notice: View>: View {
     private var countsBody
 
     let detail: AlbumPageValue
-    /// The person's rating as the page shows it: a heart they chose shows
-    /// before its write returns.
-    let rating: BridgeAlbumRating
+    /// A heart the person chose, which the head shows in place of the read's
+    /// until its write returns.
+    let pendingHeart: PendingHeart
     /// The shown release's storage, which the transfer lines follow.
     let storage: DetailReadState<BridgeReleaseStorageBand>
     /// Tells the bar's title how tall the head is.
@@ -36,8 +36,6 @@ struct AlbumPage<Notice: View>: View {
     /// away with the head.
     let notice: Notice
 
-    @Environment(Playback.self)
-    private var playback
     @Environment(SessionMessages.self)
     private var messages
     @Environment(\.sheetEnvironment)
@@ -49,7 +47,7 @@ struct AlbumPage<Notice: View>: View {
 
     init(
         detail: AlbumPageValue,
-        rating: BridgeAlbumRating,
+        pendingHeart: PendingHeart,
         storage: DetailReadState<BridgeReleaseStorageBand>,
         scroll: IosPageScroll,
         retryStorage: @escaping () -> Void,
@@ -59,7 +57,7 @@ struct AlbumPage<Notice: View>: View {
         @ViewBuilder notice: () -> Notice
     ) {
         self.detail = detail
-        self.rating = rating
+        self.pendingHeart = pendingHeart
         self.storage = storage
         self.scroll = scroll
         self.retryStorage = retryStorage
@@ -73,30 +71,17 @@ struct AlbumPage<Notice: View>: View {
         let shown = detail.release
         let release = ReleaseDetail(bridge: shown)
         let album = detail.head.album
-        let choices = detail.choices
         ScrollViewReader { reader in
             LazyVStack(alignment: .leading, spacing: 0) {
                 VStack(spacing: 0) {
                     notice
-                    IosAlbumHeader(
-                        title: album.title,
-                        artist: album.artistLine.text,
-                        year: album.year.map { PressingText.year($0) },
-                        rating: rating,
-                        cover: shown.cover.map(ImageContent.libraryImage),
-                        releases: choices.showsReleaseChoices
-                            ? IosAlbumReleaseChoice(
-                                names: choices.releases.map(\.displayName),
-                                shown: Int(choices.shownReleaseIndex),
-                                pick: { onPickRelease(choices.releases[$0].id) }
-                            ) : nil,
+                    AlbumPageHead(
+                        detail: detail,
+                        pendingHeart: pendingHeart,
+                        onPickRelease: onPickRelease,
                         onCover: shown.cover == nil ? nil : { showsGallery = true },
                         unplayable: release.unplayableLine == nil ? nil : { showsWhere = true }
-                    ) {
-                        IosButton(Text("Play"), large: true) {
-                            playback.playRelease(shown.id, nil, false)
-                        }
-                    }
+                    )
                 }
                 .iosPageHeader(scroll)
                 switch storage {
@@ -153,6 +138,49 @@ struct AlbumPage<Notice: View>: View {
             )
         ) {
             sheetEnvironment.install(GalleryContainer(releaseId: shown.id))
+        }
+        .countsLayout(countsBody)
+    }
+}
+
+/// The album page's head: the album's cover, title, artist, year and rating,
+/// the pop-up of its releases and Play. It reads the heart the person chose
+/// itself, so a choice redraws the head and not the page around it.
+private struct AlbumPageHead: View {
+    @CountsBody(AlbumPageHead.self)
+    private var countsBody
+
+    let detail: AlbumPageValue
+    let pendingHeart: PendingHeart
+    let onPickRelease: (_ releaseId: String) -> Void
+    let onCover: (() -> Void)?
+    let unplayable: (() -> Void)?
+
+    @Environment(Playback.self)
+    private var playback
+
+    var body: some View {
+        let shown = detail.release
+        let album = detail.head.album
+        let choices = detail.choices
+        IosAlbumHeader(
+            title: album.title,
+            artist: album.artistLine.text,
+            year: album.year.map { PressingText.year($0) },
+            rating: pendingHeart.shown(detail.head.rating),
+            cover: shown.cover.map(ImageContent.libraryImage),
+            releases: choices.showsReleaseChoices
+                ? IosAlbumReleaseChoice(
+                    names: choices.releases.map(\.displayName),
+                    shown: Int(choices.shownReleaseIndex),
+                    pick: { onPickRelease(choices.releases[$0].id) }
+                ) : nil,
+            onCover: onCover,
+            unplayable: unplayable
+        ) {
+            IosButton(Text("Play"), large: true) {
+                playback.playRelease(shown.id, nil, false)
+            }
         }
         .countsLayout(countsBody)
     }

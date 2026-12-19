@@ -121,7 +121,8 @@ private struct AlbumScreen: View {
     private var storageReads
     @Environment(\.dismiss)
     private var dismiss
-    /// A heart the person chose, shown until its write returns.
+    /// A heart the person chose, shown until its write returns. The menu
+    /// and the page's head read it, so a choice redraws only them.
     @State
     private var pendingHeart = PendingHeart()
     @State
@@ -154,7 +155,8 @@ private struct AlbumScreen: View {
             if case .read(let detail) = state {
                 AlbumOptionsMenu(
                     detail: detail,
-                    rating: shownRating(detail.head.rating),
+                    rating: detail.head.rating,
+                    pendingHeart: pendingHeart,
                     storage: storage.value,
                     unpinning: unpinning,
                     actions: menuActions(detail)
@@ -173,7 +175,7 @@ private struct AlbumScreen: View {
             case .read(let detail):
                 AlbumPage(
                     detail: detail,
-                    rating: shownRating(detail.head.rating),
+                    pendingHeart: pendingHeart,
                     storage: storage,
                     scroll: scroll,
                     retryStorage: { storageReader?.retry() },
@@ -268,14 +270,6 @@ private struct AlbumScreen: View {
         )
     }
 
-    /// The album's rating, with a heart the person chose in place of the
-    /// read's until its write returns.
-    private func shownRating(_ rating: BridgeAlbumRating) -> BridgeAlbumRating {
-        guard case .heart(_, let hearters) = rating, let chosen = pendingHeart.choice
-        else { return rating }
-        return .heart(hearted: chosen, hearters: hearters)
-    }
-
     private func menuActions(_ detail: AlbumPageValue) -> AlbumMenuActions {
         let library = library
         let downloads = downloads
@@ -363,5 +357,14 @@ private struct AlbumScreen: View {
                 deleteFailure = DisplayError(error)
             }
         }
+    }
+}
+
+extension PendingHeart {
+    /// `rating` as the album shows it: the heart the person chose in place of
+    /// the read's, until its write returns.
+    func shown(_ rating: BridgeAlbumRating) -> BridgeAlbumRating {
+        guard case .heart(_, let hearters) = rating, let choice else { return rating }
+        return .heart(hearted: choice, hearters: hearters)
     }
 }
