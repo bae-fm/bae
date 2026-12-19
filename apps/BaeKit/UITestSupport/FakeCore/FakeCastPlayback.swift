@@ -8,6 +8,8 @@
         private let playbackValues: FakePlaybackValues
         private let receivers = Recorded<[BridgeListedCastReceiver]?>(nil)
         private let receiverReads = CallLog<FakeCastReceivers>()
+        /// How many times casting stopped, which ends a cast still connecting.
+        private let stops = Recorded(0)
 
         private let onCastEnabled: @Sendable (Bool) -> Void
         private let onCastTranscodeFormat:
@@ -87,7 +89,11 @@
         }
 
         func castTo(deviceId: String) async throws {
+            let stopsAtStart = stops.value
             try await line.call("castTo", deviceId) {
+                guard stops.value == stopsAtStart else {
+                    throw BridgeError.Cancelled
+                }
                 try receivers.change { current in
                     guard var listed = current,
                         let index = listed.firstIndex(where: {
@@ -110,6 +116,7 @@
         }
 
         private func stopCurrentCast() {
+            stops.change { $0 += 1 }
             receivers.change { current in
                 guard var listed = current,
                     let index = listed.firstIndex(where: \.isCasting)
