@@ -76,7 +76,6 @@ bae_ios_swift_library(
         "IosScanCode.swift",
         "IosScreen.swift",
         "IosSection.swift",
-        "IosSectionScroll.swift",
         "IosSeekLine.swift",
         "IosSegmentedControl.swift",
         "IosSheet.swift",
