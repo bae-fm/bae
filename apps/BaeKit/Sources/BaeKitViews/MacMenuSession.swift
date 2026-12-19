@@ -543,16 +543,10 @@ import BaeKit
                 MainActor.assumeIsolated { result = self.handle(incoming) }
                 return result
             }
-            observers.append(
-                NotificationCenter.default.addObserver(
-                    forName: NSWindow.didResignKeyNotification,
-                    object: keyboardWindow,
-                    queue: .main
-                ) { [weak self] _ in
-                    MainActor.assumeIsolated {
-                        self?.close(.keyboardWindowResignedKey(.now))
-                    }
-                }
+            close(
+                on: NSWindow.didResignKeyNotification,
+                of: keyboardWindow,
+                .keyboardWindowResignedKey(.now)
             )
             close(on: NSWindow.didMoveNotification, of: parent, .parentMoved)
             close(
@@ -567,11 +561,12 @@ import BaeKit
             )
         }
 
-        /// Closes the menu, for `closing`, once `window` posts `name`.
+        /// Closes the menu once `window` posts `name`, for the reason
+        /// `closing` gives when the notification arrives.
         private func close(
             on name: NSNotification.Name,
             of window: NSWindow,
-            _ closing: Closing
+            _ closing: @autoclosure @escaping @MainActor () -> Closing
         ) {
             observers.append(
                 NotificationCenter.default.addObserver(
@@ -579,7 +574,7 @@ import BaeKit
                     object: window,
                     queue: .main
                 ) { [weak self] _ in
-                    MainActor.assumeIsolated { self?.close(closing) }
+                    MainActor.assumeIsolated { self?.close(closing()) }
                 }
             )
         }
