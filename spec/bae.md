@@ -8489,6 +8489,11 @@ for its screen. An AppKit menu tracks the mouse and keys through the Mac's key
 focus, which a Mac test takes for its window during its turn, so an iPhone test
 takes a turn before it opens an AppKit menu and releases it once AppKit has
 ended tracking every menu. A test whose AppKit menu opens outside a turn fails.
+An iPhone test reaches the view, screen or sheet its steps start from without
+a menu where it can: the library opens on the view and the pushed screen that
+the test names, and a sheet opens over an empty screen. A test opens a menu to
+check the menu, or to reach a screen or sheet whose checks need what a person
+sees under it.
 A Mac or iPhone test that shows windows draws them on a virtual display that
 builds leases to its test action, and no test run adds or removes a display.
 Each Mac that takes window tests runs a display keeper, which keeps one virtual

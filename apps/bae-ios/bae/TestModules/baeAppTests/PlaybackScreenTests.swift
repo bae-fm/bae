@@ -20,9 +20,9 @@ final class PlaybackScreenTests: HostedTestCase {
         let screen = try await HostedScreen.fakeView(
             Text("Library page")
                 .modifier(IosFullPlayerContainer(animates: false))
-                .environment(playback)
-                .environment(screens),
+                .environment(playback),
             in: library,
+            playbackScreens: screens,
             for: self
         )
 

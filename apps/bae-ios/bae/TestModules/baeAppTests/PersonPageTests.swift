@@ -2,6 +2,7 @@ import BaeKit
 import FakeCore
 import XCTest
 
+@testable import IosLibrary
 @testable import baeAppTestSupport
 
 @MainActor
@@ -13,7 +14,11 @@ final class PersonPageTests: HostedTestCase {
     private static let mergeCandidate = HostedQuery.button(containing: Fixture.member + ", Members")
 
     func testAnArtistRowOpensTheArtistPage() async throws {
-        let (library, screen) = try await peopleList("Artists", artist: Fixture.artistWithAlbums)
+        let (library, screen) = try await peopleList(
+            .artists,
+            showing: Self.artist,
+            artist: Fixture.artistWithAlbums
+        )
         try await screen.checkWork(.openListedArtist, activating: Self.artist)
         XCTAssertNotNil(screen.find(.text(Fixture.artist)))
         XCTAssertNotNil(screen.find(.button("Artists")))
@@ -22,7 +27,11 @@ final class PersonPageTests: HostedTestCase {
     }
 
     func testAComposerRowOpensTheComposerPage() async throws {
-        let (library, screen) = try await peopleList("Composers", composer: Fixture.composerHeader)
+        let (library, screen) = try await peopleList(
+            .composers,
+            showing: Self.composer,
+            composer: Fixture.composerHeader
+        )
         try await screen.checkWork(.openListedComposer, activating: Self.composer)
         XCTAssertNotNil(screen.find(.text(Fixture.composer)))
         XCTAssertNotNil(screen.find(.button("Composers")))
@@ -206,7 +215,7 @@ final class PersonPageTests: HostedTestCase {
 extension PersonPageTests {
     @objc
     func testBrowseSourcesShowsKeptPicturesAndCommons() async throws {
-        let (library, screen) = try await editor()
+        let (library, screen) = try await editor(.throughMore)
         try await screen.checkWork(.openPersonPictures, setupIsSettled: true) {
             try await screen.tap(.button("Browse sources…"))
         }
@@ -218,7 +227,7 @@ extension PersonPageTests {
 
     @objc
     func testTappingACommonsPictureOpensTheViewer() async throws {
-        let (library, screen) = try await editor()
+        let (library, screen) = try await editor(.throughMore)
         try await openPictures(on: screen)
         try await screen.checkWork(
             .viewSourcePersonPicture,
@@ -246,7 +255,7 @@ extension PersonPageTests {
 
     @objc
     func testTappingAKeptPictureOpensItsViewer() async throws {
-        let (library, screen) = try await editor()
+        let (library, screen) = try await editor(.throughMore)
         try await openPictures(on: screen)
         let kept = try XCTUnwrap(screen.all(.button("Kept in your library")).last)
         try await screen.checkWork(.viewKeptPersonPicture) {
@@ -361,7 +370,7 @@ extension PersonPageTests {
 
     @objc
     func testCancelLeavesTheMergeFinderWithoutMerging() async throws {
-        let (library, screen) = try await mergeFinder()
+        let (library, screen) = try await mergeFinder(.throughMore)
         try await screen.checkWork(
             .cancelPersonMerge,
             activating: .button("Cancel"),
@@ -383,7 +392,7 @@ extension PersonPageTests {
 
     @objc
     func testConfirmingMergeShowsTheMergedPersonUnderTheChosenName() async throws {
-        let (library, screen) = try await mergePreview()
+        let (library, screen) = try await mergePreview(.throughMore)
         try await screen.tap(.button(Fixture.member))
         try await screen.checkWork(.confirmPersonMerge) {
             try await screen.tap(.button("Merge"))
@@ -407,16 +416,37 @@ extension PersonPageTests {
         XCTAssertNil(screen.find(.button("Merge")))
         XCTAssertFalse(library.line.calls.all.contains { $0.name == "mergePeople" })
     }
-    private func mergeFinder() async throws -> (FakeLibrary, HostedScreen) {
-        let (library, screen) = try await artistPage()
-        try await screen.tap(Self.options)
-        try await screen.tap(.button("Merge…"))
-        try await screen.untilSettled()
-        return (library, screen)
+    /// The merge sheet, over an empty screen of the fake library, or over the artist's
+    /// page through its More menu, which takes a turn of the Mac's
+    /// foreground.
+    private func mergeFinder(_ reach: SheetReach = .overEmptyScreen) async throws
+        -> (FakeLibrary, HostedScreen)
+    {
+        switch reach {
+        case .overEmptyScreen:
+            let library = fakeLibrary()
+            let screen = try await HostedScreen.fakeSheet(
+                PersonMergeSheet(personId: Fixture.artistId, name: Fixture.artist),
+                in: library,
+                for: self
+            )
+            try await screen.untilSettled("the merge finder to show") {
+                screen.find(.field("Name")) != nil
+            }
+            return (library, screen)
+        case .throughMore:
+            let (library, screen) = try await artistPage()
+            try await screen.tap(Self.options)
+            try await screen.tap(.button("Merge…"))
+            try await screen.untilSettled()
+            return (library, screen)
+        }
     }
 
-    private func mergePreview() async throws -> (FakeLibrary, HostedScreen) {
-        let (library, screen) = try await mergeFinder()
+    private func mergePreview(_ reach: SheetReach = .overEmptyScreen) async throws
+        -> (FakeLibrary, HostedScreen)
+    {
+        let (library, screen) = try await mergeFinder(reach)
         try await screen.type("Rellun")
         try await screen.untilSettled()
         try await screen.tap(Self.mergeCandidate)
@@ -425,9 +455,22 @@ extension PersonPageTests {
     }
 }
 
+/// How a case reaches the editor or the merge sheet: over an empty screen,
+/// when its steps stay in the sheet, or through the page's More menu, when
+/// they check the page under it, read the person's header that the page
+/// reads, or count a step that opens a sheet over the editor, which runs
+/// more bodies over an empty screen than over the page.
+private enum SheetReach {
+    case overEmptyScreen
+    case throughMore
+}
+
 extension PersonPageTests {
+    /// The library's people list of `view`, which the library opens on, so
+    /// that the case opens no menu to reach it, once it shows `row`.
     private func peopleList(
-        _ view: String,
+        _ view: LibraryView,
+        showing row: HostedQuery,
         artist: FakePerson = Fixture.artistPage,
         composer: FakePerson = Fixture.composerPage,
         openURL: (@MainActor (URL) -> Void)? = nil,
@@ -435,10 +478,56 @@ extension PersonPageTests {
     ) async throws
         -> (FakeLibrary, HostedScreen)
     {
+        let library = fakeLibrary(artist: artist, composer: composer)
+        let screen = try await HostedScreen.fakeLibrary(
+            library,
+            on: view,
+            showing: row,
+            openURL: openURL,
+            debounceClock: debounceClock,
+            for: self
+        )
+        return (library, screen)
+    }
+
+    /// `page`'s artist page, which a tap on its row in the Artists list
+    /// opens.
+    private func artistPage(
+        page: FakePerson = Fixture.artistPage,
+        openURL: (@MainActor (URL) -> Void)? = nil,
+        debounceClock: ManualClock? = nil
+    ) async throws
+        -> (FakeLibrary, HostedScreen)
+    {
+        let (library, screen) = try await peopleList(
+            .artists,
+            showing: Self.artist,
+            artist: page,
+            openURL: openURL,
+            debounceClock: debounceClock
+        )
+        try await screen.tap(Self.artist)
+        try await screen.untilSettled()
+        return (library, screen)
+    }
+
+    /// The composer's page, which a tap on its row in the Composers list
+    /// opens.
+    private func composerPage() async throws -> (FakeLibrary, HostedScreen) {
+        let (library, screen) = try await peopleList(.composers, showing: Self.composer)
+        try await screen.tap(Self.composer)
+        try await screen.untilSettled()
+        return (library, screen)
+    }
+
+    private func fakeLibrary(
+        artist: FakePerson = Fixture.artistPage,
+        composer: FakePerson = Fixture.composerPage
+    ) -> FakeLibrary {
         var editedArtist = artist
         editedArtist.pictures = Fixture.pictures
         editedArtist.sourcePictures = Fixture.sources
-        let library = FakeLibrary(
+        return FakeLibrary(
             handle: FakeAppHandle(
                 albumRows: Fixture.listedAlbums,
                 albumPages: [Fixture.pageAlbum, .twelveDiscs],
@@ -452,52 +541,34 @@ extension PersonPageTests {
                 personEditor: Fixture.editor()
             )
         )
-        let screen = try await HostedScreen.fakeLibrary(
-            library,
-            showing: Fixture.pageAlbum.album.title,
-            openURL: openURL,
-            debounceClock: debounceClock,
-            for: self
-        )
-        try await screen.tap(.button("Albums"))
-        try await screen.tap(.button(view))
-        try await screen.untilSettled()
-        return (library, screen)
     }
 
-    private func artistPage(
-        page: FakePerson = Fixture.artistPage,
-        openURL: (@MainActor (URL) -> Void)? = nil,
-        debounceClock: ManualClock? = nil
-    ) async throws
-        -> (FakeLibrary, HostedScreen)
+    /// The artist's editor, over an empty screen of the fake library, or over the
+    /// artist's page through its More menu, which takes a turn of the Mac's
+    /// foreground.
+    private func editor(_ reach: SheetReach = .overEmptyScreen, debounceClock: ManualClock? = nil)
+        async throws -> (FakeLibrary, HostedScreen)
     {
-        let (library, screen) = try await peopleList(
-            "Artists",
-            artist: page,
-            openURL: openURL,
-            debounceClock: debounceClock
-        )
-        try await screen.tap(Self.artist)
-        try await screen.untilSettled()
-        return (library, screen)
-    }
-
-    private func composerPage() async throws -> (FakeLibrary, HostedScreen) {
-        let (library, screen) = try await peopleList("Composers")
-        try await screen.tap(Self.composer)
-        try await screen.untilSettled()
-        return (library, screen)
-    }
-
-    private func editor(debounceClock: ManualClock? = nil) async throws
-        -> (FakeLibrary, HostedScreen)
-    {
-        let (library, screen) = try await artistPage(debounceClock: debounceClock)
-        try await screen.tap(Self.options)
-        try await screen.tap(.button("Edit…"))
-        try await screen.untilSettled()
-        return (library, screen)
+        switch reach {
+        case .overEmptyScreen:
+            let library = fakeLibrary()
+            let screen = try await HostedScreen.fakeSheet(
+                PersonEditSheet(head: Fixture.artistPage.head),
+                in: library,
+                debounceClock: debounceClock,
+                for: self
+            )
+            try await screen.untilSettled("the editor to show") {
+                screen.find(.button("Browse sources…")) != nil
+            }
+            return (library, screen)
+        case .throughMore:
+            let (library, screen) = try await artistPage(debounceClock: debounceClock)
+            try await screen.tap(Self.options)
+            try await screen.tap(.button("Edit…"))
+            try await screen.untilSettled()
+            return (library, screen)
+        }
     }
     private func assertCall(
         _ name: String,
@@ -518,7 +589,7 @@ extension PersonPageTests {
 extension PersonPageTests {
     @objc
     func testCancelClosesTheEditorWithoutWriting() async throws {
-        let (library, screen) = try await editor()
+        let (library, screen) = try await editor(.throughMore)
         try await screen.checkWork(.cancelPersonEdit, setupIsSettled: true) {
             try await screen.tap(.button("Cancel"))
         }
@@ -632,7 +703,7 @@ extension PersonPageTests {
 
     @objc
     func testLinkMusicBrainzStartsASearchForThePersonsName() async throws {
-        let (library, screen) = try await editor()
+        let (library, screen) = try await editor(.throughMore)
         try await screen.checkWork(.openPersonCatalogSearch) {
             try await openLink(on: screen)
         }
@@ -656,7 +727,7 @@ extension PersonPageTests {
 
     @objc
     func testLinkDiscogsShowsThatThePhoneNeedsAKey() async throws {
-        let (library, screen) = try await editor()
+        let (library, screen) = try await editor(.throughMore)
         try await screen.checkWork(.openPersonDiscogsSearch) {
             try await screen.tap(.button("Link Discogs…"))
         }
@@ -667,7 +738,7 @@ extension PersonPageTests {
     @objc
     func testPickingACatalogMatchLinksItsRecord() async throws {
         let clock = ManualClock()
-        let (library, screen) = try await editor(debounceClock: clock)
+        let (library, screen) = try await editor(.throughMore, debounceClock: clock)
         try await openLink(on: screen)
         try await screen.untilSettled()
         try await typeCatalogQuery(on: screen, clock: clock)
@@ -688,7 +759,7 @@ extension PersonPageTests {
 
     @objc
     func testSaveShowsTheNewNameOnTheArtistPage() async throws {
-        let (library, screen) = try await editor()
+        let (library, screen) = try await editor(.throughMore)
         try await openNameSources(on: screen)
         try await screen.tap(.button(containing: Fixture.revisedName))
         try await screen.checkWork(.savePersonEdit) { try await screen.tap(.button("Save")) }

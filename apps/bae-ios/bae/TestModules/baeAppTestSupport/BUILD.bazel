@@ -34,6 +34,7 @@ bae_ios_swift_test_library(
         "//apps/bae-ios/bae:ShotsHarness",
         "//apps/bae-ios/bae/Modules/IosApp",
         "//apps/bae-ios/bae/Modules/IosComponents",
+        "//apps/bae-ios/bae/Modules/IosLibrary",
         "//apps/bae-ios/bae/Modules/IosServices",
         "//apps/bae-ios/bae/Modules/IosSession",
         "//apps/bae-ios/bae/Modules/IosWelcome",

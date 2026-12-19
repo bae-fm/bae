@@ -59,7 +59,7 @@ final class ScrollAndDragTests: HostedTestCase {
         let browse = LibraryBrowse()
         browse.groupByArtist = true
         let screen = try await HostedScreen.fakeView(
-            IosLibraryScreenContainer(browse: browse).environment(PlaybackScreens()),
+            IosLibraryScreenContainer(browse: browse),
             in: library,
             for: self
         )

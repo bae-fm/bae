@@ -40,14 +40,17 @@ final class LibrariesScreenTests: HostedTestCase {
         return (screen, library)
     }
 
-    /// Opens Libraries and waits for both rows.
+    /// Opens Libraries by its route, so that the case opens no menu to reach
+    /// it, and waits for both rows.
     @MainActor
     private func opened() async throws -> (HostedScreen, FakeLibrary) {
-        let (screen, library) = try await more("Libraries")
-        try await screen.tap(.button("Libraries"))
-        try await screen.untilSettled("Libraries to list its libraries") {
-            screen.find(.button(starting: "Studio")) != nil
-        }
+        let library = FakeLibrary(libraries: Self.libraries)
+        let screen = try await HostedScreen.fakeLibrary(
+            library,
+            opening: .libraries,
+            showing: .button(starting: "Studio"),
+            for: self
+        )
         return (screen, library)
     }
 
@@ -71,7 +74,13 @@ final class LibrariesScreenTests: HostedTestCase {
 
     @MainActor
     func testBackReturnsToTheLibrary() async throws {
-        let (screen, _) = try await opened()
+        // Libraries opens from the library's More menu, so the library's
+        // screen under it has drawn before Back shows it again.
+        let (screen, _) = try await more("Libraries")
+        try await screen.tap(.button("Libraries"))
+        try await screen.untilSettled("Libraries to list its libraries") {
+            screen.find(.button(starting: "Studio")) != nil
+        }
         let back = try await screen.element(.button("Albums"))
         let over = try await screen.performing(
             .leaveLibraries,
@@ -102,12 +111,12 @@ final class LibrariesScreenTests: HostedTestCase {
             offersOpen: false
         )
         let library = FakeLibrary(libraries: Self.libraries + [unnamed, unreadable])
-        let screen = try await HostedScreen.fakeLibrary(library, showing: Self.album, for: self)
-        try await screen.tap(.button("More"))
-        try await screen.tap(.button("Libraries"))
-        try await screen.untilSettled("the unreadable libraries to show") {
-            screen.find(.text(unnamed.id)) != nil
-        }
+        let screen = try await HostedScreen.fakeLibrary(
+            library,
+            opening: .libraries,
+            showing: .text(unnamed.id),
+            for: self
+        )
         _ = try await screen.element(.button("Remove…"))
         _ = try await screen.element(.button("Options for Practice"))
         XCTAssertNil(screen.find(.button(starting: unnamed.title)))

@@ -90,34 +90,40 @@ final class HostedScreen {
         let screen = try await shownOnFakeLibrary(
             LibraryOpenScreen(service: library.service, animatesFullPlayer: false),
             in: library,
-            customize: { root in
-                var installed = root
-                if let debounceClock {
-                    installed = AnyView(
-                        installed.environment(
-                            \.debounceClock,
-                            DebounceClock(debounceClock)
-                        )
-                    )
-                }
-                if let openURL {
-                    installed = AnyView(
-                        installed.environment(
-                            \.openURL,
-                            OpenURLAction { url in
-                                openURL(url)
-                                return .handled
-                            }
-                        )
-                    )
-                }
-                return installed
-            },
+            customize: environment(openURL: openURL, debounceClock: debounceClock),
             for: test
         )
         try await screen.untilSettled("the grid to settle")
         _ = try XCTUnwrap(screen.find(.button(containing: album)), "The grid should show \(album).")
         return screen
+    }
+
+    /// Puts `debounceClock` and `openURL`, when given, in the environment of
+    /// the open library's root.
+    static func environment(
+        openURL: (@MainActor (URL) -> Void)?,
+        debounceClock: (any Clock<Duration>)?
+    ) -> (AnyView) -> AnyView {
+        { root in
+            var installed = root
+            if let debounceClock {
+                installed = AnyView(
+                    installed.environment(\.debounceClock, DebounceClock(debounceClock))
+                )
+            }
+            if let openURL {
+                installed = AnyView(
+                    installed.environment(
+                        \.openURL,
+                        OpenURLAction { url in
+                            openURL(url)
+                            return .handled
+                        }
+                    )
+                )
+            }
+            return installed
+        }
     }
 
     /// The app's root view over the fake session, once the library it opens

@@ -22,6 +22,22 @@ final class HistoryScreenTests: HostedTestCase {
         return (screen, library)
     }
 
+    /// History by its route, so that the case opens no menu to reach it,
+    /// once it shows `query`.
+    @MainActor
+    private func history(_ history: FakeHistory, showing query: HostedQuery) async throws
+        -> (HostedScreen, FakeLibrary)
+    {
+        let library = FakeLibrary(history: history, people: .fakeAlone(HistoryFixture.ana))
+        let screen = try await HostedScreen.fakeLibrary(
+            library,
+            opening: .history,
+            showing: query,
+            for: self
+        )
+        return (screen, library)
+    }
+
     /// Hands on the fake's answers until `query` shows.
     @MainActor
     private func shows(_ screen: HostedScreen, _ query: HostedQuery) async throws {
@@ -67,9 +83,10 @@ final class HistoryScreenTests: HostedTestCase {
 
     @MainActor
     func testChoosingAPersonListsTheirPlaysAlone() async throws {
-        let (screen, library) = try await library(HistoryFixture.withPlays)
-        try await screen.tap(.button("History"))
-        try await shows(screen, .button(containing: "Track 3-02"))
+        let (screen, library) = try await history(
+            HistoryFixture.withPlays,
+            showing: .button(containing: "Track 3-02")
+        )
         try await screen.tap(.button("Everyone"))
         for person in HistoryFixture.people {
             _ = try await screen.element(.button(person.name))
@@ -92,9 +109,10 @@ final class HistoryScreenTests: HostedTestCase {
 
     @MainActor
     func testChoosingAPersonWithNoPlaysSaysNoPlaysFromThem() async throws {
-        let (screen, library) = try await library(HistoryFixture.withPlays)
-        try await screen.tap(.button("History"))
-        try await shows(screen, .button(containing: "Track 3-02"))
+        let (screen, library) = try await history(
+            HistoryFixture.withPlays,
+            showing: .button(containing: "Track 3-02")
+        )
         try await screen.tap(.button("Everyone"))
         let over = try await screen.counting("choosing Cleo in History's menu") {
             try await screen.tap(.button("Cleo"))
@@ -113,9 +131,10 @@ final class HistoryScreenTests: HostedTestCase {
 
     @MainActor
     func testATapOnAPlayOpensItsAlbum() async throws {
-        let (screen, library) = try await library(HistoryFixture.withPlays)
-        try await screen.tap(.button("History"))
-        try await shows(screen, .button(containing: "Track 2-03"))
+        let (screen, library) = try await history(
+            HistoryFixture.withPlays,
+            showing: .button(containing: "Track 2-03")
+        )
         let row = try await screen.element(.button(containing: "Track 2-03"))
         let over = try await screen.counting("opening a play's album") {
             try await screen.activate(row)

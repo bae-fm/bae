@@ -1,5 +1,6 @@
 import BaeKit
 import FakeCore
+import IosLibrary
 import XCTest
 
 @testable import baeAppTestSupport
@@ -74,7 +75,10 @@ final class LibraryScreenTests: HostedTestCase {
 
     @MainActor
     func testChoosingAlbumsReturnsToTheGrid() async throws {
-        let (library, screen) = try await browseScreen(showing: "Artists")
+        let (library, screen) = try await browseScreen(
+            on: .artists,
+            showing: .button(starting: "Wilder Fenn")
+        )
         try await screen.tap(.button("Artists"))
         try await screen.checkWork(.showAlbums, activating: .button("Albums"))
         XCTAssertNotNil(screen.find(Self.twelveDiscsTile))
@@ -202,9 +206,12 @@ final class LibraryScreenTests: HostedTestCase {
 
 extension LibraryScreenTests {
     @MainActor
-    private func browseScreen(showing view: String = "Albums") async throws -> (
-        FakeLibrary, HostedScreen
-    ) {
+    /// The library screen on `view`, which the library opens on, so that
+    /// the case opens no menu to reach it, once it shows `row`.
+    private func browseScreen(
+        on view: LibraryView = .albums,
+        showing row: HostedQuery = .button(containing: "Twelve Discs, Wilder Fenn")
+    ) async throws -> (FakeLibrary, HostedScreen) {
         let album = FakeAlbumPage.twelveDiscs
         let library = FakeLibrary(
             handle: FakeAppHandle(
@@ -244,14 +251,10 @@ extension LibraryScreenTests {
         )
         let screen = try await HostedScreen.fakeLibrary(
             library,
-            showing: "Twelve Discs, Wilder Fenn",
+            on: view,
+            showing: row,
             for: self
         )
-        if view != "Albums" {
-            try await screen.tap(.button("Albums"))
-            try await screen.tap(.button(view))
-            try await screen.untilSettled()
-        }
         return (library, screen)
     }
 
@@ -339,13 +342,16 @@ extension LibraryScreenTests {
     @MainActor
     private func checkPersonSort(
         _ interaction: Interaction,
-        view: String,
+        view: LibraryView,
         choosing item: String,
         from initial: String? = nil,
         list: BridgeAlbumsList,
         order: (first: String, second: String)
     ) async throws {
-        let (library, screen) = try await browseScreen(showing: view)
+        let (library, screen) = try await browseScreen(
+            on: view,
+            showing: .button(starting: order.first)
+        )
         try await openMore(on: screen, choosingFirst: initial)
         try await screen.checkWork(interaction, activating: .button(item))
         assertOrder(order.first, before: order.second, on: screen)
@@ -462,7 +468,7 @@ extension LibraryScreenTests {
     func testChoosingNameShowsArtistsSortedByName() async throws {
         try await checkPersonSort(
             .sortArtistsByName,
-            view: "Artists",
+            view: .artists,
             choosing: "Name",
             from: "Albums",
             list: .artists(sort: [.init(field: .name, direction: .ascending)]),
@@ -475,7 +481,7 @@ extension LibraryScreenTests {
     func testChoosingAlbumsShowsArtistsSortedByAlbumCount() async throws {
         try await checkPersonSort(
             .sortArtistsByAlbumCount,
-            view: "Artists",
+            view: .artists,
             choosing: "Albums",
             list: .artists(sort: [.init(field: .albumCount, direction: .ascending)]),
             order: (first: "Yarrow Pell", second: "Wilder Fenn")
@@ -487,7 +493,7 @@ extension LibraryScreenTests {
     func testReversingArtistSortShowsTheOtherArtistFirst() async throws {
         try await checkPersonSort(
             .reverseArtistSort,
-            view: "Artists",
+            view: .artists,
             choosing: "Descending",
             list: .artists(sort: [.init(field: .name, direction: .descending)]),
             order: (first: "Yarrow Pell", second: "Wilder Fenn")
@@ -499,7 +505,7 @@ extension LibraryScreenTests {
     func testChoosingNameShowsComposersSortedByName() async throws {
         try await checkPersonSort(
             .sortComposersByName,
-            view: "Composers",
+            view: .composers,
             choosing: "Name",
             from: "Works",
             list: .composers(sort: [.init(field: .name, direction: .ascending)]),
@@ -512,7 +518,7 @@ extension LibraryScreenTests {
     func testChoosingWorksShowsComposersSortedByWorkCount() async throws {
         try await checkPersonSort(
             .sortComposersByWorkCount,
-            view: "Composers",
+            view: .composers,
             choosing: "Works",
             list: .composers(sort: [.init(field: .workCount, direction: .ascending)]),
             order: (first: "Orla Teven", second: "Bevan Sellick")
@@ -524,7 +530,7 @@ extension LibraryScreenTests {
     func testChoosingReleasesShowsComposersSortedByReleaseCount() async throws {
         try await checkPersonSort(
             .sortComposersByReleaseCount,
-            view: "Composers",
+            view: .composers,
             choosing: "Releases",
             list: .composers(sort: [.init(field: .linkedReleaseCount, direction: .ascending)]),
             order: (first: "Orla Teven", second: "Bevan Sellick")
@@ -536,7 +542,7 @@ extension LibraryScreenTests {
     func testReversingComposerSortShowsTheOtherComposerFirst() async throws {
         try await checkPersonSort(
             .reverseComposerSort,
-            view: "Composers",
+            view: .composers,
             choosing: "Descending",
             list: .composers(sort: [.init(field: .name, direction: .descending)]),
             order: (first: "Orla Teven", second: "Bevan Sellick")
