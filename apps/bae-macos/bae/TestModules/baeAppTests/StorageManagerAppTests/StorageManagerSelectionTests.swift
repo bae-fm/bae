@@ -20,21 +20,22 @@ struct StorageManagerSelectionTests {
     func clicksRelease() async throws {
         try await StorageManagerFixture.open { run, table in
             try await run.withKeyFocus {
-            try #require(HostedInput.focus(table, in: run.window))
-            let over = try await run.overBudget(
-                .storageManager(.selectRelease),
-                settling: "the inspector to show the release's files",
-                until: { table.selectedRowIndexes == [1] }
-            ) {
-                try HostedInput.click(row: 1, in: table)
-            }
-            #expect(
-                run.calls("storageSelection.setSelected").last == "[\"rel-2\"]"
-            )
-            #expect(
+                try #require(HostedInput.focus(table, in: run.window))
+                let over = try await run.overBudget(
+                    .storageManager(.selectRelease),
+                    settling: "the inspector to show the release's files",
+                    until: { table.selectedRowIndexes == [1] }
+                ) {
+                    try HostedInput.click(row: 1, in: table)
+                }
+                #expect(
+                    run.calls("storageSelection.setSelected").last
+                        == "[\"rel-2\"]"
+                )
+                #expect(
                     run.calls("storageInspector.setId").last == "rel-2"
                 )
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
     }
@@ -43,24 +44,28 @@ struct StorageManagerSelectionTests {
     func commandClicksRelease() async throws {
         try await StorageManagerFixture.open { run, table in
             try await run.withKeyFocus {
-            try #require(HostedInput.focus(table, in: run.window))
-            try HostedInput.click(row: 1, in: table)
-            try await run.settled("the first release to be selected") {
-                table.selectedRowIndexes == [1]
-            }
-            let over = try await run.overBudget(
-                .storageManager(.commandClickRelease),
-                settling: "the second release to join the selection",
-                until: { table.selectedRowIndexes == [1, 2] }
-            ) {
-                try HostedInput.click(row: 2, in: table, modifiers: .command)
-            }
-            #expect(
-                run.calls("storageSelection.setSelected").last
-                    == "[\"rel-2\", \"rel-3\"]"
-            )
-            #expect(try run.lists("Select a release"))
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+                try #require(HostedInput.focus(table, in: run.window))
+                try HostedInput.click(row: 1, in: table)
+                try await run.settled("the first release to be selected") {
+                    table.selectedRowIndexes == [1]
+                }
+                let over = try await run.overBudget(
+                    .storageManager(.commandClickRelease),
+                    settling: "the second release to join the selection",
+                    until: { table.selectedRowIndexes == [1, 2] }
+                ) {
+                    try HostedInput.click(
+                        row: 2,
+                        in: table,
+                        modifiers: .command
+                    )
+                }
+                #expect(
+                    run.calls("storageSelection.setSelected").last
+                        == "[\"rel-2\", \"rel-3\"]"
+                )
+                #expect(try run.lists("Select a release"))
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
     }

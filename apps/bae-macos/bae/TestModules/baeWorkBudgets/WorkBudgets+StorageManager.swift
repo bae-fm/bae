@@ -34,28 +34,30 @@ extension WorkBudgets {
         ),
     ]
 
-    static let storageManagerExceptions: [[Exception]] = [
-        exceptions(
-            of: .storageManager(.selectRelease),
-            [
-                (
-                    "the inspector builds its contents once the selection is the release and again as the release's read answers",
-                    ["StorageContentsInspector": [.body: 2]]
-                )
-            ]
-        )
-    ] + [
-        .askToMoveToCloud, .confirmMoveToCloud, .askToUnpin, .confirmUnpin,
-    ]
-    .map { interaction in
-        exceptions(
-            of: .storageManager(interaction),
-            [
-                (
-                    "the right click selects the row, and the inspector's transfer controls draw again as the selected release's read answers",
-                    ["StorageTransferControls": [.body: 4]]
-                )
-            ]
-        )
-    }
+    static let storageManagerExceptions: [[Exception]] =
+        [
+            exceptions(
+                of: .storageManager(.selectRelease),
+                [
+                    (
+                        "the inspector builds its contents once the selection is the release and again as the release's read answers",
+                        ["StorageContentsInspector": [.body: 2]]
+                    )
+                ]
+            )
+        ]
+        + [
+            .askToMoveToCloud, .confirmMoveToCloud, .askToUnpin, .confirmUnpin,
+        ]
+        .map { interaction in
+            exceptions(
+                of: .storageManager(interaction),
+                [
+                    (
+                        "the right click selects the row, and the inspector's transfer controls draw again as the selected release's read answers",
+                        ["StorageTransferControls": [.body: 4]]
+                    )
+                ]
+            )
+        }
 }

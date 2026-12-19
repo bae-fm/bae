@@ -66,7 +66,9 @@ enum StorageManagerFixture {
                 storage: FakeStorageFixture(
                     rows: rows,
                     inspectors: Dictionary(
-                        uniqueKeysWithValues: rows.map { ($0.id, inspector($0)) }
+                        uniqueKeysWithValues: rows.map {
+                            ($0.id, inspector($0))
+                        }
                     )
                 )
             )
@@ -109,6 +111,7 @@ enum StorageManagerFixture {
         )
     }
 
+    // swiftlint:disable:next function_parameter_count
     private static func row(
         _ index: Int,
         _ title: String,

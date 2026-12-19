@@ -152,85 +152,6 @@
                 .sorted { Self.precedes($0, $1, sort) }
         }
 
-        /// Whether `filter` keeps `row`: a release that is not in the cloud
-        /// yet (on one device, uploading or failing to move there) is
-        /// local, any other is in the cloud.
-        private static func admits(
-            _ filter: BridgeStorageFilter,
-            _ row: BridgeStorageRow
-        ) -> Bool {
-            let local: Bool
-            switch row.status {
-            case .onOneDevice, .uploading, .moveFailed: local = true
-            case .downloadFailed, .moveToThisDeviceFailed, .pinning,
-                .movingToThisDevice, .pinned, .inStorage:
-                local = false
-            }
-            switch filter {
-            case .all: return true
-            case .local: return local
-            case .remote: return !local
-            }
-        }
-
-        private static func words(of row: BridgeStorageRow) -> String {
-            "\(row.album.title) \(artistName(of: row))".lowercased()
-        }
-
-        private static func artistName(of row: BridgeStorageRow) -> String {
-            row.album.artistLine.names.map(\.name).joined(separator: " ")
-        }
-
-        private static func precedes(
-            _ first: BridgeStorageRow,
-            _ second: BridgeStorageRow,
-            _ sort: BridgeStorageSort
-        ) -> Bool {
-            let primary: Int
-            switch sort.field {
-            case .albumTitle:
-                primary = order(
-                    first.album.title.lowercased(),
-                    second.album.title.lowercased()
-                )
-            case .fileCount:
-                primary = order(
-                    first.release.fileCount,
-                    second.release.fileCount
-                )
-            case .totalSize:
-                primary = order(
-                    first.release.totalSize,
-                    second.release.totalSize
-                )
-            case .dateAdded:
-                primary = order(first.dateAdded, second.dateAdded)
-            case .artistNames, .media, .storage:
-                preconditionFailure(
-                    "the fake core does not sort the Storage Manager by \(sort.field)"
-                )
-            }
-            if primary != 0 {
-                return sort.direction == .ascending ? primary < 0 : primary > 0
-            }
-            let ties = [
-                order(
-                    first.album.title.lowercased(),
-                    second.album.title.lowercased()
-                ),
-                order(first.dateAdded, second.dateAdded),
-                order(first.id, second.id),
-            ]
-            return (ties.first { $0 != 0 } ?? 0) < 0
-        }
-
-        private static func order<Value: Comparable>(
-            _ first: Value,
-            _ second: Value
-        ) -> Int {
-            first < second ? -1 : (first > second ? 1 : 0)
-        }
-
         func ids(filter: BridgeStorageFilter, search: String) -> [String] {
             shown(Self.byTitle, filter, search).map(\.id)
         }
@@ -356,6 +277,87 @@
                 return read
             }
         #endif
+    }
+
+    extension FakeStorageManager {
+        /// Whether `filter` keeps `row`: a release that is not in the cloud
+        /// yet (on one device, uploading or failing to move there) is
+        /// local, any other is in the cloud.
+        fileprivate static func admits(
+            _ filter: BridgeStorageFilter,
+            _ row: BridgeStorageRow
+        ) -> Bool {
+            let local: Bool
+            switch row.status {
+            case .onOneDevice, .uploading, .moveFailed: local = true
+            case .downloadFailed, .moveToThisDeviceFailed, .pinning,
+                .movingToThisDevice, .pinned, .inStorage:
+                local = false
+            }
+            switch filter {
+            case .all: return true
+            case .local: return local
+            case .remote: return !local
+            }
+        }
+
+        fileprivate static func words(of row: BridgeStorageRow) -> String {
+            "\(row.album.title) \(artistName(of: row))".lowercased()
+        }
+
+        fileprivate static func artistName(of row: BridgeStorageRow) -> String {
+            row.album.artistLine.names.map(\.name).joined(separator: " ")
+        }
+
+        fileprivate static func precedes(
+            _ first: BridgeStorageRow,
+            _ second: BridgeStorageRow,
+            _ sort: BridgeStorageSort
+        ) -> Bool {
+            let primary: Int
+            switch sort.field {
+            case .albumTitle:
+                primary = order(
+                    first.album.title.lowercased(),
+                    second.album.title.lowercased()
+                )
+            case .fileCount:
+                primary = order(
+                    first.release.fileCount,
+                    second.release.fileCount
+                )
+            case .totalSize:
+                primary = order(
+                    first.release.totalSize,
+                    second.release.totalSize
+                )
+            case .dateAdded:
+                primary = order(first.dateAdded, second.dateAdded)
+            case .artistNames, .media, .storage:
+                preconditionFailure(
+                    "the fake core does not sort the Storage Manager by \(sort.field)"
+                )
+            }
+            if primary != 0 {
+                return sort.direction == .ascending ? primary < 0 : primary > 0
+            }
+            let ties = [
+                order(
+                    first.album.title.lowercased(),
+                    second.album.title.lowercased()
+                ),
+                order(first.dateAdded, second.dateAdded),
+                order(first.id, second.id),
+            ]
+            return (ties.first { $0 != 0 } ?? 0) < 0
+        }
+
+        fileprivate static func order<Value: Comparable>(
+            _ first: Value,
+            _ second: Value
+        ) -> Int {
+            first < second ? -1 : (first > second ? 1 : 0)
+        }
     }
 
     /// The releases of the selection the list holds, from now on: it answers
@@ -503,7 +505,8 @@
         final class FakeStorageInspectorRead: StorageInspectorSubscription,
             @unchecked Sendable
         {
-            private let read: SelectedRead<String, BridgeStorageInspectorSnapshot>
+            private let read:
+                SelectedRead<String, BridgeStorageInspectorSnapshot>
 
             init(
                 line: OwedAnswers,
