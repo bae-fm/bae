@@ -84,6 +84,67 @@ extension ShotScene {
         )
     }
 
+    /// Import settings after Discogs turned down the key: the key in the
+    /// field, at rest, over Invalid key.
+    static let importSettingsKeyRejectedScene = ShotScene(
+        id: "mac.settings.import.key-rejected",
+        size: CGSize(width: 690, height: 600),
+        frame: .window(title: "Settings", titleBar: .hidden)
+    ) {
+        let key = StoredKey()
+        return ShotStage(
+            keySettingsWindow(
+                status: .rejected,
+                // A rejected key leaves Discogs on and not asked, so
+                // MusicBrainz can't be turned off.
+                availability: .notConfigured,
+                discogs: Discogs(
+                    revalidateDiscogsToken: {},
+                    getDiscogsToken: { "3f9c0d1e7a2b45c8" }
+                )
+            ),
+            isDrawn: key.isAtRest(in:)
+        )
+    }
+
+    /// Import settings with a key saved that Discogs has not confirmed.
+    static let importSettingsKeyUnvalidatedScene = ShotScene(
+        id: "mac.settings.import.key-unvalidated",
+        size: CGSize(width: 690, height: 600),
+        frame: .window(title: "Settings", titleBar: .hidden)
+    ) {
+        ShotStage(
+            keySettingsWindow(
+                status: .unvalidated,
+                availability: .on,
+                discogs: Discogs.stub()
+            )
+        )
+    }
+
+    /// The Import pane with Discogs on and its key in the state `status`.
+    private static func keySettingsWindow(
+        status: BridgeDiscogsTokenStatus,
+        availability: BridgeSourceAvailability,
+        discogs: Discogs
+    ) -> some View {
+        SettingsWindowShot(
+            tab: .importing,
+            page: ImportSettingsTab()
+                .environment(
+                    PreviewData.makeConfigStore(
+                        libraryFullWidth: false,
+                        discogs: availability,
+                        discogsTokenStatus: status,
+                        storage: PreviewData.previewStorage
+                    )
+                )
+                .environment(discogs)
+                .environment(Importer.stub())
+                .environment(UiStore())
+        )
+    }
+
     /// Import settings while Discogs checks a key just typed: no key is
     /// stored yet, the field has the key, and the check never answers.
     static let importSettingsCheckingKeyScene = ShotScene(
@@ -147,6 +208,25 @@ private final class TypedKey {
         )
         host.window?.makeFirstResponder(nil)
         typed = true
+        return false
+    }
+}
+
+/// The key a shot's pane reads into the field that takes the keyboard by
+/// itself.
+@MainActor
+private final class StoredKey {
+    private var left = false
+
+    /// Leaves the field once it shows the stored key, as the board draws it;
+    /// true once that is done.
+    func isAtRest(in host: NSView) -> Bool {
+        if left { return true }
+        guard let editor = host.window?.firstResponder as? NSTextView,
+            !editor.string.isEmpty
+        else { return false }
+        host.window?.makeFirstResponder(nil)
+        left = true
         return false
     }
 }

@@ -2,6 +2,7 @@ import BaeKit
 import BaeKitViews
 import SwiftUI
 
+@testable import Fixtures
 @testable import MacServices
 @testable import SettingsWindow
 @testable import ShotStaging
@@ -121,6 +122,82 @@ extension ShotScene {
             )
         },
     ]
+
+    /// The Settings window on the Automation pane, one scene for each of the
+    /// `mac.settings.automation.*` boards: the MCP server off, running with
+    /// its token just copied, and unable to start.
+    static let automationSettingsScenes: [ShotScene] = [
+        ShotScene(
+            id: "mac.settings.automation.off",
+            size: automationSize,
+            frame: .window(title: "Settings", titleBar: .hidden)
+        ) {
+            automationStage(.disabled, enabled: false, shows: "Disabled")
+        },
+        ShotScene(
+            id: "mac.settings.automation.running",
+            size: automationSize,
+            frame: .window(title: "Settings", titleBar: .hidden)
+        ) {
+            automationStage(
+                .running(url: "http://127.0.0.1:47777/mcp"),
+                feedback: "Token copied",
+                shows: "http://127.0.0.1:47777/mcp"
+            )
+        },
+        ShotScene(
+            id: "mac.settings.automation.start-failed",
+            size: automationSize,
+            frame: .window(title: "Settings", titleBar: .hidden)
+        ) {
+            automationStage(
+                .error(
+                    error: .bindFailed(
+                        detail: "Can't assign requested address"
+                    )
+                ),
+                shows: "MCP server could not start"
+            )
+        },
+    ]
+
+    private static let automationSize = CGSize(width: 690, height: 600)
+
+    /// The Settings window on the Automation pane, its server's status read
+    /// as `status`, drawn once an element says `shows`.
+    private static func automationStage(
+        _ status: BridgeServerStatus,
+        enabled: Bool = true,
+        feedback: String? = nil,
+        shows: String
+    ) -> ShotStage {
+        ShotStage(
+            SettingsWindowShot(
+                tab: .automation,
+                page: AutomationSettingsContent(
+                    automation: Automation(
+                        setMcpServerConfig: { _, _ in },
+                        getMcpServerStatus: { status },
+                        getMcpToken: { "" },
+                        generateMcpToken: { "" },
+                        setMcpToken: { _ in }
+                    ),
+                    configStore: PreviewData.makeConfigStore(
+                        libraryFullWidth: false,
+                        mcpEnabled: enabled
+                    ),
+                    copyToPasteboard: { _ in },
+                    initialFeedback: feedback
+                )
+            ),
+            isDrawn: { host in
+                elementLabels(in: host, size: automationSize)
+                    .contains {
+                        $0.contains(shows)
+                    }
+            }
+        )
+    }
 
     private static let onWifi = BridgeServedAddress(
         url: "http://192.168.1.20:4533",

@@ -75,15 +75,23 @@ struct AutomationSettingsContent: View {
         case error(DisplayError)
     }
 
+    /// `initialFeedback` is the line a token button left under the status,
+    /// which a shot draws without pressing one.
     init(
         automation: Automation,
         configStore: ConfigStore,
-        copyToPasteboard: @escaping @MainActor (String) -> Void
+        copyToPasteboard: @escaping @MainActor (String) -> Void,
+        initialFeedback: String? = nil
     ) {
         self.automation = automation
         self.configStore = configStore
         self.copyToPasteboard = copyToPasteboard
         _portText = State(initialValue: String(configStore.config.mcp.port))
+        _message = State(
+            initialValue: initialFeedback.map(
+                AutomationSettingsMessage.feedback
+            )
+        )
     }
 
     private var isWorking: Bool { mutationTask != nil }
@@ -243,11 +251,6 @@ struct AutomationSettingsContent: View {
         }
     }
 
-    private func showError(_ error: any Error) {
-        guard let failure = DisplayError(error) else { return }
-        message = .error(failure)
-    }
-
     private func copyToken() {
         let automation = automation
         copyTokenFrom(
@@ -318,6 +321,14 @@ private struct HeldToggle {
     let save: Int
 }
 
+/// What a failed status read shows.
+extension AutomationSettingsContent {
+    private func showError(_ error: any Error) {
+        guard let failure = DisplayError(error) else { return }
+        message = .error(failure)
+    }
+}
+
 /// What the MCP switch draws.
 extension AutomationSettingsContent {
     /// The value that a save that has not returned yet writes, else the stored
@@ -348,6 +359,8 @@ extension AutomationSettingsContent {
                 case .running(let url):
                     Text(url)
                         .textSelection(.enabled)
+                        // The address stays whole on its line.
+                        .fixedSize()
                 case .error:
                     Text("Not running")
                         .foregroundStyle(Theme.textSecondary)

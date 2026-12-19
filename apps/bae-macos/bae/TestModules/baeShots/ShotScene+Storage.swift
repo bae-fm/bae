@@ -78,6 +78,25 @@ extension ShotScene {
                 )
             )
         },
+        ShotScene(
+            id: "mac.settings.transfers.uploads-paused",
+            size: CGSize(width: 690, height: 600),
+            frame: .window(title: "Settings", titleBar: .hidden)
+        ) {
+            ShotStage(
+                SettingsWindowShot(
+                    tab: .transfers,
+                    uploadsPaused: true,
+                    page: TransfersSettingsTab()
+                        .environment(PreviewData.configStore())
+                        .environment(Downloads.stub())
+                        .environment(DownloadStore())
+                        .environment(OutboxStore(uploadsPaused: true))
+                        .environment(Sync.stub())
+                        .environment(UiStore())
+                )
+            )
+        },
     ]
 
     /// The view of a Storage Manager board's window, which the board draws

@@ -66,7 +66,119 @@ extension ShotScene {
                     )
                 )
             },
-        ] + s3KeyScenes
+        ] + providerScenes + s3KeyScenes
+
+    /// The Sync page of a library synced over Dropbox, OneDrive or iCloud
+    /// (`mac.settings.sync.<provider>`), and signed out of Dropbox or
+    /// iCloud (`mac.settings.sync.signed-out-<provider>`).
+    private static let providerScenes: [ShotScene] = [
+        ShotScene(
+            id: "mac.settings.sync.dropbox",
+            size: CGSize(width: 690, height: 600),
+            frame: .window(title: "Settings", titleBar: .hidden)
+        ) {
+            providerPage(
+                PreviewData.previewDropboxStorage
+            )
+        },
+        ShotScene(
+            id: "mac.settings.sync.onedrive",
+            size: CGSize(width: 690, height: 600),
+            frame: .window(title: "Settings", titleBar: .hidden)
+        ) {
+            providerPage(
+                oneDriveStorage
+            )
+        },
+        ShotScene(
+            id: "mac.settings.sync.icloud",
+            size: CGSize(width: 690, height: 600),
+            frame: .window(title: "Settings", titleBar: .hidden)
+        ) {
+            providerPage(
+                iCloudStorage
+            )
+        },
+        ShotScene(
+            id: "mac.settings.sync.signed-out-dropbox",
+            size: CGSize(width: 690, height: 600),
+            frame: .window(title: "Settings", titleBar: .hidden)
+        ) {
+            providerPage(
+                PreviewData.previewDropboxStorage,
+                shown: signedOutOfDropbox
+            )
+        },
+        ShotScene(
+            id: "mac.settings.sync.signed-out-icloud",
+            size: CGSize(width: 690, height: 600),
+            frame: .window(title: "Settings", titleBar: .hidden)
+        ) {
+            providerPage(
+                iCloudStorage,
+                shown: signedOutOfICloud
+            )
+        },
+    ]
+
+    /// The Sync page of a library synced to `storage`.
+    @MainActor
+    private static func providerPage(
+        _ storage: BridgeStorageLocation,
+        shown: BridgeSyncShown = .fixtureSynced
+    ) -> ShotStage {
+        ShotStage(
+            syncSettingsWindow(
+                LibrarySettingsTabPreviewFixture(storage: storage),
+                shown: shown
+            )
+        )
+    }
+
+    /// The OneDrive folder the boards draw.
+    private static let oneDriveStorage = BridgeStorageLocation.oneDrive(
+        driveId: "drive-1",
+        folderId: "folder-1",
+        accountLabel: "name@example.com",
+        folderLabel: BridgeFolderLabel(
+            name: "Music Library",
+            webUrl: "https://onedrive.live.com/?id=folder-1"
+        )
+    )
+
+    private static let iCloudStorage = BridgeStorageLocation.cloudKit(
+        container: "iCloud.fm.bae",
+        owner: "owner-1",
+        zone: "library-1"
+    )
+
+    /// Signed out of Dropbox, three days after the last sync.
+    private static let signedOutOfDropbox = BridgeSyncShown(
+        status: .signedOutOfDropbox,
+        statusKey: "core.sync.status.signed_out_dropbox",
+        shortStatusKey: "core.sync.status.signed_out",
+        tone: .warning,
+        cause: nil,
+        fix: .signIn(provider: .dropbox),
+        lastSynced: ShotClock.moment(secondsAgo: 3 * 86_400)
+    )
+
+    /// Signed out of iCloud, three days after the last sync.
+    private static let signedOutOfICloud = BridgeSyncShown(
+        status: .signedOutOfICloud,
+        statusKey: "core.sync.status.signed_out_icloud",
+        shortStatusKey: "core.sync.status.signed_out",
+        tone: .warning,
+        cause: .message(
+            message: BridgeMessage(
+                key: "core.sync.cause.sign_in_icloud",
+                args: []
+            ),
+            countdown: nil
+        ),
+        fix: .openSystemSettings,
+        lastSynced: ShotClock.moment(secondsAgo: 3 * 86_400)
+    )
 
     /// The Sync page of an S3 library (`mac.settings.sync.s3`,
     /// `mac.settings.sync.signed-out-s3` and

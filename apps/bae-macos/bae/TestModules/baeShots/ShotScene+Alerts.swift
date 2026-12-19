@@ -64,6 +64,22 @@ extension ShotScene {
                 )
             },
             ShotScene(
+                id: "mac.errors.alert.own-titles",
+                size: CGSize(width: 1_200, height: 760),
+                frame: .window(title: "bae", titleBar: .hidden)
+            ) {
+                libraryAlertStage(
+                    ErrorAlertContent.alert(
+                        title: String(localized: "Transfer failed"),
+                        error: DisplayError(
+                            line: "Could not reach the cloud.",
+                            detail: "dns error: failed to lookup address"
+                        )
+                    ),
+                    height: 760
+                )
+            },
+            ShotScene(
                 id: "mac.errors.alert.play-outcome",
                 size: CGSize(width: 1_200, height: 760),
                 frame: .window(title: "bae", titleBar: .hidden)
@@ -321,6 +337,213 @@ extension ShotScene {
         },
     ]
 
+    /// The Activity popover over the library window
+    /// (`mac.activity.panel.<state>`), under the title bar's button.
+    static let activityPanelScenes: [ShotScene] = [
+        ShotScene(
+            id: "mac.activity.panel.moving",
+            size: CGSize(width: 1200, height: 760),
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            activityPanelStage(
+                ActivityShot(
+                    moving: true,
+                    held: false,
+                    failure: nil,
+                    syncing: true,
+                    uploads: BridgeUploadQueueActivity(
+                        batch: BridgeTransferBatch(done: 1, total: 2),
+                        wait: nil
+                    ),
+                    pins: BridgeDownloadQueueActivity(
+                        batch: BridgeTransferBatch(done: 1, total: 3),
+                        wait: nil,
+                        paused: false
+                    ),
+                    movingToThisDevice: BridgeDownloadQueueActivity(
+                        batch: BridgeTransferBatch(done: 0, total: 1),
+                        wait: nil,
+                        paused: false
+                    )
+                ),
+                bars: ["0": 0.43, "1": 0.3, "2": 0.2]
+            )
+        },
+        ShotScene(
+            id: "mac.activity.panel.needs-attention",
+            size: CGSize(width: 1200, height: 760),
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            activityPanelStage(
+                ActivityShot(
+                    moving: false,
+                    held: false,
+                    failure: ShotScene.syncRefused,
+                    syncing: false,
+                    uploads: BridgeUploadQueueActivity(
+                        batch: BridgeTransferBatch(done: 0, total: 3),
+                        wait: nil
+                    ),
+                    pins: nil,
+                    movingToThisDevice: nil
+                ),
+                bars: ["0": 0]
+            )
+        },
+        ShotScene(
+            id: "mac.activity.panel.paused",
+            size: CGSize(width: 1200, height: 760),
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            activityPanelStage(
+                ActivityShot(
+                    moving: false,
+                    held: true,
+                    failure: nil,
+                    syncing: false,
+                    uploads: BridgeUploadQueueActivity(
+                        batch: BridgeTransferBatch(done: 1, total: 4),
+                        wait: .paused(by: .person)
+                    ),
+                    pins: BridgeDownloadQueueActivity(
+                        batch: BridgeTransferBatch(done: 0, total: 2),
+                        wait: .paused,
+                        paused: true
+                    ),
+                    movingToThisDevice: nil
+                ),
+                bars: ["0": 0.3, "1": 0]
+            )
+        },
+        ShotScene(
+            id: "mac.activity.panel.problems",
+            size: CGSize(width: 1200, height: 760),
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            activityPanelStage(
+                ActivityShot(
+                    moving: false,
+                    held: false,
+                    failure: nil,
+                    syncing: false,
+                    uploads: BridgeUploadQueueActivity(
+                        batch: BridgeTransferBatch(done: 0, total: 3),
+                        wait: nil
+                    ),
+                    pins: nil,
+                    movingToThisDevice: nil
+                ),
+                bars: ["0": 0],
+                signInUnavailable: true,
+                loadError: LoadError(
+                    .libraryOpen(
+                        libraryId: PreviewData.homeMusic.id,
+                        offersReset: false
+                    ),
+                    PreviewData.displayErrorWithDetail
+                )
+            )
+        },
+        ShotScene(
+            id: "mac.activity.panel.status-failed",
+            size: CGSize(width: 1200, height: 760),
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            activityPanelStage(readError: SyncStatusReadError())
+        },
+        ShotScene(
+            id: "mac.activity.panel.subsonic-not-running",
+            size: CGSize(width: 1200, height: 760),
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            activityPanelStage(
+                subsonic: .notRunning(causes: [.portTaken], tone: .warning)
+            )
+        },
+    ]
+
+    /// The library window with its Activity popover open, showing
+    /// `activity`, its lines' bars at `bars`, and the problems the other
+    /// arguments give.
+    private static func activityPanelStage(
+        _ activity: ActivityShot? = nil,
+        bars: [String: Double] = [:],
+        readError: (any Error)? = nil,
+        signInUnavailable: Bool = false,
+        loadError: LoadError? = nil,
+        subsonic: BridgeSubsonicStatus = .off
+    ) -> ShotStage {
+        let uiStore = UiStore()
+        let launchProblems = LaunchProblems(
+            signInSettings: signInUnavailable
+                ? DisplayError(
+                    line: "The sign-in settings file is missing.",
+                    detail: "OAuthConfig: missing client id"
+                ) : nil
+        )
+        let app =
+            launchProblems.problems + [loadError?.problem].compactMap { $0 }
+        let store = activityStore(activity, bars: bars, readError: readError)
+        let subsonicStore = subsonicStore(status: subsonic)
+        let panel = MacActivity(
+            problems: ActivityProblems(
+                app: app,
+                indicator: activity?.indicator,
+                error: store.error,
+                subsonic: subsonic,
+                dismissed: []
+            ),
+            app: app,
+            dismissed: .constant([]),
+            onOpenSettings: {},
+            onOpenStorageManager: {},
+            subsonic: subsonic,
+            onOpenSubsonicSettings: {}
+        )
+        .environment(store)
+        .transferLineStores()
+        // The popover insets the list as `MacActivityButton`'s panel does.
+        .padding(.top, ThemeSpace.inline)
+        .padding([.horizontal, .bottom], 14)
+        .frame(width: 360)
+        let backing = boardLibraryBacking(uiStore: uiStore)
+        let images = coverGalleryImages()
+        return ShotStage(
+            OverWindow.popover(
+                panel,
+                top: 56,
+                trailing: 23,
+                over:
+                    ShotScenes.libraryWindow(
+                        uiStore: uiStore,
+                        backing: backing,
+                        playbackStore: boardPlayback(),
+                        images: images,
+                        syncActivity: store,
+                        subsonic: subsonicStore,
+                        size: CGSize(width: 1200, height: 760)
+                    )
+                    .environment(\.launchProblems, launchProblems)
+            ),
+            images: images
+        ) {
+            (backing.session.albums.list?.positionCount ?? 0) > 0
+        }
+    }
+
+    /// Subsonic's store while its server is as `status` says.
+    private static func subsonicStore(
+        status: BridgeSubsonicStatus
+    ) -> SubsonicStore {
+        SubsonicStore(
+            view: BridgeSubsonicView(
+                status: status,
+                networks: [],
+                passwordSaved: true
+            )
+        )
+    }
+
     /// An alert raised over the library window as the app raises it, 1200
     /// points wide and `height` tall as the boards draw it.
     private static func libraryAlertStage(
@@ -519,4 +742,9 @@ extension LibraryView {
         session.start()
         return LibraryBacking(library: library, session: session)
     }
+}
+
+/// Why the Activity store couldn't read sync's status.
+private struct SyncStatusReadError: LocalizedError {
+    var errorDescription: String? { "Could not read sync status" }
 }

@@ -40,6 +40,7 @@ extension ShotScenes {
         syncStatus: SyncStatusStore = PreviewData.syncStatus(
             hasCloudHome: true
         ),
+        subsonic: SubsonicStore = SubsonicStore(),
         size: CGSize = CGSize(width: 1280, height: 800),
         window: AnyView = AnyView(MacMainWindowContainer())
     ) -> some View {
@@ -58,7 +59,6 @@ extension ShotScenes {
         let audio = PreviewAudio.stub()
         let cast = Cast.stub()
         let castStart = CastStart.stub()
-        let subsonic = SubsonicStore()
         // The boards draw the Cast button, which the app shows once casting
         // is on.
         let config =

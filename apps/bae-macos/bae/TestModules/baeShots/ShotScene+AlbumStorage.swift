@@ -21,6 +21,13 @@ extension ShotScene {
             albumStorageStage(.cloud)
         },
         ShotScene(
+            id: "mac.album.storage.on-another-mac",
+            size: albumStorageSize,
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            albumStorageStage(.onAnotherMac)
+        },
+        ShotScene(
             id: "mac.album.storage.uploading",
             size: albumStorageSize,
             frame: .window(title: "bae", titleBar: .hidden)
@@ -38,6 +45,7 @@ extension ShotScene {
 
     private enum AlbumStorageStage {
         case cloud
+        case onAnotherMac
         case uploading
         case askingToUnpin
     }
@@ -119,6 +127,13 @@ extension ShotScene {
         case .cloud:
             storage.storageState = .inStorage(pinned: false)
             storage.storageActions = [.pin, .moveToThisDevice]
+        case .onAnotherMac:
+            storage.unplayableLine = BridgeMessage(
+                key: "core.release.on_device",
+                args: [
+                    BridgeMessageArg(name: "device", value: "Ana’s Mac")
+                ]
+            )
         case .uploading:
             storage.upload = shotUpload(queued: 0, uploading: 1)
             storage.transitioning = true

@@ -11,16 +11,17 @@ extension ShotScene {
         + storageSettingsScenes + storageManagerScenes
         + storageManagerWindowScenes
         + saveAsSettingsScenes
-        + alertScenes + [
+        + alertScenes + activityPanelScenes + [
             importSettingsScene, importNoKeyScene, importDiscogsConnectedScene,
-            importSettingsCheckingKeyScene,
+            importSettingsCheckingKeyScene, importSettingsKeyRejectedScene,
+            importSettingsKeyUnvalidatedScene,
         ]
         + importListScenes
         + importPaneScenes + importLightboxScenes
         + adminChangeScenes + menuScenes + playlistScenes + historyScenes
         + personMenuScenes + personPageScenes + castingScenes
         + settingsPlaybackScenes + settingsAppearanceScenes
-        + subsonicSettingsScenes
+        + subsonicSettingsScenes + automationSettingsScenes
         + peopleScenes + albumCoverScenes + albumLightboxScenes + playbackScenes
         + albumEditorScenes + pickedTracksScenes
         + albumRatingScenes + albumMoreDetailScenes + albumCreditsScenes

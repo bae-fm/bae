@@ -8,6 +8,9 @@ struct AboutSettingsTab: View {
 
     let canCheckForUpdates: Bool
     let onCheckForUpdates: () -> Void
+    /// The app's version, which a shot names as the board draws it.
+    var version =
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String
 
     var body: some View {
         SettingsPane(.about) {
@@ -19,9 +22,7 @@ struct AboutSettingsTab: View {
     private var content: some View {
         VStack(spacing: ThemeSpace.related) {
             Logo(size: 96, bob: true, glow: false)
-            if let version = Bundle.main.infoDictionary?[
-                "CFBundleShortVersionString"
-            ] as? String {
+            if let version {
                 Text("Version \(version)")
                     .foregroundStyle(Theme.textSecondary)
             }
