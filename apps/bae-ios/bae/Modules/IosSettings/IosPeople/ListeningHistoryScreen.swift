@@ -30,7 +30,7 @@ public struct ListeningHistoryScreen: View {
 
     public var body: some View {
         Group {
-            if let current = membership.historySharing {
+            if let current = membership.selfProfile?.historySharing {
                 SettingsChoiceScreen(
                     title: Text("Listening history"),
                     back: back,
@@ -51,12 +51,8 @@ public struct ListeningHistoryScreen: View {
     }
 
     private func choose(_ sharing: BridgeHistorySharing) {
-        let membership = membership
-        let write = sync.setHistorySharing
         messages.perform("set history sharing") {
-            try await membership.chooseHistorySharing(sharing) {
-                try await write(sharing)
-            }
+            try await sync.setHistorySharing(sharing)
         }
     }
 }
