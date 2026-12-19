@@ -23,17 +23,13 @@ extension LibraryModeScrollTests {
     ) async throws {
         let store = app.service.mainAppMenuTarget.uiStore
         let menu = store.libraryBrowserMode.displayName
-        let tree = try AccessibilityTree.read(
-            of: window,
-            subject: "the Library"
-        )
         let opener = try #require(
-            tree.nodes.first {
-                $0.role == NSAccessibility.Role.popUpButton.rawValue
-                    && $0.enabled
-                    && [$0.title, $0.description, $0.titleElementWords]
-                        .contains(menu)
-            },
+            try AccessibilityTree.control(
+                of: window,
+                role: NSAccessibility.Role.popUpButton.rawValue,
+                subject: "the Library",
+                named: { $0 == menu }
+            ),
             "The Library heading has no menu named \(menu)."
         )
         let before = app.line.calls.all.count
