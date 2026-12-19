@@ -131,7 +131,9 @@ struct WelcomeInteractionTests {
                 }
             }
             #expect(
-                welcome.calls("openLibrary") == ["\(Self.library.id), true"]
+                welcome.calls("openLibrary") == [
+                    "\(Self.library.id), true, progress"
+                ]
             )
             #expect(try welcome.shows("No albums"))
         }
@@ -275,7 +277,10 @@ extension WelcomeInteractionTests {
                     try welcome.press("Remove")
                     try await welcome.held(call)
                     try await welcome.settle()
-                    try welcome.host.showRemovalStep()
+                    try welcome.host.showRemovalStep(
+                        .deletingFiles,
+                        key: "core.library.closing_step.deleting_files"
+                    )
                     try await welcome.settle {
                         try welcome.shows("Deleting this device’s files…")
                     }
@@ -310,9 +315,10 @@ extension WelcomeInteractionTests {
                 try welcome.libraryRow(Self.otherLibrary.title)?.enabled == true
             )
             #expect(welcome.calls(call) == [Self.syncedLibrary.id])
+            #expect(welcome.calls("savedRestoreCodes") == [""])
             #expect(
                 welcome.calls("openForRemoval") == [
-                    "\(Self.syncedLibrary.id), false"
+                    "\(Self.syncedLibrary.id), false, progress"
                 ]
             )
         }
@@ -353,7 +359,9 @@ extension WelcomeInteractionTests {
             #expect(welcome.calls("removeLibrary") == [Self.library.id])
             #expect(welcome.calls("savedRestoreCodes") == [""])
             #expect(
-                welcome.calls("openForRemoval") == ["\(Self.library.id), false"]
+                welcome.calls("openForRemoval") == [
+                    "\(Self.library.id), false, progress"
+                ]
             )
         }
     }
@@ -385,10 +393,35 @@ extension WelcomeInteractionTests {
         try await withWelcome(libraries: [Self.unreadableLibrary]) { welcome in
             try await welcome.withKeyFocus {
                 try await welcome.askToRemove()
-                try await welcome.countPress(
-                    .removeUnopenableWelcomeLibrary,
-                    "Remove"
-                ) {
+                let call = "removeUnopenableLibrary"
+                let line = welcome.host.line
+                line.hold(call: call)
+                try await welcome.count(.removeUnopenableWelcomeLibrary) {
+                    try welcome.press("Remove")
+                    try await welcome.held(call)
+                    try await welcome.settle()
+                    try welcome.host.showRemovalStep(
+                        .leavingLibrary,
+                        key: "core.library.closing_step.leaving_library",
+                        unopenable: true
+                    )
+                    try await welcome.settle {
+                        try welcome.shows("Leaving the library…")
+                    }
+                    #expect(
+                        try welcome.controls("More", role: "AXPopUpButton")
+                            .isEmpty
+                    )
+                    try welcome.host.showRemovalStep(
+                        .deletingFiles,
+                        key: "core.library.closing_step.deleting_files",
+                        unopenable: true
+                    )
+                    try await welcome.settle {
+                        try welcome.shows("Deleting this device’s files…")
+                    }
+                    try #require(line.handOnHeld(call: call))
+                } until: {
                     try welcome.control("Create new library…") != nil
                 }
             }
@@ -425,7 +458,9 @@ extension WelcomeInteractionTests {
                 welcome.app.libraryIsOpen
             }
             #expect(
-                welcome.calls("openLibrary") == ["\(Self.library.id), true"]
+                welcome.calls("openLibrary") == [
+                    "\(Self.library.id), true, progress"
+                ]
             )
             #expect(try welcome.shows("No albums"))
         }
@@ -449,7 +484,9 @@ extension WelcomeInteractionTests {
                 welcome.app.libraryIsOpen
             }
             #expect(
-                welcome.calls("openLibrary") == ["\(Self.library.id), true"]
+                welcome.calls("openLibrary") == [
+                    "\(Self.library.id), true, progress"
+                ]
             )
             #expect(try welcome.shows("No albums"))
         }
@@ -494,7 +531,10 @@ extension WelcomeInteractionTests {
         let host = WelcomeHost(libraries: libraries)
         let openHandle = host.wiring().openHandle
         let openLocal: FakeWelcomeApp.OpenHandle = { id, restore, opening in
-            host.line.record("openLibrary", "\(id), \(restore)")
+            host.line.record(
+                "openLibrary",
+                "\(id), \(restore), \(host.progressArgument(opening))"
+            )
             if let error = host.openError.value { throw error }
             return try openHandle(id, restore, opening)
         }
@@ -520,20 +560,23 @@ extension WelcomeInteractionTests {
 
 private final class WelcomeHost: FakeBridgeHost, @unchecked Sendable {
     let openError = Recorded<BridgeOpenError?>(nil)
-    private let removal = Recorded<WelcomeRemoval?>(nil)
+    private let closing = Recorded<FakeLibraryClosing?>(nil)
+    private let opening = Recorded<BridgeLibraryOpening?>(nil)
+    private let removalHandle = Recorded<FakeAppHandle?>(nil)
     private let creationSetup = Recorded<BridgeLibrarySetup?>(nil)
 
     func welcomeWiring() -> HostWiring {
         let base = wiring()
         return HostWiring(
-            openProgress: base.openProgress,
+            openProgress: { [self] in
+                let progress = base.openProgress()
+                opening.change { $0 = progress.opening }
+                return progress
+            },
             closingSteps: { [self] in
-                let closing = WelcomeRemoval(line: line)
-                removal.change { $0 = closing }
-                return LibraryClosingSteps(
-                    closing: closing,
-                    bugReporter: RecordingBugReporter()
-                )
+                let steps = base.closingSteps()
+                closing.change { $0 = steps.closing as? FakeLibraryClosing }
+                return steps
             },
             setupSteps: { [self] in
                 let steps = base.setupSteps()
@@ -541,23 +584,40 @@ private final class WelcomeHost: FakeBridgeHost, @unchecked Sendable {
                 return steps
             },
             unanswered: base.unanswered,
-            openHandle: { [self] id, restore, opening in
-                line.record("openForRemoval", "\(id), \(restore)")
-                return try base.openHandle(id, restore, opening)
+            openHandle: { [self] id, restore, progress in
+                line.record(
+                    "openForRemoval",
+                    "\(id), \(restore), \(progressArgument(progress))"
+                )
+                let handle = try base.openHandle(id, restore, progress)
+                removalHandle.change { $0 = handle as? FakeAppHandle }
+                return handle
             }
         )
     }
 
-    func showRemovalStep() throws {
-        let closing = try #require(removal.value)
-        closing.steps.values.owe([
+    /// Whether `progress` is the one the app made for this open.
+    func progressArgument(_ progress: BridgeLibraryOpening) -> String {
+        progress === opening.value ? "progress" : "other progress"
+    }
+
+    /// Reports `step` on the closing the app gave the removal call.
+    func showRemovalStep(
+        _ step: BridgeClosingStep,
+        key: String,
+        unopenable: Bool = false
+    ) throws {
+        let closing = try #require(closing.value)
+        let received =
+            unopenable
+            ? unopenableRemovalClosing.value
+            : try #require(removalHandle.value).removalClosing.value
+        #expect(received === closing)
+        closing.steps.owe([
             BridgeFastValueChange(
                 key: Data(),
                 value: .closingStep(
-                    progress: BridgeClosingProgress(
-                        step: .deletingFiles,
-                        key: "core.library.closing_step.deleting_files"
-                    )
+                    progress: BridgeClosingProgress(step: step, key: key)
                 )
             )
         ])
@@ -579,44 +639,6 @@ private final class WelcomeHost: FakeBridgeHost, @unchecked Sendable {
             libraries = [.fake(id: id, name: "New library", isActive: true)]
             return CreatedLibrary(id: id, line: line)
         }
-    }
-}
-
-private final class WelcomeRemoval: BridgeLibraryClosing, @unchecked Sendable {
-    let steps: Steps
-
-    init(line: OwedAnswers) {
-        steps = Steps(line: line)
-        super.init(noHandle: BridgeLibraryClosing.NoHandle())
-    }
-
-    required init(unsafeFromHandle handle: UInt64) {
-        preconditionFailure("use init(line:)")
-    }
-
-    override func feedClosingSteps() -> FastValueStream { steps }
-
-    final class Steps: FastValueStream, @unchecked Sendable {
-        let values: PullQueue<[BridgeFastValueChange]>
-
-        init(line: OwedAnswers) {
-            values = PullQueue(
-                line: line,
-                name: "Removal progress",
-                arguments: .nothing
-            )
-            super.init(noHandle: FastValueStream.NoHandle())
-        }
-
-        required init(unsafeFromHandle handle: UInt64) {
-            preconditionFailure("use init(line:)")
-        }
-
-        override func next() async throws -> [BridgeFastValueChange] {
-            try await values.next()
-        }
-
-        override func cancel() { values.cancel() }
     }
 }
 

@@ -90,7 +90,7 @@ extension WorkBudgets {
         .askToDeleteWelcomeLibrary: 1077,
         .deleteWelcomeLibrary: 1320,
         .askToRemoveUnopenableWelcomeLibrary: 0,
-        .removeUnopenableWelcomeLibrary: 1831,
+        .removeUnopenableWelcomeLibrary: 2243,
         .openWelcomeCodeEntry: 682,
         // The field lays out the edited text and the formatted code.
         .typeWelcomeCode: 146,

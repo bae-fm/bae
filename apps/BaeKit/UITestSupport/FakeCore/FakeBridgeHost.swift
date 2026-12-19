@@ -134,13 +134,18 @@
             try await line.call("unsentBeforeRemoval", libraryId) { false }
         }
 
+        /// The closing the last `removeUnopenableLibrary` call received.
+        public let unopenableRemovalClosing =
+            Recorded<BridgeLibraryClosing?>(nil)
+
         /// The removal of a library that can't open, which leaves it out of
         /// the listing.
         open override func removeUnopenableLibrary(
             libraryId: String,
             closing: BridgeLibraryClosing?
         ) async throws -> BridgeLibraryRemoval {
-            try await line.call("removeUnopenableLibrary", libraryId) {
+            unopenableRemovalClosing.change { $0 = closing }
+            return try await line.call("removeUnopenableLibrary", libraryId) {
                 leave(libraryId)
                 return .removed
             }
@@ -261,7 +266,7 @@
         }
 
         override func feedOpenSteps() -> FastValueStream {
-            NoopFastValueStream(line: line)
+            FakeFastValueStream(line: line)
         }
     }
 
@@ -279,7 +284,7 @@
         }
 
         override func feedSetupSteps() -> FastValueStream {
-            NoopFastValueStream(line: line)
+            FakeFastValueStream(line: line)
         }
 
         override func subscribeStates() -> SetupStatesSubscription {
@@ -287,22 +292,22 @@
         }
     }
 
-    /// A closing whose steps stream carries nothing.
-    final class FakeLibraryClosing: BridgeLibraryClosing, @unchecked Sendable {
-        private let line: OwedAnswers
+    /// A closing whose steps stream carries the steps a test gives it.
+    public final class FakeLibraryClosing: BridgeLibraryClosing,
+        @unchecked Sendable
+    {
+        public let steps: FakeFastValueStream
 
         init(line: OwedAnswers) {
-            self.line = line
+            steps = FakeFastValueStream(line: line)
             super.init(noHandle: BridgeLibraryClosing.NoHandle())
         }
 
-        required init(unsafeFromHandle handle: UInt64) {
+        public required init(unsafeFromHandle handle: UInt64) {
             preconditionFailure("a fake closing is made by init(line:)")
         }
 
-        override func feedClosingSteps() -> FastValueStream {
-            NoopFastValueStream(line: line)
-        }
+        public override func feedClosingSteps() -> FastValueStream { steps }
     }
 
     /// The states of a setup, which never change: a pull waits until the

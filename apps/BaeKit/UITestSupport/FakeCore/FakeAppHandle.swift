@@ -222,12 +222,16 @@
             line.record("closeLibrary")
         }
 
+        /// The closing the last `removeLibrary` call received.
+        public let removalClosing = Recorded<BridgeLibraryClosing?>(nil)
+
         /// The removal of this library, which leaves it out of the host's
         /// listing.
         public override func removeLibrary(
             closing: BridgeLibraryClosing?
         ) async throws -> BridgeLibraryRemoval {
-            try await line.call("removeLibrary", libraryId) {
+            removalClosing.change { $0 = closing }
+            return try await line.call("removeLibrary", libraryId) {
                 removed()
                 return .removed
             }
@@ -296,7 +300,7 @@
         }
 
         public override func feedActivityBars() -> FastValueStream {
-            NoopFastValueStream(line: line)
+            FakeFastValueStream(line: line)
         }
 
     }

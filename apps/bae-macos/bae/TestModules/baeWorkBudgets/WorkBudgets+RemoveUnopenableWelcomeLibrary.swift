@@ -3,19 +3,19 @@ import BaeKitViews
 extension WorkBudgets {
     static let removeUnopenableWelcomeLibraryTurns = TurnException(
         interaction: .removeUnopenableWelcomeLibrary,
-        turns: 5,
+        turns: 8,
         reason:
-            "the warning closes, the unreadable row shows removal in progress, and the chooser shows the first-run actions after the list refreshes"
+            "the warning closes, the unreadable row shows removal in progress and then its leaving and file deletion steps, and the chooser shows the first-run actions after the list refreshes"
     )
 
     static let removeUnopenableWelcomeLibraryExceptions = exceptions(
         of: .removeUnopenableWelcomeLibrary,
         [
             (
-                "the unreadable row and its nested progress containers change from the settings error to removal progress and back before the refreshed list arrives",
+                "the unreadable row and its nested progress containers change from the settings error to removal progress, show its two steps and change back before the refreshed list arrives",
                 [
                     "LibraryRow": [.body: 2],
-                    "MacProgressContainer": [.body: 4],
+                    "MacProgressContainer": [.body: 6],
                 ]
             ),
             (

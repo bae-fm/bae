@@ -289,7 +289,7 @@ parallel_swift_library(
         "UITestSupport/FakeCore/Reads/FakeUpcomingCount.swift",
         "UITestSupport/FakeCore/Reads/FakeUpcomingView.swift",
         "UITestSupport/FakeCore/Reads/FakeUploadingLine.swift",
-        "UITestSupport/FakeCore/Reads/NoopFastValueStream.swift",
+        "UITestSupport/FakeCore/Reads/FakeFastValueStream.swift",
         "UITestSupport/FakeCore/Reads/NoopImportFastValueStream.swift",
         "UITestSupport/FakeCore/Reads/NoopTrackBufferedStream.swift",
         "UITestSupport/FakeCore/Reads/NoopTransfersFastValueStream.swift",
