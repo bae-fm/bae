@@ -88,9 +88,6 @@ private struct HistoryFilter: View, Equatable {
                         ForEach(menu.words.people, id: \.member) { someone in
                             Text(verbatim: someone.name).tag(Optional(someone.member))
                         }
-                        if let formerMember = menu.selectedFormerMember {
-                            Text(verbatim: formerMember.name).tag(Optional(formerMember.id))
-                        }
                     } label: {
                         EmptyView()
                     }

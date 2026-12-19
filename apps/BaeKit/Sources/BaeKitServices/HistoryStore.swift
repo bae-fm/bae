@@ -33,14 +33,6 @@ public final class HistoryStore {
     public struct Filter {
         public let person: String?
         public let words: HistoryWords.Menu
-
-        /// A selected person can leave the household while their plays stay on screen.
-        public var selectedFormerMember: (id: String, name: String)? {
-            guard let person, case .member(let name) = words.shown,
-                !words.people.contains(where: { $0.member == person })
-            else { return nil }
-            return (person, name)
-        }
     }
 
     public var filter: Filter? {

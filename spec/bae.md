@@ -4728,8 +4728,8 @@ and whose it is. With no plays to show, History
 says *No plays yet*, or *No plays from* and the person's name if the filter
 names one person. The filter remains available when there are no plays. On a Mac, the first day's heading ends with the selected filter, and a click on it opens the choice; with no plays, the choice stands under the line that says so. Choosing a person's name shows only that person's plays.
 
-On iOS, if the selected person leaves the household, their name stays in the
-menu while History still shows their plays.
+If the selected person leaves the household, the menu still lists them, marked,
+while History shows their plays.
 
 Each play is its own row, with a fresh id, so a play count is the number of
 rows, never a cell holding a number.

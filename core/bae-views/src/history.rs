@@ -43,8 +43,9 @@ pub enum HistoryShown {
 }
 
 /// How many plays History shows under a filter, and its menu of whose plays:
-/// the people of the library with a profile, this device's person first and
-/// the others by name, and whose plays the filter shows.
+/// the people of the library with a profile and the filter's person even when
+/// removed, this device's person first and the others by name, and whose plays
+/// the filter shows.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HistoryCount {
     pub plays: u64,
@@ -130,10 +131,11 @@ coven::read!(
 "#
 );
 
-// How many plays History shows, everyone's or the person `person`'s; its menu
-// of whose plays, the current members with a profile, this device's person
-// first and the others by name in the device's language, each marked when
-// `person` names them; and `person`'s name, NULL when no profile has the id.
+// How many plays History shows, everyone's or the person `member`'s; its menu
+// of whose plays, the current members with a profile and the person `member`
+// even when removed, this device's person first and the others by name in the
+// device's language, the person `member` marked; and that person's name, NULL
+// when no profile has the id.
 coven::read!(
     HistoryTotals(member: Option<coven::MemberId>) {
         plays: u64,
@@ -158,7 +160,7 @@ coven::read!(
          JOIN @bae_members::profiles::fragments::ProfileRow AS profile
               ON profile.id = member.member_id
          JOIN @bae_records::records::name_sort::NameSortLanguage AS sort ON 1
-         WHERE NOT member.removed) AS members,
+         WHERE NOT member.removed OR member.member_id IS :member) AS members,
         (SELECT shown.name
          FROM @bae_members::profiles::fragments::ProfileRow AS shown
          WHERE shown.id = :member) AS shown_name

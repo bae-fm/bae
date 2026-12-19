@@ -117,6 +117,18 @@ fn a_removed_person_s_rating_still_names_them() {
         assert_eq!(after.1.mine, Some(Stars::Four));
         assert_eq!(after.1.others, [other("Rowan", Stars::Two)]);
 
+        // History's menu drops him, and lists him while it shows his plays.
+        let views = bae_views::LibraryViews::new(owner.store().clone());
+        let offered = async |filter| {
+            let count = views.subscribe_history_count(filter).next_inline().await.unwrap().unwrap();
+            count.members.into_iter().map(|row| (row.name, row.chosen)).collect::<Vec<_>>()
+        };
+        assert_eq!(offered(None).await, [("Robin".to_string(), false)]);
+        assert_eq!(
+            offered(Some(rowan.id)).await,
+            [("Robin".to_string(), false), ("Rowan".to_string(), true)]
+        );
+
         // Rowan's device learns its person was removed. It keeps its copy:
         // his stars still show as his, and he can still rate.
         let mut status = guest.subscribe::<_, coven::CovenError>(coven::SyncStatus::live());
