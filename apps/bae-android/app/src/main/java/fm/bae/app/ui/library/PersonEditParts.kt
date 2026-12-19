@@ -1,6 +1,5 @@
 package fm.bae.app.ui.library
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,16 +11,13 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -29,6 +25,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import fm.bae.app.R
 import fm.bae.app.ui.BaeTheme
+import fm.bae.app.ui.appearance.SymbolIcons
+import fm.bae.app.ui.appearance.ThemeIcon
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidButton
@@ -43,12 +41,6 @@ import uniffi.bae_bridge_shared.BridgeOtherName
 
 /** The side of a kept picture's round tile in the editor. */
 private val KEPT_TILE = 64.dp
-
-/** The chevron after a source's name: its box, the stroke's distance from the box's edges, and the stroke's width. */
-private val CHEVRON_WIDTH = 10.dp
-private val CHEVRON_HEIGHT = 6.dp
-private val CHEVRON_INSET = 1.dp
-private val CHEVRON_STROKE = 1.6.dp
 
 /** A label that opens a section of the editor, in tertiary text. */
 @Composable
@@ -138,24 +130,15 @@ internal fun SourceButton(
     }
 }
 
-/** The pop-up button's chevron, drawn as the board draws it: a 1.6-point stroke with round ends over a 10 by 6 box. */
+/** The pop-up button's chevron. */
 @Composable
 private fun SourceChevron() {
-    val color = MaterialTheme.colorScheme.primary
-    Canvas(modifier = Modifier.size(CHEVRON_WIDTH, CHEVRON_HEIGHT).countsLayout("SourceChevron")) {
-        val inset = CHEVRON_INSET.toPx()
-        val path =
-            Path().apply {
-                moveTo(inset, inset)
-                lineTo(size.width / 2, size.height - inset)
-                lineTo(size.width - inset, inset)
-            }
-        drawPath(
-            path,
-            color,
-            style = Stroke(width = CHEVRON_STROKE.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
-        )
-    }
+    Icon(
+        imageVector = SymbolIcons.KeyboardArrowDown,
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.size(ThemeIcon.small).countsLayout("SourceChevron"),
+    )
 }
 
 /**
