@@ -29,7 +29,7 @@ class SettingsPlayOnShots : BaeBoardShot() {
     /** Kitchen has held bae's request for five seconds while its owner decides. */
     @Test
     fun androidSettingsPlaybackReceiversOwnerDeciding() =
-        shot("android.settings.playback.receivers-owner-deciding") {
+        shot("android.settings.playback.receivers-owner-deciding", enterMillis = SPINNER_ARC_MILLIS) {
             val receivers = receivers()
             ScreenScene { Playback(receivers, CastStart.Connecting(receivers[1].receiver, ownerDeciding = true)) }
         }
@@ -37,7 +37,7 @@ class SettingsPlayOnShots : BaeBoardShot() {
     /** The search before the first receiver answers. */
     @Test
     fun androidSettingsPlaybackReceiversLooking() =
-        shot("android.settings.playback.receivers-looking") {
+        shot("android.settings.playback.receivers-looking", enterMillis = SPINNER_ARC_MILLIS) {
             ScreenScene { Playback(emptyList()) }
         }
 

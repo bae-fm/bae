@@ -170,7 +170,7 @@ class WelcomeShots : BaeBoardShot() {
     /** Reading which libraries this device holds: the spinner under its words. */
     @Test
     fun androidWelcomeOpeningFindingLibraries() =
-        shot("android.welcome.opening.finding-libraries") {
+        shot("android.welcome.opening.finding-libraries", enterMillis = SPINNER_ARC_MILLIS) {
             ScreenScene { InProgressScreen(AppScreen.Loading(AppScreen.LoadingWork.FINDING_LIBRARIES)) }
         }
 
@@ -371,7 +371,7 @@ class WelcomeShots : BaeBoardShot() {
     /** This device waiting to be added from another of the person's devices: the number to check, and the line it waits on. */
     @Test
     fun androidWelcomeAddThisDeviceWaiting() =
-        shot("android.welcome.add-this-device.waiting") {
+        shot("android.welcome.add-this-device.waiting", enterMillis = SPINNER_ARC_MILLIS) {
             ScreenScene { PairingWaitingStep(confirmation = "412 778", onBack = {}) }
         }
 
@@ -488,7 +488,7 @@ class WelcomeShots : BaeBoardShot() {
     /** A join waiting for approval: the step that says whom to tell the code, over the code and the line it waits on. */
     @Test
     fun androidWelcomeJoinWaiting() =
-        shot("android.welcome.join.waiting") {
+        shot("android.welcome.join.waiting", enterMillis = SPINNER_ARC_MILLIS) {
             ScreenScene {
                 OnboardingProgress(
                     step =

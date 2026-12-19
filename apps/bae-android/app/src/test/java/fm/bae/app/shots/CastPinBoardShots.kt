@@ -53,7 +53,7 @@ class CastPinBoardShots : BaeBoardShot() {
     /** Kitchen has held bae's request for five seconds while its owner decides, with Living Room playing. */
     @Test
     fun androidPlaybackCastPickerOwnerDeciding() =
-        shot("android.playback.cast-picker.owner-deciding") {
+        shot("android.playback.cast-picker.owner-deciding", enterMillis = SPINNER_ARC_MILLIS) {
             Picker(
                 receivers = playingReceivers,
                 attemptState = CastStart.Connecting(kitchen, ownerDeciding = true),
@@ -87,7 +87,7 @@ class CastPinBoardShots : BaeBoardShot() {
 
     @Test
     fun androidPlaybackCastPinPairing() =
-        shot("android.playback.cast-pin.pairing") {
+        shot("android.playback.cast-pin.pairing", enterMillis = SPINNER_ARC_MILLIS) {
             InPlaceDialogScene(behind = { Picker() }) {
                 dialog(typed = "4821", pairing = true)
             }

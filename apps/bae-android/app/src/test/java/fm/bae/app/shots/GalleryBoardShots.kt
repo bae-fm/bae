@@ -10,7 +10,7 @@ class GalleryBoardShots : BaeBoardShot() {
 
     @Test
     fun androidAlbumGalleryLoading() =
-        shot("android.album.gallery.loading") {
+        shot("android.album.gallery.loading", enterMillis = SPINNER_ARC_MILLIS) {
             Opened("Your files:front.jpg", never = setOf("Your files:front.jpg"))
         }
 
