@@ -54,7 +54,7 @@ struct IosPlaybackCastPicker: View {
     }
 
     private var receivers: some View {
-        VStack(alignment: .leading, spacing: ThemeSpace.related) {
+        VStack(alignment: .leading, spacing: 0) {
             if let ended = castStore.endedFailure {
                 IosNotice(
                     Text(verbatim: ended.line),
@@ -63,6 +63,7 @@ struct IosPlaybackCastPicker: View {
                     look: .quiet
                 )
                 .padding(.horizontal, ThemeSpace.edge)
+                .padding(.bottom, ThemeSpace.related)
             }
             if let refusal = castStart.refusal {
                 IosNotice(
@@ -72,15 +73,14 @@ struct IosPlaybackCastPicker: View {
                     look: .quiet
                 )
                 .padding(.horizontal, ThemeSpace.edge)
+                .padding(.bottom, ThemeSpace.related)
             }
-            IosSection(flush: true) {
+            IosSection {
                 IosList {
                     rows
                 }
             }
-            .padding(.horizontal, ThemeSpace.edge)
         }
-        .padding(.top, ThemeSpace.related)
     }
 
     @ViewBuilder
