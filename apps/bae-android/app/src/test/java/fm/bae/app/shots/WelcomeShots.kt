@@ -276,7 +276,8 @@ class WelcomeShots : BaeBoardShot() {
     @Test
     fun androidWelcomeOpeningUncounted() =
         shot("android.welcome.opening.uncounted") {
-            ScreenScene { InProgressScreen(AppScreen.Opening(LatestStream.openProgress().only)) }
+            val progress = BridgeOpenProgress(BridgeOpenStep.MIGRATING, "core.library.open_step.migrating", 0uL, 0uL, null)
+            ScreenScene { InProgressScreen(AppScreen.Opening(LatestStream.openProgress(progress).only)) }
         }
 
     /** The Enter code dialog with a restore code typed in its field. */
