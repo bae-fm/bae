@@ -91,7 +91,8 @@ struct PlaylistSheet: View {
                         IosSegmentedControl(
                             Text("Who sees it"),
                             options: Self.choices,
-                            selection: $sharing,
+                            selection: sharing,
+                            onSelect: { sharing = $0 },
                             wide: true
                         ) { Text(verbatim: $0.label) }
                     }

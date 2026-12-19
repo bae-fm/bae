@@ -31,28 +31,12 @@ public struct IosSegmentedControl<Option: Hashable>: View {
     private static var shadowBlur: CGFloat { 4 }
     private static var shadowOffset: CGFloat { 2 }
 
-    /// A control of state its caller keeps, such as a page's filter.
-    public init(
-        _ label: Text,
-        options: [Option],
-        selection: Binding<Option>,
-        wide: Bool = false,
-        words: @escaping (Option) -> Text
-    ) {
-        self.init(
-            label,
-            options: options,
-            selection: selection.wrappedValue,
-            onSelect: { selection.wrappedValue = $0 },
-            wide: wide,
-            words: words
-        )
-    }
-
-    /// A control of a value that a read shows and a write changes. It takes
-    /// the value and the write rather than a binding built from closures,
-    /// which SwiftUI cannot compare: it would find such a binding changed and
-    /// run the control's body on each update of the window.
+    /// A control of the value its caller shows and the write that changes it.
+    /// It takes no binding: SwiftUI cannot compare a binding built from a
+    /// read's closures, so it would find one changed and run the control's
+    /// body on each update of the window. A caller whose body does not read
+    /// its state otherwise reads it in a view of its own around the control,
+    /// so that a change runs that view and the control alone.
     public init(
         _ label: Text,
         options: [Option],

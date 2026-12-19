@@ -32,7 +32,8 @@ public struct StorageReleasesScreen: View {
                 IosSegmentedControl(
                     Text("Show"),
                     options: [.all, .pinned, .notPinned],
-                    selection: $filter,
+                    selection: filter,
+                    onSelect: { filter = $0 },
                     wide: true,
                     words: \.words
                 )

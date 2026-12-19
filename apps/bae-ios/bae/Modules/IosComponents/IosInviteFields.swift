@@ -143,14 +143,14 @@ public struct IosInviteFields: View {
         IosSection {
             IosList {
                 IosRow(Text("Role")) {
-                    IosSegmentedControl(
+                    InviteChoice(
                         Text("Role"),
                         options: [BridgeMemberRole.member, .admin],
                         selection: $role
                     ) { Text(verbatim: $0.label) }
                 }
                 IosRow(Text("Invite lasts")) {
-                    IosSegmentedControl(
+                    InviteChoice(
                         Text("Invite lasts"),
                         options: [BridgeInviteLifetime.sevenDays, .thirtyDays],
                         selection: $lifetime
@@ -158,6 +158,43 @@ public struct IosInviteFields: View {
                 }
             }
         }
+    }
+}
+
+/// A segmented control of one of the form's choices. It reads its binding in
+/// its own body, so a tap runs it and the control, not the whole form.
+private struct InviteChoice<Option: Hashable>: View {
+    @CountsBody(InviteChoice.self)
+    private var countsBody
+
+    private let label: Text
+    private let options: [Option]
+    @Binding
+    private var selection: Option
+    private let words: (Option) -> Text
+
+    init(
+        _ label: Text,
+        options: [Option],
+        selection: Binding<Option>,
+        words: @escaping (Option) -> Text
+    ) {
+        self.label = label
+        self.options = options
+        self._selection = selection
+        self.words = words
+    }
+
+    var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
+        IosSegmentedControl(
+            label,
+            options: options,
+            selection: selection,
+            onSelect: { selection = $0 },
+            words: words
+        )
     }
 }
 

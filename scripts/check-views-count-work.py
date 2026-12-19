@@ -96,6 +96,7 @@ BODY_ONLY = {
     f"{IOS}IosLibrary/AlbumPage.swift:AlbumPageHead": ONE_FACE,
     f"{IOS}IosLibrary/AlbumOptionsMenu.swift:AlbumOptionsMenu": ONE_FACE,
     f"{IOS}IosLibrary/AlbumPage.swift:AlbumPlayButton": ONE_COUNTED_VIEW,
+    f"{IOS}IosComponents/IosInviteFields.swift:InviteChoice": ONE_COUNTED_VIEW,
     f"{IOS}IosLibrary/TrackRow.swift:TrackRow": MOVING_ROW,
     f"{IOS}IosComponents/IosTrackRow.swift:IosTrackRow": MOVING_ROW,
     f"{IOS}IosPlayback/IosPlaybackQueue.swift:QueuedTrack": MOVING_ROW,

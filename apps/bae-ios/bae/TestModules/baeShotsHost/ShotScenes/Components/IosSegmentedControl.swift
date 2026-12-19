@@ -12,14 +12,16 @@ extension ShotScene {
             IosSegmentedControl(
                 Text("Role"),
                 options: ["Member", "Admin"],
-                selection: .constant("Member")
+                selection: "Member",
+                onSelect: { _ in }
             ) { Text($0) }
         },
         component("ios.component.segmented-control.wide") {
             IosSegmentedControl(
                 Text("Role"),
                 options: ["Member", "Admin"],
-                selection: .constant("Member"),
+                selection: "Member",
+                onSelect: { _ in },
                 wide: true
             ) { Text($0) }
             .frame(width: 370)
@@ -33,7 +35,8 @@ extension ShotScene {
                     "Twentieth anniversary remaster",
                     "Expanded edition",
                 ],
-                selection: .constant("First pressing"),
+                selection: "First pressing",
+                onSelect: { _ in },
                 wide: true
             ) { Text($0) }
             .frame(width: 370)

@@ -22,7 +22,8 @@ extension ShotScene {
         IosSegmentedControl(
             Text("Language"),
             options: ["English", "Svenska"],
-            selection: .constant("English"),
+            selection: "English",
+            onSelect: { _ in },
             wide: true
         ) { Text($0) }
     }
