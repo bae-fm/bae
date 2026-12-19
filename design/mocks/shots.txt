@@ -335,6 +335,7 @@ mac.settings.person
 mac.settings.person.admin
 mac.settings.person.make-admin-done
 mac.settings.person.make-admin-waiting
+mac.settings.person.s3
 mac.settings.playback
 mac.settings.playback.receiver-details
 mac.settings.playback.receiver-menu
