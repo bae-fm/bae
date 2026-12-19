@@ -149,6 +149,28 @@ struct ImageStoreCacheTests {
         )
     }
 
+    @MainActor
+    @Test("a cancelled presentation of a cached picture never runs")
+    func cancelledCachedPresentationDoesNotRun() async throws {
+        let bytes = try PngFixture.bytes(width: 8, height: 8)
+        let store = ImageStore(fetchLibraryImageBytes: { _, _ in bytes })
+        let content = ImageContent.libraryImage(coverRef(version: "1"))
+        _ = try await store.image(content, pointSize: 56, displayScale: 2)
+        var presented = 0
+
+        // The task starts once this case suspends, already cancelled.
+        let presentation = Task {
+            await store.presentImage(content, pointSize: 56, displayScale: 2) {
+                _ in
+                presented += 1
+            }
+        }
+        presentation.cancel()
+        await presentation.value
+
+        #expect(presented == 0)
+    }
+
     @Test("cachedImage misses on a different pixel size")
     func cachedImageKeysOnPixelSize() async throws {
         let bytes = try PngFixture.bytes(width: 8, height: 8)
