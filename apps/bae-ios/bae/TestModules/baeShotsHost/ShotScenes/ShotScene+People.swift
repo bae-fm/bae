@@ -300,9 +300,17 @@ extension ShotScene {
     /// Your devices with Add a device open over it, where its pairing stands
     /// at `status`.
     private static func addDevicePage(_ status: BridgeAddDeviceStatus) -> ShotStage {
-        let shot = peopleLibrary()
+        // An added device is among Ana's devices behind the sheet.
+        var ana = BoardPeople.ana()
+        if case .ended(.added(let name)) = status {
+            ana.membership.activeDevices.append(
+                BridgeActiveDevice(id: 3, name: name, isSelf: false, canRemove: true)
+            )
+            ana.membership.activeDeviceCount += 1
+        }
+        let shot = peopleLibrary(ana: ana)
         shot.membership = MembershipStore.stub(
-            people: BoardPeople.people(ana: BoardPeople.ana(), ben: BoardPeople.ben()),
+            people: BoardPeople.people(ana: ana, ben: BoardPeople.ben()),
             selfIsAdmin: true,
             addDeviceStatus: status
         )
