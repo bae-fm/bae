@@ -30,18 +30,23 @@ struct MacImportSidebar<Trailing: View, Content: View>: View {
 
     var body: some View {
         ImportSidebarList {
+            // Each row fills the sidebar's width, so the stack aligns them
+            // by their frames, and no row answers for a guide inside it.
             VStack(spacing: 0) {
                 MacImportTabs(activeTab: $activeTab, listSlot: listSlot)
                     .padding(ThemeSpace.related)
+                    .stoppingAlignmentQuestions()
 
                 // Separates choosing the tab from filtering it.
                 MacHairline()
+                    .stoppingAlignmentQuestions()
 
                 MacImportFilterRow(
                     filterText: $filterText,
                     narrowed: narrowed,
                     trailing: trailing
                 )
+                .stoppingAlignmentQuestions()
             }
         } content: {
             content()

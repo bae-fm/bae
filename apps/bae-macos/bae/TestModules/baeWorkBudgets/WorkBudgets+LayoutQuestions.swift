@@ -277,24 +277,23 @@ extension WorkBudgets {
         .openSearchAlbum: 1842,
         // SwiftUI repeats layout as the grid replaces Import.
         .openSearchAlbumFromImport: 912,
-        .importList(.openMenu): 110,
-        .importList(.chooseFoundFilter): 233,
-        // CI's runs of the whole class count 480; named runs count 473.
-        .importList(.open): 480,
-        .importList(.showImported): 499,
-        .importList(.showSkipped): 499,
-        // The case counts in the inactive app, whose window lays out once
-        // more. Repeats count 447 or 479.
-        .importList(.showFound): 479,
-        .importList(.changeOrder): 247,
-        // Repeats count 398 or 406.
-        .importList(.search): 406,
+        .importList(.openMenu): 86,
+        .importList(.chooseFoundFilter): 191,
+        // CI's runs of the whole class count up to 7 more than named runs.
+        .importList(.open): 426,
+        .importList(.showImported): 397,
+        .importList(.showSkipped): 397,
+        // The case counts in the inactive app, whose window can lay out once
+        // more. Repeats count 369 or 389.
+        .importList(.showFound): 389,
+        .importList(.changeOrder): 217,
+        // Repeats count 308 or 316.
+        .importList(.search): 316,
         // A header click lays out the pressed button and the rows returned by the fold.
-        .importList(.fold(.collapseGroup)): 208,
-        .importList(.fold(.expandGroup)): 280,
-        // Repeats count 172 or 182.
-        .importList(.fold(.collapseAllGroups)): 182,
-        .importList(.fold(.expandAllGroups)): 244,
+        .importList(.fold(.collapseGroup)): 176,
+        .importList(.fold(.expandGroup)): 248,
+        .importList(.fold(.collapseAllGroups)): 152,
+        .importList(.fold(.expandAllGroups)): 214,
         .importList(.refreshFolder): 24,
         .importList(.removeFolder): 8,
         .importList(.selectAll): 116,
@@ -306,12 +305,12 @@ extension WorkBudgets {
         .importList(.shiftClickRow): 80,
         .importList(.shiftArrowRow): 80,
         .importList(.skipSelection): 1325,
-        .importList(.separateRow): 251,
-        .importList(.showAllFound): 511,
-        .importList(.showNeedsYouFound): 374,
-        .importList(.showIdentifiedFound): 220,
-        .importList(.showUnmatchedFound): 220,
-        .importList(.showNotLookedUpFound): 220,
+        .importList(.separateRow): 207,
+        .importList(.showAllFound): 457,
+        .importList(.showNeedsYouFound): 332,
+        .importList(.showIdentifiedFound): 178,
+        .importList(.showUnmatchedFound): 178,
+        .importList(.showNotLookedUpFound): 178,
         .openSearchTrack: 1882,
         .openSearchArtist: 889,
         .openSearchComposer: 901,

@@ -14,11 +14,16 @@ struct ImportSidebarList<Header: View, Content: View>: View {
     let content: () -> Content
 
     var body: some View {
+        // Each part fills the sidebar's width, so the stack aligns them by
+        // their frames, and no part answers for a guide inside it.
         VStack(spacing: 0) {
             header()
                 .background(Theme.surface)
+                .stoppingAlignmentQuestions()
             MacHairline()
+                .stoppingAlignmentQuestions()
             content()
+                .stoppingAlignmentQuestions()
         }
         .countsLayout(countsBody)
     }
