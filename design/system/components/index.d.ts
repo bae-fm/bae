@@ -3,7 +3,7 @@ import type * as React from 'react';
 // ---- macOS ----
 
 /** The Settings window: the pane list on the left, the pane on the right. title heads the pane; back names the pane a Back button returns to. status puts a short status beside statusPane in the pane list, in statusTone. A MacSheet with overlay inside covers the whole window. The window is 600 pt tall; a pane taller than that runs under its bottom edge, and scroll (px) draws it scrolled that far, and the heading stays in place. */
-export interface MacSettingsWindowProps { pane: 'Appearance' | 'Library' | 'Playback' | 'Transfers' | 'Storage' | 'Import' | 'Save as' | 'Subsonic' | 'Automation' | 'About'; title: string; back?: string; statusPane?: string; status?: string; statusTone?: 'warning' | 'danger' | 'success'; width?: number; height?: number; front?: boolean; children?: React.ReactNode }
+export interface MacSettingsWindowProps { pane: 'Appearance' | 'Library' | 'Playback' | 'Transfers' | 'Storage' | 'Import' | 'Save as' | 'Subsonic' | 'Automation' | 'About'; title: string; back?: string; statusPane?: string; status?: string; statusLabel?: string; statusTone?: 'warning' | 'danger' | 'success'; width?: number; height?: number; front?: boolean; children?: React.ReactNode }
 export declare function MacSettingsWindow(props: MacSettingsWindowProps): React.ReactElement;
 
 /** A window as AppKit draws one whose content reaches under its title bar: the rounded window, the traffic lights at AppKit's place, and the content. A MacSheet with overlay inside is attached to it. */
@@ -542,7 +542,7 @@ export declare function AndroidTrackLead(props: { position?: string; time?: stri
 /** A grey bar where text or a picture will be while it loads. */
 export declare function MacPlaceholderLine(props: { width: number | string; height: number | string; radius?: number | string; fixed?: boolean }): React.ReactElement;
 /** The Settings window's list of panes, with the traffic lights inside it. */
-export declare function MacSettingsSidebar(props: { pane?: string; status?: string; statusPane?: string; statusTone?: string }): React.ReactElement;
+export declare function MacSettingsSidebar(props: { pane?: string; status?: string; statusLabel?: string; statusPane?: string; statusTone?: string }): React.ReactElement;
 /** A Settings pane's heading, with the back button on a page inside a pane. */
 export declare function MacPageHeading(props: { title: string; back?: string }): React.ReactElement;
 /** One value of a file name pattern, as macOS's token field draws it. */

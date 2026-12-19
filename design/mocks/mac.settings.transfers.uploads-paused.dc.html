@@ -24,7 +24,7 @@ body{margin:0}
 .foot{font-size:11px;color:var(--text-secondary);padding:6px 4px 0}
 </style>
 </helmet>
-<x-import component-from-global-scope="Bae.MacSettingsWindow" pane="Transfers" title="Transfers" status-pane="Transfers" status="↑ Paused" status-tone="warning">
+<x-import component-from-global-scope="Bae.MacSettingsWindow" pane="Transfers" title="Transfers" status-pane="Transfers" status="↑ Paused" status-label="Uploads paused" status-tone="warning">
   <x-import component-from-global-scope="Bae.MacBox">
     <x-import component-from-global-scope="Bae.MacRow" label="Pause uploads">
       <x-import component-from-global-scope="Bae.MacSwitch" on="{{ true }}" label="Pause uploads"></x-import>

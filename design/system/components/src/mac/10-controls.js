@@ -77,12 +77,12 @@
       h(Glyph, { set: 'mac', name: 'down', point: 'backward', size: 'small' }));
   }
 
-  // The Settings window's list of panes, on its inset panel; the window's traffic lights sit over its top. `pane` is the open pane, marked current as the app's sidebar marks its row selected; `status` puts a chip in `statusTone` (warning unless given) on `statusPane`.
+  // The Settings window's list of panes, on its inset panel; the window's traffic lights sit over its top. `pane` is the open pane, marked current as the app's sidebar marks its row selected; `status` puts a chip in `statusTone` (warning unless given) on `statusPane`; `statusLabel` names the chip to a screen reader when its own words draw a symbol.
   function MacSettingsSidebar(props) {
     return h('nav', { className: 'bae-m-sidebar', 'aria-label': 'Settings panes' },
       PANES.map(function (p) {
         var flagged = props.status && p === props.statusPane;
-        return h('button', { key: p, type: 'button', className: cx('bae-m-pane', p === props.pane && 'bae-m-pane-on'), 'aria-current': p === props.pane ? 'page' : null, 'aria-label': flagged ? p + ', ' + props.status : null },
+        return h('button', { key: p, type: 'button', className: cx('bae-m-pane', p === props.pane && 'bae-m-pane-on'), 'aria-current': p === props.pane ? 'page' : null, 'aria-label': flagged ? p + ', ' + (props.statusLabel || props.status) : null },
           h('span', null, p),
           flagged ? h(StatusChip, { tone: props.statusTone || 'warning' }, props.status) : null);
       }));
@@ -98,7 +98,7 @@
   // The Settings window, 690 by 600 unless given: its traffic lights over the panes' sidebar, beside the open pane under its heading (`title`, with `back` on a page inside a pane). `front`: the window stands in front of another window, so it casts the shadow macOS draws under a front window.
   function MacSettingsWindow(props) {
     return h('div', { className: cx('bae-m-window', props.front && 'bae-m-window-front'), style: { width: Number(props.width || 690), height: Number(props.height || 600) } },
-      h(MacSettingsSidebar, { pane: props.pane, status: props.status, statusPane: props.statusPane, statusTone: props.statusTone }),
+      h(MacSettingsSidebar, { pane: props.pane, status: props.status, statusLabel: props.statusLabel, statusPane: props.statusPane, statusTone: props.statusTone }),
       macLights(true),
       h('main', { className: 'bae-m-main' },
         h(MacPageHeading, { title: props.title, back: props.back }),
