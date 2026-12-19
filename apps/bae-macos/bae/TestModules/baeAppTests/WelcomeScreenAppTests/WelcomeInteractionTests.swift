@@ -43,10 +43,8 @@ struct WelcomeInteractionTests {
     @Test("Create new library asks for the creator's name")
     func createNewLibraryAsksForAName() async throws {
         try await withWelcome { welcome in
-            try await welcome.withKeyFocus {
-                try await welcome.count(.startNewLibrary) {
-                    try HostedInput.keyDown(.return, in: welcome.window)
-                }
+            try await welcome.count(.startNewLibrary) {
+                try HostedInput.keyDown(.return, in: welcome.window)
             }
             #expect(try welcome.shows("Start a new library"))
             #expect(try welcome.shows("Your name"))
