@@ -293,14 +293,12 @@ extension ImportSettingsTabTests {
                 }
             },
             body: { settings in
-                try await settings.withKeyFocus {
-                    try await saveKey(
-                        "refused-key",
-                        .rejectSettingsDiscogsKey,
-                        shows: "Invalid key",
-                        in: settings
-                    )
-                }
+                try await saveKey(
+                    "refused-key",
+                    .rejectSettingsDiscogsKey,
+                    shows: "Invalid key",
+                    in: settings
+                )
             }
         )
     }

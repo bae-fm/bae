@@ -52,13 +52,11 @@ struct PlaybackSettingsInteractionTests {
     @Test("Turning on restoration selects Restore on launch")
     func enablingRestorationSelectsTheSwitch() async throws {
         try await SettingsInteractionWindow.open(.playback) { settings in
-            try await settings.withKeyFocus {
-                try await settings.changeSwitch(
-                    "Restore on launch",
-                    to: true,
-                    .toggleSettingsRestorePlayback
-                )
-            }
+            try await settings.changeSwitch(
+                "Restore on launch",
+                to: true,
+                .toggleSettingsRestorePlayback
+            )
         }
     }
 

@@ -281,27 +281,25 @@ extension ServerSettingsInteractionTests {
                 }
             },
             body: { settings in
-                try await settings.withKeyFocus {
-                    let toggle = try settings.control(
+                let toggle = try settings.control(
+                    "Enable MCP server",
+                    role: kAXCheckBoxRole
+                )
+                try await settings.interact(
+                    .refuseSettingsMcp,
+                    calls: [
+                        RecordedCall("setMcpServerConfig", "true, 47777")
+                    ]
+                ) {
+                    try settings.click(toggle)
+                } check: {
+                    try settings.expectSwitch(
                         "Enable MCP server",
-                        role: kAXCheckBoxRole
+                        on: false
                     )
-                    try await settings.interact(
-                        .refuseSettingsMcp,
-                        calls: [
-                            RecordedCall("setMcpServerConfig", "true, 47777")
-                        ]
-                    ) {
-                        try settings.click(toggle)
-                    } check: {
-                        try settings.expectSwitch(
-                            "Enable MCP server",
-                            on: false
-                        )
-                        try settings.expectLabel(
-                            containing: "Could not update MCP settings"
-                        )
-                    }
+                    try settings.expectLabel(
+                        containing: "Could not update MCP settings"
+                    )
                 }
             }
         )
