@@ -329,28 +329,3 @@ private struct SlideFillAnchor: NSViewRepresentable {
         fill.resolve(in: environment).resolve(in: environment).cgColor
     }
 }
-
-/// The page's background in a host that supplies no slide fills.
-public struct PageBackground: View {
-
-    public init() {}
-    @CountsBody(PageBackground.self)
-    private var countsBody
-
-    public var body: some View {
-        Rectangle()
-            .fill(Theme.background)
-            .ignoresSafeArea()
-            .countsLayout(countsBody)
-    }
-}
-
-extension View {
-    /// Draws the page's background behind the view in a host that supplies no
-    /// slide fills.
-    public func pageBackground(unless fills: SlideFills?) -> some View {
-        background {
-            if fills == nil { PageBackground() }
-        }
-    }
-}

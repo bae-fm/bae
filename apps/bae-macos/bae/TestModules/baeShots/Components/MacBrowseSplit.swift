@@ -19,6 +19,15 @@ extension ShotScene {
             } detail: {
                 PreviewSlot("Page")
             }
+            // The main window draws its background behind the list.
+            .background(alignment: .leading) {
+                Rectangle()
+                    .fill(Theme.background)
+                    .frame(
+                        width: MacBrowseSplit<PreviewSlot, PreviewSlot>
+                            .listWidth
+                    )
+            }
         }
     ]
 }

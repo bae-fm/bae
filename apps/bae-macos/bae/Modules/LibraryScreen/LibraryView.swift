@@ -27,8 +27,6 @@ public struct LibraryView: View {
     var configStore
     @Environment(LibraryProjectionStore.self)
     private var libraryProjections
-    @Environment(\.slideFills)
-    private var fills
     /// The scroll views of the page under the header, which the header over
     /// the pages other than the album grid follows. The album grid collapses
     /// the heading it places itself.
@@ -72,7 +70,6 @@ public struct LibraryView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .environment(\.libraryPageScrolls, pageScrolls)
         }
-        .pageBackground(unless: fills)
         .readTask(id: uiStore.libraryBrowserMode) {
             switch uiStore.libraryBrowserMode {
             case .albums:
