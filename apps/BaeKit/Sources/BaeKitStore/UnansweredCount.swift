@@ -28,6 +28,8 @@ public final class UnansweredCount: Sendable {
         /// answers outside the fakes.
         public static var unanswered: Int { total.value }
 
+        // periphery:ignore - the fake core's settle reads it, which the app
+        // scan does not see.
         /// The commands that run in the app now, each also counted in
         /// `value`. A fake core's settle reads them apart from its reads: a
         /// read waits in the fake after its first answer, uncounted, so it
