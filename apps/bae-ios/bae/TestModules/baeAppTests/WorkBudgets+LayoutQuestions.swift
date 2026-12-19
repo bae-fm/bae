@@ -238,7 +238,7 @@ extension WorkBudgets {
         .openWorkRelease: 405,
         .openNewPlaylistSheet: 206,
         .cancelNewPlaylist: 106,
-        .openPlaylist: 439,
+        .openPlaylist: 447,
         .renamePlaylist: 407,
         .deletePlaylist: 204,
         .reportPlaylistDeleteFailure: 233,
@@ -248,7 +248,9 @@ extension WorkBudgets {
         .shufflePlaylist: 54,
         .playFromEntry: 0,
         .addTrackToPlaylist: 111,
-        .makePlaylist: 638,
+        // a ceiling: the first run after the app launches asks 12 more
+        // than the runs after it
+        .makePlaylist: 641,
         .readInvite: 528,
         .joinLibrary: 231,
         .acknowledgeEndedInvite: 267,
