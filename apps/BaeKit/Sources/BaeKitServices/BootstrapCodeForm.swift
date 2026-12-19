@@ -292,6 +292,7 @@ public final class BootstrapCodeForm {
     /// groups of four, and what the last reading made of the old text is
     /// dropped.
     public func edit(code text: String) {
+        guard text != codeInput else { return }
         codeInput = codeInGroups(text: text)
         clearReading()
     }

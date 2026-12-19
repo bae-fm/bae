@@ -30,7 +30,6 @@ struct CodeField: View {
             focusesOnAppear: true
         )
         .onChange(of: draft) { _, text in
-            guard text != form.codeInput else { return }
             form.edit(code: text)
             draft = form.codeInput
         }
