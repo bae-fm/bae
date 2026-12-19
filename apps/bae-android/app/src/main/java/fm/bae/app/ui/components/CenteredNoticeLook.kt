@@ -32,8 +32,8 @@ internal fun Modifier.centeredFill(stage: Boolean): Modifier =
     if (stage) {
         fillMaxWidth()
     } else {
-        fillMaxSize().heightIn(min = CENTERED_MIN).padding(ThemeSpace.section)
+        fillMaxSize().padding(ThemeSpace.section).heightIn(min = CENTERED_MIN)
     }
 
-/** What a centred notice stands at least this tall, where its space is unbounded. */
+/** What a centred notice's words and buttons stand in at least, inside its padding, where its space is unbounded. */
 private val CENTERED_MIN = 300.dp
