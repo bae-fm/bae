@@ -52,7 +52,8 @@ def report_case(suite, case):
         ET.SubElement(element, "failure", message=detail).text = detail
 
 
-def missed_filters(cases, filters):
+def filter_names(cases, filters):
+    """Each name of the comma list `filters`, and whether a case ran for it."""
     # Xcode omits the module from its identifiers. XCTest also accepts a
     # method name without the trailing () in the filter.
     ran = set()
@@ -64,8 +65,7 @@ def missed_filters(cases, filters):
     for requested in filters.split(","):
         if requested and not requested.startswith("-"):
             name = re.sub(r"^\w+\.", "", requested)
-            if name.removesuffix("()") not in ran:
-                yield requested
+            yield requested, name.removesuffix("()") in ran
 
 
 def report_error(suite, name, message):
@@ -74,29 +74,61 @@ def report_error(suite, name, message):
     ET.SubElement(element, "error", message=message)
 
 
-def report(target, status, bundle, filters, log, stopped=False):
+# What rules_apple's macOS runner prints when the filter selected no case of
+# the bundle, before it exits with 1.
+EMPTY_SELECTION = "error: no tests were executed"
+
+
+def report_filter_names(suite, cases, run_filter):
+    """Record each name of the run's filter, which Bazel gives to each target of
+    the run, as a property of the suite. A target cannot tell another target's
+    name from a misspelled one, so builds judges the names across the run's
+    targets (`unmatched_test_filter`, `matched_test_filter`)."""
+    properties = ET.SubElement(suite, "properties")
+    for name, ran in filter_names(cases, run_filter):
+        kind = "matched_test_filter" if ran else "unmatched_test_filter"
+        ET.SubElement(properties, "property", name=kind, value=name)
+        if not ran:
+            print(f"Xcode ran no test for the filter {name}", file=sys.stderr)
+
+
+def report(target, status, bundle, run_filter, target_filter, log, stopped=False):
+    """The test.xml of a run. `run_filter` is the filter of the Bazel run
+    (`--test_filter`), whose names another target of the run may have run;
+    `target_filter` is the target's own."""
     root = ET.Element("testsuites")
     suite = ET.SubElement(root, "testsuite", name=target)
     try:
         cases = read_cases(bundle)
         for case in cases:
             report_case(suite, case)
+        # rules_apple's runner exits 1 when the filter selected no case of this
+        # bundle, which is no fault of a target that another target's name fits.
+        empty_selection = (
+            status == 1 and not cases and not stopped and run_filter != "" and EMPTY_SELECTION in log
+        )
+        if empty_selection:
+            status = 0
         # Xcode may stop at the first failure. Report a missing selection
         # when the run completed or the runner rejected an empty selection.
-        if not stopped and (not status or not cases):
-            for name in missed_filters(cases, filters):
-                report_error(suite, name, f"Xcode ran no test for the filter {name}")
+        complete = not stopped and (not status or not cases)
+        if complete:
+            for name, ran in filter_names(cases, target_filter):
+                if not ran:
+                    report_error(suite, name, f"Xcode ran no test for the filter {name}")
+        if complete:
+            report_filter_names(suite, cases, run_filter)
         if stopped:
             # The cases Xcode never reached are in no list here.
             report_error(suite, "runner", "The run reached its time limit, and its executor stopped Xcode")
         elif status and suite.find("testcase/failure") is None and suite.find("testcase/error") is None:
             report_error(suite, "runner", f"The test runner exited with code {status}")
-        elif len(suite) == 0:
+        elif not cases and not empty_selection and suite.find("testcase/error") is None:
             report_error(suite, "runner", "Xcode ran no tests")
     except (OSError, subprocess.CalledProcessError, ValueError, KeyError, TypeError, AttributeError) as error:
         report_error(suite, "runner", f"The test runner exited with code {status}. The reporter could not read the results. {error}")
 
-    suite.set("tests", str(len(suite)))
+    suite.set("tests", str(len(suite.findall("testcase"))))
     for tag, count in [("failure", "failures"), ("error", "errors"), ("skipped", "skipped")]:
         suite.set(count, str(len(suite.findall(f"testcase/{tag}"))))
     ET.SubElement(suite, "system-out").text = log
@@ -105,12 +137,12 @@ def report(target, status, bundle, filters, log, stopped=False):
 
 
 def main():
-    filters = ",".join(os.environ.get(key, "") for key in ("TESTBRIDGE_TEST_ONLY", "TEST_TARGET_FILTER"))
     root, status = report(
         os.environ["TEST_TARGET"],
         int(os.environ["TEST_EXIT_CODE"]),
         Path(os.environ["TEST_XCRESULT_BUNDLE_PATH"]),
-        filters,
+        os.environ.get("TESTBRIDGE_TEST_ONLY", ""),
+        os.environ.get("TEST_TARGET_FILTER", ""),
         Path(os.environ["TEST_LOG_FILE"]).read_text(encoding="utf-8", errors="replace"),
         stopped=os.environ.get("TEST_STOPPED") == "1",
     )
