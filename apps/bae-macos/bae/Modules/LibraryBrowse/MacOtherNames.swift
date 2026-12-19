@@ -16,7 +16,14 @@ struct MacOtherNames: View {
     let names: [BridgeOtherName]
     let draft: PersonEditDraft
     @State
-    private var typed = ""
+    private var typed: String
+
+    /// `typed` is what the field that adds a name holds at first.
+    init(names: [BridgeOtherName], draft: PersonEditDraft, typed: String = "") {
+        self.names = names
+        self.draft = draft
+        _typed = State(initialValue: typed)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: ThemeSpace.related) {

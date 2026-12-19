@@ -1,0 +1,120 @@
+import AppKit
+import BaeKit
+import BaeKitServices
+import BaeKitViews
+import SwiftUI
+
+@testable import LibraryBrowse
+@testable import MacComponents
+@testable import ShotStaging
+@testable import ShotsHarness
+
+extension ShotScene {
+    /// `MacSourceField`, one shot for each row of its preview. The app shows
+    /// the field's menu in a panel of its own, which a shot does not capture,
+    /// so the open states draw the menu in place under the field.
+    public static let macSourceFieldScenes: [ShotScene] = [
+        sourceField(
+            "mac.component.source-field.name",
+            height: 50,
+            field: .name,
+            value: "Juno Vale",
+            source: .discogs
+        ),
+        sourceField("mac.component.source-field.bio", height: 70),
+        sourceField(
+            "mac.component.source-field.asking-each-source",
+            height: 220,
+            menu: BridgeTextMenu(
+                rows: [.wikipedia, .discogs]
+                    .map { BridgeTextMenuRow(source: $0, state: .asking) },
+                unreachable: nil
+            )
+        ),
+        sourceField(
+            "mac.component.source-field.each-source-answered",
+            height: 280,
+            menu: BridgeTextMenu(
+                rows: [
+                    BridgeTextMenuRow(
+                        source: .wikipedia,
+                        state: .gives(
+                            value:
+                                "Juno Vale is a singer and pianist from Bergen who writes slow, close songs for voice and piano."
+                        )
+                    ),
+                    BridgeTextMenuRow(
+                        source: .discogs,
+                        state: .gives(value: "Singer and pianist from Bergen.")
+                    ),
+                    BridgeTextMenuRow(source: .musicBrainz, state: .nothing),
+                ],
+                unreachable: nil
+            )
+        ),
+        sourceField(
+            "mac.component.source-field.offline",
+            height: 150,
+            menu: BridgeTextMenu(
+                rows: [],
+                unreachable: [.wikipedia, .discogs]
+            )
+        ),
+    ]
+
+    /// `field` holding `value` from `source`, with `menu` open under it when
+    /// it is given.
+    private static func sourceField(
+        _ id: String,
+        height: CGFloat,
+        field: PersonField = .bio,
+        value: String =
+            "Juno Vale is a singer and pianist who writes slow, close songs for voice and piano.",
+        source: BridgePersonSource = .wikipedia,
+        menu: BridgeTextMenu? = nil
+    ) -> ShotScene {
+        component(id, width: 842, height: height) {
+            VStack(alignment: .trailing, spacing: ThemeSpace.inline) {
+                MacSourceField(
+                    field: field,
+                    value: value,
+                    popUp: MacSourceFieldMenu(
+                        field: field,
+                        checked: source,
+                        model: nil,
+                        isOpen: .constant(false)
+                    )
+                )
+                if let menu {
+                    sourceMenuInPlace(menu, field: field, checked: source)
+                }
+            }
+            .frame(width: 620)
+        }
+    }
+
+    /// The menu of `field` listing `menu`'s rows, with `checked` highlighted
+    /// once it has answered.
+    private static func sourceMenuInPlace(
+        _ menu: BridgeTextMenu,
+        field: PersonField,
+        checked: BridgePersonSource
+    ) -> some View {
+        let model = SourceMenuModel(menu, pick: { _, _ in })
+        let entries = MacMenu(
+            SourceMenuModel.popUpEntries(
+                model,
+                offline: field.offline,
+                none: field.none
+            ),
+            selection: checked,
+            select: { _ in }
+        )
+        let asking = menu.rows.contains { $0.state == .asking }
+        return MacMenuInPlace(
+            { entries.entries },
+            highlighted: asking ? nil : entries.chosen,
+            kind: .sources
+        )
+    }
+}

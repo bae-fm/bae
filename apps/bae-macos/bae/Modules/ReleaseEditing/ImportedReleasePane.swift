@@ -179,11 +179,7 @@ public struct ImportingCandidatePane: View {
                 )
                 switch step {
                 case .preparing(step: .queued):
-                    Label(
-                        String(localized: "Queued to import"),
-                        systemImage: "clock"
-                    )
-                    .foregroundStyle(Theme.textSecondary)
+                    MacImportQueuedLine()
                 case .preparing, .running:
                     // Reads the percent itself, so a percent tick redraws
                     // the line and not the pane.
@@ -212,5 +208,17 @@ public struct ImportingCandidatePane: View {
             .padding(.bottom, ThemeSpace.page)
         }
         .countsLayout(countsBody)
+    }
+}
+
+/// The line that says a release waits in the queue to import.
+struct MacImportQueuedLine: View {
+    @CountsBody(MacImportQueuedLine.self)
+    private var countsBody
+
+    var body: some View {
+        Label(String(localized: "Queued to import"), systemImage: "clock")
+            .foregroundStyle(Theme.textSecondary)
+            .countsLayout(countsBody)
     }
 }

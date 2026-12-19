@@ -98,7 +98,7 @@ extension ShotScene {
 }
 
 /// The library's heading view at a fixed collapse.
-private struct HeadingAtCollapse: NSViewRepresentable {
+struct HeadingAtCollapse: NSViewRepresentable {
     let collapse: CGFloat
     let content: LibraryHeadingContent
 
