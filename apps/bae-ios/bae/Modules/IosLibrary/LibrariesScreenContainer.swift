@@ -25,8 +25,6 @@ public struct LibrariesScreenContainer: View {
     private var setup
     @Environment(LibraryRemovals.self)
     private var removals
-    @Environment(ConfigStore.self)
-    private var configStore
     @State
     private var listing = LibraryListing()
     @State
@@ -83,7 +81,7 @@ public struct LibrariesScreenContainer: View {
     /// Ask to remove `library`: the open library closes first, and the
     /// welcome asks; any other is counted and asked about here.
     private func remove(_ library: BridgeLibrary) {
-        if library.id == configStore.config.libraryId {
+        if library.isActive {
             actions.leaveLibrary()
         }
         else {

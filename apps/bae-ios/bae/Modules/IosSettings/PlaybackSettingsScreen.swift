@@ -34,10 +34,10 @@ struct PlaybackSettingsScreen: View {
     private var restoresOnLaunch = RestorePlayback.standard
     @State
     private var choosing: PlaybackChoice?
-    /// The receiver whose play turning Play on other devices off would
-    /// stop, while the page asks first.
+    /// The name of the receiver whose play turning Play on other devices
+    /// off would stop, while the page asks first.
     @State
-    private var stopping: BridgeCastReceiver?
+    private var stopping: String?
     /// Whether this page asked core to search for receivers.
     @State
     private var isBrowsing = false
@@ -116,7 +116,7 @@ struct PlaybackSettingsScreen: View {
         .overlay {
             if let stopping {
                 IosAlert(
-                    Text("Stop playing on \(stopping.name)?"),
+                    Text("Stop playing on \(stopping)?"),
                     isPresented: Binding(
                         get: { true },
                         set: { if !$0 { self.stopping = nil } }
@@ -207,11 +207,12 @@ struct PlaybackSettingsScreen: View {
         Binding(
             get: { config.castEnabled },
             set: { enabled in
-                if !enabled, let casting = castStore.receivers.first(where: \.isCasting)?.receiver {
-                    stopping = casting
-                }
-                else {
-                    setCastEnabled(enabled)
+                switch Cast.toggleAction(
+                    enabled: enabled,
+                    castingDeviceName: castStore.castingDeviceName
+                ) {
+                case .apply(let enabled): setCastEnabled(enabled)
+                case .confirmDisconnect(let device): stopping = device
                 }
             }
         )

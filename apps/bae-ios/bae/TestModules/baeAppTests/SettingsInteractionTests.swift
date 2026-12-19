@@ -210,6 +210,33 @@ final class SettingsInteractionTests: HostedTestCase {
         XCTAssertTrue(settings.calls.contains("setCastEnabled(true)"), "\(settings.calls)")
     }
 
+    func testTurningPlayOnOtherDevicesOffWhileAReceiverPlaysAsksFirst() async throws {
+        let livingRoom = BridgeCastReceiver(
+            id: "living-room",
+            name: "Living Room",
+            kind: .cast,
+            model: nil,
+            address: "192.168.1.42",
+            takesVolume: true
+        )
+        let settings = try await SettingsFixture.open(
+            for: self,
+            page: "Playback",
+            config: .fake(castEnabled: true),
+            castReceivers: [BridgeListedCastReceiver(receiver: livingRoom, isCasting: true)]
+        )
+        let screen = settings.screen
+        try await screen.tap(.toggle("Play on other devices"))
+        try await screen.untilSettled("the page to ask before stopping Living Room") {
+            screen.find(.text("Stop playing on Living Room?")) != nil
+        }
+        XCTAssertFalse(settings.calls.contains("setCastEnabled(false)"), "\(settings.calls)")
+        try await screen.tap(.button("Turn off"))
+        try await screen.untilSettled("Play on other devices to turn off") {
+            settings.calls.contains("setCastEnabled(false)")
+        }
+    }
+
     func testTurningPinOverWiFiOnSetsItAndTheSwitchReadsOn() async throws {
         let settings = try await SettingsFixture.open(for: self, page: "Transfers")
         let screen = settings.screen
@@ -302,13 +329,15 @@ struct SettingsFixture {
         storage: Bool = false,
         open: Bool = true,
         config: BridgeConfig = .fake(),
-        people: BridgeMembersView? = nil
+        people: BridgeMembersView? = nil,
+        castReceivers: [BridgeListedCastReceiver]? = nil
     ) async throws -> SettingsFixture {
         let library = FakeLibrary(
             people: people,
             recordedStorage: storage ? .fakeS3() : nil,
             restoreCode: .fake,
-            config: config
+            config: config,
+            castReceivers: castReceivers
         )
         let settings = library.handle.fakeSettings
         settings.libraryName = libraryName
