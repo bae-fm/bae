@@ -44,7 +44,7 @@
     var cell = function (c, v) {
       if (c.title === 'Release') return h(MacReleaseCell, { title: v });
       if (c.title === 'Storage') { var st = String(v || '').split(' '); return h(MacStorageCell, { state: st[0], progress: st[1] }); }
-      return h(MacStorageCell, { value: v, numeric: c.title === 'Files' || c.title === 'Size' });
+      return h(MacStorageCell, { value: v, numeric: c.title === 'Files' || c.title === 'Size', date: c.title === 'Date added' });
     };
     var rows = entries(props.rows).map(function (r, i) {
       return h('div', { key: i, className: cx('bae-m-table-tr', i % 2 && 'bae-m-table-alt') },
@@ -59,10 +59,10 @@
   }
   // The Release column's cell: the release's 24pt cover beside its title.
   function MacReleaseCell(props) { return h('span', { className: 'bae-m-relcell' }, h(Artwork, { title: props.title, size: 24, radius: 'radius-artwork' }), h('span', { className: 'bae-ellipsis' }, props.title)); }
-  // Every other column's cell in the Storage Manager's table: its text (`value`: the artist, the media, the date added), a number at the column's end in tabular figures (`numeric`: files, size), or the storage column's MacStorageChip (`state`, with `progress` for a state that moves).
+  // Every other column's cell in the Storage Manager's table: its text (`value`: the artist, the media, the date added), a number at the column's end in tabular figures (`numeric`: files, size), a date in tabular figures at its start (`date`: the date added), or the storage column's MacStorageChip (`state`, with `progress` for a state that moves).
   function MacStorageCell(props) {
     if (props.state) return h(MacStorageChip, { state: props.state, progress: props.progress });
-    return h('span', { className: props.numeric ? 'bae-num bae-m-storecell-num' : null }, props.value);
+    return h('span', { className: props.numeric ? 'bae-num bae-m-storecell-num' : props.date ? 'bae-num' : null }, props.value);
   }
   // A release's files in its Storage sheet, under the sheet's Files heading: the columns Name, Audio, Size and Kind, the file name in the text colour, its audio format as the app writes it, cut to the column (empty for a file that isn't audio) and size in secondary text, its kind in tertiary. Name, Size and Kind sort the table, Audio doesn't, but every heading is a button, as each header cell of AppKit's table is; `sort` is the column it sorts by and its direction (Name:up unless given), marked in its header. `files` lists them, one "name|audio|size|kind" each, separated by semicolons.
   function MacReleaseFileTable(props) {
