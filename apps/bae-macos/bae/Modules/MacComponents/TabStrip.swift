@@ -118,7 +118,7 @@ public struct TabStrip<Tab: Hashable, Drawing: View>: NSViewRepresentable {
         view.show(
             drawing(view.model)
                 .coordinateSpace(.named(TabStripModel<Tab>.space))
-                .transformEnvironment(\.self) { $0 = environment }
+                .environment(\.self, environment)
         )
     }
 

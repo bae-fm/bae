@@ -65,10 +65,7 @@ struct MacPersonEditor: View {
                             .keyboardShortcut(.cancelAction)
                         MacButton("Save", kind: .primary, action: save)
                             .keyboardShortcut(.defaultAction)
-                            .transformEnvironment(\.isEnabled) { enabled in
-                                enabled =
-                                    enabled && isReady && !write.isSaving
-                            }
+                            .disabled(!isReady || write.isSaving)
                     }
                 }
             }

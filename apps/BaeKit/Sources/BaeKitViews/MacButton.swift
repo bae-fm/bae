@@ -120,8 +120,10 @@ public struct MacButton<Label: View>: View {
     public var body: some View {
         sized
             .modifier(MacButtonSize(size: controlSize))
-            .transformEnvironment(\.colorScheme) { scheme in
-                if isOnStage { scheme = .dark }
+            // `@Sendable` keeps the transform off the main actor, since
+            // SwiftUI may run it on its render thread (`layerEnvironment`).
+            .transformEnvironment(\.colorScheme) { @Sendable [isOnStage] in
+                if isOnStage { $0 = .dark }
             }
             .countsLayout(countsBody)
     }
