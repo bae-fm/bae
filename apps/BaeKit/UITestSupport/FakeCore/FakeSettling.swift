@@ -36,11 +36,15 @@
                 return
                     "\(onTheirWay) answers the fake handed on wait for the app to take them"
             }
+            let commands = line.unanswered.commandsRunning
+            if commands > 0 {
+                return "\(commands) commands run in the app"
+            }
             let unanswered = line.unanswered.value
             let inTheFake = line.readersWaiting + line.imagesOwed
             if unanswered > inTheFake {
                 return
-                    "\(unanswered - inTheFake) reads, images or commands wait for an answer that is not in the fake"
+                    "\(unanswered - inTheFake) reads or images wait for an answer that is not in the fake"
             }
             return nil
         }

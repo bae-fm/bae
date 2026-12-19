@@ -6,6 +6,8 @@ public final class UnansweredCount: Sendable {
     #if DEBUG
         private static let total = Recorded(0)
         private let count = Recorded(0)
+        /// The commands among `count` (`UnansweredCommand`).
+        private let commands = Recorded(0)
         private let includesInProcessTotal: Bool
     #endif
 
@@ -26,10 +28,22 @@ public final class UnansweredCount: Sendable {
         /// answers outside the fakes.
         public static var unanswered: Int { total.value }
 
+        /// The commands that run in the app now, each also counted in
+        /// `value`. A fake core's settle reads them apart from its reads: a
+        /// read waits in the fake after its first answer, uncounted, so it
+        /// cannot stand in for a command.
+        public var commandsRunning: Int { commands.value }
+
         public func change(by delta: Int) {
             guard delta != 0 else { return }
             count.change { $0 += delta }
             if includesInProcessTotal { Self.total.change { $0 += delta } }
+        }
+
+        /// A command starts or stops counting.
+        fileprivate func changeCommands(by delta: Int) {
+            commands.change { $0 += delta }
+            change(by: delta)
         }
     #endif
 }
@@ -53,13 +67,13 @@ public final class UnansweredCommand: Sendable {
     private init(counting unanswered: UnansweredCount?) {
         #if DEBUG
             count = unanswered ?? UnansweredCount()
-            count.change(by: 1)
+            count.changeCommands(by: 1)
         #endif
     }
 
     deinit {
         #if DEBUG
-            if callsInFake.value == 0 { count.change(by: -1) }
+            if callsInFake.value == 0 { count.changeCommands(by: -1) }
         #endif
     }
 
@@ -104,8 +118,8 @@ public final class UnansweredCommand: Sendable {
                 defer { calls += delta }
                 return (calls, calls + delta)
             }
-            if before == 0, after > 0 { count.change(by: -1) }
-            if before > 0, after == 0 { count.change(by: 1) }
+            if before == 0, after > 0 { count.changeCommands(by: -1) }
+            if before > 0, after == 0 { count.changeCommands(by: 1) }
         }
     #endif
 }

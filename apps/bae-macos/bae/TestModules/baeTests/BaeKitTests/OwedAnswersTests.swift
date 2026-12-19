@@ -342,6 +342,24 @@ extension OwedAnswersTests {
         }
     }
 
+    @Test("a command that runs keeps the app unsettled while a read waits")
+    func aCommandCountsBesideAWaitingRead() async throws {
+        let read = PullQueue<String>(line: line, arguments: .nothing)
+        pull(read)
+        try await Wait.until { line.readersWaiting == 1 }
+        let (gate, open) = AsyncStream<Void>.makeStream()
+        UnansweredCommand.task(counting: line.unanswered) {
+            for await _ in gate { break }
+        }
+
+        #expect(FakeSettling.pendingWork(line: line, windowWork: nil) != nil)
+
+        open.finish()
+        try await Wait.until {
+            FakeSettling.pendingWork(line: line, windowWork: nil) == nil
+        }
+    }
+
     @Test("handing on everything owed hands on each answer in turn order")
     func handingOnEverythingOwed() async throws {
         call("b")
