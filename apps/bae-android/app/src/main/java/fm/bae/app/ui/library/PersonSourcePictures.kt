@@ -80,8 +80,8 @@ internal fun SourcePictures(
 private fun SourceNote(words: String) {
     Text(
         text = words,
-        style = ThemeText.body.style,
+        style = ThemeText.detail.style,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = ThemeSpace.edge).countsLayout("SourceNote"),
+        modifier = Modifier.padding(ThemeSpace.edge).countsLayout("SourceNote"),
     )
 }
