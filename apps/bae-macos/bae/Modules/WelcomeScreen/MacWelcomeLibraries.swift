@@ -66,14 +66,12 @@ struct MacWelcomeLibraries: View {
                         MacHairline(faint: true)
                             .padding(.horizontal, ThemeSpace.group)
                     }
-                    let activity = progress(library.id)
                     LibraryRow(
                         library: library,
                         disabled: disabled,
                         deleteDisabled: library.isActive
                             && !canDeleteActiveLibrary,
-                        openSteps: activity?.opening,
-                        removalSteps: activity?.closing,
+                        progress: { progress(library.id) },
                         onOpen: onOpen,
                         onFinish: onFinish,
                         onFinishRemoving: onFinishRemoving,
@@ -225,8 +223,8 @@ struct LibraryRow: View {
     let library: BridgeLibrary
     let disabled: Bool
     let deleteDisabled: Bool
-    let openSteps: LatestSource<BridgeOpenProgress>?
-    let removalSteps: LatestSource<BridgeClosingProgress>?
+    /// The library's open or removal while one runs, which the row reads.
+    let progress: () -> LibraryRemovalProgress?
     let onOpen: (BridgeLibrary) -> Void
     let onFinish: (BridgeLibrary, BridgeReplacedBy) -> Void
     let onFinishRemoving: (BridgeLibrary) -> Void
@@ -240,19 +238,20 @@ struct LibraryRow: View {
 
     /// Whether this row can't be used now: another library's removal or open
     /// runs. The row that runs it keeps its look.
-    private var isOff: Bool {
-        disabled && removalSteps == nil && openSteps == nil
+    private func isOff(_ activity: LibraryRemovalProgress?) -> Bool {
+        disabled && activity == nil
     }
 
     var body: some View {
-        HStack(spacing: ThemeSpace.group) {
+        let activity = progress()
+        return HStack(spacing: ThemeSpace.group) {
             // VoiceOver reads the name and the step under it before what
             // sits at the row's end: the step's line is a native view, which
             // it would otherwise read after the spinner.
-            label
-                .opacity(isOff ? ThemeOpacity.off : 1)
+            label(activity)
+                .opacity(isOff(activity) ? ThemeOpacity.off : 1)
                 .accessibilitySortPriority(1)
-            if removalSteps != nil || openSteps != nil {
+            if activity != nil {
                 MacSpinner()
                     .frame(
                         width: ThemeSize.hitTarget,
@@ -278,7 +277,7 @@ struct LibraryRow: View {
     /// The name and what's under it; the whole of it, empty space too, opens a
     /// library that opens, unless its removal is running.
     @ViewBuilder
-    private var label: some View {
+    private func label(_ activity: LibraryRemovalProgress?) -> some View {
         let content = HStack(spacing: ThemeSpace.group) {
             VStack(alignment: .leading, spacing: ThemeSpace.inline) {
                 Text(library.title)
@@ -287,11 +286,15 @@ struct LibraryRow: View {
                 // The row shows the line under the name only when it has
                 // something to show:
                 // an empty container still takes the stack's spacing.
-                if removalSteps != nil || openSteps != nil
-                    || library.stateLine != nil
-                {
-                    MacProgressContainer(steps: removalSteps, look: .note) {
-                        MacProgressContainer(steps: openSteps, look: .note) {
+                if activity != nil || library.stateLine != nil {
+                    MacProgressContainer(
+                        steps: activity?.closing,
+                        look: .note
+                    ) {
+                        MacProgressContainer(
+                            steps: activity?.opening,
+                            look: .note
+                        ) {
                             if let line = library.stateLine {
                                 Text(line)
                                     .themeText(.detail)
@@ -308,7 +311,7 @@ struct LibraryRow: View {
             Spacer(minLength: ThemeSpace.group)
         }
         .contentShape(Rectangle())
-        if library.isOpenable && removalSteps == nil {
+        if library.isOpenable && activity?.closing == nil {
             content
                 .onTapGesture { onOpen(library) }
                 .accessibilityAddTraits(.isButton)
