@@ -8,8 +8,8 @@ import SwiftUI
 
 extension ShotScene {
     /// `IosTransferLine` of a counted batch 30% along, plain, with a bar
-    /// that moves, with Pause, paused with Resume, and one that opens a
-    /// screen.
+    /// that moves, with Pause, paused with Resume, one that opens a
+    /// screen, and one that opens a screen and pauses.
     static let iosTransferLineScenes: [ShotScene] = [
         component("ios.component.transfer-line.default") {
             pinningLine(share: 0.3)
@@ -25,6 +25,9 @@ extension ShotScene {
         },
         component("ios.component.transfer-line.opens") {
             pinningLine(share: 0.3, onOpen: {})
+        },
+        component("ios.component.transfer-line.opens-and-pauses") {
+            pinningLine(share: 0.3, pause: IosTransferPause(paused: false) {}, onOpen: {})
         },
     ]
 

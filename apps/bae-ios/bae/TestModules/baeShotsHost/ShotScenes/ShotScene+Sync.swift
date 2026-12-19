@@ -43,6 +43,23 @@ extension ShotScene {
                 )
             )
         },
+        ShotScene(id: "ios.settings.sync.new-restore-code") {
+            syncPage(
+                BoardSync.dropbox,
+                shown: shown(
+                    .newRestoreCode,
+                    key: "core.sync.status.new_restore_code",
+                    cause: .enterNewRestoreCode(
+                        madeOn: BridgeMessage(
+                            key: "core.sync.cause.new_code_made_on",
+                            args: [BridgeMessageArg(name: "device", value: "Mac")]
+                        )
+                    ),
+                    fix: .enterRestoreCode,
+                    lastSynced: BaeShotLook.clock.addingTimeInterval(-2 * 3_600)
+                )
+            )
+        },
         ShotScene(id: "ios.settings.sync.signed-out-dropbox") {
             syncPage(
                 BoardSync.dropbox,

@@ -37,9 +37,12 @@ extension ShotScene {
             detail.rating = .stars(mine: .four, raters: nil)
             return albumPage(detail)
         },
-        // The `ios.album.credits` board is 1600 points tall, taller than the
-        // screen a shot draws, so it has no shot. This board is scrolled up by
-        // `detailsScroll`, to the details.
+        // The details boards are scrolled up to the details: the page scrolls
+        // by `detailsScroll`, or as far as its content allows when that is
+        // less.
+        ShotScene(id: "ios.album.credits") {
+            albumPage(BoardAlbum.lowTideHours, scrolledBy: 5000)
+        },
         ShotScene(id: "ios.album.credits.none") {
             albumPage(
                 BoardAlbum.lowTideHours,
@@ -62,6 +65,12 @@ extension ShotScene {
             albumPage(
                 BoardAlbum.lowTideHours.pinning(.failed(error: "The cloud did not answer."))
             )
+        },
+        ShotScene(id: "ios.album.page.upload-queued") {
+            albumPage(BoardAlbum.lowTideHours.uploading())
+        },
+        ShotScene(id: "ios.album.page.upload-missing-original") {
+            albumPage(BoardAlbum.lowTideHours.uploading(missing: "01 Harbor Lights.flac"))
         },
         ShotScene(id: "ios.album.page.two-releases-pinning") {
             let shot = ShotLibrary()
@@ -293,6 +302,19 @@ extension BoardAlbumDetail {
     fileprivate var pinned: Self {
         var detail = self
         detail.storage.storageActions = [.unpin]
+        return detail
+    }
+
+    /// The album with its shown release's upload queued, or held by the
+    /// missing original `missing`, which the page shows above its tracks.
+    fileprivate func uploading(missing: String? = nil) -> Self {
+        var detail = self
+        detail.storage.upload = BridgeReleaseUpload(
+            progress: BridgeUploadProgress(queued: 1, uploading: 0, activity: .queued),
+            summary: [],
+            missing: missing
+        )
+        detail.storage.showsTransferLines = true
         return detail
     }
 
