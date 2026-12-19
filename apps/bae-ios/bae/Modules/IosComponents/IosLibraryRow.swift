@@ -45,7 +45,8 @@ extension IosLibraryRowArt {
 /// and the artist, composer and work pages' rows: its art, its `title` over
 /// its `subtitle`, and its `trailing` words. `part` sets the row in from its
 /// work's row, as a movement under its work. No line divides the rows. A tap runs `action`; a row
-/// with no `action` opens nothing. A track's row is `IosTrackRow`.
+/// with no `action` opens nothing, and its words are plain texts. A track's
+/// row is `IosTrackRow`.
 public struct IosLibraryRow: View {
     @CountsBody(IosLibraryRow.self)
     private var countsBody
@@ -83,7 +84,7 @@ public struct IosLibraryRow: View {
                     .buttonStyle(IosLibraryRowPressStyle())
             }
             else {
-                content.accessibilityElement(children: .combine)
+                content
             }
         }
         .countsLayout(countsBody)

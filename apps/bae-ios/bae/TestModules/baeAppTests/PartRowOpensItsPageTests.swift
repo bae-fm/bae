@@ -33,7 +33,8 @@ final class PartRowOpensItsPageTests: HostedTestCase {
             }
             return WorkBudgets.overBudget(.openWorkPart, counter: screen.work)
         }
-        _ = try await screen.element(.text("Tidewater: Ebb, Ines Harrow"))
+        _ = try await screen.element(.text("Tidewater: Ebb"))
+        _ = try await screen.element(.text("Ines Harrow"))
         try await screen.gone(.button(starting: "Tidewater: Flow"))
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         XCTAssertEqual(
