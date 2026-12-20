@@ -628,8 +628,10 @@ every frame.
 
 **The side pane's slide.** When the person opens or closes the side pane, the
 window lays itself out once, for where the pane ends, and the pane's motion is a
-spring that begins at one time for the pane and for every part of the content
-area that moves with it on the compositor. The album grid's cards, heading and
+spring that begins when the window commits that layout, at one time for the pane
+and for every part of the content area that moves with it on the compositor, so
+that however long the layout takes, the screen shows the whole slide. The album
+grid's cards, heading and
 scroll view are such parts, and no frame of the slide lays the window out while
 the grid is the section. Every other screen in the content area (Import, the
 artists and composers lists, a person's page, the other sections) follows the

@@ -45,18 +45,25 @@
         /// pane: how many, and when their springs began.
         struct FillSlide: Sendable {
             let count: Int
-            let begin: CFTimeInterval
+            let begin: SpringBegin
         }
 
         /// The spring of the motion that runs at a pass.
         public struct PassSpring: Sendable {
-            /// When the spring began, on `CACurrentMediaTime`'s clock.
-            public let start: Double
+            let begin: SpringBegin
 
-            public init(
-                start: Double
-            ) {
-                self.start = start
+            /// When the spring began, on `CACurrentMediaTime`'s clock. A
+            /// side pane's spring has a time once Core Animation has
+            /// committed it, which a test waits for before it reads this.
+            public var start: Double {
+                guard let time = begin.time else {
+                    preconditionFailure("the spring has not begun")
+                }
+                return time
+            }
+
+            public init(begin: SpringBegin) {
+                self.begin = begin
             }
         }
 

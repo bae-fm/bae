@@ -12,8 +12,9 @@ struct AlbumGridSpringMotion {
     let id: Int
     /// The spring every animation of the motion runs on.
     let spring: Spring
-    /// The time the springs begin, in the media time.
-    let begin: CFTimeInterval
+    /// The time the springs begin, in the media time. The side pane's
+    /// toggle learns it when Core Animation commits the springs.
+    let begin: SpringBegin
     /// The rows as they stood when the change began, which place a slot the
     /// grid builds while the motion runs.
     let old: AlbumGridPendingMotion

@@ -193,9 +193,8 @@ final class MacMainWindowLayoutView: NSView {
             height: barHeight
         )
         // The hosting views lay their SwiftUI roots out at their new sizes
-        // before the next commit. The pane and the bars come before the
-        // section, so that the section's layout, which the begin time
-        // follows, is the last that can run long.
+        // before the next commit, which begins the springs however long the
+        // layout takes.
         for part in [queuePanel, titleBar, nowPlayingBar, content] {
             part.layoutSubtreeIfNeeded()
         }
@@ -227,32 +226,37 @@ final class MacMainWindowLayoutView: NSView {
         fills.slide(
             to: final,
             spring: QueuePanelMotion.spring,
-            begin: motion.beginTime(),
+            begin: motion.begin,
             key: "side pane fill \(motion.serial)"
         )
     }
 
     /// Plays the pane's motion from its place before the toggle: an
-    /// additive spring on the pane's layer, on the begin time the section's
-    /// views share, in a transaction whose completion ends the spring.
+    /// additive spring on the pane's layer, which begins when Core Animation
+    /// commits the window's layout, with the springs of the section's views,
+    /// in a transaction whose completion ends the spring.
     private func movePane(from wasPaneX: CGFloat, to paneX: CGFloat) {
-        let begin = motion.beginTime()
+        let key = "side pane \(motion.serial)"
+        let layer = paneLayer(for: "slide the side pane")
         commitCountedTransaction {
-            paneLayer(for: "slide the side pane")?
+            layer?
                 .addSpring(
                     QueuePanelMotion.spring,
                     of: "position",
                     by: .point(CGPoint(x: wasPaneX - paneX, y: 0)),
-                    begin: begin,
-                    key: "side pane \(motion.serial)"
+                    begin: nil,
+                    key: key
                 )
         } completion: { [weak self] in
             self?.paneSpringEnded()
         }
-        #if DEBUG
-            recorder?.paneBegan(at: begin)
-            UiTestEvent.sidePaneMoved.emit(to: recorder)
-        #endif
+        guard let layer else { return }
+        motion.resolveBegin(from: layer, key: key) { [weak self] time in
+            #if DEBUG
+                self?.recorder?.paneBegan(at: time)
+                UiTestEvent.sidePaneMoved.emit(to: self?.recorder)
+            #endif
+        }
     }
 
     /// One of the pane's springs has ended; once none is left the pane is at

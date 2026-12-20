@@ -318,7 +318,7 @@ import BaeKitViews
         }
 
         /// Records that `count` fills slid on springs that began at `begin`.
-        public func fillsSlid(count: Int, begin: CFTimeInterval) {
+        public func fillsSlid(count: Int, begin: SpringBegin) {
             withMutation(keyPath: \.fillSlides) {
                 storedFillSlides.append(FillSlide(count: count, begin: begin))
             }

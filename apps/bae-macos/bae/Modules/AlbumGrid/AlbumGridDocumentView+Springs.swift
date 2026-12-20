@@ -1,6 +1,7 @@
 import AppKit
 import BaeKit
 import BaeKitViews
+import MacComponents
 import SwiftUI
 import os.log
 
@@ -176,7 +177,7 @@ extension AlbumGridDocumentView {
                     running.spring,
                     of: move.keyPath,
                     by: move.offset,
-                    begin: running.begin,
+                    begin: running.begin.time,
                     key: running.key(move.keyPath)
                 )
             }
@@ -242,20 +243,20 @@ extension AlbumGridDocumentView {
 
     /// Adds the springs of the change this pass started, with the heading's
     /// and the scroll view's from `edges`, as they stood before the pass,
-    /// all beginning now, in one transaction whose completion ends the
+    /// all beginning now (the side pane's, at the commit), in one transaction whose completion ends the
     /// motion.
     func startSprings(
         _ start: AlbumGridSpringStart,
         edges: [AlbumGridLayerPlace]
     ) {
-        // The side pane's toggle begins its springs with the pane's, which
-        // the window sets once everything it moves has been laid out.
-        let begin: CFTimeInterval
+        // The side pane's toggle begins its springs with the pane's, when
+        // Core Animation commits the window's layout of the toggle.
+        let begin: SpringBegin
         switch start.old.kind {
         case .own:
-            begin = CACurrentMediaTime()
+            begin = SpringBegin(at: CACurrentMediaTime())
         case .pane(let pane):
-            begin = pane.beginTime()
+            begin = pane.begin
         }
         let motion = AlbumGridSpringMotion(
             id: nextSpringId,
@@ -279,7 +280,7 @@ extension AlbumGridDocumentView {
                     motion.spring,
                     of: move.keyPath,
                     by: move.offset,
-                    begin: motion.begin,
+                    begin: motion.begin.time,
                     key: motion.key(move.keyPath)
                 )
             }
@@ -328,7 +329,7 @@ extension AlbumGridDocumentView {
         }
         let ended = springs.remove(at: index)
         albumGridMotionLogger.debug(
-            "motion \(id) ends \(Int((CACurrentMediaTime() - ended.begin) * 1000)) ms after it began"
+            "motion \(id) ends \(Int((CACurrentMediaTime() - (ended.begin.time ?? CACurrentMediaTime())) * 1000)) ms after it began"
         )
         for leaving in ended.leaving
         where !builtIds.contains(leaving)

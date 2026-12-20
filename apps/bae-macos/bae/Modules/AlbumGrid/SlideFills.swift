@@ -143,11 +143,11 @@ public final class SlideFills {
     }
 
     /// Moves each fill that `final` places from where its layer stands to
-    /// there, on `spring` beginning at `begin`.
+    /// there, on `spring` beginning at `begin`, which is unknown until Core Animation commits the springs.
     public func slide(
         to final: [ObjectIdentifier: CGRect],
         spring: Spring,
-        begin: CFTimeInterval,
+        begin: SpringBegin,
         key: String
     ) {
         #if DEBUG
@@ -174,7 +174,7 @@ public final class SlideFills {
                     spring,
                     of: move.keyPath,
                     by: move.offset,
-                    begin: begin,
+                    begin: begin.time,
                     key: "\(key) \(move.keyPath)"
                 )
             }

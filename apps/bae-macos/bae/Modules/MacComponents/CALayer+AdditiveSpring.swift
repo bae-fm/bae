@@ -55,16 +55,17 @@ public enum AdditiveOffset: Equatable {
 extension CALayer {
     /// Moves `keyPath` from `offset` away from its model value back to the
     /// model value on `spring`, beginning at `begin` in the media time
-    /// (`CACurrentMediaTime`). The animation adds to the model value and to
+    /// (`CACurrentMediaTime`), or, with no `begin`, when Core Animation
+    /// commits the transaction that adds it. The animation adds to the model value and to
     /// every other animation of the property, so a later one starts from
-    /// where the layer stands, at the speed it has. Until `begin` the layer
+    /// where the layer stands, at the speed it has. Until it begins the layer
     /// stands at the offset. `key` names the animation, apart from every
     /// other one of the layer.
     public func addSpring(
         _ spring: Spring,
         of keyPath: String,
         by offset: AdditiveOffset,
-        begin: CFTimeInterval,
+        begin: CFTimeInterval?,
         key: String
     ) {
         guard !offset.isNone else { return }
@@ -72,7 +73,7 @@ extension CALayer {
         animation.isAdditive = true
         animation.fromValue = offset.from
         animation.toValue = offset.zero
-        animation.beginTime = convertTime(begin, from: nil)
+        animation.beginTime = begin.map { convertTime($0, from: nil) } ?? 0
         animation.fillMode = .backwards
         add(animation, forKey: key)
     }
