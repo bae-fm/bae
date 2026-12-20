@@ -100,7 +100,7 @@ extension WorkBudgets {
         of: .importPane(.pickPressing),
         [
             (
-                "The picked row shows the catalog read it waits on and the apply's step, then the search closes as the apply returns.",
+                "The picked row shows the catalog read it waits on and the apply's step, then the search closes as the apply returns. The step line's reader runs as the apply starts and its read begins, as the step arrives, and as the apply ends and the step goes.",
                 [
                     "CandidateRuntimeReader": [.body: 2],
                     "CatalogApplyStepLine": [.body: 2],
@@ -114,41 +114,22 @@ extension WorkBudgets {
                     "PressingTableRow": [.body: 2],
                     "ReleaseGroupListContent": [.body: 2],
                     "ReleaseGroupListView": [.body: 2],
+                    "SubscriptionReader": [.body: 3],
                 ]
             ),
             (
-                "The pane shows the apply's step, then the draft's card as the search closes, then the picked album title when the summary answers.",
+                "The pane shows the apply's step, then the draft's card as the search closes, then the picked album title when the summary answers. The album title field runs again as the title reaches it, and its text field runs once more as its draft, which it draws, takes the title.",
                 [
+                    "AlbumField": [.body: 3],
                     "CardHeader": [.body: 2],
+                    "CommittedTextField": [.body: 5],
                     "ImportMappingPane": [.body: 3],
+                    "MacInlineField": [.body: 4],
                     "MacReleaseEditor": [.body: 3],
-                    "MacReleaseFields": [.body: 2],
                     "MacReleaseIdentity": [.body: 2],
                     "ReleaseEditorCardView": [.body: 2],
                     "ReleaseMetadataHeader": [.body: 2],
                     "SplitPart": [.body: 3],
-                ]
-            ),
-            (
-                "These views run with each of the pane's three changes, though most of the runs show no change: the pane hands them closures that SwiftUI cannot compare, so each pane run reruns them.",
-                [
-                    "Artwork": [.body: 2],
-                    "CommittedTextField": [.body: 10],
-                    "FilesSection": [.body: 3],
-                    "ImagesSection": [.body: 3],
-                    "ImportCommitRow": [.body: 2],
-                    "ImportConfirmationBanners": [.body: 2],
-                    "ImportConfirmationCardAction": [.body: 2],
-                    "MacAlbumArtistField": [.body: 2],
-                    "MacButton": [.body: 15],
-                    "MacIdentifyBar": [.body: 2],
-                    "MacImportFolderLine": [.body: 3],
-                    "MacInlineField": [.body: 6],
-                    "MacMenuOpener": [.body: 7],
-                    "RecordsSection": [.body: 2],
-                    "ReleaseCoverWell": [.body: 2],
-                    "SubscriptionReader": [.body: 3],
-                    "TrackTableSection": [.body: 3],
                 ]
             ),
         ]
@@ -175,7 +156,7 @@ extension WorkBudgets {
                     "MacCoverTile": [.body: 4],
                     "MacModalHeader": [.body: 2],
                 ]
-            ),
+            )
         ]
     )
 

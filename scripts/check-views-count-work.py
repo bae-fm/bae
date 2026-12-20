@@ -104,6 +104,13 @@ BODY_ONLY = {
         "its body is a section whose heading the scroll view pins"
     ),
     f"{APP}ImportWindow/ImportListSplit.swift:SplitRoot": HOSTED_ROOT,
+    f"{APP}ReleaseEditing/MacReleaseEditor.swift:ReleaseEditorActionControls": (
+        ONE_COUNTED_VIEW
+    ),
+    f"{APP}ReleaseEditing/MacReleaseIdentity.swift:AlbumArtistLine": (
+        ONE_COUNTED_VIEW
+    ),
+    f"{APP}ReleaseEditing/MacReleaseIdentity.swift:AlbumField": ONE_COUNTED_VIEW,
     f"{APP}MacComponents/MacDisclosure.swift:MacDisclosure": SECTION,
     f"{APP}MacComponents/QueueAddBadge.swift:QueueAddBadge": (
         "its badge pops in and out with an animation of its own"

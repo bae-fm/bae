@@ -4,8 +4,11 @@ import FormFields
 import MacComponents
 import SwiftUI
 
-/// The editable release facts under a ruled Release header.
-struct MacReleaseFields: View {
+/// The editable release facts under a ruled Release header. Two are equal
+/// when they show the same pressing, offers and state for the same edits.
+/// The writer names the release alone, and each row's action is made from
+/// the pressing, so they stay out of the comparison.
+struct MacReleaseFields: View, @MainActor Equatable {
     @CountsBody(MacReleaseFields.self)
     private var countsBody
 
@@ -18,6 +21,12 @@ struct MacReleaseFields: View {
     /// Every field, stepper and button takes no input, as while the release
     /// editor reads a file.
     var off = false
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.values.pressing == rhs.values.pressing
+            && lhs.pressingOffers == rhs.pressingOffers && lhs.off == rhs.off
+            && lhs.editingCommands === rhs.editingCommands
+    }
 
     static let labelWidth: CGFloat = 64
     static let labelGap = ThemeSpace.group

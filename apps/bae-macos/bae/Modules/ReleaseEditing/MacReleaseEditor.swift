@@ -59,12 +59,18 @@ struct MacReleaseEditor<Search: View>: View {
 }
 
 /// The release's images. The section reads them in its own body, so a change
-/// to them redraws the section alone.
-private struct ImagesSection: View {
+/// to them redraws the section alone. Two sections are equal when they draw
+/// the same images, so a run of the editor that changes none runs no body
+/// here.
+private struct ImagesSection: View, @MainActor Equatable {
     @CountsBody(ImagesSection.self)
     private var countsBody
 
     let tracks: ReleaseEditorTracks
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.tracks.images() == rhs.tracks.images()
+    }
 
     var body: some View {
         Group {
@@ -76,13 +82,20 @@ private struct ImagesSection: View {
     }
 }
 
-/// The track table, which reads the sides in its own body.
-private struct TrackTableSection: View {
+/// The track table, which reads the sides in its own body. Two sections are
+/// equal when they draw the same sides for the same edits; the table's
+/// actions name the release alone, so they stay out of the comparison.
+private struct TrackTableSection: View, @MainActor Equatable {
     @CountsBody(TrackTableSection.self)
     private var countsBody
 
     let tracks: ReleaseEditorTracks
     let editingCommands: EditingCommitCommands
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.editingCommands === rhs.editingCommands
+            && lhs.tracks.sides() == rhs.tracks.sides()
+    }
 
     var body: some View {
         Group {
@@ -98,12 +111,17 @@ private struct TrackTableSection: View {
     }
 }
 
-/// The Files list, which reads the files in its own body.
-private struct FilesSection: View {
+/// The Files list, which reads the files in its own body. Two lists are
+/// equal when they draw the same files.
+private struct FilesSection: View, @MainActor Equatable {
     @CountsBody(FilesSection.self)
     private var countsBody
 
     let tracks: ReleaseEditorTracks
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.tracks.files() == rhs.tracks.files()
+    }
 
     var body: some View {
         Group {
@@ -121,7 +139,7 @@ private struct FilesSection: View {
 
 /// The release editor's action row, the one part its two hosts draw
 /// differently.
-enum ReleaseEditorActionRow {
+enum ReleaseEditorActionRow: Equatable {
     /// An import's: how many rows nobody named, where the import goes and
     /// Import, with the folder's check under the row; `nil` while the draft
     /// is blank and there is nothing to import.
@@ -129,6 +147,17 @@ enum ReleaseEditorActionRow {
     /// A form's: Cancel and Save, with the step of a catalog apply and why
     /// the form can't be saved under the row.
     case saving(ReleaseSaveRow)
+
+    /// Two rows are equal when they draw the same: an import's when its
+    /// controls show the same, and a form's always, since its controls and
+    /// notices read the form in their own bodies.
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        switch (lhs, rhs) {
+        case (.importing(let lhs), .importing(let rhs)): lhs == rhs
+        case (.saving, .saving): true
+        case (.importing, .saving), (.saving, .importing): false
+        }
+    }
 
     var metadataConfirmationRole: MacAlertButton.Role {
         switch self {
@@ -271,13 +300,23 @@ struct ReleaseEditorTracks {
     let actions: ReleaseTrackTableActions
 }
 
-/// The catalogs' records line, which reads the records in its own body.
-private struct RecordsSection<Line: View>: View {
+/// The catalogs' records line with Unlink, which reads the records in its own
+/// body. Two lines are equal when they draw the same records, the same link
+/// and the same Unlink; the unlink action names the release alone, so it
+/// stays out of the comparison.
+private struct RecordsSection: View, @MainActor Equatable {
     @CountsBody(RecordsSection.self)
     private var countsBody
 
     let card: ReleaseEditorCard
-    let line: ([BridgeReleaseRecord]) -> Line
+    let unlink: () -> Void
+    let editable: @MainActor () -> Bool
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.card.records() == rhs.card.records()
+            && lhs.card.catalogLink == rhs.card.catalogLink
+            && lhs.editable() == rhs.editable()
+    }
 
     var body: some View {
         Group {
@@ -286,6 +325,30 @@ private struct RecordsSection<Line: View>: View {
             }
         }
         .countsLayout(countsBody)
+    }
+
+    private func line(_ records: [BridgeReleaseRecord]) -> some View {
+        HStack(spacing: ThemeSpace.related + ThemeSpace.line) {
+            MacRecordLinks(records: records)
+            if case .albumWithoutPressing = card.catalogLink {
+                Text("Pressing unknown")
+                    .themeText(.detail)
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize()
+            }
+            Spacer(minLength: ThemeSpace.group)
+            MacButton(kind: .plain, action: unlink) {
+                Text("Unlink")
+                    .themeText(.body)
+            }
+            .accent()
+            .help(
+                "Stop linking the release to these catalog records. The metadata stays as it is."
+            )
+            .enabled(while: editable)
+        }
+        .padding(.top, ThemeSpace.related + ThemeSpace.hairline)
+        .overlay(alignment: .top) { MacHairline() }
     }
 }
 
@@ -319,7 +382,7 @@ private struct ReleaseEditorCardView: View {
                     onAutomatic: commands.identifyAutomatically,
                     onSearch: commands.search,
                     onMetadataCommand: { confirming = $0 },
-                    trailing: { trailing }
+                    trailing: { ReleaseEditorActionControls(row: actionRow) }
                 )
                 .enabled(while: editable)
                 notices
@@ -331,7 +394,11 @@ private struct ReleaseEditorCardView: View {
                 .enabled(while: editable)
                 // The catalogs that describe the release end the card, under
                 // their own divider, beside the way to unlink them.
-                RecordsSection(card: card, line: recordsLine)
+                RecordsSection(
+                    card: card,
+                    unlink: commands.unlink,
+                    editable: editable
+                )
             }
             .padding(.vertical, ThemeSpace.edge)
             .padding(.horizontal, ThemeSpace.section)
@@ -360,18 +427,6 @@ private struct ReleaseEditorCardView: View {
     }
 
     @ViewBuilder
-    private var trailing: some View {
-        switch actionRow {
-        case .importing(let commit):
-            if let commit {
-                ImportCommitRow(commit: commit)
-            }
-        case .saving(let row):
-            SaveRowControls(row: row)
-        }
-    }
-
-    @ViewBuilder
     private var notices: some View {
         switch actionRow {
         case .importing(let commit):
@@ -396,29 +451,33 @@ private struct ReleaseEditorCardView: View {
             SaveRowNotices(row: row)
         }
     }
+}
 
-    private func recordsLine(_ records: [BridgeReleaseRecord]) -> some View {
-        HStack(spacing: ThemeSpace.related + ThemeSpace.line) {
-            MacRecordLinks(records: records)
-            if case .albumWithoutPressing = card.catalogLink {
-                Text("Pressing unknown")
-                    .themeText(.detail)
-                    .foregroundStyle(Theme.textSecondary)
-                    .fixedSize()
+/// The identify bar's trailing controls of the action row: an import's commit
+/// row, or a form's Cancel and Save. Two are equal when their rows are, so a
+/// run of the card that changes neither runs no body of the bar.
+private struct ReleaseEditorActionControls: View, @MainActor Equatable {
+    @CountsBody(ReleaseEditorActionControls.self)
+    private var countsBody
+
+    let row: ReleaseEditorActionRow
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.row == rhs.row
+    }
+
+    var body: some View {
+        // The body is one view that counts its own work.
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
+        switch row {
+        case .importing(let commit):
+            if let commit {
+                ImportCommitRow(commit: commit)
             }
-            Spacer(minLength: ThemeSpace.group)
-            MacButton(kind: .plain, action: commands.unlink) {
-                Text("Unlink")
-                    .themeText(.body)
-            }
-            .accent()
-            .help(
-                "Stop linking the release to these catalog records. The metadata stays as it is."
-            )
-            .enabled(while: editable)
+        case .saving(let row):
+            SaveRowControls(row: row)
         }
-        .padding(.top, ThemeSpace.related + ThemeSpace.hairline)
-        .overlay(alignment: .top) { MacHairline() }
     }
 }
 
@@ -538,8 +597,10 @@ private struct CardHeader: View {
 
 /// The card's cover, or a plain tile where the release has none. A click
 /// opens Change cover when there is artwork to pick from, and a folder image
-/// dropped on it becomes the cover where the host takes one.
-struct ReleaseCoverWell: View {
+/// dropped on it becomes the cover where the host takes one. Two wells are
+/// equal when they draw the same cover and take the same click and drop; the
+/// actions name the release alone, so they stay out of the comparison.
+struct ReleaseCoverWell: View, @MainActor Equatable {
     @CountsBody(ReleaseCoverWell.self)
     private var countsBody
 
@@ -551,6 +612,12 @@ struct ReleaseCoverWell: View {
     let onDropImage: ((String) -> Void)?
 
     static let coverSize = ReleaseMetadataLayout.coverSize
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.coverContent == rhs.coverContent
+            && (lhs.onEditCover == nil) == (rhs.onEditCover == nil)
+            && (lhs.onDropImage == nil) == (rhs.onDropImage == nil)
+    }
 
     @State
     private var dropTargeted = false

@@ -129,7 +129,7 @@ extension MacImportWindow {
                     services: mappingServices
                 )
             },
-            onEditCover: { presentCoverPicker(for: candidate) },
+            onEditCover: { presentCoverPicker(forKey: candidate.key) },
             onDropCoverImage: { fileId in
                 selectCover(.releaseImage(fileId: fileId), for: candidate)
             },
@@ -225,20 +225,25 @@ extension MacImportWindow {
             || candidate.draft.summary?.hasCoverFiles == true
     }
 
-    private func presentCoverPicker(for candidate: Candidate) {
-        let key = candidate.key
+    /// Open Change cover on the candidate at `key`, on the cover it has as
+    /// the picker opens: the cover well keeps this action while its cover
+    /// draws the same, so the action reads the cover itself.
+    private func presentCoverPicker(forKey key: Data) {
+        let selectedCover = importStore.candidateShown(whileSelecting: key)?
+            .cover?
+            .selection
         uiStore.presentSheet(size: CoverGalleryFrame.sheetSize(in:)) { close in
             CoverSheetView(
                 owner: .candidate(
                     key: key,
                     open: { importer.coverGallery() }
                 ),
-                selectedCover: candidate.cover?.selection,
+                selectedCover: selectedCover,
                 lightboxLoad: LightboxImageLoad(),
                 counting: importer.unanswered,
                 onFindRelease: {
                     close()
-                    movePane(.findOnline, for: candidate)
+                    movePane(.findOnline, forKey: key)
                 },
                 refreshCovers: {
                     try await releaseEditor.refreshCandidateCovers(key)

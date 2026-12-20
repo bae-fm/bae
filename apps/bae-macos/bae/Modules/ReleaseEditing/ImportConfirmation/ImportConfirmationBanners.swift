@@ -4,7 +4,9 @@ import SwiftUI
 
 /// The status banners above the confirm form: already in the library, the
 /// import's failure, and the commit-time error, each only when it applies.
-public struct ImportConfirmationBanners: View {
+/// Two are equal when they show the same; the retry and the way to the
+/// library name the candidate alone, so they stay out of the comparison.
+public struct ImportConfirmationBanners: View, @MainActor Equatable {
     @CountsBody(ImportConfirmationBanners.self)
     private var countsBody
 
@@ -35,6 +37,12 @@ public struct ImportConfirmationBanners: View {
         self.canEdit = canEdit
         self.onRetry = onRetry
         self.onViewInLibrary = onViewInLibrary
+    }
+
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.libraryStatus == rhs.libraryStatus
+            && lhs.importStatus == rhs.importStatus && lhs.error == rhs.error
+            && lhs.failure == rhs.failure && lhs.canEdit == rhs.canEdit
     }
 
     public var body: some View {

@@ -6,13 +6,19 @@ import SwiftUI
 
 /// One image of the editor's Images section: a file of the folder on disk, or
 /// a file of the library release.
-struct ImportImage: Identifiable {
+struct ImportImage: Identifiable, Equatable {
     /// The file's id.
     let id: String
     let name: String
     let content: ImageContent
     /// What a click on the image does.
     let open: () -> Void
+
+    /// Two images are equal when they draw the same file; what a click does
+    /// names the image alone, so it stays out of the comparison.
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.id == rhs.id && lhs.name == rhs.name && lhs.content == rhs.content
+    }
 
     /// An image of the folder, at the version the scan read; a click opens
     /// the folder's lightbox at it.

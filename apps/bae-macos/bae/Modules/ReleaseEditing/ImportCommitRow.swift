@@ -6,7 +6,7 @@ import SwiftUI
 
 /// The card's commit controls: the folder check, how many rows nobody has
 /// named, storage, and Import, which nothing here disables.
-struct ImportCommitControls {
+struct ImportCommitControls: Equatable {
     let untitledTrackCount: Int
     /// Why the folder keeps this candidate out of a bulk import, such as a
     /// release that lists no tracks; shown beside Import, which stays
@@ -21,6 +21,15 @@ struct ImportCommitControls {
     /// Send the import destination the person picks.
     let selectDestination: (BridgeImportDestination) -> Void
     let actions: ImportCommitActions
+
+    /// Two are equal when they show the same; the actions name the candidate
+    /// alone, so they stay out of the comparison.
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.untitledTrackCount == rhs.untitledTrackCount
+            && lhs.folderCheck == rhs.folderCheck
+            && lhs.leftOutAudio == rhs.leftOutAudio
+            && lhs.importStatus == rhs.importStatus
+    }
 }
 
 /// The identify bar's trailing controls on an import's card: how many rows

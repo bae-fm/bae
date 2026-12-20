@@ -59,7 +59,10 @@ extension WorkBudgets {
         // Repeats give this count with and without the editor's view fixes.
         .releaseEditor(.clearReleaseMetadata): 4184,
         .releaseEditor(.editReleaseTrackTitle): 1,
-        .releaseEditor(.addReleaseTrackArtist): 1352,
+        // Since the editor's sections compare what they draw, the length
+        // column of each of the three track rows answers one more alignment
+        // question.
+        .releaseEditor(.addReleaseTrackArtist): 1355,
         .releaseEditor(.playTrackInReleaseEditor): 72,
         // Three repeats of the case give this count each time. It counts the
         // Side or disc menu's panel with the window.

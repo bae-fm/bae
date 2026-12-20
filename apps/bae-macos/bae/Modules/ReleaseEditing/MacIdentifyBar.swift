@@ -18,8 +18,25 @@ struct MacIdentifyBar<Trailing: View>: View {
     let onSearch: () -> Void
     /// Runs the command the Metadata menu picks.
     let onMetadataCommand: (ReleaseMetadataCommand) -> Void
-    @ViewBuilder
-    let trailing: () -> Trailing
+    /// The caller's controls at the far end, built once as the caller makes
+    /// the bar, so that the bar can compare them.
+    let trailing: Trailing
+
+    init(
+        spacing: CGFloat,
+        identifyEnabled: @escaping @MainActor () -> Bool,
+        onAutomatic: @escaping () -> Void,
+        onSearch: @escaping () -> Void,
+        onMetadataCommand: @escaping (ReleaseMetadataCommand) -> Void,
+        @ViewBuilder trailing: () -> Trailing
+    ) {
+        self.spacing = spacing
+        self.identifyEnabled = identifyEnabled
+        self.onAutomatic = onAutomatic
+        self.onSearch = onSearch
+        self.onMetadataCommand = onMetadataCommand
+        self.trailing = trailing()
+    }
 
     var body: some View {
         // The trailing controls wrap onto a second line, at the right, when
@@ -28,12 +45,12 @@ struct MacIdentifyBar<Trailing: View>: View {
             HStack(alignment: .center, spacing: spacing) {
                 identifyGroup
                 Spacer(minLength: ThemeSpace.group)
-                trailing()
+                trailing
             }
             VStack(alignment: .trailing, spacing: ThemeSpace.related) {
                 identifyGroup
                     .frame(maxWidth: .infinity, alignment: .leading)
-                trailing()
+                trailing
             }
         }
         .countsLayout(countsBody)
@@ -75,5 +92,16 @@ struct MacIdentifyBar<Trailing: View>: View {
         }
         .accessibilityLabel(Text("Metadata"))
         .fixedSize()
+    }
+}
+
+/// Two bars are equal when they show the same: the same spacing, whether the
+/// identify controls take input, and equal trailing controls. The identify
+/// actions name the release alone, so they stay out of the comparison.
+extension MacIdentifyBar: @MainActor Equatable where Trailing: Equatable {
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.spacing == rhs.spacing
+            && lhs.identifyEnabled() == rhs.identifyEnabled()
+            && lhs.trailing == rhs.trailing
     }
 }

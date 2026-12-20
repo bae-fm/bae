@@ -4,8 +4,10 @@ import MacComponents
 import SwiftUI
 
 /// The folder the pane is about: the queue tab it is on, which goes there, a
-/// glyph that reveals it in Finder, and its selectable name.
-public struct MacImportFolderLine: View {
+/// glyph that reveals it in Finder, and its selectable name. Two lines are
+/// equal when they show the same tab, folder and paths; the action that goes
+/// to the tab names the folder alone, so it stays out of the comparison.
+public struct MacImportFolderLine: View, @MainActor Equatable {
     @CountsBody(MacImportFolderLine.self)
     private var countsBody
 
@@ -17,6 +19,11 @@ public struct MacImportFolderLine: View {
     /// path.
     let folderPaths: [Data]
     let onNavigateToPlacement: () -> Void
+
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.tab == rhs.tab && lhs.folderName == rhs.folderName
+            && lhs.folderPaths == rhs.folderPaths
+    }
 
     public static func label(for tab: BridgeTriageTab) -> String {
         return switch tab {
