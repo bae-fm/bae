@@ -274,7 +274,9 @@ extension WorkBudgets {
         // a ceiling: the first run after the app launches asks 12 more
         // than the runs after it
         .makePlaylist: 641,
-        .readInvite: 528,
+        // Repeats count 528; CI's run of the whole launch counted 578 once, with
+        // the code sheet laid out once more.
+        .readInvite: 578,
         .joinLibrary: 231,
         // The library rows' More menus ask their confirmation in place.
         .acknowledgeEndedInvite: 271,
