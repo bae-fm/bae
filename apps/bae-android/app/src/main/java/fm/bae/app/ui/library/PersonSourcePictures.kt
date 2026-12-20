@@ -38,7 +38,10 @@ fun SourceSections(
         }
     }
     shown.asking?.let { asking ->
-        FetchingNote(stringResource(R.string.person_pictures_fetching_from, asking.map { it.siteName() }.andLine()))
+        SourceNote(
+            stringResource(R.string.person_pictures_fetching_from, asking.map { it.siteName() }.andLine()),
+            fetching = true,
+        )
     }
     shown.unreachable?.let { unreachable ->
         SourceNote(stringResource(R.string.person_pictures_unreachable, unreachable.map { it.siteName() }.orLine()))
@@ -77,30 +80,22 @@ internal fun SourcePictures(
     }
 }
 
-/** The spinner and the words that name the sources still asked for their pictures. */
+/** The words that say why sources show no pictures, after a spinner while they are [fetching]. */
 @Composable
-private fun FetchingNote(words: String) {
+private fun SourceNote(
+    words: String,
+    fetching: Boolean = false,
+) {
     Row(
-        modifier = Modifier.padding(ThemeSpace.edge).countsLayout("FetchingNote"),
+        modifier = Modifier.padding(ThemeSpace.edge).countsLayout("SourceNote"),
         horizontalArrangement = Arrangement.spacedBy(ThemeSpace.related),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AndroidSpinner()
+        if (fetching) AndroidSpinner()
         Text(
             text = words,
             style = ThemeText.detail.style,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
-}
-
-/** The words that say why a source shows no pictures. */
-@Composable
-private fun SourceNote(words: String) {
-    Text(
-        text = words,
-        style = ThemeText.detail.style,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(ThemeSpace.edge).countsLayout("SourceNote"),
-    )
 }
