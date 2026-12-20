@@ -118,15 +118,7 @@ public struct IosRow<Trailing: View>: View {
     private var pressable: some View {
         switch press {
         case nil:
-            if hasTrailing {
-                // One container for the title and subtitle, so that the sort
-                // priority puts both before the end control, each read as
-                // its own text, as the board lists them.
-                content.accessibilityElement(children: .contain)
-            }
-            else {
-                content
-            }
+            content
         case .opens(let action), .runs(let action):
             Button(action: action) { content }
                 .buttonStyle(IosRowPressStyle())
@@ -174,6 +166,28 @@ public struct IosRow<Trailing: View>: View {
 
     /// The title, with its tag, over the subtitle.
     private var words: some View {
+        lines
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// The title and the subtitle. In a row that ends in a control of its
+    /// own and runs nothing, they are one container whose sort priority
+    /// puts both before the end control, each read as its own text, as the
+    /// board lists them, and whose frame is the words' own.
+    @ViewBuilder
+    private var lines: some View {
+        if case .none = press, hasTrailing {
+            stackedLines
+                .accessibilityElement(children: .contain)
+                .accessibilitySortPriority(1)
+        }
+        else {
+            stackedLines
+        }
+    }
+
+    private var stackedLines: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: ThemeSpace.related) {
                 title
@@ -189,8 +203,6 @@ public struct IosRow<Trailing: View>: View {
                     .foregroundStyle(tone?.color ?? Theme.textSecondary)
             }
         }
-        .multilineTextAlignment(.leading)
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// The checkmark of a chosen row, or the chevron of a row that opens a
