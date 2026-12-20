@@ -133,9 +133,7 @@ private struct ActivitySheetContent: View {
             label: Text(verbatim: localizedCoreString("core.activity.open_settings"))
         ) {
             close { [open] in
-                open(.settings)
-                open(.settingsPage(.library))
-                open(.sync)
+                open([.settings, .settingsPage(.library), .sync])
             }
         }
     }

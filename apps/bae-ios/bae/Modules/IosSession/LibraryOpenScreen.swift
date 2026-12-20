@@ -47,12 +47,15 @@ public struct LibraryOpenScreen: View {
     private var sheetEnvironment
 
     public var body: some View {
-        sheetEnvironment.libraryOpen(service: service, playbackScreens: playbackScreens)
+        // The destinations read the path this body drew, not the state: SwiftUI
+        // builds a pushed screen before the state shows the push.
+        let pushed = path
+        return sheetEnvironment.libraryOpen(service: service, playbackScreens: playbackScreens)
             .install(
                 NavigationStack(path: $path) {
                     IosLibraryScreenContainer(browse: browse)
                         .navigationDestination(for: LibraryRoute.self) { route in
-                            destination(route)
+                            destination(route, over: pushed)
                         }
                 }
                 .readsPeople(while: $path)
@@ -64,14 +67,14 @@ public struct LibraryOpenScreen: View {
                     PlayFailureAlertContainer()
                     SessionAlertContainer()
                 }
-                .environment(\.openLibraryRoute, OpenLibraryRoute { path.append($0) })
+                .environment(\.openLibraryRoute, OpenLibraryRoute { path.append(contentsOf: $0) })
             )
             .countsLayout(countsBody)
     }
 
     @ViewBuilder
-    private func destination(_ route: LibraryRoute) -> some View {
-        let back = backLabel(to: route)
+    private func destination(_ route: LibraryRoute, over pushed: [LibraryRoute]) -> some View {
+        let back = backLabel(to: route, over: pushed)
         switch route {
         case .album(let id): AlbumPageContainer(albumId: id, back: back)
         case .albumTrack(let albumId, let releaseId, let trackId):
@@ -102,10 +105,10 @@ public struct LibraryOpenScreen: View {
     /// The back button's words on `route`'s screen: the view it goes back
     /// to when it is the first screen pushed over the library, else the
     /// title of the screen it goes back to, or Back for a screen with none.
-    private func backLabel(to route: LibraryRoute) -> Text {
-        guard let index = path.firstIndex(of: route), index > 0 else {
+    private func backLabel(to route: LibraryRoute, over pushed: [LibraryRoute]) -> Text {
+        guard let index = pushed.firstIndex(of: route), index > 0 else {
             return browse.view.title
         }
-        return path[index - 1].backTitle ?? Text("Back")
+        return pushed[index - 1].backTitle ?? Text("Back")
     }
 }

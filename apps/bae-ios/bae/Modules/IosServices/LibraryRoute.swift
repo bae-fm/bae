@@ -63,14 +63,20 @@ extension LibraryRoute {
 /// so two of them are equal and SwiftUI draws again no view that reads one
 /// when the place draws and makes another.
 public struct OpenLibraryRoute: Equatable {
-    private let push: (LibraryRoute) -> Void
+    private let push: ([LibraryRoute]) -> Void
 
-    public init(_ push: @escaping (LibraryRoute) -> Void) {
+    public init(_ push: @escaping ([LibraryRoute]) -> Void) {
         self.push = push
     }
 
     public func callAsFunction(_ route: LibraryRoute) {
-        push(route)
+        push([route])
+    }
+
+    /// Push `routes` in one write, so each screen's back button names the one
+    /// before it. Separate calls in one event do not add up.
+    public func callAsFunction(_ routes: [LibraryRoute]) {
+        push(routes)
     }
 
     public static func == (_: Self, _: Self) -> Bool { true }
