@@ -133,9 +133,10 @@ extension WorkBudgets {
         .storageManager(.pinRelease): 1,
         .storageManager(.askToUnpin): 98,
         .storageManager(.confirmUnpin): 98,
-        // Four runs give 602 to 651 for the one row left on screen: in the
-        // higher run the footer, the list and its table lay out again.
-        .storageManager(.filterByText): 651,
+        // Named runs count 611 for the one row left on screen, and CI's runs
+        // of the whole target count 660: there the list's table and the
+        // hairlines each count 11 more, and the rows' cells count the same.
+        .storageManager(.filterByText): 660,
         // Three repeats give 998 each time for the two rows left on screen.
         .storageManager(.showCloudReleases): 998,
         // Three repeats give 1894 each time for the four rows on screen.
