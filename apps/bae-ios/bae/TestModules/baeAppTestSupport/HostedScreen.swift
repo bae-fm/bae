@@ -329,8 +329,8 @@ extension HostedScreen {
 
 extension HostedScreen {
     /// Waits for AppKit to start tracking the menu when the app runs on a Mac.
-    func waitForMenuTracking() async throws {
-        try await appKit?.waitForMenuTracking()
+    func waitForMenuTracking(file: StaticString = #filePath, line: UInt = #line) async throws {
+        try await appKit?.waitForMenuTracking(file: file, line: line)
     }
 
     /// Activates the first element `query` matches, once the window's
@@ -349,7 +349,7 @@ extension HostedScreen {
             !isTransitioning
         }
         let shown = try await element(query, file: file, line: line)
-        try await activate(shown)
+        try await activate(shown, file: file, line: line)
     }
 
     /// Taps as `tap` does, then waits for the app to settle, so that the fake
@@ -365,13 +365,19 @@ extension HostedScreen {
 
     /// Activates `shown`, which an earlier read found, as `tap` does: a
     /// test that counts the activation alone finds the element first.
-    func activate(_ shown: HostedElement) async throws {
+    func activate(
+        _ shown: HostedElement,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) async throws {
         noteScreen()
         if let row = shown.object as? MacMenuRow, let appKit {
             try await row.choose(closingWith: appKit)
         }
         else if shown.opensMenu, let appKit {
-            try await appKit.opening { try shown.activate(menus: menus) }
+            try await appKit.opening("the tap on \(shown.label)", file: file, line: line) {
+                try shown.activate(menus: menus)
+            }
         }
         else {
             try shown.activate(menus: menus)

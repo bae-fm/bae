@@ -109,20 +109,73 @@ final class MacAppKit {
         )
     }
 
-    func waitForMenuTracking() async throws {
-        try await Wait.until { !self.trackedMenus.isEmpty }
+    /// Returns once AppKit tracks a menu. When it never does, the failure
+    /// says what `opener` names and what AppKit and UIKit showed then, since
+    /// a menu that never begins tracking leaves nothing else to read.
+    func waitForMenuTracking(
+        after opener: String = "the test's menu",
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) async throws {
+        do {
+            try await Wait.until(file: file, line: line) { !self.trackedMenus.isEmpty }
+        }
+        catch let timedOut as Wait.TimedOut {
+            XCTFail(
+                "AppKit began tracking no menu after \(opener) opened one; "
+                    + Self.shownState(),
+                file: file,
+                line: line
+            )
+            throw timedOut
+        }
     }
 
     /// Takes a turn in the foreground, runs `open`, which opens a menu, and
     /// returns once AppKit tracks the menu. The turn lasts until AppKit has
     /// ended tracking every menu (`closeMenus`).
-    func opening(_ open: () throws -> Void) async throws {
+    func opening(
+        _ opener: String,
+        file: StaticString = #filePath,
+        line: UInt = #line,
+        _ open: () throws -> Void
+    ) async throws {
         if !holdsTurn {
             try await foreground.acquire()
             holdsTurn = true
         }
         try open()
-        try await waitForMenuTracking()
+        try await waitForMenuTracking(after: opener, file: file, line: line)
+    }
+
+    /// Whether AppKit's application is active, its windows that show, with
+    /// the key, main and modal ones marked, and each UIKit scene's
+    /// activation state.
+    private static func shownState() -> String {
+        let app = application
+        let active = (app.value(forKey: "active") as? Bool).map(String.init) ?? "unknown"
+        let key = app.value(forKey: "keyWindow") as? NSObject
+        let main = app.value(forKey: "mainWindow") as? NSObject
+        let modal = app.value(forKey: "modalWindow") as? NSObject
+        let windows = (app.value(forKey: "windows") as? [NSObject]) ?? []
+        let shown = windows.filter { ($0.value(forKey: "visible") as? Bool) == true }
+            .map { window in
+                let marks = [(key, "key"), (main, "main"), (modal, "modal")]
+                    .filter { $0.0 === window }.map(\.1)
+                let name = String(describing: type(of: window))
+                return marks.isEmpty ? name : "\(name) (\(marks.joined(separator: ", ")))"
+            }
+        let scenes = UIApplication.shared.connectedScenes.map { scene in
+            switch scene.activationState {
+            case .foregroundActive: "active"
+            case .foregroundInactive: "inactive"
+            case .background: "background"
+            case .unattached: "unattached"
+            @unknown default: "unknown"
+            }
+        }
+        return "AppKit's application is active: \(active); its windows that show: "
+            + "\(shown); UIKit's scenes: \(scenes)"
     }
 
     /// Closes every menu AppKit tracks, at once, with no animation, and
