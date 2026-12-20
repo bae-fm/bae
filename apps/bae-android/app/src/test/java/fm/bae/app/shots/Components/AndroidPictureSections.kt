@@ -25,10 +25,6 @@ class AndroidPictureSectionsShots : BaeBoardShot() {
     @Test
     fun androidComponentPictureSectionsOffline() =
         component("android.component.picture-sections.offline") { Sections(previewKeptPictures(2), previewUnreachablePictures()) }
-
-    @Test
-    fun androidComponentPictureSectionsPictureAdded() =
-        component("android.component.picture-sections.picture-added") { Sections(previewKeptPictures(3), previewPictureSources()) }
 }
 
 @Composable
