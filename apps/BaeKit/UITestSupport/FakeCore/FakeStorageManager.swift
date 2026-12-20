@@ -4,69 +4,35 @@
     import Foundation
 
     /// What core answers the desktop Storage Manager: the releases its list
-    /// shows, what its inspector shows for each release and file, and the
-    /// three transfer queues.
+    /// shows and what its inspector shows for each release. Its three
+    /// transfer queues hold no file, and the file details know no file.
     public struct FakeStorageFixture: Sendable {
-        public var rows: [BridgeStorageRow]
+        let rows: [BridgeStorageRow]
         /// The inspector's value for a release, by release id.
-        public var inspectors: [String: BridgeStorageInspector]
-        /// The file details' value for a file, by file id.
-        public var files: [String: BridgeFile]
-        /// The upload queue's value while it holds a file.
-        public var uploadQueue: BridgeUploadQueueRun?
-        public var downloadQueue: BridgeReleaseQueueRun?
-        public var outputQueue: BridgeReleaseQueueRun?
+        let inspectors: [String: BridgeStorageInspector]
 
         public init(
             rows: [BridgeStorageRow] = [],
-            inspectors: [String: BridgeStorageInspector] = [:],
-            files: [String: BridgeFile] = [:],
-            uploadQueue: BridgeUploadQueueRun? = nil,
-            downloadQueue: BridgeReleaseQueueRun? = nil,
-            outputQueue: BridgeReleaseQueueRun? = nil
+            inspectors: [String: BridgeStorageInspector] = [:]
         ) {
             self.rows = rows
             self.inspectors = inspectors
-            self.files = files
-            self.uploadQueue = uploadQueue
-            self.downloadQueue = downloadQueue
-            self.outputQueue = outputQueue
         }
     }
 
-    /// The desktop Storage Manager's reads over a fixture the test changes
-    /// with `change`, which owes each open read its new answer. The list
-    /// filters as core's does: Local keeps the releases not yet in the
-    /// cloud, Cloud the others, and the filter text keeps the releases whose
-    /// album title or artist contains it, ignoring case. The list sorts by
-    /// album title, file count, size and when it was added; a sort by
-    /// another column fails the test.
-    public final class FakeStorageManager: @unchecked Sendable {
+    /// The desktop Storage Manager's reads over a fixture that stays as the
+    /// test gave it. The list filters as core's does: Local keeps the
+    /// releases not yet in the cloud, Cloud the others, and the filter text
+    /// keeps the releases whose album title or artist contains it, ignoring
+    /// case. The list sorts by album title, file count, size and when it was
+    /// added; a sort by another column fails the test.
+    final class FakeStorageManager: Sendable {
         private let line: OwedAnswers
-        private let lock = NSLock()
-        private var fixture: FakeStorageFixture
-        private var followers: [@Sendable () -> Void] = []
+        private let fixture: FakeStorageFixture
 
         init(line: OwedAnswers, fixture: FakeStorageFixture) {
             self.line = line
             self.fixture = fixture
-        }
-
-        /// Changes what core answers, and owes each open read its answer.
-        public func change(_ update: (inout FakeStorageFixture) -> Void) {
-            let followers = lock.withLock {
-                update(&fixture)
-                return self.followers
-            }
-            for follower in followers { follower() }
-        }
-
-        private var current: FakeStorageFixture {
-            lock.withLock { fixture }
-        }
-
-        private func follow(_ follower: @escaping @Sendable () -> Void) {
-            lock.withLock { followers.append(follower) }
         }
 
         // MARK: The list
@@ -78,43 +44,24 @@
             first: UInt64,
             last: UInt64
         ) -> FakeTransfersListView {
-            let view = FakeTransfersListView(
+            FakeTransfersListView(
                 line: line,
                 arguments: .of("storage \(sort) \(filter) \(search)"),
-                rows: listRows(sort, filter, search),
+                rows: .storage(rows: shown(sort, filter, search)),
                 first: first,
                 last: last
             )
-            follow { [weak view, weak self] in
-                guard let view, let self else { return }
-                view.oweRows(self.listRows(sort, filter, search))
-            }
-            return view
         }
 
         func listCount(
-            sort: BridgeStorageSort,
             filter: BridgeStorageFilter,
             search: String
         ) -> FakeTransfersListCount {
-            let count = FakeTransfersListCount(
+            FakeTransfersListCount(
                 line: line,
                 arguments: .of("storage \(filter) \(search)"),
                 count: countValue(filter, search)
             )
-            follow { [weak count, weak self] in
-                guard let count, let self else { return }
-                count.owe(self.countValue(filter, search))
-            }
-            return count
-        }
-
-        private func listRows(
-            _ sort: BridgeStorageSort,
-            _ filter: BridgeStorageFilter,
-            _ search: String
-        ) -> BridgeTransfersListRows {
-            .storage(rows: shown(sort, filter, search))
         }
 
         private func countValue(
@@ -143,7 +90,7 @@
             _ search: String
         ) -> [BridgeStorageRow] {
             let needle = search.lowercased()
-            return current.rows
+            return fixture.rows
                 .filter { row in
                     Self.admits(filter, row)
                         && (needle.isEmpty
@@ -180,13 +127,9 @@
             filter: BridgeStorageFilter,
             search: String
         ) -> FakeStorageSelectionRead {
-            let read = FakeStorageSelectionRead(line: line) {
-                [weak self] asked in
-                self?.answer(for: asked, filter, search)
-                    ?? BridgeStorageSelection(asked: asked, held: nil)
+            FakeStorageSelectionRead(line: line) { asked in
+                self.answer(for: asked, filter, search)
             }
-            follow { [weak read] in read?.refresh() }
-            return read
         }
 
         /// Core's answer for `asked`: the releases the list holds among
@@ -223,58 +166,28 @@
         // MARK: The queues
 
         func uploadQueue() -> FakeStorageUploadQueueRead {
-            let read = FakeStorageUploadQueueRead(
-                line: line,
-                value: current.uploadQueue
-            )
-            follow { [weak read, weak self] in
-                guard let read, let self else { return }
-                read.values.owe(self.current.uploadQueue)
-            }
-            return read
+            FakeStorageUploadQueueRead(line: line)
         }
 
         func downloadQueue() -> FakeStorageDownloadQueueRead {
-            let read = FakeStorageDownloadQueueRead(
-                line: line,
-                value: current.downloadQueue
-            )
-            follow { [weak read, weak self] in
-                guard let read, let self else { return }
-                read.values.owe(self.current.downloadQueue)
-            }
-            return read
+            FakeStorageDownloadQueueRead(line: line)
         }
 
         func outputQueue() -> FakeStorageOutputQueueRead {
-            let read = FakeStorageOutputQueueRead(
-                line: line,
-                value: current.outputQueue
-            )
-            follow { [weak read, weak self] in
-                guard let read, let self else { return }
-                read.values.owe(self.current.outputQueue)
-            }
-            return read
+            FakeStorageOutputQueueRead(line: line)
         }
 
         // MARK: The inspector
 
         #if os(macOS)
             func inspector() -> FakeStorageInspectorRead {
-                let read = FakeStorageInspectorRead(line: line) {
-                    [weak self] id in self?.current.inspectors[id]
+                FakeStorageInspectorRead(line: line) { id in
+                    self.fixture.inspectors[id]
                 }
-                follow { [weak read] in read?.changed() }
-                return read
             }
 
             func file() -> FakeStorageFileRead {
-                let read = FakeStorageFileRead(line: line) {
-                    [weak self] id in self?.current.files[id]
-                }
-                follow { [weak read] in read?.changed() }
-                return read
+                FakeStorageFileRead(line: line)
             }
         #endif
     }
@@ -368,7 +281,6 @@
         private let line: OwedAnswers
         private let values: PullQueue<BridgeStorageSelection>
         private let answer: @Sendable ([String]) -> BridgeStorageSelection
-        private let asked = Recorded<[String]>([])
 
         init(
             line: OwedAnswers,
@@ -395,12 +307,7 @@
                 "storageSelection.setSelected",
                 String(reflecting: selected.sorted())
             )
-            asked.change { $0 = selected }
             values.owe(answer(selected))
-        }
-
-        func refresh() {
-            values.owe(answer(asked.value))
         }
 
         override func next() async throws -> BridgeStorageSelection {
@@ -415,21 +322,22 @@
     final class FakeStorageUploadQueueRead: StorageUploadQueueSubscription,
         @unchecked Sendable
     {
-        let values: PullQueue<BridgeUploadQueueRun?>
+        private let values: PullQueue<BridgeUploadQueueRun?>
 
-        init(line: OwedAnswers, value: BridgeUploadQueueRun?) {
+        /// Answers that the queue holds no file.
+        init(line: OwedAnswers) {
             values = PullQueue(
                 line: line,
                 name: "StorageUploadQueueSubscription",
                 arguments: .nothing,
                 owesFirstAnswer: true
             )
-            values.owe(value)
+            values.owe(nil)
             super.init(noHandle: StorageUploadQueueSubscription.NoHandle())
         }
 
         required init(unsafeFromHandle handle: UInt64) {
-            preconditionFailure("a fake read is made by init(line:value:)")
+            preconditionFailure("a fake read is made by init(line:)")
         }
 
         override func next() async throws -> BridgeUploadQueueRun? {
@@ -444,21 +352,22 @@
     final class FakeStorageDownloadQueueRead: StorageDownloadQueueSubscription,
         @unchecked Sendable
     {
-        let values: PullQueue<BridgeReleaseQueueRun?>
+        private let values: PullQueue<BridgeReleaseQueueRun?>
 
-        init(line: OwedAnswers, value: BridgeReleaseQueueRun?) {
+        /// Answers that the queue holds no file.
+        init(line: OwedAnswers) {
             values = PullQueue(
                 line: line,
                 name: "StorageDownloadQueueSubscription",
                 arguments: .nothing,
                 owesFirstAnswer: true
             )
-            values.owe(value)
+            values.owe(nil)
             super.init(noHandle: StorageDownloadQueueSubscription.NoHandle())
         }
 
         required init(unsafeFromHandle handle: UInt64) {
-            preconditionFailure("a fake read is made by init(line:value:)")
+            preconditionFailure("a fake read is made by init(line:)")
         }
 
         override func next() async throws -> BridgeReleaseQueueRun? {
@@ -473,21 +382,22 @@
     final class FakeStorageOutputQueueRead: StorageOutputQueueSubscription,
         @unchecked Sendable
     {
-        let values: PullQueue<BridgeReleaseQueueRun?>
+        private let values: PullQueue<BridgeReleaseQueueRun?>
 
-        init(line: OwedAnswers, value: BridgeReleaseQueueRun?) {
+        /// Answers that the queue holds no file.
+        init(line: OwedAnswers) {
             values = PullQueue(
                 line: line,
                 name: "StorageOutputQueueSubscription",
                 arguments: .nothing,
                 owesFirstAnswer: true
             )
-            values.owe(value)
+            values.owe(nil)
             super.init(noHandle: StorageOutputQueueSubscription.NoHandle())
         }
 
         required init(unsafeFromHandle handle: UInt64) {
-            preconditionFailure("a fake read is made by init(line:value:)")
+            preconditionFailure("a fake read is made by init(line:)")
         }
 
         override func next() async throws -> BridgeReleaseQueueRun? {
@@ -528,8 +438,6 @@
 
             override func setId(id: String) throws { read.setId(id) }
 
-            func changed() { read.changed(where: { _ in true }) }
-
             override func next() async throws -> BridgeStorageInspectorSnapshot
             {
                 try await read.next()
@@ -538,33 +446,28 @@
             override func cancel() async throws { try await read.cancel() }
         }
 
-        /// The file details' read of one file.
+        /// The file details' read of one file, which knows no file.
         final class FakeStorageFileRead: StorageFileSubscription,
             @unchecked Sendable
         {
             private let read: SelectedRead<String, BridgeStorageFileSnapshot>
 
-            init(
-                line: OwedAnswers,
-                answer: @escaping @Sendable (String) -> BridgeFile?
-            ) {
+            init(line: OwedAnswers) {
                 read = SelectedRead(
                     line: line,
                     name: "StorageFileSubscription",
                     setIdCall: "storageFile.setId"
                 ) { id in
-                    BridgeStorageFileSnapshot(id: id, value: answer(id))
+                    BridgeStorageFileSnapshot(id: id, value: nil)
                 }
                 super.init(noHandle: StorageFileSubscription.NoHandle())
             }
 
             required init(unsafeFromHandle handle: UInt64) {
-                preconditionFailure("a fake read is made by init(line:answer:)")
+                preconditionFailure("a fake read is made by init(line:)")
             }
 
             override func setId(id: String) throws { read.setId(id) }
-
-            func changed() { read.changed(where: { _ in true }) }
 
             override func next() async throws -> BridgeStorageFileSnapshot {
                 try await read.next()

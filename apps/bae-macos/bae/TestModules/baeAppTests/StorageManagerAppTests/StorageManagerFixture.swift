@@ -57,7 +57,6 @@ enum StorageManagerFixture {
     /// Opens the Storage manager and runs `body` once its table shows the
     /// releases.
     static func open(
-        rows: [BridgeStorageRow] = rows,
         _ body: (HarnessWindow, StorageTable) async throws -> Void
     ) async throws {
         let handle = FakeAppHandle(
@@ -86,10 +85,6 @@ enum StorageManagerFixture {
     static func table(in run: HarnessWindow) throws -> StorageTable {
         let content = try #require(run.window.contentView)
         return try #require(content.firstDescendant(ofType: StorageTable.self))
-    }
-
-    static func transfers(_ run: HarnessWindow) -> FakeTransfers {
-        run.handle.fakeTransfers
     }
 
     private static func inspector(_ row: BridgeStorageRow)

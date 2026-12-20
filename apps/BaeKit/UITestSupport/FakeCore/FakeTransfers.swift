@@ -46,8 +46,8 @@
             [BridgePhoneReleaseFilter: [BridgePhoneReleaseRow]]
         private let downloads: Recorded<DownloadReads>
         private let suggestedNames: [String: String]
-        /// The desktop Storage Manager's reads, which a test changes.
-        public let storage: FakeStorageManager
+        /// The desktop Storage Manager's reads.
+        private let storage: FakeStorageManager
 
         public init(
             line: OwedAnswers,
@@ -176,12 +176,8 @@
                     arguments: .of("\(list)"),
                     count: releaseRows(filter).countValue
                 )
-            case .storage(let sort, let filter, let search):
-                return storage.listCount(
-                    sort: sort,
-                    filter: filter,
-                    search: search
-                )
+            case .storage(_, let filter, let search):
+                return storage.listCount(filter: filter, search: search)
             }
         }
 
