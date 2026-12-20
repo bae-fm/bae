@@ -4,6 +4,8 @@ import FakeCore
 import Foundation
 import Testing
 
+@testable import Fixtures
+@testable import MacServices
 @testable import StorageManager
 @testable import baeAppHost
 @testable import baeAppTestSupport
@@ -15,8 +17,6 @@ import Testing
 enum StorageManagerFixture {
     static let local = row(
         1,
-        "Album 01",
-        "Artist 01",
         .onOneDevice,
         actions: [.upload],
         files: 2,
@@ -24,8 +24,6 @@ enum StorageManagerFixture {
     )
     static let cloud = row(
         2,
-        "Album 02",
-        "Artist 02",
         .inStorage,
         actions: [.pin, .moveToThisDevice],
         files: 3,
@@ -33,8 +31,6 @@ enum StorageManagerFixture {
     )
     static let pinned = row(
         3,
-        "Album 03",
-        "Artist 03",
         .pinned,
         actions: [.unpin, .moveToThisDevice],
         files: 1,
@@ -42,8 +38,6 @@ enum StorageManagerFixture {
     )
     static let biggest = row(
         4,
-        "Album 04",
-        "Artist 04",
         .onOneDevice,
         actions: [.upload],
         files: 4,
@@ -140,44 +134,21 @@ enum StorageManagerFixture {
         )
     }
 
-    // swiftlint:disable:next function_parameter_count
     private static func row(
         _ index: Int,
-        _ title: String,
-        _ artist: String,
         _ status: BridgeStorageRowStatus,
         actions: [BridgeReleaseStorageAction],
         files: Int64,
         size: UInt64
     ) -> BridgeStorageRow {
-        let releaseId = "rel-\(index)"
-        let albumId = "album-\(index)"
-        return BridgeStorageRow(
-            release: BridgeReleaseSummary(
-                id: releaseId,
-                albumId: albumId,
-                media: [],
-                mediaTerms: bridgeMediaTerms(media: []),
-                storageActions: actions,
-                upload: nil,
-                fileCount: files,
-                totalSize: size,
-                cover: nil
-            ),
-            album: BridgeAlbum(
-                id: albumId,
-                title: title,
-                year: 2_001,
-                isCompilation: false,
-                artistLine: .named(artist),
-                primaryReleaseId: releaseId,
-                cover: nil
-            ),
+        PreviewData.storageRow(
+            index: index,
+            title: "Album 0\(index)",
+            artist: "Artist 0\(index)",
             status: status,
-            cancelOnly: false,
-            dateAdded: Date(
-                timeIntervalSince1970: 1_700_000_000 + Double(index) * 86_400
-            )
+            actions: actions,
+            fileCount: files,
+            totalSize: size
         )
     }
 }

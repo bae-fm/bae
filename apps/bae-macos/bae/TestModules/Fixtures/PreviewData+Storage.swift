@@ -399,8 +399,9 @@ extension PreviewData {
     }()
 
     /// The storage row of release `rel-row-<index>`, on album
-    /// `album-row-<index>`, added `index` days after a fixed day.
-    private static func storageRow(
+    /// `album-row-<index>`, added `index` days after a fixed day, whose
+    /// release offers `actions`.
+    public static func storageRow(
         index: Int,
         title: String,
         artist: String,
@@ -408,6 +409,7 @@ extension PreviewData {
         media: [BridgeMediaCount] = PreviewData.media(.cd),
         transitioning: Bool = false,
         status: BridgeStorageRowStatus,
+        actions: [BridgeReleaseStorageAction] = [],
         upload: BridgeReleaseUpload? = nil,
         fileCount: Int64 = 12,
         totalSize: UInt64 = 210_000_000
@@ -420,7 +422,7 @@ extension PreviewData {
                 albumId: albumId,
                 media: media,
                 mediaTerms: bridgeMediaTerms(media: media),
-                storageActions: [],
+                storageActions: actions,
                 upload: upload,
                 fileCount: fileCount,
                 totalSize: totalSize,

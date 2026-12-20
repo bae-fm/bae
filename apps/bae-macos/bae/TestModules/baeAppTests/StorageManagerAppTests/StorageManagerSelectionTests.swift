@@ -30,10 +30,10 @@ struct StorageManagerSelectionTests {
                 }
                 #expect(
                     run.calls("storageSelection.setSelected").last
-                        == "[\"rel-2\"]"
+                        == "[\"rel-row-2\"]"
                 )
                 #expect(
-                    run.calls("storageInspector.setId").last == "rel-2"
+                    run.calls("storageInspector.setId").last == "rel-row-2"
                 )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
@@ -62,7 +62,7 @@ struct StorageManagerSelectionTests {
                 }
                 #expect(
                     run.calls("storageSelection.setSelected").last
-                        == "[\"rel-2\", \"rel-3\"]"
+                        == "[\"rel-row-2\", \"rel-row-3\"]"
                 )
                 #expect(try run.lists("Select a release"))
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")

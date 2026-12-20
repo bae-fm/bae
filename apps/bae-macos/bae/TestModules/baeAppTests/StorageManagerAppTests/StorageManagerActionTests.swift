@@ -55,7 +55,7 @@ struct StorageManagerActionTests {
                 ) {
                     HostedInput.press(move)
                 }
-                #expect(run.calls("uploadReleases") == ["[\"rel-1\"]"])
+                #expect(run.calls("uploadReleases") == ["[\"rel-row-1\"]"])
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
@@ -73,7 +73,7 @@ struct StorageManagerActionTests {
                 ) {
                     try await run.chooseInMenu("Pin")
                 }
-                #expect(run.calls("queuePinReleases") == ["[\"rel-2\"]"])
+                #expect(run.calls("queuePinReleases") == ["[\"rel-row-2\"]"])
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
@@ -122,7 +122,7 @@ struct StorageManagerActionTests {
                 ) {
                     HostedInput.press(unpin)
                 }
-                #expect(run.calls("unpinReleases") == ["[\"rel-3\"]"])
+                #expect(run.calls("unpinReleases") == ["[\"rel-row-3\"]"])
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
