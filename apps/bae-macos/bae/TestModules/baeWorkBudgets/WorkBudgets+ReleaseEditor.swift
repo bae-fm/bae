@@ -343,8 +343,9 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "The summary reads the applied album, artists and title after the apply returns.",
+                "The summary reads the applied album, artists and title after the apply returns. The card returns as the search closes, so the album title and year fields run as new views, and the title field runs again as the applied title replaces the form's.",
                 [
+                    "AlbumField": [.body: 3],
                     "CardHeader": [.body: 3],
                     "MacAlbumArtistField": [.body: 4],
                     "MacReleaseFields": [.body: 2],
