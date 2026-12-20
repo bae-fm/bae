@@ -176,12 +176,6 @@ extension WorkBudgets {
                     "MacModalHeader": [.body: 2],
                 ]
             ),
-            (
-                "As the picker closes, the window becomes key again and the sheet ends, and each changes the window's environment. The import list's split hands its list, its hairline and its pane a new root view at each change, which runs each root. A split that kept its root views for such a change updated its sides a turn later in the selection's commands, over their turn budgets.",
-                [
-                    "ModalHosted": [.body: 6]
-                ]
-            ),
         ]
     )
 

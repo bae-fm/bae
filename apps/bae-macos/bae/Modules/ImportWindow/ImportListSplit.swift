@@ -27,11 +27,35 @@ struct ImportListSplit<List: View, Pane: View>: NSViewRepresentable {
 
     func updateNSView(_ view: ImportSplitNSView, context: Context) {
         view.paneFloor = paneFloor
+        let hosted = context.environment.hostedEnvironment
         view.take(
-            list: AnyView(SplitPart(content: list)),
-            pane: AnyView(SplitPart(content: pane)),
-            hosted: context.environment.hostedEnvironment
+            list: AnyView(SplitRoot(hosted: hosted, content: list)),
+            hairline: AnyView(
+                SplitRoot(hosted: hosted) { MacHairline(axis: .vertical) }
+            ),
+            pane: AnyView(SplitRoot(hosted: hosted, content: pane))
         )
+    }
+}
+
+/// The root of one of the split's hosting views: its content, drawn with the
+/// values the window hosts it with. The split hands each hosting view a new
+/// root at each of its updates, and SwiftUI compares the new root with the
+/// old one, so an update for a change of the window's environment that
+/// changes neither the hosted values nor the content, such as the window
+/// becoming key, runs no body here or in the content.
+private struct SplitRoot<Content: View>: View {
+    @CountsBody(SplitRoot.self)
+    private var countsBody
+
+    let hosted: HostedEnvironment
+    let content: () -> Content
+
+    var body: some View {
+        // The root of a hosting view counts its body runs alone.
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
+        hosted.install(on: AnyView(SplitPart(content: content)))
     }
 }
 
@@ -80,13 +104,11 @@ final class ImportSplitNSView: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
 
-    /// Takes what the two sides draw next.
-    func take(list: AnyView, pane: AnyView, hosted: HostedEnvironment) {
-        self.list.rootView = hosted.install(on: list)
-        self.pane.rootView = hosted.install(on: pane)
-        hairline.rootView = hosted.install(
-            on: AnyView(MacHairline(axis: .vertical))
-        )
+    /// Takes the roots that the two sides and the hairline draw next.
+    func take(list: AnyView, hairline: AnyView, pane: AnyView) {
+        self.list.rootView = list
+        self.hairline.rootView = hairline
+        self.pane.rootView = pane
         needsLayout = true
     }
 

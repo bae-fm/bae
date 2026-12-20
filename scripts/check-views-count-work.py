@@ -103,6 +103,7 @@ BODY_ONLY = {
     f"{IOS}IosLibrary/AlbumGridContainer.swift:GroupedSection": (
         "its body is a section whose heading the scroll view pins"
     ),
+    f"{APP}ImportWindow/ImportListSplit.swift:SplitRoot": HOSTED_ROOT,
     f"{APP}MacComponents/MacDisclosure.swift:MacDisclosure": SECTION,
     f"{APP}MacComponents/QueueAddBadge.swift:QueueAddBadge": (
         "its badge pops in and out with an animation of its own"
