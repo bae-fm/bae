@@ -177,7 +177,7 @@
 /* A submenu's title over its lines, its words in the column of a checkable line's words, with a hairline under it. */
 .bae-i-menu-title { position: relative; height: 40px; padding: var(--space-field-inset) 0 0 calc(var(--space-edge) + var(--size-lead-ios) + var(--space-inline)); box-sizing: border-box; color: var(--text-secondary); font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
 .bae-i-menu-title::after { content: ''; position: absolute; top: 30px; left: var(--space-section); right: var(--space-section); height: var(--space-hairline); background: var(--hairline); }
-.bae-i-menu-heading { min-height: 36px; display: flex; align-items: center; padding: 0 calc(var(--space-section) + var(--space-inline)); color: var(--text-secondary); font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
+.bae-i-menu-heading { min-height: 28px; box-sizing: border-box; display: flex; align-items: flex-start; padding: var(--space-line) calc(var(--space-section) + var(--space-inline)) 0; color: var(--text-secondary); font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
 .bae-i-menu-chevron { flex: none; display: flex; margin-left: var(--space-group); color: var(--text-primary); }
 .bae-i-menu-divider { height: 21px; display: flex; align-items: center; padding: 0 var(--space-section); }
 .bae-i-menu-divider::before { content: ''; flex: 1; height: var(--space-hairline); background: var(--hairline); }
