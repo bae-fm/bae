@@ -82,6 +82,7 @@ bae_swift_test_library(
         "WorkBudgets+NewPlaylistWithTrack.swift",
         "WorkBudgets+NextTrack.swift",
         "WorkBudgets+NowPlayingTransport.swift",
+        "WorkBudgets+OpenActivityPanel.swift",
         "WorkBudgets+OpenAlbumDetail.swift",
         "WorkBudgets+OpenAlbumFromPersonPage.swift",
         "WorkBudgets+OpenAlbumFromRecording.swift",

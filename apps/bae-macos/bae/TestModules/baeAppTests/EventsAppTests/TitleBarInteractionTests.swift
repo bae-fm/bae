@@ -12,9 +12,10 @@ import Testing
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 
-/// Spec, §2.1 *Browsing* and *The person's menu*, and §9.1: the title bar's
-/// section tabs, the person's menu and the main menu's commands whose result
-/// shows in the main window.
+/// Spec, §2.1 *Browsing* and *The person's menu*, §6.4 *The Activity
+/// button*, and §9.1: the title bar's section tabs, the person's menu, the
+/// Activity button and the main menu's commands whose result shows in the
+/// main window.
 @MainActor
 @Suite("Title bar and menu interactions", .serialized)
 struct TitleBarInteractionTests {
@@ -54,6 +55,35 @@ struct TitleBarInteractionTests {
                     try await run.choose("Playlists", fromMenuAt: avatar)
                 }
                 _ = try run.playlistRow("Night Drive")
+            }
+        }
+    }
+
+    @Test("A click on the Activity button shows what moves in its panel")
+    func activityButtonShowsTheTransfers() async throws {
+        try await Self.open { app, run in
+            app.handle.deliverSyncIndicator(
+                BridgeSyncIndicator(moving: true, held: false, failure: nil)
+            )
+            app.handle.deliverUploadingLine(
+                BridgeUploadQueueActivity(
+                    batch: BridgeTransferBatch(done: 1, total: 2),
+                    wait: nil
+                )
+            )
+            try await run.settled("the Activity button to show") {
+                try run.element(named: "Activity", as: .button) != nil
+            }
+            try await run.withKeyFocus {
+                let activity = try run.middle(of: "Activity", as: .button)
+                try await run.checkBudget(.openActivityPanel) {
+                    try run.click(at: activity)
+                }
+                _ = try await run.layerElement("Uploading")
+                _ = try await run.layerControl(
+                    named: "Open storage manager",
+                    "Open storage manager"
+                )
             }
         }
     }

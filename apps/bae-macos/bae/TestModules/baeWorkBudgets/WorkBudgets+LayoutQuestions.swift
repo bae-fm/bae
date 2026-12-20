@@ -220,6 +220,7 @@ extension WorkBudgets {
         .showImportSection: 279,
         .showLibrarySection: 443,
         .openPlaylistsFromPersonMenu: 421,
+        .openActivityPanel: 366,
         .toggleQueueFromViewMenu: 182,
         .fullWidthFromViewMenu: 66,
         // Repeats count 422 or 436.

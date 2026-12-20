@@ -543,6 +543,8 @@ enum Interaction: Hashable, Sendable {
     case showImportSection, showLibrarySection
     /// Playlists in the person's menu opens the list of playlists.
     case openPlaylistsFromPersonMenu
+    /// A click on the title bar's Activity button opens the Activity panel.
+    case openActivityPanel
     /// Toggle Queue in the View menu opens the side pane on the queue.
     case toggleQueueFromViewMenu
     /// Full-Width Library in the View menu lets the albums take the width.
@@ -882,6 +884,7 @@ extension WorkBudgets {
         pickArtistInListExceptions,
         pickComposerInListExceptions,
         previewMergeExceptions,
+        openActivityPanelExceptions,
     ]
 }
 
