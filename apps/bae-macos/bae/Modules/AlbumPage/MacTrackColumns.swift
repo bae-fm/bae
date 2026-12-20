@@ -278,6 +278,10 @@ private struct HostedRows<Row: View & Equatable> {
 private struct Surroundings: Equatable {
     let hosted: HostedEnvironment
     let stores: RowStores
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.hosted == rhs.hosted && lhs.stores == rhs.stores
+    }
 }
 
 /// The values a row reads that the track column's environment sets apart from
