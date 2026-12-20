@@ -6,7 +6,10 @@ import BaeKitServices
 import BaeKitStore
 import BaeKitViews
 import MacServices
+import OSLog
 import SwiftUI
+
+private let logger = Logger.bae("TrackColumns")
 
 /// The track list under an album's detail card. Each side or disc lays out in
 /// two column slots (core says where a side splits across both), so every row
@@ -157,27 +160,18 @@ private struct VisibleTrackColumn<Row: View & Equatable>: View {
     let rowHeight: CGFloat
     /// The row of the track the page's request named, which the column
     /// builds whether or not it is in view.
-    let revealedRow: Int?
+    let reveal: ColumnReveal
     let row: (Track) -> Row
 
-    /// Core answers the revealed row with the column's tracks in one read, so
-    /// a row outside them is a bug in core's answer.
     init(
         tracks: [Track],
         rowHeight: CGFloat,
         revealedRow: Int?,
         row: @escaping (Track) -> Row
     ) {
-        if let revealedRow {
-            precondition(
-                tracks.indices.contains(revealedRow),
-                "core places the revealed track at row \(revealedRow) of a "
-                    + "column of \(tracks.count) tracks"
-            )
-        }
         self.tracks = tracks
         self.rowHeight = rowHeight
-        self.revealedRow = revealedRow
+        reveal = ColumnReveal(row: revealedRow, count: tracks.count)
         self.row = row
     }
 
@@ -185,7 +179,7 @@ private struct VisibleTrackColumn<Row: View & Equatable>: View {
         TrackColumnLayout(rowHeight: rowHeight, count: tracks.count) {
             // A row hosted apart from this tree reports nothing to the grid,
             // so a clear marker at the row's place reports it.
-            if let revealedRow {
+            if case .row(let revealedRow) = reveal {
                 Color.clear
                     .revealsAsTrackRow(tracks[revealedRow].id)
                     .accessibilityHidden(true)
@@ -196,11 +190,29 @@ private struct VisibleTrackColumn<Row: View & Equatable>: View {
             TrackRowsColumn(
                 count: tracks.count,
                 rowHeight: rowHeight,
-                revealedRow: revealedRow,
+                reveal: reveal,
                 row: { row(tracks[$0]) }
             )
         )
         .countsLayout(countsBody)
+    }
+}
+
+/// The row of a column that core places the page's request's track at.
+/// Core answers the row with the column's tracks in one read, so a row
+/// outside them is a bug in core's answer, which the column reports and
+/// builds no row for.
+private enum ColumnReveal: Equatable {
+    case none
+    case row(Int)
+    case outside(row: Int, count: Int)
+
+    init(row: Int?, count: Int) {
+        switch row {
+        case nil: self = .none
+        case let row? where (0..<count).contains(row): self = .row(row)
+        case let row?: self = .outside(row: row, count: count)
+        }
     }
 }
 
@@ -210,7 +222,7 @@ private struct VisibleTrackColumn<Row: View & Equatable>: View {
 private struct TrackRowsColumn<Row: View & Equatable>: NSViewRepresentable {
     let count: Int
     let rowHeight: CGFloat
-    let revealedRow: Int?
+    let reveal: ColumnReveal
     let row: @MainActor (Int) -> Row
 
     @Environment(UiStore.self)
@@ -242,7 +254,7 @@ private struct TrackRowsColumn<Row: View & Equatable>: NSViewRepresentable {
         view.update(
             count: count,
             rowHeight: rowHeight,
-            revealedRow: revealedRow,
+            reveal: reveal,
             surroundings: Surroundings(hosted: hosted, stores: stores),
             rows: HostedRows(make: row) { row in
                 work.install(
@@ -310,7 +322,7 @@ private final class TrackRowsView<Row: View & Equatable>: NSView {
 
     private var count = 0
     private var rowHeight: CGFloat = 1
-    private var revealedRow: Int?
+    private var reveal = ColumnReveal.none
     private var rows: HostedRows<Row>?
     private var surroundings: Surroundings?
     /// The rows in view, in blocks, as the scroll last showed them.
@@ -331,11 +343,12 @@ private final class TrackRowsView<Row: View & Equatable>: NSView {
 
     /// Takes the column's rows: each built row whose row or surroundings
     /// changed draws again, and the rows built change to the ones the scroll
-    /// and the reveal call for.
+    /// and the reveal call for. A reveal outside the column is reported once,
+    /// as it arrives.
     func update(
         count: Int,
         rowHeight: CGFloat,
-        revealedRow: Int?,
+        reveal: ColumnReveal,
         surroundings: Surroundings,
         rows: HostedRows<Row>
     ) {
@@ -343,10 +356,19 @@ private final class TrackRowsView<Row: View & Equatable>: NSView {
             rowHeight > 0,
             "a track column's row height is not positive"
         )
+        if reveal != self.reveal, case .outside(let row, let count) = reveal {
+            let error = logger.reportBug(
+                operation: "reveal a track",
+                detail: "core places the revealed track at row \(row) of a "
+                    + "column of \(count) tracks",
+                to: surroundings.stores.bugReports
+            )
+            surroundings.stores.uiStore?.showError(error)
+        }
         let moved = rowHeight != self.rowHeight
         self.count = count
         self.rowHeight = rowHeight
-        self.revealedRow = revealedRow
+        self.reveal = reveal
         self.rows = rows
         let moves = surroundings != self.surroundings
         self.surroundings = surroundings
@@ -430,10 +452,8 @@ private final class TrackRowsView<Row: View & Equatable>: NSView {
     /// while the column lives, so a span that passes as the column moves, or
     /// a scroll back, builds no row again.
     private func buildRows() {
-        let wanted = Set(
-            (0..<count).clamped(to: span).map { $0 }
-                + [revealedRow].compactMap { $0 }
-        )
+        var wanted = Set((0..<count).clamped(to: span))
+        if case .row(let revealedRow) = reveal { wanted.insert(revealedRow) }
         for (index, host) in hosts where index >= count {
             host.view.removeFromSuperview()
             hosts[index] = nil
