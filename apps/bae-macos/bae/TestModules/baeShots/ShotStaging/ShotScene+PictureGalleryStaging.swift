@@ -78,10 +78,7 @@ enum PicturesShot {
         switch self {
         case .fetching:
             return BridgePersonSourcePictures(
-                sections: [
-                    BridgePictureSection(source: .commons, state: .asking),
-                    BridgePictureSection(source: .discogs, state: .asking),
-                ],
+                sections: [],
                 asking: [.commons, .discogs],
                 unreachable: nil
             )

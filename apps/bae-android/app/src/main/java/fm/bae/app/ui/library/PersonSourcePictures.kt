@@ -57,8 +57,6 @@ internal fun SourcePictures(
 ) {
     val name = section.source.siteName()
     when (val state = section.state) {
-        BridgePictureSectionState.Asking -> {}
-
         is BridgePictureSectionState.Pictures -> {
             AndroidSearchSection(title = name, count = { state.count.toInt() })
             PictureGrid {

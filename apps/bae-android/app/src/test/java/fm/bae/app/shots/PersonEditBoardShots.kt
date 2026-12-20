@@ -393,11 +393,7 @@ internal fun previewUnreachablePictures() = unreachablePictures()
 /** Both sources still answering. */
 internal fun previewFetchingPictures() =
     BridgePersonSourcePictures(
-        sections =
-            listOf(
-                BridgePictureSection(BridgeFetchedSource.COMMONS, BridgePictureSectionState.Asking),
-                BridgePictureSection(BridgeFetchedSource.DISCOGS, BridgePictureSectionState.Asking),
-            ),
+        sections = emptyList(),
         asking = listOf(BridgeFetchedSource.COMMONS, BridgeFetchedSource.DISCOGS),
         unreachable = null,
     )

@@ -111,8 +111,6 @@ struct MacPictureSources: View {
     private func section(_ section: BridgePictureSection) -> some View {
         let title = Text(verbatim: section.source.name)
         switch section.state {
-        case .asking:
-            EmptyView()
         case .needsKey:
             VStack(alignment: .leading, spacing: ThemeSpace.related) {
                 title.themeText(.rowTitle)

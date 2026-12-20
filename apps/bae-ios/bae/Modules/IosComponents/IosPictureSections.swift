@@ -86,8 +86,6 @@ public struct IosPictureSections: View {
     private func section(_ section: BridgePictureSection) -> some View {
         let name = Text(verbatim: section.source.name)
         switch section.state {
-        case .asking:
-            EmptyView()
         case .needsKey:
             IosListHeading(name)
             line(Text("Needs a key"))

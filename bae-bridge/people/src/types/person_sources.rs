@@ -109,7 +109,6 @@ impl BridgePersonSourceMenus {
 /// Where one source's pictures stand.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum BridgePictureSectionState {
-    Asking,
     /// The source's pictures in its order.
     Pictures {
         pictures: Vec<BridgeSourcePicture>,
@@ -140,9 +139,10 @@ pub struct BridgePictureSection {
 }
 
 /// The sections of the pictures screen after the kept pictures, in the order
-/// sources show, and the sources that could not be reached, which the screen
-/// names in one line ("bae can't reach Wikimedia Commons or Discogs offline,
-/// so only kept pictures show.") and gives no section.
+/// sources show, the sources still asked, and the sources that could not be
+/// reached. A source still asked or out of reach has no section: the screen
+/// names each group in one line ("bae can't reach Wikimedia Commons or
+/// Discogs offline, so only kept pictures show.").
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgePersonSourcePictures {
     pub sections: Vec<BridgePictureSection>,
@@ -163,7 +163,6 @@ impl BridgePersonSourcePictures {
                 .map(|section| BridgePictureSection {
                     source: BridgeFetchedSource::from_core(section.source),
                     state: match section.state {
-                        PicturesState::Asking => BridgePictureSectionState::Asking,
                         PicturesState::NeedsKey => BridgePictureSectionState::NeedsKey,
                         PicturesState::Pictures(pictures) => BridgePictureSectionState::Pictures {
                             count: u32::try_from(pictures.len())

@@ -108,7 +108,6 @@ impl SourceMenus {
 /// Where one source's pictures stand.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PicturesState {
-    Asking,
     /// The pictures the source shows, in its order.
     Pictures(Vec<SourcePicture>),
     NeedsKey,
@@ -157,11 +156,12 @@ impl SourcePictureSections {
     }
 
     /// The sections `snapshot` gives: Discogs and Wikimedia Commons, which
-    /// are the sources with pictures, each while it asks, when it needs the
-    /// key, or when it shows a picture; a source that answered with none has
-    /// no section. `kept` is the library's answer for the addresses
-    /// [`Self::addresses`] gives of `snapshot`, one row for each picture in
-    /// the same order, with whether a picture kept for the person copies it.
+    /// are the sources with pictures, each when it needs the key or when it
+    /// shows a picture. A source still asked, one that can't be reached and
+    /// one that answered with none have no section. `kept` is the library's
+    /// answer for the addresses [`Self::addresses`] gives of `snapshot`, one
+    /// row for each picture in the same order, with whether a picture kept
+    /// for the person copies it.
     pub fn of(snapshot: &SourcesSnapshot, kept: &[(String, bool)]) -> Self {
         let mut sections = Vec::new();
         let mut asking = Vec::new();
@@ -171,7 +171,7 @@ impl SourcePictureSections {
             let state = match state {
                 SourceState::Asking => {
                     asking.push(*source);
-                    PicturesState::Asking
+                    continue;
                 }
                 SourceState::NeedsKey => PicturesState::NeedsKey,
                 SourceState::Unreachable => {
