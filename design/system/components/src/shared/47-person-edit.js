@@ -4,7 +4,7 @@
     var chip = props.main ? 'Main' : props.chip;
     return h(props.label ? 'button' : 'span', Object.assign({ className: cx('bae-picturetile', props.label && 'bae-picturetile-btn', props.selected && 'bae-picturetile-sel', props.round && 'bae-picturetile-round', props.variant && 'bae-picvar-' + props.variant), style: { width: size, height: size } }, props.label ? { type: 'button', 'aria-label': props.label } : null),
       h(Artwork, { title: props.title, className: 'bae-picturetile-art', round: props.round, radius: props.square ? 0 : 'radius-artwork' }),
-      chip ? h('em', { className: cx('bae-picturetile-chip', props.main && 'bae-picturetile-chip-main', props.platform === 'ios' && 'bae-picturetile-chip-ios') }, chip) : null);
+      chip ? h('em', { className: cx('bae-picturetile-chip', props.main && 'bae-picturetile-chip-main', props.platform && 'bae-picturetile-chip-' + props.platform) }, chip) : null);
   }
 
   // A person's field in the phone editor: the label with the source's pop-up at its end, then the value as text the person can't type into; `menu`, `sources`, `source`, `none` and `offline` as `MacSourceField`'s. On iOS the open pop-up is the field's own overlay, not a system menu, so VoiceOver reads it after the value.
