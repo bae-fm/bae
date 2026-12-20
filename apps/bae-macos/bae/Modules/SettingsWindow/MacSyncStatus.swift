@@ -37,8 +37,8 @@ struct MacSyncStatus: View {
 
     @Environment(SyncStatusStore.self)
     private var status
-    @Environment(\.currentMoment)
-    private var now
+    @Environment(\.clockNow)
+    private var clockNow
 
     var body: some View {
         // swiftlint:disable:next redundant_discardable_let
@@ -96,7 +96,9 @@ struct MacSyncStatus: View {
                     }
                 }
             }
-            if let lastSynced = shown.lastSyncedLine(now: now) {
+            if let lastSynced = shown.lastSyncedLine(
+                now: CurrentMoment.resolve(clockNow)
+            ) {
                 MacRow("Last synced", value: lastSynced)
             }
         }

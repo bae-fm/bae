@@ -148,13 +148,13 @@ private struct HistoryPlays: View {
 
     @State
     private var fit = ListScreenFit()
-    @Environment(\.currentMoment)
-    private var currentMoment
+    @Environment(\.clockNow)
+    private var clockNow
 
     var body: some View {
         // Read once, so every day heading words Today and Yesterday against
         // the same moment.
-        let now = currentMoment
+        let now = CurrentMoment.resolve(clockNow)
         let sizeWindow: (CGFloat, CGFloat) -> Void = { height, rowHeight in
             store.fit(height: height, rowHeight: rowHeight, for: epoch)
         }

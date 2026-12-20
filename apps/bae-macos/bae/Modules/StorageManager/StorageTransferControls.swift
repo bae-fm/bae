@@ -20,15 +20,15 @@ struct StorageTransferControls: View {
     private var sync
     @Environment(UiStore.self)
     private var uiStore
-    @Environment(\.currentMoment)
-    private var currentMoment
+    @Environment(\.clockNow)
+    private var clockNow
 
     let items: [BridgeStorageInspectorTransfer]
 
     var body: some View {
         // Read once, so every row words its queued time against the same
         // moment.
-        let now = currentMoment
+        let now = CurrentMoment.resolve(clockNow)
         VStack(spacing: 0) {
             ForEach(items, id: \.queueId) { item in
                 transfer(item, now: now)

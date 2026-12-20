@@ -38,8 +38,8 @@ struct IosSyncStatusContainer: View {
     private var actions
     @Environment(\.openURL)
     private var openURL
-    @Environment(\.currentMoment)
-    private var now
+    @Environment(\.clockNow)
+    private var clockNow
 
     /// The reset whose question shows, once Reset from cloud prepared it.
     @State
@@ -62,7 +62,8 @@ struct IosSyncStatusContainer: View {
                     tone: shown.statusTone,
                     cause: shown.iosCauseLine.map { Text(verbatim: $0) },
                     fix: shown.fix.flatMap(fix),
-                    lastSynced: shown.lastSyncedLine(now: now).map { Text(verbatim: $0) }
+                    lastSynced: shown.lastSyncedLine(now: CurrentMoment.resolve(clockNow))
+                        .map { Text(verbatim: $0) }
                 ) {
                     if let countdown = shown.causeCountdown {
                         CountdownTimeline(countdown) { Text(verbatim: $0) }

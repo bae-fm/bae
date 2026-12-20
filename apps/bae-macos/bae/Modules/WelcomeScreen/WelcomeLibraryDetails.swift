@@ -23,8 +23,8 @@ struct WelcomeLibraryDetails: View {
     /// library with storage has one.
     @State
     private var standing = LibraryStandingRead()
-    @Environment(\.currentMoment)
-    private var now
+    @Environment(\.clockNow)
+    private var clockNow
 
     private var storage: BridgeStorageLocation? {
         if case .openable(let storage) = library.state { return storage }
@@ -69,7 +69,9 @@ struct WelcomeLibraryDetails: View {
                 if let lastSynced = status.lastSynced {
                     MacRow(
                         "Last synced",
-                        value: lastSynced.agoLine(now: now)
+                        value: lastSynced.agoLine(
+                            now: CurrentMoment.resolve(clockNow)
+                        )
                     )
                 }
             }
