@@ -63,9 +63,12 @@ struct MacPersonEditor: View {
                     MacSheetFooter {
                         MacButton("Cancel", action: onClose)
                             .keyboardShortcut(.cancelAction)
-                        MacButton("Save", kind: .primary, action: save)
-                            .keyboardShortcut(.defaultAction)
-                            .disabled(!isReady || write.isSaving)
+                        PersonEditorSave(
+                            headReader: headReader,
+                            reader: reader,
+                            write: write,
+                            action: save
+                        )
                     }
                 }
             }
@@ -114,12 +117,8 @@ struct MacPersonEditor: View {
         }
     }
 
-    private var isReady: Bool {
-        headReader.value != nil && reader.text != nil
-    }
-
     private func save() {
-        guard isReady else { return }
+        guard PersonEditorSave.isReady(headReader, reader) else { return }
         write.save(
             draft.edit,
             personId: personId,
@@ -127,6 +126,34 @@ struct MacPersonEditor: View {
             onDone: onClose,
             onError: { [uiStore] in uiStore.showError($0) }
         )
+    }
+}
+
+/// Save, on once the person's head and edit text are read and off while its
+/// write runs. It reads them itself, so a read's answer or the write's start
+/// runs no view of the form around it.
+private struct PersonEditorSave: View {
+    @CountsBody(PersonEditorSave.self)
+    private var countsBody
+
+    let headReader: PersonHeadReader
+    let reader: PersonEditReader
+    let write: PersonEditWrite
+    let action: () -> Void
+
+    /// Whether the editor holds what Save writes from.
+    static func isReady(
+        _ headReader: PersonHeadReader,
+        _ reader: PersonEditReader
+    ) -> Bool {
+        headReader.value != nil && reader.text != nil
+    }
+
+    var body: some View {
+        MacButton("Save", kind: .primary, action: action)
+            .keyboardShortcut(.defaultAction)
+            .disabled(!Self.isReady(headReader, reader) || write.isSaving)
+            .countsLayout(countsBody)
     }
 }
 

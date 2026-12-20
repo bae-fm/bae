@@ -885,6 +885,7 @@ extension WorkBudgets {
         turnOffQueueShuffleExceptions,
         browsePersonSourcesExceptions,
         editPersonExceptions,
+        savePersonExceptions,
         openAlbumFromPersonPageExceptions,
         openLinkCatalogSheetExceptions,
         openMergeSheetExceptions,

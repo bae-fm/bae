@@ -570,8 +570,9 @@ extension WorkBudgets {
         .openAlbumFromPersonPage: 619,
         // The sheet lays out in five turns as it attaches and as the
         // person's head and texts answer, and each layout asks again its five
-        // buttons, three source menus and bio field.
-        .editPerson: 612,
+        // buttons, three source menus and bio field. Save's own view asks
+        // 9 of them.
+        .editPerson: 621,
         .cancelPersonEdit: 52,
         .addOtherName: 226,
         .savePerson: 74,
