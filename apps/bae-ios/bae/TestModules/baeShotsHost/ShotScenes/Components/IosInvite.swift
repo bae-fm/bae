@@ -17,7 +17,11 @@ extension ShotScene {
         },
         component("ios.component.invite.waiting") {
             IosInvite(
-                stage: .waiting(message: Text("Sharing the library with dan@example.com…")),
+                // Verbatim, as the app interpolates the invite's address, which
+                // Markdown would otherwise turn into a link.
+                stage: .waiting(
+                    message: Text(verbatim: "Sharing the library with dan@example.com…")
+                ),
                 onCancel: {},
                 extra: {}
             )
