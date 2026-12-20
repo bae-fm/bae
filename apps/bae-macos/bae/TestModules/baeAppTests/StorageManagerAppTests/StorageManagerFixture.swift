@@ -70,15 +70,24 @@ enum StorageManagerFixture {
         try await HarnessWindow.open(
             handle: handle,
             bridging: .toolbars,
-            configureWindow: { $0.title = "Storage manager" }
-        ) {
-            MacStorageWindow(initialInspectorPresented: true)
-        } _: { run in
+            configureWindow: titleWindow,
+            screen: storageWindow
+        ) { run in
             try await run.settled("the table to show the releases") {
                 (try? table(in: run))?.numberOfRows == rows.count
             }
             try await body(run, try table(in: run))
         }
+    }
+
+    /// Titles the window as the app titles its Storage manager window.
+    private static func titleWindow(_ window: NSWindow) {
+        window.title = "Storage manager"
+    }
+
+    /// The Storage manager with its inspector shown.
+    private static func storageWindow() -> MacStorageWindow<StorageInspector> {
+        MacStorageWindow(initialInspectorPresented: true)
     }
 
     static func table(in run: HarnessWindow) throws -> StorageTable {

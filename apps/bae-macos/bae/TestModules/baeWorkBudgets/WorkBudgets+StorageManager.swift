@@ -156,7 +156,7 @@ extension WorkBudgets {
                         ["StorageContentsInspector": [.body: 2]]
                     )
                 ]
-            )
+            ),
         ]
         + [
             .askToMoveToCloud, .confirmMoveToCloud, .askToUnpin, .confirmUnpin,
