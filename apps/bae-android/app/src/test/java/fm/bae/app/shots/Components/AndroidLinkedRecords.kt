@@ -5,14 +5,11 @@ import org.junit.Test
 import uniffi.bae_bridge_people.BridgeLinkedRecord
 import uniffi.bae_bridge_shared.BridgeLookupCatalog
 
-/**
- * The component shots of `AndroidLinkedRecords`, one for each row of its preview, in a 364-wide column. The app links
- * two catalogs, MusicBrainz and Discogs, so a row that the preview draws with a Wikidata record shows the catalogs the app has.
- */
+/** The component shots of `AndroidLinkedRecords`, one for each row of its preview, in a 364-wide column. */
 class AndroidLinkedRecordsShots : BaeBoardShot() {
     @Test
-    fun androidComponentLinkedRecordsTwoRecords() =
-        component("android.component.linked-records.two-records") {
+    fun androidComponentLinkedRecordsOneRecord() =
+        component("android.component.linked-records.one-record") {
             LinkedRecords(
                 records = listOf(record(BridgeLookupCatalog.DISCOGS, "284731")),
                 unlinked = listOf(BridgeLookupCatalog.MUSIC_BRAINZ),
