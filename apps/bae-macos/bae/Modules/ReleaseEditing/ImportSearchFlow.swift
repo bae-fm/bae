@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 import MacServices
 import SwiftUI
 
@@ -8,7 +9,8 @@ enum ImportSearchFlow {
     /// Submit the form's query: every configured provider is asked at once and
     /// each answer lands on the candidate's runtime, which the pane draws — so
     /// nothing here waits for a result or holds one. Core clears the failure
-    /// the pane states as the search starts.
+    /// the pane states as the search starts. The importer counts the call
+    /// among its unanswered commands from the submit until core answers.
     @MainActor
     static func startSearch(
         importer: Importer,
@@ -17,21 +19,23 @@ enum ImportSearchFlow {
         form: CandidateSearchState
     ) {
         let query = searchQuery(from: form)
-        Task { @MainActor in
+        UnansweredCommand.task(counting: importer.unanswered) {
             do { try await importer.startCandidateSearch(key, query) }
             catch { importStore.reportFailure(error) }
         }
     }
 
     /// Re-ask the providers whose part of the candidate's search failed; the
-    /// answers land on the stored search, which the pane draws.
+    /// answers land on the stored search, which the pane draws. The importer
+    /// counts the call among its unanswered commands from the click until
+    /// core answers.
     @MainActor
     static func retrySearch(
         importer: Importer,
         importStore: ImportStore,
         key: Data
     ) {
-        Task { @MainActor in
+        UnansweredCommand.task(counting: importer.unanswered) {
             do { try await importer.retryCandidateSearch(key) }
             catch { importStore.reportFailure(error) }
         }
