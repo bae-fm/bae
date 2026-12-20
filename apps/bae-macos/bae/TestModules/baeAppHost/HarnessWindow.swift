@@ -84,11 +84,16 @@ class HarnessWindow {
     /// the app before the screen first shows, such as the view the screen
     /// opens on. A screen that presents sheets adds `.sheetStack()` or
     /// `.newPlaylistSheet()` itself. The screen's debounced waits run on
-    /// `debounceClock`.
+    /// `debounceClock`. A screen the app shows in a window of its own, such
+    /// as the Storage manager, gives that window's `bridging` and
+    /// `configureWindow`, so the window shows the screen's toolbar as the
+    /// app's does.
     static func open<Screen: View, Result>(
         handle: @autoclosure () throws -> FakeAppHandle,
         prepare: (FakeApp) -> Void = { _ in },
         debounceClock: any Clock<Duration> = ContinuousClock(),
+        bridging: NSHostingSceneBridgingOptions = [],
+        configureWindow: (NSWindow) -> Void = { $0.showOnlyWindowButtons() },
         screen: @MainActor () -> Screen,
         _ body: (HarnessWindow) async throws -> Result
     ) async throws -> Result {
@@ -98,6 +103,8 @@ class HarnessWindow {
                     screen,
                     on: app,
                     debounceClock: debounceClock,
+                    bridging: bridging,
+                    configureWindow: configureWindow,
                     body
                 )
             }
@@ -121,6 +128,8 @@ class HarnessWindow {
         _ screen: @MainActor () -> Screen,
         on app: FakeApp,
         debounceClock: any Clock<Duration> = ContinuousClock(),
+        bridging: NSHostingSceneBridgingOptions = [],
+        configureWindow: (NSWindow) -> Void = { $0.showOnlyWindowButtons() },
         _ body: (HarnessWindow) async throws -> Result
     ) async throws -> Result {
         // It counts the views' work, and records no pictures.
@@ -138,8 +147,10 @@ class HarnessWindow {
             content,
             on: app,
             size: CGSize(width: 1_400, height: 900),
+            bridging: bridging,
             viewWork: temporary.recorder.viewWork,
             panels: panels,
+            configureWindow: configureWindow,
             body
         )
     }
@@ -153,6 +164,7 @@ class HarnessWindow {
         on app: FakeApp,
         size: CGSize,
         sizing: NSHostingSizingOptions = [],
+        bridging: NSHostingSceneBridgingOptions = [],
         viewWork: ViewWorkCounter,
         panels: SystemPanel.Asked = SystemPanel.Asked(),
         subject: String = "the screen's window",
@@ -164,7 +176,7 @@ class HarnessWindow {
             content: content,
             contentSize: size,
             sizing: sizing,
-            bridging: [],
+            bridging: bridging,
             configureWindow: configureWindow,
             onClose: {}
         )

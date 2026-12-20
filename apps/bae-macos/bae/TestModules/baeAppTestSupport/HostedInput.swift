@@ -271,6 +271,26 @@ extension HostedInput {
         }
     }
 
+    /// A press on the heading of the table's column at `column`, sent to the
+    /// table's header view, whose own tracking takes the release as a click,
+    /// as `track(_:at:modifiers:)` sends a press to a control.
+    static func click(
+        headingOf column: Int,
+        in table: NSTableView
+    ) throws {
+        let window = try #require(table.window)
+        let header = try #require(table.headerView)
+        let rect = header.headerRect(ofColumn: column)
+        try track(
+            at: header.convert(NSPoint(x: rect.midX, y: rect.midY), to: nil),
+            movement: nil,
+            modifiers: [],
+            in: window
+        ) {
+            header.mouseDown(with: $0)
+        }
+    }
+
     /// A press on `row`, which the window routes to the view it hits.
     static func click(
         row: Int,

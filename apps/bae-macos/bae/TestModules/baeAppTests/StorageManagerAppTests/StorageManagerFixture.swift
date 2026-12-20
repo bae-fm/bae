@@ -54,7 +54,8 @@ enum StorageManagerFixture {
     /// The name of the first file of the release `id` names.
     static func audioName(of id: String) -> String { "\(id) track.flac" }
 
-    /// Opens the Storage manager and runs `body` once its table shows the
+    /// Opens the Storage manager in a window with its toolbar, as the app's
+    /// Storage manager window is, and runs `body` once its table shows the
     /// releases.
     static func open(
         _ body: (HarnessWindow, StorageTable) async throws -> Void
@@ -72,7 +73,11 @@ enum StorageManagerFixture {
                 )
             )
         )
-        try await HarnessWindow.open(handle: handle) {
+        try await HarnessWindow.open(
+            handle: handle,
+            bridging: .toolbars,
+            configureWindow: { $0.title = "Storage manager" }
+        ) {
             MacStorageWindow(initialInspectorPresented: true)
         } _: { run in
             try await run.settled("the table to show the releases") {
@@ -85,6 +90,35 @@ enum StorageManagerFixture {
     static func table(in run: HarnessWindow) throws -> StorageTable {
         let content = try #require(run.window.contentView)
         return try #require(content.firstDescendant(ofType: StorageTable.self))
+    }
+
+    /// The toolbar's Filter field, the window's one editable text field.
+    static func filterField(in run: HarnessWindow) throws -> NSTextField {
+        let frame = try #require(run.window.contentView?.superview)
+        return try #require(
+            SnapshotTestSupport.descendants(of: frame)
+                .compactMap { $0 as? NSTextField }
+                .first { $0.isEditable },
+            "the Storage manager's toolbar has no Filter field"
+        )
+    }
+
+    /// The album titles the table's rows show, from top to bottom.
+    static func shownTitles(in run: HarnessWindow) throws -> [String] {
+        let titles = Set(rows.map(\.album.title))
+        return try run.texts()
+            .filter { titles.contains($0.text) }
+            .sorted { $0.frame.minY < $1.frame.minY }
+            .map(\.text)
+    }
+
+    /// Clicks the heading of the column titled `title`.
+    static func clickHeading(_ title: String, of table: StorageTable) throws {
+        let index = try #require(
+            table.tableColumns.firstIndex { $0.title == title },
+            "the table has no column titled \(title)"
+        )
+        try HostedInput.click(headingOf: index, in: table)
     }
 
     private static func inspector(_ row: BridgeStorageRow)

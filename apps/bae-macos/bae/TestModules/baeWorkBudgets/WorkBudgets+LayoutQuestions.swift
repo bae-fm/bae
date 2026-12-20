@@ -109,6 +109,13 @@ extension WorkBudgets {
         .storageManager(.pinRelease): 1,
         .storageManager(.askToUnpin): 87,
         .storageManager(.confirmUnpin): 62,
+        // Four runs give 539 to 580 for the one row left on screen: in the
+        // higher runs the footer and the hairline above it lay out again.
+        .storageManager(.filterByText): 580,
+        // Five repeats give 935 to 976 for the two rows left on screen.
+        .storageManager(.showCloudReleases): 976,
+        // Three repeats give 1804 each time for the four rows on screen.
+        .storageManager(.sortBySize): 1804,
         // Three repeats of the case give 478, 478 and 482.
         .welcomeCode(.acknowledgeEndedInvite): 482,
         // Three repeats of the case give this count each time.
