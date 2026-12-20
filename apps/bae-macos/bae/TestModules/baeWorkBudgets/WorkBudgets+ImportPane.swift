@@ -177,11 +177,9 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "As the picker closes, the window becomes key again and the sheet ends, and each changes the window's environment. The import list's split hands its two sides new root views at each change, and SwiftUI updates the filter field's binding to the typed filter at each change, so the field and the search field inside it run though they show no change; the split's parts and the list's other views find nothing changed.",
+                "As the picker closes, the window becomes key again and the sheet ends, and each changes the window's environment. The import list's split hands its list, its hairline and its pane a new root view at each change, which runs each root. A split that kept its root views for such a change updated its sides a turn later in the selection's commands, over their turn budgets.",
                 [
-                    "ImportListFilterField": [.body: 2],
-                    "MacSearchField": [.body: 2],
-                    "ModalHosted": [.body: 6],
+                    "ModalHosted": [.body: 6]
                 ]
             ),
         ]

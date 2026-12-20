@@ -20,8 +20,15 @@ public struct MacSearchField: View, @MainActor Equatable {
     private var countsBody
 
     var kind: MacSearchFieldKind = .search
-    @Binding
-    var text: String
+    /// The text the field shows, as its caller read it. The caller reads the
+    /// text where it holds it, so a change to the text runs the caller and
+    /// then this field.
+    let text: String
+    /// Where the person's typing goes, inside a value so that SwiftUI never
+    /// updates it as a binding of this view: SwiftUI updates each binding a
+    /// view holds at each change of the window's environment, such as the
+    /// window becoming key, and finds a binding to a store changed each time.
+    let edits: SearchFieldEdits
     var prompt: LocalizedStringKey
     var focused: FocusState<Bool>.Binding
     var onEscape: () -> Void = {}
@@ -34,7 +41,8 @@ public struct MacSearchField: View, @MainActor Equatable {
         onEscape: @escaping () -> Void = {}
     ) {
         self.kind = kind
-        _text = text
+        self.text = text.wrappedValue
+        edits = SearchFieldEdits(text: text)
         self.prompt = prompt
         self.focused = focused
         self.onEscape = onEscape
@@ -61,7 +69,7 @@ public struct MacSearchField: View, @MainActor Equatable {
             // The prompt is drawn here, since a plain field on macOS draws
             // its own in the system's placeholder colour. The title is an
             // empty String, not a literal, so it is not a localizable key.
-            TextField(String(), text: $text)
+            TextField(String(), text: edits.text)
                 .overlay(alignment: .leading) {
                     if text.isEmpty {
                         Text(prompt)
@@ -142,4 +150,9 @@ private struct MacSearchFieldBox: ViewModifier {
             content
         }
     }
+}
+
+/// The binding a search field's typing goes to (`MacSearchField.edits`).
+struct SearchFieldEdits {
+    let text: Binding<String>
 }

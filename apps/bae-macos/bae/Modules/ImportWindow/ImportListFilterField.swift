@@ -9,8 +9,7 @@ struct ImportListFilterField: View {
     @CountsBody(ImportListFilterField.self)
     private var countsBody
 
-    @Binding
-    var text: String
+    let text: ImportFilterText
     var focused: FocusState<Bool>.Binding
     /// Reads the count for the filter the field holds now; `nil` while
     /// nothing narrows the list, and while core has not counted under this
@@ -22,7 +21,7 @@ struct ImportListFilterField: View {
         HStack(spacing: ThemeSpace.related) {
             MacSearchField(
                 kind: .inline,
-                text: $text,
+                text: text.binding,
                 prompt: "Filter",
                 focused: focused
             )
@@ -33,9 +32,9 @@ struct ImportListFilterField: View {
                     total: narrowed.total.formatted()
                 )
             }
-            if !text.isEmpty {
+            if !text.binding.wrappedValue.isEmpty {
                 Button {
-                    text = ""
+                    text.binding.wrappedValue = ""
                 } label: {
                     Image(systemName: "xmark.circle.fill")
                         .themeIcon(ImportFilterBarLayout.glyph)
