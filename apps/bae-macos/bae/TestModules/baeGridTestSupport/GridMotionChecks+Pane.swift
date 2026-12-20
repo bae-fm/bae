@@ -40,15 +40,30 @@ extension GridMotionChecks {
         }
         // A motion drawn on few frames, which a loaded machine makes, has too
         // few readings to tell a card that moves with the pane from one that
-        // jumps.
+        // jumps. The window's compositor plays the slide whether or not the
+        // main thread draws frames, so a stretch of the main thread with no
+        // sample, from a sample before the slide to one after it, shows
+        // nothing of the slide.
         let drawn = samples.filter(\.motion).count
-        if judged < 3, drawn >= 8 {
+        let stalled = zip(samples, samples.dropFirst())
+            .contains { a, b in
+                let from =
+                    (a.visible.width - before.visible.width) / widthChange
+                let to = (b.visible.width - before.visible.width) / widthChange
+                return from <= 0.05 && to >= 0.95
+                    && b.time - a.time > Self.stalledSampling
+            }
+        if judged < 3, drawn >= 8, !stalled {
             found.append(
                 "only \(judged) samples of a moving card fell while the pane moved, of \(drawn) samples of the motion"
             )
         }
         return found
     }
+
+    /// The time between two samples that no frame of a moving pane could
+    /// fall in without the main thread having stalled: six frames at 60 Hz.
+    static let stalledSampling: TimeInterval = 0.1
 
     /// The frame `share` of the way from `from` to `to`.
     static func between(_ from: CGRect, _ to: CGRect, _ share: CGFloat)
