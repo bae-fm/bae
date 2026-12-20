@@ -41,7 +41,10 @@ public struct IosLightbox<Content: View, Strip: View>: View {
             closeButton
                 .zIndex(1)
                 .accessibilitySortPriority(1)
+            // The picture, or its spinner or failure, comes before the foot,
+            // which VoiceOver would otherwise read first.
             content
+                .accessibilitySortPriority(0.5)
         }
         .overlay(alignment: .bottom) {
             foot
