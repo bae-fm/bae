@@ -212,7 +212,10 @@ struct MacPressingRow: View {
                     .accessibilityAddTraits(.isImage)
             }
             else {
+                // Hidden, so the pick action its cell carries makes no
+                // element for VoiceOver to land on.
                 Color.clear.frame(width: 0, height: 0)
+                    .accessibilityHidden(true)
             }
         }
     }

@@ -2785,7 +2785,10 @@ details column takes the spare width, at least 100pt. Columns are 16pt apart, an
 column. The year is strong, the label secondary, and the catalog number,
 country, format and details tertiary. The details cell shows each detail in the
 catalog's own words and casing, such as `Club edition` or `LP`, as separate
-words 8pt apart, with no separator between one detail and the next. When a row's lead record names a pressing the library already
+words 8pt apart, with no separator between one detail and the next. On the
+Mac, VoiceOver reads each cell of a pressing's row as its text, and a dot by
+its identifier kind's name, and pressing any of them picks the row. VoiceOver
+skips an empty cell. When a row's lead record names a pressing the library already
 holds, every list that shows that row says *In library*. The label follows
 the library as it gains and loses the release.
 

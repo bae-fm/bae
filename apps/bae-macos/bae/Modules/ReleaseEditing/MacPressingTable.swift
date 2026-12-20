@@ -155,7 +155,7 @@ struct PressingTableRow<Cell: View, Details: View, Chevron: View>: View {
                 PressingCell(piece: .cell(column), pick: pick) { cell(column) }
             }
             details
-                .accessibilityAction { pick() }
+                .modifier(PicksRow(pick: pick))
                 .layoutPiece(PressingPiece.details)
             ForEach(kinds, id: \.self) { kind in
                 PressingCell(piece: .cell(.kind(kind)), pick: pick) {
@@ -190,13 +190,18 @@ struct PressingCell<Content: View>: View {
 }
 
 /// Gives a cell the accessibility action that picks its row, where it has one.
+/// The cell still reads as what it shows, a text or a dot, and not as a
+/// button: the row is the one thing a person picks, and its cells are its
+/// facts.
 private struct PicksRow: ViewModifier {
     let pick: (() -> Void)?
 
     @ViewBuilder
     func body(content: Content) -> some View {
         if let pick {
-            content.accessibilityAction { pick() }
+            content
+                .accessibilityAction { pick() }
+                .accessibilityRemoveTraits(.isButton)
         }
         else {
             content
