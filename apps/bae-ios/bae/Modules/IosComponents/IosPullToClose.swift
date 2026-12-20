@@ -6,9 +6,11 @@ import UIKit
 /// thrown past it. A pan recognizer of the container reads the finger and
 /// moves the card's hosting view, so no frame of the pull reaches a SwiftUI
 /// view; SwiftUI draws the card's content once, and again when what the
-/// content shows changes. The card moves by its layer's transform, because
-/// UIKit computes a view's safe area from the view's own transform: a moving
-/// view's safe area changes, and the content would lay out again.
+/// content shows changes. The card's content moves as the sublayers of the
+/// hosting view, and the hosting view stays in its place: UIKit computes a
+/// view's safe area from where the view stands, so a view that moved below
+/// the status bar would get a safe area of zero, and the content would lay out
+/// again.
 ///
 /// The card's content runs in a hosting view of its own, with the
 /// environment of the view that holds the card.
@@ -95,7 +97,7 @@ public final class IosPullToCloseController: UIViewController, UIGestureRecogniz
     /// Moves the card `down` points, under a finger that has pulled that
     /// far.
     func follow(_ down: CGFloat) {
-        host.view.layer.transform = CATransform3DMakeTranslation(0, down, 0)
+        host.view.layer.sublayerTransform = CATransform3DMakeTranslation(0, down, 0)
     }
 
     /// Closes the card when the pull that let go would throw it past
@@ -118,7 +120,7 @@ public final class IosPullToCloseController: UIViewController, UIGestureRecogniz
             initialSpringVelocity: 0,
             options: [.allowUserInteraction]
         ) {
-            self.host.view.layer.transform = CATransform3DIdentity
+            self.host.view.layer.sublayerTransform = CATransform3DIdentity
         }
     }
 }
