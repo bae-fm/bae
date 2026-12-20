@@ -30,6 +30,7 @@ bae_swift_test_library(
         "HandlelessFakeTests.swift",
         "HeldWhileWritingTests.swift",
         "HistoryStoreTests.swift",
+        "ImageStorePendingTests.swift",
         "ImageStoreTests.swift",
         "LatestFeedTests.swift",
         "LibrarySessionOpenerTests.swift",

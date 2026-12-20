@@ -356,20 +356,18 @@ extension ImageStore {
     // Stay on the caller's actor until the store counts the request. A
     // view gives up its scheduled read as it calls us, so a hop before
     // registration would let the window report idle between the two.
-    nonisolated(nonsending) private func imageResult(
+    // A request counts through its slot's ask (`ImageAsk`), else through
+    // one of its own.
+    nonisolated(nonsending) func imageResult(
         _ content: ImageContent,
         pointSize: CGFloat,
         displayScale: CGFloat,
         turn: ImageTurn,
-        present: ImagePresentation?
+        present: ImagePresentation?,
+        ask: ImageAsk? = nil
     ) async -> ImageResult {
-        #if DEBUG
-            // A request that joins a load already under way drops its count
-            // in the fake, which answers the load once (below).
-            let counted = ImageAsk(counting: [asked])
-            var pending = unanswered.map { ImageAsk(counting: [$0]) }
-            defer { withExtendedLifetime((counted, pending)) {} }
-        #endif
+        let ask = ask ?? self.ask()
+        defer { withExtendedLifetime(ask) {} }
         let key = cacheKey(
             content,
             pointSize: pointSize,
@@ -406,12 +404,10 @@ extension ImageStore {
                 )
             }
             guard let request else { return .failure(CancellationError()) }
-            #if DEBUG
-                // Slots share one answer from the fake. The first request
-                // waits for the task through decode and delivery, even if
-                // its slot disappears while another still wants the image.
-                if !request.started { pending = nil }
-            #endif
+            // Slots share one answer from the fake. The first request waits
+            // for the task through decode and delivery, even if its slot
+            // disappears while another still wants the image.
+            if !request.started { ask.joinedARunningLoad() }
             let result = await request.load.task.value
             inFlightLoads.finish(waiter)
             return result
@@ -692,8 +688,8 @@ private final class LoadControl: @unchecked Sendable {
     }
 }
 
-private typealias ImageResult = Result<DecodedImage?, any Error>
-private typealias ImagePresentation = @MainActor @Sendable (ImageResult) -> Void
+typealias ImageResult = Result<DecodedImage?, any Error>
+typealias ImagePresentation = @MainActor @Sendable (ImageResult) -> Void
 
 private final class InFlightImageLoad: @unchecked Sendable {
     let control = LoadControl()

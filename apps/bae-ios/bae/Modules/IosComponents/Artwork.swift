@@ -175,14 +175,16 @@ private struct ArtworkImage: UIViewRepresentable {
             guard self.pixels != pixels else { return }
             self.pixels = pixels
             loading = true
-            // The ask counts from here, before the task runs.
+            // The ask counts from here, before the task runs, until the
+            // slot shows what the load gave.
             let ask = images.ask()
             load.replace { [weak self] in
                 defer { withExtendedLifetime(ask) {} }
                 let outcome = await images.load(
                     request.content,
                     pointSize: side,
-                    displayScale: request.displayScale
+                    displayScale: request.displayScale,
+                    ask: ask
                 )
                 guard !Task.isCancelled, let self else { return }
                 switch outcome {
