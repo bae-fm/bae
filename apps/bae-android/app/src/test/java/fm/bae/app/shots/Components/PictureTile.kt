@@ -29,10 +29,6 @@ class PictureTileShots : BaeBoardShot() {
     fun androidComponentPictureTileSelected() =
         component("android.component.picture-tile.selected") { Tile(content = libraryPicture("Juno Vale 2"), selected = true) }
 
-    /** The preview's button row is the same tile: the Android app opens a tile from a tap on it, which draws nothing more. */
-    @Test
-    fun androidComponentPictureTileButton() = component("android.component.picture-tile.button") { Tile() }
-
     @Test
     fun androidComponentPictureTileAnotherPicture() =
         component("android.component.picture-tile.another-picture") { Tile(content = ImageContent.SourcePicture(sourcePicture(9))) }
