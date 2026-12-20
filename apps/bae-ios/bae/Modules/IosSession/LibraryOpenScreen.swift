@@ -47,8 +47,9 @@ public struct LibraryOpenScreen: View {
     private var sheetEnvironment
 
     public var body: some View {
-        // The destinations read the path this body drew, not the state: SwiftUI
-        // builds a pushed screen before the state shows the push.
+        // The destinations read the path this body drew: read from the state
+        // when SwiftUI builds a pushed screen, the path still lacks the screens
+        // a push added, so each back button would name the browse title.
         let pushed = path
         return sheetEnvironment.libraryOpen(service: service, playbackScreens: playbackScreens)
             .install(

@@ -7,14 +7,18 @@
 /// swipe-back show its rows at once.
 extension WorkBudgets {
     static let layoutQuestionTotals: [Interaction: Int] = [
-        // Each library row's More menu asks its confirmation in place, and the
+        // Each library row's More menu asks its confirmation in place, so the
         // welcome's screens ask the questions of those menus.
         .openAddLibrary: 235,
         .openWelcomeCode: 630,
         .openWelcomeCodeOnEmptyDevice: 309,
         .typeWelcomeCode: 99,
         .submitInvalidWelcomeCode: 197,
+        // The welcome's library rows, with their More menus, are under the
+        // scanner and ask the same questions as on `.openAddLibrary`.
         .openWelcomeScanner: 155,
+        // The scanner closes onto the welcome, whose library rows' More menus
+        // ask their confirmation in place.
         .closeWelcomeScanner: 271,
         .openAlbumDetail: 473,
         .openHistory: 369,
@@ -28,8 +32,8 @@ extension WorkBudgets {
         .askToRemoveLibrary: 391,
         .removeLibrary: 362,
         // 2 of the questions are from `IosScreen`'s stack of its content.
-        // The library rows' More menus and the album grid under the list ask
-        // 24 more than before.
+        // The library list's rows, with their More menus, and the album grid
+        // under the list ask 426 questions; the count is the same in each run.
         .switchLibrary: 426,
         // The total covers the screens from the library closing to the welcome
         // asking about the removal. Repeated runs ask the same total, so a
@@ -73,8 +77,9 @@ extension WorkBudgets {
         // The column under the search field asks the notice its height in
         // the room left and its own height, to fill the room by layout.
         .searchWithNoMatches: 84,
-        // The results and the notice that replaces them ask 8 more than
-        // before.
+        // The results list and the notice that replaces it each ask their
+        // questions in the one turn that swaps them; the count is the same in
+        // each run.
         .replaceSearchQuery: 81,
         .clearSearch: 310,
         .cancelSearch: 361,
@@ -209,9 +214,11 @@ extension WorkBudgets {
         .setRepeat: 18,
         .closeFullPlayer: 17,
         .openTrackMenu: 26,
-        // The now-playing bar and its artwork ask 4 more than before.
+        // The now-playing bar and its artwork ask their questions as the
+        // sheet of receivers opens over them; the count is the same in each run.
         .openPlayOn: 284,
-        // The now-playing bar and the queue's artwork ask 4 more than before.
+        // The now-playing bar and the queue's artwork ask their questions as
+        // the lanes open; the count is the same in each run.
         .openQueue: 417,
         .skipToQueueRow: 528,
         .removeFromQueue: 39,
