@@ -1,6 +1,7 @@
 import AppKit
 import BaeKit
 import MacServices
+import StorageManager
 import SwiftUI
 
 /// The app's windows: the primary one, Settings and the Storage Manager.
@@ -67,13 +68,13 @@ extension AppDelegate {
                     .modalWindows(modalWindows),
                 contentSize: CGSize(width: 1100, height: 660),
                 sizing: .minSize,
-                bridging: .toolbars,
+                bridging: StorageManagerWindowFrame.bridging,
                 framePlacement: framePlacement(
                     named: "Storage Manager",
                     in: .storageManager
                 ),
                 configureWindow: {
-                    $0.title = String(localized: "Storage manager")
+                    StorageManagerWindowFrame.configure($0)
                     $0.identifier = ErrorAlertWindow.storageManager.identifier
                 },
                 onClose: { [weak self] in self?.storageManagerWindow = nil }

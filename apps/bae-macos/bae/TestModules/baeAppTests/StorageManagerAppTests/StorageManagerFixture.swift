@@ -69,8 +69,8 @@ enum StorageManagerFixture {
         )
         try await HarnessWindow.open(
             handle: handle,
-            bridging: .toolbars,
-            configureWindow: titleWindow,
+            bridging: StorageManagerWindowFrame.bridging,
+            configureWindow: StorageManagerWindowFrame.configure,
             screen: storageWindow
         ) { run in
             try await run.settled("the table to show the releases") {
@@ -78,11 +78,6 @@ enum StorageManagerFixture {
             }
             try await body(run, try table(in: run))
         }
-    }
-
-    /// Titles the window as the app titles its Storage manager window.
-    private static func titleWindow(_ window: NSWindow) {
-        window.title = "Storage manager"
     }
 
     /// The Storage manager with its inspector shown.

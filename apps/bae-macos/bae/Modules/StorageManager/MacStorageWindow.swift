@@ -19,6 +19,17 @@ public enum StorageManagerWindowSize {
     public static let minimumHeight: CGFloat = 348
 }
 
+/// What the Storage Manager window shows around its content: the toolbar
+/// that `MacStorageWindow` declares, and the window's title, which the Window
+/// menu and VoiceOver read.
+public enum StorageManagerWindowFrame {
+    public static let bridging: NSHostingSceneBridgingOptions = .toolbars
+
+    public static func configure(_ window: NSWindow) {
+        window.title = String(localized: "Storage manager")
+    }
+}
+
 /// The Storage Manager window: the release list, and beside it, while the
 /// inspector is shown, the `Inspector` it hosts.
 public struct MacStorageWindow<Inspector: View>: View {
