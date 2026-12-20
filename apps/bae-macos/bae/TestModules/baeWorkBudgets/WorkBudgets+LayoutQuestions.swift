@@ -419,12 +419,12 @@ extension WorkBudgets {
         .importList(.importSelection): 1320,
         .importList(.separateRow): 207,
         .importPane(.identifyAutomatically): 300,
-        // Over the fake core, whose search answers in the order the test
-        // gives; the release groups' views answer most. One run of six
-        // counted 1296, the others 1288.
-        .importPane(.searchCatalog): 1296,
+        .importPane(.searchCatalog): 1288,
         .importPane(.pickPressing): 1233,
         .importPane(.editAlbumTitle): 25,
+        // As the picker closes, the window becomes key again and the sheet
+        // ends; in some runs SwiftUI lays the closing sheet out once more
+        // as it updates the window for the two, 59 questions.
         .importPane(.changeCover): 667,
         .importPane(.startImport): 100,
         .importList(.showAllFound): 457,

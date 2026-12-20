@@ -55,13 +55,7 @@ extension WorkBudgets {
                     "MacFindOnline": [.body: 2],
                     "MacFindOnlineContainer": [.body: 2],
                 ]
-            ),
-            (
-                "The results show two section headers, and in one run of six one of them ran its body once more.",
-                [
-                    "FindOnlineSectionHeader": [.body: 3]
-                ]
-            ),
+            )
         ]
     )
 
@@ -164,7 +158,7 @@ extension WorkBudgets {
         interaction: .importPane(.changeCover),
         turns: 7,
         reason:
-            "The cover picker shows the write in progress and closes, and the pane receives and loads the new cover, in some runs in a turn less."
+            "The cover picker shows the write in progress and closes, and the pane receives and loads the new cover. As the picker closes, the window becomes key again and the sheet ends, and SwiftUI updates the window for the two in one turn of the main run loop or in two."
     )
 
     static let changeImportCoverExceptions = exceptions(
@@ -183,7 +177,7 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "The import window runs twice as the picker closes and hands the sidebar and the pane new bindings, which rerun them though they show no change; the pane's third run shows the new cover.",
+                "As the picker closes, the window becomes key again and the sheet ends, and each changes the window's environment. The import list's split hands its two sides new root views at each change, and the sidebar and the pane hold bindings made of closures, which SwiftUI counts as changed at each change of their window's environment, so these views run at each of the two though they show no change; the pane's third run shows the new cover.",
                 [
                     "CandidateListMenu": [.body: 2],
                     "IdentificationProgressSlot": [.body: 2],
