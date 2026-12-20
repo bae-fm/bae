@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitViews
+import MacComponents
 import SwiftUI
 
 /// The import list's filter row: the filter field, then the status controls
@@ -9,7 +10,7 @@ struct MacImportFilterRow<Trailing: View>: View {
     @CountsBody(MacImportFilterRow.self)
     private var countsBody
 
-    let filterText: ImportFilterText
+    let filterText: TextEdits
     /// Reads the count for the filter the field holds now; `nil` while
     /// nothing narrows the list, and while core has not counted under this
     /// filter. The filter field reads it, so a new count redraws only the
@@ -37,14 +38,4 @@ struct MacImportFilterRow<Trailing: View>: View {
         .onTapGesture { filterFocused = true }
         .countsLayout(countsBody)
     }
-}
-
-/// The typed filter, which the filter field shows and edits. The views pass
-/// it down inside this value, and the field reads it, so a new filter runs
-/// the field alone. SwiftUI updates a binding that a view holds at each
-/// change of the window's environment, such as the window becoming key, and
-/// never finds a binding made of closures unchanged, so no view holds this
-/// one as a binding of its own.
-struct ImportFilterText {
-    let binding: Binding<String>
 }

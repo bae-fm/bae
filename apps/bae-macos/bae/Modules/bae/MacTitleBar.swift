@@ -72,7 +72,7 @@ struct MacTitleBar: View {
             HStack(spacing: ThemeSpace.group) {
                 Spacer()
                 MacSearchField(
-                    text: $searchText,
+                    edits: TextEdits($searchText),
                     prompt: "Search",
                     focused: $searchFocused,
                     onEscape: {

@@ -3,6 +3,7 @@ import SwiftUI
 
 @testable import Fixtures
 @testable import ImportWindow
+@testable import MacComponents
 @testable import MacServices
 @testable import ShotStaging
 @testable import ShotsHarness
@@ -56,9 +57,7 @@ extension ShotScene {
         component(id, width: 420, height: 52) {
             importStores(
                 MacImportFilterRow(
-                    filterText: ImportFilterText(
-                        binding: .constant(state.typed)
-                    ),
+                    filterText: TextEdits(.constant(state.typed)),
                     narrowed: { state.narrowed },
                     trailing: { filterControls(state) }
                 )

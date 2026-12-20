@@ -24,25 +24,22 @@ public struct MacSearchField: View, @MainActor Equatable {
     /// text where it holds it, so a change to the text runs the caller and
     /// then this field.
     let text: String
-    /// Where the person's typing goes, inside a value so that SwiftUI never
-    /// updates it as a binding of this view: SwiftUI updates each binding a
-    /// view holds at each change of the window's environment, such as the
-    /// window becoming key, and finds a binding to a store changed each time.
-    let edits: SearchFieldEdits
+    /// Where the person's typing goes (`TextEdits`).
+    let edits: TextEdits
     var prompt: LocalizedStringKey
     var focused: FocusState<Bool>.Binding
     var onEscape: () -> Void = {}
 
     public init(
         kind: MacSearchFieldKind = .search,
-        text: Binding<String>,
+        edits: TextEdits,
         prompt: LocalizedStringKey,
         focused: FocusState<Bool>.Binding,
         onEscape: @escaping () -> Void = {}
     ) {
         self.kind = kind
-        self.text = text.wrappedValue
-        edits = SearchFieldEdits(text: text)
+        text = edits.binding.wrappedValue
+        self.edits = edits
         self.prompt = prompt
         self.focused = focused
         self.onEscape = onEscape
@@ -69,7 +66,7 @@ public struct MacSearchField: View, @MainActor Equatable {
             // The prompt is drawn here, since a plain field on macOS draws
             // its own in the system's placeholder colour. The title is an
             // empty String, not a literal, so it is not a localizable key.
-            TextField(String(), text: edits.text)
+            TextField(String(), text: edits.binding)
                 .overlay(alignment: .leading) {
                     if text.isEmpty {
                         Text(prompt)
@@ -152,7 +149,16 @@ private struct MacSearchFieldBox: ViewModifier {
     }
 }
 
-/// The binding a search field's typing goes to (`MacSearchField.edits`).
-struct SearchFieldEdits {
-    let text: Binding<String>
+/// The binding a text field's typing goes to, inside a value so that SwiftUI
+/// never updates it as a binding of a view that passes it on: SwiftUI updates
+/// each binding a view holds at each change of the window's environment, such
+/// as the window becoming key, and finds a binding to a store or one made of
+/// closures changed each time. A view that shows the text reads it from
+/// `binding` in its own body, so a new text runs that view.
+public struct TextEdits {
+    public let binding: Binding<String>
+
+    public init(_ binding: Binding<String>) {
+        self.binding = binding
+    }
 }

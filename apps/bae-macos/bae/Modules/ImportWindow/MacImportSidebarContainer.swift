@@ -109,9 +109,9 @@ struct MacImportSidebarContainer: View {
     @State
     private var reveals = PassthroughSubject<Int, Never>()
 
-    private var filterText: ImportFilterText {
-        ImportFilterText(
-            binding: Binding(
+    private var filterText: TextEdits {
+        TextEdits(
+            Binding(
                 get: { uiStore.importCandidateFilterText },
                 set: {
                     cancelReveal()

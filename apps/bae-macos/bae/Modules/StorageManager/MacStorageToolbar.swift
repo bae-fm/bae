@@ -89,7 +89,7 @@ private struct StorageFilterField: View {
     var body: some View {
         MacSearchField(
             kind: .filter,
-            text: $text,
+            edits: TextEdits($text),
             prompt: "Filter",
             focused: $focused,
             onEscape: { focused = false }

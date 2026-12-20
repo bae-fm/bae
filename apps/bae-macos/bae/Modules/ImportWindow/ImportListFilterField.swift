@@ -9,7 +9,7 @@ struct ImportListFilterField: View {
     @CountsBody(ImportListFilterField.self)
     private var countsBody
 
-    let text: ImportFilterText
+    let text: TextEdits
     var focused: FocusState<Bool>.Binding
     /// Reads the count for the filter the field holds now; `nil` while
     /// nothing narrows the list, and while core has not counted under this
@@ -21,7 +21,7 @@ struct ImportListFilterField: View {
         HStack(spacing: ThemeSpace.related) {
             MacSearchField(
                 kind: .inline,
-                text: text.binding,
+                edits: text,
                 prompt: "Filter",
                 focused: focused
             )

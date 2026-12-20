@@ -108,7 +108,7 @@ private struct ShotSearchField: View {
     var body: some View {
         MacSearchField(
             kind: kind,
-            text: $text,
+            edits: TextEdits($text),
             prompt: prompt,
             focused: $focused
         )
