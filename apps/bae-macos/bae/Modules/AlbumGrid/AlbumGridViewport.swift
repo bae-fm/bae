@@ -932,11 +932,11 @@ extension AlbumGridViewport {
     /// the person last scrolled to stays the one on top, so that the pane
     /// closing brings back what it opened over; with none yet, the slot on
     /// top now.
-    func paneMoves(_ pane: SidePaneMotion) {
+    func paneMoves() {
         if anchor == nil {
             anchorTopSlot()
             onAnchor()
         }
-        widthMoves(.pane(pane))
+        widthMoves(.pane)
     }
 }
