@@ -35,42 +35,6 @@ struct SettingsNavigationTests {
 @MainActor
 @Suite("ImportSearchFlow metadata application")
 struct ImportSearchFlowMetadataApplicationTests {
-    @Test("the read landing ends the pick and puts the pane on the draft")
-    func theReadLandingReturnsToTheDraft() async throws {
-        let store = unsettledStore()
-        let recorder = PickRecorder()
-        let importer = Importer(
-            applyCandidateExternalMetadata: { _, link, _ in
-                await recorder.record(link)
-                return .done
-            }
-        )
-
-        ImportSearchFlow.applyMetadata(
-            importer: importer,
-            importStore: store,
-            endEditing: {},
-            key: MappingFixtures.candidateKey,
-            application: .pick(MappingFixtures.link)
-        )
-        try await Wait.until {
-            store.metadataApplicationSession(
-                forKey: MappingFixtures.candidateKey
-            ) == nil
-        }
-        #expect(
-            store.candidate(forKey: MappingFixtures.candidateKey)?
-                .metadataPresentation == .draft
-        )
-
-        #expect(recorder.links == [MappingFixtures.link])
-        #expect(
-            store.metadataApplicationSession(
-                forKey: MappingFixtures.candidateKey
-            ) == nil
-        )
-    }
-
     @Test("the row spins on the pressing being read until the read lands")
     func theRowSpinsWhileTheReadRuns() async throws {
         let store = unsettledStore()

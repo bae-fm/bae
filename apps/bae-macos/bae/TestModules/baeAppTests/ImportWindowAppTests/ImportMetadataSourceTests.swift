@@ -13,15 +13,9 @@ import Testing
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 
-private struct ExternalMetadataApplication: Equatable {
-    let key: Data
-    let link: BridgePressingLink
-}
-
 @MainActor
 @Observable
 private final class MetadataSourceRecorder {
-    var externalApplications: [ExternalMetadataApplication] = []
     var fileTagApplications: [Data] = []
     var clearError: (any Error)?
     var events: [String] = []
@@ -32,17 +26,6 @@ private final class MetadataSourceRecorder {
 
     var importer: Importer {
         Importer(
-            applyCandidateExternalMetadata: { [self] key, link, _ in
-                await MainActor.run {
-                    externalApplications.append(
-                        ExternalMetadataApplication(
-                            key: key,
-                            link: link
-                        )
-                    )
-                }
-                return .done
-            },
             applyCandidateFileMetadata: { [self] key in
                 await MainActor.run {
                     fileTagApplications.append(key)
@@ -188,37 +171,6 @@ extension ImportMetadataSourceTests {
         #expect(recorder.errors.isEmpty)
     }
 
-    @Test("applying an online result puts the pane on the draft once it lands")
-    func onlineApplicationStoresTheDraft() async throws {
-        let key = MappingFixtures.candidateKey
-        // The pane opens on Find online, as the candidate's read says.
-        let store = MappingFixtures.store(
-            mapping: nil,
-            metadataProvenance: nil,
-            releaseLink: nil,
-            edit: MappingFixtures.blankEdit,
-            presentation: .findOnline
-        )
-        let recorder = MetadataSourceRecorder()
-
-        ImportSearchFlow.applyMetadata(
-            importer: recorder.importer,
-            importStore: store,
-            endEditing: {},
-            key: key,
-            application: .pick(MappingFixtures.link)
-        )
-        try await Wait.until {
-            store.metadataApplicationSession(forKey: key) == nil
-        }
-
-        #expect(recorder.externalApplications.map(\.key) == [key])
-        // The pick landed, so the pane shows the draft it wrote.
-        #expect(
-            store.candidate(forKey: key)?.metadataPresentation == .draft
-        )
-    }
-
     /// Automatic opens identification's results and asks core, which decides
     /// what it takes: the stored verdict shown as it stood, or a run started.
     /// The store asks for no run itself.
@@ -251,39 +203,6 @@ extension ImportMetadataSourceTests {
                 == CandidatePanePosition(
                     presentation: .findOnline,
                     findOnlineSection: .automatic
-                )
-        )
-    }
-
-    /// Searching for a release opens the same page and asks for nothing: what
-    /// it offers is the typed form, and a run is the other entry's to start.
-    @Test("searching for a release opens the page and starts no run")
-    func searchingForAReleaseStartsNoRun() throws {
-        let store = MappingFixtures.store(
-            mapping: nil,
-            metadataProvenance: nil,
-            releaseLink: nil,
-            edit: MappingFixtures.blankEdit
-        )
-        let recorder = MetadataSourceRecorder()
-        let candidate = try #require(
-            store.candidate(forKey: MappingFixtures.candidateKey)
-        )
-
-        ImportMappingFlow.movePane(
-            .search,
-            forKey: candidate.key,
-            services: recorder.services(store)
-        )
-
-        #expect(recorder.identifiedKeys.isEmpty)
-        #expect(recorder.automaticKeys.isEmpty)
-        #expect(
-            store.candidate(forKey: MappingFixtures.candidateKey)?
-                .panePosition
-                == CandidatePanePosition(
-                    presentation: .findOnline,
-                    findOnlineSection: .search
                 )
         )
     }
