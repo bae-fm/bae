@@ -121,6 +121,13 @@ extension WorkBudgets {
                             "MacStorageFooter": [.body: 2],
                         ]
                     ),
+                    (
+                        "\(listChangeReasons.toolbar); in one of four runs, when the new list and its count answer in turns of their own",
+                        [
+                            "MacIconButton": [.body: 2],
+                            "MacSegmentedControl": [.body: 2],
+                        ]
+                    ),
                 ]
             ),
             exceptions(
