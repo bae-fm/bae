@@ -147,7 +147,7 @@ extension WorkBudgets {
         .typeCreatorName: 90,
         .clearStorageCache: 0,
         // The count includes the pop-up's menu panel, which lays out as it
-        // opens and closes. Repeats and CI runs 176 and 177 count 101.
+        // opens and closes.
         .chooseStorageCacheLimit: 101,
         .toggleAskBeforeUnpinning: 58,
         .askToDeleteBeforeReset: 0,
@@ -532,8 +532,9 @@ extension WorkBudgets {
         // The popover closes, and the work's page lays out once for its
         // head, once for its other reads and once for the Back button's
         // title, which the fake core answers in frames of their own. The
-        // budget is the highest count of repeated runs, 776 in each repeat
-        // and in CI runs 176 and 177.
+        // grid's open album detail under the page, whose track column is an
+        // AppKit view, lays out its head, artists and panel once in the
+        // count (21 questions). Repeats give the same count.
         .openFromTrackCredits: 776,
         // As for Credits, with the sheet in place of the popover.
         .openWorkFromDetails: 973,
@@ -605,8 +606,10 @@ extension WorkBudgets {
         // window's root answers about 11 questions in each.
         .openReleaseFromWorkPage: 705,
         // 36 of the questions are the albums view's. The window lays out in
-        // seven turns, as for a release on the work's page. Repeats and CI
-        // runs 176 and 177 count 736.
+        // seven turns, as for a release on the work's page. The eight track
+        // rows lay out in hosting views of their own, and their views
+        // (MacTrackLead, MacTrackRow, TrackRowView, Stars and ShadowedFace)
+        // ask 227 of the questions. Repeats give the same count.
         .openAlbumFromRecording: 736,
         .showRecordingCredits: 342,
         // The window lays out in seven turns as the composer's page replaces
