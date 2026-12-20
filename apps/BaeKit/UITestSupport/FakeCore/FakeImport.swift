@@ -4,6 +4,9 @@
     import Foundation
 
     #if os(macOS)
+        // One override for each call of the bridge's import object that the
+        // tests use.
+        // swiftlint:disable type_body_length
         /// The import area answers with an empty library until a test supplies
         /// watched folders and list answers.
         public final class FakeImport: BridgeImport, @unchecked Sendable {
@@ -26,6 +29,8 @@
             public let list: FakeImportList
             /// The catalog search of each candidate key.
             public let candidateSearch: FakeCandidateSearch
+            /// The candidates a pane opens, and what its commands write.
+            public let candidates: FakeImportCandidates
             public let folderCalls = CallLog<FolderCall>()
             public let separate = Recorded<(@Sendable (Data) throws -> Void)?>(
                 nil
@@ -54,6 +59,7 @@
                 self.pictureBytes = pictureBytes
                 list = FakeImportList(line: line)
                 candidateSearch = FakeCandidateSearch(line: line)
+                candidates = FakeImportCandidates(line: line)
                 super.init(noHandle: BridgeImport.NoHandle())
             }
 
@@ -166,6 +172,158 @@
                 return FakeInvalidCandidateFilesRead(line: line) { [self] key in
                     invalidCandidates.value[key].map { _ in .init(files: []) }
                 }
+            }
+
+            public override func subscribeImportCandidateHead()
+                -> ImportCandidateHeadSubscription
+            {
+                line.record("import.subscribeImportCandidateHead")
+                return FakeImportCandidateReads.Head(candidates)
+            }
+
+            public override func subscribeImportCandidateSummary()
+                -> ImportCandidateSummarySubscription
+            {
+                line.record("import.subscribeImportCandidateSummary")
+                return FakeImportCandidateReads.Summary(candidates)
+            }
+
+            public override func subscribeImportCandidateAlbumArtists()
+                -> ImportCandidateAlbumArtistsSubscription
+            {
+                line.record("import.subscribeImportCandidateAlbumArtists")
+                return FakeImportCandidateReads.AlbumArtists(candidates)
+            }
+
+            public override func subscribeImportCandidateTracks()
+                -> ImportCandidateTracksSubscription
+            {
+                line.record("import.subscribeImportCandidateTracks")
+                return FakeImportCandidateReads.Tracks(candidates)
+            }
+
+            public override func subscribeImportCandidateFiles()
+                -> ImportCandidateFilesSubscription
+            {
+                line.record("import.subscribeImportCandidateFiles")
+                return FakeImportCandidateReads.Files(candidates)
+            }
+
+            public override func subscribeImportCandidateImages()
+                -> ImportCandidateImagesSubscription
+            {
+                line.record("import.subscribeImportCandidateImages")
+                return FakeImportCandidateReads.Images(candidates)
+            }
+
+            public override func subscribeImportCandidateFiledAlbum()
+                -> ImportCandidateFiledAlbumSubscription
+            {
+                line.record("import.subscribeImportCandidateFiledAlbum")
+                return FakeImportCandidateReads.FiledAlbum(candidates)
+            }
+
+            public override func subscribeImportCandidateLeftOut()
+                -> ImportCandidateLeftOutSubscription
+            {
+                line.record("import.subscribeImportCandidateLeftOut")
+                return FakeImportCandidateReads.LeftOut(candidates)
+            }
+
+            public override func subscribeCoverGallery()
+                -> CoverGallerySubscription
+            {
+                line.record("import.subscribeCoverGallery")
+                return FakeCoverGalleryRead(candidates, line: line)
+            }
+
+            /// The covers the test set for the picker are what the fetch
+            /// stores, so the fetch changes nothing the picker reads.
+            public override func refreshCandidateCovers(candidateKey: Data)
+                async throws
+            {
+                try await line.call(
+                    "import.refreshCandidateCovers",
+                    candidateKey.base64EncodedString()
+                ) {
+                    guard candidates.gallery.value != nil else {
+                        throw line.fail(
+                            "The test gave no covers for \(candidateKey.base64EncodedString())."
+                        )
+                    }
+                }
+            }
+
+            public override func identifyAutomatically(candidateKey: Data)
+                async throws
+            {
+                try await line.call(
+                    "import.identifyAutomatically",
+                    candidateKey.base64EncodedString()
+                ) {}
+            }
+
+            public override func catalogApply() -> BridgeCatalogApply {
+                line.record("import.catalogApply")
+                return FakeCatalogApply()
+            }
+
+            public override func subscribeCatalogApplyStep(
+                apply: BridgeCatalogApply
+            ) -> CatalogApplyStepSubscription {
+                line.record("import.subscribeCatalogApplyStep")
+                return FakeCatalogApplyStepRead(line: line)
+            }
+
+            public override func selectCandidateRelease(
+                candidateKey: Data,
+                link: BridgePressingLink,
+                apply: BridgeCatalogApply?
+            ) async throws -> BridgePaneOutcome {
+                try await candidates.run(
+                    .selectRelease(link),
+                    on: candidateKey,
+                    calling: "import.selectCandidateRelease",
+                    ", \(link)"
+                )
+                return .done
+            }
+
+            public override func setCandidateEditField(
+                candidateKey: Data,
+                field: BridgeCandidateEditField,
+                value: String
+            ) async throws {
+                try await candidates.run(
+                    .setEditField(field, value),
+                    on: candidateKey,
+                    calling: "import.setCandidateEditField",
+                    ", \(field), \(value)"
+                )
+            }
+
+            public override func setCandidateCover(
+                candidateKey: Data,
+                cover: BridgeCoverSelection
+            ) async throws {
+                try await candidates.run(
+                    .setCover(cover),
+                    on: candidateKey,
+                    calling: "import.setCandidateCover",
+                    ", \(cover)"
+                )
+            }
+
+            public override func startImport(candidateKey: Data) async throws
+                -> BridgePaneOutcome
+            {
+                try await candidates.run(
+                    .startImport,
+                    on: candidateKey,
+                    calling: "import.startImport",
+                    ""
+                )
+                return .done
             }
 
             public override func feedImportPercents() -> ImportFastValueStream {
@@ -284,5 +442,6 @@
                 ) {}
             }
         }
+    // swiftlint:enable type_body_length
     #endif
 #endif
