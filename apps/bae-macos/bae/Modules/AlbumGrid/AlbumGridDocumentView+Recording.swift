@@ -160,11 +160,15 @@
                 let document = try MotionRecorder.shown(self),
                 let layer
             else { return nil }
-            if sampleClock?.isIn(layer) != true {
-                sampleClock?.remove()
-                sampleClock = AlbumGridSampleClock(in: layer)
+            let clock: AlbumGridSampleClock
+            if let kept = sampleClock, kept.isIn(layer) {
+                clock = kept
             }
-            guard let clock = sampleClock else { return nil }
+            else {
+                sampleClock?.remove()
+                clock = AlbumGridSampleClock(in: layer)
+                sampleClock = clock
+            }
             guard let time = clock.time() else { return nil }
             // A layer with no sublayers, as an empty grid's, has none listed.
             let stacked = layer.presentation()?.sublayers ?? []
@@ -207,7 +211,7 @@
     }
 
     /// A hidden layer whose presentation tells the time at which Core
-    /// Animation evaluates the presentation layers. That time can lie before
+    /// Animation evaluates the presentation layers, which can differ from
     /// `CACurrentMediaTime`: in a display link callback that ran 8 ms after
     /// its frame, behind other work of the main run loop, the presentations
     /// showed the springs as they stood 7 ms before the read. A sample
@@ -238,18 +242,19 @@
         }
 
         /// The time, on `CACurrentMediaTime`'s clock, at which Core
-        /// Animation reads the presentation layers now; nil until the window
-        /// has committed the clock.
+        /// Animation reads the presentation layers now, before or after
+        /// `CACurrentMediaTime`; nil until the window has committed the
+        /// clock.
         func time() -> CFTimeInterval? {
             guard let shown = layer.presentation() else { return nil }
             let now = CACurrentMediaTime()
-            // How long before now the presentations are read, which is less
-            // than half a period.
+            // How long before now the presentations are read, negative for
+            // a read of a later time; less than half a period either way.
             let before = remainder(
                 now - start - Double(shown.position.x),
                 Self.period
             )
-            return now - max(0, before)
+            return now - before
         }
 
         /// Whether the clock stands in `host`, the grid's layer.

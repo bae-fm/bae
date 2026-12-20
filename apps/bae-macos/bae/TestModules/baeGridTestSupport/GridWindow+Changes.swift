@@ -214,13 +214,17 @@ struct RecordedChange {
     /// The spring of the change's motion, and when it began: nil for a
     /// change that runs no motion, runs more than one, or begins while a
     /// motion of an earlier change runs, whose frames follow no one spring.
+    /// A test reads it once the change's springs have begun
+    /// (`MotionRecorder.PassSpring.start`).
     var spring: GridMotionChecks.ChangeSpring? {
         let springs = passes.compactMap(\.spring)
         guard before?.motion != true, let first = springs.first,
-            springs.allSatisfy({ $0.begin === first.begin }),
-            let begin = first.begin.time
+            springs.allSatisfy({ $0.begin === first.begin })
         else { return nil }
-        return GridMotionChecks.ChangeSpring(spring: first.spring, begin: begin)
+        return GridMotionChecks.ChangeSpring(
+            spring: first.spring,
+            begin: first.start
+        )
     }
 
     /// The samples a picture taken at `time` may show: the last sample at or

@@ -148,14 +148,20 @@ extension GridMotionChecks {
     /// `from` and `to`, `distance` points apart, so that no slot moves more
     /// than `refinedStep` from one to the next: evenly in time on a straight
     /// line, and on the change's spring, `path`, more where the spring bends
-    /// the slots away from it.
+    /// the slots away from it. Two samples of one moment, which two reads of
+    /// one evaluation of the presentations give, have no time between them
+    /// for the spring to bend, and their steps follow the straight line.
     private static func steps(
         from: Double,
         to: Double,
         distance: Double,
         path: SpringPath?
     ) -> [Step] {
-        guard let path, path.longest > 0 else {
+        precondition(
+            to >= from,
+            "a sample at \(to) follows a sample at \(from)"
+        )
+        guard let path, path.longest > 0, to > from else {
             let count = min(
                 Int((distance / refinedStep).rounded(.up)),
                 refinedStepsMost
