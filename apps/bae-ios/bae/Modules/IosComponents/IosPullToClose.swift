@@ -97,6 +97,7 @@ public final class IosPullToCloseController: UIViewController, UIGestureRecogniz
     /// Moves the card `down` points, under a finger that has pulled that
     /// far.
     func follow(_ down: CGFloat) {
+        host.view.layer.removeAnimation(forKey: Self.settleKey)
         host.view.layer.sublayerTransform = CATransform3DMakeTranslation(0, down, 0)
     }
 
@@ -111,16 +112,22 @@ public final class IosPullToCloseController: UIViewController, UIGestureRecogniz
         }
     }
 
-    /// The card back to its place, as SwiftUI's snappy spring moves it.
+    /// The card back to its place, as SwiftUI's snappy spring moves it. A
+    /// layer animation moves the sublayers, because a view animation block
+    /// animates a view's own properties only.
     private func settle() {
-        UIView.animate(
-            withDuration: 0.35,
-            delay: 0,
-            usingSpringWithDamping: 0.9,
-            initialSpringVelocity: 0,
-            options: [.allowUserInteraction]
-        ) {
-            self.host.view.layer.sublayerTransform = CATransform3DIdentity
-        }
+        let layer = host.view.layer
+        let shown = layer.presentation()?.sublayerTransform ?? layer.sublayerTransform
+        layer.sublayerTransform = CATransform3DIdentity
+        let spring = CASpringAnimation(keyPath: "sublayerTransform")
+        spring.fromValue = NSValue(caTransform3D: shown)
+        spring.toValue = NSValue(caTransform3D: CATransform3DIdentity)
+        spring.mass = 1
+        spring.stiffness = 300
+        spring.damping = 2 * (300 as CGFloat).squareRoot() * 0.9
+        spring.duration = spring.settlingDuration
+        layer.add(spring, forKey: Self.settleKey)
     }
+
+    private static var settleKey: String { "settle" }
 }
