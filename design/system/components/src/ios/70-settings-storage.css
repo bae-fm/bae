@@ -16,3 +16,5 @@
 .bae-i-pinrow-gone { font-weight: var(--type-body-ios-weight); color: var(--text-secondary); }
 .bae-i-pinrow-sub { color: var(--text-secondary); font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }
 .bae-i-pinrow-bar { display: flex; flex-direction: column; gap: var(--space-inline); }
+/* The bytes change as the pin downloads, in digits of one width so the line holds still. */
+.bae-i-pinrow-bar .bae-i-pinrow-sub { font-variant-numeric: tabular-nums; }
