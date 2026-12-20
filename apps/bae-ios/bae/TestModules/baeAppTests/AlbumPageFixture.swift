@@ -134,7 +134,6 @@ enum AlbumPageFixture {
                     secondColumnStart: nil
                 )
             ],
-            revealedItemIndex: nil,
             revealedPlace: nil
         )
     }

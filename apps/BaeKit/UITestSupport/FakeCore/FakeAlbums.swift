@@ -334,41 +334,32 @@
             in list: BridgeAlbumTrackList
         ) -> BridgeAlbumTrackList {
             var list = list
-            list.revealedItemIndex = revealedIndex(of: id, in: list.trackGroups)
             list.revealedPlace = revealedPlace(of: id, in: list.trackGroups)
             return list
         }
 
-        private static func revealedIndex(
-            of id: String,
-            in groups: [BridgeTrackGroup]
-        ) -> UInt32? {
-            var offset = 0
-            for group in groups {
-                if group.heading != nil { offset += 1 }
-                if let index = group.tracks.firstIndex(where: { $0.id == id }) {
-                    return UInt32(offset + index)
-                }
-                offset += group.tracks.count
-                if group.totalDuration != nil { offset += 1 }
-            }
-            return nil
-        }
-
-        /// Where core places the track `id` among the two-column list's
-        /// groups and columns: a group's second column starts at its
-        /// `secondColumnStart`.
+        /// Where core places the track `id`: its item in the single list
+        /// that counts each group's heading and side time, and its group,
+        /// column and row in the two-column list, where a group's second
+        /// column starts at its `secondColumnStart`.
         private static func revealedPlace(
             of id: String,
             in groups: [BridgeTrackGroup]
-        ) -> BridgeTrackColumnPlace? {
+        ) -> BridgeRevealedTrackPlace? {
+            var offset = 0
             for (number, group) in groups.enumerated() {
+                if group.heading != nil { offset += 1 }
                 guard
                     let index = group.tracks.firstIndex(where: { $0.id == id })
-                else { continue }
+                else {
+                    offset += group.tracks.count
+                    if group.totalDuration != nil { offset += 1 }
+                    continue
+                }
                 let start = group.secondColumnStart.map(Int.init)
                 let second = start.map { index >= $0 } ?? false
-                return BridgeTrackColumnPlace(
+                return BridgeRevealedTrackPlace(
+                    itemIndex: UInt32(offset + index),
                     group: UInt32(number),
                     column: second ? 1 : 0,
                     row: UInt32(second ? index - (start ?? 0) : index)

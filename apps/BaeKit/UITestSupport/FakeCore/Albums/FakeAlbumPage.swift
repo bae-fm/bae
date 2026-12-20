@@ -56,7 +56,6 @@
                     release: release,
                     trackList: BridgeAlbumTrackList(
                         trackGroups: trackGroups,
-                        revealedItemIndex: nil,
                         revealedPlace: nil
                     )
                 ),

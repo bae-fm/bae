@@ -57,7 +57,7 @@ public struct AlbumDetail: Sendable {
     /// `trackGroups`' columns, which the page builds the row of whether or
     /// not it is in view; nil when the request named no track the shown
     /// release holds.
-    public let revealedPlace: BridgeTrackColumnPlace?
+    public let revealedPlace: BridgeRevealedTrackPlace?
 
     /// The shown release's tracks in playing order.
     public var tracks: [Track] {

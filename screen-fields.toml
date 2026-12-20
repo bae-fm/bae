@@ -93,7 +93,6 @@ unread = [
 ]
 
 android = [
-    "BridgeAlbumTrackList.revealed_item_index",
     "BridgeAlbumsListCountExtra::AlbumGrid.grouped",
     "BridgeAlbumsListRows::AlbumTracks.rows",
     "BridgeArtistSummary.count_line",
@@ -126,6 +125,7 @@ android = [
     "BridgeReleaseRoleSummary.album_id",
     "BridgeReleaseRoleSummary.album_title",
     "BridgeReleaseStorageBand.shows_transfer_lines",
+    "BridgeRevealedTrackPlace.item_index",
     "BridgeSourceAudioDescriptor.layout",
     "BridgeTrackRoleSummary.track",
     "BridgeTransfersListRows::Downloads.rows",

@@ -259,7 +259,6 @@ struct BoardAlbumDetail {
         }
         return BridgeAlbumTrackList(
             trackGroups: groups,
-            revealedItemIndex: nil,
             revealedPlace: nil
         )
     }

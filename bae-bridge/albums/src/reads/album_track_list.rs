@@ -13,8 +13,8 @@ use bae_store::{DbError, Store};
 // and where its second column starts, and the place of `track` in a single
 // list that includes headings and side times, counted from 0, and the group,
 // column and row of `track` in the two-column list, where a group's second
-// column starts at its `second_column_start`. Each is NULL when the request
-// names no track or the shown release lacks it. A compilation's rows show each
+// column starts at its `second_column_start`. The four are NULL together when
+// the request names no track or the shown release lacks it. A compilation's rows show each
 // track's artist. No row for an album the library does not hold or that has no
 // releases.
 coven::read!(
@@ -27,9 +27,9 @@ coven::read!(
     record Option<BridgeAlbumTrackList> {
         track_groups: Vec<crate::types::BridgeTrackGroup> =
             crate::reads::album_track_list::track_groups(list, facts, current)?,
-        revealed_item_index: Option<u32> = revealed_item_index,
-        revealed_place: Option<crate::types::BridgeTrackColumnPlace> =
-            crate::reads::album_track_list::column_place(
+        revealed_place: Option<crate::types::BridgeRevealedTrackPlace> =
+            crate::reads::album_track_list::revealed_place(
+                revealed_item_index,
                 revealed_group,
                 revealed_column,
                 revealed_row,
@@ -93,20 +93,20 @@ pub(crate) fn track_groups(
         .collect())
 }
 
-/// The place in the two-column track list that the read gave the requested
-/// track, or none when it named no track the shown release holds. The read
-/// gives all three numbers or none.
-pub(crate) fn column_place(
+/// The place that the read gave the requested track, or none when it named no
+/// track the shown release holds. The read gives all four numbers or none.
+pub(crate) fn revealed_place(
+    item_index: Option<u32>,
     group: Option<u32>,
     column: Option<u32>,
     row: Option<u32>,
-) -> Result<Option<crate::types::BridgeTrackColumnPlace>, DbError> {
-    match (group, column, row) {
-        (Some(group), Some(column), Some(row)) => {
-            Ok(Some(crate::types::BridgeTrackColumnPlace { group, column, row }))
+) -> Result<Option<crate::types::BridgeRevealedTrackPlace>, DbError> {
+    match (item_index, group, column, row) {
+        (Some(item_index), Some(group), Some(column), Some(row)) => {
+            Ok(Some(crate::types::BridgeRevealedTrackPlace { item_index, group, column, row }))
         }
-        (None, None, None) => Ok(None),
-        place => Err(DbError::unreadable("a revealed track's column place", place)),
+        (None, None, None, None) => Ok(None),
+        place => Err(DbError::unreadable("a revealed track's place", place)),
     }
 }
 

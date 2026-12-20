@@ -13,6 +13,7 @@ import uniffi.bae_bridge_albums.BridgeReleaseChoice
 import uniffi.bae_bridge_albums.BridgeReleasePlayability
 import uniffi.bae_bridge_albums.BridgeReleaseStorageBand
 import uniffi.bae_bridge_albums.BridgeReleaseStorageState
+import uniffi.bae_bridge_albums.BridgeRevealedTrackPlace
 import uniffi.bae_bridge_albums.BridgeTrackGroup
 import uniffi.bae_bridge_people.BridgeWorkReleaseSummary
 import uniffi.bae_bridge_playback.BridgeCastReceiver
@@ -132,7 +133,7 @@ object BridgeFixtures {
         album: BridgeAlbum,
         releases: List<BridgeRelease> = listOf(release(id = album.primaryReleaseId, albumId = album.id)),
         trackGroups: List<BridgeTrackGroup> = emptyList(),
-        revealedItemIndex: UInt? = null,
+        revealedPlace: BridgeRevealedTrackPlace? = null,
     ): AlbumPage =
         AlbumPage(
             head = BridgeAlbumHead(album = album, rating = BridgeAlbumRating.Stars(mine = null, raters = null)),
@@ -147,8 +148,7 @@ object BridgeFixtures {
             trackList =
                 BridgeAlbumTrackList(
                     trackGroups = trackGroups,
-                    revealedItemIndex = revealedItemIndex,
-                    revealedPlace = null,
+                    revealedPlace = revealedPlace,
                 ),
         )
 

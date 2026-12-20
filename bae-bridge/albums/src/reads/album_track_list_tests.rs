@@ -3,7 +3,7 @@
 
 use super::{find_album_track_list, subscribe_album_track_list, AlbumTrackListOfParams};
 use crate::types::BridgeAlbumDetailRequest;
-use crate::types::{BridgeAlbumTrackList, BridgeTrackColumnPlace, BridgeTrackRating};
+use crate::types::{BridgeAlbumTrackList, BridgeRevealedTrackPlace, BridgeTrackRating};
 use bae_records::test_fixtures::aggregate_ordering::{aggregate_db, release_detail_db};
 use bae_records::test_fixtures::library::RecordsFixture;
 use bae_records::test_fixtures::live_query::{live_db, ALBUM_ID, RELEASE_ID};
@@ -57,14 +57,14 @@ async fn the_track_list_reveals_the_requested_track() {
     let (db, _temp) = release_detail_db(bae_app_base::SCHEMA).await;
 
     let held = list_of(&db, request(None, Some(TRACK_B))).await;
-    assert_eq!(held.revealed_item_index, Some(1));
-    assert_eq!(held.revealed_place, Some(BridgeTrackColumnPlace { group: 0, column: 0, row: 1 }));
+    assert_eq!(
+        held.revealed_place,
+        Some(BridgeRevealedTrackPlace { item_index: 1, group: 0, column: 0, row: 1 })
+    );
     assert!(track_ids(&held).contains(&TRACK_B.to_string()));
     let unnamed = list_of(&db, request(None, None)).await;
-    assert_eq!(unnamed.revealed_item_index, None);
     assert_eq!(unnamed.revealed_place, None);
     let gone = list_of(&db, request(None, Some("track-of-no-release"))).await;
-    assert_eq!(gone.revealed_item_index, None);
     assert_eq!(gone.revealed_place, None);
     assert_eq!(track_ids(&gone).len(), 2, "a track the album lacks still shows the tracks");
 }
@@ -85,8 +85,10 @@ async fn a_reveal_in_the_second_side_counts_headings_and_side_times() {
         .await;
 
     let list = list_of(&db, request(None, Some(TRACK_B))).await;
-    assert_eq!(list.revealed_item_index, Some(4));
-    assert_eq!(list.revealed_place, Some(BridgeTrackColumnPlace { group: 1, column: 0, row: 0 }));
+    assert_eq!(
+        list.revealed_place,
+        Some(BridgeRevealedTrackPlace { item_index: 4, group: 1, column: 0, row: 0 })
+    );
     assert!(list.track_groups.iter().all(|group| group.heading.is_some()));
     assert!(list.track_groups[0].total_duration.is_some());
 }
@@ -106,7 +108,10 @@ async fn a_reveal_in_the_second_column_names_the_column_and_its_row() {
     let list = list_of(&db, request(None, Some(&ids[7]))).await;
 
     assert_eq!(list.track_groups[0].second_column_start, Some(5));
-    assert_eq!(list.revealed_place, Some(BridgeTrackColumnPlace { group: 0, column: 1, row: 2 }));
+    assert_eq!(
+        list.revealed_place,
+        Some(BridgeRevealedTrackPlace { item_index: 7, group: 0, column: 1, row: 2 })
+    );
 }
 
 /// A track list is the tracks of the release the request chose, not those of

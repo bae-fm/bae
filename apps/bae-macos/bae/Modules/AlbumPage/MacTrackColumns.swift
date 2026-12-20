@@ -18,7 +18,7 @@ struct MacTrackColumns: View {
     let groups: [TrackGroup]
     /// Where core places the track the page's request named, whose row its
     /// column builds whether or not the row is in view.
-    let revealedPlace: BridgeTrackColumnPlace?
+    let revealedPlace: BridgeRevealedTrackPlace?
     let isCompilation: Bool
     let onPlayFromTrack: (String) -> Void
     let onTogglePlayPause: () -> Void

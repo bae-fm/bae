@@ -16,11 +16,13 @@ pub struct BridgeTrackGroup {
     pub second_column_start: Option<u32>,
 }
 
-/// Where a track's row sits in the two-column track list: its group, the
-/// group's column that lists it (0 or 1), and its row in that column, each
-/// counted from 0.
+/// Where the track that a track list's request names appears: its item in a
+/// single list that includes headings and side times, and, in the two-column
+/// list, its group, the group's column that lists it (0 or 1) and its row in
+/// that column, each counted from 0.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
-pub struct BridgeTrackColumnPlace {
+pub struct BridgeRevealedTrackPlace {
+    pub item_index: u32,
     pub group: u32,
     pub column: u32,
     pub row: u32,

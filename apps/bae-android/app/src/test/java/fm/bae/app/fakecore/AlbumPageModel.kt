@@ -83,7 +83,6 @@ internal class AlbumPageModel(
                 trackList =
                     BridgeAlbumTrackList(
                         trackGroups = shown.trackGroups,
-                        revealedItemIndex = null,
                         revealedPlace = null,
                     ),
             )
