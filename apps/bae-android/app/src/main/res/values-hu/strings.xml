@@ -626,7 +626,8 @@
     <string name="person_edit_unreachable_links">Offline a bae nem éri el ezt: %1$s, ezért a hivatkozások változatlanok maradnak.</string>
     <string name="person_pictures_unreachable">Offline a bae nem éri el ezt: %1$s, ezért csak a megőrzött képek látszanak.</string>
     <string name="source_names_or">%1$s vagy %2$s</string>
-    <string name="person_pictures_fetching">Képek lekérése…</string>
+    <string name="source_names_and">%1$s és %2$s</string>
+    <string name="person_pictures_fetching_from">Képek lekérése innen: %1$s…</string>
     <string name="person_pictures_from">Forrás: %1$s, nincs megtartva</string>
     <string name="person_pictures_keep">Megtartás</string>
     <string name="person_edit_link_catalog">Társítás: %1$s…</string>

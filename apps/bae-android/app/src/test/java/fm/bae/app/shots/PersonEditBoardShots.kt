@@ -398,7 +398,7 @@ internal fun previewFetchingPictures() =
                 BridgePictureSection(BridgeFetchedSource.COMMONS, BridgePictureSectionState.Asking),
                 BridgePictureSection(BridgeFetchedSource.DISCOGS, BridgePictureSectionState.Asking),
             ),
-        asking = null,
+        asking = listOf(BridgeFetchedSource.COMMONS, BridgeFetchedSource.DISCOGS),
         unreachable = null,
     )
 

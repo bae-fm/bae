@@ -66,12 +66,20 @@ internal fun BridgeFetchedSource.siteName(): String {
 
 /** The names of sources on one line, the last after "or" ("Wikipedia or Discogs"). */
 @Composable
-internal fun List<String>.orLine(): String {
+internal fun List<String>.orLine(): String = namesEndingIn(R.string.source_names_or)
+
+/** The names of sources on one line, the last after "and" ("Wikimedia Commons and Discogs"). */
+@Composable
+internal fun List<String>.andLine(): String = namesEndingIn(R.string.source_names_and)
+
+/** The names on one line, the last joined to the others by [lastJoin]. */
+@Composable
+private fun List<String>.namesEndingIn(lastJoin: Int): String {
     val last = lastOrNull() ?: return ""
     return if (size == 1) {
         last
     } else {
-        stringResource(R.string.source_names_or, LocalContext.current.namesLine(dropLast(1)), last)
+        stringResource(lastJoin, LocalContext.current.namesLine(dropLast(1)), last)
     }
 }
 

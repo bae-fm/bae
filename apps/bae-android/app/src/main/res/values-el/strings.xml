@@ -626,7 +626,8 @@
     <string name="person_edit_unreachable_links">Εκτός σύνδεσης, το bae δεν μπορεί να προσεγγίσει το %1$s, οπότε οι σύνδεσμοι μένουν όπως είναι.</string>
     <string name="person_pictures_unreachable">Εκτός σύνδεσης, το bae δεν μπορεί να προσεγγίσει το %1$s, οπότε εμφανίζονται μόνο οι φυλαγμένες εικόνες.</string>
     <string name="source_names_or">%1$s ή %2$s</string>
-    <string name="person_pictures_fetching">Λήψη εικόνων…</string>
+    <string name="source_names_and">%1$s και %2$s</string>
+    <string name="person_pictures_fetching_from">Λήψη εικόνων από %1$s…</string>
     <string name="person_pictures_from">Από %1$s, δεν διατηρείται</string>
     <string name="person_pictures_keep">Διατήρηση</string>
     <string name="person_edit_link_catalog">Σύνδεση με %1$s…</string>

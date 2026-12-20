@@ -628,7 +628,8 @@
     <string name="person_edit_unreachable_links">Çevrimdışı olduğu için bae %1$s kaynağına ulaşamıyor, bu yüzden bağlantılar olduğu gibi kalır.</string>
     <string name="person_pictures_unreachable">Çevrimdışı olduğu için bae %1$s kaynağına ulaşamıyor, bu yüzden yalnızca saklanan görseller gösterilir.</string>
     <string name="source_names_or">%1$s veya %2$s</string>
-    <string name="person_pictures_fetching">Resimler getiriliyor…</string>
+    <string name="source_names_and">%1$s ve %2$s</string>
+    <string name="person_pictures_fetching_from">Resimler getiriliyor: %1$s…</string>
     <string name="person_pictures_from">%1$s kaynağından, saklanmadı</string>
     <string name="person_pictures_keep">Sakla</string>
     <string name="person_edit_link_catalog">%1$s ile bağla…</string>

@@ -637,7 +637,8 @@
     <string name="person_edit_unreachable_links">אין חיבור, ולכן bae לא מצליח להגיע אל %1$s, ולכן הקישורים נשארים כמו שהם.</string>
     <string name="person_pictures_unreachable">אין חיבור, ולכן bae לא מצליח להגיע אל %1$s, ולכן רק תמונות שנשמרו מוצגות.</string>
     <string name="source_names_or">%1$s או %2$s</string>
-    <string name="person_pictures_fetching">מביא תמונות…</string>
+    <string name="source_names_and">%1$s ו%2$s</string>
+    <string name="person_pictures_fetching_from">מאחזר תמונות מ-%1$s…</string>
     <string name="person_pictures_from">מתוך %1$s, לא נשמרה</string>
     <string name="person_pictures_keep">שמירה</string>
     <string name="person_edit_link_catalog">קישור אל %1$s…</string>

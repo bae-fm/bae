@@ -626,7 +626,8 @@
     <string name="person_edit_unreachable_links">bae kan inte nå %1$s offline, så länkarna förblir som de är.</string>
     <string name="person_pictures_unreachable">bae kan inte nå %1$s offline, så bara sparade bilder visas.</string>
     <string name="source_names_or">%1$s eller %2$s</string>
-    <string name="person_pictures_fetching">Hämtar bilder…</string>
+    <string name="source_names_and">%1$s och %2$s</string>
+    <string name="person_pictures_fetching_from">Hämtar bilder från %1$s…</string>
     <string name="person_pictures_from">Från %1$s, inte sparad</string>
     <string name="person_pictures_keep">Spara</string>
     <string name="person_edit_link_catalog">Länka till %1$s…</string>

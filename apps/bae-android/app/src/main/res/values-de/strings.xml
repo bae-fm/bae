@@ -628,7 +628,8 @@
     <string name="person_edit_unreachable_links">bae kann %1$s offline nicht erreichen, daher bleiben die Links unverändert.</string>
     <string name="person_pictures_unreachable">bae kann %1$s offline nicht erreichen, daher werden nur behaltene Bilder angezeigt.</string>
     <string name="source_names_or">%1$s oder %2$s</string>
-    <string name="person_pictures_fetching">Bilder werden geladen…</string>
+    <string name="source_names_and">%1$s und %2$s</string>
+    <string name="person_pictures_fetching_from">Bilder von %1$s werden geladen…</string>
     <string name="person_pictures_from">Von %1$s, nicht behalten</string>
     <string name="person_pictures_keep">Behalten</string>
     <string name="person_edit_link_catalog">Mit %1$s verknüpfen…</string>

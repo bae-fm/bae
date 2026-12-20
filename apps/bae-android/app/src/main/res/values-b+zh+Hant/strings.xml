@@ -619,7 +619,8 @@
     <string name="person_edit_unreachable_links">離線時 bae 無法連線 %1$s，所以連結維持不變。</string>
     <string name="person_pictures_unreachable">離線時 bae 無法連線 %1$s，所以只顯示已保留的圖片。</string>
     <string name="source_names_or">%1$s或%2$s</string>
-    <string name="person_pictures_fetching">正在取得圖片…</string>
+    <string name="source_names_and">%1$s和%2$s</string>
+    <string name="person_pictures_fetching_from">正在從%1$s取得圖片…</string>
     <string name="person_pictures_from">來自 %1$s，未保留</string>
     <string name="person_pictures_keep">保留</string>
     <string name="person_edit_link_catalog">連結 %1$s…</string>

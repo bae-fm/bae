@@ -690,7 +690,8 @@
     <string name="person_edit_unreachable_links">bae cannot reach %1$s offline, so the links stay as they are.</string>
     <string name="person_pictures_unreachable">bae cannot reach %1$s offline, so only kept pictures show.</string>
     <string name="source_names_or">%1$s or %2$s</string>
-    <string name="person_pictures_fetching">Fetching pictures…</string>
+    <string name="source_names_and">%1$s and %2$s</string>
+    <string name="person_pictures_fetching_from">Fetching pictures from %1$s…</string>
     <string name="person_pictures_from">From %1$s, not kept</string>
     <string name="person_pictures_keep">Keep</string>
     <string name="person_edit_link_catalog">Link %1$s…</string>

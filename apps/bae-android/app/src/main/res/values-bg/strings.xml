@@ -628,7 +628,8 @@
     <string name="person_edit_unreachable_links">Офлайн bae не може да достигне %1$s, затова връзките остават непроменени.</string>
     <string name="person_pictures_unreachable">Офлайн bae не може да достигне %1$s, затова се показват само запазените снимки.</string>
     <string name="source_names_or">%1$s или %2$s</string>
-    <string name="person_pictures_fetching">Извличане на снимки…</string>
+    <string name="source_names_and">%1$s и %2$s</string>
+    <string name="person_pictures_fetching_from">Извличане на снимки от %1$s…</string>
     <string name="person_pictures_from">От %1$s, не е запазена</string>
     <string name="person_pictures_keep">Запазване</string>
     <string name="person_edit_link_catalog">Свързване с %1$s…</string>

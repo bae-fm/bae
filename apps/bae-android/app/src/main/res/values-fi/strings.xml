@@ -626,7 +626,8 @@
     <string name="person_edit_unreachable_links">Offline-tilassa bae ei tavoita palvelua %1$s, joten linkit pysyvät ennallaan.</string>
     <string name="person_pictures_unreachable">Offline-tilassa bae ei tavoita palvelua %1$s, joten vain tallennetut kuvat näkyvät.</string>
     <string name="source_names_or">%1$s tai %2$s</string>
-    <string name="person_pictures_fetching">Haetaan kuvia…</string>
+    <string name="source_names_and">%1$s ja %2$s</string>
+    <string name="person_pictures_fetching_from">Haetaan kuvia lähteistä %1$s…</string>
     <string name="person_pictures_from">Lähde %1$s, ei säilytetty</string>
     <string name="person_pictures_keep">Säilytä</string>
     <string name="person_edit_link_catalog">Linkitä %1$s…</string>

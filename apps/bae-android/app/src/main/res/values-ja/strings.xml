@@ -619,7 +619,8 @@
     <string name="person_edit_unreachable_links">オフラインのため、baeは%1$sに接続できず、リンクはそのままです。</string>
     <string name="person_pictures_unreachable">オフラインのため、baeは%1$sに接続できず、保管した画像だけを表示します。</string>
     <string name="source_names_or">%1$sまたは%2$s</string>
-    <string name="person_pictures_fetching">画像を取得中…</string>
+    <string name="source_names_and">%1$sと%2$s</string>
+    <string name="person_pictures_fetching_from">%1$sから画像を取得中…</string>
     <string name="person_pictures_from">%1$sから、未保存</string>
     <string name="person_pictures_keep">保存</string>
     <string name="person_edit_link_catalog">%1$sとリンク…</string>

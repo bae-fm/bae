@@ -646,7 +646,8 @@
     <string name="person_edit_unreachable_links">Офлайн bae не може досягти %1$s, тому посилання лишаються як є.</string>
     <string name="person_pictures_unreachable">Офлайн bae не може досягти %1$s, тому показано лише збережені зображення.</string>
     <string name="source_names_or">%1$s або %2$s</string>
-    <string name="person_pictures_fetching">Отримання зображень…</string>
+    <string name="source_names_and">%1$s і %2$s</string>
+    <string name="person_pictures_fetching_from">Отримання зображень із %1$s…</string>
     <string name="person_pictures_from">З %1$s, не збережено</string>
     <string name="person_pictures_keep">Зберегти</string>
     <string name="person_edit_link_catalog">Пов’язати з %1$s…</string>

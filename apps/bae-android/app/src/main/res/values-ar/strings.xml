@@ -664,7 +664,8 @@
     <string name="person_edit_unreachable_links">لا يستطيع bae الوصول إلى %1$s دون اتصال، لذلك تبقى الروابط كما هي.</string>
     <string name="person_pictures_unreachable">لا يستطيع bae الوصول إلى %1$s دون اتصال، لذلك تظهر الصور المحفوظة فقط.</string>
     <string name="source_names_or">%1$s أو %2$s</string>
-    <string name="person_pictures_fetching">جارٍ جلب الصور…</string>
+    <string name="source_names_and">%1$s و%2$s</string>
+    <string name="person_pictures_fetching_from">جارٍ جلب الصور من %1$s…</string>
     <string name="person_pictures_from">من %1$s، غير محفوظة</string>
     <string name="person_pictures_keep">حفظ</string>
     <string name="person_edit_link_catalog">ربط %1$s…</string>
