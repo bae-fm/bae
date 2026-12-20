@@ -91,11 +91,12 @@ extension WorkBudgets {
         .syncPage(.openSyncPage): 276,
         .syncPage(.showRestoreCode): 76,
         .syncPage(.retrySyncNow): 0,
-        .syncPage(.openS3KeySheet): 534,
+        // Run alone, the sheet asks 405; run after the People cases, 390.
+        .syncPage(.openS3KeySheet): 405,
         .syncPage(.leaveSyncPage): 34,
         .peoplePage(.openPeopleAndDevices): 237,
         // The case runs in a launch of its own (PersonRenameSheetTests).
-        .peoplePage(.openRenameProfile): 479,
+        .peoplePage(.openRenameProfile): 323,
         .peoplePage(.openInviteSheet): 1934,
         .peoplePage(.openPerson): 299,
         .peoplePage(.openDevices): 215,

@@ -56,12 +56,18 @@ public struct MacTextField<Field: View>: View {
                     // together, so the field's own native dim is not what
                     // the person sees.
                     .opacity(off ? ThemeOpacity.off : 1)
+                    // The row aligns by the field's middle, which its frame
+                    // gives, so no guide inside the field or its note is
+                    // asked for each time a sheet sizes the column.
+                    .stoppingAlignmentQuestions()
                     .alignmentGuide(.fieldLine) { $0[VerticalAlignment.center] }
                 if let error {
                     FieldNote(error: error)
+                        .stoppingAlignmentQuestions()
                 }
                 else if let note {
                     FieldNote(note)
+                        .stoppingAlignmentQuestions()
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
