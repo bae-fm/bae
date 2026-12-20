@@ -64,7 +64,11 @@ extension WorkBudgets {
         // Three repeats of the case give this count each time. It counts the
         // Side or disc menu's panel with the window.
         .releaseEditor(.moveReleaseCueSheet): 1905,
-        // Three repeats of the case give this count each time.
+        // Three repeats of the case give this count each time, so no
+        // run-to-run variance adds to it. It counts the Audio file menu's
+        // panel with the window, and the editor's fields and buttons ask the
+        // most: CommittedTextField and MacInlineField 384 each, MacButton 256.
+        // No record holds the per-view counts that gave the earlier 2405.
         .releaseEditor(.rebindReleaseCueFile): 2420,
         // Repeats give this count with and without the editor's view fixes.
         .releaseEditor(.ignoreReleaseCueSheet): 2679,
