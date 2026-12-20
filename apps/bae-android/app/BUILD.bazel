@@ -301,7 +301,10 @@ android_unit_tests(
         "shots": {
             "classes": ANDROID_SHOT_CLASSES["app"],
             "env_inherit": shots_env_inherit("android"),
-            "exec_properties": shots_properties("android", {}),
+            # The JVM that draws the boards keeps two cores busy: in the
+            # workers' action logs, 284 runs used 1.3 to 1.9 cores on average
+            # and 2.6 at most.
+            "exec_properties": shots_properties("android", {"test.cpu_count": "2"}),
             # One JVM draws every board, and the code it compiles has
             # outgrown the 48 MB code cache the JVM chose for itself.
             "jvm_flags": ["-XX:ReservedCodeCacheSize=256m"],
