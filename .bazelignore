@@ -25,3 +25,5 @@ apps/bae-android/screensubscription/build
 apps/bae-android/buildSrc/build
 apps/bae-android/buildSrc/.gradle
 apps/bae-android/buildSrc/.kotlin
+tools/typed-lints/built
+tools/sql-only-columns/built

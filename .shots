@@ -12,9 +12,11 @@ release-rules release_app local_release_app
 release-settings compilation_mode=opt
 # The files that configure only an app's compiles. Swift builds only in the Mac and iPhone apps.
 # The macros of the Mac and Android test targets declare only that app's tests.
-app-plumbing mac bazel/swift.bazelrc bazel/swift.MODULE.bazel bazel/macos/tests.bzl
-app-plumbing ios bazel/swift.bazelrc bazel/swift.MODULE.bazel
-app-plumbing android bazel/android/robolectric.bzl bazel/android/unit_test.bzl
+# .build-tool names the program that builds each app (`builds help`, BAZEL):
+# a change to it is proven by building and testing each app with that program.
+app-plumbing mac bazel/swift.bazelrc bazel/swift.MODULE.bazel bazel/macos/tests.bzl .build-tool
+app-plumbing ios bazel/swift.bazelrc bazel/swift.MODULE.bazel .build-tool
+app-plumbing android bazel/android/robolectric.bzl bazel/android/unit_test.bzl .build-tool
 shots-declared mac apps/bae-macos/bae/TestModules/baeShots
 shots-declared android apps/bae-android/app/src/test/java/fm/bae/app/shots
 shots-declared ios apps/bae-ios/bae/TestModules/baeShotsHost/ShotScenes

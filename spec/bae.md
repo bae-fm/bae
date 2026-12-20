@@ -8668,7 +8668,7 @@ request. The runner reports how long a launch, test or UI run waited and used
 the foreground, including interrupted turns, and a waiting run names the run
 and case that hold the foreground.
 
-Bazel gives a run's whole test filter to each target the run names. The runner
+The build program gives a run's whole test filter to each target the run names. The runner
 reports each name of the filter that a target ran a test for, and each that it
 ran none for, as properties of its report, and no error of the target: builds
 fails the run for a name that no target ran a test for. A name of a target's
