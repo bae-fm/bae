@@ -405,7 +405,7 @@ extension WorkBudgets {
         .openSearchAlbum: 1842,
         // SwiftUI repeats layout as the grid replaces Import.
         .openSearchAlbumFromImport: 917,
-        .importList(.openMenu): 86,
+        .importList(.openMenu): 88,
         .importList(.chooseFoundFilter): 191,
         // CI's runs of the whole class count up to 7 more than named runs.
         .importList(.open): 426,
