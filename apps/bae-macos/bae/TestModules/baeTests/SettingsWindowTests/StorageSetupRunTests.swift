@@ -64,6 +64,39 @@ struct StorageSetupRunTests {
         #expect(!run.isCancelling)
     }
 
+    /// A step that leaves while coven undoes a cancelled setup, as when the
+    /// Settings window closes, hears nothing of the call's cancelled end.
+    @Test("a step that leaves during a cancel hears no failure")
+    func leavingDuringACancelReportsNoFailure() async throws {
+        let call = HeldCall()
+        let run = StorageSetupRun()
+        run.start(
+            StorageSetupFollowing(
+                staging: BridgeStorageSetupProgress(
+                    step: .connecting,
+                    key: "core.library.storage_setup_step.connecting",
+                    done: 0,
+                    total: 1,
+                    fraction: nil
+                ),
+                finishing: false
+            ),
+            operation: { _ in try await call.call() },
+            onConnected: { _ in Issue.record("a cancelled setup connected") },
+            onFailed: { _ in Issue.record("a cancelled setup failed") }
+        )
+        try await Wait.until { call.waiting }
+        let task = try #require(run.task)
+
+        run.cancel(Sync(cancelStorageSetup: { .undoing }))
+        run.leave()
+        #expect(!run.isRunning)
+
+        call.fail(BridgeError.Cancelled)
+        await task.value
+        #expect(!run.isRunning)
+    }
+
     /// Past its point of no return the setup finishes: Cancel isn't
     /// offered, and the sheet stays to show it.
     @Test("a setup past its point of no return offers no Cancel")

@@ -25,8 +25,9 @@ final class StorageSetupRun {
     }
 
     private(set) var state: State = .idle
+    /// The running setup's call; tests wait on it to end.
     @ObservationIgnored
-    private var task: Task<Void, Never>?
+    private(set) var task: Task<Void, Never>?
 
     init() {}
 
@@ -66,7 +67,7 @@ final class StorageSetupRun {
 
     /// Run `operation` on `following`'s setup: the setup it ends in goes to
     /// `onConnected`, and a failure to `onFailed`, unless the person
-    /// cancelled it. A setup that connected stays on its last step until its
+    /// cancelled it or its step left. A setup that connected stays on its last step until its
     /// step leaves (`leave`): the next screen takes the step's place in the
     /// same update, so the step draws nothing more as it goes.
     func start(
@@ -87,20 +88,29 @@ final class StorageSetupRun {
             catch {
                 failure = error
             }
-            if case .cancelling = state {
+            switch state {
+            case .idle:
+                // The step left (`leave`), so nothing shows how the call
+                // ended, a cancel included.
+                logger.debug(
+                    "Storage setup ended after its step left: \(String(reflecting: failure))"
+                )
+            case .cancelling:
                 state = .idle
                 logger.debug(
                     "Storage setup cancelled: \(String(reflecting: failure))"
                 )
-                return
+            case .running:
+                state = .idle
+                if failure is CancellationError {
+                    logger.debug("Storage setup's call dropped")
+                    return
+                }
+                logger.error(
+                    "Storage setup failed: \(String(reflecting: failure))"
+                )
+                onFailed(failure)
             }
-            state = .idle
-            if failure is CancellationError {
-                logger.debug("Storage setup's call dropped")
-                return
-            }
-            logger.error("Storage setup failed: \(String(reflecting: failure))")
-            onFailed(failure)
         }
     }
 
@@ -121,8 +131,8 @@ final class StorageSetupRun {
         }
     }
 
-    /// The step went away: dropping the setup's call cancels its setup, and
-    /// no setup runs.
+    /// The step went away: dropping the setup's call cancels its setup, no
+    /// setup runs, and the call's end goes to neither of `start`'s callbacks.
     func leave() {
         task?.cancel()
         state = .idle
