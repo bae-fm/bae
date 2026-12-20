@@ -124,11 +124,15 @@ extension HostedScreen {
     }
 
     /// Pulls the full player's card `down` points, one step of `step` points
-    /// at each idle of the main run loop, and lets go (`IosPullToClose`).
+    /// at each idle of the main run loop, and lets go (`IosPullToClose`). The
+    /// card's container lays out after each step, as a device's display cycle
+    /// may on any frame of a pull.
     func pullFullPlayer(_ down: CGFloat, step: CGFloat = 4) async throws {
         let card = try fullPlayerCard()
         for at in stride(from: step, through: down, by: step) {
             card.follow(at)
+            card.view.setNeedsLayout()
+            card.view.layoutIfNeeded()
             try await nextFrame()
         }
         card.release(thrown: down)
