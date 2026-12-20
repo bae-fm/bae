@@ -140,8 +140,7 @@ public struct IosTrackMenuLayer: View {
         .padding(.vertical, ThemeSpace.related)
         .frame(minWidth: Self.minWidth, alignment: .leading)
         .fixedSize()
-        .background(Theme.surfaceElevated, in: .rect(cornerRadius: ThemeRadius.panel))
-        .shadow(color: Theme.shadow, radius: 16, y: 8)
+        .modifier(IosMenuFace())
     }
 
     private static func height(of lines: [IosTrackMenuLine]) -> CGFloat {
@@ -152,6 +151,23 @@ public struct IosTrackMenuLayer: View {
             }
         }
         return content + 2 * ThemeSpace.related
+    }
+}
+
+/// The face iOS gives a context menu: its glass, or on iOS before 26 its
+/// blurred material, with the menu's shadow.
+private struct IosMenuFace: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26, *) {
+            content
+                .glassEffect(.regular, in: .rect(cornerRadius: ThemeRadius.panel))
+                .shadow(color: Theme.shadow, radius: 16, y: 8)
+        }
+        else {
+            content
+                .background(.regularMaterial, in: .rect(cornerRadius: ThemeRadius.panel))
+                .shadow(color: Theme.shadow, radius: 16, y: 8)
+        }
     }
 }
 
