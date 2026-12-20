@@ -17,11 +17,12 @@ class PictureTileShots : BaeBoardShot() {
     fun androidComponentPictureTileRound() = component("android.component.picture-tile.round") { Tile(round = true) }
 
     @Test
-    fun androidComponentPictureTileMain() = component("android.component.picture-tile.main") { Tile(round = true, main = true) }
+    fun androidComponentPictureTileAndroidMain() =
+        component("android.component.picture-tile.android-main") { Tile(round = true, main = true) }
 
     @Test
-    fun androidComponentPictureTileKeptChip() =
-        component("android.component.picture-tile.kept-chip") {
+    fun androidComponentPictureTileAndroidKeptChip() =
+        component("android.component.picture-tile.android-kept-chip") {
             Tile(content = ImageContent.SourcePicture(sourcePicture(6)), badge = PictureBadge.KEPT)
         }
 
