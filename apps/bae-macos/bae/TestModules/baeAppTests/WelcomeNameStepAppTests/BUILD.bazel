@@ -1,0 +1,13 @@
+load("//bazel/macos:swift.bzl", "bae_swift_test_library")
+
+bae_swift_test_library(
+    name = "WelcomeNameStepAppTests",
+    srcs = ["WelcomeNameStepTests.swift"],
+    module_name = "WelcomeNameStepAppTests",
+    deps = [
+        "//apps/bae-macos/bae:ShotsHarness",
+        "//apps/bae-macos/bae/TestModules/baeAppTestSupport",
+        "//apps/bae-macos/bae/TestModules/baeWelcomeTestSupport",
+        "//apps/bae-macos/bae/TestModules/baeWorkBudgets",
+    ],
+)

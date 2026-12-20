@@ -8436,6 +8436,13 @@ count body runs that later cases don't, in amounts that vary with that thread's
 timing. The person allowed the variable for the test apps. The app people run
 never sets it.
 
+A Mac case whose count depends on what earlier cases of its launch did, through
+state that no case can reset, runs in a test module of its own, which CI runs
+in a launch of its own. The welcome's name step is one: AppKit lays its window
+out once more for each earlier case that gave a text field focus, so Create new
+library asks 215 layout questions in its own launch and 305 after the other
+welcome cases.
+
 A test also reads, for each view type, how many of its instances ran their
 body and how many views of its bodies SwiftUI laid out, and the turns of the
 main run loop in which the window laid out. An interaction test fails when a

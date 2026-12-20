@@ -9,6 +9,7 @@ import Testing
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeTestSupport
+@testable import baeWelcomeTestSupport
 @testable import baeWorkBudgets
 
 @MainActor
@@ -40,18 +41,6 @@ struct WelcomeInteractionTests {
             )
         )
     )
-
-    @Test("Create new library asks for the creator's name")
-    func createNewLibraryAsksForAName() async throws {
-        try await WelcomeWindow.with { welcome in
-            try await welcome.count(.startNewLibrary) {
-                try HostedInput.keyDown(.return, in: welcome.window)
-            }
-            #expect(try welcome.shows("Start a new library"))
-            #expect(try welcome.shows("Your name"))
-            #expect(try welcome.control("Create")?.enabled == false)
-        }
-    }
 
     @Test("Typing a name turns on Create")
     func typingANameTurnsOnCreate() async throws {

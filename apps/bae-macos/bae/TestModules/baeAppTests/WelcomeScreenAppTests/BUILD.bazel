@@ -6,7 +6,6 @@ bae_swift_test_library(
         "MacWelcomeResizeTests.swift",
         "WelcomeCodeInteractionTests.swift",
         "WelcomeInteractionTests.swift",
-        "WelcomeWindow.swift",
     ],
     module_name = "WelcomeScreenAppTests",
     deps = [
@@ -21,6 +20,7 @@ bae_swift_test_library(
         "//apps/bae-macos/bae/TestModules/baeAppHost",
         "//apps/bae-macos/bae/TestModules/baeAppTestSupport",
         "//apps/bae-macos/bae/TestModules/baeTestSupport",
+        "//apps/bae-macos/bae/TestModules/baeWelcomeTestSupport",
         "//apps/bae-macos/bae/TestModules/baeWorkBudgets",
     ],
 )

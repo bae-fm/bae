@@ -9,6 +9,7 @@ import Testing
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeTestSupport
+@testable import baeWelcomeTestSupport
 @testable import baeWorkBudgets
 
 /// Spec, §6.4: the welcome's restore by code, join by invite, pairing and

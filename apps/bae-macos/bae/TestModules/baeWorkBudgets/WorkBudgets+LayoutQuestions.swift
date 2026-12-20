@@ -141,11 +141,8 @@ extension WorkBudgets {
         // Three repeats of the case give this count each time.
         .cloudHomeSetup(.setUpS3): 667,
         .cloudHomeSetup(.finishSetup): 92,
-        // Alone the case gives 215: the name step lays out in four passes.
-        // Each earlier case of the launch that edited text in a window of
-        // its own, such as the invite's code sheet, adds one more pass of
-        // the step's views: 260 after the invite case, 305 in CI's order.
-        .startNewLibrary: 305,
+        // The case runs in a launch of its own (WelcomeNameStepTests).
+        .startNewLibrary: 215,
         .typeCreatorName: 90,
         .clearStorageCache: 0,
         .chooseStorageCacheLimit: 53,

@@ -1,0 +1,19 @@
+load("//bazel/macos:swift.bzl", "bae_swift_test_library")
+
+bae_swift_test_library(
+    name = "baeWelcomeTestSupport",
+    srcs = ["WelcomeWindow.swift"],
+    module_name = "baeWelcomeTestSupport",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//apps/BaeKit:FakeCore",
+        "//apps/BaeKit/Sources/BaeKit",
+        "//apps/BaeKit/Sources/BaeKitServices",
+        "//apps/BaeKit/Sources/BaeKitStore",
+        "//apps/bae-macos/bae:ShotsHarness",
+        "//apps/bae-macos/bae/TestModules/baeAppHost",
+        "//apps/bae-macos/bae/TestModules/baeAppTestSupport",
+        "//apps/bae-macos/bae/TestModules/baeTestSupport",
+        "//apps/bae-macos/bae/TestModules/baeWorkBudgets",
+    ],
+)
