@@ -5,10 +5,10 @@
 .bae-pp-android .bae-pp-pics-note { font: var(--type-android-detail-weight) var(--type-android-detail-size)/var(--type-android-detail-line-height) var(--font-android); }
 .bae-pp-viewer { position: absolute; inset: 0; z-index: 6; background: var(--image-viewer); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-group); }
 /* iOS opens the viewer from a sheet, whose scrim is at z-index 10. */
-/* An iPhone keeps the viewer inside its safe areas, 62 points at the top and 34 at the foot, and draws the status bar, white on black, in the top 62. */
+/* An iPhone keeps the viewer inside its safe areas, 62 points at the top and 34 at the foot, and draws the status bar in the top 62. */
 .bae-pp-viewer.bae-pp-ios { z-index: 11; }
 .bae-pp-viewer.bae-pp-ios::before { content: ''; flex: none; height: 62px; }
-.bae-pp-viewer.bae-pp-ios > .bae-i-statusbar { position: absolute; top: 0; left: 0; right: 0; color: var(--on-fill); }
+.bae-pp-viewer-status { position: absolute; top: 0; left: 0; right: 0; }
 .bae-pp-viewer.bae-pp-ios::after { content: ''; flex: none; height: 34px; }
 .bae-pp-ios .bae-pp-viewer-top { top: 73px; left: 27px; }
 .bae-pp-viewer-top { position: absolute; top: 60px; left: 20px; color: var(--on-fill); }

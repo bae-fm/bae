@@ -59,9 +59,9 @@
       props.large && props.title ? h('h1', { className: 'bae-i-navbar-large' }, props.title) : null);
   }
 
-  // The status bar a phone draws over every screen: the time, and the signal and battery, drawn plainly.
-  function iosStatusBar() {
-    return h('div', { className: 'bae-i-statusbar', 'aria-hidden': true },
+  // The status bar a phone draws over every screen: the time, and the signal and battery, drawn plainly. `onfill` draws them white, for a screen on black such as the picture viewer.
+  function iosStatusBar(props) {
+    return h('div', { className: cx('bae-i-statusbar', props && props.onfill && 'bae-i-statusbar-onfill'), 'aria-hidden': true },
       h('span', { className: 'bae-i-statusbar-time' }, '9:41'),
       h('span', { className: 'bae-i-statusbar-icons' },
         h('span', { className: 'bae-i-statusbar-signal' }, h('i'), h('i'), h('i'), h('i')),
