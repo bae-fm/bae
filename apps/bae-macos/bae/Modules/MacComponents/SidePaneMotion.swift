@@ -71,17 +71,18 @@ public final class SidePaneMotion {
         runningSprings -= 1
     }
 
-    /// Reads the toggle's begin time from `layer`'s spring `key`, which the
-    /// window added to the layer with no begin time, once Core Animation has
-    /// committed it, and calls `resolved` with the time. However long the
+    /// Reads the begin time of `layer`'s spring `key`, which was added to the
+    /// layer with no begin time, once Core Animation has committed it, sets
+    /// `begin` to it and calls `resolved` with it, or with nil when the layer
+    /// has no spring under `key`, which the caller reports. However long the
     /// main thread took to lay the window out, the screen shows the springs
     /// from this time, so the whole slide is on screen.
-    public func resolveBegin(
+    public static func resolve(
+        _ begin: SpringBegin,
         from layer: CALayer,
         key: String,
-        resolved: @escaping @MainActor (CFTimeInterval) -> Void
+        resolved: @escaping @MainActor (CFTimeInterval?) -> Void
     ) {
-        let begin = begin
         // Core Animation commits in an observer of order 2,000,000.
         let observer = CFRunLoopObserverCreateWithHandler(
             nil,
@@ -93,6 +94,7 @@ public final class SidePaneMotion {
             CFRunLoopObserverInvalidate(observer)
             MainActor.assumeIsolated {
                 guard let animation = layer.animation(forKey: key) else {
+                    resolved(nil)
                     return
                 }
                 let time = layer.convertTime(animation.beginTime, to: nil)

@@ -251,7 +251,16 @@ final class MacMainWindowLayoutView: NSView {
             self?.paneSpringEnded()
         }
         guard let layer else { return }
-        motion.resolveBegin(from: layer, key: key) { [weak self] time in
+        SidePaneMotion.resolve(motion.begin, from: layer, key: key) {
+            [weak self] time in
+            guard let time else {
+                layoutLogger.reportBug(
+                    operation: "read when the side pane's spring began",
+                    detail: "the pane's layer has no spring \(key)",
+                    to: self?.bugReporter
+                )
+                return
+            }
             #if DEBUG
                 self?.recorder?.paneBegan(at: time)
                 UiTestEvent.sidePaneMoved.emit(to: self?.recorder)

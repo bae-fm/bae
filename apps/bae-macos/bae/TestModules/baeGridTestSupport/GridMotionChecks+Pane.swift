@@ -40,20 +40,9 @@ extension GridMotionChecks {
         }
         // A motion drawn on few frames, which a loaded machine makes, has too
         // few readings to tell a card that moves with the pane from one that
-        // jumps. The samples come from the main thread, and the screen plays
-        // the springs without it: when the main thread takes 50 ms or more
-        // before a sample that shows the pane near its end, the springs
-        // played on the screen in the time between, and the samples cannot
-        // tell that from a jump.
+        // jumps.
         let drawn = samples.filter(\.motion).count
-        let stalled = zip(samples, samples.dropFirst())
-            .contains { first, next in
-                next.time - first.time >= 0.05
-                    && (first.visible.width - before.visible.width)
-                        / widthChange
-                        < 0.95
-            }
-        if judged < 3, drawn >= 8, !stalled {
+        if judged < 3, drawn >= 8 {
             found.append(
                 "only \(judged) samples of a moving card fell while the pane moved, of \(drawn) samples of the motion"
             )

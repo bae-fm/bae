@@ -250,13 +250,15 @@ extension AlbumGridDocumentView {
         edges: [AlbumGridLayerPlace]
     ) {
         // The side pane's toggle begins its springs with the pane's, when
-        // Core Animation commits the window's layout of the toggle.
+        // Core Animation commits the window's layout of the toggle. The
+        // grid reads the time from its own layer, so that a difference from
+        // the pane's time shows.
         let begin: SpringBegin
         switch start.old.kind {
         case .own:
             begin = SpringBegin(at: CACurrentMediaTime())
-        case .pane(let pane):
-            begin = pane.begin
+        case .pane:
+            begin = SpringBegin()
         }
         let motion = AlbumGridSpringMotion(
             id: nextSpringId,
@@ -286,6 +288,19 @@ extension AlbumGridDocumentView {
             }
         } completion: { [weak self] in
             self?.springsEnded(motion.id)
+        }
+        if case .pane = start.old.kind, let first = moves.first {
+            let key = motion.key(first.keyPath)
+            SidePaneMotion.resolve(begin, from: first.layer, key: key) {
+                [weak self] time in
+                if time == nil {
+                    self?
+                        .reportBug(
+                            operation: "read when the grid's springs began",
+                            detail: "a moved layer has no spring \(key)"
+                        )
+                }
+            }
         }
     }
 
@@ -328,9 +343,14 @@ extension AlbumGridDocumentView {
             return
         }
         let ended = springs.remove(at: index)
-        albumGridMotionLogger.debug(
-            "motion \(id) ends \(Int((CACurrentMediaTime() - (ended.begin.time ?? CACurrentMediaTime())) * 1000)) ms after it began"
-        )
+        if let began = ended.begin.time {
+            albumGridMotionLogger.debug(
+                "motion \(id) ends \(Int((CACurrentMediaTime() - began) * 1000)) ms after it began"
+            )
+        }
+        else {
+            albumGridMotionLogger.debug("motion \(id) ends with no begin time")
+        }
         for leaving in ended.leaving
         where !builtIds.contains(leaving)
             && !springs.contains(where: { $0.leaving.contains(leaving) })

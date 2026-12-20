@@ -230,15 +230,11 @@ struct LibrarySidePaneSpringTests {
     /// The cards that moved faster between two samples than the springs
     /// move them: a card that changes rows crosses up to the window's width in the
     /// spring's 240 ms, 9,000 points a second at most as the samples show,
-    /// and a jump to a final place is a few hundred points in one frame
-    /// (16 ms).
+    /// and a jump to a final place is a few hundred points in one frame.
     private static func jumps(_ samples: [MotionRecording.Sample]) -> [String] {
         zip(samples, samples.dropFirst())
             .flatMap { before, after in
-                // The display shows a new picture once a frame, so samples
-                // closer than a frame, which the display link's timing makes,
-                // show at most a frame of motion.
-                let seconds = max(after.time - before.time, 1.0 / 60)
+                let seconds = max(after.time - before.time, 0.001)
                 return GridMotionChecks.cards(after)
                     .compactMap { key, frame -> String? in
                         guard let was = before.slots[key],
