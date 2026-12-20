@@ -31,13 +31,14 @@
       props.remote === 'offline' ? h('div', { className: 'bae-pp-pics-note' }, 'bae cannot reach ' + names.join(' or ') + ' offline, so only kept pictures show.') : null);
   }
 
-  // A picture opened from the pictures screen, over black, filling the screen's width (with square corners on iOS), with where it is from under it (Kept in your library, or From Discogs, not kept) and its actions at the foot: a kept picture offers Remove and Use as main (off on the main picture), a source's picture offers Keep (Kept, off, once the library holds a copy).
+  // A picture opened from the pictures screen, over black, filling the screen's width (with square corners on iOS), with where it is from under it (Kept in your library, or From Discogs, not kept) and its actions at the foot: a kept picture offers Remove and Use as main (off on the main picture), a source's picture offers Keep (Kept, off, once the library holds a copy). The parts' `StatusBar`, where a platform gives one, draws the phone's status bar over the black.
   function pictureViewerPhone(p, props) {
     var sel = String(props.selected || 'Discogs:1').split(':');
     var kept = sel[0] === 'Kept', copied = props.copied ? String(props.copied).split(':') : null;
     var already = !kept && copied && copied[0] === sel[0] && copied[1] === sel[1];
     var isMain = kept && Number(sel[1]) === Number(props.main || 1);
     return h('div', { className: cx('bae-pp-viewer', 'bae-pp-' + p.platform, kept && 'bae-pp-viewer-kept') },
+      p.StatusBar ? h(p.StatusBar) : null,
       h('div', { className: 'bae-pp-viewer-top' }, h(p.Close)),
       h(PictureTile, { title: props.title || 'Juno Vale', variant: pictureVariant(kept ? 0 : 1 + pictureSourceList(props).map(function (s) { return s.name; }).indexOf(sel[0]), Number(sel[1])), size: Number(p.width), square: p.platform === 'ios' }),
       h('div', { className: 'bae-pp-viewer-where' }, kept ? 'Kept in your library' : 'From ' + sel[0] + ', not kept'),
