@@ -9,7 +9,7 @@ import Testing
 struct CoverPickerStateTests {
     @Test("An unsuccessful cover save does not dismiss the picker")
     func failedSave() async throws {
-        let state = CoverPickerState()
+        let state = CoverPickerState(counting: nil)
         var dismissed = false
         state.save(
             { throw StubError.notImplemented },

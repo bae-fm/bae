@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import Foundation
 import MacServices
 
@@ -68,7 +69,7 @@ public enum ImportMappingFlow {
     ) {
         let key = candidate.key
         services.importStore.movePane(.automatic, forKey: key)
-        Task { @MainActor in
+        UnansweredCommand.task(counting: services.importer.unanswered) {
             do { try await services.importer.identifyAutomatically(key) }
             catch { services.importStore.reportFailure(error) }
         }
@@ -105,7 +106,7 @@ public enum ImportMappingFlow {
     /// stated on the pane, from what core stored. The draft stays as it is.
     @MainActor
     public static func unlink(key: Data, services: ImportMappingServices) {
-        Task { @MainActor in
+        UnansweredCommand.task(counting: services.importer.unanswered) {
             await services.endEditing()
             do { _ = try await services.importer.unlinkCandidateRelease(key) }
             catch is CancellationError {}
@@ -118,7 +119,7 @@ public enum ImportMappingFlow {
         services: ImportMappingServices,
         operation: @escaping @MainActor () async throws -> Void
     ) {
-        Task { @MainActor in
+        UnansweredCommand.task(counting: services.importer.unanswered) {
             await services.endEditing()
             do {
                 try await operation()
@@ -164,7 +165,7 @@ extension ImportMappingFlow {
             },
             stopPreview: { services.previewAudio.previewStop() },
             editTrack: { track in
-                start {
+                start(services) {
                     await editTrack(
                         key: key,
                         track: track,
@@ -178,12 +179,14 @@ extension ImportMappingFlow {
     /// Begin one of the table's decisions. The user asked for it and nothing in
     /// the pane takes it back, so the work runs to completion on its own; the
     /// reads it triggers are held on the candidate, where a second pick cancels
-    /// the first.
+    /// the first. The importer counts it among its unanswered commands until
+    /// it ends.
     @MainActor
     private static func start(
+        _ services: ImportMappingServices,
         _ work: @escaping @MainActor () async -> Void
     ) {
-        Task { @MainActor in await work() }
+        UnansweredCommand.task(counting: services.importer.unanswered, work)
     }
 
     @MainActor
@@ -192,7 +195,7 @@ extension ImportMappingFlow {
         services: ImportMappingServices
     ) -> (String, String, String?) -> Void {
         { sheetFileId, fileReference, audioFileId in
-            start {
+            start(services) {
                 await bindSheet(
                     key: key,
                     sheetFileId: sheetFileId,
@@ -210,7 +213,7 @@ extension ImportMappingFlow {
         services: ImportMappingServices
     ) -> (String, BridgeSheetPlace) -> Void {
         { sheetFileId, place in
-            start {
+            start(services) {
                 await setSheetPlace(
                     key: key,
                     sheetFileId: sheetFileId,

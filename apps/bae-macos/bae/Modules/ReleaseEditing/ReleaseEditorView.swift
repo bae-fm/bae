@@ -238,6 +238,7 @@ public struct ReleaseEditorView: View {
                 ),
                 opensOn: focus,
                 lightboxLoad: lightboxLoad,
+                counting: session.unanswered,
                 onFindRelease: {
                     close()
                     openSearch(.search)

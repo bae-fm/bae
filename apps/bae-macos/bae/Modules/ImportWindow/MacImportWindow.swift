@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import BaeKitViews
 import MacComponents
 import MacServices
@@ -36,7 +37,7 @@ public struct MacImportWindow: View {
         Binding(
             get: { configStore.config.importDestination },
             set: { destination in
-                Task { @MainActor in
+                UnansweredCommand.task(counting: importer.unanswered) {
                     do { try await importer.setImportDestination(destination) }
                     catch { uiStore.showError(error) }
                 }
@@ -138,7 +139,7 @@ public struct MacImportWindow: View {
     /// Stop watching `path`. Its candidates leave the selection in the same
     /// write that removes them.
     func removeWatchedFolder(_ path: Data) {
-        Task {
+        UnansweredCommand.task(counting: importer.unanswered) {
             do {
                 try await importer.removeWatchedFolder(path)
             }
@@ -156,7 +157,7 @@ public struct MacImportWindow: View {
 
     func refreshWatchedFolder(_ folder: BridgeWatchedFolderScanStatus) {
         uiStore.setWatchedFolderRefreshing(folder.folder.path, true)
-        Task {
+        UnansweredCommand.task(counting: importer.unanswered) {
             defer {
                 uiStore.setWatchedFolderRefreshing(
                     folder.folder.path,

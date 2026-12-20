@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 import BaeKitViews
 import MacComponents
 import MacServices
@@ -23,7 +24,7 @@ public struct CoverSheetView: View {
     private let opensOnLightbox: Bool
 
     @State
-    private var state = CoverPickerState()
+    private var state: CoverPickerState
     @State
     private var covers: CoverGalleryState
 
@@ -32,6 +33,7 @@ public struct CoverSheetView: View {
         opensOn focus: BridgeCoverKey? = nil,
         selectedCover: BridgeCoverSelection? = nil,
         lightboxLoad: LightboxImageLoad,
+        counting unanswered: UnansweredCount?,
         onFindRelease: (() -> Void)? = nil,
         refreshCovers: @escaping () async throws -> Void,
         onSelect: @escaping (BridgeCoverSelection) async throws -> Void,
@@ -43,6 +45,7 @@ public struct CoverSheetView: View {
         self.onSelect = onSelect
         self.onDone = onDone
         opensOnLightbox = focus != nil
+        _state = State(initialValue: CoverPickerState(counting: unanswered))
         let covers = CoverGalleryState(
             owner: owner,
             focus: focus,

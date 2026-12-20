@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 import MacServices
 import SwiftUI
 
@@ -204,7 +205,7 @@ extension ImportSearchFlow {
         switch input.candidate.source {
         case .releaseReIdentify(let releaseId):
             let importStore = services.importStore
-            Task { @MainActor in
+            UnansweredCommand.task(counting: services.importer.unanswered) {
                 do {
                     try await services.importer.autoIdentifyRelease(releaseId)
                 }
@@ -232,7 +233,7 @@ extension ImportSearchFlow {
         let importStore = services.importStore
         switch input.candidate.source {
         case .releaseReIdentify(let releaseId):
-            Task { @MainActor in
+            UnansweredCommand.task(counting: services.importer.unanswered) {
                 do {
                     try await services.importer.editReleaseLookupChoices(
                         releaseId,
@@ -245,7 +246,7 @@ extension ImportSearchFlow {
         case .folder:
             // Core states a failure on the pane; one it could not store is
             // told here.
-            Task { @MainActor in
+            UnansweredCommand.task(counting: services.importer.unanswered) {
                 do {
                     _ = try await services.importer.editCandidateLookupChoices(
                         key,

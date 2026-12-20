@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 import ImportConfirmation
 import MacComponents
 import MacServices
@@ -27,7 +28,7 @@ extension MacImportWindow {
             },
             onPerform: requestCandidateAction,
             onCancelAllIdentification: {
-                Task {
+                UnansweredCommand.task(counting: importer.unanswered) {
                     do { try await importer.cancelAllIdentification() }
                     catch { uiStore.showError(error) }
                 }
@@ -153,7 +154,7 @@ extension MacImportWindow {
         let key = candidate.key
         return DraftAlbumActions(
             pick: { pick in
-                Task {
+                UnansweredCommand.task(counting: importer.unanswered) {
                     await saveCandidateEdit {
                         try await importer.setCandidateAlbum(key, pick)
                     }
@@ -234,6 +235,7 @@ extension MacImportWindow {
                 ),
                 selectedCover: candidate.cover?.selection,
                 lightboxLoad: LightboxImageLoad(),
+                counting: importer.unanswered,
                 onFindRelease: {
                     close()
                     movePane(.findOnline, for: candidate)
@@ -260,7 +262,7 @@ extension MacImportWindow {
         _ selection: BridgeCoverSelection,
         forKey key: Data
     ) {
-        Task { @MainActor in
+        UnansweredCommand.task(counting: importer.unanswered) {
             do {
                 try await importer.setCandidateCover(key, selection)
             }

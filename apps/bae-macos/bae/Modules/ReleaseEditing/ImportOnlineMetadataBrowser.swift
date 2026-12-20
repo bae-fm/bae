@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 import BaeKitViews
 import MacServices
 import SwiftUI
@@ -86,7 +87,7 @@ struct ImportOnlineMetadataBrowser: View {
     /// back to the draft once core holds it. Its failure is stated on the
     /// pane, from what core stored.
     private func keepOwnDraft(_ candidateKey: Data) {
-        Task { @MainActor in
+        UnansweredCommand.task(counting: importer.unanswered) {
             await endEditing()
             do {
                 if try await importer.keepCandidateDraft(candidateKey) == .done
@@ -102,7 +103,7 @@ struct ImportOnlineMetadataBrowser: View {
     /// Take the candidate off the identification queue, and go back to the
     /// draft once it is off, as Back does.
     private func cancelIdentification(_ candidateKey: Data) {
-        Task { @MainActor in
+        UnansweredCommand.task(counting: importer.unanswered) {
             do {
                 try await importer.cancelCandidateIdentification(candidateKey)
                 onMovePane(candidateKey, .back)
@@ -116,7 +117,7 @@ struct ImportOnlineMetadataBrowser: View {
     /// pressing unknown, and go back to the draft once core holds it. Its
     /// failure is stated on the pane, from what core stored.
     private func linkSharedAlbum(_ candidateKey: Data) {
-        Task { @MainActor in
+        UnansweredCommand.task(counting: importer.unanswered) {
             await endEditing()
             do {
                 if try await importer.linkCandidateSharedAlbum(candidateKey)

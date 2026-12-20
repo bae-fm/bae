@@ -8806,9 +8806,11 @@ The welcome's startup reads count until they process their results. A name
 sheet's save counts from submission until the sheet handles success or shows
 the error. The settle wait can hand on fake answers while these tasks run.
 A command that the app sends core after a press, such as a play, a change
-of the queue, a rating, a heart, a change of the release editor's form or an
-iPhone screen's command, counts from the press until it ends, in the count
-that the library's host gives the screens. On the fake core, the app has
+of the queue, a rating, a heart, a change of the release editor's form, a
+command of the import window such as a search, an identification or a change
+of a folder's draft, the cover picker's save or an iPhone screen's command,
+counts from the press until it ends, in the count that the library's host
+gives the screens. On the fake core, the app has
 settled once each such command has ended or waits in the fake for the answer
 of a call it made.
 

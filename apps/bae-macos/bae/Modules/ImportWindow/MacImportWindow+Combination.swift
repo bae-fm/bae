@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 import MacComponents
 import SwiftUI
 
@@ -6,7 +7,9 @@ extension MacImportWindow {
     func revealCandidateSources(_ key: Data) {
         let taskKey = ImportTaskKey.revealSources(key)
         candidateMutationTasks[taskKey]?.cancel()
-        candidateMutationTasks[taskKey] = Task {
+        candidateMutationTasks[taskKey] = UnansweredCommand.task(
+            counting: importer.unanswered
+        ) {
             defer { candidateMutationTasks[taskKey] = nil }
             do {
                 let paths = try await importer.candidateSourceFolders(key)
@@ -22,7 +25,9 @@ extension MacImportWindow {
     /// combined row's "Keep as separate releases".
     func separateCandidate(_ key: Data) {
         candidateMutationTasks[.candidate(key)]?.cancel()
-        candidateMutationTasks[.candidate(key)] = Task {
+        candidateMutationTasks[.candidate(key)] = UnansweredCommand.task(
+            counting: importer.unanswered
+        ) {
             defer { candidateMutationTasks[.candidate(key)] = nil }
             await commitAndEndEditing()
             do {
@@ -41,7 +46,9 @@ extension MacImportWindow {
     func separateSelectedCandidate() {
         let taskKey = ImportTaskKey.separateSelection
         candidateMutationTasks[taskKey]?.cancel()
-        candidateMutationTasks[taskKey] = Task {
+        candidateMutationTasks[taskKey] = UnansweredCommand.task(
+            counting: importer.unanswered
+        ) {
             defer { candidateMutationTasks[taskKey] = nil }
             await commitAndEndEditing()
             do {
@@ -60,7 +67,9 @@ extension MacImportWindow {
     func combineFolder(_ key: BridgeFolderReleaseDecisionKey) {
         let taskKey = ImportTaskKey.combineFolder(key)
         candidateMutationTasks[taskKey]?.cancel()
-        candidateMutationTasks[taskKey] = Task {
+        candidateMutationTasks[taskKey] = UnansweredCommand.task(
+            counting: importer.unanswered
+        ) {
             defer { candidateMutationTasks[taskKey] = nil }
             await commitAndEndEditing()
             do {

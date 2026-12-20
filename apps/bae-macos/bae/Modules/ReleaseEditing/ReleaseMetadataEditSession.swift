@@ -159,7 +159,7 @@ public final class ReleaseMetadataEditSession {
     /// The form this editor holds, for as long as the editor is open.
     private let form: ReleaseEditFormCommands
     /// Where the editor's commands count until they end.
-    private let unanswered: UnansweredCount?
+    let unanswered: UnansweredCount?
     @ObservationIgnored
     private var following: ReleaseEditFollowing?
     private var operationTask: Task<Void, Never>?

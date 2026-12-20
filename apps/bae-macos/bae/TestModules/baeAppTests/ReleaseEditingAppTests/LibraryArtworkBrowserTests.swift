@@ -163,6 +163,7 @@ extension LibraryArtworkBrowserTests {
                         open: { .fixedGallery(gallery) }
                     ),
                     lightboxLoad: lightbox,
+                    counting: nil,
                     refreshCovers: calls.lookup,
                     onSelect: calls.onSelect,
                     onDone: calls.onDone

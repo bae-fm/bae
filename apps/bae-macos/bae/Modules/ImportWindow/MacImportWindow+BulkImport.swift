@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 import MacComponents
 import MacServices
 import SwiftUI
@@ -27,7 +28,9 @@ extension MacImportWindow {
         guard !importSelection.isRunning else { return }
         let taskKey = ImportTaskKey.selectionAction
         candidateMutationTasks[taskKey]?.cancel()
-        candidateMutationTasks[taskKey] = Task {
+        candidateMutationTasks[taskKey] = UnansweredCommand.task(
+            counting: importer.unanswered
+        ) {
             defer { candidateMutationTasks[taskKey] = nil }
             if let key = offer.rowKey { listSlot.selectOnly(key) }
             switch offer.action {
@@ -56,7 +59,9 @@ extension MacImportWindow {
     private func revealSelectionSources() {
         let taskKey = ImportTaskKey.revealSelection
         candidateMutationTasks[taskKey]?.cancel()
-        candidateMutationTasks[taskKey] = Task {
+        candidateMutationTasks[taskKey] = UnansweredCommand.task(
+            counting: importer.unanswered
+        ) {
             defer { candidateMutationTasks[taskKey] = nil }
             do {
                 let paths = try await importSelection.sourceFolders()

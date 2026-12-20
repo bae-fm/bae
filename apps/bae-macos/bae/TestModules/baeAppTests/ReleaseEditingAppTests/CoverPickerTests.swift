@@ -56,6 +56,7 @@ struct CoverPickerTests {
                     open: { .fixedGallery(gallery(of: releaseId, [file])) }
                 ),
                 lightboxLoad: LightboxImageLoad(),
+                counting: nil,
                 refreshCovers: {},
                 onSelect: { recorder.select($0) },
                 onDone: {}

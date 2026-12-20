@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 import MacServices
 import SwiftUI
 import os.log
@@ -29,18 +30,21 @@ extension MacImportWindow {
         operation: @escaping @MainActor () async throws -> BridgePaneOutcome
     ) {
         candidateMutationTasks[.candidate(candidate.key)]?.cancel()
-        candidateMutationTasks[.candidate(candidate.key)] = Task { @MainActor in
-            do {
-                _ = try await operation()
+        candidateMutationTasks[.candidate(candidate.key)] =
+            UnansweredCommand.task(
+                counting: importer.unanswered
+            ) {
+                do {
+                    _ = try await operation()
+                }
+                catch is CancellationError {
+                    importConfirmLogger.debug(
+                        "candidate command cancelled for \(bridgeCandidateKeyText(candidateKey: candidate.key))"
+                    )
+                }
+                catch {
+                    uiStore.showError(error)
+                }
             }
-            catch is CancellationError {
-                importConfirmLogger.debug(
-                    "candidate command cancelled for \(bridgeCandidateKeyText(candidateKey: candidate.key))"
-                )
-            }
-            catch {
-                uiStore.showError(error)
-            }
-        }
     }
 }

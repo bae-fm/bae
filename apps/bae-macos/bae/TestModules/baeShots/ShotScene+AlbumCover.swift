@@ -59,6 +59,7 @@ extension ShotScene {
                     }
                 ),
                 lightboxLoad: LightboxImageLoad(),
+                counting: nil,
                 onFindRelease: {},
                 refreshCovers: {},
                 onSelect: { _ in },
