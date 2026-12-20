@@ -215,9 +215,9 @@ extension WorkBudgets {
         .shufflePlaylist: 62,
         // Repeats count 412 or 413.
         .savePlaylist: 413,
-        // CI's launch of the module counts 1215 in each run: there the
-        // window's root views ask about twice the questions they ask in a
-        // run that names the playlist cases, which counts 1172.
+        // AppKit slides the question's sheet out on real time and lays the
+        // window out on each frame of the slide, so the count varies with
+        // the Mac's load: repeats of the same cases count 1151, 1172 or 1215.
         .deletePlaylist: 1215,
         .playPlaylistEntry: 0,
         // 40 of them go to the row menu that offers Remove from playlist.
