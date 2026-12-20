@@ -51,10 +51,11 @@ enum class ButtonAlign { TEXT, FIELD }
  * beside another button (Cancel, Keep, a notice's Details) the screen's text colour, so only one button
  * of a row has colour. [icon] leads the words, as the album page's pin control draws it. [large] is the welcome
  * screen's size. [alignTo] moves a text button's words over the text or field above it, cancelling the
- * button's own 12dp side padding. A [small] button is 32dp tall with 12dp beside its words; a [menu] button opens a
- * menu, which its down arrow after the words says, 8dp from the button's end. A text button keeps its own 12dp. A [stage] button sits on the gallery's backdrop,
- * which is dark in both modes: a tonal one draws dark mode's tile under white words, and a text one dark mode's
- * accent or the stage's text colour for a neutral action.
+ * button's own 12dp side padding. A [small] button is 32dp tall with 12dp beside its words; a [menu]
+ * button opens a menu, which its down arrow after the words says, 8dp from the button's end. A text
+ * button keeps its own 12dp. A [stage] button sits on the gallery's backdrop, which is dark in both
+ * modes: a tonal one draws dark mode's tile under white words, and a text one dark mode's accent or
+ * the stage's text colour for a neutral action.
  */
 @Composable
 fun AndroidButton(
