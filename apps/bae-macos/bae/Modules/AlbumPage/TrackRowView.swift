@@ -13,7 +13,8 @@ private let logger = Logger.bae("TrackRow")
 
 /// One row in an album's track list: a `MacTrackRow` with its stars' slot
 /// that follows the pointer, flashes when a jump arrives at its track, plays on a double click
-/// and offers its context menu.
+/// and offers its context menu. Its column marks where a reveal's row stands
+/// (`revealsAsTrackRow`), since the column hosts each row apart from its tree.
 struct TrackRowView: View, @MainActor Equatable {
     @CountsBody(TrackRowView.self)
     private var countsBody
@@ -75,7 +76,6 @@ struct TrackRowView: View, @MainActor Equatable {
             onPlay: onPlay,
             onTogglePlayPause: onTogglePlayPause
         )
-        .revealsAsTrackRow(track.id)
         .onTapGesture(count: 2) {
             onPlay()
         }

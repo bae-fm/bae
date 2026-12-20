@@ -329,9 +329,7 @@ extension WorkBudgets {
         .closeAlbumDetailByButton: 80,
         .closeAlbumDetailByCard: 64,
         .switchAlbumDetailInRow: 301,
-        // The track column lays its built rows out again once it knows which
-        // rows the scroll shows.
-        .switchAlbumDetailToAnotherRow: 436,
+        .switchAlbumDetailToAnotherRow: 409,
         .showArtists: 503,
         .showComposers: 233,
         .showAlbums: 283,
@@ -383,10 +381,8 @@ extension WorkBudgets {
         .typeSearch: 414,
         .typeSearchWithNoMatches: 302,
         .openSearchAlbum: 1842,
-        // SwiftUI repeats layout as the grid replaces Import, and the track
-        // column lays its built rows out again once it knows which rows the
-        // scroll shows.
-        .openSearchAlbumFromImport: 944,
+        // SwiftUI repeats layout as the grid replaces Import.
+        .openSearchAlbumFromImport: 917,
         .importList(.openMenu): 86,
         .importList(.chooseFoundFilter): 191,
         // CI's runs of the whole class count up to 7 more than named runs.
@@ -427,11 +423,10 @@ extension WorkBudgets {
         .importList(.showIdentifiedFound): 178,
         .importList(.showUnmatchedFound): 178,
         .importList(.showNotLookedUpFound): 178,
-        // The picked album's track column builds no row until it knows which
-        // rows the scroll shows, then builds those, and the scroll to the
-        // picked track's row builds the rows there; each of the three builds
-        // adds its rows' layout questions to the count.
-        .openSearchTrack: 1925,
+        // The picked album's track columns build the rows the scroll to the
+        // picked track's row shows, 60 of them, and each row lays out in a
+        // hosting view of its own. Three repeats give 1935 each.
+        .openSearchTrack: 1935,
         // The artist's page lays the window out again as each read and cover
         // answers. 4 of the questions place the strip that covers the gap
         // above the page's section headings.
@@ -553,9 +548,7 @@ extension WorkBudgets {
         .goBackFromSeeAll: 1129,
         .goBackFromPersonPage: 273,
         // The albums view, a child view whose layout counts on its own, asks 36.
-        // The track column lays its built rows out again once it knows which
-        // rows the scroll shows.
-        .openAlbumFromPersonPage: 646,
+        .openAlbumFromPersonPage: 619,
         // The sheet lays out in five turns as it attaches and as the
         // person's head and texts answer, and each layout asks again its five
         // buttons, three source menus and bio field.
@@ -583,13 +576,11 @@ extension WorkBudgets {
         .openPartFromWorkPage: 194,
         // The window lays out in seven turns as the grid replaces the work's
         // page, scrolls to the album and opens its detail, and the main
-        // window's root answers about 11 questions in each. The track column
-        // lays its built rows out again once it knows which rows the scroll
-        // shows.
-        .openReleaseFromWorkPage: 732,
+        // window's root answers about 11 questions in each.
+        .openReleaseFromWorkPage: 705,
         // 36 of the questions are the albums view's. The window lays out in
         // seven turns, as for a release on the work's page.
-        .openAlbumFromRecording: 732,
+        .openAlbumFromRecording: 705,
         .showRecordingCredits: 342,
         // The window lays out in seven turns as the composer's page replaces
         // the work's page and its head, links, sections and covers answer.

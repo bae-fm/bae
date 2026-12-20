@@ -2,6 +2,7 @@ import AlbumGrid
 import AlbumTracks
 import AppKit
 import BaeKit
+import BaeKitServices
 import BaeKitStore
 import BaeKitViews
 import MacServices
@@ -138,19 +139,17 @@ struct MacTrackColumns: View {
                 playlists: playlists,
                 picking: picking
             )
-            .equatable()
         }
         // VoiceOver reads each column in track order before moving to the next.
         .accessibilityElement(children: .contain)
     }
 }
 
-/// A column of track rows that builds the rows in the visible part of its
-/// scroll and a margin around it, and the row core places the request's
-/// track at.
-/// The column is as tall as all its rows, so its scroll and the rows' places
-/// do not change as rows are built.
-private struct VisibleTrackColumn<Row: View>: View {
+/// A column of track rows, as tall as all its rows, whose AppKit view builds
+/// the rows that come into the visible part of its scroll or a margin around
+/// it, and the row core places the request's track at. The scroll reaches only that
+/// view's own layout, so no body runs while the person scrolls.
+private struct VisibleTrackColumn<Row: View & Equatable>: View {
     @CountsBody(VisibleTrackColumn.self)
     private var countsBody
 
@@ -159,155 +158,314 @@ private struct VisibleTrackColumn<Row: View>: View {
     /// The row of the track the page's request named, which the column
     /// builds whether or not it is in view.
     let revealedRow: Int?
-    @ViewBuilder
     let row: (Track) -> Row
-    /// The rows in view, in blocks of `VisibleSpanReader.block`, as the scroll last reported;
-    /// none until the reader reports rows in view.
-    @State
-    private var visible: Range<Int> = 0..<0
 
     var body: some View {
-        let built = builtRows
         TrackColumnLayout(rowHeight: rowHeight, count: tracks.count) {
-            ForEach(built, id: \.self) { index in
-                row(tracks[index])
-                    .layoutValue(key: TrackRowIndex.self, value: index)
+            // A row hosted apart from this tree reports nothing to the grid,
+            // so a clear marker at the row's place reports it.
+            if let revealedRow, tracks.indices.contains(revealedRow) {
+                Color.clear
+                    .revealsAsTrackRow(tracks[revealedRow].id)
+                    .accessibilityHidden(true)
+                    .layoutValue(key: TrackColumnRow.self, value: revealedRow)
             }
         }
         .background(
-            VisibleSpanReader(rowHeight: rowHeight) { span in
-                visible = span
-            }
+            TrackRowsColumn(
+                count: tracks.count,
+                rowHeight: rowHeight,
+                revealedRow: revealedRow,
+                row: { row(tracks[$0]) }
+            )
         )
         .countsLayout(countsBody)
     }
+}
 
-    /// The indexes of the rows to build, in order.
-    private var builtRows: [Int] {
-        (0..<tracks.count)
-            .filter {
-                visible.contains($0) || $0 == revealedRow
+/// The AppKit view of a track column: as wide as it is offered and as tall as
+/// all its rows, it hosts each row it builds in a hosting view of its own,
+/// with the values the rows read from this view's environment.
+private struct TrackRowsColumn<Row: View & Equatable>: NSViewRepresentable {
+    let count: Int
+    let rowHeight: CGFloat
+    let revealedRow: Int?
+    let row: @MainActor (Int) -> Row
+
+    @Environment(UiStore.self)
+    private var uiStore: UiStore?
+    @Environment(AlbumDetailsReads.self)
+    private var detailsReads: AlbumDetailsReads?
+    @Environment(BugReports.self)
+    private var bugReports: BugReports?
+    @Environment(Library.self)
+    private var library: Library?
+    @Environment(ImageStore.self)
+    private var imageStore: ImageStore?
+    private var hostedWork = HostedWork()
+
+    func makeNSView(context _: Context) -> TrackRowsView<Row> {
+        TrackRowsView()
+    }
+
+    func updateNSView(_ view: TrackRowsView<Row>, context: Context) {
+        let hosted = context.environment.hostedEnvironment
+        let stores = RowStores(
+            uiStore: uiStore,
+            detailsReads: detailsReads,
+            bugReports: bugReports,
+            library: library,
+            imageStore: imageStore
+        )
+        let work = hostedWork
+        view.update(
+            count: count,
+            rowHeight: rowHeight,
+            revealedRow: revealedRow,
+            surroundings: Surroundings(hosted: hosted, stores: stores),
+            rows: HostedRows(make: row) { row in
+                work.install(
+                    on: hosted.install(on: stores.install(on: AnyView(row)))
+                )
             }
+        )
     }
 }
 
-/// The index of a track row in its column.
-private struct TrackRowIndex: LayoutValueKey {
-    static let defaultValue = 0
+/// How a track column makes the row at an index, and draws a row in its
+/// surroundings.
+private struct HostedRows<Row: View & Equatable> {
+    let make: @MainActor (Int) -> Row
+    let install: @MainActor (Row) -> AnyView
 }
 
-/// Reports the rows of a column that its scroll shows, plus a margin, in
-/// blocks, when its scroll or its place moves them.
-private struct VisibleSpanReader: NSViewRepresentable {
+/// What a track column's rows are drawn inside: the window host's values and
+/// the ones the column sets on its rows. A row drawn inside other
+/// surroundings is drawn again.
+private struct Surroundings: Equatable {
+    let hosted: HostedEnvironment
+    let stores: RowStores
+}
+
+/// The values a row reads that the track column's environment sets apart from
+/// the window's host, each set on a row when the column has it. Two are
+/// equal when they set the same objects.
+private struct RowStores: Equatable {
+    let uiStore: UiStore?
+    let detailsReads: AlbumDetailsReads?
+    let bugReports: BugReports?
+    let library: Library?
+    let imageStore: ImageStore?
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.uiStore === rhs.uiStore && lhs.detailsReads === rhs.detailsReads
+            && lhs.bugReports === rhs.bugReports
+            && lhs.library === rhs.library
+            && lhs.imageStore === rhs.imageStore
+    }
+
+    @MainActor
+    func install(on content: AnyView) -> AnyView {
+        var view = content
+        if let uiStore { view = AnyView(view.environment(uiStore)) }
+        if let detailsReads {
+            view = AnyView(view.environment(detailsReads))
+        }
+        if let bugReports { view = AnyView(view.environment(bugReports)) }
+        if let library { view = AnyView(view.environment(library)) }
+        if let imageStore { view = AnyView(view.environment(imageStore)) }
+        return view
+    }
+}
+
+/// Hosts the rows of a track column that its scroll shows, plus a margin, in
+/// blocks, and the revealed row. It reads its clip view's visible rectangle
+/// as the scroll or its place moves it, and builds the rows it lacks then,
+/// and runs no body of the column's SwiftUI views to do it.
+private final class TrackRowsView<Row: View & Equatable>: NSView {
     /// The rows in a block: the span's ends are multiples of it, and it
     /// reaches a block beyond each edge of the visible part.
-    static let block = 10
+    static var block: Int { 10 }
 
-    let rowHeight: CGFloat
-    let report: (Range<Int>) -> Void
+    private var count = 0
+    private var rowHeight: CGFloat = 1
+    private var revealedRow: Int?
+    private var rows: HostedRows<Row>?
+    private var surroundings: Surroundings?
+    /// The rows in view, in blocks, as the scroll last showed them.
+    private var span = 0..<0
+    /// The hosted rows, by index, each with the row it draws.
+    private var hosts: [Int: (view: NSHostingView<AnyView>, row: Row)] = [:]
+    /// The views whose scroll or place moves this one in the window: the
+    /// clip view and each view between this one and its scroll's document.
+    private var observed: [NSView] = []
 
-    func makeNSView(context: Context) -> SpanView {
-        SpanView()
-    }
+    override var isFlipped: Bool { true }
 
-    func updateNSView(_ view: SpanView, context: Context) {
-        // The report writes state, which a view update must not do: the
-        // view measures when AppKit lays it out next.
-        if view.rowHeight != rowHeight {
-            view.rowHeight = rowHeight
-            view.needsLayout = true
+    /// Passes no invalidation on: the column gives this view its size, which
+    /// no row changes. AppKit invalidates the size as SwiftUI puts the view
+    /// into the window, inside the window's layout, and SwiftUI would take it
+    /// as a new size and lay the window out again.
+    override func invalidateIntrinsicContentSize() {}
+
+    /// Takes the column's rows: each built row whose row or surroundings
+    /// changed draws again, and the rows built change to the ones the scroll
+    /// and the reveal call for.
+    func update(
+        count: Int,
+        rowHeight: CGFloat,
+        revealedRow: Int?,
+        surroundings: Surroundings,
+        rows: HostedRows<Row>
+    ) {
+        precondition(
+            rowHeight > 0,
+            "a track column's row height is not positive"
+        )
+        let moved = rowHeight != self.rowHeight
+        self.count = count
+        self.rowHeight = rowHeight
+        self.revealedRow = revealedRow
+        self.rows = rows
+        let moves = surroundings != self.surroundings
+        self.surroundings = surroundings
+        for (index, host) in hosts where index < count {
+            let row = rows.make(index)
+            guard moves || row != host.row else { continue }
+            host.view.rootView = rows.install(row)
+            // In the window's turn, as a row of the window's own tree would.
+            host.view.layoutSubtreeIfNeeded()
+            hosts[index] = (host.view, row)
         }
-        view.report = report
+        if moved { needsLayout = true }
+        span = visibleSpan()
+        buildRows()
     }
 
-    final class SpanView: NSView {
-        var rowHeight: CGFloat = 1
-        var report: ((Range<Int>) -> Void)?
-        /// The span last reported: at first none, the span the column builds
-        /// before any report, so a reader with no rows in view reports
-        /// nothing.
-        private var last: Range<Int> = 0..<0
-        /// The views whose scroll or place moves this one in the window: the
-        /// clip view and each view between this one and its scroll's
-        /// document.
-        private var observed: [NSView] = []
-
-        override var isFlipped: Bool { true }
-
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            let center = NotificationCenter.default
-            for view in observed {
-                center.removeObserver(self, name: nil, object: view)
-            }
-            observed = []
-            if let clip = enclosingScrollView?.contentView {
-                clip.postsBoundsChangedNotifications = true
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        let center = NotificationCenter.default
+        for view in observed {
+            center.removeObserver(self, name: nil, object: view)
+        }
+        observed = []
+        if let clip = enclosingScrollView?.contentView {
+            clip.postsBoundsChangedNotifications = true
+            center.addObserver(
+                self,
+                selector: #selector(moved),
+                name: NSView.boundsDidChangeNotification,
+                object: clip
+            )
+            observed.append(clip)
+            var view: NSView? = self
+            while let current = view, current !== clip {
+                current.postsFrameChangedNotifications = true
                 center.addObserver(
                     self,
                     selector: #selector(moved),
-                    name: NSView.boundsDidChangeNotification,
-                    object: clip
+                    name: NSView.frameDidChangeNotification,
+                    object: current
                 )
-                observed.append(clip)
-                var view: NSView? = self
-                while let current = view, current !== clip {
-                    current.postsFrameChangedNotifications = true
-                    center.addObserver(
-                        self,
-                        selector: #selector(moved),
-                        name: NSView.frameDidChangeNotification,
-                        object: current
-                    )
-                    observed.append(current)
-                    view = current.superview
-                }
+                observed.append(current)
+                view = current.superview
             }
-            measure()
         }
+        moved()
+    }
 
-        override func layout() {
-            super.layout()
-            measure()
+    override func layout() {
+        super.layout()
+        for (index, host) in hosts {
+            host.view.frame = frame(ofRow: index)
         }
+        moved()
+    }
 
-        @objc
-        private func moved() {
-            measure()
+    @objc
+    private func moved() {
+        let now = visibleSpan()
+        guard now != span else { return }
+        span = now
+        buildRows()
+    }
+
+    /// The rows that `visibleRect` reaches, widened to whole blocks and a
+    /// block beyond each edge; none while the view has no window.
+    private func visibleSpan() -> Range<Int> {
+        guard window != nil else { return 0..<0 }
+        // The visible rectangle reaches past this view's own bounds.
+        let rect = visibleRect.intersection(bounds)
+        guard !rect.isNull, !rect.isEmpty else { return 0..<0 }
+        let block = Self.block
+        let first = Int((rect.minY / rowHeight).rounded(.down))
+        let end = Int((rect.maxY / rowHeight).rounded(.up))
+        return max(0, first / block * block - block)..<max(0, end / block + 2)
+            * block
+    }
+
+    /// Hosts each row of the span and the revealed row that it has not
+    /// built, and drops the rows past the column's end. A row it built stays
+    /// while the column lives, so a span that passes as the column moves, or
+    /// a scroll back, builds no row again.
+    private func buildRows() {
+        let wanted = Set(
+            (0..<count).clamped(to: span).map { $0 }
+                + [revealedRow].compactMap { $0 }.filter { $0 < count }
+        )
+        for (index, host) in hosts where index >= count {
+            host.view.removeFromSuperview()
+            hosts[index] = nil
         }
-
-        /// Reports the rows that `visibleRect` reaches, once it differs from
-        /// the last report.
-        func measure() {
-            guard window != nil else { return }
-            precondition(
-                rowHeight > 0,
-                "a track column's row height is not positive"
-            )
-            // The visible rectangle reaches past this view's own bounds.
-            let rect = visibleRect.intersection(bounds)
-            let block = VisibleSpanReader.block
-            var span = 0..<0
-            if !rect.isNull, !rect.isEmpty {
-                let first = Int((rect.minY / rowHeight).rounded(.down))
-                let end = Int((rect.maxY / rowHeight).rounded(.up))
-                span =
-                    max(0, first / block * block - block)..<max(
-                        0,
-                        end / block + 2
-                    ) * block
+        guard let rows else { return }
+        for index in wanted.sorted() where hosts[index] == nil {
+            let row = rows.make(index)
+            let host = NSHostingView(rootView: rows.install(row))
+            host.sizingOptions = []
+            host.safeAreaRegions = []
+            host.frame = frame(ofRow: index)
+            // VoiceOver reads the subviews in order: each row goes before
+            // the first built row after it.
+            if let next = hosts.filter({ $0.key > index })
+                .min(by: { $0.key < $1.key })
+            {
+                addSubview(
+                    host,
+                    positioned: .below,
+                    relativeTo: next.value.view
+                )
             }
-            guard span != last else { return }
-            last = span
-            report?(span)
+            else {
+                addSubview(host)
+            }
+            // In the turn that called for the row, as a row of the window's
+            // own tree would.
+            host.layoutSubtreeIfNeeded()
+            hosts[index] = (host, row)
         }
+    }
+
+    private func frame(ofRow index: Int) -> NSRect {
+        NSRect(
+            x: 0,
+            y: rowHeight * CGFloat(index),
+            width: bounds.width,
+            height: rowHeight
+        )
     }
 }
 
+/// The row of the column that the subview of a `TrackColumnLayout` stands
+/// at, one row tall.
+private struct TrackColumnRow: LayoutValueKey {
+    static let defaultValue = 0
+}
+
 /// A column of track rows, each `rowHeight` tall and as wide as the column,
-/// one under another. The column's height and each row's place follow from
-/// the number of rows and each row's index, so the layout asks no row its size, and it gives no
-/// guide, so its parent asks no row where its guides are.
+/// one under another, that places each subview at its row. The column's
+/// height follows from the number of rows, so the layout asks no subview its
+/// size, and it gives no guide, so its parent asks no subview where its
+/// guides are.
 private struct TrackColumnLayout: GuidelessLayout {
     let rowHeight: CGFloat
     /// The rows of the whole column, built or not.
@@ -315,8 +473,8 @@ private struct TrackColumnLayout: GuidelessLayout {
 
     func sizeThatFits(
         proposal: ProposedViewSize,
-        subviews: Subviews,
-        cache: inout ()
+        subviews _: Subviews,
+        cache _: inout ()
     ) -> CGSize {
         CGSize(
             width: proposal.replacingUnspecifiedDimensions().width,
@@ -326,17 +484,17 @@ private struct TrackColumnLayout: GuidelessLayout {
 
     func placeSubviews(
         in bounds: CGRect,
-        proposal: ProposedViewSize,
+        proposal _: ProposedViewSize,
         subviews: Subviews,
-        cache: inout ()
+        cache _: inout ()
     ) {
         let row = ProposedViewSize(width: bounds.width, height: rowHeight)
         for subview in subviews {
-            let index = subview[TrackRowIndex.self]
             subview.place(
                 at: CGPoint(
                     x: bounds.minX,
-                    y: bounds.minY + rowHeight * CGFloat(index)
+                    y: bounds.minY + rowHeight
+                        * CGFloat(subview[TrackColumnRow.self])
                 ),
                 proposal: row
             )

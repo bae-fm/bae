@@ -64,17 +64,26 @@ struct AlbumDetailOpensTests {
                 #expect(counter.work(of: "AlbumDetailView")?.bodies == 1)
                 // The detail opens below the window and builds none of its
                 // rows. Scrolled to the end, it builds the rows in view and
-                // leaves the first discs' rows unbuilt.
+                // leaves the first discs' rows unbuilt. Each column builds
+                // its rows in its own AppKit layout, so the scroll runs no
+                // column's body.
                 #expect(
                     try !run.lists("\(Self.album) Track 12-13"),
                     "the detail lists \(Self.album) Track 12-13, below its window"
                 )
+                let columnBodies = try counter.bodies(of: "VisibleTrackColumn")
                 try await run.scroll(to: .end)
                 try await run.settled(
                     "the detail's last rows to be built"
                 ) {
                     try run.lists("\(Self.album) Track 12-13")
                 }
+                let scrolled =
+                    try counter.bodies(of: "VisibleTrackColumn") - columnBodies
+                #expect(
+                    scrolled == 0,
+                    "the track columns ran their bodies \(scrolled) times while the grid scrolled"
+                )
                 #expect(
                     try !run.lists("\(Self.album) Track 1-01"),
                     "the detail lists \(Self.album) Track 1-01, above its window"
