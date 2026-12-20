@@ -21,33 +21,34 @@ import uniffi.bae_bridge_playback.BridgeRepeatMode
 /** The component shots of `AndroidFullPlayer`, one for each row of its preview. */
 class AndroidFullPlayerShots : BaeBoardShot() {
     @Test
-    fun androidComponentFullPlayerPlaying() = shot("android.component.full-player.playing") { FullPlayer(playing) }
+    fun androidComponentFullPlayerPlaying() = component("android.component.full-player.playing") { FullPlayer(playing) }
 
     @Test
-    fun androidComponentFullPlayerPaused() = shot("android.component.full-player.paused") { FullPlayer(playing, isPlaying = false) }
+    fun androidComponentFullPlayerPaused() = component("android.component.full-player.paused") { FullPlayer(playing, isPlaying = false) }
 
     @Test
-    fun androidComponentFullPlayerWaiting() = shot("android.component.full-player.waiting") { FullPlayer(playingWaitingOnStorage) }
+    fun androidComponentFullPlayerWaiting() = component("android.component.full-player.waiting") { FullPlayer(playingWaitingOnStorage) }
 
     @Test
     fun androidComponentFullPlayerRepeatOn() =
-        shot("android.component.full-player.repeat-on") { FullPlayer(playing, repeatMode = BridgeRepeatMode.CONTEXT) }
+        component("android.component.full-player.repeat-on") { FullPlayer(playing, repeatMode = BridgeRepeatMode.CONTEXT) }
 
     @Test
-    fun androidComponentFullPlayerNoCover() = shot("android.component.full-player.no-cover") { FullPlayer(withoutCover) }
+    fun androidComponentFullPlayerNoCover() = component("android.component.full-player.no-cover") { FullPlayer(withoutCover) }
 
     @Test
-    fun androidComponentFullPlayerLowVolume() = shot("android.component.full-player.low-volume") { FullPlayer(playing, volume = 0.2f) }
+    fun androidComponentFullPlayerLowVolume() = component("android.component.full-player.low-volume") { FullPlayer(playing, volume = 0.2f) }
 
     @Test
     fun androidComponentFullPlayerVolumeOnTheReceiver() =
-        shot("android.component.full-player.volume-on-the-receiver") { FullPlayer(playing, receiverWithoutVolume = "Living Room") }
+        component("android.component.full-player.volume-on-the-receiver") { FullPlayer(playing, receiverWithoutVolume = "Living Room") }
 
     @Test
-    fun androidComponentFullPlayerRemovedFromLibrary() = shot("android.component.full-player.removed-from-library") { FullPlayer(removed) }
+    fun androidComponentFullPlayerRemovedFromLibrary() =
+        component("android.component.full-player.removed-from-library") { FullPlayer(removed) }
 
     @Test
-    fun androidComponentFullPlayerMenu() = shot("android.component.full-player.menu") { FullPlayer(playing, menuOpen = true) }
+    fun androidComponentFullPlayerMenu() = component("android.component.full-player.menu") { FullPlayer(playing, menuOpen = true) }
 }
 
 /** The full player as the boards draw it: [staging]'s track, playing or not, at [volume], with repeat set to [repeatMode]. */
