@@ -3,6 +3,11 @@ package fm.bae.app.ui.work
 /** Why a count is over the default when no reason for it is known. */
 internal const val MEASURED = "the count measured as the interaction ran; no reason for work over the default is known"
 
+/** Why playing from a menu takes frames beyond the default. */
+internal const val MENU_THEN_PLAYING_BAR_SNACKBAR_AND_ROWS =
+    "the menu lays out at the tap and again as it closes, then the now playing bar and the page, the snackbar with the " +
+        "values that come with it, and the rows that mark the track playing each lay out in a frame of their own"
+
 /** Why a person's page may run more often than the default. */
 internal const val PERSON_PAGE_SECTIONS_ANSWER =
     "the page opens the read of each section as the sections answer, so it runs as it opens its reads and again for them"

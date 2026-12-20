@@ -79,6 +79,6 @@ internal object PlaylistBudgets {
             WorkBudgets.FrameException(Interaction.OPEN_NEW_PLAYLIST_FROM_SHEET, 4, MEASURED),
             WorkBudgets.FrameException(Interaction.OPEN_PLAYLISTS, 5, MEASURED),
             WorkBudgets.FrameException(Interaction.REMOVE_PLAYLIST_ENTRY, 30, MEASURED),
-            WorkBudgets.FrameException(Interaction.SHUFFLE_PLAYLIST, 6, MEASURED),
+            WorkBudgets.FrameException(Interaction.SHUFFLE_PLAYLIST, 7, MENU_THEN_PLAYING_BAR_SNACKBAR_AND_ROWS),
         )
 }
