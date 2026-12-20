@@ -296,16 +296,11 @@ pub enum LibrarySource {
     Prepared(coven::CovenHandle),
     /// A registered library with the [`crate::LibraryFixture`] at `path`
     /// written into it before any of its services starts, so each starts on
-    /// the state the fixture names: what a debug UI test opens the app on. A
-    /// fixture that asks for storage keeps the library's storage in
-    /// `memory_storage`, and fails the open in a build that has no storage in
-    /// memory.
+    /// the state the fixture names: what a debug UI test opens the app on.
     #[cfg(any(test, feature = "test-utils", debug_assertions))]
     Fixture {
         path: std::path::PathBuf,
         library: RegisteredLibrary,
-        #[cfg(feature = "memory-storage")]
-        memory_storage: std::sync::Arc<crate::MemoryStorage>,
     },
 }
 
@@ -389,31 +384,9 @@ where
             (Opening::Stored, (handle.store_id().to_string(), LibraryOpening::Open(handle), None))
         }
         #[cfg(any(test, feature = "test-utils", debug_assertions))]
-        LibrarySource::Fixture {
-            path,
-            library,
-            #[cfg(feature = "memory-storage")]
-            memory_storage,
-        } => {
+        LibrarySource::Fixture { path, library } => {
             let fixture = crate::LibraryFixture::read(&path)
                 .map_err(|error| BootstrapError::Internal(error.to_string()))?;
-            let library = if fixture.storage {
-                #[cfg(feature = "memory-storage")]
-                {
-                    let store = registered_store(&library.library_id)?;
-                    let builder = memory_storage.keep(library.builder, store);
-                    RegisteredLibrary { builder, ..library }
-                }
-                #[cfg(not(feature = "memory-storage"))]
-                {
-                    return Err(BootstrapError::Internal(
-                        "this build keeps no storage in memory".to_string(),
-                    )
-                    .into());
-                }
-            } else {
-                library
-            };
             (Opening::Fixture(Box::new(fixture)), library.located(installation)?)
         }
     };

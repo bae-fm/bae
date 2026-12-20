@@ -8742,11 +8742,8 @@ cannot see the end: AppKit ends a scroll of the person's wheel on its own
 schedule, and a track's reveal ends as its row's flash begins, which the
 signal leaves out. The app also announces the start of the side pane's spring, which the
 test's recorder times against the grid's springs. An optimized build counts
-nothing. A debug build of the Mac app opens a hosted test's fixture library on
-storage that it keeps in memory when the fixture asks for storage, and a second
-device that the test makes in the same process reaches that storage. An
-optimized build has no storage in memory. A debug build of the Mac app also
-sends every request to the catalog server a hosted test names, and to the
+nothing. A hosted test's fixture library has no storage. A debug build of the Mac
+app sends every request to the catalog server a hosted test names, and to the
 network when no test names one. An optimized build always sends its requests to
 the network.
 

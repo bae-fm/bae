@@ -27,7 +27,6 @@ fn fixture_of_albums(albums: Vec<crate::FixtureAlbum>) -> crate::LibraryFixture 
         playing: None,
         playlists: Vec::new(),
         works: Vec::new(),
-        storage: false,
         track_seconds: 1,
     }
 }
@@ -520,7 +519,6 @@ async fn fixture_candidates_land_on_found_in_their_states() {
         playing: None,
         playlists: Vec::new(),
         works: Vec::new(),
-        storage: false,
         track_seconds: 1,
     };
 
@@ -603,7 +601,6 @@ async fn fixture_candidates_carry_what_their_states_name() {
         playing: None,
         playlists: Vec::new(),
         works: Vec::new(),
-        storage: false,
         track_seconds: 1,
     };
 
@@ -682,7 +679,6 @@ fn fixture_playing(playing: crate::FixturePlaying) -> crate::LibraryFixture {
         playing: Some(playing),
         playlists: Vec::new(),
         works: Vec::new(),
-        storage: false,
         track_seconds: 1,
     }
 }

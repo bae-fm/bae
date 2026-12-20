@@ -4,7 +4,6 @@
 
 use bae_app_base::bootstrap;
 use bae_app_base::create_library;
-use bae_app_base::MemoryStorage;
 use bae_app_dir::AppDir;
 use bae_util::test_files::TestFolder;
 
@@ -55,26 +54,6 @@ fn open(
     fixture: std::path::PathBuf,
     installation: &coven::Coven,
 ) -> TestApp {
-    open_keeping_storage_in(app_dir, library_id, fixture, installation, memory_storage().1)
-}
-
-/// The memory a host's libraries keep their storage in, and the host's record
-/// of which libraries do.
-fn memory_storage() -> (std::sync::Arc<coven::MemoryLocations>, std::sync::Arc<MemoryStorage>) {
-    let locations =
-        std::sync::Arc::new(coven::MemoryLocations::new(std::sync::Arc::new(coven::SystemClock)));
-    let storage = std::sync::Arc::new(MemoryStorage::of_build(locations.clone()));
-    (locations, storage)
-}
-
-/// [`open`] by a host that keeps storage in `memory_storage`.
-fn open_keeping_storage_in(
-    app_dir: &AppDir,
-    library_id: &str,
-    fixture: std::path::PathBuf,
-    installation: &coven::Coven,
-    memory_storage: std::sync::Arc<MemoryStorage>,
-) -> TestApp {
     let builder = bae_store::test_devices::test_builder(installation);
     bootstrap(
         bae_app_base::LibrarySource::Fixture {
@@ -84,7 +63,6 @@ fn open_keeping_storage_in(
                 builder,
                 on_progress: Box::new(|_| ()),
             },
-            memory_storage,
         },
         app_dir.clone(),
         200,
@@ -161,49 +139,6 @@ fn a_library_opens_watching_its_fixtures_folders() {
     assert!(candidate.is_some(), "the folder's candidate is listed");
 }
 
-/// A fixture that asks for storage sets the library up on storage in the
-/// host's memory, which another device over the same memory restores the
-/// library from.
-#[test]
-fn a_fixture_with_storage_keeps_the_library_on_storage_in_memory() {
-    let (_dir, app_dir, library_id, fixture, installation) =
-        library_with_fixture(serde_json::json!({
-            "albums": [],
-            "watched_folders": [],
-            "playlists": [],
-            "works": [],
-            "storage": true,
-        }));
-    let (locations, storage) = memory_storage();
-
-    let app = open_keeping_storage_in(&app_dir, &library_id, fixture, &installation, storage);
-
-    let code = app
-        .runtime
-        .block_on(app.library.store().generate_restore_code())
-        .expect("a library with storage has a restore code");
-    let second_dir = AppDir::temporary().unwrap();
-    let second = installation.another_device(second_dir.coven_app_dir());
-    let (_cancel, cancelled) = tokio::sync::watch::channel(false);
-    let restored = app
-        .runtime
-        .block_on(bae_app_base::restore_from_code(
-            bae_store::test_devices::test_builder(&second).storage_connector(locations),
-            &code,
-            Some(coven::S3Credentials {
-                access_key_id: "test-access".into(),
-                secret_access_key: coven::SecretText::new("test-secret".into()),
-            }),
-            "Second Device",
-            |_| {},
-            &cancelled,
-            &bae_diagnostics::Diagnostics::noop(),
-        ))
-        .expect("the second device restores the library from storage in memory");
-    assert_eq!(restored.store_id().to_string(), library_id);
-    app.runtime.block_on(restored.close()).unwrap();
-}
-
 /// A fixture that cannot be read fails the open, naming why.
 #[test]
 fn a_fixture_that_cannot_be_read_fails_the_open() {
@@ -217,7 +152,6 @@ fn a_fixture_that_cannot_be_read_fails_the_open() {
                 builder: bae_store::test_devices::test_builder(&installation),
                 on_progress: Box::new(|_| ()),
             },
-            memory_storage: memory_storage().1,
         },
         app_dir.clone(),
         200,

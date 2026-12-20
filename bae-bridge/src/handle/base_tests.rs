@@ -37,7 +37,6 @@ fn delete_album_takes_the_album_out_of_the_grid() {
         playing: None,
         playlists: Vec::new(),
         works: Vec::new(),
-        storage: false,
         track_seconds: 1,
     });
     let list =
@@ -105,7 +104,6 @@ fn a_merge_picker_finds_the_other_artists_and_a_merge_leaves_one() {
             playing: None,
             playlists: Vec::new(),
             works: Vec::new(),
-            storage: false,
             track_seconds: 1,
         },
         &fakes,

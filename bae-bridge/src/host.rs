@@ -74,11 +74,10 @@ impl BridgeHost {
     pub(crate) fn open_app(
         self: &Arc<Self>,
         library_id: String,
-        store: coven::StoreId,
         restore_playback: bool,
         opening: &crate::BridgeLibraryOpening,
     ) -> Result<Arc<AppHandle>, BridgeOpenError> {
-        let library = self.registered(library_id, store, opening);
+        let library = self.registered(library_id, opening);
         self.open(LibrarySource::Registered(library), restore_playback)
     }
 
@@ -89,20 +88,11 @@ impl BridgeHost {
         self: &Arc<Self>,
         fixture: std::path::PathBuf,
         library_id: String,
-        store: coven::StoreId,
         restore_playback: bool,
         opening: &crate::BridgeLibraryOpening,
     ) -> Result<Arc<AppHandle>, BridgeOpenError> {
-        let library = self.registered(library_id, store, opening);
-        self.open(
-            LibrarySource::Fixture {
-                path: fixture,
-                library,
-                #[cfg(feature = "memory-storage")]
-                memory_storage: self.memory_storage.clone(),
-            },
-            restore_playback,
-        )
+        let library = self.registered(library_id, opening);
+        self.open(LibrarySource::Fixture { path: fixture, library }, restore_playback)
     }
 
     /// The registered library `library_id` as this host opens it, its open's
@@ -110,12 +100,11 @@ impl BridgeHost {
     fn registered(
         &self,
         library_id: String,
-        store: coven::StoreId,
         opening: &crate::BridgeLibraryOpening,
     ) -> RegisteredLibrary {
         RegisteredLibrary {
             library_id,
-            builder: self.library_builder_of(store),
+            builder: self.library_builder(),
             on_progress: Box::new(opening.report()),
         }
     }
@@ -260,7 +249,7 @@ impl BridgeHost {
         bae_app_base::finish_deletion(
             &self.app_dir,
             &self.coven,
-            self.library_builder_of(store),
+            self.library_builder(),
             &self.diagnostics,
             store,
             &|step| steps.core(step),
@@ -279,24 +268,13 @@ impl BridgeHost {
         library.remove(&self.coven, &|step| steps.core(step)).await
     }
 
-    /// The builder of a library new to this host: one it creates, restores or
-    /// joins.
+    /// The builder of a library on this host, whether it creates, restores,
+    /// joins or opens it.
     fn library_builder(&self) -> coven::CovenBuilder {
-        self.builder(None)
-    }
-
-    /// The builder of `store`, a library on this device.
-    fn library_builder_of(&self, store: coven::StoreId) -> coven::CovenBuilder {
-        self.builder(Some(store))
-    }
-
-    fn builder(&self, store: Option<coven::StoreId>) -> coven::CovenBuilder {
         let builder = bae_store::store_builder(&self.coven, self.clock.clone(), self.ids.clone())
             .oauth_clients(self.oauth_clients.lock().expect(HOST_LOCK).clone());
         #[cfg(feature = "memory-storage")]
-        let builder = self.memory_storage.connect(builder, store);
-        #[cfg(not(feature = "memory-storage"))]
-        let _ = store;
+        let builder = self.memory_storage.connect(builder);
         #[cfg(desktop)]
         {
             builder.oauth_presenter(Arc::new(coven::DesktopOAuthPresenter))
@@ -776,7 +754,7 @@ pub fn init_app(
 ) -> Result<Arc<crate::AppHandle>, BridgeOpenError> {
     let store = registered_store(&library_id)?;
     host.wait_for_closing(store);
-    host.open_app(library_id, store, restore_playback, &opening)
+    host.open_app(library_id, restore_playback, &opening)
 }
 
 #[cfg(feature = "test-hooks")]
@@ -790,7 +768,7 @@ pub fn init_app_on_fixture(
 ) -> Result<Arc<crate::AppHandle>, BridgeOpenError> {
     let store = registered_store(&library_id)?;
     host.wait_for_closing(store);
-    host.open_app_on_fixture(fixture_path.into(), library_id, store, restore_playback, &opening)
+    host.open_app_on_fixture(fixture_path.into(), library_id, restore_playback, &opening)
 }
 
 /// The store that `library_id` names. When the id names no store,
