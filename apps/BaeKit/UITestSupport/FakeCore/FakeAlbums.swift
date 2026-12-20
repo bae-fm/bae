@@ -129,10 +129,7 @@
                     }
                 }
                 if let id = request.trackId {
-                    list.revealedItemIndex = Self.revealedIndex(
-                        of: id,
-                        in: list.trackGroups
-                    )
+                    list = Self.revealing(id, in: list)
                 }
                 return list.marked(currentTrack.value)
             }
@@ -331,6 +328,17 @@
             )
         }
 
+        /// `list` with the place of the track `id` that its request named.
+        private static func revealing(
+            _ id: String,
+            in list: BridgeAlbumTrackList
+        ) -> BridgeAlbumTrackList {
+            var list = list
+            list.revealedItemIndex = revealedIndex(of: id, in: list.trackGroups)
+            list.revealedPlace = revealedPlace(of: id, in: list.trackGroups)
+            return list
+        }
+
         private static func revealedIndex(
             of id: String,
             in groups: [BridgeTrackGroup]
@@ -343,6 +351,28 @@
                 }
                 offset += group.tracks.count
                 if group.totalDuration != nil { offset += 1 }
+            }
+            return nil
+        }
+
+        /// Where core places the track `id` among the two-column list's
+        /// groups and columns: a group's second column starts at its
+        /// `secondColumnStart`.
+        private static func revealedPlace(
+            of id: String,
+            in groups: [BridgeTrackGroup]
+        ) -> BridgeTrackColumnPlace? {
+            for (number, group) in groups.enumerated() {
+                guard
+                    let index = group.tracks.firstIndex(where: { $0.id == id })
+                else { continue }
+                let start = group.secondColumnStart.map(Int.init)
+                let second = start.map { index >= $0 } ?? false
+                return BridgeTrackColumnPlace(
+                    group: UInt32(number),
+                    column: second ? 1 : 0,
+                    row: UInt32(second ? index - (start ?? 0) : index)
+                )
             }
             return nil
         }

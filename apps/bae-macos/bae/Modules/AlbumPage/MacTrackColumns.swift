@@ -16,6 +16,9 @@ struct MacTrackColumns: View {
 
     /// The shown release's tracks by side, in playing order.
     let groups: [TrackGroup]
+    /// Where core places the track the page's request named, whose row its
+    /// column builds whether or not the row is in view.
+    let revealedPlace: BridgeTrackColumnPlace?
     let isCompilation: Bool
     let onPlayFromTrack: (String) -> Void
     let onTogglePlayPause: () -> Void
@@ -58,16 +61,28 @@ struct MacTrackColumns: View {
                     if let start = group.secondColumnStart {
                         trackColumn(
                             tracks: Array(group.tracks.prefix(start)),
+                            revealedRow: revealedRow(
+                                group: groupIndex,
+                                column: 0
+                            ),
                             positionWidth: positionWidth
                         )
                         trackColumn(
                             tracks: Array(group.tracks.dropFirst(start)),
+                            revealedRow: revealedRow(
+                                group: groupIndex,
+                                column: 1
+                            ),
                             positionWidth: positionWidth
                         )
                     }
                     else {
                         trackColumn(
                             tracks: group.tracks,
+                            revealedRow: revealedRow(
+                                group: groupIndex,
+                                column: 0
+                            ),
                             positionWidth: positionWidth
                         )
                         // Not a `Spacer`: its default minimum length would
@@ -89,13 +104,24 @@ struct MacTrackColumns: View {
         .countsLayout(countsBody)
     }
 
+    /// The row of the column `column` of the group `group` that core places
+    /// the request's track at, if it places it there.
+    private func revealedRow(group: Int, column: Int) -> Int? {
+        guard let place = revealedPlace, place.group == group,
+            place.column == column
+        else { return nil }
+        return Int(place.row)
+    }
+
     private func trackColumn(
         tracks: [Track],
+        revealedRow: Int?,
         positionWidth: CGFloat
     ) -> some View {
         VisibleTrackColumn(
             tracks: tracks,
-            rowHeight: isCompilation ? rowHeightCompilation : rowHeight
+            rowHeight: isCompilation ? rowHeightCompilation : rowHeight,
+            revealedRow: revealedRow
         ) { track in
             TrackRowView(
                 track: track,
@@ -120,7 +146,8 @@ struct MacTrackColumns: View {
 }
 
 /// A column of track rows that builds the rows in the visible part of its
-/// scroll and a margin around it, and the row of the track a reveal names.
+/// scroll and a margin around it, and the row core places the request's
+/// track at.
 /// The column is as tall as all its rows, so its scroll and the rows' places
 /// do not change as rows are built.
 private struct VisibleTrackColumn<Row: View>: View {
@@ -129,14 +156,11 @@ private struct VisibleTrackColumn<Row: View>: View {
 
     let tracks: [Track]
     let rowHeight: CGFloat
+    /// The row of the track the page's request named, which the column
+    /// builds whether or not it is in view.
+    let revealedRow: Int?
     @ViewBuilder
     let row: (Track) -> Row
-
-    /// The grid's reveal, whose track this column builds the row of: the
-    /// body reads its id, so a reveal that starts on a built column runs the
-    /// body again.
-    @Environment(\.revealedTrack)
-    private var revealedTrack
     /// The rows in view, in blocks of `VisibleSpanReader.block`, as the scroll last reported;
     /// none until the column is in a window.
     @State
@@ -161,11 +185,9 @@ private struct VisibleTrackColumn<Row: View>: View {
     /// The indexes of the rows to build, in order.
     private var builtRows: [Int] {
         let shown = visible ?? 0..<0
-        let revealedTrackId = revealedTrack?.id
-        let revealed = tracks.firstIndex { $0.id == revealedTrackId }
         return (0..<tracks.count)
             .filter {
-                shown.contains($0) || $0 == revealed
+                shown.contains($0) || $0 == revealedRow
             }
     }
 }

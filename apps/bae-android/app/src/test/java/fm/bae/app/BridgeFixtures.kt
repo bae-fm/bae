@@ -144,7 +144,12 @@ object BridgeFixtures {
                     showsReleaseChoices = releases.size > 1,
                 ),
             release = releases.first(),
-            trackList = BridgeAlbumTrackList(trackGroups = trackGroups, revealedItemIndex = revealedItemIndex),
+            trackList =
+                BridgeAlbumTrackList(
+                    trackGroups = trackGroups,
+                    revealedItemIndex = revealedItemIndex,
+                    revealedPlace = null,
+                ),
         )
 
     fun albumSearchResult(

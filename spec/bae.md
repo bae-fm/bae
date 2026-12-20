@@ -657,10 +657,14 @@ title under a title sort, keeps the detail with it. Revealing an album opens it
 and scrolls to the associated entry. A write that moves the entry while the
 reveal waits sends the reveal to its new place. Revealing a track from search,
 Go to album or Go to Now Playing also scrolls that track into view within the
-album and calls attention to it. Unless the album's detail is open already among
-the rows the grid has built around the view, the grid sets the scroll in one
-frame so that the album's card is at the top of the view, as far as the
-content's end allows. For a track, the grid then sets the scroll in one frame so
+album and calls attention to it. The album's detail builds the track rows near
+the view, and the row of the track that the last navigation to the album named
+wherever that row stands: the detail's read names the track, and core answers
+with the row's group, the group's column and its row in that column. A release
+the person picks drops the named track. Unless the album's detail is open
+already among the rows the grid has built around the view, the grid sets the
+scroll in one frame so that the album's card is at the top of the view, as far
+as the content's end allows. For a track, the grid then sets the scroll in one frame so
 that the track's row is in the middle of the view, unless the whole row shows
 already. The person's own scroll, a plain click on a card, or another album
 opening ends a reveal that has not finished.

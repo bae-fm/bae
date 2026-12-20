@@ -139,6 +139,32 @@ struct UiStoreLibraryBrowserModeTests {
         #expect(store.selectedReleaseIdByAlbum["album-1"] == "release-9")
     }
 
+    @Test("navigateToAlbum records the track it names for the album's page")
+    func navigateToAlbumRecordsTheNamedTrack() {
+        let store = UiStore()
+        store.navigateToAlbum(
+            "album-1",
+            trackId: "track-7",
+            releaseId: "release-9"
+        )
+        #expect(store.navigatedTrackIdByAlbum["album-1"] == "track-7")
+        store.navigateToAlbum("album-1")
+        #expect(store.navigatedTrackIdByAlbum["album-1"] == nil)
+    }
+
+    @Test("A release the person picks drops the track a navigation named")
+    func pickedReleaseDropsTheNavigatedTrack() {
+        let store = UiStore()
+        store.navigateToAlbum(
+            "album-1",
+            trackId: "track-7",
+            releaseId: "release-9"
+        )
+        store.selectRelease("release-2", inAlbum: "album-1")
+        #expect(store.selectedReleaseIdByAlbum["album-1"] == "release-2")
+        #expect(store.navigatedTrackIdByAlbum["album-1"] == nil)
+    }
+
     @Test("navigateToAlbum sends the album and the track in it to the grid")
     @MainActor
     func navigateToAlbumSendsReveal() async throws {

@@ -261,7 +261,8 @@ extension HostedAlbumGrid {
                         release: release,
                         trackList: BridgeAlbumTrackList(
                             trackGroups: [],
-                            revealedItemIndex: nil
+                            revealedItemIndex: nil,
+                            revealedPlace: nil
                         )
                     )
                 )

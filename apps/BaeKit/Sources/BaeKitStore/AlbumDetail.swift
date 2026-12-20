@@ -53,6 +53,11 @@ public struct AlbumDetail: Sendable {
     public let showsReleaseChoices: Bool
     /// The shown release's tracks by side, in playing order.
     public let trackGroups: [TrackGroup]
+    /// Where the track that the page's request named sits among
+    /// `trackGroups`' columns, which the page builds the row of whether or
+    /// not it is in view; nil when the request named no track the shown
+    /// release holds.
+    public let revealedPlace: BridgeTrackColumnPlace?
 
     /// The shown release's tracks in playing order.
     public var tracks: [Track] {
@@ -68,5 +73,6 @@ public struct AlbumDetail: Sendable {
         shownReleaseCanBecomePrimary = page.choices.shownReleaseCanBecomePrimary
         showsReleaseChoices = page.choices.showsReleaseChoices
         trackGroups = page.trackList.trackGroups.map(TrackGroup.init(from:))
+        revealedPlace = page.trackList.revealedPlace
     }
 }

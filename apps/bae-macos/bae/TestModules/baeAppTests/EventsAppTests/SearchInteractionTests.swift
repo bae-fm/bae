@@ -212,7 +212,7 @@ struct SearchInteractionTests {
                 let request = BridgeAlbumDetailRequest(
                     albumId: track.display.albumId,
                     chosenReleaseId: track.display.releaseId,
-                    trackId: nil
+                    trackId: track.trackId
                 )
                 #expect(
                     line.calls.all.contains(

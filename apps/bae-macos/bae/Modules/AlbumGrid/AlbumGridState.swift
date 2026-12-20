@@ -181,7 +181,7 @@ extension UiStore {
         BridgeAlbumDetailRequest(
             albumId: albumId,
             chosenReleaseId: selectedReleaseIdByAlbum[albumId],
-            trackId: nil
+            trackId: navigatedTrackIdByAlbum[albumId]
         )
     }
 }

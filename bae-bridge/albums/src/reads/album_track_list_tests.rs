@@ -3,7 +3,7 @@
 
 use super::{find_album_track_list, subscribe_album_track_list, AlbumTrackListOfParams};
 use crate::types::BridgeAlbumDetailRequest;
-use crate::types::{BridgeAlbumTrackList, BridgeTrackRating};
+use crate::types::{BridgeAlbumTrackList, BridgeTrackColumnPlace, BridgeTrackRating};
 use bae_records::test_fixtures::aggregate_ordering::{aggregate_db, release_detail_db};
 use bae_records::test_fixtures::library::RecordsFixture;
 use bae_records::test_fixtures::live_query::{live_db, ALBUM_ID, RELEASE_ID};
@@ -58,10 +58,14 @@ async fn the_track_list_reveals_the_requested_track() {
 
     let held = list_of(&db, request(None, Some(TRACK_B))).await;
     assert_eq!(held.revealed_item_index, Some(1));
+    assert_eq!(held.revealed_place, Some(BridgeTrackColumnPlace { group: 0, column: 0, row: 1 }));
     assert!(track_ids(&held).contains(&TRACK_B.to_string()));
-    assert_eq!(list_of(&db, request(None, None)).await.revealed_item_index, None);
+    let unnamed = list_of(&db, request(None, None)).await;
+    assert_eq!(unnamed.revealed_item_index, None);
+    assert_eq!(unnamed.revealed_place, None);
     let gone = list_of(&db, request(None, Some("track-of-no-release"))).await;
     assert_eq!(gone.revealed_item_index, None);
+    assert_eq!(gone.revealed_place, None);
     assert_eq!(track_ids(&gone).len(), 2, "a track the album lacks still shows the tracks");
 }
 
@@ -82,8 +86,27 @@ async fn a_reveal_in_the_second_side_counts_headings_and_side_times() {
 
     let list = list_of(&db, request(None, Some(TRACK_B))).await;
     assert_eq!(list.revealed_item_index, Some(4));
+    assert_eq!(list.revealed_place, Some(BridgeTrackColumnPlace { group: 1, column: 0, row: 0 }));
     assert!(list.track_groups.iter().all(|group| group.heading.is_some()));
     assert!(list.track_groups[0].total_duration.is_some());
+}
+
+/// A requested track that a group's second column lists gets that column and
+/// its row there, counted from the column's first track.
+#[tokio::test]
+async fn a_reveal_in_the_second_column_names_the_column_and_its_row() {
+    let (db, _temp) = temp_db(bae_app_base::SCHEMA).await;
+    let ids: Vec<String> =
+        (1..=10).map(|number| format!("00000000-0000-4000-8000-{number:012}")).collect();
+    let titles: Vec<String> = (1..=10).map(|number| format!("Track Title {number}")).collect();
+    let tracks: Vec<(&str, &str)> =
+        ids.iter().map(String::as_str).zip(titles.iter().map(String::as_str)).collect();
+    person_album_release().tracks(RELEASE_A, &tracks).write(&test_records(&db)).await;
+
+    let list = list_of(&db, request(None, Some(&ids[7]))).await;
+
+    assert_eq!(list.track_groups[0].second_column_start, Some(5));
+    assert_eq!(list.revealed_place, Some(BridgeTrackColumnPlace { group: 0, column: 1, row: 2 }));
 }
 
 /// A track list is the tracks of the release the request chose, not those of

@@ -11,18 +11,29 @@ use bae_store::{DbError, Store};
 // `track` and `chosen` name nothing when empty), each with the rating it shows
 // and, on the current track, what playback does with it, with each side's time
 // and where its second column starts, and the place of `track` in a single
-// list that includes headings and side times, counted from 0. NULL when the
-// request names no track or the shown release lacks it. A compilation's rows
-// show each track's artist. No row for an album the library does not hold or
-// that has no releases.
+// list that includes headings and side times, counted from 0, and the group,
+// column and row of `track` in the two-column list, where a group's second
+// column starts at its `second_column_start`. Each is NULL when the request
+// names no track or the shown release lacks it. A compilation's rows show each
+// track's artist. No row for an album the library does not hold or that has no
+// releases.
 coven::read!(
     AlbumTrackListOf(album: String, chosen: String, track: String) {
         revealed_item_index: Option<u32>,
+        revealed_group: Option<u32>,
+        revealed_column: Option<u32>,
+        revealed_row: Option<u32>,
     }
     record Option<BridgeAlbumTrackList> {
         track_groups: Vec<crate::types::BridgeTrackGroup> =
             crate::reads::album_track_list::track_groups(list, facts, current)?,
         revealed_item_index: Option<u32> = revealed_item_index,
+        revealed_place: Option<crate::types::BridgeTrackColumnPlace> =
+            crate::reads::album_track_list::column_place(
+                revealed_group,
+                revealed_column,
+                revealed_row,
+            )?,
     },
     r#"
     SELECT list.*, facts.*, current.*,
@@ -38,7 +49,17 @@ coven::read!(
                 FROM json_each(list.groups) AS grouped,
                      json_each(grouped.value, '$.tracks') AS held
                 WHERE held.value ->> '$.id' = :track)
-           END AS revealed_item_index
+           END AS revealed_item_index,
+           revealed_group.key AS revealed_group,
+           CASE WHEN revealed_track.key >= revealed_group.value ->> 'second_column_start'
+                THEN 1
+                WHEN revealed_track.key IS NOT NULL THEN 0
+           END AS revealed_column,
+           revealed_track.key
+               - CASE WHEN revealed_track.key >= revealed_group.value ->> 'second_column_start'
+                      THEN revealed_group.value ->> 'second_column_start'
+                      ELSE 0
+                 END AS revealed_row
     FROM @bae_records::records::release_detail::ShownReleaseOfAlbum(
         album: :album, chosen: :chosen, track: :track) AS shown
     JOIN @bae_records::records::release_detail::AlbumReleaseOrder(album: :album) AS ordered
@@ -49,6 +70,11 @@ coven::read!(
     JOIN @bae_records::records::release_detail::ReleaseAlbumFacts AS facts
       ON facts.album_id = :album
     LEFT JOIN @bae_bridge_shared::reads::current_track::CurrentTrackMark AS current ON 1
+    LEFT JOIN json_each(list.groups) AS revealed_group
+      ON EXISTS (SELECT 1 FROM json_each(revealed_group.value, '$.tracks') AS held
+                 WHERE held.value ->> '$.id' = :track)
+    LEFT JOIN json_each(revealed_group.value, '$.tracks') AS revealed_track
+      ON revealed_track.value ->> '$.id' = :track
 "#
 );
 
@@ -65,6 +91,23 @@ pub(crate) fn track_groups(
         .into_iter()
         .map(|group| BridgeTrackGroup::from_raw(group, is_compilation, current.as_ref()))
         .collect())
+}
+
+/// The place in the two-column track list that the read gave the requested
+/// track, or none when it named no track the shown release holds. The read
+/// gives all three numbers or none.
+pub(crate) fn column_place(
+    group: Option<u32>,
+    column: Option<u32>,
+    row: Option<u32>,
+) -> Result<Option<crate::types::BridgeTrackColumnPlace>, DbError> {
+    match (group, column, row) {
+        (Some(group), Some(column), Some(row)) => {
+            Ok(Some(crate::types::BridgeTrackColumnPlace { group, column, row }))
+        }
+        (None, None, None) => Ok(None),
+        place => Err(DbError::unreadable("a revealed track's column place", place)),
+    }
 }
 
 fn params(request: &BridgeAlbumDetailRequest) -> AlbumTrackListOfParams {

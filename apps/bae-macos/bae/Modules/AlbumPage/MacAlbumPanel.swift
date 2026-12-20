@@ -118,6 +118,7 @@ struct MacAlbumPanel: View {
                     }
                     MacTrackColumns(
                         groups: detail.trackGroups,
+                        revealedPlace: detail.revealedPlace,
                         isCompilation: album.isCompilation,
                         onPlayFromTrack: onPlayFromTrack,
                         onTogglePlayPause: onTogglePlayPause,

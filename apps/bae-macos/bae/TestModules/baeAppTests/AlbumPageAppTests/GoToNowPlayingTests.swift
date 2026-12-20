@@ -23,7 +23,7 @@ struct GoToNowPlayingTests {
             let request = BridgeAlbumDetailRequest(
                 albumId: track.display.albumId,
                 chosenReleaseId: track.display.releaseId,
-                trackId: nil
+                trackId: track.trackId
             )
             let mark = run.recording.mark()
             let line = try #require(run.fake).line

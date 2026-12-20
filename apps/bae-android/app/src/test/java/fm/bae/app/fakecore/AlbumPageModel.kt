@@ -80,7 +80,12 @@ internal class AlbumPageModel(
                         showsReleaseChoices = releases.size > 1,
                     ),
                 release = shown.release,
-                trackList = BridgeAlbumTrackList(trackGroups = shown.trackGroups, revealedItemIndex = null),
+                trackList =
+                    BridgeAlbumTrackList(
+                        trackGroups = shown.trackGroups,
+                        revealedItemIndex = null,
+                        revealedPlace = null,
+                    ),
             )
         }
 

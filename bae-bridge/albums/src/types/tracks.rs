@@ -16,6 +16,16 @@ pub struct BridgeTrackGroup {
     pub second_column_start: Option<u32>,
 }
 
+/// Where a track's row sits in the two-column track list: its group, the
+/// group's column that lists it (0 or 1), and its row in that column, each
+/// counted from 0.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct BridgeTrackColumnPlace {
+    pub group: u32,
+    pub column: u32,
+    pub row: u32,
+}
+
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeTrack {
     pub id: String,

@@ -155,6 +155,11 @@ public class UiStore: @unchecked Sendable {
     /// the album's primary, or the one a navigation named. Missing key means
     /// the primary release.
     public var selectedReleaseIdByAlbum: [String: String] = [:]
+    /// The track that the last navigation to an album named, which the
+    /// album's page reads ask core to place among the page's rows. A release
+    /// the person picks drops it, since core shows the release that holds a
+    /// named track.
+    public private(set) var navigatedTrackIdByAlbum: [String: String] = [:]
 
     // ── Import candidate list ───────────────────────────────────────────
 
@@ -249,6 +254,7 @@ public class UiStore: @unchecked Sendable {
         if let releaseId {
             selectRelease(releaseId, inAlbum: albumId)
         }
+        navigatedTrackIdByAlbum[albumId] = trackId
         albumReveals.send(AlbumReveal(albumId: albumId, trackId: trackId))
     }
 
@@ -282,10 +288,12 @@ public class UiStore: @unchecked Sendable {
 
     public func selectRelease(_ releaseId: String, inAlbum albumId: String) {
         selectedReleaseIdByAlbum[albumId] = releaseId
+        navigatedTrackIdByAlbum.removeValue(forKey: albumId)
     }
 
     public func clearSelectedRelease(inAlbum albumId: String) {
         selectedReleaseIdByAlbum.removeValue(forKey: albumId)
+        navigatedTrackIdByAlbum.removeValue(forKey: albumId)
     }
 
     public func switchSection(_ section: MainSection) {

@@ -52,6 +52,7 @@ extension ShotScene {
     private static func columns(groups: [TrackGroup]) -> some View {
         MacTrackColumns(
             groups: groups,
+            revealedPlace: nil,
             isCompilation: false,
             onPlayFromTrack: { _ in },
             onTogglePlayPause: {},
