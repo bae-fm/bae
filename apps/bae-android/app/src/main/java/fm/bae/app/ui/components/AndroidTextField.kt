@@ -109,7 +109,7 @@ fun AndroidTextField(
                 text = line,
                 style = MaterialTheme.typography.bodySmall,
                 color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = ThemeSpace.edge, top = ThemeSpace.inline),
+                modifier = Modifier.padding(start = ThemeSpace.edge, end = ThemeSpace.edge, top = ThemeSpace.inline),
             )
         }
     }
