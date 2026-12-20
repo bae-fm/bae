@@ -111,6 +111,9 @@ public struct CommittedTextField: View {
         self.filter = filter
         self.editingCommands = editingCommands
         self.onCommit = onCommit
+        // The field shows the stored value from its first body run, so
+        // that it does not run again to replace an empty draft as it appears.
+        _draft = State(initialValue: value)
     }
 
     /// How long a pause counts as "done typing".
@@ -120,7 +123,7 @@ public struct CommittedTextField: View {
     private var clock
 
     @State
-    private var draft: String = ""
+    private var draft: String
     @State
     private var pending: Task<Void, Never>?
     /// Whether AppKit's field editor is in the field; setting it false ends
