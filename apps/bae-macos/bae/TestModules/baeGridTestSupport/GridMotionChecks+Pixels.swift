@@ -134,8 +134,12 @@ extension GridMotionChecks {
         let samples = steps.samples
         for frame in change.frames {
             let time = String(format: "%.3f", frame.time)
-            guard let pixels = frame.pixels() else {
-                found.append("\(time): the picture cannot be read")
+            let pixels: MotionRecording.Pixels
+            do {
+                pixels = try frame.pixels()
+            }
+            catch {
+                found.append("\(time): the picture cannot be read: \(error)")
                 continue
             }
             guard let around = steps.indices(around: frame.time) else {
@@ -464,7 +468,16 @@ extension GridMotionChecks {
         var judged = 0
         var found: [String] = []
         for frame in change.frames {
-            guard let pixels = frame.pixels() else { continue }
+            let pixels: MotionRecording.Pixels
+            do {
+                pixels = try frame.pixels()
+            }
+            catch {
+                found.append(
+                    "\(String(format: "%.3f", frame.time)): the picture cannot be read: \(error)"
+                )
+                continue
+            }
             // The newest sample the picture may show: the panel's right
             // edge stands still as it opens and closes.
             guard
@@ -636,8 +649,12 @@ extension GridMotionChecks {
         let edge = Int(slot.maxX) + 4
         return frames.compactMap { frame in
             let time = String(format: "%.3f", frame.time)
-            guard let pixels = frame.pixels() else {
-                return "\(time): the picture cannot be read"
+            let pixels: MotionRecording.Pixels
+            do {
+                pixels = try frame.pixels()
+            }
+            catch {
+                return "\(time): the picture cannot be read: \(error)"
             }
             var run = 0
             for y in Int(visible.minY)..<min(Int(visible.maxY), pixels.height) {

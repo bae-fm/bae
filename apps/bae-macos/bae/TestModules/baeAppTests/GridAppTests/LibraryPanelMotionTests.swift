@@ -58,7 +58,7 @@ struct LibraryPanelMotionTests {
             // Well inside the panel: clear of its rounded corner and its close
             // button.
             let x = Int(slot.maxX) - 70
-            let last = try #require(opened.frames.last?.pixels())
+            let last = try #require(opened.frames.last).pixels()
             let y = Int(slot.minY) + 20
             try #require(
                 rest.visible.contains(CGPoint(x: x, y: y)),

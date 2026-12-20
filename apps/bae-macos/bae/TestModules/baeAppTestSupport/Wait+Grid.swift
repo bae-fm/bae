@@ -28,17 +28,17 @@ extension Wait {
     /// waited for, in place of waiting out the hang guard. The condition is
     /// read again when observation or one of `notices` reports a change; one
     /// that first holds at the limit read something neither reports, and
-    /// fails too.
+    /// fails too. An error the condition throws ends the wait with it.
     @MainActor
     static func until(
         _ what: @autoclosure () -> String,
         within seconds: Double = 5,
         notices: [Notice] = [],
-        _ condition: @MainActor () -> Bool
+        _ condition: @MainActor () throws -> Bool
     ) async throws {
         let deadline = ContinuousClock.now.advanced(by: .seconds(seconds))
         try await until(notices: notices + [Notice(deadline: deadline)]) {
-            let holds = condition()
+            let holds = try condition()
             if ContinuousClock.now >= deadline {
                 throw Overdue(what: what(), seconds: seconds, heldUnseen: holds)
             }

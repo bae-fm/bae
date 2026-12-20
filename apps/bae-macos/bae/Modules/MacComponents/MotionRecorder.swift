@@ -14,8 +14,8 @@ import BaeKitViews
 
     /// What a grid test reads of the window it drives, to judge its motion
     /// from outside the views: a picture of the window for every display frame
-    /// that changes it (`frames/<number>-<time>.png` in the folder it is made
-    /// with, the time in seconds on `CACurrentMediaTime`'s clock), the facts
+    /// that changes it (`frames/<number>-<time>.bgra.lz4` in the folder it is
+    /// made with, the time in seconds on `CACurrentMediaTime`'s clock), the facts
     /// of every layout pass of the album grid, a sample of what the screen
     /// shows of the grid at every display frame, the events the app announces
     /// when a change has finished showing, and the title of each album the
@@ -36,11 +36,6 @@ import BaeKitViews
         var stream: SCStream?
         @ObservationIgnored
         let output = DispatchQueue(label: "MotionRecorder.frames")
-        @ObservationIgnored
-        let encoder = DispatchQueue(
-            label: "MotionRecorder.encode",
-            attributes: .concurrent
-        )
         @ObservationIgnored
         let log = Logger.bae("MotionRecorder")
         @ObservationIgnored
@@ -159,8 +154,7 @@ import BaeKitViews
             return storedEvents
         }
 
-        /// The pictures of the window written so far, in the order their
-        /// files were finished.
+        /// The pictures of the window written so far.
         var frames: [Frame] {
             access(keyPath: \.frames)
             return storedFrames
@@ -382,12 +376,9 @@ import BaeKitViews
             }
         }
 
-        /// Records that the picture of the window at `time` is written to
-        /// `file`.
-        func addFrame(time: Double, file: URL) {
-            withMutation(keyPath: \.frames) {
-                storedFrames.append(Frame(time: time, file: file))
-            }
+        /// Records that the picture of the window `frame` names is written.
+        func addFrame(_ frame: Frame) {
+            withMutation(keyPath: \.frames) { storedFrames.append(frame) }
         }
     }
 #endif

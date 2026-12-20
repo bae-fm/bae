@@ -388,8 +388,9 @@ extension GridWindow {
         // new one as it comes.
         try await Wait.until("the cards in view to show their covers") {
             guard let pass = self.recording.passes().last,
-                let pixels = self.recording.frames().last?.pixels()
+                let frame = self.recording.frames().last
             else { return false }
+            let pixels = try frame.pixels()
             return GridMotionChecks.showsCovers(
                 of: pass,
                 titles: self.recorder.titles,

@@ -172,10 +172,16 @@
             let frame: Double
         }
 
-        /// One picture of the window.
+        /// One picture of the window: its pixels as the stream gave them,
+        /// `height` rows of `stride` bytes, each pixel four bytes of blue,
+        /// green, red and an unused byte, compressed with LZ4 in `file`
+        /// (`image()` reads them).
         struct Frame: Sendable {
             public let time: Double
             let file: URL
+            let width: Int
+            let height: Int
+            let stride: Int
         }
     }
 #endif

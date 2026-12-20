@@ -96,7 +96,7 @@ struct LibraryPixelMotionTests {
             // A point of the panel clear of its contents.
             let x = Int(slot.maxX) - 70
             let y = Int(slot.minY) + 150
-            let panel = try #require(recording.frames().last?.pixels())
+            let panel = try #require(recording.frames().last).pixels()
                 .colour(x: x, y: y)
 
             try await run.scroll(by: -rest.offset)
@@ -108,9 +108,9 @@ struct LibraryPixelMotionTests {
             try await run.scroll(by: rest.offset)
             try await Wait.until("the panel to show again") {
                 // A picture taken since the scroll back began.
-                guard let last = recording.frames().last, last.time >= time,
-                    let pixels = last.pixels()
+                guard let last = recording.frames().last, last.time >= time
                 else { return false }
+                let pixels = try last.pixels()
                 return MotionRecording.Pixels.similar(
                     pixels.colour(x: x, y: y),
                     panel

@@ -93,9 +93,6 @@ import BaeKit
             await withCheckedContinuation { done in
                 output.async { done.resume() }
             }
-            await withCheckedContinuation { done in
-                encoder.async(flags: .barrier) { done.resume() }
-            }
         }
 
         /// The stream's settings for a window of `size` in points: a picture
@@ -117,40 +114,22 @@ import BaeKit
             return configuration
         }
 
-        /// Writes the window's `bytes` as a PNG at `file`; whether it did.
+        /// Writes the window's pixels, `height` rows of `stride` bytes from
+        /// `base`, compressed with LZ4, at `file`. LZ4 keeps every pixel and
+        /// takes a few milliseconds of one core for a picture, so the
+        /// stream's one queue writes each picture as it comes, in order.
         private nonisolated static func write(
-            _ bytes: Data,
-            width: Int,
+            _ base: UnsafeRawPointer,
             height: Int,
             stride: Int,
             to file: URL
-        ) -> Bool {
-            guard let provider = CGDataProvider(data: bytes as CFData),
-                let image = CGImage(
-                    width: width,
-                    height: height,
-                    bitsPerComponent: 8,
-                    bitsPerPixel: 32,
-                    bytesPerRow: stride,
-                    space: CGColorSpaceCreateDeviceRGB(),
-                    bitmapInfo: CGBitmapInfo(
-                        rawValue: CGImageAlphaInfo.noneSkipFirst.rawValue
-                            | CGBitmapInfo.byteOrder32Little.rawValue
-                    ),
-                    provider: provider,
-                    decode: nil,
-                    shouldInterpolate: false,
-                    intent: .defaultIntent
-                ),
-                let destination = CGImageDestinationCreateWithURL(
-                    file as CFURL,
-                    "public.png" as CFString,
-                    1,
-                    nil
-                )
-            else { return false }
-            CGImageDestinationAddImage(destination, image, nil)
-            return CGImageDestinationFinalize(destination)
+        ) throws {
+            let bytes = NSData(
+                bytesNoCopy: UnsafeMutableRawPointer(mutating: base),
+                length: stride * height,
+                freeWhenDone: false
+            )
+            try bytes.compressed(using: .lz4).write(to: file)
         }
 
         public nonisolated func stream(
@@ -187,34 +166,79 @@ import BaeKit
                 streamLogger.error("A screen sample's picture has no bytes")
                 return
             }
-            let width = CVPixelBufferGetWidth(pixels)
-            let height = CVPixelBufferGetHeight(pixels)
-            let stride = CVPixelBufferGetBytesPerRow(pixels)
-            let bytes = Data(bytes: base, count: stride * height)
             let time = CMTimeGetSeconds(
                 CMSampleBufferGetPresentationTimeStamp(buffer)
             )
             number += 1
-            let name = String(format: "%06d-%.4f.png", number, time)
-            let file = folder.appendingPathComponent("frames")
-                .appendingPathComponent(name)
-            encoder.async { [weak self] in
-                let written = Self.write(
-                    bytes,
-                    width: width,
-                    height: height,
-                    stride: stride,
-                    to: file
+            let name = String(format: "%06d-%.4f.bgra.lz4", number, time)
+            let frame = Frame(
+                time: time,
+                file: folder.appendingPathComponent("frames")
+                    .appendingPathComponent(name),
+                width: CVPixelBufferGetWidth(pixels),
+                height: CVPixelBufferGetHeight(pixels),
+                stride: CVPixelBufferGetBytesPerRow(pixels)
+            )
+            do {
+                try Self.write(
+                    base,
+                    height: frame.height,
+                    stride: frame.stride,
+                    to: frame.file
                 )
-                Task { @MainActor in
-                    if written {
-                        self?.addFrame(time: time, file: file)
-                    }
-                    else {
-                        self?.fail("a picture of the window cannot be written")
-                    }
+                Task { @MainActor [weak self] in self?.addFrame(frame) }
+            }
+            catch {
+                Task { @MainActor [weak self] in
+                    self?
+                        .fail(
+                            "a picture of the window cannot be written: \(error)"
+                        )
                 }
             }
+        }
+    }
+
+    extension MotionRecorder.Frame {
+        /// A picture whose file does not hold the pixels of its size.
+        struct Unreadable: Error, CustomStringConvertible {
+            let description: String
+        }
+
+        /// The picture's pixels, as the recorder wrote them to `file`.
+        func image() throws -> CGImage {
+            let bytes =
+                try NSData(contentsOf: file).decompressed(using: .lz4) as Data
+            guard bytes.count == stride * height else {
+                throw Unreadable(
+                    description:
+                        "\(file.lastPathComponent) holds \(bytes.count) bytes, not \(height) rows of \(stride)"
+                )
+            }
+            guard let provider = CGDataProvider(data: bytes as CFData),
+                let image = CGImage(
+                    width: width,
+                    height: height,
+                    bitsPerComponent: 8,
+                    bitsPerPixel: 32,
+                    bytesPerRow: stride,
+                    space: CGColorSpaceCreateDeviceRGB(),
+                    bitmapInfo: CGBitmapInfo(
+                        rawValue: CGImageAlphaInfo.noneSkipFirst.rawValue
+                            | CGBitmapInfo.byteOrder32Little.rawValue
+                    ),
+                    provider: provider,
+                    decode: nil,
+                    shouldInterpolate: false,
+                    intent: .defaultIntent
+                )
+            else {
+                throw Unreadable(
+                    description:
+                        "\(file.lastPathComponent) makes no picture of \(width) by \(height)"
+                )
+            }
+            return image
         }
     }
 #endif

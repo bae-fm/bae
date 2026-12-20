@@ -192,14 +192,33 @@ extension GridFacts {
 }
 
 extension MotionRecorder.Frame {
-    /// Attaches the picture to the running test's result, named for the
-    /// problem a check found in it, so that a failure's pictures can be
-    /// read where the test ran. The recording's folder goes when the test
+    /// Attaches the picture to the running test's result as a PNG, named
+    /// for the problem a check found in it, so that a failure's pictures can
+    /// be read where the test ran. The recording's folder goes when the test
     /// ends.
     func attach(named problem: String) {
         do {
+            let png = NSMutableData()
+            guard
+                let destination = CGImageDestinationCreateWithData(
+                    png,
+                    "public.png" as CFString,
+                    1,
+                    nil
+                )
+            else {
+                Issue.record("the picture of \(problem) has no PNG writer")
+                return
+            }
+            CGImageDestinationAddImage(destination, try image(), nil)
+            guard CGImageDestinationFinalize(destination) else {
+                Issue.record(
+                    "the picture of \(problem) was not written as a PNG"
+                )
+                return
+            }
             Attachment.record(
-                try Data(contentsOf: file),
+                png as Data,
                 named: "\(problem) t=\(String(format: "%.3f", time)).png"
             )
         }
@@ -210,10 +229,8 @@ extension MotionRecorder.Frame {
 
     /// The window's pixels, `width` by `height` points, as RGB bytes
     /// from the top left.
-    func pixels() -> MotionRecording.Pixels? {
-        guard let source = CGImageSourceCreateWithURL(file as CFURL, nil),
-            let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
-        else { return nil }
+    func pixels() throws -> MotionRecording.Pixels {
+        let image = try image()
         let width = image.width
         let height = image.height
         var rgb = [UInt8](repeating: 0, count: width * height * 4)
@@ -227,11 +244,21 @@ extension MotionRecorder.Frame {
                 space: CGColorSpaceCreateDeviceRGB(),
                 bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
             )
-        else { return nil }
+        else { throw NoContext(width: width, height: height) }
         context.draw(
             image,
             in: CGRect(x: 0, y: 0, width: width, height: height)
         )
         return MotionRecording.Pixels(width: width, height: height, rgba: rgb)
+    }
+
+    /// No bitmap context of the picture's size could be made to read it in.
+    struct NoContext: Error, CustomStringConvertible {
+        let width: Int
+        let height: Int
+
+        var description: String {
+            "no bitmap context of \(width) by \(height) to read the picture in"
+        }
     }
 }

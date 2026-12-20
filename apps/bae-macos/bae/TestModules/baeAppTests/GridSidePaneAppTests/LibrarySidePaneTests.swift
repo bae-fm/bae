@@ -129,9 +129,10 @@ struct LibrarySidePaneTests {
                 return (middle, colour)
             }
         try await run.settled("each card in view to show its cover") {
-            guard let pixels = run.recording.frames().last?.pixels() else {
+            guard let frame = run.recording.frames().last else {
                 return false
             }
+            let pixels = try frame.pixels()
             return covers.allSatisfy { middle, colour in
                 MotionRecording.Pixels.similar(
                     pixels.colour(x: Int(middle.x), y: Int(middle.y)),
