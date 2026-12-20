@@ -250,7 +250,11 @@ final class AlbumGridViewport {
 
     private enum RevealScroll: Equatable {
         /// Scrolling the album's `card` to the top, at this offset.
-        case toAlbum(card: RevealedCard, offset: CGFloat)
+        /// `stopsShort` says the content's end stops the offset short of the
+        /// card's top: the scroll comes to the album once the album's detail
+        /// opens, which gives the content the room to bring the card on top,
+        /// as far as the content with the detail allows.
+        case toAlbum(card: RevealedCard, offset: CGFloat, stopsShort: Bool)
         /// The scroll has come to rest at the album.
         case atAlbum
         /// Scrolling the track's row into view.
@@ -535,8 +539,12 @@ extension AlbumGridViewport {
 extension AlbumGridViewport {
     /// The content's ends stop the scroll short of the anchor: the slot on top
     /// where it stopped is the anchor now, so that the next change keeps what
-    /// the screen shows, not a place the content cannot reach.
+    /// the screen shows, not a place the content cannot reach. A reveal's
+    /// scroll to its album keeps the album's card the anchor: the album's
+    /// detail opens under the card and gives the content the room that
+    /// brings the card to the top, on the opening's spring.
     private func anchorAtStop() {
+        if case .toAlbum = revealScroll { return }
         guard let rows, let layout, let anchor = state.anchor,
             let index = layout.index(of: anchor.slot),
             let top = rows.top(ofSlot: index),
@@ -816,11 +824,34 @@ extension AlbumGridViewport {
         return placed
     }
 
-    /// The grid scrolls the revealed album's `card` to `offset`. Returns
-    /// whether the scroll stands there already, where the scroll moves
-    /// nothing: the grid is at the album.
-    func revealScrolls(to card: RevealedCard, at offset: CGFloat) -> Bool {
-        revealScroll = .toAlbum(card: card, offset: offset)
+    /// The offset that puts the revealed album's `card` on top, as far as the
+    /// content's end allows, and whether the content's end stops it short of
+    /// the card's top; nil when the rows hold no slot for the card.
+    func revealOffset(of card: RevealedCard)
+        -> (offset: CGFloat, stopsShort: Bool)?
+    {
+        guard let rows, let index = layout?.index(of: card.slot),
+            let top = rows.offset(ofSlot: index, delta: 0),
+            let offset = offset(of: card.slot)
+        else { return nil }
+        return (offset, top - offset >= 0.5)
+    }
+
+    /// The grid scrolls the revealed album's `card` to `offset`, where
+    /// `revealOffset` puts it; `stopsShort` says the content's end stops that
+    /// offset short of the card's top. Returns whether the scroll stands
+    /// there already, where the scroll moves nothing: the grid is at the
+    /// album.
+    func revealScrolls(
+        to card: RevealedCard,
+        at offset: CGFloat,
+        stopsShort: Bool
+    ) -> Bool {
+        revealScroll = .toAlbum(
+            card: card,
+            offset: offset,
+            stopsShort: stopsShort
+        )
         return revealArrivedInPlace()
     }
 
@@ -830,7 +861,7 @@ extension AlbumGridViewport {
     /// album's detail opens. The grid scrolls to the card again, and asks
     /// for another layout pass, which runs once this one ends.
     private func tellRevealMoved() {
-        guard case .toAlbum(let card, let offset) = revealScroll else {
+        guard case .toAlbum(let card, let offset, _) = revealScroll else {
             return
         }
         if let now = self.offset(of: card.slot), abs(now - offset) < 0.5 {
@@ -842,11 +873,15 @@ extension AlbumGridViewport {
     /// Returns whether the scroll to the revealed album, or a scroll it did
     /// not need, has just brought the grid there: the scroll stands at the
     /// album's offset while the scroll view is idle and no layout change
-    /// waits to move it.
+    /// waits to move it, and the card stands on top, or the album's detail
+    /// is open in the rows where the content's end stops the card short of
+    /// the top.
     func revealArrivedInPlace() -> Bool {
         guard phase == .idle, !applyPending,
-            case .toAlbum(_, let offset) = revealScroll,
-            abs(offset - state.offset) < 0.5
+            case .toAlbum(let card, let offset, let stopsShort) = revealScroll,
+            abs(offset - state.offset) < 0.5,
+            !stopsShort
+                || layout?.index(of: .detail(albumId: card.albumId)) != nil
         else { return false }
         revealScroll = .atAlbum
         return true

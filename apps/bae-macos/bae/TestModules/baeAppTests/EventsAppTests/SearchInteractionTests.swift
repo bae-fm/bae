@@ -121,19 +121,37 @@ struct SearchInteractionTests {
                     clock: clock
                 )
 
-                let over = try await run.overBudget(
-                    .openSearchAlbum,
-                    settling: "the picked album to be in view, open",
+                // The grid rests once the detail's spring has: its last pass
+                // runs no motion.
+                let (change, over) = try await run.change(
+                    counting: .openSearchAlbum,
+                    settling: "the picked album to be in view, open, at rest",
                     until: {
-                        run.recording.card(title) != nil
-                            && (run.recording.passes().last?.detail?.height ?? 0)
-                                > 40
+                        guard let pass = run.recording.passes().last else {
+                            return false
+                        }
+                        return !pass.motion && (pass.detail?.height ?? 0) > 40
+                            && run.recording.card(title) != nil
                     }
                 ) {
                     try run.click(at: result)
                 }
 
-                #expect(try run.lists("\(title) Track 1"))
+                // The detail's opening takes the card the rest of the way to
+                // the top in its one motion.
+                let found = GridMotionChecks.laysOutOnce(
+                    "open the picked album",
+                    change.passes,
+                    before: change.before,
+                    ticks: run.recording.ticks()
+                )
+                #expect(found.isEmpty, "\(found.joined(separator: "\n"))")
+                #expect(
+                    run.recording.cardRows().first?
+                        .contains { $0.title == title } == true,
+                    "the album's card is in the top row"
+                )
+                #expect(try run.gridShows("\(title) Track 1"))
                 expectSelectedAlbum(title, line: line)
                 expectDismissedSearch(title, in: run, line: line)
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")

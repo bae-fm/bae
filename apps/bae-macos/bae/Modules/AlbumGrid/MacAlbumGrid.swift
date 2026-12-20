@@ -668,7 +668,9 @@ extension MacAlbumGrid {
     /// `index` in the group of the artist `sectionId`, to the top, which
     /// keeps it there from then on. The rows give the card's offset however
     /// far it is, so the grid arrives at the album once the scroll stands
-    /// there.
+    /// there. Where the content's end stops the scroll short of the card, the
+    /// album's detail, as it opens, brings the card the rest of the way on
+    /// its spring, and the grid arrives at the album then.
     private func scrollToAlbum(
         _ albumId: String,
         at index: Int,
@@ -679,7 +681,7 @@ extension MacAlbumGrid {
             position: index,
             sectionId: sectionId
         )
-        guard let offset = viewport.offset(of: card.slot) else {
+        guard let place = viewport.revealOffset(of: card) else {
             albumGridLogger.warning(
                 "No slot at position \(index) for album \(albumId); ending its reveal"
             )
@@ -688,7 +690,11 @@ extension MacAlbumGrid {
         }
         // The scroll comes to the card in the next layout pass, and the
         // pass tells the grid once it has come.
-        let arrived = viewport.revealScrolls(to: card, at: offset)
+        let arrived = viewport.revealScrolls(
+            to: card,
+            at: place.offset,
+            stopsShort: place.stopsShort
+        )
         viewport.anchor(
             .album(albumId: albumId, position: index, sectionId: sectionId)
         )

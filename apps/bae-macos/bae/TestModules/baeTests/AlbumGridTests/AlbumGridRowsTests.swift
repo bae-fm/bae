@@ -497,6 +497,31 @@ struct AlbumGridAnchorTests {
     }
 }
 
+/// The offset a reveal scrolls its album's card to.
+extension AlbumGridAnchorTests {
+    @Test(
+        "a reveal's offset puts its card on top, or stops short of it at the content's end until its detail opens"
+    )
+    func revealOffsetStopsShortAtTheEnd() throws {
+        func card(_ position: Int) -> AlbumGridViewport.RevealedCard {
+            .init(albumId: "a\(position)", position: position, sectionId: nil)
+        }
+        let last = 19 * columns
+        let viewport = viewport()
+        let near = try #require(viewport.revealOffset(of: card(2 * columns)))
+        #expect(near.offset == albumGridRingReach + 2 * pitch)
+        #expect(!near.stopsShort)
+        let far = try #require(viewport.revealOffset(of: card(last)))
+        #expect(far.offset < albumGridRingReach + 19 * pitch)
+        #expect(far.stopsShort)
+
+        lay(viewport, rowCount: 20, open: last, detail: 1000)
+        let open = try #require(viewport.revealOffset(of: card(last)))
+        #expect(open.offset == albumGridRingReach + 19 * pitch)
+        #expect(!open.stopsShort)
+    }
+}
+
 /// Where the slots stand on screen as the rows change: the slot kept stays
 /// where it is whatever the rows hold above it.
 extension AlbumGridAnchorTests {

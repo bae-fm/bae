@@ -96,7 +96,8 @@ struct AlbumGridViewportRevealTests {
         #expect(
             !viewport.revealScrolls(
                 to: .init(albumId: "a", position: 0, sectionId: nil),
-                at: 1400
+                at: 1400,
+                stopsShort: false
             )
         )
         #expect(viewport.revealedRow(of: "t1", arrived: true) == nil)
@@ -116,7 +117,8 @@ struct AlbumGridViewportRevealTests {
         #expect(
             viewport.revealScrolls(
                 to: .init(albumId: "a", position: 0, sectionId: nil),
-                at: 1000
+                at: 1000,
+                stopsShort: false
             )
         )
         #expect(viewport.revealedRow(of: "t1", arrived: true) == row)
@@ -128,7 +130,8 @@ struct AlbumGridViewportRevealTests {
         #expect(
             viewport.revealScrolls(
                 to: .init(albumId: "a", position: 0, sectionId: nil),
-                at: 1000
+                at: 1000,
+                stopsShort: false
             )
         )
         #expect(viewport.revealedRow(of: "t1", arrived: true) == row)
@@ -140,7 +143,8 @@ struct AlbumGridViewportRevealTests {
         #expect(
             !viewport.revealScrolls(
                 to: .init(albumId: "a", position: 0, sectionId: nil),
-                at: 1400
+                at: 1400,
+                stopsShort: false
             )
         )
         #expect(!viewport.setPhase(.decelerating))
@@ -153,13 +157,34 @@ struct AlbumGridViewportRevealTests {
         #expect(!viewport.revealArrivedInPlace())
     }
 
+    @Test(
+        "a reveal the content's end stops short of its card waits for the album's detail"
+    )
+    func revealStoppedShortWaitsForDetail() {
+        let viewport = scrolled()
+        let row = placedRow(CGRect(x: 0, y: 1100, width: 300, height: 40))
+        #expect(!viewport.placeRevealedRow(row))
+        // The scroll stands at the offset, and the rows hold no detail of
+        // album a.
+        #expect(
+            !viewport.revealScrolls(
+                to: .init(albumId: "a", position: 0, sectionId: nil),
+                at: 1000,
+                stopsShort: true
+            )
+        )
+        #expect(!viewport.setPhase(.idle))
+        #expect(viewport.revealedRow(of: "t1", arrived: true) == nil)
+    }
+
     @Test("a reveal whose album the scroll stands at already arrives at once")
     func revealOfAlbumOnTopArrivesAtOnce() {
         #expect(
             scrolled()
                 .revealScrolls(
                     to: .init(albumId: "a", position: 0, sectionId: nil),
-                    at: 1000
+                    at: 1000,
+                    stopsShort: false
                 )
         )
     }
@@ -170,7 +195,8 @@ struct AlbumGridViewportRevealTests {
         #expect(
             viewport.revealScrolls(
                 to: .init(albumId: "a", position: 0, sectionId: nil),
-                at: 1000
+                at: 1000,
+                stopsShort: false
             )
         )
         let below = placedRow(CGRect(x: 0, y: 1900, width: 300, height: 40))
