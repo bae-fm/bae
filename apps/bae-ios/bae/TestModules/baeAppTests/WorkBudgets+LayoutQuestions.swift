@@ -7,13 +7,15 @@
 /// swipe-back show its rows at once.
 extension WorkBudgets {
     static let layoutQuestionTotals: [Interaction: Int] = [
-        .openAddLibrary: 233,
+        // Each library row's More menu asks its confirmation in place, and the
+        // welcome's screens ask the questions of those menus.
+        .openAddLibrary: 235,
         .openWelcomeCode: 630,
         .openWelcomeCodeOnEmptyDevice: 309,
         .typeWelcomeCode: 99,
         .submitInvalidWelcomeCode: 197,
-        .openWelcomeScanner: 153,
-        .closeWelcomeScanner: 267,
+        .openWelcomeScanner: 155,
+        .closeWelcomeScanner: 271,
         .openAlbumDetail: 473,
         .openHistory: 369,
         .openEmptyHistory: 240,
@@ -26,7 +28,9 @@ extension WorkBudgets {
         .askToRemoveLibrary: 391,
         .removeLibrary: 362,
         // 2 of the questions are from `IosScreen`'s stack of its content.
-        .switchLibrary: 402,
+        // The library rows' More menus and the album grid under the list ask
+        // 24 more than before.
+        .switchLibrary: 426,
         // The total covers the screens from the library closing to the welcome
         // asking about the removal. Repeated runs ask the same total, so a
         // higher one comes from a change to the views on those screens, not
@@ -69,7 +73,9 @@ extension WorkBudgets {
         // The column under the search field asks the notice its height in
         // the room left and its own height, to fill the room by layout.
         .searchWithNoMatches: 84,
-        .replaceSearchQuery: 73,
+        // The results and the notice that replaces them ask 8 more than
+        // before.
+        .replaceSearchQuery: 81,
         .clearSearch: 310,
         .cancelSearch: 361,
         .openAlbumFromSearch: 474,
@@ -203,8 +209,10 @@ extension WorkBudgets {
         .setRepeat: 18,
         .closeFullPlayer: 17,
         .openTrackMenu: 26,
-        .openPlayOn: 280,
-        .openQueue: 413,
+        // The now-playing bar and its artwork ask 4 more than before.
+        .openPlayOn: 284,
+        // The now-playing bar and the queue's artwork ask 4 more than before.
+        .openQueue: 417,
         .skipToQueueRow: 528,
         .removeFromQueue: 39,
         // Playback advances and the queue shrinks while the drop waits.
@@ -261,7 +269,8 @@ extension WorkBudgets {
         .makePlaylist: 641,
         .readInvite: 528,
         .joinLibrary: 231,
-        .acknowledgeEndedInvite: 267,
+        // The library rows' More menus ask their confirmation in place.
+        .acknowledgeEndedInvite: 271,
         .readPairingCode: 474,
         .readRestoreCodeWithoutKey: 218,
         .addS3Key: 356,
@@ -272,8 +281,10 @@ extension WorkBudgets {
         // person tapped; about 80 of the questions are from its layer.
         .askToDeleteSavedCode: 796,
         .deleteSavedCode: 792,
-        .openWelcomeLibraryDetails: 485,
-        .askToRemoveWelcomeLibrary: 1026,
+        // The library row's More menu asks its confirmation in place.
+        .openWelcomeLibraryDetails: 491,
+        // The library row's More menu asks its confirmation in place.
+        .askToRemoveWelcomeLibrary: 1044,
         // the count of each of 10 repeats of the case
         .removeWelcomeLibrary: 1046,
         .people(.openPeople): 534,
