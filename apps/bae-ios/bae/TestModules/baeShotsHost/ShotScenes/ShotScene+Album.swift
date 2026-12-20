@@ -103,6 +103,9 @@ extension ShotScene {
         ShotScene(id: "ios.album.menu", touches: "Album options") {
             albumPage(BoardAlbum.lowTideHours.pinned)
         },
+        ShotScene(id: "ios.album.track-menu", touches: [.hold("5, Tin Roof, 5:41")]) {
+            albumPage(BoardAlbum.lowTideHours)
+        },
         ShotScene(id: "ios.album.rate", touches: ["Album options", "Rate"]) {
             var detail = BoardAlbum.lowTideHours.pinned
             detail.rating = .stars(

@@ -3,11 +3,12 @@ import Testing
 import UIKit
 import XCTest
 
+@testable import IosComponents
 @testable import ShotsRunner
 
 /// Takes bae's iOS shots from inside the shots host app, which runs in this
 /// test's process: for each scene the run asks for, it waits for the host's
-/// mark that the scene has settled, activates what the scene taps, captures
+/// mark that the scene has settled, makes the touches the scene names, captures
 /// the screen, and writes `<board>@ios.png` and the element list
 /// `<board>@ios.json` that the harness's `ShotElementList` reads from the
 /// accessibility tree. `builds shots take` runs it through the
@@ -85,10 +86,10 @@ final class InAppShotsTests: XCTestCase {
         while let value = mark.accessibilityValue, !value.isEmpty {
             number += 1
             let touch = try ShotTouch(markValue: value)
-            guard touch.gesture == .tap else {
-                throw Failed(description: "the in-app test cannot \(touch)")
+            switch touch.gesture {
+            case .tap: try tap(touch.label, scene: id, mark: mark, on: scene)
+            case .hold: try hold(touch.label, scene: id, mark: mark, on: scene)
             }
-            try tap(touch.label, scene: id, mark: mark, on: scene)
             mark = try await self.mark(
                 ShotLaunch.opened(id, after: number),
                 ShotLaunch.failed(id),
@@ -147,13 +148,56 @@ final class InAppShotsTests: XCTestCase {
         return captures
     }
 
-    /// Activates the element of the scene's element list that `named` names,
-    /// as VoiceOver's double tap does, or, for a menu's row, which takes
-    /// none, runs what a tap on the row runs. `named` is the element's label.
-    /// A label that several elements have ends in `#` and the number of the
-    /// one to tap, counted from 1 in reading order.
+    /// Activates the element of the scene's element list that `named` names
+    /// (`element(named:scene:mark:on:)`), as VoiceOver's double tap does, or,
+    /// for a menu's row, which takes none, runs what a tap on the row runs.
     private func tap(_ named: String, scene id: String, mark: UIView, on scene: UIWindowScene)
         throws
+    {
+        let touched = try element(named: named, scene: id, mark: mark, on: scene)
+        let (label, object) = (touched.label, touched.object)
+        let window = try screenWindow(on: scene)
+        guard isMenuRow(object) else {
+            guard object.accessibilityActivate() else {
+                throw Failed(description: "“\(label)” took no activation")
+            }
+            return
+        }
+        switch MenuActivation.activate(titled: label, in: menus(below: window)) {
+        case .activated:
+            return
+        case .missingRow:
+            throw Failed(description: "no menu row titled “\(label)”")
+        case .unsupportedRow:
+            throw Failed(description: "“\(label)” took no activation")
+        }
+    }
+
+    /// Opens the menu of the row of the scene's element list that `named`
+    /// names (`element(named:scene:mark:on:)`), as a long press on it that
+    /// holds does (`IosRowLongPress`).
+    private func hold(_ named: String, scene id: String, mark: UIView, on scene: UIWindowScene)
+        throws
+    {
+        let touched = try element(named: named, scene: id, mark: mark, on: scene)
+        let (label, frame) = (touched.label, touched.frame)
+        let middle = CGPoint(x: frame.midX, y: frame.midY)
+        let window = try screenWindow(on: scene)
+        guard
+            let press = views(below: window).compactMap({ $0 as? IosRowLongPress.RowView })
+                .last(where: { $0.convert($0.bounds, to: nil).contains(middle) })
+        else {
+            throw Failed(description: "“\(label)” has no long press")
+        }
+        press.open()
+    }
+
+    /// The element of the scene's element list that `named` names, with the
+    /// label it names and its frame on the screen. `named` is the element's
+    /// label, and a label that several elements have ends in `#` and the
+    /// number of the one meant, counted from 1 in reading order.
+    private func element(named: String, scene id: String, mark: UIView, on scene: UIWindowScene)
+        throws -> Touched
     {
         let parts = named.split(separator: "#", omittingEmptySubsequences: false)
         let number = parts.count > 1 ? parts.last.flatMap { Int($0) } : nil
@@ -180,23 +224,10 @@ final class InAppShotsTests: XCTestCase {
                     && abs($0.frame.minY - frame.minY - bounds.y) < 0.5
                     && $0.object?.isAccessibilityElement == true
             }
-        guard let object = target?.object else {
+        guard let target, let object = target.object else {
             throw Failed(description: "no object labelled “\(label)”")
         }
-        guard isMenuRow(object) else {
-            guard object.accessibilityActivate() else {
-                throw Failed(description: "“\(label)” took no activation")
-            }
-            return
-        }
-        switch MenuActivation.activate(titled: label, in: menus(below: window)) {
-        case .activated:
-            return
-        case .missingRow:
-            throw Failed(description: "no menu row titled “\(label)”")
-        case .unsupportedRow:
-            throw Failed(description: "“\(label)” took no activation")
-        }
+        return Touched(label: label, object: object, frame: target.frame)
     }
 
     /// Whether a layer below `layer`, itself included, runs an animation
@@ -295,10 +326,22 @@ extension InAppShotsTests {
         [node] + node.children.compactMap { $0 as? InAppNode }.flatMap(nodes(below:))
     }
 
+    private func views(below view: UIView) -> [UIView] {
+        [view] + view.subviews.flatMap(views(below:))
+    }
+
     private func menus(below view: UIView) -> [UIContextMenuInteraction] {
         view.interactions.compactMap { $0 as? UIContextMenuInteraction }
             + view.subviews.flatMap(menus(below:))
     }
+}
+
+/// The element a scene's touch names: the label the touch names, the object
+/// that stands for the element, and its frame on the screen.
+private struct Touched {
+    let label: String
+    let object: NSObject
+    let frame: CGRect
 }
 
 /// Whether the system keyboard is up, from its notifications.

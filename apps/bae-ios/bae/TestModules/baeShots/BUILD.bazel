@@ -10,6 +10,7 @@ bae_ios_swift_test_library(
     module_name = "baeShots",
     deps = [
         "//apps/bae-ios/bae:ShotsRunner",
+        "//apps/bae-ios/bae/Modules/IosComponents",
         "//apps/bae-ios/bae/TestModules/MenuActivation",
     ],
 )
