@@ -65,7 +65,8 @@ import BaeKit
 
         /// The turns of the main run loop, since the interaction started, in
         /// which SwiftUI asked any counted view of the window a layout
-        /// question: how many times the window laid out.
+        /// question it had not asked that view before: how many times the
+        /// window laid out anew.
         public private(set) var layoutTurns = 0
 
         public init() {
@@ -88,12 +89,23 @@ import BaeKit
             count(.body, of: view, first: ranBody.insert(instance).inserted)
         }
 
-        /// Counts a layout question, `work`, that SwiftUI asked `node`, a view
-        /// of the body of a view named `view`.
-        func countLayout(_ work: ViewWork, of view: String, node: CountedNode) {
+        /// Counts `question`, which SwiftUI asked `node`, a view of the body
+        /// of a view named `view`, unless SwiftUI has asked the node the same
+        /// question before, in this interaction or an earlier one. AppKit
+        /// and UIKit lay a window out again for events of their own, such as
+        /// a sheet that closes, and SwiftUI asks a view again what it no
+        /// longer remembers: how many of those passes and asks an interaction
+        /// gets varies from run to run. Each repeats questions and asks no
+        /// new one, so it adds nothing to the counts or to `layoutTurns`.
+        func countLayout(
+            _ question: LayoutQuestion,
+            of view: String,
+            node: CountedNode
+        ) {
+            guard node.asked.insert(question).inserted else { return }
             let first = node.interaction !== interaction
             node.interaction = interaction
-            count(work, of: view, first: first)
+            count(question.work, of: view, first: first)
         }
 
         /// Counts one piece of `work` of the views named `view`; `first`
@@ -127,13 +139,67 @@ import BaeKit
     final class Interaction: Sendable {}
 
     /// One view of a body that SwiftUI lays out, as a counter counts it: the
-    /// counter marks it with the interaction it last did work in, so it
-    /// counts each such view once in an interaction.
+    /// counter marks it with the interaction it last counted a question in,
+    /// so it counts each such view once in an interaction, and with the
+    /// questions SwiftUI has asked it, so it counts each of them once.
     @MainActor
     final class CountedNode {
         var interaction: Interaction?
+        /// The different questions SwiftUI has asked the view since SwiftUI
+        /// made it.
+        var asked: Set<LayoutQuestion> = []
 
         nonisolated init() {}
+    }
+
+    /// One question that SwiftUI asks a view as it lays the window out.
+    enum LayoutQuestion: Hashable, Sendable {
+        /// The alignment guide an alignment question asks for.
+        enum Guide: Equatable, Sendable {
+            case horizontal(HorizontalAlignment)
+            case vertical(VerticalAlignment)
+        }
+
+        /// The view's size for a proposal.
+        case size(ProposedViewSize)
+        /// The view's place in bounds.
+        case placement(ProposedViewSize, in: CGRect)
+        /// Where the view's guide is in bounds.
+        case alignment(Guide, ProposedViewSize, in: CGRect)
+
+        /// Which kind of work the question is.
+        var work: ViewWork {
+            switch self {
+            case .size: .size
+            case .placement: .placement
+            case .alignment: .alignment
+            }
+        }
+
+        /// Hashes the proposal and the bounds. SwiftUI's guides have no
+        /// hash, so two alignment questions that differ only in their guide
+        /// share one, and `==` tells them apart.
+        func hash(into hasher: inout Hasher) {
+            switch self {
+            case .size(let proposal):
+                hash(proposal, into: &hasher)
+            case .placement(let proposal, let bounds),
+                .alignment(_, let proposal, let bounds):
+                hash(proposal, into: &hasher)
+                hasher.combine(bounds.origin.x)
+                hasher.combine(bounds.origin.y)
+                hasher.combine(bounds.width)
+                hasher.combine(bounds.height)
+            }
+        }
+
+        private func hash(
+            _ proposal: ProposedViewSize,
+            into hasher: inout Hasher
+        ) {
+            hasher.combine(proposal.width)
+            hasher.combine(proposal.height)
+        }
     }
 
     /// The SwiftUI work of one view: of every instance of its type in the
@@ -144,14 +210,15 @@ import BaeKit
         /// How many of its instances ran their body.
         public private(set) var instances = 0
         /// How many of the views its bodies built SwiftUI asked a layout
-        /// question.
+        /// question it had not asked them before.
         public private(set) var laidOut = 0
 
         public init() {}
 
         /// How many times `work` was done: how many times its body ran, or
-        /// SwiftUI asked a view of its body for its size, placed one, or
-        /// asked one where one of its alignment guides is.
+        /// how many different questions SwiftUI asked the views of its body
+        /// for their size, their place, or where one of their alignment
+        /// guides is.
         public func count(of work: ViewWork) -> Int {
             done[work, default: 0]
         }

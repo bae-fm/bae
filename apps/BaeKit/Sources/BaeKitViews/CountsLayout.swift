@@ -61,7 +61,7 @@ import SwiftUI
             subviews: Subviews,
             cache: inout CountedNode
         ) -> CGSize {
-            count(.size, cache)
+            count(.size(proposal), cache)
             return child(subviews).sizeThatFits(proposal)
         }
 
@@ -71,7 +71,7 @@ import SwiftUI
             subviews: Subviews,
             cache: inout CountedNode
         ) {
-            count(.placement, cache)
+            count(.placement(proposal, in: bounds), cache)
             child(subviews).place(at: bounds.origin, proposal: proposal)
         }
 
@@ -82,7 +82,7 @@ import SwiftUI
             subviews: Subviews,
             cache: inout CountedNode
         ) -> CGFloat? {
-            count(.alignment, cache)
+            count(.alignment(.horizontal(guide), proposal, in: bounds), cache)
             return child(subviews).dimensions(in: proposal)[explicit: guide]
                 .map { bounds.minX + $0 }
         }
@@ -94,7 +94,7 @@ import SwiftUI
             subviews: Subviews,
             cache: inout CountedNode
         ) -> CGFloat? {
-            count(.alignment, cache)
+            count(.alignment(.vertical(guide), proposal, in: bounds), cache)
             return child(subviews).dimensions(in: proposal)[explicit: guide]
                 .map { bounds.minY + $0 }
         }
@@ -109,9 +109,9 @@ import SwiftUI
             return subviews[0]
         }
 
-        private func count(_ work: ViewWork, _ node: CountedNode) {
+        private func count(_ question: LayoutQuestion, _ node: CountedNode) {
             MainActor.assumeIsolated {
-                counter.countLayout(work, of: view, node: node)
+                counter.countLayout(question, of: view, node: node)
             }
         }
     }

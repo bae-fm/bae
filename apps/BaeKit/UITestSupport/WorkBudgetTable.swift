@@ -85,10 +85,8 @@
         /// One body run for each instance that ran its body. SwiftUI's size,
         /// placement and alignment questions have no limit for each view
         /// type: SwiftUI asks a view as many as the stacks around it are
-        /// deep, and the window's root views are placed as often as sheets,
-        /// menus and the display cycle make the platform and SwiftUI lay them
-        /// out, whatever the view holds, so `layoutQuestionTotals` limits them
-        /// together for each interaction.
+        /// deep, whatever the view holds, so `layoutQuestionTotals` limits
+        /// them together for each interaction.
         public static func defaultBudget(
             of work: ViewWork,
             for counts: ViewCounts
@@ -228,13 +226,19 @@
             counter: ViewWorkCounter
         ) -> [String] {
             let turns = counter.layoutTurns
+            let questions = layoutQuestions(countedBy: counter)
+            // The run's log then has each interaction's counts, from which
+            // the budget table's numbers are set.
+            print(
+                "COUNTED WORK | \(interaction) | \(questions) questions | \(turns) turns"
+            )
             let turnBudget =
                 turnExceptions.first { $0.interaction == interaction }?.turns
                 ?? layoutTurns
             let over = overBudgetWork(
                 interaction,
                 counter: counter,
-                layoutQuestions: layoutQuestions(countedBy: counter)
+                layoutQuestions: questions
             )
             guard turns > turnBudget else { return over }
             return [

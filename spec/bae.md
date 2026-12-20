@@ -8423,7 +8423,15 @@ Swift package the Apple apps share, counts the SwiftUI work it does in a window
 that a test opens: each run of its body, and each time SwiftUI asks a view its
 body builds for its size, places that view or asks where one of its alignment
 guides is. A menu, a popover or an alert's details that a view of the window
-opens count their work with the window's views. The counter groups a view's
+opens count their work with the window's views. The counter counts a layout
+question the first time SwiftUI asks it of a view: a later ask of the same view
+with the same proposal, bounds and guide adds nothing, in the same interaction
+or a later one. AppKit and UIKit lay a window out again for events of their
+own, as while a sheet closes, and SwiftUI asks a view again what it no longer
+remembers. How many such passes and asks an interaction gets varies from run
+to run with the events' timing, so a count that included them would differ
+between runs of the same code. An interaction that returns the window to a
+layout it has shown since the test opened it counts no question. The counter groups a view's
 specializations under its type name.
 The name includes enclosing types and omits generic arguments, including
 function types. Each view declares
@@ -8449,17 +8457,13 @@ never sets it.
 
 A Mac case whose count depends on what earlier cases of its launch did, through
 state that no case can reset, runs in a test module of its own, which CI runs
-in a launch of its own. The welcome's name step is one: AppKit lays its window
-out once more for each earlier case that gave a text field focus, so Create new
-library asks 215 layout questions in its own launch and 305 after the other
-welcome cases. The People and devices page's rename sheet is another: after an
-earlier case typed in a sheet, AppKit lays the sheet's fields out once more as
-it opens, so Change… asks 479 layout questions in its own launch and 541 after
-Save in the rename sheet.
+in a launch of its own. The welcome's name step and the People and devices
+page's rename sheet each run in one.
 
 A test also reads, for each view type, how many of its instances ran their
 body and how many views of its bodies SwiftUI laid out, and the turns of the
-main run loop in which the window laid out. An interaction test fails when a
+main run loop in which SwiftUI asked a view of the window a layout question
+for the first time. An interaction test fails when a
 view type or the window does more than its budget in the interaction. By
 default, a budget allows one body run for each instance that ran its body.
 The budget table may name a view type whose instances each run their body a
@@ -8471,16 +8475,21 @@ default. The iOS test records layout turns in its trace. UIKit can schedule
 the same work across different turns. On both apps, a budget limits size,
 placement and alignment questions in one total for
 each interaction, over all view types: SwiftUI asks a view as many of them as
-the stacks around it are deep, and places the window's root views as often as
-sheets, menus and the display cycle lay them out, whatever the view holds. A
+the stacks around it are deep, whatever the view holds. A
 run over that total names the five view types that SwiftUI asked the most
 questions, with each one's count. A test of each app checks that a counted view with no work of its own, in each
 container the app's views stand in, stays within these defaults. The tests'
 budget table names each exception to a default: the view type or the window,
 the interaction, the number and what the app does
-that needs it. Each number of the budget table is the highest count that repeated runs
-give on the interaction's fixture. A run that counts more fails, and the fix
-raises the number to the new highest, with a reason that names the variance.
+that needs it. Each number of the budget table is a ceiling: no lower than the
+highest count that repeated runs give on the interaction's fixture. A Mac
+interaction test prints its interaction's layout questions and turns, so the
+log of a run has the counts, and a number above its interaction's counts is
+set to the highest of them. A run that counts more fails. When a
+change to a view raises a count, the fix raises the number with a reason that
+names the views that ask more and what they now do, or fixes the view. When
+repeated runs of the same code give different counts, the fix finds what
+differs between the runs before it changes a number.
 The fix finds the cause first when the count is pathological: it grows with
 the rows or items on screen, a view runs its body several times for each
 instance with no change it shows, or repeated runs give counts far apart. A view that runs

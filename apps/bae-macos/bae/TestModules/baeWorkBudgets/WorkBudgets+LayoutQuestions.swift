@@ -1,5 +1,6 @@
 /// The size, placement and alignment questions SwiftUI may ask all the views
-/// together in each interaction, as many as it asks on the run's fixture. An
+/// together for the first time in each interaction, as many as it asks on the
+/// run's fixture. An
 /// interaction that opens one of bae's menus counts its panel's questions
 /// too: the panel's content answers once as the menu measures it and once
 /// at the panel's size.
@@ -18,14 +19,18 @@ extension WorkBudgets {
         .releaseEditor(.searchCatalog): 2825,
         .releaseEditor(.identifyReleaseAutomatically): 831,
         .releaseEditor(.leaveReleaseSearch): 3549,
-        .releaseEditor(.pickReleasePressing): 6265,
+        // The applied release reaches the form in the turn in which the search
+        // closes or in the next one. In the next one the card first lays out
+        // with the form's old values, which asks 119 questions more: runs
+        // count 1527 or 1646.
+        .releaseEditor(.pickReleasePressing): 1646,
         // Repeats give this count with and without the editor's view fixes.
         .releaseEditor(.cancelLibraryReleaseEdits): 2606,
         // In the active app, SwiftUI lays the closing sheet's views out once
         // more as the sheet detaches, and no view runs its body.
         .releaseEditor(.saveLibraryReleaseEdit): 632,
         .releaseEditor(.askToDropReleaseTrackData): 1,
-        .releaseEditor(.acceptDropReleaseTrackData): 578,
+        .releaseEditor(.acceptDropReleaseTrackData): 0,
         .releaseEditor(.cancelDropReleaseTrackData): 0,
         .releaseEditor(.refuseToSaveClearedRelease): 1,
         // Repeats give this count with and without the editor's view fixes.
@@ -42,7 +47,7 @@ extension WorkBudgets {
         .releaseEditor(.removeReleaseDiscogsDetail): 1602,
         .releaseEditor(.editReleaseLabel): 1,
         .releaseEditor(.editReleaseBarcode): 1,
-        .releaseEditor(.addReleaseLabel): 2249,
+        .releaseEditor(.addReleaseLabel): 356,
         .releaseEditor(.removeReleaseLabel): 1617,
         .releaseEditor(.addReleaseBarcode): 2184,
         .releaseEditor(.removeReleaseBarcode): 1735,
@@ -55,9 +60,10 @@ extension WorkBudgets {
         .releaseEditor(.resetReleaseToFileMetadata): 1326,
         // Repeats give this count with and without the editor's view fixes.
         .releaseEditor(.refuseToResetReleaseFileTags): 1391,
-        // The old form and the cleared form can lay out on separate frames.
-        // Repeats give this count with and without the editor's view fixes.
-        .releaseEditor(.clearReleaseMetadata): 4184,
+        // The old form and the cleared form lay out in one turn or in two. In
+        // two, the form lays out once between them, which asks 126 questions
+        // more: runs count 687 or 813.
+        .releaseEditor(.clearReleaseMetadata): 813,
         .releaseEditor(.editReleaseTrackTitle): 1,
         // The count includes an alignment question that the length column of
         // each of the three track rows answers.
@@ -215,38 +221,32 @@ extension WorkBudgets {
         .openPlayOn: 81,
         .openQueuePane: 352,
         .closeQueuePane: 78,
-        .closeSidePane: 68,
+        // The window returns to the layout it had before the pane opened.
+        .closeSidePane: 0,
         .selectHistoryTab: 319,
         .selectPlaylistsTab: 308,
         .openPlaylist: 830,
         // 607: each PlaylistListEntry view counts its own layout questions.
         .backToPlaylists: 607,
         .openNewPlaylist: 636,
-        .createPlaylist: 1065,
+        .createPlaylist: 238,
         .playPlaylist: 14,
         // 43 of them go to the options menu that offers Shuffle.
         .shufflePlaylist: 62,
         // Repeats count 412 or 413.
         .savePlaylist: 413,
-        // AppKit slides the question's sheet out on real time and lays the
-        // window out on each frame of the slide, so the count varies with
-        // the Mac's load: repeats of the same cases count 1151, 1172 or 1215.
-        .deletePlaylist: 1215,
+        .deletePlaylist: 278,
         .playPlaylistEntry: 0,
         // 40 of them go to the row menu that offers Remove from playlist.
         .removePlaylistEntry: 247,
         // Repeats count 247 or 279.
         .showImportSection: 279,
         .showLibrarySection: 443,
-        // 40 of them go to the person's menu, and the rest lay out the
-        // Playlists pane as it opens beside the albums. Named runs count 495;
-        // after the Edit menu's clipboard cases in the same launch, as in
-        // CI's runs of the whole target, some launches count 496.
-        .openPlaylistsFromPersonMenu: 496,
+        // The person's menu and the Playlists pane, as it opens beside the
+        // albums, answer them.
+        .openPlaylistsFromPersonMenu: 347,
         .openActivityPanel: 366,
-        // Named runs count 182; launches that count one more for opening
-        // Playlists count one more here too.
-        .toggleQueueFromViewMenu: 183,
+        .toggleQueueFromViewMenu: 82,
         .fullWidthFromViewMenu: 66,
         // Repeats count 422 or 436.
         .artistsFromViewMenu: 436,
@@ -443,7 +443,7 @@ extension WorkBudgets {
         .importList(.skipSelection): 1340,
         // Runs of each gave 1312 or 1320.
         .importList(.identifySelection): 1320,
-        .importList(.importSelection): 1320,
+        .importList(.importSelection): 165,
         .importList(.separateRow): 207,
         .importPane(.identifyAutomatically): 300,
         .importPane(.searchCatalog): 1288,
@@ -611,7 +611,8 @@ extension WorkBudgets {
         .openLinkCatalogSheet: 857,
         .openMergeSheet: 697,
         .findMergePerson: 117,
-        .pickMergePerson: 59,
+        // The pick changes no view's size or place.
+        .pickMergePerson: 0,
         .previewMerge: 244,
         .mergePerson: 16,
         .openWorkFromComposerPage: 641,
