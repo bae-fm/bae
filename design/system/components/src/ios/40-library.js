@@ -126,14 +126,14 @@
   function iosTrackMenu(o) {
     var place = o.place || { top: tokenPoints('size-hit-target-ios'), right: 11 };
     return h(IosMenu, Object.assign({ context: o.context }, place),
-      o.playing ? null : h(IosMenuItem, { key: 'p' }, 'Play'),
-      h(IosMenuItem, { key: 'n' }, 'Play next'),
-      h(IosMenuItem, { key: 'q' }, 'Add to queue'),
-      h(IosMenuItem, { key: 'l' }, 'Add to playlist\u2026'),
-      h(IosMenuItem, { key: 'c' }, 'Credits'),
-      o.goToAlbum ? h(IosMenuItem, { key: 'a' }, 'Go to album') : null,
+      o.playing ? null : h(IosMenuItem, { key: 'p', context: o.context }, 'Play'),
+      h(IosMenuItem, { key: 'n', context: o.context }, 'Play next'),
+      h(IosMenuItem, { key: 'q', context: o.context }, 'Add to queue'),
+      h(IosMenuItem, { key: 'l', context: o.context }, 'Add to playlist\u2026'),
+      h(IosMenuItem, { key: 'c', context: o.context }, 'Credits'),
+      o.goToAlbum ? h(IosMenuItem, { key: 'a', context: o.context }, 'Go to album') : null,
       o.remove ? h(IosMenuItem, { key: 'd', divider: true }) : null,
-      o.remove ? h(IosMenuItem, { key: 'r', destructive: true }, o.remove) : null);
+      o.remove ? h(IosMenuItem, { key: 'r', context: o.context, destructive: true }, o.remove) : null);
   }
 
   // A track's More: the ellipsis at `size` in the button's class, which VoiceOver names `label`, and the track menu (`iosTrackMenu`, given `menu`) under it while `open`; `menu.hideTrigger` hides the button from the accessibility tree while it is open, as the system hides the screen behind a menu.

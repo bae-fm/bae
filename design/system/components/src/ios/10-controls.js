@@ -216,7 +216,7 @@
     return h('div', { className: 'bae-i-note' }, props.children);
   }
 
-  // A pull-down menu, as iOS 26 opens one over the button that opens it: rounded, on the elevated fill, 250 points wide at least, an `IosMenuItem` per line, `title` draws it as the submenu iOS shows in place of its parent, under the parent line's words. `top` (or `bottom`, for a menu that opens upward from a button near the screen's foot) and `right` (or `left`) place it in the screen. `context` draws the menu a long press opens, as iOS draws a context menu: its lines' words from the menu's edge, and less space above the first line and below the last.
+  // A pull-down menu, as iOS 26 opens one over the button that opens it: rounded, on the elevated fill, 250 points wide at least, an `IosMenuItem` per line, `title` draws it as the submenu iOS shows in place of its parent, under the parent line's words. `top` (or `bottom`, for a menu that opens upward from a button near the screen's foot) and `right` (or `left`) place it in the screen. `context` draws the menu a long press opens, as iOS draws a context menu, with less space above the first line and below the last; its lines take `IosMenuItem`'s `context`.
   function IosMenu(props) {
     var style = props.bottom != null ? { position: 'absolute', bottom: Number(props.bottom) } : { position: 'absolute', top: props.top != null ? Number(props.top) : 44 };
     if (props.left != null) style.left = Number(props.left); else style.right = Number(props.right != null ? props.right : 16);
@@ -224,11 +224,11 @@
       props.title ? h('div', { className: 'bae-i-menu-title' }, props.title) : null,
       props.children);
   }
-  // One line of an IosMenu: its words, with an SF Symbol (`icon`) before them; `destructive` in red, `check` with a checkmark before the icon and the words (false keeps its space), `divider` the space with a hairline between groups, `heading` a group's caption in secondary text (You · Ana hearted it), `opens` a chevron after the words for a line that opens a submenu, `label` the name readers hear for a line whose words are a drawing, such as stars, `pressed` the fill under the line a finger presses.
+  // One line of an IosMenu: its words, with an SF Symbol (`icon`) before them; `destructive` in red, `check` with a checkmark before the icon and the words (false keeps its space), `divider` the space with a hairline between groups, `heading` a group's caption in secondary text (You · Ana hearted it), `opens` a chevron after the words for a line that opens a submenu, `label` the name readers hear for a line whose words are a drawing, such as stars, `pressed` the fill under the line a finger presses, `context` the line of a context menu, its words nearer the menu's side.
   function IosMenuItem(props) {
     if (props.divider) return h('div', { className: 'bae-i-menu-divider', role: 'separator' });
     if (props.heading) return h('div', { className: 'bae-i-menu-heading' }, props.children);
-    return h('div', { className: cx('bae-i-menu-item', props.destructive && 'bae-i-menu-item-destructive', props.pressed && 'bae-i-menu-item-pressed'), role: 'button', 'aria-label': props.label || null, 'aria-selected': props.check != null ? !!props.check : null },
+    return h('div', { className: cx('bae-i-menu-item', props.context && 'bae-i-menu-item-context', props.destructive && 'bae-i-menu-item-destructive', props.pressed && 'bae-i-menu-item-pressed'), role: 'button', 'aria-label': props.label || null, 'aria-selected': props.check != null ? !!props.check : null },
       props.check != null ? h('span', { className: 'bae-i-menu-check', style: { opacity: props.check ? 1 : 0 } }, iosGlyph('checkmark', 'icon-small')) : null,
       props.icon ? h('span', { className: 'bae-i-menu-icon' }, iosGlyph(props.icon, 'icon-medium')) : null,
       h('span', { className: 'bae-i-menu-words', 'aria-hidden': props.label ? true : null }, props.children),
