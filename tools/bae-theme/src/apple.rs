@@ -98,7 +98,7 @@ fn write_swift(out: &mut String, theme: &Theme) -> std::fmt::Result {
          /// with, and its iOS line height at the default text size. iOS text\n\
          /// sets no letter spacing. `cssWeight` is the weight the boards\n\
          /// draw, on the system font's weight axis.\n\
-         public struct ThemeText: Sendable {\n    \
+         public struct ThemeText: Equatable, Sendable {\n    \
          public let font: Font\n    public let macOSTracking: CGFloat\n    \
          public let macOSSize: CGFloat\n    \
          public let macOSLine: CGFloat?\n    public let iOSStyle: Font.TextStyle\n    \
