@@ -91,15 +91,7 @@ struct FakeBridgeHostTests {
             processExitsWith: .signal(SIGTRAP),
             observing: [\.standardErrorContent]
         ) {
-            let host = FakeBridgeHost()
-            let setup = await MainActor.run { host.setupSteps().setup }
-            _ = try await host.restoreFromCode(
-                code: "CODE",
-                credentials: nil,
-                deviceName: "Test Mac",
-                setup: setup,
-                cancellation: BridgeCancellation()
-            )
+            try await FakeBridgeHost().flushDiagnostics()
         }
         let exit = try #require(result)
         let message = try #require(
@@ -107,7 +99,7 @@ struct FakeBridgeHostTests {
         )
         #expect(
             message.contains(
-                "a handle-less FakeBridgeHost reached core from restoreFromCode"
+                "a handle-less FakeBridgeHost reached core from flushDiagnostics()"
             )
         )
     }
