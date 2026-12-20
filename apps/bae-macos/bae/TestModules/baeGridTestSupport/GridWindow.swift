@@ -90,6 +90,7 @@ extension GridWindowContent {
                 contentSize: size.size,
                 sizing: [],
                 bridging: [],
+                window: { PointerOutsideWindow(contentViewController: $0) },
                 configureWindow: { $0.showOnlyWindowButtons() },
                 onClose: {}
             )

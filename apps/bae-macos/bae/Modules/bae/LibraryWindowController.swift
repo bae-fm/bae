@@ -31,6 +31,9 @@ class LibraryWindowController: HostingWindowController, NSMenuItemValidation {
         searchFocusRequests: PassthroughSubject<Void, Never>,
         limits: MainWindowLimits,
         content: ModalHosted<some View>,
+        window makeWindow: (NSViewController) -> NSWindow = {
+            NSWindow(contentViewController: $0)
+        },
         onClose: @escaping () -> Void
     ) {
         self.library = library
@@ -43,6 +46,7 @@ class LibraryWindowController: HostingWindowController, NSMenuItemValidation {
                 // The window takes its limits from what it shows.
                 sizing: [],
                 bridging: [],
+                window: makeWindow,
                 onClose: onClose
             )
         guard let window else {

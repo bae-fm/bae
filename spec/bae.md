@@ -8607,6 +8607,10 @@ end changes the Mac's displays or moves another run's windows. Each test action
 that asks for a display leases one of them for as long as its processes run and
 reads its id in BUILDS_DISPLAY, and no two actions share a display. A test that
 finds no leased display fails and names BUILDS_DISPLAY.
+The Mac's pointer can rest over a leased display, so each window that a Mac
+interaction test opens over the fake core answers that the pointer is outside
+it, and SwiftUI hovers none of its views. A test hovers a view through the
+view's own tracking, as it sends its own clicks.
 A Mac UI test passes the leased display to the bae it launches, and each window that
 bae opens (the main window, Settings and the Storage Manager) opens on that
 display, so no window of a UI test shows on the Mac's own screen. A debug build

@@ -14,13 +14,18 @@ class HostingWindowController: NSWindowController, NSWindowDelegate {
     /// `content` in a titled window of `contentSize`, or of the content's own
     /// size where that is nil, sized within the limits `sizing` names, with
     /// the window parts `bridging` names managed by the view. The content
-    /// carries the stack its alerts and layers sit on.
+    /// carries the stack its alerts and layers sit on. `makeWindow` makes the
+    /// window around the content's controller: a test passes a window of its
+    /// own.
     init<Content: View>(
         content: ModalHosted<Content>,
         contentSize: CGSize?,
         sizing: NSHostingSizingOptions,
         bridging: NSHostingSceneBridgingOptions,
         framePlacement: WindowFrameAutosave.Opening? = nil,
+        window makeWindow: (NSViewController) -> NSWindow = {
+            NSWindow(contentViewController: $0)
+        },
         configureWindow: (NSWindow) -> Void = { _ in },
         onClose: @escaping () -> Void
     ) {
@@ -37,7 +42,7 @@ class HostingWindowController: NSWindowController, NSWindowDelegate {
         let hosting = NSHostingController(rootView: root)
         hosting.sizingOptions = sizing
         hosting.sceneBridgingOptions = bridging
-        let window = NSWindow(contentViewController: hosting)
+        let window = makeWindow(hosting)
         #if DEBUG
             window.pendingViewWork = pendingWork
         #endif

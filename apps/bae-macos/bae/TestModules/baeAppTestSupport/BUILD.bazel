@@ -25,6 +25,7 @@ bae_swift_test_library(
         "MenuLookup.swift",
         "NSView+FirstDescendant.swift",
         "OpenMenu.swift",
+        "PointerOutsideWindow.swift",
         "RunningApp.swift",
         "Settled.swift",
         "SnapshotTestSupport+HostedWindow.swift",

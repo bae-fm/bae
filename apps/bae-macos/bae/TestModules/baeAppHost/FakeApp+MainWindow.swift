@@ -34,6 +34,7 @@ extension FakeApp {
                 filePanels: filePanels,
                 debounceClock: debounceClock
             ),
+            window: { PointerOutsideWindow(contentViewController: $0) },
             onClose: {}
         )
     }

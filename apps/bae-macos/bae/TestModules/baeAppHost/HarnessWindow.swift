@@ -177,6 +177,7 @@ class HarnessWindow {
             contentSize: size,
             sizing: sizing,
             bridging: bridging,
+            window: { PointerOutsideWindow(contentViewController: $0) },
             configureWindow: configureWindow,
             onClose: {}
         )
