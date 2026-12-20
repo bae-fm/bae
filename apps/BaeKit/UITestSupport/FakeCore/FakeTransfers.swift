@@ -3,8 +3,8 @@
     import BaeKitStore
     import Foundation
 
-    // swiftlint:disable:next blanket_disable_command type_body_length
-
+    // One override for each call of the bridge's transfers object.
+    // swiftlint:disable type_body_length
     /// The test's transfer lists and counts, with writes recorded in the line.
     public final class FakeTransfers: BridgeTransfers, @unchecked Sendable {
         public struct Fixture: Sendable {
@@ -369,4 +369,5 @@
             )
         }
     }
+// swiftlint:enable type_body_length
 #endif
