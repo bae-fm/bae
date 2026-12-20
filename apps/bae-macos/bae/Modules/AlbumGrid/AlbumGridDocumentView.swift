@@ -264,12 +264,7 @@ extension AlbumGridDocumentView {
         // A pass that waits for its input lays nothing out, so the pane's
         // toggle in that time starts its motion in the first pass that does,
         // if the pane still moves.
-        let movingPane =
-            sidePane.map { pane in
-                let toggled = seenToggles.map { $0 != pane.serial } ?? false
-                seenToggles = pane.serial
-                return toggled && pane.isMoving
-            } ?? false
+        let movingPane = paneStartsMoving()
         viewport.area = area
         probes.measure(
             &viewport.heights,
@@ -656,6 +651,15 @@ extension AlbumGridDocumentView {
         let layout = input.layout(columnCount)
         built = (inputCount, layout)
         return layout
+    }
+
+    /// Whether the pane's toggle since the last pass that laid out moves the
+    /// pane still; reading it marks the toggle seen.
+    private func paneStartsMoving() -> Bool {
+        guard let pane = sidePane else { return false }
+        let toggled = seenToggles.map { $0 != pane.serial } ?? false
+        seenToggles = pane.serial
+        return toggled && pane.isMoving
     }
 
     /// Starts the motion of a change of the columns' width: the side pane's,
