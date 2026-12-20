@@ -100,6 +100,8 @@
                 self.sampler = nil
                 previous?.gridSamples(false)
             }
+            sampleClock?.remove()
+            sampleClock = nil
             guard let recorder, window != nil else { return }
             let link = displayLink(
                 target: SampleTarget(self),
@@ -141,11 +143,13 @@
         /// What the screen shows of the grid now, read from the presentation
         /// layers (`MotionRecorder.shown`): each slot's frame and opacity,
         /// the visible area, the offset and the stack, as the window last
-        /// committed them, with any animation's value at this moment. A view
-        /// that the window has not displayed yet is not on screen, and such
-        /// a slot is not in the sample. Nil until the window has displayed
-        /// the scroll view and the document; throws for a grid that no
-        /// sample can place on screen.
+        /// committed them, with any animation's value at the time Core
+        /// Animation reads them at (`AlbumGridSampleClock`), which is the
+        /// sample's time. A view that the window has not displayed yet is not
+        /// on screen, and such a slot is not in the sample. Nil until the
+        /// window has displayed the scroll view and the document, and has
+        /// committed the clock; throws for a grid that no sample can place on
+        /// screen.
         private func sample() throws -> MotionRecorder.Sample? {
             guard let scroll = enclosingScrollView else {
                 throw MotionRecorder.Unplaced(
@@ -153,10 +157,17 @@
                 )
             }
             guard let visible = try MotionRecorder.shown(scroll.contentView),
-                let document = try MotionRecorder.shown(self)
+                let document = try MotionRecorder.shown(self),
+                let layer
             else { return nil }
+            if sampleClock?.isIn(layer) != true {
+                sampleClock?.remove()
+                sampleClock = AlbumGridSampleClock(in: layer)
+            }
+            guard let clock = sampleClock else { return nil }
+            guard let time = clock.time() else { return nil }
             // A layer with no sublayers, as an empty grid's, has none listed.
-            let stacked = layer?.presentation()?.sublayers ?? []
+            let stacked = layer.presentation()?.sublayers ?? []
             var frames: [String: CGRect] = [:]
             var opacities: [String: Double] = [:]
             for (id, slot) in slots {
@@ -179,7 +190,7 @@
                     .flatMap(name(of:))
             }
             return MotionRecorder.Sample(
-                time: CACurrentMediaTime(),
+                time: time,
                 offset: visible.minY - document.minY,
                 motion: moves,
                 visible: visible,
@@ -192,6 +203,62 @@
                 opacities: opacities,
                 stack: stack
             )
+        }
+    }
+
+    /// A hidden layer whose presentation tells the time at which Core
+    /// Animation evaluates the presentation layers. That time can lie before
+    /// `CACurrentMediaTime`: in a display link callback that ran 8 ms after
+    /// its frame, behind other work of the main run loop, the presentations
+    /// showed the springs as they stood 7 ms before the read. A sample
+    /// stamped with the time of its read then shows the cards further back
+    /// than its time, and the motion to the next sample seems to take less
+    /// time than it took. The clock's position runs from 0 to `period` in
+    /// each period, linearly, from when it was made, and every presentation
+    /// read in the same moment shows the same time.
+    @MainActor
+    final class AlbumGridSampleClock {
+        /// The clock's period, in seconds: longer than a turn of the main
+        /// run loop can run before it reads the clock, and short enough
+        /// that the position keeps a microsecond.
+        private static let period: CFTimeInterval = 10
+        private let layer = CALayer()
+        private let start = CACurrentMediaTime()
+
+        init(in host: CALayer) {
+            layer.isHidden = true
+            host.addSublayer(layer)
+            let tick = CABasicAnimation(keyPath: "position.x")
+            tick.fromValue = 0
+            tick.toValue = Self.period
+            tick.duration = Self.period
+            tick.repeatCount = .infinity
+            tick.beginTime = layer.convertTime(start, from: nil)
+            layer.add(tick, forKey: "clock")
+        }
+
+        /// The time, on `CACurrentMediaTime`'s clock, at which Core
+        /// Animation reads the presentation layers now; nil until the window
+        /// has committed the clock.
+        func time() -> CFTimeInterval? {
+            guard let shown = layer.presentation() else { return nil }
+            let now = CACurrentMediaTime()
+            // How long before now the presentations are read, which is less
+            // than half a period.
+            let before = remainder(
+                now - start - Double(shown.position.x),
+                Self.period
+            )
+            return now - max(0, before)
+        }
+
+        /// Whether the clock stands in `host`, the grid's layer.
+        func isIn(_ host: CALayer) -> Bool {
+            layer.superlayer === host
+        }
+
+        func remove() {
+            layer.removeFromSuperlayer()
         }
     }
 #endif

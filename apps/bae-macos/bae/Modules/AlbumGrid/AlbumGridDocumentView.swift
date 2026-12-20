@@ -168,6 +168,9 @@ final class AlbumGridDocumentView: NSView {
         /// The display link that samples the grid for the recorder at each
         /// display frame, while the grid is in a window.
         var sampler: CADisplayLink?
+        /// The layer that tells each sample the time its presentations show,
+        /// which the first sample makes in the grid's layer.
+        var sampleClock: AlbumGridSampleClock?
     #endif
 
     init(sidePane: SidePaneMotion?) {
