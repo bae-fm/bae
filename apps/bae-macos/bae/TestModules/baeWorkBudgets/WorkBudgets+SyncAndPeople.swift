@@ -24,6 +24,22 @@ enum PeoplePageInteraction: Hashable, Sendable {
     case openDevices
     /// Add device… asks for a pairing and opens its sheet.
     case openAddDevice
+    /// Save in the rename sheet renames the person.
+    case saveProfileName
+    /// A choice under Listening history sets who sees the person's plays.
+    case changeHistorySharing
+    /// Remove… in a device's menu asks before it removes the device.
+    case askToRemoveDevice
+    /// Remove on the question removes the device.
+    case removeDevice
+    /// Make admin or Make member on a person's page changes their role.
+    case changeRole
+    /// Remove from library… asks before it removes the person.
+    case askToRemovePerson
+    /// Remove on the question removes the person.
+    case removePerson
+    /// Dismiss on a finished change takes it out of Changes from this Mac.
+    case dismissAdminChange
 }
 
 extension WorkBudgets {
@@ -66,7 +82,36 @@ extension WorkBudgets {
             reason:
                 "the page draws once more as the sheet attaches, and the sheet's views draw again as the pairing arrives"
         ),
+        TurnException(
+            interaction: .peoplePage(.saveProfileName),
+            turns: 4,
+            reason:
+                "the sheet closes, the page draws again as the wrapper's dismiss action changes, and the new name lays out when it arrives; four runs took 3, 4, 4 and 5 turns, as the rename's answers came in one turn or in turns of their own"
+        ),
+        TurnException(
+            interaction: .peoplePage(.changeHistorySharing),
+            turns: 3,
+            reason:
+                "the menu closes on the choice, then the page lays out the chosen sharing and again when the new sharing's answer arrives"
+        ),
+        TurnException(
+            interaction: .peoplePage(.removePerson),
+            turns: 3,
+            reason:
+                "the question closes, the page goes back to the people, and the people lay out again as the removal's answers arrive"
+        ),
+        TurnException(
+            interaction: .peoplePage(.dismissAdminChange),
+            turns: 3,
+            reason:
+                "the change leaves the list, then the section closes once the list reads no change; in one of three runs both came in one turn"
+        ),
     ]
+
+    /// Why the People page's views run their body again in each of its
+    /// interactions.
+    private static let dismissReadReruns =
+        "the page's navigation wrapper reads the environment's dismiss action, which changes as the window's navigation and sheets change, and each change runs the page, its heading and its rows again"
 
     static let peoplePageExceptions: [[Exception]] = [
         exceptions(
@@ -183,6 +228,184 @@ extension WorkBudgets {
                         "PeopleAndDevicesDestination": [.body: 2],
                         "PeopleAndDevicesPage": [.body: 2],
                         "SettingsFormSection": [.body: 4],
+                    ]
+                )
+            ]
+        ),
+        exceptions(
+            of: .peoplePage(.saveProfileName),
+            [
+                (
+                    "\(dismissReadReruns); the sheet's fields draw again as Save closes the sheet, and the page draws the new name when it arrives",
+                    [
+                        "FieldColumn": [.body: 2],
+                        "MacBackButton": [.body: 4],
+                        "MacBoxRows": [.body: 11],
+                        "MacButton": [.body: 15],
+                        "MacPageHeading": [.body: 4],
+                        "MacPopUpButton": [.body: 4],
+                        "MacRow": [.body: 23],
+                        "MacSection": [.body: 10],
+                        "MacSheet": [.body: 2],
+                        "MacSheetFooter": [.body: 6],
+                        "MacTextField": [.body: 2],
+                        "PageLinkRow": [.body: 8],
+                        "PeopleAndDevicesDestination": [.body: 3],
+                        "PeopleAndDevicesPage": [.body: 4],
+                        "PictureRow": [.body: 4],
+                        "RenameProfileSheet": [.body: 2],
+                        "SettingsFormSection": [.body: 11],
+                    ]
+                )
+            ]
+        ),
+        exceptions(
+            of: .peoplePage(.changeHistorySharing),
+            [
+                (
+                    "\(dismissReadReruns); the menu's choice and then the new sharing's answer each change what Listening history shows",
+                    [
+                        "MacBackButton": [.body: 3],
+                        "MacBoxRows": [.body: 9],
+                        "MacButton": [.body: 10],
+                        "MacPageHeading": [.body: 3],
+                        "MacPopUpButton": [.body: 3],
+                        "MacRow": [.body: 18],
+                        "MacSection": [.body: 8],
+                        "MacSheetFooter": [.body: 3],
+                        "PageLinkRow": [.body: 6],
+                        "PeopleAndDevicesPage": [.body: 3],
+                        "PictureRow": [.body: 3],
+                        "SettingsFormSection": [.body: 9],
+                    ]
+                )
+            ]
+        ),
+        exceptions(
+            of: .peoplePage(.askToRemoveDevice),
+            [
+                (
+                    "\(dismissReadReruns); the device's menu closes and the question attaches",
+                    [
+                        "MacBackButton": [.body: 2],
+                        "MacBoxRows": [.body: 4],
+                        "MacButton": [.body: 4],
+                        "MacDisclosure": [.body: 2],
+                        "MacIconButton": [.body: 2],
+                        "MacMenuOpener": [.body: 2],
+                        "MacMoreMenu": [.body: 2],
+                        "MacPageHeading": [.body: 2],
+                        "MacRow": [.body: 2],
+                        "MacSection": [.body: 2],
+                        "MacSheetFooter": [.body: 2],
+                        "PeopleAndDevicesDestination": [.body: 2],
+                        "PeopleAndDevicesPage": [.body: 2],
+                        "SettingsFormSection": [.body: 4],
+                    ]
+                )
+            ]
+        ),
+        exceptions(
+            of: .peoplePage(.removeDevice),
+            [
+                (
+                    "\(dismissReadReruns); the question closes, and the devices draw again as the removed device leaves the list and Changes from this Mac shows the removal; in one of four runs the removal's answers came in turns of their own and the page ran once more",
+                    [
+                        "MacBackButton": [.body: 5],
+                        "MacBoxRows": [.body: 13],
+                        "MacButton": [.body: 9],
+                        "MacDisclosure": [.body: 3],
+                        "MacIconButton": [.body: 3],
+                        "MacMenuOpener": [.body: 3],
+                        "MacMoreMenu": [.body: 3],
+                        "MacPageHeading": [.body: 5],
+                        "MacRow": [.body: 6],
+                        "MacSection": [.body: 7],
+                        "MacSheetFooter": [.body: 5],
+                        "PeopleAndDevicesDestination": [.body: 3],
+                        "PeopleAndDevicesPage": [.body: 5],
+                        "SettingsFormSection": [.body: 13],
+                    ]
+                )
+            ]
+        ),
+        exceptions(
+            of: .peoplePage(.changeRole),
+            [
+                (
+                    "\(dismissReadReruns); the person's page draws the new role and its Make member button when the role's answer arrives",
+                    [
+                        "MacBackButton": [.body: 3],
+                        "MacBoxRows": [.body: 12],
+                        "MacButton": [.body: 7],
+                        "MacIconButton": [.body: 3],
+                        "MacMenuOpener": [.body: 3],
+                        "MacMoreMenu": [.body: 3],
+                        "MacPageHeading": [.body: 3],
+                        "MacRow": [.body: 12],
+                        "MacSection": [.body: 8],
+                        "PeopleAndDevicesPage": [.body: 3],
+                        "SettingsFormSection": [.body: 12],
+                    ]
+                )
+            ]
+        ),
+        exceptions(
+            of: .peoplePage(.askToRemovePerson),
+            [
+                (
+                    "\(dismissReadReruns); the question attaches over the person's page",
+                    [
+                        "MacBackButton": [.body: 2],
+                        "MacBoxRows": [.body: 6],
+                        "MacButton": [.body: 4],
+                        "MacDisclosure": [.body: 2],
+                        "MacIconButton": [.body: 2],
+                        "MacMenuOpener": [.body: 2],
+                        "MacMoreMenu": [.body: 2],
+                        "MacPageHeading": [.body: 2],
+                        "MacRow": [.body: 6],
+                        "MacSection": [.body: 4],
+                        "PeopleAndDevicesDestination": [.body: 2],
+                        "PeopleAndDevicesPage": [.body: 2],
+                        "SettingsFormSection": [.body: 6],
+                    ]
+                )
+            ]
+        ),
+        exceptions(
+            of: .peoplePage(.removePerson),
+            [
+                (
+                    "\(dismissReadReruns); the question closes, the page goes back to the people, and the people and Changes from this Mac draw again as the removal's answers arrive; five runs ran the page 5 to 7 times, as those answers came in fewer or more turns",
+                    [
+                        "AdminChangesSection": [.body: 2],
+                        "MacBackButton": [.body: 7],
+                        "MacBoxRows": [.body: 16],
+                        "MacButton": [.body: 18],
+                        "MacPageHeading": [.body: 7],
+                        "MacPopUpButton": [.body: 6],
+                        "MacRow": [.body: 32],
+                        "MacSection": [.body: 16],
+                        "MacSheetFooter": [.body: 5],
+                        "PageLinkRow": [.body: 9],
+                        "PeopleAndDevicesDestination": [.body: 3],
+                        "PeopleAndDevicesPage": [.body: 7],
+                        "PictureRow": [.body: 5],
+                        "SettingsFormSection": [.body: 18],
+                    ]
+                )
+            ]
+        ),
+        exceptions(
+            of: .peoplePage(.dismissAdminChange),
+            [
+                (
+                    "Changes from this Mac, its box and the form's sections draw again as the dismissed change leaves the list and the section closes",
+                    [
+                        "AdminChangesSection": [.body: 3],
+                        "MacBoxRows": [.body: 8],
+                        "SettingsFormSection": [.body: 8],
                     ]
                 )
             ]

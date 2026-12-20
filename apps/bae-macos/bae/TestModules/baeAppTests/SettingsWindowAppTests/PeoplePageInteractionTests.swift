@@ -21,7 +21,7 @@ import Testing
 struct PeoplePageInteractionTests {
     @Test("Clicking People and devices opens the page with its people")
     func opensThePage() async throws {
-        try await Self.openLibrary { settings in
+        try await PeoplePageWindow.openLibrary { settings in
             let row = try #require(
                 try settings.screen.element(
                     startingWith: "People and devices",
@@ -41,7 +41,7 @@ struct PeoplePageInteractionTests {
 
     @Test("Change… opens the rename sheet on the person's name")
     func changeOpensTheRenameSheet() async throws {
-        try await Self.open { settings in
+        try await PeoplePageWindow.open { settings in
             try await settings.withKeyFocus {
                 let change = try settings.control(
                     "Change…",
@@ -65,7 +65,7 @@ struct PeoplePageInteractionTests {
 
     @Test("Invite… opens the invite sheet")
     func inviteOpensTheSheet() async throws {
-        try await Self.open { settings in
+        try await PeoplePageWindow.open { settings in
             try await settings.reveal("Invite…", role: kAXButtonRole)
             try await settings.withKeyFocus {
                 let invite = try settings.control(
@@ -92,7 +92,7 @@ struct PeoplePageInteractionTests {
 
     @Test("A person's row opens their page, with the role change")
     func personRowOpensTheirPage() async throws {
-        try await Self.open { settings in
+        try await PeoplePageWindow.open { settings in
             let row = try #require(
                 try settings.screen.element(startingWith: "Ben", as: .button)
             )
@@ -112,7 +112,7 @@ struct PeoplePageInteractionTests {
 
     @Test("The Devices row opens the person's devices")
     func devicesRowOpensTheDevices() async throws {
-        try await Self.open { settings in
+        try await PeoplePageWindow.open { settings in
             let row = try #require(
                 try settings.screen.element(
                     startingWith: "Devices",
@@ -135,7 +135,7 @@ struct PeoplePageInteractionTests {
 
     @Test("Add device… asks core for a pairing and shows its sheet")
     func addDeviceShowsThePairing() async throws {
-        try await Self.open { settings in
+        try await PeoplePageWindow.open { settings in
             try await settings.withKeyFocus {
                 try settings.click(
                     #require(
@@ -171,57 +171,6 @@ struct PeoplePageInteractionTests {
                     )
                 }
             }
-        }
-    }
-
-    /// The Library pane of a synced library with two people, before the
-    /// People and devices page opens.
-    private static func openLibrary(
-        _ body: (SettingsInteractionWindow) async throws -> Void
-    ) async throws {
-        try await SettingsInteractionWindow.open(
-            .library,
-            seed: .withStorage(.fakeS3()),
-            restoreCode: .fake,
-            prepare: { app in
-                app.handle.fakeSettings.deliverPeople(
-                    PreviewData.members(reaching: PreviewData.previewStorage)
-                )
-                app.handle.fakeSettings.deliverMembership(
-                    BridgeMembership(members: [], selfIsAdmin: true)
-                )
-                app.handle.deliverSyncStatus(.fakeSynced())
-            },
-            body: { settings in
-                try await settings.settled("People and devices to show") {
-                    try settings.screen.element(
-                        startingWith: "People and devices",
-                        as: .button
-                    )
-                        != nil
-                }
-                try await body(settings)
-            }
-        )
-    }
-
-    /// The People and devices page.
-    private static func open(
-        _ body: (SettingsInteractionWindow) async throws -> Void
-    ) async throws {
-        try await openLibrary { settings in
-            try settings.click(
-                #require(
-                    try settings.screen.element(
-                        startingWith: "People and devices",
-                        as: .button
-                    )
-                )
-            )
-            try await settings.settled("the page to open") {
-                try settings.nodes().contains { $0.textWords == "People" }
-            }
-            try await body(settings)
         }
     }
 }
