@@ -348,8 +348,13 @@ APP_TESTS = ["//apps/bae-macos/bae/TestModules/baeAppTests"] + [
 # The folders whose cases count what earlier cases of their launch did,
 # through state that no case can reset, so that they run only in the target
 # of their module, in a launch of their own: AppKit lays the welcome's name
-# step out once more for each earlier case that gave a text field focus.
-APP_TESTS_OWN_LAUNCH = ["WelcomeNameStepAppTests"]
+# step out once more for each earlier case that gave a text field focus, and
+# the person rename sheet's fields once more after an earlier case typed in a
+# sheet.
+APP_TESTS_OWN_LAUNCH = [
+    "PersonRenameSheetAppTests",
+    "WelcomeNameStepAppTests",
+]
 
 # Before each bundle's run, the library its bae opens.
 [python_step(

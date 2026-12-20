@@ -94,6 +94,7 @@ extension WorkBudgets {
         .syncPage(.openS3KeySheet): 534,
         .syncPage(.leaveSyncPage): 34,
         .peoplePage(.openPeopleAndDevices): 237,
+        // The case runs in a launch of its own (PersonRenameSheetTests).
         .peoplePage(.openRenameProfile): 479,
         .peoplePage(.openInviteSheet): 1934,
         .peoplePage(.openPerson): 299,

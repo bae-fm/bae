@@ -8,7 +8,6 @@ import Testing
 @testable import ShotsHarness
 @testable import baeAppHost
 @testable import baeAppTestSupport
-@testable import baeSettingsTestSupport
 @testable import baeTestSupport
 
 /// The Library pane of a synced library over a fake core, with the person

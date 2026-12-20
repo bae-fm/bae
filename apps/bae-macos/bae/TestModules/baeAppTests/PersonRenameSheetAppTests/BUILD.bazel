@@ -1,0 +1,12 @@
+load("//bazel/macos:swift.bzl", "bae_swift_test_library")
+
+bae_swift_test_library(
+    name = "PersonRenameSheetAppTests",
+    srcs = ["PersonRenameSheetTests.swift"],
+    module_name = "PersonRenameSheetAppTests",
+    deps = [
+        "//apps/bae-macos/bae/TestModules/baeAppTestSupport",
+        "//apps/bae-macos/bae/TestModules/baeSettingsTestSupport",
+        "//apps/bae-macos/bae/TestModules/baeWorkBudgets",
+    ],
+)

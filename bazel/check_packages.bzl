@@ -121,6 +121,7 @@ PACKAGES = {
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryKitAppTests": ["any", "bazel", "swift"],
     "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests": ["any", "bazel", "swift"],
     "apps/bae-macos/bae/TestModules/baeAppTests/MacServicesAppTests": ["any", "bazel", "swift"],
+    "apps/bae-macos/bae/TestModules/baeAppTests/PersonRenameSheetAppTests": ["any", "bazel", "swift"],
     "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests": ["any", "bazel", "swift"],
     "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditingAppTests": ["any", "bazel", "swift"],
     "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorAppTests": ["any", "bazel", "swift"],

@@ -39,30 +39,6 @@ struct PeoplePageInteractionTests {
         }
     }
 
-    @Test("Change… opens the rename sheet on the person's name")
-    func changeOpensTheRenameSheet() async throws {
-        try await PeoplePageWindow.open { settings in
-            try await settings.withKeyFocus {
-                let change = try settings.control(
-                    "Change…",
-                    role: kAXButtonRole
-                )
-                try await settings.interact(.peoplePage(.openRenameProfile)) {
-                    try settings.click(change)
-                    try await settings.settled("the sheet to open") {
-                        settings.window.attachedSheet != nil
-                    }
-                } check: {
-                    let sheet = try #require(settings.window.attachedSheet)
-                    try settings.expectText(
-                        "Everyone in the library sees this name.",
-                        in: sheet
-                    )
-                }
-            }
-        }
-    }
-
     @Test("Invite… opens the invite sheet")
     func inviteOpensTheSheet() async throws {
         try await PeoplePageWindow.open { settings in

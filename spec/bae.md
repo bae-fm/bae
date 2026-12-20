@@ -8444,7 +8444,10 @@ state that no case can reset, runs in a test module of its own, which CI runs
 in a launch of its own. The welcome's name step is one: AppKit lays its window
 out once more for each earlier case that gave a text field focus, so Create new
 library asks 215 layout questions in its own launch and 305 after the other
-welcome cases.
+welcome cases. The People and devices page's rename sheet is another: after an
+earlier case typed in a sheet, AppKit lays the sheet's fields out once more as
+it opens, so Change… asks 479 layout questions in its own launch and 541 after
+Save in the rename sheet.
 
 A test also reads, for each view type, how many of its instances ran their
 body and how many views of its bodies SwiftUI laid out, and the turns of the

@@ -14,7 +14,6 @@ bae_swift_test_library(
         "PeopleAndDevicesPageTests.swift",
         "PeoplePageChangeTests.swift",
         "PeoplePageInteractionTests.swift",
-        "PeoplePageWindow.swift",
         "PlaybackSettingsInteractionTests.swift",
         "RedundantIconsHiddenTests.swift",
         "ServerSettingsInteractionTests.swift",
