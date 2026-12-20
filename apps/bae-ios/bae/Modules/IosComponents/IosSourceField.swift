@@ -53,6 +53,7 @@ public struct IosSourceField: View {
     /// How far under the field's top the pop-up opens, which clears its
     /// label line.
     private static var menuTop: CGFloat { 24 }
+    /// The pop-up's widest, its padding included.
     private static var menuMaxWidth: CGFloat { 300 }
     private static var menuShadowBlur: CGFloat { 28 }
     private static var menuShadowOffset: CGFloat { 8 }
@@ -83,6 +84,8 @@ public struct IosSourceField: View {
                 .themeText(.body)
                 .foregroundStyle(Theme.textPrimary)
                 .multilineTextAlignment(.leading)
+                // The value wraps whole where the height runs short.
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .textSelection(.enabled)
         }
@@ -90,33 +93,39 @@ public struct IosSourceField: View {
             if isOpen {
                 popUp
                     .offset(y: Self.menuTop)
+                    // VoiceOver reads the pop-up after the value it covers,
+                    // each line of it as its own element.
+                    .accessibilityElement(children: .contain)
+                    .accessibilitySortPriority(-1)
             }
         }
+        .accessibilityElement(children: .contain)
         .zIndex(isOpen ? 1 : 0)
         .countsLayout(countsBody)
     }
 
     private var popUp: some View {
         let model = menu()
-        return VStack(alignment: .leading, spacing: ThemeSpace.line) {
-            if let model {
-                ForEach(Array(model.rows.enumerated()), id: \.offset) { _, row in
-                    rowView(row)
+        return ContentWidth(maximum: Self.menuMaxWidth) {
+            VStack(alignment: .leading, spacing: ThemeSpace.line) {
+                if let model {
+                    ForEach(Array(model.rows.enumerated()), id: \.offset) { _, row in
+                        rowView(row)
+                    }
+                    if let unreachable = model.unreachable {
+                        Text(verbatim: offline(unreachable.map(\.name).sentenceLine))
+                            .themeText(.detail)
+                            .foregroundStyle(Theme.textSecondary)
+                            .padding(ThemeSpace.related)
+                    }
                 }
-                if let unreachable = model.unreachable {
-                    Text(verbatim: offline(unreachable.map(\.name).sentenceLine))
-                        .themeText(.detail)
-                        .foregroundStyle(Theme.textSecondary)
+                else {
+                    IosSpinner()
                         .padding(ThemeSpace.related)
                 }
             }
-            else {
-                IosSpinner()
-                    .padding(ThemeSpace.related)
-            }
+            .padding(ThemeSpace.compact)
         }
-        .frame(maxWidth: Self.menuMaxWidth, alignment: .leading)
-        .padding(ThemeSpace.compact)
         .background(
             Theme.surfaceElevated,
             in: .rect(cornerRadius: ThemeRadius.card)
@@ -188,5 +197,34 @@ extension [String] {
     /// says which sources failed.
     fileprivate var sentenceLine: String {
         formatted(.list(type: .or))
+    }
+}
+
+/// Its one subview as wide as the subview's own width, at most `maximum`,
+/// wrapping within it: a pop-up fits its rows and stops at its widest.
+private struct ContentWidth: Layout {
+    let maximum: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout Void)
+        -> CGSize
+    {
+        subviews[0].sizeThatFits(ProposedViewSize(width: width(subviews[0], proposal), height: nil))
+    }
+
+    func placeSubviews(
+        in bounds: CGRect,
+        proposal _: ProposedViewSize,
+        subviews: Subviews,
+        cache _: inout Void
+    ) {
+        subviews[0]
+            .place(
+                at: bounds.origin,
+                proposal: ProposedViewSize(width: bounds.width, height: nil)
+            )
+    }
+
+    private func width(_ subview: LayoutSubview, _ proposal: ProposedViewSize) -> CGFloat {
+        min(subview.sizeThatFits(.unspecified).width, maximum, proposal.width ?? .infinity)
     }
 }

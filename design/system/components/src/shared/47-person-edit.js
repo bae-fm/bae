@@ -7,12 +7,12 @@
       chip ? h('em', { className: cx('bae-picturetile-chip', props.main && 'bae-picturetile-chip-main', props.platform === 'ios' && 'bae-picturetile-chip-ios') }, chip) : null);
   }
 
-  // A person's field in the phone editor: the label with the source's pop-up at its end, then the value as text the person can't type into; `menu`, `sources`, `source`, `none` and `offline` as `MacSourceField`'s.
+  // A person's field in the phone editor: the label with the source's pop-up at its end, then the value as text the person can't type into; `menu`, `sources`, `source`, `none` and `offline` as `MacSourceField`'s. On iOS the open pop-up is the field's own overlay, not a system menu, so VoiceOver reads it after the value.
   function sourceFieldPhone(p, props) {
     var sources = String(props.sources || '').split('|').filter(Boolean).map(function (s) { var at = s.indexOf(':'); return { name: at < 0 ? s : s.slice(0, at), value: at < 0 ? '' : s.slice(at + 1) }; });
     var menu = null;
     if (props.menu === 'offline') menu = h('div', { className: 'bae-pp-srcmenu', role: p.named ? null : 'menu' }, h('div', { className: 'bae-pp-srcmenu-off' }, props.offline));
-    else if (props.menu) menu = h('div', { className: 'bae-pp-srcmenu', role: 'menu' }, sources.map(function (s) {
+    else if (props.menu) menu = h('div', { className: 'bae-pp-srcmenu', role: p.named ? null : 'menu' }, sources.map(function (s) {
       var on = props.menu === 'loaded' && s.name === props.source;
       // Where rows are buttons (`named`, on iOS), a source that gives a value is one button whose label joins the source's name and its text.
       var gives = p.named && props.menu === 'loaded' && !!s.value;
@@ -22,9 +22,8 @@
     }));
     return h('div', { className: cx('bae-pp-field', 'bae-pp-' + p.platform) },
       h('div', { className: 'bae-pp-field-top' }, h('span', null, props.label), h('button', { type: 'button', className: 'bae-plainbtn bae-pp-field-src', 'aria-haspopup': 'menu', 'aria-label': 'Source' }, props.source, h(p.Chevron))),
-      props.menu === 'offline' && p.named ? menu : null,
       h('div', { className: 'bae-pp-field-value' }, props.value),
-      props.menu === 'offline' && p.named ? null : menu);
+      menu);
   }
 
   // The kept pictures in a phone editor: the round tiles, then Browse sources… and Add picture… under them.
