@@ -57,7 +57,8 @@ enum ShotScenes {
                 onCreate: {},
                 restoreCodes: restoreCodes,
                 onScanCode: {},
-                onEnterCode: {}
+                onEnterCode: {},
+                listings: WelcomeListings()
             )
         }
         .environment(setup)

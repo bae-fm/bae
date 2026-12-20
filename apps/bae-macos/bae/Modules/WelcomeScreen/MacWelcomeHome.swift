@@ -42,16 +42,17 @@ struct MacWelcomeHome<RestoreCodes: View>: View {
     let restoreCodes: (SavedRestoreCodes, _ disabled: Bool) -> RestoreCodes
     let onScanCode: () -> Void
     let onEnterCode: () -> Void
+    /// Libraries on this Mac and the restore codes saved for others, which
+    /// the welcome window keeps while a code screen takes the first screen's
+    /// place, so the first screen draws them as it comes back. Each
+    /// appearance reads them again.
+    let listings: WelcomeListings
 
     @Environment(LibrarySetup.self)
     private var setup
     @Environment(LibraryRemovals.self)
     private var removals
 
-    /// Libraries on this Mac and the restore codes saved for others, read on
-    /// appear.
-    @State
-    private var listings = WelcomeListings()
     /// The read of this device's libraries that the failed listing's Retry
     /// started, which a second tap and leaving the screen cancel.
     @State

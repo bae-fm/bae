@@ -10,28 +10,14 @@ enum WelcomeCodeInteraction: Hashable, Sendable {
 }
 
 extension WorkBudgets {
-    static let welcomeCodeTurnExceptions: [TurnException] =
-        [.acknowledgeEndedInvite, .cancelRestore]
-        .map { interaction in
-            TurnException(
-                interaction: .welcomeCode(interaction),
-                turns: 3,
-                reason:
-                    "the first screen comes back in place of the step, then the Enter code sheet attaches over it and takes the keyboard"
-            )
-        }
-
     static let welcomeCodeExceptions: [[Exception]] = [
         exceptions(
             of: .welcomeCode(.acknowledgeEndedInvite),
             [
                 (
-                    "the first screen comes back behind the Enter code sheet and draws again as the sheet attaches; the code field draws as the sheet opens and again as it takes the keyboard",
-                    [
-                        "MacWelcomeHome": [.body: 3],
-                        "Logo": [.body: 2],
-                        "CodeField": [.body: 3],
-                    ]
+                    // Three repeats of the case give this count each time.
+                    "the code field draws again as it takes the keyboard and shows it has it",
+                    ["CodeField": [.body: 3]]
                 )
             ]
         ),
@@ -39,12 +25,9 @@ extension WorkBudgets {
             of: .welcomeCode(.cancelRestore),
             [
                 (
-                    "the first screen comes back behind the Enter code sheet and draws again as the sheet attaches; the code field draws as the sheet opens and again as it takes the keyboard",
-                    [
-                        "MacWelcomeHome": [.body: 3],
-                        "Logo": [.body: 2],
-                        "CodeField": [.body: 2],
-                    ]
+                    // Three repeats of the case give this count each time.
+                    "the code field draws again as it takes the keyboard and shows it has it",
+                    ["CodeField": [.body: 2]]
                 )
             ]
         ),

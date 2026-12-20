@@ -109,9 +109,10 @@ extension WorkBudgets {
         .storageManager(.pinRelease): 1,
         .storageManager(.askToUnpin): 87,
         .storageManager(.confirmUnpin): 62,
-        // Three repeats of the case give 525 and 529.
-        .welcomeCode(.acknowledgeEndedInvite): 529,
-        .welcomeCode(.cancelRestore): 474,
+        // Three repeats of the case give 478, 478 and 482.
+        .welcomeCode(.acknowledgeEndedInvite): 482,
+        // Three repeats of the case give this count each time.
+        .welcomeCode(.cancelRestore): 427,
         .cloudHomeSetup(.chooseProvider): 66,
         .cloudHomeSetup(.continueToProvider): 770,
         .cloudHomeSetup(.leaveProviderScreen): 414,

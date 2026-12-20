@@ -71,6 +71,11 @@ public struct WelcomeView: View {
     /// again shows the chooser, and the next start goes on with it.
     @State
     private var resumed = false
+    /// Libraries on this Mac and the restore codes saved for others, which
+    /// the first screen shows. They outlast each code screen that takes the
+    /// first screen's place.
+    @State
+    private var listings = WelcomeListings()
 
     public init(
         onLibraryReady:
@@ -148,7 +153,8 @@ public struct WelcomeView: View {
                     .padding(.top, ThemeSpace.group + ThemeSpace.line)
                 },
                 onScanCode: { mode = .code(scanning: true) },
-                onEnterCode: { mode = .code(scanning: false) }
+                onEnterCode: { mode = .code(scanning: false) },
+                listings: listings
             )
         }
     }

@@ -33,7 +33,8 @@ struct MacWelcomeResizeTests {
             onCreate: {},
             restoreCodes: { _, _ in EmptyView() },
             onScanCode: {},
-            onEnterCode: {}
+            onEnterCode: {},
+            listings: WelcomeListings()
         )
         .environment(LibrarySetup.stub())
         .environment(PreviewData.welcomeRemovals())
