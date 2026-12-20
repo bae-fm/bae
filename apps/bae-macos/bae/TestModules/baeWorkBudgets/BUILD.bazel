@@ -71,6 +71,7 @@ bae_swift_test_library(
         "WorkBudgets+HeartAlbum.swift",
         "WorkBudgets+HeartTrack.swift",
         "WorkBudgets+ImportList.swift",
+        "WorkBudgets+ImportPane.swift",
         "WorkBudgets+JoinLibrary.swift",
         "WorkBudgets+LayoutQuestions.swift",
         "WorkBudgets+LeaveSettingsSubsonicName.swift",

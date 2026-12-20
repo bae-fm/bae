@@ -2,6 +2,7 @@ import AppKit
 import BaeKit
 import FakeCore
 import Foundation
+import MacComponents
 import Testing
 
 @testable import ImportWindow
@@ -12,7 +13,7 @@ import Testing
 
 @MainActor
 enum ImportListFixture {
-    private static let path = "/imports"
+    private nonisolated static let path = "/imports"
     private static let watched = BridgeWatchedFolder(
         path: Data(path.utf8),
         pathText: path,
@@ -21,15 +22,23 @@ enum ImportListFixture {
 
     static func open(
         answers: FakeImportList.Fixture = fixture,
+        pictureBytes: Data? = nil,
         prepare: (FakeImport) -> Void = { _ in },
         _ body: (HarnessWindow) async throws -> Void
     ) async throws {
         try await HarnessWindow.open(
-            handle: handle(answers: answers, prepare: prepare)
+            handle: handle(
+                answers: answers,
+                pictureBytes: pictureBytes,
+                prepare: prepare
+            )
         ) {
+            // The main window presents the app's sheets, such as the
+            // pane's cover picker.
             MacImportWindow(endEditing: {
                 NSApp.keyWindow?.makeFirstResponder(nil)
             })
+            .sheetStack()
         } _: { run in
             // The main window shows the Import screen on the Import section.
             run.target.uiStore.navigateToImport()
@@ -39,12 +48,13 @@ enum ImportListFixture {
     }
 
     /// A fake core whose import list answers `answers`, over one watched
-    /// folder.
+    /// folder, and whose pictures are `pictureBytes`.
     static func handle(
         answers: FakeImportList.Fixture = fixture,
+        pictureBytes: Data? = nil,
         prepare: (FakeImport) -> Void = { _ in }
     ) -> FakeAppHandle {
-        let handle = FakeAppHandle(albumRows: [])
+        let handle = FakeAppHandle(albumRows: [], pictureBytes: pictureBytes)
         handle.fakeImport.folders.change {
             $0.statuses = [
                 .init(
@@ -137,7 +147,7 @@ enum ImportListFixture {
         )
     }()
 
-    static func key(for title: String) -> Data {
+    nonisolated static func key(for title: String) -> Data {
         Data("\(path)/\(title)".utf8)
     }
 

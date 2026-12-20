@@ -262,6 +262,7 @@ enum Interaction: Hashable, Sendable {
     /// the Library.
     case openSearchAlbumFromImport
     case importList(ImportListInteraction)
+    case importPane(ImportPaneInteraction)
     case importSettings(ImportSettingsInteraction)
     /// A click on a track the search found reveals it in its album.
     case openSearchTrack
@@ -608,8 +609,9 @@ enum WorkBudgets: WorkBudgetTableWithTurns {
 
     static let turnExceptions: [TurnException] =
         settingsTurnExceptions + welcomeTurnExceptions
-        + releaseEditorTurnExceptions + syncAndPeopleTurnExceptions
-        + storageManagerTurnExceptions + storageActionTurnExceptions
+        + releaseEditorTurnExceptions + importPaneTurnExceptions
+        + syncAndPeopleTurnExceptions + storageManagerTurnExceptions
+        + storageActionTurnExceptions
         + cloudHomeSetupTurnExceptions
         + menuChoiceTurns + [
             openAlbumDetailTurns,
@@ -755,7 +757,8 @@ extension WorkBudgets {
 
     static let exceptions: [Exception] =
         (welcomeExceptions + openingExceptions + settingsExceptions
-        + libraryExceptions + releaseEditorExceptions + syncAndPeopleExceptions
+        + libraryExceptions + releaseEditorExceptions + importPaneExceptions
+        + syncAndPeopleExceptions
         + storageManagerExceptions + welcomeCodeExceptions
         + cloudHomeSetupExceptions)
         .flatMap { $0 }

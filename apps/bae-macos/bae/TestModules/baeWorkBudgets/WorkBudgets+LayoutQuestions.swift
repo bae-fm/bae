@@ -418,6 +418,15 @@ extension WorkBudgets {
         .importList(.identifySelection): 1320,
         .importList(.importSelection): 1320,
         .importList(.separateRow): 207,
+        .importPane(.identifyAutomatically): 300,
+        // Over the fake core, whose search answers in the order the test
+        // gives; the release groups' views answer most. One run of six
+        // counted 1296, the others 1288.
+        .importPane(.searchCatalog): 1296,
+        .importPane(.pickPressing): 1233,
+        .importPane(.editAlbumTitle): 25,
+        .importPane(.changeCover): 667,
+        .importPane(.startImport): 100,
         .importList(.showAllFound): 457,
         .importList(.showNeedsYouFound): 332,
         .importList(.showIdentifiedFound): 178,

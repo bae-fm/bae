@@ -8524,6 +8524,17 @@ They check the rows and tab counts after Skip selected and after separating a
 broken combined folder. Each test counts the window's work at the first
 settled reading.
 
+The Mac import pane tests open the import window over the fake core with one
+Found folder selected, and the test gives the folder's draft, tracks, files,
+images and cover choices. They check that Automatic asks core to identify the
+folder and opens its results, that Return in the search form lists the
+releases the catalogs find, that a click on a pressing applies its release to
+the draft, that Return in the album title field writes the typed title, that
+Use as cover in Change cover makes the picture the draft's cover, and that
+Import starts the import and the pane shows its progress. Each test checks the
+key and values the pane sends to core and counts the window's work from the
+action until the pane shows its result.
+
 ### 11.7 When the Mac and iOS apps have settled
 
 The Mac and iPhone interaction runners prepare the app, bundle and test library
