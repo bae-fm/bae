@@ -153,12 +153,12 @@ final class MacAppKit {
     /// activation state.
     private static func shownState() -> String {
         let app = application
-        let active = (app.value(forKey: "active") as? Bool).map(String.init) ?? "unknown"
-        let key = app.value(forKey: "keyWindow") as? NSObject
-        let main = app.value(forKey: "mainWindow") as? NSObject
-        let modal = app.value(forKey: "modalWindow") as? NSObject
-        let windows = (app.value(forKey: "windows") as? [NSObject]) ?? []
-        let shown = windows.filter { ($0.value(forKey: "visible") as? Bool) == true }
+        let active: Bool = value("active", of: app)
+        let key: NSObject? = optionalValue("keyWindow", of: app)
+        let main: NSObject? = optionalValue("mainWindow", of: app)
+        let modal: NSObject? = optionalValue("modalWindow", of: app)
+        let windows: [NSObject] = value("windows", of: app)
+        let shown = windows.filter { value("visible", of: $0) }
             .map { window in
                 let marks = [(key, "key"), (main, "main"), (modal, "modal")]
                     .filter { $0.0 === window }.map(\.1)
@@ -216,6 +216,16 @@ final class MacAppKit {
     /// of type `Value`.
     static func value<Value>(_ key: String, of object: NSObject) -> Value {
         guard let value = object.value(forKey: key) as? Value else {
+            preconditionFailure("AppKit's \(type(of: object)) has a \(key) of type \(Value.self)")
+        }
+        return value
+    }
+
+    /// The value of `object`'s AppKit property `key`, which AppKit declares
+    /// as an optional `Value`: nil when AppKit has none.
+    static func optionalValue<Value>(_ key: String, of object: NSObject) -> Value? {
+        guard let found = object.value(forKey: key) else { return nil }
+        guard let value = found as? Value else {
             preconditionFailure("AppKit's \(type(of: object)) has a \(key) of type \(Value.self)")
         }
         return value
