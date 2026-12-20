@@ -90,7 +90,7 @@ extension WorkBudgets {
             interaction: .peoplePage(.saveProfileName),
             turns: 4,
             reason:
-                "the sheet closes, the page draws again as the wrapper's dismiss action changes, and the new name lays out when it arrives; four runs took 3, 4, 4 and 5 turns, as the rename's answers came in one turn or in turns of their own"
+                "the sheet closes, the page draws again as the sheet leaves it, and the new name lays out when it arrives; four runs took 3, 4, 4 and 5 turns, as the rename's answers came in one turn or in turns of their own"
         ),
         TurnException(
             interaction: .peoplePage(.changeHistorySharing),
@@ -112,87 +112,23 @@ extension WorkBudgets {
         ),
     ]
 
-    /// Why the People page's views run their body again in each of its
-    /// interactions.
-    private static let dismissReadReruns =
-        "the page's navigation wrapper reads the environment's dismiss action, which changes as the window's navigation and sheets change, and each change runs the page, its heading and its rows again"
+    /// Why the People page's sections, rows and buttons run their body again
+    /// in the page's changes.
+    private static let pageReruns =
+        "the page runs again for each change it shows, and its heading, sections, rows and buttons run again with it"
 
     static let peoplePageExceptions: [[Exception]] = [
-        exceptions(
-            of: .peoplePage(.openPeopleAndDevices),
-            [
-                (
-                    "the navigation stack builds the page's views as it pushes the page, and the page draws them again as its people arrive",
-                    [
-                        "MacBackButton": [.body: 2],
-                        "MacBoxRows": [.body: 4],
-                        "MacButton": [.body: 6],
-                        "MacPageHeading": [.body: 2],
-                        "MacPopUpButton": [.body: 2],
-                        "MacRow": [.body: 11],
-                        "MacSection": [.body: 4],
-                        "MacSheetFooter": [.body: 2],
-                        "PageLinkRow": [.body: 4],
-                        "PeopleAndDevicesDestination": [.body: 2],
-                        "PeopleAndDevicesPage": [.body: 2],
-                        "PictureRow": [.body: 2],
-                        "SettingsFormSection": [.body: 4],
-                    ]
-                )
-            ]
-        ),
-        exceptions(
-            of: .peoplePage(.openRenameProfile),
-            [
-                (
-                    "the page draws once more as the sheet attaches, and the sheet's views draw again as the keyboard focus moves into the name field",
-                    [
-                        "MacBackButton": [.body: 2],
-                        "MacBoxRows": [.body: 4],
-                        "MacButton": [.body: 12],
-                        "MacPageHeading": [.body: 2],
-                        "MacPopUpButton": [.body: 2],
-                        "MacRow": [.body: 10],
-                        "MacSection": [.body: 4],
-                        "MacSheet": [.body: 3],
-                        "MacSheetFooter": [.body: 5],
-                        "PageLinkRow": [.body: 4],
-                        "PeopleAndDevicesDestination": [.body: 2],
-                        "PeopleAndDevicesPage": [.body: 2],
-                        "PictureRow": [.body: 2],
-                        "RenameProfileSheet": [.body: 3],
-                        "SettingsFormSection": [.body: 4],
-                    ]
-                )
-            ]
-        ),
         exceptions(
             of: .peoplePage(.openInviteSheet),
             [
                 (
-                    "the page draws once more as the sheet attaches, and the sheet's rows and fields draw again as the keyboard focus moves into the sheet",
+                    "the sheet's rows and fields draw again as the keyboard focus moves into the sheet",
                     [
                         "BoxedField": [.body: 3],
                         "FieldBox": [.body: 4],
                         "FieldBoxRow": [.body: 8],
-                        "InvitePersonSheet": [.body: 3],
-                        "InvitePersonSheetContent": [.body: 3],
-                        "MacBackButton": [.body: 2],
-                        "MacBoxRows": [.body: 4],
-                        "MacButton": [.body: 15],
                         "MacInviteFields": [.body: 2],
-                        "MacPageHeading": [.body: 2],
-                        "MacPopUpButton": [.body: 2],
-                        "MacRow": [.body: 10],
-                        "MacSection": [.body: 4],
                         "MacSegmentedControl": [.body: 4],
-                        "MacSheet": [.body: 3],
-                        "MacSheetFooter": [.body: 5],
-                        "PageLinkRow": [.body: 4],
-                        "PeopleAndDevicesDestination": [.body: 2],
-                        "PeopleAndDevicesPage": [.body: 2],
-                        "PictureRow": [.body: 2],
-                        "SettingsFormSection": [.body: 4],
                     ]
                 )
             ]
@@ -213,25 +149,12 @@ extension WorkBudgets {
             of: .peoplePage(.openAddDevice),
             [
                 (
-                    "the page draws once more as the sheet attaches, and the sheet's views draw again as the pairing arrives",
+                    "the sheet draws once more as it attaches, and its views draw again as the pairing arrives",
                     [
-                        "AddDevicePairingSheet": [.body: 5],
-                        "AddDeviceSheetContent": [.body: 5],
-                        "MacBackButton": [.body: 2],
-                        "MacBoxRows": [.body: 4],
-                        "MacButton": [.body: 8],
+                        "AddDevicePairingSheet": [.body: 3],
+                        "AddDeviceSheetContent": [.body: 3],
                         "MacDisclosure": [.body: 2],
-                        "MacIconButton": [.body: 2],
-                        "MacMenuOpener": [.body: 2],
-                        "MacMoreMenu": [.body: 2],
-                        "MacPageHeading": [.body: 2],
-                        "MacRow": [.body: 2],
-                        "MacSection": [.body: 2],
-                        "MacSheet": [.body: 4],
-                        "MacSheetFooter": [.body: 5],
-                        "PeopleAndDevicesDestination": [.body: 2],
-                        "PeopleAndDevicesPage": [.body: 2],
-                        "SettingsFormSection": [.body: 4],
+                        "MacSheet": [.body: 2],
                     ]
                 )
             ]
@@ -240,25 +163,24 @@ extension WorkBudgets {
             of: .peoplePage(.saveProfileName),
             [
                 (
-                    "\(dismissReadReruns); the sheet's fields draw again as Save closes the sheet, and the page draws the new name when it arrives",
+                    "\(pageReruns); the sheet's fields draw again as Save closes the sheet, and the page draws the new name when it arrives; in one of six runs the page's heading ran again with it",
                     [
                         "FieldColumn": [.body: 2],
-                        "MacBackButton": [.body: 4],
-                        "MacBoxRows": [.body: 11],
-                        "MacButton": [.body: 15],
-                        "MacPageHeading": [.body: 4],
-                        "MacPopUpButton": [.body: 4],
-                        "MacRow": [.body: 23],
-                        "MacSection": [.body: 10],
+                        "MacBackButton": [.body: 2],
+                        "MacBoxRows": [.body: 7],
+                        "MacButton": [.body: 9],
+                        "MacPageHeading": [.body: 2],
+                        "MacPopUpButton": [.body: 2],
+                        "MacRow": [.body: 13],
+                        "MacSection": [.body: 6],
                         "MacSheet": [.body: 2],
-                        "MacSheetFooter": [.body: 6],
+                        "MacSheetFooter": [.body: 4],
                         "MacTextField": [.body: 2],
-                        "PageLinkRow": [.body: 8],
-                        "PeopleAndDevicesDestination": [.body: 3],
-                        "PeopleAndDevicesPage": [.body: 4],
-                        "PictureRow": [.body: 4],
+                        "PageLinkRow": [.body: 4],
+                        "PeopleAndDevicesPage": [.body: 2],
+                        "PictureRow": [.body: 2],
                         "RenameProfileSheet": [.body: 2],
-                        "SettingsFormSection": [.body: 11],
+                        "SettingsFormSection": [.body: 7],
                     ]
                 )
             ]
@@ -267,20 +189,20 @@ extension WorkBudgets {
             of: .peoplePage(.changeHistorySharing),
             [
                 (
-                    "\(dismissReadReruns); the menu's choice and then the new sharing's answer each change what Listening history shows",
+                    "\(pageReruns); the menu's choice and then the new sharing's answer each change what Listening history shows; in one of three runs the answer came in a turn of its own and the page ran once more",
                     [
-                        "MacBackButton": [.body: 3],
-                        "MacBoxRows": [.body: 9],
-                        "MacButton": [.body: 10],
-                        "MacPageHeading": [.body: 3],
-                        "MacPopUpButton": [.body: 3],
-                        "MacRow": [.body: 18],
-                        "MacSection": [.body: 8],
-                        "MacSheetFooter": [.body: 3],
-                        "PageLinkRow": [.body: 6],
-                        "PeopleAndDevicesPage": [.body: 3],
-                        "PictureRow": [.body: 3],
-                        "SettingsFormSection": [.body: 9],
+                        "MacBackButton": [.body: 4],
+                        "MacBoxRows": [.body: 11],
+                        "MacButton": [.body: 13],
+                        "MacPageHeading": [.body: 4],
+                        "MacPopUpButton": [.body: 4],
+                        "MacRow": [.body: 23],
+                        "MacSection": [.body: 10],
+                        "MacSheetFooter": [.body: 4],
+                        "PageLinkRow": [.body: 8],
+                        "PeopleAndDevicesPage": [.body: 4],
+                        "PictureRow": [.body: 4],
+                        "SettingsFormSection": [.body: 11],
                     ]
                 )
             ]
@@ -289,22 +211,9 @@ extension WorkBudgets {
             of: .peoplePage(.askToRemoveDevice),
             [
                 (
-                    "\(dismissReadReruns); the device's menu closes and the question attaches",
+                    "the page's disclosure draws again as the device's menu closes and the question attaches",
                     [
-                        "MacBackButton": [.body: 2],
-                        "MacBoxRows": [.body: 4],
-                        "MacButton": [.body: 4],
-                        "MacDisclosure": [.body: 2],
-                        "MacIconButton": [.body: 2],
-                        "MacMenuOpener": [.body: 2],
-                        "MacMoreMenu": [.body: 2],
-                        "MacPageHeading": [.body: 2],
-                        "MacRow": [.body: 2],
-                        "MacSection": [.body: 2],
-                        "MacSheetFooter": [.body: 2],
-                        "PeopleAndDevicesDestination": [.body: 2],
-                        "PeopleAndDevicesPage": [.body: 2],
-                        "SettingsFormSection": [.body: 4],
+                        "MacDisclosure": [.body: 2]
                     ]
                 )
             ]
@@ -313,22 +222,17 @@ extension WorkBudgets {
             of: .peoplePage(.removeDevice),
             [
                 (
-                    "\(dismissReadReruns); the question closes, and the devices draw again as the removed device leaves the list and Changes from this Mac shows the removal; in one of four runs the removal's answers came in turns of their own and the page ran once more",
+                    "\(pageReruns); the question closes, and the devices draw again as the removed device leaves the list and Changes from this Mac shows the removal",
                     [
-                        "MacBackButton": [.body: 5],
-                        "MacBoxRows": [.body: 13],
-                        "MacButton": [.body: 9],
+                        "MacBackButton": [.body: 3],
+                        "MacBoxRows": [.body: 9],
+                        "MacButton": [.body: 5],
                         "MacDisclosure": [.body: 3],
-                        "MacIconButton": [.body: 3],
-                        "MacMenuOpener": [.body: 3],
-                        "MacMoreMenu": [.body: 3],
-                        "MacPageHeading": [.body: 5],
-                        "MacRow": [.body: 6],
-                        "MacSection": [.body: 7],
-                        "MacSheetFooter": [.body: 5],
-                        "PeopleAndDevicesDestination": [.body: 3],
-                        "PeopleAndDevicesPage": [.body: 5],
-                        "SettingsFormSection": [.body: 13],
+                        "MacPageHeading": [.body: 3],
+                        "MacSection": [.body: 5],
+                        "MacSheetFooter": [.body: 3],
+                        "PeopleAndDevicesPage": [.body: 3],
+                        "SettingsFormSection": [.body: 9],
                     ]
                 )
             ]
@@ -337,7 +241,7 @@ extension WorkBudgets {
             of: .peoplePage(.changeRole),
             [
                 (
-                    "\(dismissReadReruns); the person's page draws the new role and its Make member button when the role's answer arrives",
+                    "\(pageReruns); the person's page draws the new role and its Make member button when the role's answer arrives",
                     [
                         "MacBackButton": [.body: 3],
                         "MacBoxRows": [.body: 12],
@@ -358,21 +262,9 @@ extension WorkBudgets {
             of: .peoplePage(.askToRemovePerson),
             [
                 (
-                    "\(dismissReadReruns); the question attaches over the person's page",
+                    "the page's disclosure draws again as the question attaches over the person's page",
                     [
-                        "MacBackButton": [.body: 2],
-                        "MacBoxRows": [.body: 6],
-                        "MacButton": [.body: 4],
-                        "MacDisclosure": [.body: 2],
-                        "MacIconButton": [.body: 2],
-                        "MacMenuOpener": [.body: 2],
-                        "MacMoreMenu": [.body: 2],
-                        "MacPageHeading": [.body: 2],
-                        "MacRow": [.body: 6],
-                        "MacSection": [.body: 4],
-                        "PeopleAndDevicesDestination": [.body: 2],
-                        "PeopleAndDevicesPage": [.body: 2],
-                        "SettingsFormSection": [.body: 6],
+                        "MacDisclosure": [.body: 2]
                     ]
                 )
             ]
@@ -381,22 +273,21 @@ extension WorkBudgets {
             of: .peoplePage(.removePerson),
             [
                 (
-                    "\(dismissReadReruns); the question closes, the page goes back to the people, and the people and Changes from this Mac draw again as the removal's answers arrive; five runs ran the page 5 to 7 times, as those answers came in fewer or more turns",
+                    "\(pageReruns); the question closes, the page goes back to the people, and the people and Changes from this Mac draw again as the removal's answers arrive; in one of five runs those answers came in a turn of their own and the page ran once more",
                     [
                         "AdminChangesSection": [.body: 2],
-                        "MacBackButton": [.body: 7],
-                        "MacBoxRows": [.body: 16],
-                        "MacButton": [.body: 18],
-                        "MacPageHeading": [.body: 7],
-                        "MacPopUpButton": [.body: 6],
-                        "MacRow": [.body: 32],
-                        "MacSection": [.body: 16],
-                        "MacSheetFooter": [.body: 5],
-                        "PageLinkRow": [.body: 9],
-                        "PeopleAndDevicesDestination": [.body: 3],
-                        "PeopleAndDevicesPage": [.body: 7],
-                        "PictureRow": [.body: 5],
-                        "SettingsFormSection": [.body: 18],
+                        "MacBackButton": [.body: 5],
+                        "MacBoxRows": [.body: 11],
+                        "MacButton": [.body: 13],
+                        "MacPageHeading": [.body: 5],
+                        "MacPopUpButton": [.body: 5],
+                        "MacRow": [.body: 23],
+                        "MacSection": [.body: 12],
+                        "MacSheetFooter": [.body: 4],
+                        "PageLinkRow": [.body: 6],
+                        "PeopleAndDevicesPage": [.body: 5],
+                        "PictureRow": [.body: 4],
+                        "SettingsFormSection": [.body: 13],
                     ]
                 )
             ]

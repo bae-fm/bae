@@ -102,7 +102,7 @@ struct LibrarySettingsTab: View {
                         onRemoveLibrary: onRemoveLibrary
                     )
                 case .people:
-                    PeopleAndDevicesDestination()
+                    PeopleAndDevicesPage(onBack: { path.removeLast() })
                 }
             }
         }
@@ -283,9 +283,6 @@ private struct SyncSettingsPage: View {
     }
 }
 
-/// The People and devices page, which has its own header and back button
-/// for the pages inside it, so the stack's is hidden.
-
 #if DEBUG
     // periphery:ignore - called by baeShots
     /// The Sync page with actions that do nothing, for a shot, its S3 key
@@ -306,20 +303,6 @@ private struct SyncSettingsPage: View {
         )
     }
 #endif
-
-private struct PeopleAndDevicesDestination: View {
-    @CountsBody(PeopleAndDevicesDestination.self)
-    private var countsBody
-
-    @Environment(\.dismiss)
-    private var dismiss
-
-    var body: some View {
-        PeopleAndDevicesPage(onBack: { dismiss() })
-            .navigationBarBackButtonHidden(true)
-            .countsLayout(countsBody)
-    }
-}
 
 /// The restore code section as Library settings shows it, on the Sync page:
 /// printing names where the library is stored.

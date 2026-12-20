@@ -94,21 +94,24 @@ extension WorkBudgets {
         // Run alone, the sheet asks 405; run after the People cases, 390.
         .syncPage(.openS3KeySheet): 405,
         .syncPage(.leaveSyncPage): 34,
-        .peoplePage(.openPeopleAndDevices): 237,
+        .peoplePage(.openPeopleAndDevices): 231,
         // The case runs in a launch of its own (PersonRenameSheetTests).
         .peoplePage(.openRenameProfile): 323,
+        // Run with the Sync cases, the sheet asks 1934; run alone, 1768.
         .peoplePage(.openInviteSheet): 1934,
-        .peoplePage(.openPerson): 299,
-        .peoplePage(.openDevices): 215,
+        .peoplePage(.openPerson): 279,
+        .peoplePage(.openDevices): 200,
         .peoplePage(.openAddDevice): 369,
-        .peoplePage(.saveProfileName): 325,
-        .peoplePage(.changeHistorySharing): 97,
+        .peoplePage(.saveProfileName): 218,
+        .peoplePage(.changeHistorySharing): 92,
         .peoplePage(.askToRemoveDevice): 45,
-        .peoplePage(.removeDevice): 72,
-        .peoplePage(.changeRole): 56,
+        .peoplePage(.removeDevice): 62,
+        .peoplePage(.changeRole): 51,
         .peoplePage(.askToRemovePerson): 0,
-        .peoplePage(.removePerson): 362,
-        .peoplePage(.dismissAdminChange): 375,
+        .peoplePage(.removePerson): 337,
+        // Two of three runs gave 360 and one gave 317, as the section closed in the
+        // same turn as the change left the list.
+        .peoplePage(.dismissAdminChange): 360,
         .storageAction(.pinRelease): 371,
         .storageAction(.cancelPinning): 147,
         .storageAction(.askToUnpinRelease): 32,

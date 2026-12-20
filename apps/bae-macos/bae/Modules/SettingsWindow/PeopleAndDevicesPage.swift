@@ -202,6 +202,9 @@ struct PeopleAndDevicesPage: View {
             }
             .formStyle(.settings)
         }
+        // The page's heading has its own back button, for the pages inside
+        // it too, so the stack's is hidden.
+        .navigationBarBackButtonHidden(true)
         // The person is read for the page the person opened, so `shown` knows
         // when they have left; the admin changes are those of the page that
         // shows.
