@@ -16,38 +16,13 @@ import Testing
 struct ImportListActionTests {
     @Test("Skip selected moves the Found selection to Skipped")
     func skipsSelection() async throws {
-        let titles = ["Release 01", "Release 02"]
-        let keys = titles.map { ImportListFixture.key(for: $0) }
-        let pending = answer(
-            rows: titles.map { ImportListFixture.item($0) },
-            pending: 2,
-            skipped: 0
-        )
-        let skipped = answer(rows: [], pending: 0, skipped: 2)
-        let current = Recorded(pending)
-        let fixture = fixture(for: .pending, current: current)
-        let prepare = { (fake: FakeImport) in
-            Self.prepareSkip(
-                fake.list,
-                keys: keys,
-                current: current,
-                skipped: skipped
-            )
-        }
-        try await ImportListFixture.open(answers: fixture, prepare: prepare) {
-            run in
-            try await selectBothRows(in: run)
-            let skip = try run.control("Skip selected 2")
-            let request = try #require(
-                run.handle.fakeImport.list.countRequests.all.last
-            )
-            let over = try await run.overBudget(
-                .importList(.skipSelection),
-                settling: "Skip selected to move both rows",
-                until: { current.value.count.rows == 0 }
-            ) {
-                try HostedInput.click(skip, in: run.window)
-            }
+        try await runsSelectionAction(
+            .skip,
+            control: "Skip selected 2",
+            interaction: .skipSelection,
+            after: answer(rows: [], pending: 0, skipped: 2),
+            offering: .restore
+        ) { run throws in
             #expect(try run.lists("Nothing here yet"))
             #expect(try run.element(named: "Found, 0", as: .tab) != nil)
             #expect(try run.element(named: "Skipped, 2", as: .tab) != nil)
@@ -55,40 +30,138 @@ struct ImportListActionTests {
                 try run.element(named: "Restore to pending 2", as: .button)
                     != nil
             )
+        }
+    }
+
+    @Test("Identify selected looks the Found selection up")
+    func identifiesSelection() async throws {
+        try await runsSelectionAction(
+            .identify,
+            control: "Identify selected 2",
+            interaction: .identifySelection,
+            after: answer(
+                rows: Self.titles.map { ImportListFixture.item($0) },
+                pending: 2,
+                skipped: 0
+            ),
+            offering: .cancelIdentification
+        ) { run throws in
+            #expect(
+                try run.element(
+                    named: "Stop identifying selected 2",
+                    as: .button
+                ) != nil
+            )
+        }
+    }
+
+    @Test("Import on the Found selection imports it")
+    func importsSelection() async throws {
+        try await runsSelectionAction(
+            .import,
+            control: "Import 2",
+            interaction: .importSelection,
+            after: answer(
+                rows: Self.titles.map { ImportListFixture.item($0) },
+                pending: 2,
+                skipped: 0
+            ),
+            offering: .cancelImport
+        ) { run throws in
+            #expect(
+                try run.element(
+                    named: "Cancel import of selected 2",
+                    as: .button
+                ) != nil
+            )
+        }
+    }
+
+    private static let titles = ["Release 01", "Release 02"]
+
+    /// Selects both of the Found tab's rows and presses `control`, which runs
+    /// `action` on them; core then answers the list `after` and a selection
+    /// that offers `offered`, and `check` reads what the window shows.
+    private func runsSelectionAction(
+        _ action: BridgeCandidateAction,
+        control: String,
+        interaction: ImportListInteraction,
+        after: FakeImportList.Answer,
+        offering offered: BridgeCandidateAction,
+        check: (HarnessWindow) throws -> Void
+    ) async throws {
+        let keys = Self.titles.map { ImportListFixture.key(for: $0) }
+        let current = Recorded(
+            answer(
+                rows: Self.titles.map { ImportListFixture.item($0) },
+                pending: 2,
+                skipped: 0
+            )
+        )
+        let acted = Recorded(false)
+        let fixture = fixture(for: .pending, current: current)
+        let prepare = { (fake: FakeImport) in
+            Self.prepare(
+                fake.list,
+                action: action,
+                keys: keys,
+                before: Self.selection(offering: action),
+                after: (after, Self.selection(offering: offered)),
+                current: current,
+                acted: acted
+            )
+        }
+        try await ImportListFixture.open(answers: fixture, prepare: prepare) {
+            run in
+            try await selectBothRows(in: run)
+            let button = try run.control(control)
+            let request = try #require(
+                run.handle.fakeImport.list.countRequests.all.last
+            )
+            let over = try await run.overBudget(
+                .importList(interaction),
+                settling: "\(control) to run on both rows",
+                until: { acted.value }
+            ) {
+                try HostedInput.click(button, in: run.window)
+            }
+            try check(run)
             let encoded = keys.map { $0.base64EncodedString() }
             #expect(run.calls("importList.selectionActionProgress") == [""])
             #expect(
                 run.calls("importList.runSelectionAction")
-                    == ["\(request), skip, \(encoded)"]
+                    == ["\(request), \(action), \(encoded)"]
             )
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
-    private static func prepareSkip(
+    /// Core's answers to the selection's action: `before` offers the action,
+    /// and once `expected` runs on `keys` the list answers `after`.
+    private static func prepare(
         _ list: FakeImportList,
+        action expected: BridgeCandidateAction,
         keys: [Data],
+        before: BridgeSelectionSummary,
+        after: (FakeImportList.Answer, BridgeSelectionSummary),
         current: Recorded<FakeImportList.Answer>,
-        skipped: FakeImportList.Answer
+        acted: Recorded<Bool>
     ) {
-        let beforeSkip = selection(offering: .skip)
-        let afterSkip = selection(offering: .restore)
         list.allKeys.change { $0 = { _ in keys } }
         list.selectionSummary.change {
-            $0 = { _ in
-                current.value.count.tabs.skipped == 0 ? beforeSkip : afterSkip
-            }
+            $0 = { _ in acted.value ? after.1 : before }
         }
         list.selectionAction.change {
             $0 = { [weak list] request, action, selected in
                 guard let list, request.view.tab == .pending,
-                    action == .skip, selected == keys
+                    action == expected, selected == keys
                 else {
                     throw Self.unexpectedAction
                 }
-                current.change { $0 = skipped }
-                list.publish(skipped, for: request)
-                list.publishSelection(afterSkip)
+                current.change { $0 = after.0 }
+                acted.change { $0 = true }
+                list.publish(after.0, for: request)
+                list.publishSelection(after.1)
                 return []
             }
         }

@@ -418,6 +418,8 @@ extension WorkBudgets {
         // root once more in the same turns (MacImportWindow and
         // MainWindowChrome asked 14 times instead of 13, 4 questions each).
         .importList(.skipSelection): 1340,
+        .importList(.identifySelection): 1312,
+        .importList(.importSelection): 1320,
         .importList(.separateRow): 207,
         .importList(.showAllFound): 457,
         .importList(.showNeedsYouFound): 332,

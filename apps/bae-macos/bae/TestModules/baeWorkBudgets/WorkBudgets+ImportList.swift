@@ -26,6 +26,8 @@ enum ImportListInteraction: Hashable {
     case shiftClickRow
     case shiftArrowRow
     case skipSelection
+    case identifySelection
+    case importSelection
     case separateRow
     case showAllFound
     case showNeedsYouFound
@@ -68,20 +70,56 @@ extension WorkBudgets {
             "The click starts the bulk action, then the window lays out the progress controls, the empty list, the tab counts and the replacement offer as their answers arrive."
     )
 
-    static let skipImportSelectionExceptions = exceptions(
-        of: .importList(.skipSelection),
-        [
-            (
-                "The pane updates as the action starts and finishes, and Restore replaces Skip after the selection read answers.",
-                [
-                    "ImportCandidateBulkSelectionCard": [.body: 3],
-                    "MacBulkActionRow": [.body: 6],
-                    "MacBulkActionRowButtonStyle.Row": [.body: 3],
-                    "MacImportBulk": [.body: 3],
-                ]
-            )
-        ]
+    static let identifyImportSelectionTurns = TurnException(
+        interaction: .importList(.identifySelection),
+        turns: 6,
+        reason:
+            "The click starts the bulk action, then the window lays out the progress controls and the pane's Stop button as their answers arrive."
     )
+
+    static let importImportSelectionTurns = TurnException(
+        interaction: .importList(.importSelection),
+        turns: 6,
+        reason:
+            "The click starts the bulk action, then the window lays out the progress controls and the pane's Cancel button as their answers arrive."
+    )
+
+    static let skipImportSelectionExceptions = bulkSelectionExceptions(
+        .skipSelection,
+        "The pane updates as the action starts and finishes, and Restore replaces Skip after the selection read answers."
+    )
+
+    static let identifyImportSelectionExceptions = bulkSelectionExceptions(
+        .identifySelection,
+        "The pane updates as the action starts, and Stop identifying replaces Identify after the selection read answers."
+    )
+
+    static let importImportSelectionExceptions = bulkSelectionExceptions(
+        .importSelection,
+        "The pane updates as the action starts, and Cancel import replaces Import after the selection read answers."
+    )
+
+    /// The bulk pane's body runs, which measured the same in Skip, Identify
+    /// and Import on the Found selection.
+    private static func bulkSelectionExceptions(
+        _ interaction: ImportListInteraction,
+        _ reason: String
+    ) -> [Exception] {
+        exceptions(
+            of: .importList(interaction),
+            [
+                (
+                    reason,
+                    [
+                        "ImportCandidateBulkSelectionCard": [.body: 3],
+                        "MacBulkActionRow": [.body: 6],
+                        "MacBulkActionRowButtonStyle.Row": [.body: 3],
+                        "MacImportBulk": [.body: 3],
+                    ]
+                )
+            ]
+        )
+    }
 
     static let separateImportRowTurns = TurnException(
         interaction: .importList(.separateRow),
