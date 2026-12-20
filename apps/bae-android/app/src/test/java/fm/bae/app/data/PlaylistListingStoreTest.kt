@@ -103,13 +103,35 @@ class PlaylistListingStoreTest {
     }
 
     @Test
-    fun leavingTheViewEndsTheReadAndForgetsTheListing() {
+    fun leavingTheViewEndsTheReadsAndKeepsTheListing() {
         store.activate()
         reads.single().emit(listOf(BridgeFixtures.playlistRow()))
         counts.single().emit(1uL)
         shadowOf(Looper.getMainLooper()).idle()
 
         store.deactivate()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertTrue(reads.single().cancelled)
+        assertTrue(counts.single().cancelled)
+        assertEquals(1, store.playlists?.size)
+        assertEquals(ListPageState.Counted(1), store.state)
+
+        store.activate()
+        assertEquals(2, reads.size)
+        assertEquals(2, counts.size)
+        assertEquals(1, store.playlists?.size)
+        assertEquals(ListPageState.Counted(1), store.state)
+    }
+
+    @Test
+    fun endingTheStoreForgetsTheListing() {
+        store.activate()
+        reads.single().emit(listOf(BridgeFixtures.playlistRow()))
+        counts.single().emit(1uL)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        store.end()
         shadowOf(Looper.getMainLooper()).idle()
 
         assertTrue(reads.single().cancelled)
