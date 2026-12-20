@@ -124,6 +124,7 @@ public struct IosPictureSections: View {
                 Text("Fetching pictures from \(asking.named(.and))…")
                     .themeText(.detail)
                     .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .padding(ThemeSpace.edge)
         }
@@ -138,6 +139,8 @@ public struct IosPictureSections: View {
         words
             .themeText(.detail)
             .foregroundStyle(Theme.textSecondary)
+            // The note wraps whole where the height runs short.
+            .fixedSize(horizontal: false, vertical: true)
             .padding(ThemeSpace.edge)
     }
 }
