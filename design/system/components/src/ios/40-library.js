@@ -122,10 +122,10 @@
       : h('span', { className: 'bae-i-track-pos' }, props.position));
   }
 
-  // The one track menu: Play, Play next, Add to queue, Add to playlist…, Credits, then Go to album everywhere but the album page (`goToAlbum`), then the list's own removal (`remove`, such as Remove from playlist) in red under a divider. `playing` leaves Play out, for the track the full player plays. `place` positions it; by default it opens under a More button, 11 points in from the button's end, which is 27 points in from the screen's side, as iOS opens a menu there.
+  // The one track menu: Play, Play next, Add to queue, Add to playlist…, Credits, then Go to album everywhere but the album page (`goToAlbum`), then the list's own removal (`remove`, such as Remove from playlist) in red under a divider. `playing` leaves Play out, for the track the full player plays. `context` draws it as the context menu a long press opens (`IosMenu`). `place` positions it; by default it opens under a More button, 11 points in from the button's end, which is 27 points in from the screen's side, as iOS opens a menu there.
   function iosTrackMenu(o) {
     var place = o.place || { top: tokenPoints('size-hit-target-ios'), right: 11 };
-    return h(IosMenu, place,
+    return h(IosMenu, Object.assign({ context: o.context }, place),
       o.playing ? null : h(IosMenuItem, { key: 'p' }, 'Play'),
       h(IosMenuItem, { key: 'n' }, 'Play next'),
       h(IosMenuItem, { key: 'q' }, 'Add to queue'),
@@ -142,12 +142,14 @@
     return open ? h('span', { className: 'bae-i-moremenu' }, btn, iosTrackMenu(menu)) : btn;
   }
 
-  // The row every iOS track list draws, configured by place: an album's tracks, a playlist's, the queue's, History's, search's and a work's recordings. One button plays or opens the track, as VoiceOver reads it, its words joined. The row has no More button: a long press opens the track menu (`menu` draws the row pressed with the menu open under it, and `menu: 'above'` over it, for a row near the screen's foot; `remove` adds the list's removal).
+  // The row every iOS track list draws, configured by place: an album's tracks, a playlist's, the queue's, History's, search's and a work's recordings. One button plays or opens the track, as VoiceOver reads it, its words joined. The row has no More button: a long press opens the track menu (`menu` draws the row pressed with the menu open under it, and `menu: 'above'` over it, for a row near the screen's foot; `remove` adds the list's removal). iOS draws the open menu as a context menu, and VoiceOver reaches only the menu while it is open.
   // The album page gives `position`: the lead is the track's number, or on the current track the speaker while it plays and play while it is paused, and the line under the title is the artist when it differs from the album's. Every other list gives no `position`: the album's cover (`album`) leads the row, set after the time it played in History (`time`), and the line under the title is the artist and the album joined by a comma. `current` draws the playing track's title in the accent. `who` adds the picture of the person who played it, before the length. `dragging` lifts the row off the list while a long press moves it.
   function IosTrackRow(props) {
     var albumPage = props.position != null;
     var line = [props.artist, albumPage ? null : props.album].filter(Boolean).join(', ');
     var lead = albumPage ? (props.current ? (props.playing ? 'Now playing' : 'Paused') : props.position) : props.time;
+    var menuRef = React.useRef(null);
+    useModalMenu(menuRef, !!props.menu);
     return h('div', { className: cx('bae-i-track', !albumPage && 'bae-i-track-listed', props.time && 'bae-i-track-timed', props.dragging && 'bae-i-track-dragging', props.menu && 'bae-i-track-pressed') },
       h('div', { className: 'bae-i-track-tap', role: 'button', 'aria-label': [lead, props.title, line, props.who, props.duration].filter(Boolean).join(', ') },
         albumPage ? h(IosTrackLead, { position: props.position, current: props.current, playing: props.playing })
@@ -159,7 +161,7 @@
         props.who ? h(Avatar, { name: props.who, size: 24 }) : null,
         props.duration ? h('span', { className: 'bae-i-track-time' }, props.duration) : null),
       // No More button: a long press highlights the row over the dimmed screen and opens its menu under it, or over it near the foot.
-      props.menu ? h('span', { className: cx('bae-i-track-menu', props.menu === 'above' && 'bae-i-track-menu-above') }, iosTrackMenu({ goToAlbum: !albumPage, remove: props.remove, place: props.menu === 'above' ? { bottom: 0, right: 0 } : { top: 0, right: 0 } })) : null);
+      props.menu ? h('span', { className: cx('bae-i-track-menu', props.menu === 'above' && 'bae-i-track-menu-above'), ref: menuRef }, iosTrackMenu({ context: true, goToAlbum: !albumPage, remove: props.remove, place: props.menu === 'above' ? { bottom: 0, right: 0 } : { top: 0, right: 0 } })) : null);
   }
 
   // The album page's head, stacked and centred, so its buttons never move with the title's length: the 240-point cover, the title, then the artist and the year (" · " between them) with the rating after them (`rating`, `ratingSystem`). `release`, given when the album holds more than one release, names the release shown, as a tinted `IosPullDownButton` after the year that opens the menu of the album's releases; it wraps under the line, centred, when the line is long. Under them Play (the children, a `large` IosButton) spans the page. The album's other actions are in the bar's More menu. `unplayable`: only another device holds the files, so Not on this device and the button that names the device stand where Play stood.

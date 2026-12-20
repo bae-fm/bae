@@ -167,6 +167,8 @@
 /* A line with a checkmark starts the checkmark's column nearer the menu's side. */
 .bae-i-menu-item:has(.bae-i-menu-check) { padding-left: calc(var(--space-edge) + var(--space-inline)); }
 .bae-i-menu-item-pressed { background: var(--tile); }
+.bae-i-menu-context { padding: var(--space-related) 0; }
+.bae-i-menu-context .bae-i-menu-item { padding: 0 var(--space-edge); }
 .bae-i-menu-item-destructive { color: var(--danger); }
 .bae-i-menu-words { flex: 1; min-width: 0; }
 .bae-i-menu-check { flex: none; display: flex; width: var(--size-lead-ios); }

@@ -216,11 +216,11 @@
     return h('div', { className: 'bae-i-note' }, props.children);
   }
 
-  // A pull-down menu, as iOS 26 opens one over the button that opens it: rounded, on the elevated fill, 250 points wide at least, an `IosMenuItem` per line, `title` draws it as the submenu iOS shows in place of its parent, under the parent line's words. `top` (or `bottom`, for a menu that opens upward from a button near the screen's foot) and `right` (or `left`) place it in the screen.
+  // A pull-down menu, as iOS 26 opens one over the button that opens it: rounded, on the elevated fill, 250 points wide at least, an `IosMenuItem` per line, `title` draws it as the submenu iOS shows in place of its parent, under the parent line's words. `top` (or `bottom`, for a menu that opens upward from a button near the screen's foot) and `right` (or `left`) place it in the screen. `context` draws the menu a long press opens, as iOS draws a context menu: its lines' words from the menu's edge, and less space above the first line and below the last.
   function IosMenu(props) {
     var style = props.bottom != null ? { position: 'absolute', bottom: Number(props.bottom) } : { position: 'absolute', top: props.top != null ? Number(props.top) : 44 };
     if (props.left != null) style.left = Number(props.left); else style.right = Number(props.right != null ? props.right : 16);
-    return h('div', { className: 'bae-i-menu', role: 'menu', style: style },
+    return h('div', { className: cx('bae-i-menu', props.context && 'bae-i-menu-context'), role: 'menu', style: style },
       props.title ? h('div', { className: 'bae-i-menu-title' }, props.title) : null,
       props.children);
   }
@@ -234,13 +234,12 @@
       h('span', { className: 'bae-i-menu-words', 'aria-hidden': props.label ? true : null }, props.children),
       props.opens ? h('span', { className: 'bae-i-menu-chevron', 'aria-hidden': true }, iosGlyph('forward', 'icon-small')) : null);
   }
-  // A row's ellipsis button in the accent, and its menu under it when `open`: `items` as words joined by commas, `-` for a divider. `off` dims it while none of its actions can run. `place` positions the open menu where iOS opens it elsewhere than under the button, as `IosMenu` takes it. VoiceOver names it More, or `label` where several show at once, such as Options for Home music on each row of a list.
-  function IosMoreMenu(props) {
-    var menuRef = React.useRef(null);
-    // An open menu is presented modally: VoiceOver reaches only the menu, so everything else on the page is hidden from readers while it is open.
+
+  // An open menu is presented modally: VoiceOver reaches only the menu, so everything else on the page is hidden from readers while the menu in `ref`'s element is open.
+  function useModalMenu(ref, open) {
     React.useLayoutEffect(function () {
-      var menu = menuRef.current && menuRef.current.querySelector('[role=menu]');
-      if (!props.open || !menu) return undefined;
+      var menu = ref.current && ref.current.querySelector('[role=menu]');
+      if (!open || !menu) return undefined;
       var hidden = [];
       // A preview draws several rows on one page, so the climb stops in the row's own cell.
       for (var node = menu; node && node !== document.body && node.parentNode; node = node.parentNode) {
@@ -251,7 +250,13 @@
         if (parent.classList && parent.classList.contains('bae-preview-cell')) break;
       }
       return function () { hidden.forEach(function (el) { el.removeAttribute('aria-hidden'); }); };
-    }, [props.open]);
+    }, [open]);
+  }
+
+  // A row's ellipsis button in the accent, and its menu under it when `open`: `items` as words joined by commas, `-` for a divider. `off` dims it while none of its actions can run. `place` positions the open menu where iOS opens it elsewhere than under the button, as `IosMenu` takes it. VoiceOver names it More, or `label` where several show at once, such as Options for Home music on each row of a list.
+  function IosMoreMenu(props) {
+    var menuRef = React.useRef(null);
+    useModalMenu(menuRef, props.open);
     var btn = h('button', { type: 'button', className: 'bae-i-more', 'aria-label': props.label || 'More', 'aria-haspopup': 'menu', disabled: !!props.off }, iosGlyph('ellipsis', 'icon-large'));
     if (!props.open) return btn;
     return h('span', { className: 'bae-i-moremenu', ref: menuRef }, btn, h(IosMenu, props.place || { top: 36, right: 0 }, list(props.items).map(function (t, i) {
