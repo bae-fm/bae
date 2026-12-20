@@ -130,7 +130,7 @@ extension GridMotionChecks {
         var shown = 0
         var judged = 0
         var skipped: [SkippedPicture] = []
-        let steps = refined(change.shownSamples)
+        let steps = refined(change.shownSamples, spring: change.spring)
         let samples = steps.samples
         for frame in change.frames {
             let time = String(format: "%.3f", frame.time)

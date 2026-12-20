@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 
 /// What a picture of the grid may show between the grid's samples
 /// (`GridMotionChecks`).
@@ -43,20 +44,192 @@ extension GridMotionChecks {
     /// draws in one frame, not a motion.
     static let refinedStepsMost = 400
 
-    /// `samples` with samples between each two, each a share of the way
-    /// from the one to the other for every card, enough that no card stands
+    /// The one spring a change's motion runs on, and when it began, on
+    /// `CACurrentMediaTime`'s clock.
+    struct ChangeSpring {
+        let spring: Spring
+        let begin: Double
+
+        /// How far the spring has come at `time`: 0 until it begins, 1 at
+        /// rest, past 1 where it overshoots.
+        func share(at time: Double) -> Double {
+            spring.value(target: 1.0, time: max(0, time - begin))
+        }
+    }
+
+    /// How far each edge of a slot's frame moves, in points, over the
+    /// spring's whole travel, from share 0 to share 1.
+    private struct Travel {
+        let minX: Double
+        let minY: Double
+        let maxX: Double
+        let maxY: Double
+
+        /// `rect` moved by `share` of the travel.
+        func moving(_ rect: CGRect, by share: Double) -> CGRect {
+            let x = rect.minX + minX * share
+            let y = rect.minY + minY * share
+            return CGRect(
+                x: x,
+                y: y,
+                width: rect.maxX + maxX * share - x,
+                height: max(0, rect.maxY + maxY * share - y)
+            )
+        }
+
+        var longest: Double {
+            max(abs(minX), abs(minY), abs(maxX), abs(maxY))
+        }
+    }
+
+    /// How the slots of a change move on its spring: every slot stands at
+    /// its place plus its travel times the spring's share, so each slot's
+    /// travel follows from two samples at different shares.
+    private struct SpringPath {
+        let spring: ChangeSpring
+        /// Each slot's travel, from the two samples after the spring's
+        /// begin that hold the slot at the lowest and the highest share,
+        /// when those differ by more than a twentieth.
+        let travels: [String: Travel]
+        /// The longest travel of an edge of any slot.
+        let longest: Double
+
+        init(_ samples: [MotionRecording.Sample], spring: ChangeSpring) {
+            self.spring = spring
+            var ends:
+                [String: (low: (Double, CGRect), high: (Double, CGRect))] =
+                    [:]
+            for sample in samples where sample.time > spring.begin {
+                let share = spring.share(at: sample.time)
+                for (key, rect) in sample.slots {
+                    guard let was = ends[key] else {
+                        ends[key] = ((share, rect), (share, rect))
+                        continue
+                    }
+                    ends[key] = (
+                        share < was.low.0 ? (share, rect) : was.low,
+                        share > was.high.0 ? (share, rect) : was.high
+                    )
+                }
+            }
+            travels = ends.compactMapValues { low, high in
+                let span = high.0 - low.0
+                guard span > 0.05 else { return nil }
+                return Travel(
+                    minX: (high.1.minX - low.1.minX) / span,
+                    minY: (high.1.minY - low.1.minY) / span,
+                    maxX: (high.1.maxX - low.1.maxX) / span,
+                    maxY: (high.1.maxY - low.1.maxY) / span
+                )
+            }
+            longest = travels.values.map(\.longest).max() ?? 0
+        }
+
+        /// How far the spring's share at `time` stands from the straight
+        /// line between its shares at `from` and `to`: what the spring adds
+        /// to the line between two samples, as where it overshoots its end
+        /// between them.
+        func bend(at time: Double, from: Double, to: Double) -> Double {
+            let line = (time - from) / (to - from)
+            let start = spring.share(at: from)
+            return spring.share(at: time)
+                - (start + (spring.share(at: to) - start) * line)
+        }
+    }
+
+    /// A moment between two samples at which `refined` adds one: the share
+    /// of the time from the one to the other, and the spring's bend there.
+    private struct Step {
+        let line: Double
+        let bend: Double
+    }
+
+    /// The moments at which `refined` adds samples between the samples at
+    /// `from` and `to`, `distance` points apart, so that no slot moves more
+    /// than `refinedStep` from one to the next: evenly in time on a straight
+    /// line, and on the change's spring, `path`, more where the spring bends
+    /// the slots away from it.
+    private static func steps(
+        from: Double,
+        to: Double,
+        distance: Double,
+        path: SpringPath?
+    ) -> [Step] {
+        guard let path, path.longest > 0 else {
+            let count = min(
+                Int((distance / refinedStep).rounded(.up)),
+                refinedStepsMost
+            )
+            guard count > 1 else { return [] }
+            return (1..<count)
+                .map { Step(line: Double($0) / Double(count), bend: 0) }
+        }
+        /// The steps on a grid of `fine` moments, and how far the slots
+        /// move over them.
+        func walk(_ fine: Int) -> (steps: [Step], moved: [Double]) {
+            let steps = (0...fine)
+                .map { index in
+                    let line = Double(index) / Double(fine)
+                    return Step(
+                        line: line,
+                        bend: path.bend(
+                            at: from + (to - from) * line,
+                            from: from,
+                            to: to
+                        )
+                    )
+                }
+            let moved = zip(steps, steps.dropFirst())
+                .map { was, step in
+                    distance / Double(fine)
+                        + path.longest * abs(step.bend - was.bend)
+                }
+            return (steps, moved)
+        }
+        let rough = walk(64).moved.reduce(0, +)
+        let count = min(
+            Int((rough / refinedStep).rounded(.up)),
+            refinedStepsMost
+        )
+        guard count > 1 else { return [] }
+        let fine = walk(8 * count)
+        let each = fine.moved.reduce(0, +) / Double(count)
+        var steps: [Step] = []
+        var come = 0.0
+        for (index, moved) in fine.moved.dropLast().enumerated() {
+            come += moved
+            if come >= each * Double(steps.count + 1) {
+                steps.append(fine.steps[index + 1])
+            }
+        }
+        return steps
+    }
+
+    /// `samples` with samples between each two, enough that no card stands
     /// further than `refinedStep` points from its place in the next.
     ///
     /// The cards of one change move on one spring, each from its place to
     /// its end by the share of the way the spring has come, so every frame
-    /// of the change stands on the line between any two of its samples. The
-    /// compositor draws a moving card between two display frames, and a
-    /// picture shows the frame it was drawn at, so a picture matches one of
-    /// these samples, with every card on its line at one share, and a card
-    /// drawn at another place than the others match no sample. A card that
-    /// the earlier sample lacks, because the window had not committed it
-    /// yet, continues backwards along the line of its first two samples.
-    static func refined(_ samples: [MotionRecording.Sample]) -> RefinedSamples {
+    /// of the change stands on the line through any two of its samples, at
+    /// the share the spring gives at its time. Between two samples a frame
+    /// can stand beyond both: a spring with bounce overshoots its end and
+    /// comes back, and a main thread that draws no frame for a while leaves
+    /// two samples far apart in time, with pictures of the overshoot between
+    /// them. With the change's `spring`, the samples between two follow it:
+    /// the straight line from the one to the other, evenly in time, plus
+    /// each card's travel times what the spring adds to that line. With no
+    /// spring, they follow the straight line. The compositor draws a moving
+    /// card between two display frames, and a picture shows the frame it was
+    /// drawn at, so a picture matches one of these samples, with every card
+    /// on its line at one share, and a card drawn at another place than the
+    /// others match no sample. A card that the earlier sample lacks, because
+    /// the window had not committed it yet, continues backwards along the
+    /// line of its first two samples.
+    static func refined(
+        _ samples: [MotionRecording.Sample],
+        spring: ChangeSpring?
+    ) -> RefinedSamples {
+        let path = spring.map { SpringPath(samples, spring: $0) }
         var all: [MotionRecording.Sample] = []
         var recorded: [Int] = []
         for (index, sample) in samples.enumerated() {
@@ -64,17 +237,18 @@ extension GridMotionChecks {
             all.append(sample)
             guard index + 1 < samples.count else { continue }
             let next = samples[index + 1]
-            let steps = min(
-                Int((distance(sample, next) / refinedStep).rounded(.up)),
-                refinedStepsMost
-            )
-            guard steps > 1 else { continue }
-            for step in 1..<steps {
+            for step in steps(
+                from: sample.time,
+                to: next.time,
+                distance: distance(sample, next),
+                path: path
+            ) {
                 all.append(
                     interpolated(
                         samples,
                         after: index,
-                        Double(step) / Double(steps)
+                        step,
+                        travels: path?.travels ?? [:]
                     )
                 )
             }
@@ -115,16 +289,20 @@ extension GridMotionChecks {
         )
     }
 
-    /// The sample `share` of the way from `samples[index]` to the next.
+    /// The sample at `step` between `samples[index]` and the next: each slot
+    /// the two hold stands `step.line` of the way from the one to the other,
+    /// moved by its travel (`travels`) times the spring's bend there.
     private static func interpolated(
         _ samples: [MotionRecording.Sample],
         after index: Int,
-        _ share: Double
+        _ step: Step,
+        travels: [String: Travel]
     ) -> MotionRecording.Sample {
         let a = samples[index]
         let b = samples[index + 1]
         let before = index > 0 ? samples[index - 1] : nil
         let beyond = index + 2 < samples.count ? samples[index + 2] : nil
+        let share = step.line
         let time = a.time + (b.time - a.time) * share
         func line(_ x: Double, _ y: Double) -> Double { x + (y - x) * share }
         func fix(_ sample: MotionRecording.Sample?, _ key: String) -> Fix? {
@@ -135,7 +313,9 @@ extension GridMotionChecks {
         func place(_ key: String) -> CGRect? {
             switch (a.slots[key], b.slots[key]) {
             case (let from?, let to?):
-                return between(from, to, share)
+                let straight = between(from, to, share)
+                return travels[key]?.moving(straight, by: step.bend)
+                    ?? straight
             case (nil, let to?) where share >= 0.5:
                 // Backwards along the line of its first two samples.
                 return fix(beyond, key)

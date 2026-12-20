@@ -3,6 +3,7 @@
 #if DEBUG
     import CoreGraphics
     import Foundation
+    import SwiftUI
 
     /// Where the album grid stands at one moment, in points from the
     /// window's top left: what a layout pass sets, and what a sample reads
@@ -48,9 +49,11 @@
             let begin: SpringBegin
         }
 
-        /// The spring of the motion that runs at a pass.
+        /// The spring of the motion that runs at a pass, and when it began.
         public struct PassSpring: Sendable {
             let begin: SpringBegin
+            /// The spring every animation of the motion runs on.
+            public let spring: Spring
 
             /// When the spring began, on `CACurrentMediaTime`'s clock. A
             /// side pane's spring has a time once Core Animation has
@@ -62,8 +65,9 @@
                 return time
             }
 
-            public init(begin: SpringBegin) {
+            public init(begin: SpringBegin, spring: Spring) {
                 self.begin = begin
+                self.spring = spring
             }
         }
 

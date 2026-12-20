@@ -67,7 +67,7 @@
         /// The running motion's spring: the latest one the grid runs.
         private func passSpring() -> MotionRecorder.PassSpring? {
             springs.last.map {
-                MotionRecorder.PassSpring(begin: $0.begin)
+                MotionRecorder.PassSpring(begin: $0.begin, spring: $0.spring)
             }
         }
 
