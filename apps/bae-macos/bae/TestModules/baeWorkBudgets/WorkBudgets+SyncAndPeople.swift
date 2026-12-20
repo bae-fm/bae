@@ -32,16 +32,6 @@ extension WorkBudgets {
             of: .syncPage(.openS3KeySheet),
             [
                 (
-                    "the Sync page draws once more as the sheet attaches to it",
-                    [
-                        "MacBackButton": [.body: 3],
-                        "MacPageHeading": [.body: 3],
-                        "MacSection": [.body: 3],
-                        "MacSyncStatus": [.body: 3],
-                        "SyncSettingsPage": [.body: 3],
-                    ]
-                ),
-                (
                     "the sheet's key fields draw again as the keyboard focus moves into the first field",
                     [
                         "BoxedField": [.body: 4],
@@ -49,7 +39,7 @@ extension WorkBudgets {
                         "MacS3KeyFields": [.body: 2],
                         "MacTextField": [.body: 4],
                     ]
-                ),
+                )
             ]
         ),
         exceptions(

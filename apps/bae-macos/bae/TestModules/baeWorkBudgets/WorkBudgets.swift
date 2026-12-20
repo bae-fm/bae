@@ -762,8 +762,7 @@ extension WorkBudgets {
         .flatMap { $0 }
 
     private static let openingExceptions: [[Exception]] = [
-        openSyncSettingsExceptions,
-        openAlbumDetailExceptions,
+        openAlbumDetailExceptions
     ]
 
     private static let libraryExceptions: [[Exception]] = [

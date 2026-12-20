@@ -50,20 +50,5 @@ extension WorkBudgets {
                 ),
             ]
         ),
-        exceptions(
-            of: .cloudHomeSetup(.finishSetup),
-            [
-                (
-                    "Done opens the Sync page, whose views draw as the page appears and again as its sync status and restore code reads answer",
-                    [
-                        "SyncSettingsPage": [.body: 4],
-                        "MacSyncStatus": [.body: 4],
-                        "MacPageHeading": [.body: 4],
-                        "MacBackButton": [.body: 4],
-                        "MacSection": [.body: 4],
-                    ]
-                )
-            ]
-        ),
     ]
 }

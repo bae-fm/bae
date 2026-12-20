@@ -95,6 +95,7 @@ struct LibrarySettingsTab: View {
                 case .sync:
                     SyncSettingsPage(
                         restoreCode: restoreCode,
+                        onBack: { path.removeLast() },
                         onResetDevice: onResetDevice,
                         onRestoreFromCode: onRestoreFromCode,
                         onCheckForUpdates: onCheckForUpdates,
@@ -197,6 +198,8 @@ private struct SyncSettingsPage: View {
     private var countsBody
 
     let restoreCode: RestoreCodeReveal
+    /// Goes back to the Library pane.
+    let onBack: () -> Void
     let onResetDevice: () -> Void
     let onRestoreFromCode: () -> Void
     let onCheckForUpdates: () -> Void
@@ -204,8 +207,6 @@ private struct SyncSettingsPage: View {
 
     @Environment(ConfigStore.self)
     private var configStore
-    @Environment(\.dismiss)
-    private var dismiss
     /// The S3 key sheet and the line after a save, which go when the page
     /// closes.
     @State
@@ -214,6 +215,7 @@ private struct SyncSettingsPage: View {
     init(
         restoreCode: RestoreCodeReveal,
         keyReplacement: S3KeyReplacement = S3KeyReplacement(),
+        onBack: @escaping () -> Void,
         onResetDevice: @escaping () -> Void,
         onRestoreFromCode: @escaping () -> Void,
         onCheckForUpdates: @escaping () -> Void,
@@ -221,6 +223,7 @@ private struct SyncSettingsPage: View {
     ) {
         self.restoreCode = restoreCode
         _keyReplacement = State(initialValue: keyReplacement)
+        self.onBack = onBack
         self.onResetDevice = onResetDevice
         self.onRestoreFromCode = onRestoreFromCode
         self.onCheckForUpdates = onCheckForUpdates
@@ -233,7 +236,7 @@ private struct SyncSettingsPage: View {
                 title: Text(verbatim: String(localized: "Sync")),
                 back: .init(
                     title: String(localized: "Library"),
-                    action: { dismiss() }
+                    action: onBack
                 )
             )
             .placedInPane()
@@ -295,6 +298,7 @@ private struct SyncSettingsPage: View {
         SyncSettingsPage(
             restoreCode: restoreCode,
             keyReplacement: keyReplacement,
+            onBack: {},
             onResetDevice: {},
             onRestoreFromCode: {},
             onCheckForUpdates: {},
