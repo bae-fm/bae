@@ -909,6 +909,7 @@ extension WorkBudgets {
         changeAlbumDetailTurns,
         changeSettingsMcpPortTurns,
         changeSettingsSaveCodecTurns,
+        chooseStorageCacheLimitTurns,
         changeSettingsSubsonicPasswordTurns,
         checkSettingsDiscogsKeyTurns,
         confirmDisableSettingsCastTurns,

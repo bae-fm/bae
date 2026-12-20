@@ -40,6 +40,7 @@ bae_swift_test_library(
         "WorkBudgets+ChangeSettingsSubsonicPassword.swift",
         "WorkBudgets+CheckSettingsDiscogsKey.swift",
         "WorkBudgets+ChooseAlbumRatingSystem.swift",
+        "WorkBudgets+ChooseStorageCacheLimit.swift",
         "WorkBudgets+ChooseTrackRatingSystem.swift",
         "WorkBudgets+ClearAlbumRating.swift",
         "WorkBudgets+ClearPlayingFrom.swift",

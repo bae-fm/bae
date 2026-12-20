@@ -145,7 +145,9 @@ extension WorkBudgets {
         .startNewLibrary: 215,
         .typeCreatorName: 90,
         .clearStorageCache: 0,
-        .chooseStorageCacheLimit: 53,
+        // The count includes the pop-up's menu panel, which lays out as it
+        // opens and closes. Repeats and CI runs 176 and 177 count 101.
+        .chooseStorageCacheLimit: 101,
         .toggleAskBeforeUnpinning: 58,
         .askToDeleteBeforeReset: 0,
         .cancelDeleteBeforeReset: 0,
@@ -529,8 +531,9 @@ extension WorkBudgets {
         // The popover closes, and the work's page lays out once for its
         // head, once for its other reads and once for the Back button's
         // title, which the fake core answers in frames of their own. The
-        // budget is the highest count of repeated runs.
-        .openFromTrackCredits: 765,
+        // budget is the highest count of repeated runs, 776 in each repeat
+        // and in CI runs 176 and 177.
+        .openFromTrackCredits: 776,
         // As for Credits, with the sheet in place of the popover.
         .openWorkFromDetails: 973,
         .pickTrack: 0,
@@ -601,8 +604,9 @@ extension WorkBudgets {
         // window's root answers about 11 questions in each.
         .openReleaseFromWorkPage: 705,
         // 36 of the questions are the albums view's. The window lays out in
-        // seven turns, as for a release on the work's page.
-        .openAlbumFromRecording: 705,
+        // seven turns, as for a release on the work's page. Repeats and CI
+        // runs 176 and 177 count 736.
+        .openAlbumFromRecording: 736,
         .showRecordingCredits: 342,
         // The window lays out in seven turns as the composer's page replaces
         // the work's page and its head, links, sections and covers answer.

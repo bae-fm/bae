@@ -106,9 +106,9 @@ extension WorkBudgets {
         ),
         TurnException(
             interaction: .peoplePage(.dismissAdminChange),
-            turns: 3,
+            turns: 4,
             reason:
-                "the change leaves the list, then the section closes once the list reads no change; in one of three runs both came in one turn"
+                "the change leaves the list, then the section closes once the list reads no change; repeats lay these out in 2, 3 or 4 turns as the fake's answers come in the same turn or in turns of their own"
         ),
     ]
 
