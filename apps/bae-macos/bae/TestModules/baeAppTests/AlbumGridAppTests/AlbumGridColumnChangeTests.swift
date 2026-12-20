@@ -271,17 +271,22 @@ struct AlbumGridColumnChangeTests {
             let columns = GridMotionChecks.topRow(before).count
             let began = CACurrentMediaTime()
             Self.resize(run.window, toWidth: Self.crossing(size))
-            // The slide is under way: a frame has shown the cards on the
-            // spring past their start, so the second change comes while the
-            // cards move, however few frames the machine draws.
-            try await Wait.until("a frame to show the slide partway") {
+            // The slide is under way: two frames have shown the cards on the
+            // spring, the later more than 50 ms after it began, so the
+            // second change comes while the cards move and the jump check
+            // reads their speed from the two, however few frames the machine
+            // draws.
+            try await Wait.until("two frames to show the slide partway") {
                 guard
                     let spring = run.recording.passes()
                         .last(where: { $0.time > began })?
                         .spring
                 else { return false }
-                return run.recording.samples()
-                    .contains { $0.motion && $0.time > spring.start + 0.05 }
+                let moving = run.recording.samples()
+                    .filter { $0.motion && $0.time >= spring.start }
+                return moving.count >= 2
+                    && moving.last.map { $0.time > spring.start + 0.05 }
+                        == true
             }
             let second = CACurrentMediaTime()
             Self.resize(run.window, toWidth: size.size.width)
