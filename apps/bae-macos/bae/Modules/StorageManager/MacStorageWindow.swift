@@ -70,9 +70,6 @@ public struct MacStorageWindow<Inspector: View>: View {
     private var selection: Set<String> = []
     @State
     private var inspectorPresented: Bool
-    /// The table's columns as the person last arranged them.
-    @AppStorage("storageManager.columnLayout")
-    private var columnLayout = StorageTableLayout.standard
     /// Runs row context-menu transitions, built once the environment is up.
     @Environment(SettingsNavigation.self)
     private var settingsNavigation
@@ -116,8 +113,13 @@ public struct MacStorageWindow<Inspector: View>: View {
 
     public var body: some View {
         HSplitView {
-            releaseList
-                .frame(minWidth: 440, maxHeight: .infinity)
+            StorageReleaseList(
+                selection: $selection,
+                sort: $sort,
+                inspectorPresented: $inspectorPresented,
+                runner: runner
+            )
+            .frame(minWidth: 440, maxHeight: .infinity)
 
             if inspectorPresented {
                 inspector()
@@ -193,7 +195,32 @@ public struct MacStorageWindow<Inspector: View>: View {
         .countsLayout(countsBody)
     }
 
-    private var releaseList: some View {
+    private func updateQuery() {
+        storageManagerStore.update(filter: filter, sort: sort, search: search)
+    }
+}
+
+/// The window's release list, its footer, and what shows while the list
+/// loads or fails. A view of its own, so that a new list, its count and its
+/// search answer run this body and not the window's, whose toolbar shows
+/// none of them.
+private struct StorageReleaseList: View {
+    @CountsBody(StorageReleaseList.self)
+    private var countsBody
+
+    @Binding
+    var selection: Set<String>
+    @Binding
+    var sort: BridgeStorageSort
+    @Binding
+    var inspectorPresented: Bool
+    /// Runs the rows' context-menu actions; nil until the window appears.
+    let runner: StorageActionRunner?
+
+    @Environment(StorageManagerStore.self)
+    private var storageManagerStore
+
+    var body: some View {
         VStack(spacing: 0) {
             if let list = storageManagerStore.list, let runner {
                 if let error = list.initialLoadError {
@@ -206,19 +233,18 @@ public struct MacStorageWindow<Inspector: View>: View {
                     )
                 }
                 else {
-                    MacTable(
+                    StorageListTable(
                         list: list,
                         selection: $selection,
                         sort: $sort,
                         inspectorPresented: $inspectorPresented,
-                        layout: $columnLayout,
-                        runner: runner,
+                        runner: runner
                     )
                     // The table's rows and header sit this far in from
                     // the pane's edges, as the board draws them.
                     .padding(.horizontal, ThemeSpace.related + ThemeSpace.line)
                     .overlay {
-                        if storageManagerStore.searching == true,
+                        if list.searching == true,
                             list.count?.rows == 0
                         {
                             // VoiceOver reads the table's column headings,
@@ -241,10 +267,41 @@ public struct MacStorageWindow<Inspector: View>: View {
                 Color.clear
             }
         }
+        .countsLayout(countsBody)
     }
+}
 
-    private func updateQuery() {
-        storageManagerStore.update(filter: filter, sort: sort, search: search)
+/// The list's table in the columns the person last arranged. A view of its
+/// own: SwiftUI finds a view that holds a stored setting changed each time
+/// its parent builds it, so the list around the table holds none and runs
+/// only when what it shows changes.
+private struct StorageListTable: View {
+    @CountsBody(StorageListTable.self)
+    private var countsBody
+
+    let list: StorageList
+    @Binding
+    var selection: Set<String>
+    @Binding
+    var sort: BridgeStorageSort
+    @Binding
+    var inspectorPresented: Bool
+    let runner: StorageActionRunner
+
+    /// The table's columns as the person last arranged them.
+    @AppStorage("storageManager.columnLayout")
+    private var layout = StorageTableLayout.standard
+
+    var body: some View {
+        MacTable(
+            list: list,
+            selection: $selection,
+            sort: $sort,
+            inspectorPresented: $inspectorPresented,
+            layout: $layout,
+            runner: runner,
+        )
+        .countsLayout(countsBody)
     }
 }
 

@@ -27,7 +27,18 @@ public final class StorageManagerStore {
     /// holds, wherever in the list they sit, with the storage actions every
     /// one of them allows, and whether Cancel is the only action one of them
     /// offers.
-    private var answer: BridgeStorageSelection?
+    private var answer: BridgeStorageSelection? {
+        didSet {
+            let sole = answer?.held?.sole?.releaseId
+            if sole != soleRelease { soleRelease = sole }
+        }
+    }
+    /// The one release the list holds among the ones core last answered for,
+    /// when it holds exactly one; `nil` for none or several. Nothing showing
+    /// it shows a release the list doesn't. It changes only when that
+    /// release does, so a new answer for the same release, or none while a
+    /// new list's selection read opens, runs no view that shows it.
+    public private(set) var soleRelease: String?
 
     @ObservationIgnored
     private let library: Library
@@ -70,32 +81,6 @@ public final class StorageManagerStore {
     ) {
         self.library = library
         self.onError = onError
-    }
-
-    /// The total size of the files of the releases the list holds, by its
-    /// count's last answer; `nil` until the list's count answers.
-    public var totalSize: UInt64? {
-        storageCount?.totalSize
-    }
-
-    /// Whether the search text narrows the list, by its count's last answer;
-    /// `nil` until the list's count answers.
-    public var searching: Bool? {
-        storageCount?.searching
-    }
-
-    /// What the list's count carries beside its rows, which for the Storage
-    /// Manager's list is always the total size and whether a search narrows
-    /// it.
-    private var storageCount: (totalSize: UInt64, searching: Bool)? {
-        guard let count = list?.count else { return nil }
-        guard case .storage(let totalSize, let searching)? = count.transferExtra
-        else {
-            preconditionFailure(
-                "the Storage Manager's list count carried \(count)"
-            )
-        }
-        return (totalSize, searching)
     }
 
     /// Show the list under `filter`, `sort` and the `search` text, which
@@ -181,13 +166,6 @@ public final class StorageManagerStore {
         catch {
             onError(error)
         }
-    }
-
-    /// The one release the list holds among the ones core last answered for,
-    /// when it holds exactly one; `nil` for none or several. Nothing showing
-    /// it shows a release the list doesn't.
-    public var soleRelease: String? {
-        answer?.held?.sole?.releaseId
     }
 
     /// The releases the list, as core reads it now, shows from the release

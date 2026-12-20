@@ -136,12 +136,12 @@ struct StorageManagerStoreTests {
 
         store.update(filter: .all, sort: byTitle, search: "")
         try await Wait.until { store.list?.count?.rows == 3 }
-        #expect(store.totalSize == 7)
-        #expect(store.searching == false)
+        #expect(store.list?.totalSize == 7)
+        #expect(store.list?.searching == false)
 
         store.update(filter: .all, sort: bySize, search: "")
         store.update(filter: .local, sort: bySize, search: "Album")
-        try await Wait.until { store.searching == true }
+        try await Wait.until { store.list?.searching == true }
 
         #expect(
             reads.opened == [

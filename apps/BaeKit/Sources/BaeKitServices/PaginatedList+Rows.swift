@@ -16,3 +16,31 @@ public typealias HistoryList = PaginatedList<BridgeHistoryPlay>
 /// `BridgeStorageRow` (a release and its album) the manager's query returned
 /// at its position.
 public typealias StorageList = PaginatedList<BridgeStorageRow>
+
+extension PaginatedList where Row == BridgeStorageRow {
+    /// The total size of the files of the releases the list holds, by its
+    /// count's last answer; `nil` until the list's count answers.
+    public var totalSize: UInt64? {
+        storageCount?.totalSize
+    }
+
+    /// Whether the search text narrows the list, by its count's last answer;
+    /// `nil` until the list's count answers.
+    public var searching: Bool? {
+        storageCount?.searching
+    }
+
+    /// What the list's count carries beside its rows, which for the Storage
+    /// Manager's list is always the total size and whether a search narrows
+    /// it.
+    private var storageCount: (totalSize: UInt64, searching: Bool)? {
+        guard let count else { return nil }
+        guard case .storage(let totalSize, let searching)? = count.transferExtra
+        else {
+            preconditionFailure(
+                "the Storage Manager's list count carried \(count)"
+            )
+        }
+        return (totalSize, searching)
+    }
+}

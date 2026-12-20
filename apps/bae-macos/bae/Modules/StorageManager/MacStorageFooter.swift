@@ -13,10 +13,10 @@ struct MacStorageFooter: View {
     @CountsBody(MacStorageFooter.self)
     private var countsBody
 
+    /// The list whose count gives the release count and the total size of
+    /// every row the current filter matches, neither shown until the count
+    /// answers.
     let list: StorageList
-    /// The size of every row the current filter matches; nil, and not shown,
-    /// until fetched.
-    let totalSize: UInt64?
     /// Each transfer queue holding work; nil, and not shown, while it holds
     /// none and until its read answers.
     let uploadQueue: BridgeUploadQueueRun?
@@ -29,7 +29,7 @@ struct MacStorageFooter: View {
     private var summary: Text? {
         // An Int, so the text reads the catalog's "%lld releases".
         let releases = list.count.map { Text("\(Int($0.rows)) releases") }
-        let total = totalSize.flatMap {
+        let total = list.totalSize.flatMap {
             $0 > 0 ? Text("Total: \($0.fileSizeText)") : nil
         }
         return switch (releases, total) {
@@ -88,9 +88,9 @@ struct MacStorageFooter: View {
     }
 }
 
-/// `MacStorageFooter` over what the Storage Manager's store reads: its total
-/// size and each queue's value. Only this view reads them, so a change to one
-/// redraws the footer and not the window around it.
+/// `MacStorageFooter` over what the Storage Manager's store reads: each
+/// queue's value. Only this view reads them, so a change to one redraws the
+/// footer and not the window around it.
 struct MacStorageFooterContainer: View {
     @CountsBody(MacStorageFooterContainer.self)
     private var countsBody
@@ -101,7 +101,6 @@ struct MacStorageFooterContainer: View {
     var body: some View {
         MacStorageFooter(
             list: list,
-            totalSize: store.totalSize,
             uploadQueue: store.uploadQueue,
             downloadQueue: store.downloadQueue,
             outputQueue: store.outputQueue

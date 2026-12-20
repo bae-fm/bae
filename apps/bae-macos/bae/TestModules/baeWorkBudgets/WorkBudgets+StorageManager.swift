@@ -59,102 +59,20 @@ extension WorkBudgets {
         ),
     ]
 
-    /// Why the views run again as the list's filter, search or sort
-    /// changes: the store sets its selection's answer to none and then to
-    /// the new list's answer, and replaces the list, whose count answers
-    /// after its rows.
-    static let listChangeReasons = (
-        window:
-            "the window runs as its filter, search or sort changes and again as the store's new list replaces the old one",
-        inspector:
-            "the inspector reads the store's selection answer, which the store sets to none and then to the new list's answer, though it shows Select a release both times",
-        footer:
-            "the footer runs as the new list replaces the old one and again as its count answers with the new total",
-        toolbar:
-            "the toolbar's Inspector button and filter control run a second time while the list changes, though they show what they showed before"
-    )
-
     static let storageManagerExceptions: [[Exception]] =
         [
-            exceptions(
-                of: .storageManager(.filterByText),
-                [
-                    (
-                        listChangeReasons.window,
-                        ["MacStorageWindow": [.body: 2]]
-                    ),
-                    (
-                        listChangeReasons.inspector,
-                        ["StorageInspector": [.body: 2]]
-                    ),
-                    (
-                        listChangeReasons.footer,
-                        [
-                            "MacStorageFooterContainer": [.body: 2],
-                            "MacStorageFooter": [.body: 2],
-                        ]
-                    ),
-                    (
-                        listChangeReasons.toolbar,
-                        [
-                            "MacIconButton": [.body: 2],
-                            "MacSegmentedControl": [.body: 2],
-                        ]
-                    ),
-                ]
-            ),
-            exceptions(
-                of: .storageManager(.showCloudReleases),
-                [
-                    (
-                        listChangeReasons.window,
-                        ["MacStorageWindow": [.body: 2]]
-                    ),
-                    (
-                        listChangeReasons.inspector,
-                        ["StorageInspector": [.body: 2]]
-                    ),
-                    (
-                        listChangeReasons.footer,
-                        [
-                            "MacStorageFooterContainer": [.body: 2],
-                            "MacStorageFooter": [.body: 2],
-                        ]
-                    ),
-                    (
-                        "\(listChangeReasons.toolbar); in one of four runs, when the new list and its count answer in turns of their own",
-                        [
-                            "MacIconButton": [.body: 2],
-                            "MacSegmentedControl": [.body: 2],
-                        ]
-                    ),
-                ]
-            ),
             exceptions(
                 of: .storageManager(.sortBySize),
                 [
                     (
-                        listChangeReasons.window,
-                        ["MacStorageWindow": [.body: 2]]
-                    ),
-                    (
-                        listChangeReasons.inspector,
-                        ["StorageInspector": [.body: 2]]
-                    ),
-                    (
-                        "the footer runs as the sorted list replaces the old one and again as its count answers, though the total stays as it was",
-                        ["MacStorageFooterContainer": [.body: 2]]
-                    ),
-                    (
-                        listChangeReasons.toolbar,
+                        "the list and its table hold the sort that the table's heading shows: they run as the heading takes the new sort and again as the sorted list replaces the old one",
                         [
-                            "MacIconButton": [.body: 2],
-                            "MacSegmentedControl": [.body: 2],
+                            "StorageListTable": [.body: 2],
+                            "StorageReleaseList": [.body: 2],
                         ]
-                    ),
+                    )
                 ]
             ),
-
             exceptions(
                 of: .storageManager(.selectRelease),
                 [

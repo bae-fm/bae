@@ -117,20 +117,20 @@ extension WorkBudgets {
         .storageAction(.confirmMoveReleaseToCloud): 212,
         .storageAction(.retryFailedPin): 417,
         .storageAction(.askWhereToMoveToThisMac): 0,
-        .storageManager(.selectRelease): 146,
-        .storageManager(.commandClickRelease): 68,
-        .storageManager(.askToMoveToCloud): 62,
-        .storageManager(.confirmMoveToCloud): 62,
+        .storageManager(.selectRelease): 164,
+        .storageManager(.commandClickRelease): 86,
+        .storageManager(.askToMoveToCloud): 98,
+        .storageManager(.confirmMoveToCloud): 98,
         .storageManager(.pinRelease): 1,
-        .storageManager(.askToUnpin): 87,
-        .storageManager(.confirmUnpin): 62,
-        // Four runs give 539 to 580 for the one row left on screen: in the
-        // higher runs the footer and the hairline above it lay out again.
-        .storageManager(.filterByText): 580,
-        // Five repeats give 935 to 976 for the two rows left on screen.
-        .storageManager(.showCloudReleases): 976,
-        // Three repeats give 1804 each time for the four rows on screen.
-        .storageManager(.sortBySize): 1804,
+        .storageManager(.askToUnpin): 98,
+        .storageManager(.confirmUnpin): 98,
+        // Four runs give 602 to 651 for the one row left on screen: in the
+        // higher run the footer, the list and its table lay out again.
+        .storageManager(.filterByText): 651,
+        // Three repeats give 998 each time for the two rows left on screen.
+        .storageManager(.showCloudReleases): 998,
+        // Three repeats give 1894 each time for the four rows on screen.
+        .storageManager(.sortBySize): 1894,
         // Three repeats of the case give 478, 478 and 482.
         .welcomeCode(.acknowledgeEndedInvite): 482,
         // Three repeats of the case give this count each time.
