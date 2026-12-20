@@ -69,9 +69,12 @@ class PlaybackBoardShots : BaeBoardShot() {
 /** Where the boards pin the full player's sheet, from the top of the screen. */
 private val FULL_PLAYER_TOP = 40.dp
 
-/** Where the board opens the full player's More menu, from the top of the screen and in from its right edge. */
+/**
+ * Where the board opens the full player's More menu, from the top of the screen and in from its right edge: its top
+ * 4 dp above the foot of More, its right edge at More's.
+ */
 private val MORE_MENU_TOP = 140.dp
-private val MORE_MENU_END = 16.dp
+private val MORE_MENU_END = 20.dp
 
 /**
  * The full player as the boards draw it: a sheet over the library, which the scrim dims, with [staging]'s track in the

@@ -7,7 +7,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidMenuItemStyle
 import fm.bae.app.ui.components.TrackMenuItems
 import fm.bae.app.ui.playback.AndroidFullPlayer
@@ -78,7 +77,7 @@ internal fun FullPlayer(
                 )
             }
             if (menuOpen) {
-                OpenMenu(top = MENU_TOP, end = ThemeSpace.related) {
+                OpenMenu(top = MENU_TOP, end = MENU_END) {
                     AndroidMenuItemStyle { noTrackActions.nowPlayingMenu(staging.track)?.let { TrackMenuItems(it, close = {}) } }
                 }
             }
@@ -86,4 +85,6 @@ internal fun FullPlayer(
     }
 }
 
-private val MENU_TOP = 56.dp
+/** Where the board opens the More menu: its top 4 dp above the foot of More, its right edge at More's. */
+private val MENU_TOP = 52.dp
+private val MENU_END = 12.dp
