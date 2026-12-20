@@ -10,7 +10,7 @@ grid tests. The library-change bundle credits one album to three artists and
 four albums to a fourth, and adds the oldest album with twelve discs and 147
 tracks. Every bundle but the closing and smoke ones adds a watched folder of 200
 import candidates, each stored state in turn.
-The storage bundle's library has storage. The smoke bundle's library is the
+The smoke bundle's library is the
 short library's six albums, with tracks of half a minute. The closing and
 smoke bundles' libraries have no watched folder: their tests close the library
 and open it again, and the app scans a watched folder again when it opens a
@@ -149,10 +149,6 @@ if bundle not in ("baeAppSmokeTests", "baeAppClosingTests"):
     fixture["watched_folders"] = [
         {"path": f"{root}/music", "candidates": candidates}
     ]
-
-if bundle == "baeAppStorageTests":
-    # The library has storage, which the app keeps in memory.
-    fixture["storage"] = True
 
 with open(f"{root}/library.json", "w") as file:
     json.dump(fixture, file)

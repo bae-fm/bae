@@ -49,11 +49,6 @@ enum Interaction: Hashable, Sendable {
     /// Details shows why a library's data kept it from opening.
     case showWelcomeOpenFailureDetails
 
-    /// A click on Sync in Library settings opens the sync status.
-    case openSyncSettings
-    /// A click on Show on the Sync page reveals the restore code.
-    case showRestoreCode
-
     /// A click on an album's card in the grid opens the album's detail.
     case openAlbumDetail
     /// A click on Less or More changes the album header's Detail setting.

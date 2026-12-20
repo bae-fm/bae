@@ -354,7 +354,6 @@ APP_TESTS = ["//apps/bae-macos/bae/TestModules/baeAppTests"] + [
     "baeAppTests",
     "baeAppClosingTests",
     "baeAppLibraryChangeTests",
-    "baeAppStorageTests",
     "baeAppSmokeTests",
 ]]
 
@@ -462,24 +461,6 @@ bae_mac_test(
     timeout = "moderate",
     deps = [
         "//apps/bae-macos/bae/TestModules/baeAppLibraryChangeTests",
-        APP_HOST,
-    ],
-)
-
-# The tests of a library with storage, which the app keeps in memory.
-bae_mac_test(
-    name = "baeAppStorageTests",
-    kind = "interaction",
-    command_line_args = NEWEST_FIRST,
-    data = TEST_RESOURCES,
-    env = APP_TESTS_ENV,
-    opens_windows = True,
-    pre_action = ":baeAppStorageTests_library",
-    principal_class = "AppOpensItsLibrary",
-    test_host = ":bae",
-    timeout = "moderate",
-    deps = [
-        "//apps/bae-macos/bae/TestModules/baeAppStorageTests",
         APP_HOST,
     ],
 )

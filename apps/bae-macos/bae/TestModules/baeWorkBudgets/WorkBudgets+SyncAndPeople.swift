@@ -2,6 +2,10 @@ import BaeKitViews
 
 /// Actions the person can take on the Library pane's Sync page.
 enum SyncPageInteraction: Hashable, Sendable {
+    /// A click on Sync in the Library pane opens the Sync page.
+    case openSyncPage
+    /// Show on the Sync page shows the whole restore code.
+    case showRestoreCode
     /// Retry now under a waiting status asks core to sync again.
     case retrySyncNow
     /// Replace key… opens the S3 key sheet.

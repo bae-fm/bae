@@ -88,6 +88,8 @@ extension WorkBudgets {
         // CI's runs of the whole class count 113; named runs count 108.
         .releaseEditor(.readEditorDocument): 113,
         .releaseEditor(.closeEditorDocument): 192,
+        .syncPage(.openSyncPage): 276,
+        .syncPage(.showRestoreCode): 76,
         .syncPage(.retrySyncNow): 0,
         .syncPage(.openS3KeySheet): 534,
         .syncPage(.leaveSyncPage): 34,
@@ -240,8 +242,6 @@ extension WorkBudgets {
         .clearPlayingFrom: 147,
         .turnOnQueueShuffle: 415,
         .turnOffQueueShuffle: 261,
-        .openSyncSettings: 1157,
-        .showRestoreCode: 971,
         // In the Library alone, 20 of the questions are the albums view's.
         .openAlbumDetail: 773,
         // Settings interaction totals.

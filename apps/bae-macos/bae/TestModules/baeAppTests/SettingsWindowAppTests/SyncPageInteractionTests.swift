@@ -12,12 +12,46 @@ import Testing
 @testable import baeWorkBudgets
 
 /// Spec, §6.4, *The Sync page*: the Library pane's Sync page shows the
-/// library's sync state, with the button of its fix; §6.2, *Replacing the S3
+/// library's sync state, with the button of its fix, and the restore code,
+/// partly hidden until Show; §6.2, *Replacing the S3
 /// key*: the page of an S3 library replaces the library's key.
 @MainActor
 @Suite("Sync page interactions", .serialized)
 struct SyncPageInteractionTests {
     private static let keyId = "AKIAFAKEKEY"
+
+    @Test("Clicking Sync opens the page with the library's status")
+    func syncOpensThePage() async throws {
+        try await Self.openLibrary { settings in
+            #expect(
+                settings.app.line.calls.all.filter {
+                    $0.name == "generateRestoreCode"
+                } == [RecordedCall("generateRestoreCode")]
+            )
+            let sync = try #require(try Self.syncRow(settings))
+            try await settings.interact(.syncPage(.openSyncPage)) {
+                try settings.click(sync)
+                try await settings.settled("the Sync page to open") {
+                    try settings.nodes().contains { $0.textWords == "Status" }
+                }
+            } check: {
+                try settings.expectText("Synced")
+                try settings.expectText("Restore code, partly hidden")
+            }
+        }
+    }
+
+    @Test("Show beside the restore code shows the whole code")
+    func showShowsTheRestoreCode() async throws {
+        try await Self.open { settings in
+            let show = try settings.control("Show", role: kAXButtonRole)
+            try await settings.interact(.syncPage(.showRestoreCode)) {
+                try settings.click(show)
+            } check: {
+                try settings.expectText(BridgeRestoreCodeShare.fake.code)
+            }
+        }
+    }
 
     @Test("Retry now under a waiting status asks core to sync again")
     func retryNowAsksCoreToSync() async throws {
@@ -86,9 +120,9 @@ struct SyncPageInteractionTests {
         return shown
     }
 
-    /// The Library pane's Sync page of a library with S3 storage, showing
-    /// `shown`.
-    private static func open(
+    /// The Library pane of a library with S3 storage whose sync status
+    /// shows `shown`, once it shows the Sync row.
+    private static func openLibrary(
         shown: BridgeSyncShown = .fixtureSynced,
         _ body: (SettingsInteractionWindow) async throws -> Void
     ) async throws {
@@ -108,24 +142,32 @@ struct SyncPageInteractionTests {
             },
             body: { settings in
                 try await settings.settled("the Sync row to show") {
-                    try settings.screen.element(
-                        startingWith: "Sync, ",
-                        as: .button
-                    ) != nil
-                }
-                try settings.click(
-                    #require(
-                        try settings.screen.element(
-                            startingWith: "Sync, ",
-                            as: .button
-                        )
-                    )
-                )
-                try await settings.settled("the Sync page to open") {
-                    try settings.nodes().contains { $0.textWords == "Status" }
+                    try syncRow(settings) != nil
                 }
                 try await body(settings)
             }
         )
+    }
+
+    /// The Library pane's Sync page of a library with S3 storage, showing
+    /// `shown`.
+    private static func open(
+        shown: BridgeSyncShown = .fixtureSynced,
+        _ body: (SettingsInteractionWindow) async throws -> Void
+    ) async throws {
+        try await openLibrary(shown: shown) { settings in
+            try settings.click(#require(try syncRow(settings)))
+            try await settings.settled("the Sync page to open") {
+                try settings.nodes().contains { $0.textWords == "Status" }
+            }
+            try await body(settings)
+        }
+    }
+
+    /// The Library pane's Sync row, which names the sync status.
+    private static func syncRow(_ settings: SettingsInteractionWindow) throws
+        -> AccessibilityTree.Node?
+    {
+        try settings.screen.element(startingWith: "Sync, ", as: .button)
     }
 }

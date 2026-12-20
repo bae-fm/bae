@@ -104,7 +104,6 @@ PACKAGES = {
     "apps/bae-macos/bae/TestModules/baeAppHost": ["any", "bazel", "swift"],
     "apps/bae-macos/bae/TestModules/baeAppLibraryChangeTests": ["any", "bazel", "swift"],
     "apps/bae-macos/bae/TestModules/baeAppSmokeTests": ["any", "bazel", "swift"],
-    "apps/bae-macos/bae/TestModules/baeAppStorageTests": ["any", "bazel", "swift"],
     "apps/bae-macos/bae/TestModules/baeAppTestSupport": ["any", "bazel", "swift"],
     "apps/bae-macos/bae/TestModules/baeAppTests": ["any", "bazel", "swift"],
     "apps/bae-macos/bae/TestModules/baeAppTests/AlbumGridAppTests": ["any", "bazel", "swift"],
