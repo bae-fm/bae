@@ -595,6 +595,7 @@ enum Interaction: Hashable, Sendable {
     case peoplePage(PeoplePageInteraction)
     case storageAction(StorageActionInteraction)
     case storageManager(StorageManagerInteraction)
+    case welcomeCode(WelcomeCodeInteraction)
 }
 
 // swiftlint:enable type_body_length
@@ -610,7 +611,7 @@ enum WorkBudgets: WorkBudgetTableWithTurns {
     static let turnExceptions: [TurnException] =
         settingsTurnExceptions + welcomeTurnExceptions
         + releaseEditorTurnExceptions + syncAndPeopleTurnExceptions
-        + storageManagerTurnExceptions
+        + storageManagerTurnExceptions + welcomeCodeTurnExceptions
         + menuChoiceTurns + [
             openAlbumDetailTurns,
             playAlbumFromCardMenuTurns,
@@ -754,7 +755,7 @@ extension WorkBudgets {
     static let exceptions: [Exception] =
         (welcomeExceptions + openingExceptions + settingsExceptions
         + libraryExceptions + releaseEditorExceptions + syncAndPeopleExceptions
-        + storageManagerExceptions)
+        + storageManagerExceptions + welcomeCodeExceptions)
         .flatMap { $0 }
 
     private static let openingExceptions: [[Exception]] = [

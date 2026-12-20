@@ -321,7 +321,8 @@
         private func waitForCall(
             _ name: String,
             _ arguments: String,
-            whenParked: () -> Void = {}
+            whenParked: () -> Void = {},
+            cancel: CallCancel? = nil
         ) async throws {
             let command = UnansweredCommand.current
             try await withCheckedThrowingContinuation {
@@ -330,8 +331,11 @@
                     let notify = calls.recordBeforeNotifying(
                         RecordedCall(name, arguments)
                     )
-                    guard !isClosed else { return (false, notify) }
+                    guard !isClosed, cancel?.isCancelled != true else {
+                        return (false, notify)
+                    }
                     arrivals += 1
+                    cancel?.arrival = arrivals
                     parked.append(
                         ParkedCall(
                             name: name,
@@ -369,6 +373,14 @@
         }
 
         typealias Resume = CheckedContinuation<Void, any Error>
+
+        /// Whether the task that made a cancellable call was cancelled, and the
+        /// arrival of the call while it waits in the line. Read and written
+        /// under the line's lock.
+        private final class CallCancel: @unchecked Sendable {
+            var isCancelled = false
+            var arrival: Int?
+        }
 
         private struct ParkedCall {
             let name: String
@@ -466,6 +478,48 @@
         /// A reader took the answer last handed on to it.
         func answerTaken() {
             onTheirWayNow -= 1
+        }
+    }
+
+    extension OwedAnswers {
+        /// A suspending call that the app may cancel, as it cancels a running
+        /// restore: once the task that made it is cancelled, the call leaves
+        /// the line and throws `CancellationError`, as a cancelled call to
+        /// core ends. Until then it waits for its turn as `call` does.
+        public func cancellableCall<Value: Sendable>(
+            _ name: String,
+            _ arguments: String = "",
+            answer: @Sendable () throws -> Value
+        ) async throws -> Value {
+            let cancel = CallCancel()
+            try await withTaskCancellationHandler {
+                try await waitForCall(name, arguments, cancel: cancel)
+            } onCancel: {
+                end(cancel)
+            }
+            defer { locking { onTheirWayNow -= 1 } }
+            return try answer()
+        }
+
+        /// Ends the call `cancel` belongs to with `CancellationError`, if it
+        /// waits in the line, and keeps a call that has not reached the line
+        /// from waiting there.
+        private func end(_ cancel: CallCancel) {
+            let resume: (() -> Void)? = locking {
+                cancel.isCancelled = true
+                guard let arrival = cancel.arrival,
+                    let index = parked.firstIndex(where: {
+                        $0.arrival == arrival
+                    })
+                else { return nil }
+                let call = parked.remove(at: index)
+                recount()
+                return {
+                    call.command?.changeCallsInFake(by: -1)
+                    call.resume.resume(throwing: CancellationError())
+                }
+            }
+            resume?()
         }
     }
 #endif

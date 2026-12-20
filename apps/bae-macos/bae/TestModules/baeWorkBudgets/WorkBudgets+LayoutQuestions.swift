@@ -105,6 +105,9 @@ extension WorkBudgets {
         .storageManager(.pinRelease): 1,
         .storageManager(.askToUnpin): 87,
         .storageManager(.confirmUnpin): 62,
+        // Three repeats of the case give 525 and 529.
+        .welcomeCode(.acknowledgeEndedInvite): 529,
+        .welcomeCode(.cancelRestore): 474,
         .startNewLibrary: 215,
         .typeCreatorName: 90,
         .clearStorageCache: 0,

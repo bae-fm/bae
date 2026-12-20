@@ -198,6 +198,7 @@ bae_swift_test_library(
         "WorkBudgets+UnheartTrack.swift",
         "WorkBudgets+UnmutePlayback.swift",
         "WorkBudgets+Welcome.swift",
+        "WorkBudgets+WelcomeCode.swift",
     ],
     module_name = "baeWorkBudgets",
     visibility = ["//visibility:public"],

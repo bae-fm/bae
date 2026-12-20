@@ -150,7 +150,8 @@
         ) async throws -> BridgeBootstrapResult {
             try await answerBootstrap(
                 "restoreFromCode",
-                "\(code), \(credentials?.accessKeyId ?? "no key")"
+                "\(code), \(credentials?.accessKeyId ?? "no key")",
+                cancellable: true
             )
         }
 
@@ -163,7 +164,8 @@
         ) async throws -> BridgeBootstrapResult {
             try await answerBootstrap(
                 "restoreFromSavedCode",
-                saved.info().libraryId
+                saved.info().libraryId,
+                cancellable: true
             )
         }
 
@@ -187,15 +189,27 @@
             try await answerBootstrap("joinWithPairing", code)
         }
 
-        private func answerBootstrap(_ name: String, _ arguments: String)
-            async throws -> BridgeBootstrapResult
-        {
-            try await line.call(name, arguments) {
+        /// The answer `bootstrapResult` gives. A restore, which the app
+        /// cancels by cancelling its task, is `cancellable`: it ends as
+        /// cancelled once the app cancels it, as core's restore does. A join
+        /// takes its cancel through its `BridgeJoinControl`, which the fake
+        /// does not read.
+        private func answerBootstrap(
+            _ name: String,
+            _ arguments: String,
+            cancellable: Bool = false
+        ) async throws -> BridgeBootstrapResult {
+            let answer: @Sendable () throws -> BridgeBootstrapResult = {
+                [line, bootstrapResult] in
                 guard let result = bootstrapResult.value else {
                     throw line.fail("The test gave no answer for \(name)")
                 }
                 return result
             }
+            return
+                try await cancellable
+                ? line.cancellableCall(name, arguments, answer: answer)
+                : line.call(name, arguments, answer: answer)
         }
 
         /// The joins under way, of which the fake has none.

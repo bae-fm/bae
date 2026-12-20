@@ -136,6 +136,48 @@ struct WelcomeCodeInteractionTests {
         }
     }
 
+    @Test("OK on an ended invite shows Enter code again with no code")
+    func okOnAnEndedInviteShowsEnterCode() async throws {
+        try await Self.open(ends: true) { welcome in
+            try await welcome.withKeyFocus {
+                try await Self.askName(welcome)
+                try welcome.press("Join")
+                try await welcome.settle { try welcome.control("OK") != nil }
+                #expect(try welcome.words().contains("This invite has ended"))
+                try await welcome.countPress(
+                    .welcomeCode(.acknowledgeEndedInvite),
+                    "OK"
+                ) {
+                    try welcome.control("Continue")?.enabled == false
+                }
+                #expect(welcome.codeEditor()?.string == "")
+            }
+        }
+    }
+
+    @Test("Cancel on a running restore stops it and shows Enter code again")
+    func cancelStopsARunningRestore() async throws {
+        try await Self.open(opens: true) { welcome in
+            welcome.host.line.hold(call: "restoreFromCode")
+            try await welcome.withKeyFocus {
+                try await Self.enter(Codes.restoreCode, into: welcome)
+                try welcome.press("Continue")
+                try await welcome.settle {
+                    welcome.window.attachedSheet == nil
+                        && !welcome.calls("restoreFromCode").isEmpty
+                }
+                try await welcome.countPress(
+                    .welcomeCode(.cancelRestore),
+                    "Cancel"
+                ) {
+                    try welcome.control("Continue")?.enabled == true
+                }
+            }
+            #expect(!welcome.host.line.handOnHeld(call: "restoreFromCode"))
+            #expect(!welcome.app.libraryIsOpen)
+        }
+    }
+
     @Test("Continue on a pairing code shows the code to check")
     func continueOnAPairingCodeShowsTheCodeToCheck() async throws {
         try await Self.open(states: [Codes.waiting]) { welcome in
@@ -217,7 +259,9 @@ struct WelcomeCodeInteractionTests {
             #expect(welcome.calls("forgetSavedRestoreCode") == ["library-9"])
         }
     }
+}
 
+extension WelcomeCodeInteractionTests {
     /// Opens the Enter code sheet and types `code` in it.
     private static func enter(_ code: String, into welcome: WelcomeWindow)
         async throws
@@ -242,9 +286,11 @@ struct WelcomeCodeInteractionTests {
 
     /// The welcome over a core that reads the fixture's codes and keeps the
     /// saved code of Studio when `savedCodes`. A restore or join says
-    /// `states`, then hands the app a library when `opens`.
+    /// `states`, then hands the app a library when `opens`, or ends without
+    /// letting this Mac in when `ends`.
     private static func open(
         opens: Bool = false,
+        ends: Bool = false,
         states: [BridgeBootstrapState] = [],
         savedCodes: Bool = false,
         _ body: (WelcomeWindow) async throws -> Void
@@ -259,7 +305,7 @@ struct WelcomeCodeInteractionTests {
                     )
                 )
                 host.bootstrapResult.change {
-                    $0 = opens ? restored : nil
+                    $0 = ends ? .declined : opens ? restored : nil
                 }
                 host.bootstrapStates.change { $0 = states }
                 if savedCodes {
