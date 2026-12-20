@@ -29,6 +29,8 @@ public struct MacImportWindow: View {
     var releaseEditor
     @Environment(ImportStore.self)
     var importStore
+    @Environment(BugReports.self)
+    var bugReports
 
     /// Store where imports go; the destination shows only when the library
     /// syncs.
