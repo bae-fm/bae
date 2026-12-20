@@ -116,7 +116,8 @@ extension WorkBudgets {
         .cloudHomeSetup(.continueToProvider): 770,
         .cloudHomeSetup(.leaveProviderScreen): 414,
         .cloudHomeSetup(.closeProviderList): 0,
-        .cloudHomeSetup(.setUpS3): 904,
+        // Three repeats of the case give this count each time.
+        .cloudHomeSetup(.setUpS3): 667,
         .cloudHomeSetup(.finishSetup): 92,
         .startNewLibrary: 215,
         .typeCreatorName: 90,

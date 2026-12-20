@@ -18,11 +18,12 @@ enum CloudHomeSetupInteraction: Hashable, Sendable {
 
 extension WorkBudgets {
     static let cloudHomeSetupTurnExceptions: [TurnException] = [
+        // Three repeats of the case give 6 turns each time.
         TurnException(
             interaction: .cloudHomeSetup(.setUpS3),
             turns: 6,
             reason:
-                "the form gives way to the setup's running line, the setup's answer shows the restore code step, and the restore code's read answers"
+                "the form gives way to the setup's running line, the setup's answer shows the restore code's screen, and the code arrives; after each, the sheet takes its new height and the window lays out again on the next turn"
         )
     ]
 
@@ -31,24 +32,16 @@ extension WorkBudgets {
             of: .cloudHomeSetup(.setUpS3),
             [
                 (
-                    "the setup step draws again as the setup starts and shows its running line",
+                    // Three repeats of the case give these counts each time.
+                    "the restore code's section draws again as the code arrives in place of its spinner",
                     [
-                        "SetupStep": [.body: 2],
-                        "StorageSetupRunLine": [.body: 2],
+                        "MacBoxRows": [.body: 5],
+                        "MacSection": [.body: 5],
+                        "SettingsFormSection": [.body: 5],
+                        "MacRestoreCode": [.body: 5],
                     ]
-                ),
-                (
-                    "the restore code step takes the form's place and its sections draw again as the restore code's read answers",
-                    [
-                        "MacBoxRows": [.body: 11],
-                        "MacSection": [.body: 11],
-                        "SettingsFormSection": [.body: 11],
-                        "MacRestoreCode": [.body: 7],
-                        "MacButton": [.body: 10],
-                        "MacSheetFooter": [.body: 3],
-                    ]
-                ),
+                )
             ]
-        ),
+        )
     ]
 }
