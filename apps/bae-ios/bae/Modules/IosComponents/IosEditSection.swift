@@ -40,6 +40,9 @@ public struct IosEditSection<Content: View>: View {
                 content.padding(.top, ThemeSpace.compact)
             }
         }
+        // The section spans the body's width, its label or control at the
+        // leading edge.
+        .frame(maxWidth: .infinity, alignment: .leading)
         .countsLayout(countsBody)
     }
 }
