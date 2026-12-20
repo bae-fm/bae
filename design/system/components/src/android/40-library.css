@@ -88,7 +88,7 @@
 .bae-a-menu-check { display: inline-flex; fill: var(--accent); }
 .bae-a-menu-heading { padding: var(--space-inline) var(--space-group); font: var(--type-android-detail-weight) var(--type-android-detail-size)/var(--type-android-detail-line-height) var(--font-android); color: var(--text-secondary); }
 .bae-a-menu-divider { height: 1px; margin: var(--space-related) 0; background: var(--hairline); }
-.bae-a-searchsection { padding: var(--space-related) var(--space-edge); font: var(--type-android-heading-weight) var(--type-android-heading-size)/var(--type-android-heading-line-height) var(--font-android); color: var(--text-secondary); }
+.bae-a-searchsection { display: flex; align-items: baseline; padding: var(--space-related) var(--space-edge); font: var(--type-android-heading-weight) var(--type-android-heading-size)/var(--type-android-heading-line-height) var(--font-android); color: var(--text-secondary); }
 .bae-a-librow { display: flex; align-items: center; gap: var(--space-group); padding: var(--space-related) var(--space-edge); }
 .bae-a-librow-text { flex: 1; min-width: 0; }
 .bae-a-librow-title { font: var(--type-android-row-title-weight) var(--type-android-row-title-size)/var(--type-android-row-title-line-height) var(--font-android); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

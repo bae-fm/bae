@@ -1,7 +1,7 @@
   // ---- Search ----
   // `count`: how many rows the section lists, after the title in tertiary text (a person's page counts its sections; no list row or page header shows a count). `seeAll`: a long section shows five rows and See all at the heading's end opens the whole list.
   function AndroidSearchSection(props) {
-    return h('div', { className: cx('bae-a-searchsection', props.seeAll && 'bae-a-searchsection-all') }, props.title,
+    return h('div', { className: 'bae-a-searchsection' }, props.title,
       props.count != null ? h('span', { className: 'bae-a-searchsection-n' }, props.count) : null,
       props.seeAll ? h('a', { className: 'bae-a-searchsection-all-link', role: 'link' }, 'See all') : null);
   }
