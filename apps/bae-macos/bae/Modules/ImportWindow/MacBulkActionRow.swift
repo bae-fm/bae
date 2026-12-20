@@ -12,7 +12,9 @@ struct MacBulkActionRow: View {
     private var countsBody
 
     let offer: ImportCandidateActionOffer
-    let importDestination: Binding<BridgeImportDestination>?
+    let importDestination: BridgeImportDestination?
+    /// Send the destination the person picks.
+    let onSelectDestination: (BridgeImportDestination) -> Void
     let action: () -> Void
 
     private var isConstructive: Bool { offer.isConstructive }
@@ -31,13 +33,16 @@ struct MacBulkActionRow: View {
                     .modifier(
                         NamedByLabelAndCount(
                             offer: offer,
-                            destination: importDestination.wrappedValue.title
+                            destination: importDestination.title
                         )
                     )
                     // The board's button holds only the name, and a spacer of its own
                     // pushes the destination menu and the count to the right.
                     Spacer(minLength: 0)
-                    MacImportDestination(destination: importDestination)
+                    MacImportDestination(
+                        destination: importDestination,
+                        select: onSelectDestination
+                    )
                     count
                 }
                 .modifier(BulkRowSurface(isPressed: false))

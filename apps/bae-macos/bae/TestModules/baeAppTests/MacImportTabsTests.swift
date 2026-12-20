@@ -28,10 +28,8 @@ struct MacImportTabsTests {
             )
             try await app.hosting(
                 MacImportTabs(
-                    activeTab: Binding(
-                        get: { selection.tab },
-                        set: { selection.tab = $0 }
-                    ),
+                    activeTab: { selection.tab },
+                    onSelect: { selection.tab = $0 },
                     listSlot: app.slot
                 )
                 .frame(width: size.width, height: size.height),

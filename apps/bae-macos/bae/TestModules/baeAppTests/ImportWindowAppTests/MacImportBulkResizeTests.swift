@@ -21,7 +21,7 @@ struct MacImportBulkResizeTests {
     func resizeBuildsNoCard() async throws {
         let recorder = try HostedResize.counter()
         let view = MacImportBulk(
-            importDestination: .constant(.cloud),
+            onSelectDestination: { _ in },
             onPerform: { _ in }
         )
         .environment(PreviewData.selectedImportTabPair())

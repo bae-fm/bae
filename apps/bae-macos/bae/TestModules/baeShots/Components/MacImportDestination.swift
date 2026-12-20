@@ -9,13 +9,13 @@ extension ShotScene {
     /// `MacImportDestination`, the pop-up of where an import goes.
     public static let macImportDestinationScenes: [ShotScene] = [
         component("mac.component.import-destination.this-mac", height: 60) {
-            MacImportDestination(destination: .constant(.thisDevice))
+            MacImportDestination(destination: .thisDevice, select: { _ in })
         },
         component("mac.component.import-destination.cloud", height: 60) {
-            MacImportDestination(destination: .constant(.cloud))
+            MacImportDestination(destination: .cloud, select: { _ in })
         },
         component("mac.component.import-destination.off", height: 60) {
-            MacImportDestination(destination: .constant(.cloud))
+            MacImportDestination(destination: .cloud, select: { _ in })
                 .disabled(true)
         },
     ]

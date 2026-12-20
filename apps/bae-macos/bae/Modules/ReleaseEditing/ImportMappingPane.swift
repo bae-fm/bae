@@ -30,8 +30,8 @@ public struct ImportMappingPane: View {
     let editActions: ReleaseFieldWriter
     let editingCommands: EditingCommitCommands
     let endEditing: @MainActor () async -> Void
-    @Binding
-    var importDestination: BridgeImportDestination
+    /// Send the import destination the person picks.
+    let onSelectDestination: (BridgeImportDestination) -> Void
     let mappingActions: ImportMappingActions
     let commitActions: ImportCommitActions
     let albumActions: DraftAlbumActions
@@ -55,7 +55,7 @@ public struct ImportMappingPane: View {
         editActions: ReleaseFieldWriter,
         editingCommands: EditingCommitCommands,
         endEditing: @escaping @MainActor () async -> Void,
-        importDestination: Binding<BridgeImportDestination>,
+        onSelectDestination: @escaping (BridgeImportDestination) -> Void,
         mappingActions: ImportMappingActions,
         commitActions: ImportCommitActions,
         albumActions: DraftAlbumActions,
@@ -77,7 +77,7 @@ public struct ImportMappingPane: View {
         self.editActions = editActions
         self.editingCommands = editingCommands
         self.endEditing = endEditing
-        _importDestination = importDestination
+        self.onSelectDestination = onSelectDestination
         self.mappingActions = mappingActions
         self.commitActions = commitActions
         self.albumActions = albumActions
@@ -211,7 +211,7 @@ public struct ImportMappingPane: View {
             folderCheck: candidate.folderCheck,
             leftOutAudio: candidate.draft.leftOut,
             importStatus: candidate.importStatus,
-            importDestination: $importDestination,
+            selectDestination: onSelectDestination,
             actions: commitActions,
         )
     }

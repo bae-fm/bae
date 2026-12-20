@@ -18,7 +18,8 @@ struct ImportCommitControls {
     /// What the last import left: a failure, which Import retries, or
     /// nothing.
     let importStatus: BridgeCandidateImportStatus?
-    let importDestination: Binding<BridgeImportDestination>
+    /// Send the import destination the person picks.
+    let selectDestination: (BridgeImportDestination) -> Void
     let actions: ImportCommitActions
 }
 
@@ -47,7 +48,8 @@ struct ImportCommitRow: View {
             }
             if configStore.syncs {
                 MacImportDestination(
-                    destination: commit.importDestination
+                    destination: configStore.config.importDestination,
+                    select: commit.selectDestination
                 )
             }
             ImportConfirmationCardAction(

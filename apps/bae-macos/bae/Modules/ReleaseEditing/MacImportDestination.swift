@@ -9,20 +9,23 @@ public struct MacImportDestination: View {
     @CountsBody(MacImportDestination.self)
     private var countsBody
 
-    @Binding
-    var destination: BridgeImportDestination
+    let destination: BridgeImportDestination
+    /// Send the destination the person picks.
+    let select: (BridgeImportDestination) -> Void
 
     public init(
-        destination: Binding<BridgeImportDestination>
+        destination: BridgeImportDestination,
+        select: @escaping (BridgeImportDestination) -> Void
     ) {
-        _destination = destination
+        self.destination = destination
+        self.select = select
     }
 
     public var body: some View {
         MacPopUpButton(
             "Import to",
             selection: destination,
-            select: { destination = $0 }
+            select: select
         ) {
             for choice in BridgeImportDestination.choices {
                 MacPopUpOption(choice.titleResource, value: choice)

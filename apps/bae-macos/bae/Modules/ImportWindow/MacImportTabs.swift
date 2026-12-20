@@ -13,8 +13,10 @@ struct MacImportTabs: View {
     @CountsBody(MacImportTabs.self)
     private var countsBody
 
-    @Binding
-    var activeTab: BridgeTriageTab
+    /// Reads the tab the list shows, in the bar's own body.
+    let activeTab: () -> BridgeTriageTab
+    /// Show the tab the person picks.
+    let onSelect: (BridgeTriageTab) -> Void
     let listSlot: ImportListSlot
 
     static let order: [BridgeTriageTab] = [.pending, .done, .skipped]
@@ -30,8 +32,8 @@ struct MacImportTabs: View {
                     name: Self.name(of: tab, count: counts.map(tab.count(in:)))
                 )
             },
-            selection: activeTab,
-            onSelect: select,
+            selection: activeTab(),
+            onSelect: onSelect,
             fillsWidth: true
         ) { model in
             HStack(spacing: ThemeSpace.inline) {
@@ -45,10 +47,6 @@ struct MacImportTabs: View {
             }
         }
         .countsLayout(countsBody)
-    }
-
-    private func select(_ tab: BridgeTriageTab) {
-        activeTab = tab
     }
 
     /// What assistive technology calls a tab: its name, then its count once

@@ -56,7 +56,9 @@ extension ShotScene {
         component(id, width: 420, height: 52) {
             importStores(
                 MacImportFilterRow(
-                    filterText: .constant(state.typed),
+                    filterText: ImportFilterText(
+                        binding: .constant(state.typed)
+                    ),
                     narrowed: { state.narrowed },
                     trailing: { filterControls(state) }
                 )

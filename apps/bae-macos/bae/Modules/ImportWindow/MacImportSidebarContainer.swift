@@ -109,24 +109,21 @@ struct MacImportSidebarContainer: View {
     @State
     private var reveals = PassthroughSubject<Int, Never>()
 
-    private var filterTextBinding: Binding<String> {
-        Binding(
-            get: { uiStore.importCandidateFilterText },
-            set: {
-                cancelReveal()
-                listSlot.setFilterText($0)
-            }
+    private var filterText: ImportFilterText {
+        ImportFilterText(
+            binding: Binding(
+                get: { uiStore.importCandidateFilterText },
+                set: {
+                    cancelReveal()
+                    listSlot.setFilterText($0)
+                }
+            )
         )
     }
 
-    private var activeTabBinding: Binding<BridgeTriageTab> {
-        Binding(
-            get: { uiStore.importCandidateTab },
-            set: {
-                cancelReveal()
-                listSlot.setTab($0)
-            }
-        )
+    private func setTab(_ tab: BridgeTriageTab) {
+        cancelReveal()
+        listSlot.setTab(tab)
     }
 
     /// What the list is narrowed by as the person has it now: the tab, the
@@ -141,9 +138,10 @@ struct MacImportSidebarContainer: View {
 
     var body: some View {
         MacImportSidebar(
-            activeTab: activeTabBinding,
+            activeTab: { uiStore.importCandidateTab },
+            onSelectTab: setTab,
             listSlot: listSlot,
-            filterText: filterTextBinding,
+            filterText: filterText,
             narrowed: { listSlot.narrowedCount(under: shownNarrowing) }
         ) {
             ImportListControls(

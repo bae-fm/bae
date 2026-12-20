@@ -52,8 +52,8 @@ extension ShotScene {
                         ),
                         rowKey: nil
                     ),
-                    importDestination: destination
-                        ? .constant(.thisDevice) : nil,
+                    importDestination: destination ? .thisDevice : nil,
+                    onSelectDestination: { _ in },
                     action: {}
                 )
                 .disabled(count == 0)

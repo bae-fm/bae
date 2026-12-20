@@ -52,7 +52,8 @@ extension ShotScene {
         ) {
             importStores(
                 MacImportTabs(
-                    activeTab: .constant(tab),
+                    activeTab: { tab },
+                    onSelect: { _ in },
                     listSlot: listSlot(ImportStore(), UiStore(), counts: counts)
                 )
                 .padding(ThemeSpace.related)

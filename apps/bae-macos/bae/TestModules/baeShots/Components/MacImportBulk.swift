@@ -111,7 +111,7 @@ extension ShotScene {
         }
         return importStores(
             MacImportBulk(
-                importDestination: .constant(.cloud),
+                onSelectDestination: { _ in },
                 onPerform: { _ in }
             )
             .environment(selection)

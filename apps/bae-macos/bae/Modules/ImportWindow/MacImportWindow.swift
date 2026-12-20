@@ -29,20 +29,14 @@ public struct MacImportWindow: View {
     var releaseEditor
     @Environment(ImportStore.self)
     var importStore
-    @Environment(ConfigStore.self)
-    var configStore
 
-    /// The stored import destination; shown only when the library syncs.
-    var importDestination: Binding<BridgeImportDestination> {
-        Binding(
-            get: { configStore.config.importDestination },
-            set: { destination in
-                UnansweredCommand.task(counting: importer.unanswered) {
-                    do { try await importer.setImportDestination(destination) }
-                    catch { uiStore.showError(error) }
-                }
-            }
-        )
+    /// Store where imports go; the destination shows only when the library
+    /// syncs.
+    func setImportDestination(_ destination: BridgeImportDestination) {
+        UnansweredCommand.task(counting: importer.unanswered) {
+            do { try await importer.setImportDestination(destination) }
+            catch { uiStore.showError(error) }
+        }
     }
 
     /// Candidate writes by what they act on; a repeated command cancels the

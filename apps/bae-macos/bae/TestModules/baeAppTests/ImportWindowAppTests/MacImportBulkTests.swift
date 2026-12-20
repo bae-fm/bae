@@ -92,7 +92,8 @@ struct MacImportBulkTests {
             offers: offers,
             isRunning: false,
             showsStorageChoices: showsStorageChoices,
-            importDestination: .constant(.cloud),
+            importDestination: .cloud,
+            onSelectDestination: { _ in },
             onPerform: { _ in }
         )
     }
@@ -105,7 +106,7 @@ struct MacImportBulkTests {
         try await SnapshotTestSupport.withHostedWindow(
             AnyView(
                 MacImportBulk(
-                    importDestination: .constant(.cloud),
+                    onSelectDestination: { _ in },
                     onPerform: { _ in }
                 )
                 .environment(selection())

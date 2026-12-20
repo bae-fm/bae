@@ -12,12 +12,14 @@ struct MacImportSidebar<Trailing: View, Content: View>: View {
     @CountsBody(MacImportSidebar.self)
     private var countsBody
 
-    @Binding
-    var activeTab: BridgeTriageTab
+    /// Reads the tab the list shows; the tab bar reads it, so a new tab
+    /// redraws only the bar.
+    let activeTab: () -> BridgeTriageTab
+    /// Show the tab the person picks.
+    let onSelectTab: (BridgeTriageTab) -> Void
     /// The list whose count holds every tab's count.
     let listSlot: ImportListSlot
-    @Binding
-    var filterText: String
+    let filterText: ImportFilterText
     /// Reads the count for the filter the field holds now; `nil` while
     /// nothing narrows the list, and while core has not counted under this
     /// filter. The filter field reads it, so a new count redraws only the
@@ -33,16 +35,20 @@ struct MacImportSidebar<Trailing: View, Content: View>: View {
             // Each row fills the sidebar's width, so the stack aligns them
             // by their frames, and no row answers for a guide inside it.
             VStack(spacing: 0) {
-                MacImportTabs(activeTab: $activeTab, listSlot: listSlot)
-                    .padding(ThemeSpace.related)
-                    .stoppingAlignmentQuestions()
+                MacImportTabs(
+                    activeTab: activeTab,
+                    onSelect: onSelectTab,
+                    listSlot: listSlot
+                )
+                .padding(ThemeSpace.related)
+                .stoppingAlignmentQuestions()
 
                 // Separates choosing the tab from filtering it.
                 MacHairline()
                     .stoppingAlignmentQuestions()
 
                 MacImportFilterRow(
-                    filterText: $filterText,
+                    filterText: filterText,
                     narrowed: narrowed,
                     trailing: trailing
                 )

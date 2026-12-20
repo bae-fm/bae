@@ -62,7 +62,9 @@ struct ImportSettingsTab: View {
                     if configStore.syncs {
                         MacRow("Import to") {
                             MacImportDestination(
-                                destination: importDestination
+                                destination: configStore.config
+                                    .importDestination,
+                                select: setImportDestination
                             )
                             .stoppingAlignmentQuestions()
                         }
@@ -186,13 +188,10 @@ struct ImportSettingsTab: View {
         "Search \(bridgeLookupCatalogName(catalog: catalog))"
     }
 
-    private var importDestination: Binding<BridgeImportDestination> {
-        Binding(
-            get: { configStore.config.importDestination },
-            set: { destination in
-                write { try await importer.setImportDestination(destination) }
-            }
-        )
+    private func setImportDestination(
+        _ destination: BridgeImportDestination
+    ) {
+        write { try await importer.setImportDestination(destination) }
     }
 
     private var importWhenIdentified: Binding<Bool> {

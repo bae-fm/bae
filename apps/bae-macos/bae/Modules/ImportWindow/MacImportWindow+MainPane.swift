@@ -104,7 +104,7 @@ extension MacImportWindow {
             editActions: editActions(for: candidate),
             editingCommands: editingCommands,
             endEditing: commitAndEndEditing,
-            importDestination: importDestination,
+            onSelectDestination: setImportDestination,
             mappingActions: mappingActions(for: candidate),
             commitActions: commitActions(for: candidate),
             albumActions: albumActions(for: candidate),

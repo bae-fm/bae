@@ -14,8 +14,8 @@ struct MacImportBulk: View {
     private var selection
     @Environment(ConfigStore.self)
     private var configStore
-    @Binding
-    var importDestination: BridgeImportDestination
+    /// Send the import destination the person picks.
+    let onSelectDestination: (BridgeImportDestination) -> Void
     /// Run one of the selection's actions; the caller confirms any that
     /// replaces the person's choices.
     let onPerform: (ImportCandidateActionOffer) -> Void
@@ -48,7 +48,8 @@ struct MacImportBulk: View {
                 ),
                 isRunning: selection.isRunning,
                 showsStorageChoices: configStore.syncs,
-                importDestination: $importDestination,
+                importDestination: configStore.config.importDestination,
+                onSelectDestination: onSelectDestination,
                 onPerform: onPerform
             )
             if selection.isRunning {
@@ -89,8 +90,9 @@ struct ImportCandidateBulkSelectionCard: View {
     /// Whether the library syncs, which is what gives Import its
     /// destination choice.
     let showsStorageChoices: Bool
-    @Binding
-    var importDestination: BridgeImportDestination
+    let importDestination: BridgeImportDestination
+    /// Send the destination the person picks.
+    let onSelectDestination: (BridgeImportDestination) -> Void
     let onPerform: (ImportCandidateActionOffer) -> Void
 
     var body: some View {
@@ -133,7 +135,8 @@ struct ImportCandidateBulkSelectionCard: View {
                     MacBulkActionRow(
                         offer: offer,
                         importDestination: offer.action == .import
-                            && showsStorageChoices ? $importDestination : nil
+                            && showsStorageChoices ? importDestination : nil,
+                        onSelectDestination: onSelectDestination
                     ) { onPerform(offer) }
                     // A running action leaves the rows as they are, and takes
                     // no second one.

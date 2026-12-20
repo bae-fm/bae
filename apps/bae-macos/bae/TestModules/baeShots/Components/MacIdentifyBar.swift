@@ -59,7 +59,7 @@ extension ShotScene {
             folderCheck: folderCheck,
             leftOutAudio: leftOutAudio,
             importStatus: importStatus,
-            importDestination: .constant(.cloud),
+            selectDestination: { _ in },
             actions: ImportCommitActions(
                 confirmImport: {},
                 viewInLibrary: { _ in }

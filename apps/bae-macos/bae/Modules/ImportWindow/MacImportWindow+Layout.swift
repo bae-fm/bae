@@ -21,7 +21,7 @@ extension MacImportWindow {
         } pane: {
             if importSelection.summary.count > 1 {
                 MacImportBulk(
-                    importDestination: importDestination,
+                    onSelectDestination: setImportDestination,
                     onPerform: requestCandidateAction
                 )
                 .frame(

@@ -61,7 +61,6 @@ enum ImportMappingPreview {
     @MainActor
     static func make(
         candidate: Candidate,
-        importDestination: Binding<BridgeImportDestination>,
         libraryStatus: BridgeLibraryStatus? = nil,
         read: CandidateIdentifyRead? = nil
     ) -> some View {
@@ -76,7 +75,7 @@ enum ImportMappingPreview {
             editActions: ReleaseFieldWriter { _, _ in },
             editingCommands: EditingCommitCommands(),
             endEditing: {},
-            importDestination: importDestination,
+            onSelectDestination: { _ in },
             mappingActions: inertMappingActions(),
             commitActions: ImportCommitActions(
                 confirmImport: {},

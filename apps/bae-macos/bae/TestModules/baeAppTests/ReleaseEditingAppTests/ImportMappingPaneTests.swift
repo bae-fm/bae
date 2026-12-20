@@ -135,11 +135,8 @@ struct ImportMappingPaneTests {
         )
         let size = NSSize(width: 1_000, height: 760)
         try await AppHostedWindow.with(
-            ImportMappingPreview.make(
-                candidate: candidate,
-                importDestination: .constant(.thisDevice)
-            )
-            .frame(width: size.width, height: size.height),
+            ImportMappingPreview.make(candidate: candidate)
+                .frame(width: size.width, height: size.height),
             in: .mainWindow,
             size: size
         ) { _, host in
