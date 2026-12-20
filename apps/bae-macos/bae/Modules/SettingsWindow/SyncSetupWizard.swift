@@ -42,6 +42,8 @@ public struct SyncSetupWizard: View {
         @Environment(CloudSyncSetup.self)
         private var cloudSyncSetup
     #endif
+    @Environment(Sync.self)
+    private var sync
 
     @State
     private var step: WizardStep = .selectProvider
@@ -262,7 +264,10 @@ public struct SyncSetupWizard: View {
 
     /// The storage is connected: show the restore code before the sheet
     /// closes, whether or not the Mac's keychain carries it anywhere else.
+    /// The code is made as its screen opens, so the screen first draws it
+    /// being made.
     private func connected(_ setup: BridgeStorageSetup) {
+        restoreCode.open(sync.generateRestoreCode)
         show(.restoreCode(choice, stored: setup.location))
     }
 }
@@ -301,12 +306,12 @@ private struct RestoreCodeStep: View {
     private var countsBody
 
     let onDone: () -> Void
+    /// The code, which the wizard opens as this screen opens, or a shot
+    /// stages.
     let reveal: RestoreCodeReveal
     /// Where setup stored the library, which the printed page names.
     let stored: BridgeStorageLocation
 
-    @Environment(Sync.self)
-    private var sync
     var body: some View {
         VStack(spacing: 0) {
             Form {
@@ -327,13 +332,6 @@ private struct RestoreCodeStep: View {
             MacSheetFooter {
                 MacButton("Done", kind: .primary) { onDone() }
                     .keyboardShortcut(.defaultAction)
-            }
-        }
-        // The code is made as this screen opens, unless a shot
-        // already holds one.
-        .onAppear {
-            if reveal.state == .closed {
-                reveal.open(sync.generateRestoreCode)
             }
         }
         .onDisappear { reveal.close() }
