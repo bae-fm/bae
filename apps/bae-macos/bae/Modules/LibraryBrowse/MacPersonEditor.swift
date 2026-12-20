@@ -118,7 +118,6 @@ struct MacPersonEditor: View {
     }
 
     private func save() {
-        guard PersonEditorSave.isReady(headReader, reader) else { return }
         write.save(
             draft.edit,
             personId: personId,
@@ -142,17 +141,14 @@ private struct PersonEditorSave: View {
     let action: () -> Void
 
     /// Whether the editor holds what Save writes from.
-    static func isReady(
-        _ headReader: PersonHeadReader,
-        _ reader: PersonEditReader
-    ) -> Bool {
+    private var isReady: Bool {
         headReader.value != nil && reader.text != nil
     }
 
     var body: some View {
         MacButton("Save", kind: .primary, action: action)
             .keyboardShortcut(.defaultAction)
-            .disabled(!Self.isReady(headReader, reader) || write.isSaving)
+            .disabled(!isReady || write.isSaving)
             .countsLayout(countsBody)
     }
 }
