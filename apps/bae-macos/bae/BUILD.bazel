@@ -345,6 +345,12 @@ APP_TESTS = ["//apps/bae-macos/bae/TestModules/baeAppTests"] + [
     for folder in APP_TESTS_FOLDERS
 ]
 
+# The folders whose cases count what earlier cases of their launch did,
+# through state that no case can reset, so that they run only in the target
+# of their module, in a launch of their own: AppKit lays the welcome's name
+# step out once more for each earlier case that gave a text field focus.
+APP_TESTS_OWN_LAUNCH = ["WelcomeNameStepAppTests"]
+
 # Before each bundle's run, the library its bae opens.
 [python_step(
     name = bundle + "_library",
@@ -360,7 +366,8 @@ APP_TESTS = ["//apps/bae-macos/bae/TestModules/baeAppTests"] + [
 # The tests that open or use a window, each in a window of its own on a
 # virtual display, in one bundle that runs only when a run names it, such as
 # with `--test_filter=<Type>`. CI runs them in the targets of their modules
-# below.
+# below. The bundle leaves out the folders of APP_TESTS_OWN_LAUNCH, whose
+# cases run only in their module's target.
 bae_mac_test(
     name = "baeAppTests",
     kind = "interaction",
@@ -373,7 +380,11 @@ bae_mac_test(
     principal_class = "AppOpensItsLibrary",
     test_host = ":bae",
     timeout = "moderate",
-    deps = APP_TESTS + [APP_HOST],
+    deps = [
+        module
+        for module in APP_TESTS
+        if module.rpartition("/")[2] not in APP_TESTS_OWN_LAUNCH
+    ] + [APP_HOST],
 )
 
 # The most cases one module's target of baeAppTests may run, about a seventh

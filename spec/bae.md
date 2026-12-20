@@ -8438,7 +8438,9 @@ never sets it.
 
 A Mac case whose count depends on what earlier cases of its launch did, through
 state that no case can reset, runs in a test module of its own, which CI runs
-in a launch of its own. The welcome's name step is one: AppKit lays its window
+in a launch of its own. The bundle that runs every Mac window case by name
+leaves that module out, so a run of the case by name gets a launch of its own
+too. The welcome's name step is one: AppKit lays its window
 out once more for each earlier case that gave a text field focus, so Create new
 library asks 215 layout questions in its own launch and 305 after the other
 welcome cases.
