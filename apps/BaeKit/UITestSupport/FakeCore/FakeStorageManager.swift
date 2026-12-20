@@ -8,16 +8,23 @@
     /// transfer queues hold no file, and the file details know no file.
     public struct FakeStorageFixture: Sendable {
         let rows: [BridgeStorageRow]
-        /// The inspector's value for a release, by release id.
-        let inspectors: [String: BridgeStorageInspector]
 
-        public init(
-            rows: [BridgeStorageRow] = [],
-            inspectors: [String: BridgeStorageInspector] = [:]
-        ) {
-            self.rows = rows
-            self.inspectors = inspectors
-        }
+        #if os(macOS)
+            /// The inspector's value for a release, by release id.
+            let inspectors: [String: BridgeStorageInspector]
+
+            public init(
+                rows: [BridgeStorageRow] = [],
+                inspectors: [String: BridgeStorageInspector] = [:]
+            ) {
+                self.rows = rows
+                self.inspectors = inspectors
+            }
+        #else
+            public init(rows: [BridgeStorageRow] = []) {
+                self.rows = rows
+            }
+        #endif
     }
 
     /// The desktop Storage Manager's reads over a fixture that stays as the
