@@ -225,7 +225,9 @@ extension WorkBudgets {
         // Repeats count 247 or 279.
         .showImportSection: 279,
         .showLibrarySection: 443,
-        .openPlaylistsFromPersonMenu: 421,
+        // 40 of them go to the person's menu, and the rest lay out the
+        // Playlists pane as it opens beside the albums.
+        .openPlaylistsFromPersonMenu: 495,
         .openActivityPanel: 366,
         .toggleQueueFromViewMenu: 182,
         .fullWidthFromViewMenu: 66,
@@ -339,7 +341,9 @@ extension WorkBudgets {
         .showArtists: 503,
         .showComposers: 233,
         .showAlbums: 283,
-        .showAlbumsAfterArtistScroll: 322,
+        // Repeats count 322 or 340: in the higher runs the albums build one
+        // more More menu button (MacMoreMenu, MacMenuOpener, MacButton).
+        .showAlbumsAfterArtistScroll: 340,
         .returnToArtistsFromAlbums: 1646,
         .returnToArtistsFromComposers: 1416,
         .showComposersAfterArtistScroll: 1007,
