@@ -62,7 +62,10 @@ public struct IosLinkedRecords: View {
             .themeText(.detail)
             .foregroundStyle(Theme.textTertiary)
             .multilineTextAlignment(.leading)
+            // The line wraps whole where the height runs short.
+            .fixedSize(horizontal: false, vertical: true)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .countsLayout(countsBody)
     }
 
