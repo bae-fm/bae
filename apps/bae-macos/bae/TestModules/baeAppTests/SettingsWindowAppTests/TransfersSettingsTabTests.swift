@@ -5,6 +5,7 @@ import Testing
 @testable import SettingsWindow
 @testable import ShotsHarness
 @testable import baeAppHost
+@testable import baeSettingsTestSupport
 @testable import baeWorkBudgets
 
 @MainActor

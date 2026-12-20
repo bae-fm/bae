@@ -9,6 +9,7 @@ import Testing
 @testable import ShotsHarness
 @testable import baeAppHost
 @testable import baeAppTestSupport
+@testable import baeSettingsTestSupport
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 

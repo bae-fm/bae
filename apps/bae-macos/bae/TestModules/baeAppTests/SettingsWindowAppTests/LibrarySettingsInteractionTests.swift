@@ -11,6 +11,7 @@ import Testing
 @testable import bae
 @testable import baeAppHost
 @testable import baeAppTestSupport
+@testable import baeSettingsTestSupport
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 

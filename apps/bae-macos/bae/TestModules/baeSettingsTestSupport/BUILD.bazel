@@ -1,0 +1,24 @@
+load("//bazel/macos:swift.bzl", "bae_swift_test_library")
+
+bae_swift_test_library(
+    name = "baeSettingsTestSupport",
+    srcs = ["SettingsInteractionWindow.swift"],
+    module_name = "baeSettingsTestSupport",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//apps/BaeKit:FakeCore",
+        "//apps/BaeKit/Sources/BaeKit",
+        "//apps/BaeKit/Sources/BaeKitServices",
+        "//apps/BaeKit/Sources/BaeKitViews",
+        "//apps/bae-macos/bae:ShotsHarness",
+        "//apps/bae-macos/bae/Modules/MacComponents",
+        "//apps/bae-macos/bae/Modules/MacServices",
+        "//apps/bae-macos/bae/Modules/SettingsWindow",
+        "//apps/bae-macos/bae/Modules/bae",
+        "//apps/bae-macos/bae/TestModules/baeAppHost",
+        "//apps/bae-macos/bae/TestModules/baeAppTestSupport",
+        "//apps/bae-macos/bae/TestModules/baeTestSupport",
+        "//apps/bae-macos/bae/TestModules/baeWorkBudgets",
+        "@swiftpkg_sparkle//:Sparkle",
+    ],
+)
