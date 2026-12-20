@@ -179,12 +179,11 @@ public final class ImageStore: Sendable, Observable {
         public static let didStoreImage = DecodedImageCache.didStore
 
         let asked: UnansweredCount
-        private let unanswered: UnansweredCount?
+        let unanswered: UnansweredCount?
 
-        /// How many images an `ImageAsk` or `image(_:pointSize:displayScale:)`
-        /// asked for and has not yet handed back, decoded or failed, for a
-        /// screenshot that waits until the art it shows is there. Read under
-        /// observation tracking.
+        /// How many images an `ImageAsk` asked for and has not yet handed
+        /// back, decoded or failed, for a screenshot that waits until the art
+        /// it shows is there. Read under observation tracking.
         public var unansweredImages: Int { asked.value }
     #endif
 
@@ -365,13 +364,11 @@ extension ImageStore {
         present: ImagePresentation?
     ) async -> ImageResult {
         #if DEBUG
-            asked.change(by: 1)
-            var pending = unanswered
-            pending?.change(by: 1)
-            defer {
-                asked.change(by: -1)
-                pending?.change(by: -1)
-            }
+            // A request that joins a load already under way drops its count
+            // in the fake, which answers the load once (below).
+            let counted = ImageAsk(counting: [asked])
+            var pending = unanswered.map { ImageAsk(counting: [$0]) }
+            defer { withExtendedLifetime((counted, pending)) {} }
         #endif
         let key = cacheKey(
             content,
@@ -413,10 +410,7 @@ extension ImageStore {
                 // Slots share one answer from the fake. The first request
                 // waits for the task through decode and delivery, even if
                 // its slot disappears while another still wants the image.
-                if !request.started {
-                    pending?.change(by: -1)
-                    pending = nil
-                }
+                if !request.started { pending = nil }
             #endif
             let result = await request.load.task.value
             inFlightLoads.finish(waiter)

@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitStore
 import CoreGraphics
 import os.log
 
@@ -54,43 +55,38 @@ extension ImageStore {
     }
 }
 
-/// A slot's ask for a picture. A slot takes it as it decides to load, before
-/// the task that loads runs, and the store counts the picture as unanswered
-/// from then until the slot lets go of the ask, so a screenshot that waits for
-/// the art it shows waits for a load whose task has not started.
+/// An ask for a picture, which a debug build counts as unanswered from its
+/// making until it goes away. A slot makes one as it decides to load, before
+/// the task that loads runs, and keeps it until the load ends, so a
+/// screenshot that waits for the art it shows waits for a load whose task has
+/// not started.
 public final class ImageAsk: Sendable {
-    private let store: ImageStore
+    #if DEBUG
+        private let counts: [UnansweredCount]
+    #endif
 
-    fileprivate init(_ store: ImageStore) {
-        self.store = store
+    init(counting counts: [UnansweredCount]) {
         #if DEBUG
-            store.asked.change(by: 1)
+            self.counts = counts
+            for count in counts { count.change(by: 1) }
         #endif
     }
 
     deinit {
         #if DEBUG
-            store.asked.change(by: -1)
+            for count in counts { count.change(by: -1) }
         #endif
-    }
-
-    /// The store's `load(_:pointSize:displayScale:)` of `content`.
-    public func load(
-        _ content: ImageContent,
-        pointSize: CGFloat,
-        displayScale: CGFloat
-    ) async -> ImageLoad? {
-        await store.load(
-            content,
-            pointSize: pointSize,
-            displayScale: displayScale
-        )
     }
 }
 
 extension ImageStore {
-    /// An ask for a picture, counted as unanswered from now.
+    /// An ask for a picture, counted as unanswered from now until it goes
+    /// away.
     public func ask() -> ImageAsk {
-        ImageAsk(self)
+        #if DEBUG
+            ImageAsk(counting: [asked] + (unanswered.map { [$0] } ?? []))
+        #else
+            ImageAsk(counting: [])
+        #endif
     }
 }

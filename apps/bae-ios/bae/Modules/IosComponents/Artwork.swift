@@ -178,7 +178,8 @@ private struct ArtworkImage: UIViewRepresentable {
             // The ask counts from here, before the task runs.
             let ask = images.ask()
             load.replace { [weak self] in
-                let outcome = await ask.load(
+                defer { withExtendedLifetime(ask) {} }
+                let outcome = await images.load(
                     request.content,
                     pointSize: side,
                     displayScale: request.displayScale

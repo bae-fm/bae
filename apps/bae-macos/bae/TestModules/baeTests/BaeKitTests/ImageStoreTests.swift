@@ -459,12 +459,13 @@ struct ImageStorePendingTests {
 
         var ask: ImageAsk? = store.ask()
         #expect(store.unansweredImages == 1)
-        let loaded = await ask?.load(content, pointSize: 56, displayScale: 2)
+        let loaded = await store.load(content, pointSize: 56, displayScale: 2)
         guard case .loaded = loaded else {
-            Issue.record("the ask's load gave \(String(describing: loaded))")
+            Issue.record("the load gave \(String(describing: loaded))")
             return
         }
         #expect(store.unansweredImages == 1)
+        withExtendedLifetime(ask) {}
         ask = nil
         #expect(store.unansweredImages == 0)
     }
