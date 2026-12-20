@@ -47,9 +47,13 @@ public struct LibraryOpenScreen: View {
     private var sheetEnvironment
 
     public var body: some View {
-        // The destinations read the path this body drew: read from the state
-        // when SwiftUI builds a pushed screen, the path still lacks the screens
-        // a push added, so each back button would name the browse title.
+        // The destinations read the path this body drew, not the state: a
+        // destination that reads the state when SwiftUI builds a pushed screen
+        // sees a path that lacks the screens the push added, and a test that
+        // pushes Settings, Library and Sync in one write then finds each back
+        // button naming the browse title (testOpenSyncSettingsFromAFailure
+        // ShowsTheSyncPage, which fails at its Library back button without
+        // the copy).
         let pushed = path
         return sheetEnvironment.libraryOpen(service: service, playbackScreens: playbackScreens)
             .install(
