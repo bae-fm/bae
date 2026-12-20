@@ -1,7 +1,9 @@
 @testable import BaeKitServices
 import SwiftUI
+import Synchronization
 
 @testable import BaeKit
+import IosComponents
 @testable import IosLibrary
 @testable import ShotsHarness
 
@@ -24,6 +26,32 @@ extension ShotScene {
     /// What core hands the pictures sheet.
     enum PicturesShot {
         case sources, fetching, offline
+
+        /// How many sources' pictures the sheet shows.
+        @MainActor
+        var sourcePictureCount: Int {
+            ShotScene.sourceSections(self, kept: "").sections
+                .map {
+                    if case .pictures(let pictures, _) = $0.state {
+                        pictures.count
+                    }
+                    else {
+                        0
+                    }
+                }
+                .reduce(0, +)
+        }
+    }
+
+    /// How many sources' pictures a scene's tiles have fetched. A tile turns
+    /// its spinner until its picture's bytes arrive, so a scene of the
+    /// sources' pictures is drawn once each has.
+    final class FetchedPictures: Sendable {
+        private let fetched = Mutex(0)
+
+        var count: Int { fetched.withLock { $0 } }
+
+        func add() { fetched.withLock { $0 += 1 } }
     }
 
     /// The address of the `index`th picture a source shows.
@@ -42,37 +70,106 @@ extension ShotScene {
         copied: String? = address(.discogs, 3)
     ) -> ShotStage {
         let page = BoardPerson.juno
-        let keptPictures = (1...3)
-            .map { index in
-                BridgePersonPicture(
-                    pictureId: "\(index)",
-                    image: BoardArtwork.keptPicture(of: page.head.name, index: index),
-                    isMain: index == 1,
-                    originUrl: nil
-                )
-            }
-        let kept = Array(keptPictures.prefix(keptCount))
+        let fetched = FetchedPictures()
         return personPage(
             page,
             sheet: AnyView(PersonPicturesSheet(personId: page.head.personId, viewed: viewed)),
             prepare: { library in
-                library.personEditorReads = .fixed(
-                    editText: { _ in nil },
-                    pictures: kept,
-                    keptSources: copied.map { [$0] } ?? [],
-                    merge: (candidates: [], preview: nil),
-                    answers: library.answers
-                )
-                let answers = library.answers
-                let sections = sourceSections(shot, kept: copied ?? "")
-                library.personSources = PersonSources(
-                    pictures: { _ in .fixed(sections, answers: answers) },
-                    pictureBytes: {
-                        try BoardArtwork.sourceData(of: page.head.name, at: $0)
-                    }
+                answerPictures(
+                    shot,
+                    in: library,
+                    keptCount: keptCount,
+                    copied: copied,
+                    fetched: fetched
                 )
             },
-            isSheetDrawn: { $0.windowPresentsSheets(viewed == nil ? 1 : 2) }
+            isSheetDrawn: {
+                $0.windowPresentsSheets(viewed == nil ? 1 : 2)
+                    && fetched.count >= shot.sourcePictureCount
+            }
+        )
+    }
+
+    /// `IosPictureSections` alone, as the pictures sheet draws them: what
+    /// core hands the sheet, as `pictures` sets it up.
+    static func pictureSections(
+        _ shot: PicturesShot,
+        keptCount: Int = 2,
+        copied: String? = address(.discogs, 3)
+    ) -> ShotStage {
+        let library = ShotLibrary()
+        let fetched = FetchedPictures()
+        answerPictures(shot, in: library, keptCount: keptCount, copied: copied, fetched: fetched)
+        let sources = library.personSources
+        let answers = AsyncSubscriptionReader<BridgePersonSourcePictures>()
+        let personId = BoardPerson.juno.head.personId
+        answers.open({ try await sources.pictures(personId) }, onError: { _ in })
+        let kept = keptPictures(keptCount)
+        let images = library.images
+        let unanswered = library.answers
+        return ShotStage(
+            IosPictureSections(
+                kept: BridgePersonPictures(pictures: kept, count: UInt32(kept.count)),
+                sources: answers,
+                openKept: { _ in },
+                openSource: { _, _ in }
+            )
+            .environment(sources)
+            .environment(library.messages)
+            .environment(library.iPhone.bugReports)
+            .environment(images),
+            isReady: {
+                answers.value != nil && unanswered.value == 0 && images.unansweredImages == 0
+                    && fetched.count >= shot.sourcePictureCount
+            }
+        )
+    }
+
+    /// The first `count` of Juno Vale's three kept pictures, the first the
+    /// main one.
+    private static func keptPictures(_ count: Int) -> [BridgePersonPicture] {
+        let name = BoardPerson.juno.head.name
+        return (1...3)
+            .map { index in
+                BridgePersonPicture(
+                    pictureId: "\(index)",
+                    image: BoardArtwork.keptPicture(of: name, index: index),
+                    isMain: index == 1,
+                    originUrl: nil
+                )
+            }
+            .prefix(count)
+            .map { $0 }
+    }
+
+    /// Sets `library`'s reads to answer the pictures sheet: `keptCount` of
+    /// Juno Vale's kept pictures, a copy of the Discogs picture at `copied`
+    /// when there is one, and the sources' pictures as `shot` says, each
+    /// picture's bytes counted in `fetched` as they are handed over.
+    private static func answerPictures(
+        _ shot: PicturesShot,
+        in library: ShotLibrary,
+        keptCount: Int,
+        copied: String?,
+        fetched: FetchedPictures
+    ) {
+        let name = BoardPerson.juno.head.name
+        library.personEditorReads = .fixed(
+            editText: { _ in nil },
+            pictures: keptPictures(keptCount),
+            keptSources: copied.map { [$0] } ?? [],
+            merge: (candidates: [], preview: nil),
+            answers: library.answers
+        )
+        let answers = library.answers
+        let sections = sourceSections(shot, kept: copied ?? "")
+        library.personSources = PersonSources(
+            pictures: { _ in .fixed(sections, answers: answers) },
+            pictureBytes: {
+                let bytes = try BoardArtwork.sourceData(of: name, at: $0)
+                fetched.add()
+                return bytes
+            }
         )
     }
 
