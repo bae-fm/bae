@@ -83,7 +83,10 @@ struct MacAvatarButton: View {
                 onSetUp: { sheet = .cloudHomeSetup }
             )
         case .cloudHomeSetup:
-            SyncSetupWizard(onDone: { sheet = nil })
+            SyncSetupWizard(
+                onCancel: { sheet = nil },
+                onDone: { sheet = nil }
+            )
         }
     }
 

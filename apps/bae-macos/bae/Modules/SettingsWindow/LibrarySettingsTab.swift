@@ -129,11 +129,15 @@ struct LibrarySettingsTab: View {
             membership.hide()
         }
         .sheet(isPresented: $showSyncSetup) {
-            // Setup ends on the Sync page, which holds the restore code.
-            SyncSetupWizard(onDone: {
-                showSyncSetup = false
-                path = [.sync]
-            })
+            // Setup ends on the Sync page, which holds the restore code;
+            // Cancel leaves the pane as it was.
+            SyncSetupWizard(
+                onCancel: { showSyncSetup = false },
+                onDone: {
+                    showSyncSetup = false
+                    path = [.sync]
+                }
+            )
         }
         .countsLayout(countsBody)
     }

@@ -32,6 +32,10 @@ public struct SyncSetupWizard: View {
     @CountsBody(SyncSetupWizard.self)
     private var countsBody
 
+    /// Cancel on the list, or on the one provider's screen of a build with
+    /// no list, closes the sheet.
+    let onCancel: () -> Void
+    /// Done on the restore code ends setup.
     let onDone: () -> Void
 
     #if BAE_OAUTH_PROVIDERS
@@ -66,7 +70,11 @@ public struct SyncSetupWizard: View {
         parentHeight.map { $0 - sheetHang }
     }
 
-    public init(onDone: @escaping () -> Void) {
+    public init(
+        onCancel: @escaping () -> Void,
+        onDone: @escaping () -> Void
+    ) {
+        self.onCancel = onCancel
         self.onDone = onDone
         if let only = providerOptions.first, providerOptions.count == 1 {
             _step = State(initialValue: .configure(only))
@@ -79,6 +87,7 @@ public struct SyncSetupWizard: View {
         // periphery:ignore - called by baeShots
         /// The wizard on the screen `staging` names.
         public init(staging: SyncSetupWizardStaging) {
+            onCancel = {}
             onDone = {}
             self.staging = staging
             _choice = State(initialValue: staging.choice)
@@ -135,7 +144,7 @@ public struct SyncSetupWizard: View {
     /// out of the sheet when the build offers one provider and has no list.
     private func leave() {
         guard providerOptions.count > 1 else {
-            onDone()
+            onCancel()
             return
         }
         show(.selectProvider)
@@ -183,7 +192,7 @@ public struct SyncSetupWizard: View {
             .fitsItsContent()
 
             MacSheetFooter {
-                MacButton("Cancel") { onDone() }
+                MacButton("Cancel") { onCancel() }
                 MacButton("Continue", kind: .primary) {
                     show(.configure(choice))
                 }
