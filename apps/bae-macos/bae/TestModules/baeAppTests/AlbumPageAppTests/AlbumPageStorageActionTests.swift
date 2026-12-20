@@ -14,8 +14,9 @@ import Testing
 /// album's page over a fake core. Each test checks the call the action makes
 /// and what the sheet then shows, and each view's work against its budget.
 ///
-/// Spec, §4.2 and §4.3: the Storage sheet offers the release's storage
-/// actions; Unpin and Move to cloud ask first.
+/// Spec, §4.2, §4.3 and §4.4: the Storage sheet offers the release's storage
+/// actions; Unpin and Move to cloud ask first, Pin queues a failed pin again,
+/// and Move to This Mac asks for the folder the files go to.
 @MainActor
 @Suite("Storage actions from an album's page", .serialized)
 struct AlbumPageStorageActionTests {
@@ -119,6 +120,124 @@ struct AlbumPageStorageActionTests {
                 try run.press(move)
             }
             #expect(run.calls("uploadReleases").isEmpty)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("Unpin on the question unpins the release")
+    func unpinOnTheQuestionUnpins() async throws {
+        try await Self.open(
+            band(.inStorage(pinned: true), actions: [.unpin]),
+            then: band(.inStorage(pinned: false), actions: [.pin])
+        ) { run, sheet in
+            let unpin = try await run.layerControl(named: "Unpin", "Unpin")
+            try run.press(unpin)
+            try await run.settled("the question to show") {
+                sheet.attachedSheet != nil
+            }
+            let question = try #require(sheet.attachedSheet)
+            let confirm = try run.button("Unpin", of: question)
+            let over = try await run.overBudget(
+                .storageAction(.confirmUnpinRelease),
+                settling: "the release to unpin",
+                until: {
+                    sheet.attachedSheet == nil
+                        && !run.calls("unpinReleases").isEmpty
+                }
+            ) {
+                HostedInput.press(confirm)
+            }
+            #expect(run.calls("unpinReleases") == [Self.released])
+            _ = try await run.layerControl(named: "Pin", "Pin")
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("Move to cloud on the question moves the release")
+    func moveToCloudOnTheQuestionMoves() async throws {
+        try await Self.open(
+            band(.onOneDevice, actions: [.upload]),
+            then: band(
+                .inStorage(pinned: false),
+                actions: [.pin, .moveToThisDevice]
+            )
+        ) { run, sheet in
+            let move = try await run.layerControl(
+                named: "Move to cloud",
+                "Move to cloud"
+            )
+            try run.press(move)
+            try await run.settled("the question to show") {
+                sheet.attachedSheet != nil
+            }
+            let question = try #require(sheet.attachedSheet)
+            let confirm = try run.button("Move to cloud", of: question)
+            let over = try await run.overBudget(
+                .storageAction(.confirmMoveReleaseToCloud),
+                settling: "the move to start",
+                until: {
+                    sheet.attachedSheet == nil
+                        && !run.calls("uploadReleases").isEmpty
+                }
+            ) {
+                HostedInput.press(confirm)
+            }
+            #expect(run.calls("uploadReleases") == [Self.released])
+            _ = try await run.layerControl(named: "Pin", "Pin")
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("Pin on a release whose pin failed queues the pin again")
+    func pinRetriesTheFailedPin() async throws {
+        try await Self.open(
+            band(
+                .inStorage(pinned: false),
+                actions: [.pin],
+                download: .failed(error: "The download stopped")
+            ),
+            then: band(
+                .inStorage(pinned: false),
+                actions: [.pin],
+                download: .queued
+            )
+        ) { run, _ in
+            _ = try await run.layerElement("Could not pin")
+            let pin = try await run.layerControl(named: "Pin", "Pin")
+            let over = try await run.overBudget(
+                .storageAction(.retryFailedPin),
+                settling: "the pin to queue again",
+                until: { !run.calls("queuePinReleases").isEmpty }
+            ) {
+                try run.press(pin)
+            }
+            #expect(run.calls("queuePinReleases") == [Self.released])
+            _ = try await run.layerControl(
+                containing: "Cancel pinning",
+                "Cancel pinning"
+            )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("Move to This Mac asks for the folder to move the files into")
+    func moveToThisMacAsksForAFolder() async throws {
+        try await Self.open(
+            band(.inStorage(pinned: false), actions: [.moveToThisDevice])
+        ) { run, _ in
+            let move = try await run.layerControl(
+                named: "Move to This Mac…",
+                "Move to This Mac…"
+            )
+            let over = try await run.overBudget(
+                .storageAction(.askWhereToMoveToThisMac),
+                settling: "the folder panel to show",
+                until: { run.panels.shown != nil }
+            ) {
+                try run.press(move)
+            }
+            #expect(run.panels.shown?.prompt == "Move here")
+            #expect(run.calls("moveReleasesToThisDevice").isEmpty)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }

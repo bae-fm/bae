@@ -612,7 +612,7 @@ enum WorkBudgets: WorkBudgetTableWithTurns {
     static let turnExceptions: [TurnException] =
         settingsTurnExceptions + welcomeTurnExceptions
         + releaseEditorTurnExceptions + syncAndPeopleTurnExceptions
-        + storageManagerTurnExceptions
+        + storageManagerTurnExceptions + storageActionTurnExceptions
         + cloudHomeSetupTurnExceptions
         + menuChoiceTurns + [
             openAlbumDetailTurns,

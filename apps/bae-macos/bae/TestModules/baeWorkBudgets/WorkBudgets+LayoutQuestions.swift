@@ -101,6 +101,11 @@ extension WorkBudgets {
         .storageAction(.cancelPinning): 147,
         .storageAction(.askToUnpinRelease): 32,
         .storageAction(.askToMoveReleaseToCloud): 32,
+        // Three runs gave 182 and one gave 199.
+        .storageAction(.confirmUnpinRelease): 199,
+        .storageAction(.confirmMoveReleaseToCloud): 212,
+        .storageAction(.retryFailedPin): 417,
+        .storageAction(.askWhereToMoveToThisMac): 0,
         .storageManager(.selectRelease): 146,
         .storageManager(.commandClickRelease): 68,
         .storageManager(.askToMoveToCloud): 62,
