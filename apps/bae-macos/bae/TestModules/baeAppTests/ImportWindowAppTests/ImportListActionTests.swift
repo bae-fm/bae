@@ -14,172 +14,6 @@ import Testing
 @MainActor
 @Suite("Commands on import list rows")
 struct ImportListActionTests {
-    @Test("Skip selected moves the Found selection to Skipped")
-    func skipsSelection() async throws {
-        try await runsSelectionAction(
-            .skip,
-            control: "Skip selected 2",
-            interaction: .skipSelection,
-            after: answer(rows: [], pending: 0, skipped: 2),
-            offering: .restore
-        ) { run throws in
-            #expect(try run.lists("Nothing here yet"))
-            #expect(try run.element(named: "Found, 0", as: .tab) != nil)
-            #expect(try run.element(named: "Skipped, 2", as: .tab) != nil)
-            #expect(
-                try run.element(named: "Restore to pending 2", as: .button)
-                    != nil
-            )
-        }
-    }
-
-    @Test("Identify selected looks the Found selection up")
-    func identifiesSelection() async throws {
-        try await runsSelectionAction(
-            .identify,
-            control: "Identify selected 2",
-            interaction: .identifySelection,
-            after: answer(
-                rows: Self.titles.map { ImportListFixture.item($0) },
-                pending: 2,
-                skipped: 0
-            ),
-            offering: .cancelIdentification
-        ) { run throws in
-            #expect(
-                try run.element(
-                    named: "Stop identifying selected 2",
-                    as: .button
-                ) != nil
-            )
-        }
-    }
-
-    @Test("Import on the Found selection imports it")
-    func importsSelection() async throws {
-        try await runsSelectionAction(
-            .import,
-            control: "Import 2",
-            interaction: .importSelection,
-            after: answer(
-                rows: Self.titles.map { ImportListFixture.item($0) },
-                pending: 2,
-                skipped: 0
-            ),
-            offering: .cancelImport
-        ) { run throws in
-            #expect(
-                try run.element(
-                    named: "Cancel import of selected 2",
-                    as: .button
-                ) != nil
-            )
-        }
-    }
-
-    private static let titles = ["Release 01", "Release 02"]
-
-    /// Selects both of the Found tab's rows and presses `control`, which runs
-    /// `action` on them; core then answers the list `after` and a selection
-    /// that offers `offered`, and `check` reads what the window shows.
-    private func runsSelectionAction(
-        _ action: BridgeCandidateAction,
-        control: String,
-        interaction: ImportListInteraction,
-        after: FakeImportList.Answer,
-        offering offered: BridgeCandidateAction,
-        check: (HarnessWindow) throws -> Void
-    ) async throws {
-        let keys = Self.titles.map { ImportListFixture.key(for: $0) }
-        let current = Recorded(
-            answer(
-                rows: Self.titles.map { ImportListFixture.item($0) },
-                pending: 2,
-                skipped: 0
-            )
-        )
-        let acted = Recorded(false)
-        let fixture = fixture(for: .pending, current: current)
-        let prepare = { (fake: FakeImport) in
-            Self.prepare(
-                fake.list,
-                action: action,
-                keys: keys,
-                before: Self.selection(offering: action),
-                after: (after, Self.selection(offering: offered)),
-                current: current,
-                acted: acted
-            )
-        }
-        try await ImportListFixture.open(answers: fixture, prepare: prepare) {
-            run in
-            try await selectBothRows(in: run)
-            let button = try run.control(control)
-            let request = try #require(
-                run.handle.fakeImport.list.countRequests.all.last
-            )
-            let over = try await run.overBudget(
-                .importList(interaction),
-                settling: "\(control) to run on both rows",
-                until: { acted.value }
-            ) {
-                try HostedInput.click(button, in: run.window)
-            }
-            try check(run)
-            let encoded = keys.map { $0.base64EncodedString() }
-            #expect(run.calls("importList.selectionActionProgress") == [""])
-            #expect(
-                run.calls("importList.runSelectionAction")
-                    == ["\(request), \(action), \(encoded)"]
-            )
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
-        }
-    }
-
-    /// Core's answers to the selection's action: `before` offers the action,
-    /// and once `expected` runs on `keys` the list answers `after`.
-    private static func prepare(
-        _ list: FakeImportList,
-        action expected: BridgeCandidateAction,
-        keys: [Data],
-        before: BridgeSelectionSummary,
-        after: (FakeImportList.Answer, BridgeSelectionSummary),
-        current: Recorded<FakeImportList.Answer>,
-        acted: Recorded<Bool>
-    ) {
-        list.allKeys.change { $0 = { _ in keys } }
-        list.selectionSummary.change {
-            $0 = { _ in acted.value ? after.1 : before }
-        }
-        list.selectionAction.change {
-            $0 = { [weak list] request, action, selected in
-                guard let list, request.view.tab == .pending,
-                    action == expected, selected == keys
-                else {
-                    throw Self.unexpectedAction
-                }
-                current.change { $0 = after.0 }
-                acted.change { $0 = true }
-                list.publish(after.0, for: request)
-                list.publishSelection(after.1)
-                return []
-            }
-        }
-    }
-
-    private static func selection(offering action: BridgeCandidateAction)
-        -> BridgeSelectionSummary
-    {
-        .init(
-            count: 2,
-            single: nil,
-            offers: [
-                .init(action: action, count: 2, enabled: true),
-                .init(action: .revealFolder, count: 2, enabled: true),
-            ]
-        )
-    }
-
     @Test("A broken combined row offers to keep its folders separate")
     func separatesBrokenRow() async throws {
         let combined = "Combined folder"
@@ -241,7 +75,7 @@ struct ImportListActionTests {
         }
     }
 
-    private func selectBothRows(in run: HarnessWindow) async throws {
+    func selectBothRows(in run: HarnessWindow) async throws {
         let table = try ImportSelectionInteractionTests.table(in: run)
         try await run.withKeyFocus {
             try #require(HostedInput.focus(table, in: run.window))
@@ -274,7 +108,7 @@ struct ImportListActionTests {
         }
     }
 
-    private func fixture(
+    func fixture(
         for tab: BridgeTriageTab,
         current: Recorded<FakeImportList.Answer>
     ) -> FakeImportList.Fixture {
@@ -299,7 +133,7 @@ struct ImportListActionTests {
         )
     }
 
-    private func answer(
+    func answer(
         rows: [BridgeImportListItem],
         pending: UInt32,
         skipped: UInt32
@@ -322,7 +156,7 @@ struct ImportListActionTests {
         )
     }
 
-    private nonisolated static var unexpectedAction: BridgeError {
+    nonisolated static var unexpectedAction: BridgeError {
         .Diagnostic(
             category: .internal,
             detail: "Unexpected import list action."
