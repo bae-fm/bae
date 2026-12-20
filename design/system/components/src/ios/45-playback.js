@@ -1,5 +1,5 @@
   // ---- iOS playback ----
-  // The full player, as an iPhone opens it from the mini player: a card over the whole screen with its grabber, the cover, the title over the artist with More beside them, which opens the track menu without Play (`menu` draws it open over the player, above More, as iOS opens a menu where it fits, with the items in the spec's order and the player still in the accessibility tree; a track `removed` from the library has no More and draws the words Removed from library with no artist and no picture), the line of how far the track has played with the time played and the time left, previous, play or pause and next, the volume, and at its foot Play on…, the queue and repeat. `waiting` turns a spinner in play's place while the track waits on storage. `noCover` draws the cover's tile with no picture. `casting` draws Play on in the accent while a receiver plays. `noVolume`, playing on a receiver that takes no volume from bae, names where the volume is set in place of the slider.
+  // The full player, as an iPhone opens it from the mini player: a card over the whole screen with its grabber, the cover, the title over the artist with More beside them, which opens the track menu without Play (`menu` draws it open over the player, above More, as iOS opens a menu where it fits, with the items in the spec's order and the player still in the accessibility tree; a track `removed` from the library has no More and draws the words Removed from library with no artist and no picture), the line of how far the track has played with the time played and the time left, previous, play or pause and next, the volume, and at its foot Play on…, the queue and repeat. `waiting` turns the system's spinner, at its own size, in play's place while the track waits on storage; the button stays Pause to VoiceOver, which reads Loading as its value. `noCover` draws the cover's tile with no picture. `casting` draws Play on in the accent while a receiver plays. `noVolume`, playing on a receiver that takes no volume from bae, names where the volume is set in place of the slider.
   function IosFullPlayer(props) {
     var total = seconds(props.duration), done = seconds(props.elapsed);
     var played = total ? Math.min(1, done / total) : 0;
@@ -28,7 +28,7 @@
         h('div', Object.assign({ className: 'bae-i-fp-transport' }, hid),
           btn('previous', 'Previous', 'icon-large'),
           h('button', { type: 'button', className: 'bae-i-fp-btn', 'aria-label': props.playing || props.waiting ? 'Pause' : 'Play' },
-            props.waiting ? h(IosSpinner, { size: tokenPoints('icon-large-ios') }) : iosGlyph(props.playing ? 'pause' : 'play', 'icon-large')),
+            props.waiting ? h('span', { 'aria-hidden': true, style: { display: 'flex' } }, h(IosSpinner)) : iosGlyph(props.playing ? 'pause' : 'play', 'icon-large')),
           btn('next', 'Next', 'icon-large')),
         props.noVolume ? h('div', Object.assign({ className: 'bae-i-fp-novolume' }, hid), 'Volume is set on ' + props.noVolume)
           : h('div', Object.assign({ className: 'bae-i-fp-volume' }, hid), iosGlyph('speaker', 'icon-small', { className: 'bae-muted' }),

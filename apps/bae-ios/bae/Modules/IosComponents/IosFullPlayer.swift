@@ -141,7 +141,10 @@ public struct IosFullPlayer: View {
             Button(action: actions.playPause) {
                 Group {
                     if isWaiting {
+                        // The button stays Pause to VoiceOver, which reads
+                        // the wait as its value.
                         IosSpinner()
+                            .accessibilityHidden(true)
                     }
                     else {
                         Image(systemName: isPlaying ? "pause.fill" : "play.fill")
@@ -153,6 +156,7 @@ public struct IosFullPlayer: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(isPlaying || isWaiting ? Text("Pause") : Text("Play"))
+            .accessibilityValue(isWaiting ? Text("Loading") : Text(verbatim: ""))
             Spacer(minLength: 0)
             Self.button("forward.fill", Text("Next"), action: actions.next)
             Spacer(minLength: 0)
