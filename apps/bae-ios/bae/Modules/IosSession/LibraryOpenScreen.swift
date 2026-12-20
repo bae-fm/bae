@@ -28,6 +28,8 @@ public struct LibraryOpenScreen: View {
     private var browse: LibraryBrowse
     @State
     private var playbackScreens = PlaybackScreens()
+    @Environment(BugReports.self)
+    private var bugReports
 
     /// The library screen opens with `browse`'s view, sort and search, which
     /// the screen keeps while it shows this library, and with `path`'s
@@ -110,10 +112,16 @@ public struct LibraryOpenScreen: View {
     /// The back button's words on `route`'s screen: the view it goes back
     /// to when it is the first screen pushed over the library, else the
     /// title of the screen it goes back to, or Back for a screen with none.
+    /// A route that `pushed` lacks is a bug, which this reports.
     private func backLabel(to route: LibraryRoute, over pushed: [LibraryRoute]) -> Text {
-        guard let index = pushed.firstIndex(of: route), index > 0 else {
+        guard let index = pushed.firstIndex(of: route) else {
+            bugReports.report(
+                operation: "name a pushed screen's back button",
+                detail: "the screen's route is not in the path it is drawn over"
+            )
             return browse.view.title
         }
+        guard index > 0 else { return browse.view.title }
         return pushed[index - 1].backTitle ?? Text("Back")
     }
 }
