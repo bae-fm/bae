@@ -46,6 +46,12 @@ extension WorkBudgets {
                     "PlaybackProgressView": [.body: 2],
                 ]
             ),
+            (
+                "the track column runs its body each time the track list hands it rows built from what plays",
+                [
+                    "VisibleTrackColumn": [.body: 2]
+                ]
+            ),
         ]
     )
 }

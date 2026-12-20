@@ -15,7 +15,13 @@ extension WorkBudgets {
                 [
                     "MacAlbumGrid": [.body: 3]
                 ]
-            )
+            ),
+            (
+                "each track column runs its body again once it knows which rows the scroll shows, and builds those",
+                [
+                    "VisibleTrackColumn": [.body: 3]
+                ]
+            ),
         ]
     )
 }

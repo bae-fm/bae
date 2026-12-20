@@ -162,9 +162,9 @@ private struct VisibleTrackColumn<Row: View>: View {
     @ViewBuilder
     let row: (Track) -> Row
     /// The rows in view, in blocks of `VisibleSpanReader.block`, as the scroll last reported;
-    /// none until the column is in a window.
+    /// none until the reader reports rows in view.
     @State
-    private var visible: Range<Int>?
+    private var visible: Range<Int> = 0..<0
 
     var body: some View {
         let built = builtRows
@@ -184,10 +184,9 @@ private struct VisibleTrackColumn<Row: View>: View {
 
     /// The indexes of the rows to build, in order.
     private var builtRows: [Int] {
-        let shown = visible ?? 0..<0
-        return (0..<tracks.count)
+        (0..<tracks.count)
             .filter {
-                shown.contains($0) || $0 == revealedRow
+                visible.contains($0) || $0 == revealedRow
             }
     }
 }
@@ -224,7 +223,10 @@ private struct VisibleSpanReader: NSViewRepresentable {
     final class SpanView: NSView {
         var rowHeight: CGFloat = 1
         var report: ((Range<Int>) -> Void)?
-        private var last: Range<Int>?
+        /// The span last reported: at first none, the span the column builds
+        /// before any report, so a reader with no rows in view reports
+        /// nothing.
+        private var last: Range<Int> = 0..<0
         /// The views whose scroll or place moves this one in the window: the
         /// clip view and each view between this one and its scroll's
         /// document.

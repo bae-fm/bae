@@ -42,6 +42,12 @@ extension WorkBudgets {
                     "MacTrackColumns": [.body: 3],
                 ]
             ),
+            (
+                "the track column runs its body each time the track list hands it rows, as the menu closes and the album's read answers",
+                [
+                    "VisibleTrackColumn": [.body: 2]
+                ]
+            ),
         ]
     )
 }

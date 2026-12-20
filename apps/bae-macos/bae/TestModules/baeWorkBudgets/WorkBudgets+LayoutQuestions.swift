@@ -315,7 +315,9 @@ extension WorkBudgets {
         .closeAlbumDetailByButton: 80,
         .closeAlbumDetailByCard: 64,
         .switchAlbumDetailInRow: 301,
-        .switchAlbumDetailToAnotherRow: 407,
+        // The track column lays its built rows out again once it knows which
+        // rows the scroll shows.
+        .switchAlbumDetailToAnotherRow: 436,
         .showArtists: 503,
         .showComposers: 233,
         .showAlbums: 283,
@@ -367,8 +369,10 @@ extension WorkBudgets {
         .typeSearch: 414,
         .typeSearchWithNoMatches: 302,
         .openSearchAlbum: 1842,
-        // SwiftUI repeats layout as the grid replaces Import.
-        .openSearchAlbumFromImport: 912,
+        // SwiftUI repeats layout as the grid replaces Import, and the track
+        // column lays its built rows out again once it knows which rows the
+        // scroll shows.
+        .openSearchAlbumFromImport: 944,
         .importList(.openMenu): 86,
         .importList(.chooseFoundFilter): 191,
         // CI's runs of the whole class count up to 7 more than named runs.
@@ -532,7 +536,9 @@ extension WorkBudgets {
         .goBackFromSeeAll: 1129,
         .goBackFromPersonPage: 273,
         // The albums view, a child view whose layout counts on its own, asks 36.
-        .openAlbumFromPersonPage: 601,
+        // The track column lays its built rows out again once it knows which
+        // rows the scroll shows.
+        .openAlbumFromPersonPage: 646,
         // The sheet lays out in five turns as it attaches and as the
         // person's head and texts answer, and each layout asks again its five
         // buttons, three source menus and bio field.
@@ -560,11 +566,13 @@ extension WorkBudgets {
         .openPartFromWorkPage: 194,
         // The window lays out in seven turns as the grid replaces the work's
         // page, scrolls to the album and opens its detail, and the main
-        // window's root answers about 11 questions in each.
-        .openReleaseFromWorkPage: 687,
+        // window's root answers about 11 questions in each. The track column
+        // lays its built rows out again once it knows which rows the scroll
+        // shows.
+        .openReleaseFromWorkPage: 732,
         // 36 of the questions are the albums view's. The window lays out in
         // seven turns, as for a release on the work's page.
-        .openAlbumFromRecording: 687,
+        .openAlbumFromRecording: 732,
         .showRecordingCredits: 342,
         // The window lays out in seven turns as the composer's page replaces
         // the work's page and its head, links, sections and covers answer.
