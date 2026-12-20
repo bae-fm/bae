@@ -13,9 +13,7 @@ extension WorkBudgets {
             (
                 "the search field and title bar draw for the text, the result and the open card",
                 [
-                    // Repeats count 2 or 3.
-                    "MacSearchField": [.body: 3],
-                    "MacTitleBar": [.body: 5],
+                    "MacTitleBar": [.body: 5]
                 ]
             ),
             (

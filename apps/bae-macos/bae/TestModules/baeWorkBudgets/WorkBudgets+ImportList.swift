@@ -305,7 +305,6 @@ extension WorkBudgets {
                             "MacImportFilterRow": [.body: 2],
                             "MacImportSidebar": [.body: 2],
                             "MacImportTabs": [.body: 3],
-                            "MacSearchField": [.body: 2],
                         ]
                     ),
                 ]
@@ -323,7 +322,6 @@ extension WorkBudgets {
                     "IdentificationProgressSlot": [.body: 2],
                     "ImportListControls": [.body: 2],
                     "MacImportFilterRow": [.body: 2],
-                    "MacSearchField": [.body: 3],
                     "MacTitleBar": [.body: 2],
                 ]
             )

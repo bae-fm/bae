@@ -36,8 +36,7 @@ extension WorkBudgets {
             (
                 "the newly opened library first shows its chrome and then lays out the title-bar controls as the fake's first reads answer",
                 [
-                    "MacSearchField": [.body: 2],
-                    "MacTitleBar": [.body: 2],
+                    "MacTitleBar": [.body: 2]
                 ]
             ),
             (

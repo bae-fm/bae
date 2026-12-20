@@ -26,6 +26,7 @@ struct ImportListFilterField: View {
                 prompt: "Filter",
                 focused: focused
             )
+            .equatable()
             if let narrowed = narrowed() {
                 narrowedText(
                     shown: narrowed.shown.formatted(),

@@ -26,8 +26,7 @@ extension WorkBudgets {
             (
                 "the title bar updates its search",
                 [
-                    "MacSearchField": [.body: 2],
-                    "MacTitleBar": [.body: 2],
+                    "MacTitleBar": [.body: 2]
                 ]
             ),
         ]

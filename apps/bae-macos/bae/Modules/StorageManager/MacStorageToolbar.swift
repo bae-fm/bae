@@ -94,6 +94,7 @@ private struct StorageFilterField: View {
             focused: $focused,
             onEscape: { focused = false }
         )
+        .equatable()
         .countsLayout(countsBody)
     }
 }

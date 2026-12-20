@@ -80,6 +80,7 @@ struct MacTitleBar: View {
                         uiStore.showSearchPopover = false
                     }
                 )
+                .equatable()
                 .frame(width: 300)
                 .onGeometryChange(for: CGRect.self) { geometry in
                     // The field's top and size, not its left: the left

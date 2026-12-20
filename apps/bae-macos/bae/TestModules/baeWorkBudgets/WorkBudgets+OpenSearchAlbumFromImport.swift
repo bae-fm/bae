@@ -19,7 +19,7 @@ extension WorkBudgets {
             (
                 "picking a result empties the field, closes the card and gives up the keyboard, and the title bar draws as they change",
                 [
-                    "MacSearchField": [.body: 3],
+                    "MacSearchField": [.body: 2],
                     "MacTitleBar": [.body: 5],
                 ]
             ),

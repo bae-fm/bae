@@ -15,7 +15,7 @@ public enum MacSearchFieldKind {
 
 /// A search or filter field: the magnifier, then the text. A search field
 /// rings itself in the accent while it has focus. A disabled field is dimmed.
-public struct MacSearchField: View {
+public struct MacSearchField: View, @MainActor Equatable {
     @CountsBody(MacSearchField.self)
     private var countsBody
 
@@ -42,6 +42,16 @@ public struct MacSearchField: View {
 
     @Environment(\.isEnabled)
     private var isEnabled
+
+    /// Two fields are equal when they show the same thing: kind, text,
+    /// prompt and focus. The escape closure stays out of the comparison, as
+    /// the autocomplete field's closures do, so a parent's body run that
+    /// changes none of these runs no body here.
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.kind == rhs.kind && lhs.text == rhs.text
+            && lhs.prompt == rhs.prompt
+            && lhs.focused.wrappedValue == rhs.focused.wrappedValue
+    }
 
     public var body: some View {
         HStack(

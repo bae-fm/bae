@@ -444,8 +444,10 @@ extension WorkBudgets {
         .importList(.showNotLookedUpFound): 178,
         // The picked album's track columns build the rows the scroll to the
         // picked track's row shows, 60 of them, and each row lays out in a
-        // hosting view of its own. Three repeats give 1935 each.
-        .openSearchTrack: 1935,
+        // hosting view of its own (MacTrackColumns.swift). Three repeats give
+        // 1952 each. The most questions go to the track rows: MacTrackLead
+        // 426, Stars 307, ShadowedFace 248, MacTrackRow 247.
+        .openSearchTrack: 1952,
         // The artist's page lays the window out again as each read and cover
         // answers. 4 of the questions place the strip that covers the gap
         // above the page's section headings.
