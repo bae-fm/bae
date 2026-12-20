@@ -35,6 +35,10 @@ struct StorageManagerSelectionTests {
                 #expect(
                     run.calls("storageInspector.setId").last == "rel-row-2"
                 )
+                let file = StorageManagerFixture.audioName(of: "rel-row-2")
+                #expect(
+                    try run.nodes().contains { run.isRow($0, titled: file) }
+                )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
