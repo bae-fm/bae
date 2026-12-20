@@ -47,16 +47,35 @@ struct ImportCommitRow: View {
                 .foregroundStyle(Theme.warning)
             }
             if configStore.syncs {
-                MacImportDestination(
-                    destination: configStore.config.importDestination,
-                    select: commit.selectDestination
-                )
+                StoredImportDestination(select: commit.selectDestination)
             }
             ImportConfirmationCardAction(
                 importStatus: commit.importStatus,
                 onConfirmImport: commit.actions.confirmImport
             )
         }
+        .countsLayout(countsBody)
+    }
+}
+
+/// The import destination menu over the stored choice. A view of its own,
+/// so that a change to the stored settings redraws the menu and not the row
+/// around it.
+private struct StoredImportDestination: View {
+    @CountsBody(StoredImportDestination.self)
+    private var countsBody
+
+    /// Send the import destination the person picks.
+    let select: (BridgeImportDestination) -> Void
+
+    @Environment(ConfigStore.self)
+    private var configStore
+
+    var body: some View {
+        MacImportDestination(
+            destination: configStore.config.importDestination,
+            select: select
+        )
         .countsLayout(countsBody)
     }
 }

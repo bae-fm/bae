@@ -92,7 +92,7 @@ struct MacImportBulkTests {
             offers: offers,
             isRunning: false,
             showsStorageChoices: showsStorageChoices,
-            importDestination: .cloud,
+            importDestination: { .cloud },
             onSelectDestination: { _ in },
             onPerform: { _ in }
         )

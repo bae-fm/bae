@@ -12,7 +12,9 @@ struct MacBulkActionRow: View {
     private var countsBody
 
     let offer: ImportCandidateActionOffer
-    let importDestination: BridgeImportDestination?
+    /// Reads where an import goes, for the Import row while the library
+    /// syncs; `nil` for every other row.
+    let importDestination: (() -> BridgeImportDestination)?
     /// Send the destination the person picks.
     let onSelectDestination: (BridgeImportDestination) -> Void
     let action: () -> Void
@@ -21,7 +23,8 @@ struct MacBulkActionRow: View {
 
     var body: some View {
         Group {
-            if let importDestination {
+            if let readDestination = importDestination {
+                let importDestination = readDestination()
                 // The row's button imports and the destination menu beside it
                 // picks where, as two controls: a menu inside a button would
                 // make the whole row read as a pop-up.

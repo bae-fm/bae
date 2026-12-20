@@ -52,7 +52,7 @@ extension ShotScene {
                         ),
                         rowKey: nil
                     ),
-                    importDestination: destination ? .thisDevice : nil,
+                    importDestination: destination ? { .thisDevice } : nil,
                     onSelectDestination: { _ in },
                     action: {}
                 )

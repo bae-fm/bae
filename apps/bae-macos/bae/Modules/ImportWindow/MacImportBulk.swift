@@ -48,7 +48,7 @@ struct MacImportBulk: View {
                 ),
                 isRunning: selection.isRunning,
                 showsStorageChoices: configStore.syncs,
-                importDestination: configStore.config.importDestination,
+                importDestination: { configStore.config.importDestination },
                 onSelectDestination: onSelectDestination,
                 onPerform: onPerform
             )
@@ -90,7 +90,9 @@ struct ImportCandidateBulkSelectionCard: View {
     /// Whether the library syncs, which is what gives Import its
     /// destination choice.
     let showsStorageChoices: Bool
-    let importDestination: BridgeImportDestination
+    /// Reads where an import goes; the Import row reads it, so a new
+    /// destination redraws only that row.
+    let importDestination: () -> BridgeImportDestination
     /// Send the destination the person picks.
     let onSelectDestination: (BridgeImportDestination) -> Void
     let onPerform: (ImportCandidateActionOffer) -> Void
