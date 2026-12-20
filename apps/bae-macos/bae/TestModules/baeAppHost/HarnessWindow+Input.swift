@@ -654,10 +654,14 @@ extension HarnessWindow {
 
     // MARK: Questions
 
-    /// The window of the alert that asks a question on this window, its
-    /// attached sheet, while one shows.
+    /// The window of the alert that asks a question on this window, while
+    /// one shows: the window's attached sheet, or the sheet attached to that
+    /// sheet when a sheet asks the question, as the album page's Storage
+    /// sheet does. The person's input lands in this innermost sheet.
     var questionPanel: NSWindow? {
-        window.attachedSheet
+        var panel = window.attachedSheet
+        while let inner = panel?.attachedSheet { panel = inner }
+        return panel
     }
 
     /// The enabled button titled `name` of the question `panel` shows. The
