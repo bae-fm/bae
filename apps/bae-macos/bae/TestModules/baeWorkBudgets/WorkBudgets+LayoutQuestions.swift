@@ -214,12 +214,14 @@ extension WorkBudgets {
         .openNewPlaylist: 636,
         .createPlaylist: 1065,
         .playPlaylist: 14,
-        .shufflePlaylist: 14,
+        // 43 of them go to the options menu that offers Shuffle.
+        .shufflePlaylist: 62,
         // Repeats count 412 or 413.
         .savePlaylist: 413,
         .deletePlaylist: 1176,
         .playPlaylistEntry: 0,
-        .removePlaylistEntry: 180,
+        // 40 of them go to the row menu that offers Remove from playlist.
+        .removePlaylistEntry: 247,
         // Repeats count 247 or 279.
         .showImportSection: 279,
         .showLibrarySection: 443,

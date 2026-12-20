@@ -22,6 +22,7 @@ extension WorkBudgets {
         .importSettings(.changeDestination),
         .newPlaylistWithTrack,
         .playFromHistoryMenu,
+        .removePlaylistEntry,
     ]
     .map {
         TurnException(
