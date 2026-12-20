@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import fm.bae.app.data.PersonRow
 import fm.bae.app.ui.library.PersonOpens
@@ -83,13 +84,16 @@ class AndroidPersonPageShots : BaeBoardShot() {
     fun androidComponentPersonPageNoPicture() =
         component("android.component.person-page.no-picture") { Page(height = 360, head = previewPersonHead(withPicture = false)) }
 
-    /** Scrolled 330 points: the Works heading stays at the top of the page. */
+    /**
+     * Scrolled 330 points in a 300-point view, which puts the Works heading's top 78 points above the view: the
+     * heading stays at the top of the page.
+     */
     @Test
     fun androidComponentPersonPageSectionHeadingHeld() =
         component("android.component.person-page.section-heading-held") {
             Page(
-                height = 400,
-                scrolled = 330,
+                height = 300,
+                scrolledPastFirstSection = 78.dp,
                 sections =
                     listOf(
                         previewPersonSection(
@@ -107,10 +111,12 @@ private fun Page(
     height: Int,
     head: BridgePersonHead = previewPersonHead(),
     sections: List<PersonSectionShown> = emptyList(),
-    scrolled: Int = 0,
+    scrolledPastFirstSection: Dp? = null,
 ) {
-    val offset = with(LocalDensity.current) { scrolled.dp.roundToPx() }
-    val state = rememberLazyListState(0, offset)
+    val offset = with(LocalDensity.current) { (scrolledPastFirstSection ?: 0.dp).roundToPx() }
+    // Scrolled from the first section's heading, the item after the header, so that the bio, which cuts itself to its
+    // lines after its first layout, moves nothing below it.
+    val state = rememberLazyListState(if (scrolledPastFirstSection == null) 0 else FIRST_SECTION_ITEM, offset)
     Covers {
         Box(modifier = Modifier.size(412.dp, height.dp)) {
             PersonPageContent(
@@ -126,3 +132,6 @@ private fun Page(
         }
     }
 }
+
+/** The list's item of the first section's heading, after the header. */
+private const val FIRST_SECTION_ITEM = 1
