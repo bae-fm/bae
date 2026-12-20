@@ -9,8 +9,8 @@ import Testing
 /// own. After an earlier case of the launch has typed in a sheet's text
 /// field, AppKit keeps that sheet's closed window, AutoFill's window and its
 /// text input window, and lays the rename sheet's fields out once more as
-/// the sheet opens: Change… asks 479 layout questions in a launch of its own
-/// and 541 after Save in the rename sheet, so this module holds no other
+/// the sheet opens: Change… asks 323 layout questions in a launch of its own
+/// and more after Save in the rename sheet, so this module holds no other
 /// case.
 @MainActor
 @Suite("The person rename sheet")
