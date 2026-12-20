@@ -25,7 +25,7 @@ class AndroidTrackCreditsShots : BaeBoardShot() {
 private fun Credits(withWork: Boolean) {
     val credits = trackCreditsOf("trk-4", "Low Tide Hours", "4", withWork)
     Covers {
-        Box(modifier = Modifier.height(640.dp)) {
+        Box(modifier = Modifier.height(800.dp)) {
             SheetOverScrim(AndroidSheetHeading(credits.title, stringResource(R.string.track_one, credits.positionText)), top = 60.dp) {
                 AndroidTrackCredits(credits, noDetailsOpens)
             }
