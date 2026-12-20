@@ -6,13 +6,15 @@ import SwiftUI
 
 extension ShotScene {
     /// `IosQRScanner` with no camera, as on the simulator, which draws its
-    /// black: with the preview's instructions, and without.
+    /// black: with the preview's instructions, and without. The scanner
+    /// covers the whole screen, so each scene draws it between the status
+    /// bar and the home indicator as the app presents it.
     static let iosQRScannerScenes: [ShotScene] = [
-        component("ios.component.qr-scanner.instructions") {
-            scanner(Text("Point the camera at the code on your other device."))
+        ShotScene(id: "ios.component.qr-scanner.instructions", frame: .component) {
+            ShotStage(asScreen: scanner(Text("Point the camera at the code on your other device.")))
         },
-        component("ios.component.qr-scanner.no-instructions") {
-            scanner(nil)
+        ShotScene(id: "ios.component.qr-scanner.no-instructions", frame: .component) {
+            ShotStage(asScreen: scanner(nil))
         },
     ]
 
