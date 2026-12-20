@@ -92,12 +92,12 @@ public struct IosPictureViewer<Picture: View>: View {
     private func action(_ action: Action) -> some View {
         Button(action: action.run) {
             action.label
-                .themeText(.body)
-                .foregroundStyle(Theme.accent)
                 .frame(minHeight: ThemeSize.hitTarget)
                 .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        // IosButton's plain look leaves a disabled button undimmed, so the
+        // off opacity dims an off action once, as the board draws it.
+        .iosButtonStyle(.plain)
         .disabled(action.off)
         .opacity(action.off ? ThemeOpacity.off : 1)
     }
