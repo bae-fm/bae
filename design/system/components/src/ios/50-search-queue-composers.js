@@ -2,9 +2,9 @@
   // A heading over a run of rows in a plain list, such as Albums on an artist's page or Side A on a record's.
   // `lead`: the heading of a list whose rows lead with a column (History's times), set in to the rows' covers.
   // `quiet` draws it in secondary text at the footnote's size, for a count over the list (2 pinned · 689 MB on this iPhone).
-  // `count`: how many rows the section lists, after the title in tertiary text (a person's page counts its sections; no list row or page header shows a count). `seeAll`: a long section shows five rows and See all at the heading's end opens the whole list.
+  // `count`: how many rows the section lists, after the title in tertiary text (a person's page counts its sections; no list row or page header shows a count); the title and the count are separate texts, which VoiceOver reads as one, "Works, 2". `seeAll`: a long section shows five rows and See all at the heading's end opens the whole list.
   function IosListHeading(props) {
-    return h('div', { className: cx('bae-i-listhead', props.lead && 'bae-i-listhead-lead', props.quiet && 'bae-i-listhead-quiet', props.seeAll && 'bae-i-listhead-all') }, props.title,
+    return h('div', { className: cx('bae-i-listhead', props.lead && 'bae-i-listhead-lead', props.quiet && 'bae-i-listhead-quiet') }, props.title,
       props.count != null ? h('span', { className: 'bae-i-listhead-n' }, props.count) : null,
       props.seeAll ? h('a', { className: 'bae-i-listhead-all-link', role: 'button' }, 'See all') : null);
   }
