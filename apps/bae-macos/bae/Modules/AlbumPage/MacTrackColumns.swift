@@ -160,11 +160,32 @@ private struct VisibleTrackColumn<Row: View & Equatable>: View {
     let revealedRow: Int?
     let row: (Track) -> Row
 
+    /// Core answers the revealed row with the column's tracks in one read, so
+    /// a row outside them is a bug in core's answer.
+    init(
+        tracks: [Track],
+        rowHeight: CGFloat,
+        revealedRow: Int?,
+        row: @escaping (Track) -> Row
+    ) {
+        if let revealedRow {
+            precondition(
+                tracks.indices.contains(revealedRow),
+                "core places the revealed track at row \(revealedRow) of a "
+                    + "column of \(tracks.count) tracks"
+            )
+        }
+        self.tracks = tracks
+        self.rowHeight = rowHeight
+        self.revealedRow = revealedRow
+        self.row = row
+    }
+
     var body: some View {
         TrackColumnLayout(rowHeight: rowHeight, count: tracks.count) {
             // A row hosted apart from this tree reports nothing to the grid,
             // so a clear marker at the row's place reports it.
-            if let revealedRow, tracks.indices.contains(revealedRow) {
+            if let revealedRow {
                 Color.clear
                     .revealsAsTrackRow(tracks[revealedRow].id)
                     .accessibilityHidden(true)
@@ -411,7 +432,7 @@ private final class TrackRowsView<Row: View & Equatable>: NSView {
     private func buildRows() {
         let wanted = Set(
             (0..<count).clamped(to: span).map { $0 }
-                + [revealedRow].compactMap { $0 }.filter { $0 < count }
+                + [revealedRow].compactMap { $0 }
         )
         for (index, host) in hosts where index >= count {
             host.view.removeFromSuperview()
