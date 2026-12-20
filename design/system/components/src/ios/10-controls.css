@@ -101,6 +101,8 @@
 .bae-i-scrim-sheet-above { padding-bottom: 0; }
 .bae-i-alert { width: 270px; display: flex; flex-direction: column; background: var(--elevated); border-radius: var(--radius-panel); overflow: hidden; text-align: center; }
 .bae-i-alert-words { display: flex; flex-direction: column; gap: var(--space-line); padding: var(--space-section) var(--space-edge) var(--space-edge); }
+/* A notice in an alert keeps its words beside its glyph, set from the start as every notice's are. */
+.bae-i-alert .bae-i-notice-box { text-align: start; }
 .bae-i-alert-title { font: var(--type-heading-ios-weight) var(--type-heading-ios-size)/var(--type-heading-ios-line-height) var(--font-sans); text-wrap: balance; }
 .bae-i-alert-message { font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); text-wrap: balance; }
 .bae-i-alert-buttons { display: flex; border-top: 1px solid var(--hairline); }
