@@ -239,10 +239,14 @@ extension WorkBudgets {
         .showImportSection: 279,
         .showLibrarySection: 443,
         // 40 of them go to the person's menu, and the rest lay out the
-        // Playlists pane as it opens beside the albums.
-        .openPlaylistsFromPersonMenu: 495,
+        // Playlists pane as it opens beside the albums. Named runs count 495;
+        // after the Edit menu's clipboard cases in the same launch, as in
+        // CI's runs of the whole target, some launches count 496.
+        .openPlaylistsFromPersonMenu: 496,
         .openActivityPanel: 366,
-        .toggleQueueFromViewMenu: 182,
+        // Named runs count 182; launches that count one more for opening
+        // Playlists count one more here too.
+        .toggleQueueFromViewMenu: 183,
         .fullWidthFromViewMenu: 66,
         // Repeats count 422 or 436.
         .artistsFromViewMenu: 436,
