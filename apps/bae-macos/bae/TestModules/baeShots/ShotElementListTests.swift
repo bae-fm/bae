@@ -91,7 +91,7 @@ struct ShotElementListTests {
         let title = try element("text", "Could not remove Home music")
         let message = try element(
             "text",
-            "Could not reach the cloud. Check your connection."
+            "Could not reach the cloud. Check your\u{00a0}connection."
         )
         // NSAlert draws its title bold, as the MacAlert board does.
         #expect(title.text?.weight == 700, "\(json)")
