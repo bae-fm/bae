@@ -50,6 +50,7 @@ bae_swift_test_library(
         "WorkBudgets+CloseQueuePane.swift",
         "WorkBudgets+CloseSettingsSaveFormat.swift",
         "WorkBudgets+CloseSidePane.swift",
+        "WorkBudgets+CloudHomeSetup.swift",
         "WorkBudgets+ConfirmDeleteBeforeReset.swift",
         "WorkBudgets+ConfirmDeleteSavedCode.swift",
         "WorkBudgets+ConfirmDisableSettingsCast.swift",

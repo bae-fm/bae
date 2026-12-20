@@ -108,6 +108,12 @@ extension WorkBudgets {
         // Three repeats of the case give 525 and 529.
         .welcomeCode(.acknowledgeEndedInvite): 529,
         .welcomeCode(.cancelRestore): 474,
+        .cloudHomeSetup(.chooseProvider): 66,
+        .cloudHomeSetup(.continueToProvider): 770,
+        .cloudHomeSetup(.leaveProviderScreen): 414,
+        .cloudHomeSetup(.closeProviderList): 0,
+        .cloudHomeSetup(.setUpS3): 904,
+        .cloudHomeSetup(.finishSetup): 92,
         .startNewLibrary: 215,
         .typeCreatorName: 90,
         .clearStorageCache: 0,

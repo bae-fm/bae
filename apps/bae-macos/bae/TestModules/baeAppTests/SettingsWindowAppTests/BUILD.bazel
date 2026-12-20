@@ -6,6 +6,7 @@ bae_swift_test_library(
         "AppearanceSettingsTabTests.swift",
         "AppearanceSettingsTabTests+Order.swift",
         "CastSettingsInteractionTests.swift",
+        "CloudHomeSetupInteractionTests.swift",
         "DiscogsKeyFocusTests.swift",
         "ImportSettingsTabTests.swift",
         "LibrarySettingsInteractionTests.swift",

@@ -100,6 +100,31 @@
             }
         }
 
+        public override func newStorageSetupRun() -> BridgeStorageSetupRun {
+            FakeStorageSetupRun(line: line)
+        }
+
+        /// A storage setup on S3, which connects the bucket the form names.
+        public override func saveSyncConfig(
+            configData: BridgeSaveSyncConfig,
+            setup: BridgeStorageSetupRun?
+        ) async throws -> BridgeStorageSetup {
+            try await line.call(
+                "saveSyncConfig",
+                "\(configData.bucket), \(configData.region), \(configData.accessKey)"
+            ) {
+                BridgeStorageSetup(
+                    location: .s3(
+                        bucket: configData.bucket,
+                        region: configData.region,
+                        endpoint: configData.endpoint,
+                        profile: nil
+                    ),
+                    restoreCode: "SETU-PCOD-E001"
+                )
+            }
+        }
+
         public override func retryNow() async throws -> BridgeSyncRetryOutcome {
             try await line.call("retryNow") { .synced }
         }
