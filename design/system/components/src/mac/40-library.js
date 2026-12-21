@@ -102,8 +102,8 @@
         h('div', { className: 'bae-m-titlebar-trail' },
           h(P.SearchField, { value: props.search, focused: props.searchFocused }),
           h(P.ActivityButton, { state: props.sync }),
-          h(P.AvatarButton, { name: props.avatar, image: props.avatarImage })),
-        P.windowControls === 'buttons' ? windowButtons(P, props.inactive) : null);
+          h(P.AvatarButton, { name: props.avatar, image: props.avatarImage }),
+          P.windowControls === 'buttons' ? windowButtons(P, props.inactive) : null));
     }
     // The main window's frame, its own as in the app (MainWindowChrome): the rounded window with the traffic lights on macOS, the title bar over the library or Import and the side pane, then the now playing bar. `inactive`: the window is not the active one, which greys the window's controls.
     function MainWindow(props) {

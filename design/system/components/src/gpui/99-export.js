@@ -28,6 +28,7 @@
   var GpuiMainWindow = GPUI.MainWindow, GpuiLibraryHeading = GPUI.LibraryHeading, GpuiAlbumGrid = GPUI.AlbumGrid, GpuiAlbumTile = GPUI.AlbumTile, GpuiTrackLead = GPUI.TrackLead, GpuiTrackRow = GPUI.TrackRow;
   var GpuiEyebrow = GPUI.Eyebrow, GpuiCloseButton = GPUI.CloseButton, GpuiReleasePicker = GPUI.ReleasePicker, GpuiAlbumHeader = GPUI.AlbumHeader, GpuiHelpTag = GPUI.HelpTag, GpuiAlbumPanel = GPUI.AlbumPanel;
   var GpuiTrackColumns = GPUI.TrackColumns, GpuiSortPill = GPUI.SortPill, GpuiSortCriteria = GPUI.SortCriteria, GpuiCheckbox = GPUI.Checkbox, GpuiArtistGroupHeading = GPUI.ArtistGroupHeading, GpuiSidePause = GPUI.SidePause;
+  var GpuiActivity = GPUI.Activity, GpuiTransferLine = GPUI.TransferLine, GpuiSearchCard = GPUI.SearchCard;
   var GpuiLibraryRow = GPUI.LibraryRow, GpuiTrackCredits = GPUI.TrackCredits;
   var GpuiPictureSections = GPUI.PictureSections, GpuiPictureViewer = GPUI.PictureViewer;
   var GpuiContentUnavailable = GPUI.ContentUnavailable, GpuiNotice = GPUI.Notice, GpuiSearchField = GPUI.SearchField, GpuiPersonTag = GPUI.PersonTag;
@@ -64,6 +65,7 @@
     GpuiMainWindow: GpuiMainWindow, GpuiLibraryHeading: GpuiLibraryHeading, GpuiAlbumGrid: GpuiAlbumGrid, GpuiAlbumTile: GpuiAlbumTile, GpuiTrackLead: GpuiTrackLead, GpuiTrackRow: GpuiTrackRow,
     GpuiEyebrow: GpuiEyebrow, GpuiCloseButton: GpuiCloseButton, GpuiReleasePicker: GpuiReleasePicker, GpuiAlbumHeader: GpuiAlbumHeader, GpuiHelpTag: GpuiHelpTag, GpuiAlbumPanel: GpuiAlbumPanel,
     GpuiTrackColumns: GpuiTrackColumns, GpuiSortPill: GpuiSortPill, GpuiSortCriteria: GpuiSortCriteria, GpuiCheckbox: GpuiCheckbox, GpuiArtistGroupHeading: GpuiArtistGroupHeading, GpuiSidePause: GpuiSidePause,
+    GpuiActivity: GpuiActivity, GpuiTransferLine: GpuiTransferLine, GpuiSearchCard: GpuiSearchCard,
     GpuiLibraryRow: GpuiLibraryRow, GpuiTrackCredits: GpuiTrackCredits,
     GpuiPictureSections: GpuiPictureSections, GpuiPictureViewer: GpuiPictureViewer,
     GpuiContentUnavailable: GpuiContentUnavailable, GpuiNotice: GpuiNotice, GpuiSearchField: GpuiSearchField, GpuiPersonTag: GpuiPersonTag,

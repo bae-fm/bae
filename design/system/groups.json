@@ -1591,6 +1591,20 @@
               "GpuiPlaceholderLine",
               "GpuiContentUnavailable"
             ]
+          },
+          {
+            "name": "Activity",
+            "about": "The Activity panel lists problems and transfers.",
+            "components": [
+              "GpuiActivity"
+            ]
+          },
+          {
+            "name": "Transfer lines",
+            "about": "Each line shows what bae transfers and how far it has progressed.",
+            "components": [
+              "GpuiTransferLine"
+            ]
           }
         ]
       },
@@ -1634,6 +1648,7 @@
             "about": "The library and search share a row. Each heading in search names a kind of result.",
             "components": [
               "GpuiLibraryRow",
+              "GpuiSearchCard",
               "GpuiSearchSection"
             ]
           }

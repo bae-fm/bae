@@ -9,5 +9,6 @@
 .bae-g.bae-m-storewin-bar > .bae-m-storewin-centre { position: static; }
 .bae-g-storewin-controls { display: flex; justify-content: flex-end; align-items: center; align-self: stretch; }
 
-/* These components also draw text when shown outside the table or footer. */
+/* Standalone previews need the same face as the surrounding window. */
+.bae-g.bae-m-actline-xfer { font-family: var(--font-sans); }
 .bae-g.bae-m-relcell, .bae-g.bae-m-storecell-text, .bae-g.bae-m-storefoot-q { font-family: var(--font-sans); }

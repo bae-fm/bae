@@ -58,10 +58,40 @@
         h('div', { className: 'bae-m-popover-body' }, props.children));
     }
     function StorageUsage(props) { return storageUsage(props, 'm', P.UsageKey, 'on ' + P.deviceName); }
-    return { UsageKey: usageKey('m'), StorageUsage: StorageUsage, Popover: Popover, FactsGrid: FactsGrid, Notice: Notice, PlaceholderLine: placeholderLine, ErrorDetails: ErrorDetails };
+    function TransferLine(props) {
+      return h('div', { className: 'bae-m-actline bae-m-actline-xfer' },
+        h('div', { className: 'bae-m-actxfer' }, h('span', null, props.label), h('span', { className: 'bae-m-actxfer-end' }, props.count ? h('span', { className: 'bae-muted bae-num' }, props.count) : null,
+          props.pausable ? h(P.IconButton, { icon: props.paused ? 'play' : 'pause', size: 'medium', small: true, boxed: true, label: props.paused ? 'Resume' : 'Pause' }) : null)),
+        h(P.Progress, { name: props.label, value: props.progress }));
+    }
+    // The panel lists problems first. A queue wait replaces its count, and Pinning and Moving share the download queue.
+    function Activity(props) {
+      var sec = function (title, body) { return h(P.Section, { title: title }, h(P.Box, null, body)); };
+      var row = function (key, body) { return h('div', { key: key, className: 'bae-m-actrow' }, body); };
+      // `held` is the queue's pause state; syncing has none.
+      var xfer = function (key, label, count, progress, held) {
+        return row(key, h(P.TransferLine, { label: label, count: count, progress: progress, pausable: held != null, paused: held }));
+      };
+      var out = [];
+      var problems = kids(props.children).map(function (p, i) { return row('c' + i, p); }).concat([
+        props.error ? row('e', h(P.Notice, { quiet: true, dismiss: true, opens: true, tone: 'danger', title: props.error })) : null,
+        props.attention ? row('f', h(P.Notice, { quiet: true, dismiss: true, opens: true, tone: 'warning', title: props.attention, action: 'Open sync settings', buttons: 'below' })) : null,
+        ].filter(Boolean));
+      if (problems.length) out.push(h(React.Fragment, { key: 'a' }, sec('Needs attention', problems)));
+      if (props.syncing || props.uploads || props.pins || props.movingToThisDevice) out.push(h(React.Fragment, { key: 't' }, sec('Transfers', [
+        props.syncing ? xfer('s', 'Syncing changes', null, null) : null,
+        props.uploads ? xfer('u', 'Uploading', props.uploadsWait || props.uploads, props.uploadProgress != null ? props.uploadProgress : 0.4, props.uploadsWait === 'Paused') : null,
+        props.pins ? xfer('p', 'Pinning', props.downloadsWait || props.pins, props.pinProgress != null ? props.pinProgress : 0.3, props.downloadsWait === 'Paused') : null,
+        props.movingToThisDevice ? xfer('m', 'Moving to ' + P.localDevice, props.downloadsWait || props.movingToThisDevice, props.moveToThisDeviceProgress != null ? props.moveToThisDeviceProgress : 0.2, props.downloadsWait === 'Paused') : null].filter(Boolean))));
+      // Under Transfers, Open storage manager for the detail.
+      if (props.uploads || props.pins || props.movingToThisDevice) out.push(h('div', { key: 'k', className: 'bae-m-actfoot' }, h(P.Button, { size: 'small' }, 'Open storage manager')));
+      if (!out.length) out.push(h(React.Fragment, { key: 'i' }, sec(null, row('i', h('div', { className: 'bae-m-actline bae-muted' }, 'Everything is up to date.')))));
+      return h('div', { className: 'bae-m-actlist' }, out);
+    }
+    return { Activity: Activity, TransferLine: TransferLine, UsageKey: usageKey('m'), StorageUsage: StorageUsage, Popover: Popover, FactsGrid: FactsGrid, Notice: Notice, PlaceholderLine: placeholderLine, ErrorDetails: ErrorDetails };
   }
   desktopParts(MAC, desktopStorageSync(MAC));
-  var MacFactsGrid = MAC.FactsGrid;
+  var MacActivity = MAC.Activity, MacTransferLine = MAC.TransferLine, MacFactsGrid = MAC.FactsGrid;
   var MacPopover = MAC.Popover, MacNotice = MAC.Notice, MacPlaceholderLine = MAC.PlaceholderLine, MacErrorDetails = MAC.ErrorDetails;
   // A table's columns: "Title:width[:right][:up|:down]", the first taking the room the others leave; `up` or `down` marks the column the table sorts by, ascending or descending. Its header's chevron points up for `up` and down for `down`, as AppKit's sort indicators do.
   function cols(s) { return list(s).map(function (c) { var p = c.split(':'); return { title: p[0], w: Number(p[1] || 100), right: p.indexOf('right') > 1, sort: p.indexOf('up') > 1 ? 'up' : p.indexOf('down') > 1 ? 'down' : null }; }); }
@@ -269,38 +299,4 @@
   var MacReleaseCell = MAC.ReleaseCell, MacStorageCell = MAC.StorageCell, MacStorageFooter = MAC.StorageFooter;
   var MacStorageToolbar = MAC.StorageToolbar, MacTransferSummary = MAC.TransferSummary, MacFailedTransferRow = MAC.FailedTransferRow;
   var MacTable = MAC.Table, MacStorageWindow = MAC.StorageWindow, MacReleaseFileTable = MAC.ReleaseFileTable;
-  // A transfer in the Activity panel: what it does (`label`), how far it has got (`count`: done of total, or what holds the queue), then a bar filled to `progress` (none: a moving bar, as syncing draws, which counts nothing). `pausable` ends the line in Pause, or Resume while `paused`; pinning and moving to This Mac are one queue, so both lines' buttons act on it together.
-  function MacTransferLine(props) {
-    return h('div', { className: 'bae-m-actline bae-m-actline-xfer' },
-      h('div', { className: 'bae-m-actxfer' }, h('span', null, props.label), h('span', { className: 'bae-m-actxfer-end' }, props.count ? h('span', { className: 'bae-muted bae-num' }, props.count) : null,
-        props.pausable ? h(MacIconButton, { icon: props.paused ? 'play' : 'pause', size: 'medium', small: true, boxed: true, label: props.paused ? 'Resume' : 'Pause' }) : null)),
-      h(MacProgress, { name: props.label, value: props.progress }));
-  }
-  // The toolbar's Activity panel (BaeKit's SyncActivityList, grown to hold every problem): Needs attention lists what bae needs the person for, as notices, each with an × that dismisses it from the panel (the problem itself stays on the screen where the person fixes it): the caller's own (children), Could not read sync status (`error`, its title), and sync's own failure (`attention`, the error's title: signed out, a record it can't send) with Open sync settings. A click on a problem's row opens its details. Nothing in the panel retries in place. Then Transfers, each a line of words, how far it has got and a bar: Syncing changes (no count, its bar moves), Uploading (`uploads`), Pinning (`pins`), Moving to This Mac (`movingToThisDevice`), each counted in releases done of the batch ("1 of 3 releases"), its bar filled by the bytes done; what holds the uploads or the download queue (`uploadsWait`, `downloadsWait`: Paused, Waiting for network; for uploads also Waiting for Wi-Fi, Retrying at a time) stands in place of the count. When nothing needs attention and nothing transfers, the panel says Everything is up to date.
-  function MacActivity(props) {
-    var sec = function (title, body) { return h(MacSection, { title: title }, h(MacBox, null, body)); };
-    // Every row of the panel's boxes has the same inset; a row in the problems' box without a glyph starts on the problems' text edge (MacItem's empty leading column). Transfers is its own box, so its lines start at the box's inset.
-    var problemsListed = !!(kids(props.children).length || props.error || props.attention);
-    var edge = function (body) { return problemsListed ? h(MacItem, null, body) : body; };
-    var row = function (key, body) { return h('div', { key: key, className: 'bae-m-actrow' }, body); };
-    // `held` is the queue's pause state; syncing has none.
-    var xfer = function (key, label, count, progress, held) {
-      return row(key, h(MacTransferLine, { label: label, count: count, progress: progress, pausable: held != null, paused: held }));
-    };
-    var out = [];
-    var problems = kids(props.children).map(function (p, i) { return row('c' + i, p); }).concat([
-      props.error ? row('e', h(MacNotice, { quiet: true, dismiss: true, opens: true, tone: 'danger', title: props.error })) : null,
-      props.attention ? row('f', h(MacNotice, { quiet: true, dismiss: true, opens: true, tone: 'warning', title: props.attention, action: 'Open sync settings', buttons: 'below' })) : null,
-      ].filter(Boolean));
-    if (problems.length) out.push(h(React.Fragment, { key: 'a' }, sec('Needs attention', problems)));
-    if (props.syncing || props.uploads || props.pins || props.movingToThisDevice) out.push(h(React.Fragment, { key: 't' }, sec('Transfers', [
-      props.syncing ? xfer('s', 'Syncing changes', null, null) : null,
-      props.uploads ? xfer('u', 'Uploading', props.uploadsWait || props.uploads, props.uploadProgress != null ? props.uploadProgress : 0.4, props.uploadsWait === 'Paused') : null,
-      props.pins ? xfer('p', 'Pinning', props.downloadsWait || props.pins, props.pinProgress != null ? props.pinProgress : 0.3, props.downloadsWait === 'Paused') : null,
-      props.movingToThisDevice ? xfer('m', 'Moving to This Mac', props.downloadsWait || props.movingToThisDevice, props.moveToThisDeviceProgress != null ? props.moveToThisDeviceProgress : 0.2, props.downloadsWait === 'Paused') : null].filter(Boolean))));
-    // Under Transfers, Open storage manager for the detail.
-    if (props.uploads || props.pins || props.movingToThisDevice) out.push(h('div', { key: 'k', className: 'bae-m-actfoot' }, h(MacButton, { size: 'small' }, 'Open storage manager')));
-    if (!out.length) out.push(h(React.Fragment, { key: 'i' }, sec(null, row('i', h('div', { className: 'bae-m-actline bae-muted' }, 'Everything is up to date.')))));
-    return h('div', { className: 'bae-m-actlist' }, out);
-  }
   var MacUsageKey = MAC.UsageKey, MacStorageUsage = MAC.StorageUsage;

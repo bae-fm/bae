@@ -101,6 +101,12 @@
         actions.length ? h('div', { className: 'bae-m-cu-actions' }, actions) : null);
     }
     function Divider() { return h('div', { className: 'bae-m-hairline' }); }
+    // The right edge follows the search field past the Windows and Linux window buttons.
+    function SearchCard(props) {
+      var right = P.windowControls === 'buttons' ? 'anchor(--bae-window-search right)' : 56;
+      var style = { position: 'absolute', top: Number(props.top != null ? props.top : 60), right: props.right != null ? Number(props.right) : right, width: 440, zIndex: 6 };
+      return h('div', { className: cx('bae-m-searchcard', props.empty && 'bae-m-searchcard-empty'), style: style }, props.empty ? h(P.ContentUnavailable, { title: 'No matches' }) : props.children);
+    }
     function SearchSection(props) { return h('div', { className: 'bae-m-searchsection' }, props.title); }
     function QueueInsertLine() { return h('div', { className: 'bae-m-queue-insert' }); }
     // One row of a library list on desktop: Search's results, the artist and composer lists, the composer and work pages' rows.
@@ -124,18 +130,12 @@
     return { SidePane: SidePane, SidePaneHeader: SidePaneHeader, QueueSection: QueueSection, QueuePlaceholderRow: QueuePlaceholderRow,
       LibraryRow: LibraryRow,
       CastRow: CastRow, CastPopover: CastPopover,
-      SearchSection: SearchSection, QueueInsertLine: QueueInsertLine, SidePause: SidePause, ContentUnavailable: ContentUnavailable, Divider: Divider };
+      SearchCard: SearchCard, SearchSection: SearchSection, QueueInsertLine: QueueInsertLine, SidePause: SidePause, ContentUnavailable: ContentUnavailable, Divider: Divider };
   }
   desktopParts(MAC, desktopSearchQueue(MAC));
   var MacSidePause = MAC.SidePause, MacContentUnavailable = MAC.ContentUnavailable;
   var MacHairline = MAC.Divider;
-  // ---- Search ----
-  // Search's results, in a card hanging under the field: the children, or with `empty` (the search found nothing) No matches.
-  function MacSearchCard(props) {
-    var style = { position: 'absolute', top: Number(props.top != null ? props.top : 60), right: Number(props.right != null ? props.right : 56), width: 440, zIndex: 6 };
-    // No matches fills the card's 240pt alone, with none of the list's inset around it.
-    return h('div', { className: cx('bae-m-searchcard', props.empty && 'bae-m-searchcard-empty'), style: style }, props.empty ? h(MacContentUnavailable, { title: 'No matches' }) : props.children);
-  }
+  var MacSearchCard = MAC.SearchCard;
   var MacSearchSection = MAC.SearchSection;
   var MacLibraryRow = MAC.LibraryRow;
   var MacQueuePanel = MAC.SidePane, MacSidePaneHeader = MAC.SidePaneHeader;

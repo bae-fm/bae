@@ -127,7 +127,8 @@ screens with the same layout, colours and controls, with six differences:
 - The app draws its glyphs from Material Symbols, because Apple licenses SF
   Symbols for Apple's platforms only.
 - The app draws its own title bar, which ends with the Minimize, Maximize and
-  Close buttons at the top right, and draws no traffic lights.
+  Close buttons at the top right, and draws no traffic lights. The title bar
+  keeps the section tabs centred and narrows the search field to fit the buttons.
 - Shortcuts use Ctrl where the macOS app's use ⌘.
 - Storage move labels say *This computer* on Windows and Linux and *This Mac*
   on macOS.
@@ -5956,7 +5957,7 @@ returns a row only while the line's batch holds a release: the batch's done
 and total counts and what holds the line's queue. A change to one line reruns
 only that line's query. The bars stay on their own stream.
 
-Clicking the button opens the Activity panel, a popover on macOS and a sheet
+Clicking the button opens the Activity panel, a popover on desktops and a sheet
 on phones. The panel follows the Sync page's status and shows what the
 upload and download queues hold. *Needs attention*
 comes first, with one entry per problem. The app lists sign-in settings it
@@ -5978,7 +5979,8 @@ Syncing changes shows without a count while coven's sync state says Syncing
 (a pass receiving or sending, a file a write waits for uploading, or the
 next pass's turn with nothing holding it). Uploading ("1 of 2 releases")
 comes next, then Pinning ("1 of 3 releases"), which opens the Pinning screen
-on phones. The desktop also shows Moving to This Mac ("0 of 1 release").
+on phones. The desktop also shows *Moving to This Mac* on macOS or
+*Moving to This computer* on Windows and Linux ("0 of 1 release").
 A move to this device changes where files live for every device. A pin only
 keeps a copy on this one. Every count is in releases. bae counts a release
 as done once all its files are done. Progress counts bytes transferred

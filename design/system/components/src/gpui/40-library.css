@@ -2,8 +2,18 @@
 /* The main window: the corners Windows 11 gives a window, which the app also draws on Linux. */
 .bae-g.bae-m-mainwin { border-radius: var(--radius-gpui-window); corner-shape: round; }
 /* The title bar: no traffic lights at the left, so its content starts at the window's edge inset, and the window's own buttons end it at the right. */
-.bae-g.bae-m-titlebar { padding-left: var(--space-edge); }
+.bae-g.bae-m-titlebar {
+  padding-left: var(--space-edge);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  column-gap: var(--space-group);
+}
+/* Keep the tabs centred. The search field gives up width for Activity and the window buttons. */
+.bae-g.bae-m-titlebar > .bae-m-titlebar-center { position: static; grid-column: 2; }
+.bae-g.bae-m-titlebar > .bae-m-titlebar-trail { margin-left: 0; justify-content: flex-end; }
+.bae-g.bae-m-sfield-search { min-width: 0; anchor-name: --bae-window-search; }
 .bae-g-window-buttons { flex: none; display: flex; align-items: center; gap: var(--space-inline); margin-left: var(--space-section); }
+.bae-m-titlebar-trail > .bae-g-window-buttons { margin-left: calc(var(--space-section) - var(--space-group)); }
 /* Centre the Material glyph on the facts line without letting its square box increase the header height. */
 .bae-g.bae-m-plpage-head .bae-m-plpage-sharing { height: var(--type-detail-line-height); align-items: center; }
 /* The source notes and picture caption inherit their face from the sheet or the viewer. */
