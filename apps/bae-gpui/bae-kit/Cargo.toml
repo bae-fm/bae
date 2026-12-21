@@ -20,6 +20,17 @@ bae-bridge-shared = { workspace = true }
 bae-bridge-sync = { workspace = true }
 bae-bridge-transfers = { workspace = true }
 gpui = { workspace = true }
+icu_decimal = { workspace = true }
+icu_locale = { workspace = true }
+icu_plurals = { workspace = true }
+tracing = { workspace = true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-foundation = { workspace = true, features = ["std", "NSLocale", "NSString"] }
+sys-locale = { workspace = true }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows-sys = { workspace = true, features = ["Win32_Globalization", "Win32_System_SystemServices"] }
 
 [lints]
 workspace = true

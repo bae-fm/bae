@@ -217,13 +217,19 @@ _LIBVIPS = "$${pwd}/external/+native_dists+libvips_"
 # rules_rust makes the $(execpath) absolute.
 _ANDROID_LIBVIPS = "$(execpath //bazel/deps:libvips)"
 BUILD_SCRIPT_ENV = {
+    "bae-gpui-bae-kit": '{"BAE_GPUI_STRINGS": "$(execpath :desktop_strings)"}',
     "bae-pictures": "select({"
     + '"//bazel/platforms:is_android_arm64": {"LIBVIPS_DIR": "%s"}, ' % _ANDROID_LIBVIPS
     + '"//bazel/platforms:is_android_x86_64": {"LIBVIPS_DIR": "%s"}, ' % _ANDROID_LIBVIPS
     + '"//bazel/platforms:is_linux_x86_64": {"LIBVIPS_DIR": "%slinux_x86_64"}, ' % _LIBVIPS
     + '"//conditions:default": {"LIBVIPS_DIR": "%smacos"}})' % _LIBVIPS,
 }
+# The branch lint runs on the catalog copy script when its source changes.
+BUILD_SCRIPT_RUSTC_ENV = {
+    "bae-gpui-bae-kit": {"RUSTC_BOOTSTRAP": "1"},
+}
 BUILD_SCRIPT_DATA = {
+    "bae-gpui-bae-kit": '[":desktop_strings"]',
     "bae-pictures": '["//bazel/deps:libvips"]',
 }
 
@@ -331,6 +337,23 @@ exports_files(["uniffi.toml"])
     "bae-bridge-transfers": 'exports_files(["uniffi.toml"])',
     "bae-bridge-shared": """
 exports_files(["uniffi.toml"])
+""",
+    "bae-gpui-bae-kit": r"""
+genrule(
+    name = "desktop_strings",
+    srcs = [
+        "//apps/BaeKit/Sources/BaeKit:string_catalog_sources",
+        "//apps/bae-macos/bae:string_catalog_sources",
+        "//bae-bridge:loc/catalog.toml",
+    ],
+    outs = ["strings.rs"],
+    cmd = "set --; for catalog in $(locations //apps/BaeKit/Sources/BaeKit:string_catalog_sources) " +
+          "$(locations //apps/bae-macos/bae:string_catalog_sources); do " +
+          "set -- \"$$@\" --xcstrings \"$$catalog\"; done; " +
+          "$(execpath //tools/bae-loc:loc-gen) emit --target rust --out-dir $(@D) " +
+          "--catalog $(location //bae-bridge:loc/catalog.toml) \"$$@\"",
+    tools = ["//tools/bae-loc:loc-gen"],
+)
 """,
     "bae-gpui": """
 # The GPUI theme, which the app's library compiles as its theme module.

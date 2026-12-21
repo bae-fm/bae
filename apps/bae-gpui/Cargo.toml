@@ -57,7 +57,6 @@ workspace = true
 ignored = [
     "bae-gpui-album-grid",
     "bae-gpui-album-tracks",
-    "bae-gpui-bae-kit",
     "bae-gpui-bae-kit-services",
     "bae-gpui-bae-kit-store",
     "bae-gpui-bae-kit-views",

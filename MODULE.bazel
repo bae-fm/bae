@@ -380,6 +380,8 @@ bazel_dep(name = "coven")
 git_override(
     module_name = "coven",
     commit = "b75f71b5a66a4248d2b8be7a2eec62f403e66761",
+    patch_strip = 1,
+    patches = ["//bazel/patches:coven-build-script-rustc-env.patch"],
     remote = "https://github.com/bae-fm/coven",
 )
 

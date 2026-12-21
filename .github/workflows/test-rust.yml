@@ -68,13 +68,28 @@ jobs:
       id: gpui-theme
       run: ./scripts/cargo.sh run --locked -p bae-theme --bin theme-gen -- emit --target gpui --out-dir apps/bae-gpui/generated
 
+    - name: Generate the GPUI string catalog
+      id: gpui-strings
+      shell: bash
+      run: |
+        output="$GITHUB_WORKSPACE/apps/bae-gpui/generated"
+        catalogs=()
+        for catalog in apps/BaeKit/Sources/BaeKit/Resources/*.xcstrings; do
+          if [[ "$catalog" != */Core.xcstrings ]]; then
+            catalogs+=(--xcstrings "$catalog")
+          fi
+        done
+        ./scripts/cargo.sh run --locked -p bae-loc --bin loc-gen -- emit --target rust \
+          --out-dir "$output" --xcstrings apps/bae-macos/bae/bae/Localizable.xcstrings "${catalogs[@]}"
+        echo "BAE_GPUI_STRINGS=$output/strings.rs" >> "$GITHUB_ENV"
+
     - name: Run the tests (full edition)
       run: cargo nextest run --no-fail-fast --workspace --features "$TEST_FEATURES,${{ inputs.full }}"
 
     - name: Run the tests (baeium)
-      if: ${{ !cancelled() && steps.gpui-theme.outcome == 'success' }}
+      if: ${{ !cancelled() && steps.gpui-theme.outcome == 'success' && steps.gpui-strings.outcome == 'success' }}
       run: cargo nextest run --no-fail-fast --workspace --features "$TEST_FEATURES,${{ inputs.baeium }}"
 
     - name: Run the documentation tests
-      if: ${{ !cancelled() && steps.gpui-theme.outcome == 'success' }}
+      if: ${{ !cancelled() && steps.gpui-theme.outcome == 'success' && steps.gpui-strings.outcome == 'success' }}
       run: cargo test --doc --no-fail-fast --workspace --features "$TEST_FEATURES,${{ inputs.full }}"

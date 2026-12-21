@@ -115,6 +115,7 @@ RUST_TARGETS = {
         "apps/bae-gpui/app-test-support/src/lib.rs": False,
     },
     "apps/bae-gpui/bae-kit": {
+        "apps/bae-gpui/bae-kit/build.rs": False,
         "apps/bae-gpui/bae-kit/src/lib.rs": False,
     },
     "apps/bae-gpui/bae-kit-services": {

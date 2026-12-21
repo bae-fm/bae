@@ -1,5 +1,8 @@
 //! Bridge types, the theme, display text, logging, crash reports and image loading.
 
+pub mod diagnostics;
+pub mod strings;
+
 pub use bae_bridge::{
     AppHandle, BridgeAppDir, BridgeBugReporter, BridgeClosingProgress, BridgeClosingStep,
     BridgeDiagnostics, BridgeFastValue, BridgeFastValueChange, BridgeHost, BridgeLibrary,

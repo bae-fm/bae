@@ -118,9 +118,9 @@ releases. A phone browses, downloads and plays them.
 The macOS app is the full desktop app. The Windows and Linux app,
 `apps/bae-gpui`, is a Rust program drawn with GPUI. On Linux it serves both
 Wayland and X11: it opens its window on Wayland when `WAYLAND_DISPLAY` names a
-display, and otherwise on X11 when `DISPLAY` names one. So far it opens one
-empty window titled "bae" with the standard tone's background in the window's
-appearance. The Windows and Linux app draws the macOS app's
+display, and otherwise on X11 when `DISPLAY` names one. At launch it opens a
+window titled "bae" with the standard tone's background and shows the translated
+message “Finding your libraries…”. The Windows and Linux app draws the macOS app's
 screens with the same layout, colours and controls, with these differences:
 
 - The app draws its text in Inter, which it bundles.
@@ -146,6 +146,19 @@ screens with the same layout, colours and controls, with these differences:
   and Linux and *This Mac* on macOS.
 - The import pane names the folder button *Show in file manager* on Windows
   and Linux and *Reveal in Finder* on macOS.
+
+The GPUI app uses the first device language preference that matches a shipped
+translation. It tries each preference's language and script or region before
+moving to the next preference. It uses English when none match. The translation
+sets the grammar. The system's number and time settings set regional formats,
+and each defaults to the first valid device language, then US English.
+On Linux, `LC_ALL` takes precedence over `LC_MESSAGES`, `LC_NUMERIC` and
+`LC_TIME` for their respective categories, and each category defaults to
+`LANG`. `LANGUAGE` adds earlier translation preferences unless the effective
+message setting is C or POSIX. C and POSIX use US English in their categories
+and root name order when they set the message category. The app rereads
+preferences when its window becomes active and refreshes text when they change.
+Linux environment changes normally take effect at the next launch.
 
 On macOS, when a menu opens in the focused window, the window keeps focus.
 The open menu handles arrow keys, Return and Escape.
@@ -8270,7 +8283,7 @@ composition root work.
 | bae-gpui-settings-window | app | The settings window. |
 | bae-gpui-welcome-screen | app | The welcome screen and its steps and sheets. |
 | bae-gpui-library-screen | app | The library screen that shows the album grid and library pages. |
-| bae-gpui | app | the Windows and Linux app, drawn with GPUI. The program opens an empty window titled "bae" with the standard tone's background in light or dark. |
+| bae-gpui | app | the Windows and Linux app, drawn with GPUI. The program opens the translated launch view in a window titled "bae". |
 | bae-gpui-fake-core | app (test support) | The fake core for tests of services and screens. |
 | bae-gpui-shots-harness | app (test support) | The screenshot harness. |
 | bae-gpui-work-budget-table | app (test support) | Work counters and their baseline table. |

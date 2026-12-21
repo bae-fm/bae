@@ -1,3 +1,4 @@
+use bae_gpui_bae_kit::strings::{LocalePreferences, MessageBugs};
 use bae_gpui_bae_kit_views::focus::{self, CloseWindow};
 use gpui::{
     div, Context, FocusHandle, InteractiveElement, IntoElement, ParentElement, Render, Styled,
@@ -46,9 +47,22 @@ fn tab_and_shift_tab_traverse_registered_stops(cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn focus_window_close_uses_the_shared_action(cx: &mut TestAppContext) {
-    let handle = cx.update(super::open_window).await.unwrap();
+    let handle = cx
+        .update(|cx| {
+            super::open_window_with_locales(
+                cx,
+                || LocalePreferences {
+                    languages: vec!["en-US".into()],
+                    ..Default::default()
+                },
+                MessageBugs::new(|detail| panic!("{detail}")),
+            )
+        })
+        .await
+        .unwrap();
     handle
-        .update(cx, |_, window, cx| {
+        .update(cx, |view, window, cx| {
+            assert!(view.focus.is_focused(window));
             assert!(window.is_action_available(&CloseWindow, cx));
         })
         .unwrap();

@@ -14231,6 +14231,11 @@
                 "target": "synstructure"
               },
               {
+                "alias": "sys_locale_0_3_2",
+                "id": "sys-locale 0.3.2",
+                "target": "sys_locale"
+              },
+              {
                 "alias": "system_configuration_0_7_0",
                 "id": "system-configuration 0.7.0",
                 "target": "system_configuration"
@@ -28421,6 +28426,7 @@
       "common_attrs": {
         "crate_features": [
           "compiled_data",
+          "default",
           "unstable"
         ],
         "deps": [
@@ -28813,7 +28819,8 @@
     "icu_locale 2.4.0": {
       "common_attrs": {
         "crate_features": [
-          "compiled_data"
+          "compiled_data",
+          "default"
         ],
         "deps": [
           {
@@ -29231,7 +29238,8 @@
     "icu_plurals 2.4.0": {
       "common_attrs": {
         "crate_features": [
-          "compiled_data"
+          "compiled_data",
+          "default"
         ],
         "deps": [
           {

@@ -307,13 +307,13 @@ icu_casemap_data-2_4_0 = { package = "icu_casemap_data", version = "=2.4.0", def
 icu_collator-2_4_0 = { package = "icu_collator", version = "=2.4.0", default-features = true, features = ["compiled_data"] }
 icu_collator_data-2_4_0 = { package = "icu_collator_data", version = "=2.4.0", default-features = false }
 icu_collections-2_4_0 = { package = "icu_collections", version = "=2.4.0", default-features = false, features = ["alloc"] }
-icu_decimal-2_4_0 = { package = "icu_decimal", version = "=2.4.0", default-features = false, features = ["compiled_data", "unstable"] }
+icu_decimal-2_4_0 = { package = "icu_decimal", version = "=2.4.0", default-features = true, features = ["compiled_data", "unstable"] }
 icu_decimal_data-2_4_0 = { package = "icu_decimal_data", version = "=2.4.0", default-features = false }
 icu_experimental-0_7_0 = { package = "icu_experimental", version = "=0.7.0", default-features = true, features = ["compiled_data"] }
 icu_experimental_data-0_7_0 = { package = "icu_experimental_data", version = "=0.7.0", default-features = false }
 icu_list-2_4_0 = { package = "icu_list", version = "=2.4.0", default-features = false, features = ["compiled_data"] }
 icu_list_data-2_4_0 = { package = "icu_list_data", version = "=2.4.0", default-features = false }
-icu_locale-2_4_0 = { package = "icu_locale", version = "=2.4.0", default-features = false, features = ["compiled_data"] }
+icu_locale-2_4_0 = { package = "icu_locale", version = "=2.4.0", default-features = true, features = ["compiled_data"] }
 icu_locale_core-2_4_0 = { package = "icu_locale_core", version = "=2.4.0", default-features = false, features = ["alloc", "zerovec"] }
 icu_locale_data-2_4_0 = { package = "icu_locale_data", version = "=2.4.0", default-features = false }
 icu_locale_fallback-2_4_0 = { package = "icu_locale_fallback", version = "=2.4.0", default-features = false, features = ["compiled_data"] }
@@ -321,7 +321,7 @@ icu_locale_fallback_data-2_4_0 = { package = "icu_locale_fallback_data", version
 icu_normalizer-2_4_0 = { package = "icu_normalizer", version = "=2.4.0", default-features = false, features = ["compiled_data", "utf16_iter", "utf8_iter"] }
 icu_normalizer_data-2_4_0 = { package = "icu_normalizer_data", version = "=2.4.0", default-features = false }
 icu_pattern-0_5_1 = { package = "icu_pattern", version = "=0.5.1", default-features = false, features = ["alloc", "yoke", "zerovec"] }
-icu_plurals-2_4_0 = { package = "icu_plurals", version = "=2.4.0", default-features = false, features = ["compiled_data"] }
+icu_plurals-2_4_0 = { package = "icu_plurals", version = "=2.4.0", default-features = true, features = ["compiled_data"] }
 icu_plurals_data-2_4_0 = { package = "icu_plurals_data", version = "=2.4.0", default-features = false }
 icu_properties-2_4_0 = { package = "icu_properties", version = "=2.4.0", default-features = false, features = ["alloc", "compiled_data", "unstable"] }
 icu_properties_data-2_4_0 = { package = "icu_properties_data", version = "=2.4.0", default-features = false }
@@ -590,6 +590,7 @@ syn-3_0_3 = { package = "syn", version = "=3.0.3", default-features = true, feat
 sync_wrapper-1_0_2 = { package = "sync_wrapper", version = "=1.0.2", default-features = false, features = ["futures", "futures-core"] }
 synstructure-0_13_2 = { package = "synstructure", version = "=0.13.2", default-features = true, features = ["proc-macro"] }
 synstructure-0_14_0 = { package = "synstructure", version = "=0.14.0", default-features = true, features = ["proc-macro"] }
+sys-locale-0_3_2 = { package = "sys-locale", version = "=0.3.2", default-features = false }
 system-configuration-0_7_0 = { package = "system-configuration", version = "=0.7.0", default-features = false }
 system-configuration-sys-0_6_0 = { package = "system-configuration-sys", version = "=0.6.0", default-features = false }
 taffy-0_16_1 = { package = "taffy", version = "=0.16.1", default-features = false, features = ["block_layout", "flexbox", "grid", "std", "taffy_tree"] }
@@ -1035,13 +1036,13 @@ icu_casemap_data-2_4_0 = { package = "icu_casemap_data", version = "=2.4.0", def
 icu_collator-2_4_0 = { package = "icu_collator", version = "=2.4.0", default-features = true, features = ["compiled_data"] }
 icu_collator_data-2_4_0 = { package = "icu_collator_data", version = "=2.4.0", default-features = false }
 icu_collections-2_4_0 = { package = "icu_collections", version = "=2.4.0", default-features = false, features = ["alloc"] }
-icu_decimal-2_4_0 = { package = "icu_decimal", version = "=2.4.0", default-features = false, features = ["compiled_data", "unstable"] }
+icu_decimal-2_4_0 = { package = "icu_decimal", version = "=2.4.0", default-features = true, features = ["compiled_data", "unstable"] }
 icu_decimal_data-2_4_0 = { package = "icu_decimal_data", version = "=2.4.0", default-features = false }
 icu_experimental-0_7_0 = { package = "icu_experimental", version = "=0.7.0", default-features = true, features = ["compiled_data"] }
 icu_experimental_data-0_7_0 = { package = "icu_experimental_data", version = "=0.7.0", default-features = false }
 icu_list-2_4_0 = { package = "icu_list", version = "=2.4.0", default-features = false, features = ["compiled_data"] }
 icu_list_data-2_4_0 = { package = "icu_list_data", version = "=2.4.0", default-features = false }
-icu_locale-2_4_0 = { package = "icu_locale", version = "=2.4.0", default-features = false, features = ["compiled_data"] }
+icu_locale-2_4_0 = { package = "icu_locale", version = "=2.4.0", default-features = true, features = ["compiled_data"] }
 icu_locale_core-2_4_0 = { package = "icu_locale_core", version = "=2.4.0", default-features = false, features = ["alloc", "zerovec"] }
 icu_locale_data-2_4_0 = { package = "icu_locale_data", version = "=2.4.0", default-features = false }
 icu_locale_fallback-2_4_0 = { package = "icu_locale_fallback", version = "=2.4.0", default-features = false, features = ["compiled_data"] }
@@ -1049,7 +1050,7 @@ icu_locale_fallback_data-2_4_0 = { package = "icu_locale_fallback_data", version
 icu_normalizer-2_4_0 = { package = "icu_normalizer", version = "=2.4.0", default-features = false, features = ["compiled_data", "utf16_iter", "utf8_iter"] }
 icu_normalizer_data-2_4_0 = { package = "icu_normalizer_data", version = "=2.4.0", default-features = false }
 icu_pattern-0_5_1 = { package = "icu_pattern", version = "=0.5.1", default-features = false, features = ["alloc", "yoke", "zerovec"] }
-icu_plurals-2_4_0 = { package = "icu_plurals", version = "=2.4.0", default-features = false, features = ["compiled_data"] }
+icu_plurals-2_4_0 = { package = "icu_plurals", version = "=2.4.0", default-features = true, features = ["compiled_data"] }
 icu_plurals_data-2_4_0 = { package = "icu_plurals_data", version = "=2.4.0", default-features = false }
 icu_properties-2_4_0 = { package = "icu_properties", version = "=2.4.0", default-features = false, features = ["alloc", "compiled_data", "unstable"] }
 icu_properties_data-2_4_0 = { package = "icu_properties_data", version = "=2.4.0", default-features = false }

@@ -1851,6 +1851,13 @@ dependencies = [
  "bae-bridge-sync",
  "bae-bridge-transfers",
  "gpui",
+ "icu_decimal",
+ "icu_locale",
+ "icu_plurals",
+ "objc2-foundation 0.3.2",
+ "sys-locale",
+ "tracing",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
