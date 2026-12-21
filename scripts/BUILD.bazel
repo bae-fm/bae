@@ -89,6 +89,25 @@ MAC_LOC_PACKAGES = [
     ) and "swift" in kinds
 ]
 
+# The source kinds that can use the shared UI catalog. The Android module
+# packages also contain their manifests and resources.
+SHARED_LOC_SOURCE_KINDS = {
+    "apps/BaeKit/Sources": ["swift"],
+    "apps/bae-android": ["kt", "xml"],
+    "apps/bae-gpui": ["rs"],
+    "apps/bae-ios/bae/Modules": ["swift"],
+    "apps/bae-macos/bae/Modules": ["swift"],
+}
+
+SHARED_LOC_INPUTS = {
+    package: ["//%s:check_srcs_%s" % (package, kind) for kind in kinds if kind in held]
+    for folder, kinds in SHARED_LOC_SOURCE_KINDS.items()
+    for package, held in PACKAGES.items()
+    if (package == folder or package.startswith(folder + "/")) and
+       ("/src/" not in package or "/src/main/" in package or folder != "apps/bae-android") and
+       any([kind in held for kind in kinds])
+}
+
 # ---- The checks ----
 
 package_check(
@@ -534,6 +553,46 @@ package_check(
 checker_program(
     name = "loc_orphans",
     main = "loc-chrome-orphans.py",
+)
+
+checker_py_test(
+    name = "loc_orphans_test",
+    main = "tests/loc-chrome-orphans-test.py",
+    data = ["loc-chrome-orphans.py"],
+)
+
+# GPUI callers use the shared catalog. Move a macOS catalog entry there when
+# its last Swift caller goes and GPUI still uses the message.
+[
+    genrule(
+        name = "loc_shared_refs_of_" + package.replace("/", "+"),
+        srcs = srcs,
+        outs = ["loc_shared_refs/%s.json" % package],
+        cmd = "$(execpath :loc_orphans_checker) --root=. --write-shared-refs=$@ $(SRCS)",
+        tools = [":loc_orphans_checker"],
+    )
+    for package, srcs in SHARED_LOC_INPUTS.items()
+]
+
+sh_test(
+    name = "loc_orphans/shared",
+    srcs = ["run-check.sh"],
+    args = [
+        "$(rootpath :loc_orphans_checker)",
+        "--platform=shared",
+    ] + [
+        "--shared-refs=$(rootpath :loc_shared_refs_of_%s)" % package.replace("/", "+")
+        for package in SHARED_LOC_INPUTS
+    ],
+    data = [
+        "loc-orphans-allowlist.txt",
+        ":loc_orphans_checker",
+        "//bae-bridge:loc/catalog.toml",
+    ] + [
+        ":loc_shared_refs_of_" + package.replace("/", "+")
+        for package in SHARED_LOC_INPUTS
+    ],
+    tags = ["check"],
 )
 
 sh_test(

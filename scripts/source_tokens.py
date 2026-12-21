@@ -14,7 +14,7 @@ import fnmatch
 import os
 import re
 import subprocess
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 
@@ -25,6 +25,7 @@ class Token:
     line: int
     # A line break comes before this token, so it may start a statement.
     newline: bool
+    literal: str | None = None  # Source contents of a static string, without delimiters.
 
 
 PUNCTUATION = (
@@ -54,16 +55,17 @@ NUMBER = re.compile(r"[0-9][0-9A-Za-z_.]*")
 
 
 class Tokenizer:
-    def __init__(self, source: str, language: str) -> None:
+    def __init__(self, source: str, language: str, *, keep_literals: bool = False) -> None:
         self.source = source
         self.language = language
+        self.keep_literals = keep_literals
         self.index = 0
         self.line = 1
         self.newline = True
         self.tokens: list[Token] = []
 
-    def emit(self, kind: str, text: str) -> None:
-        self.tokens.append(Token(kind, text, self.line, self.newline))
+    def emit(self, kind: str, text: str, literal: str | None = None) -> None:
+        self.tokens.append(Token(kind, text, self.line, self.newline, literal))
         self.newline = False
 
     def run(self, stop_at_close: bool = False) -> None:
@@ -165,12 +167,16 @@ class Tokenizer:
             if match is not None:
                 closing = '"' + match.group(1)
                 end = source.index(closing, match.end())
-                self.skip_literal(source[index : end + len(closing)])
+                contents = None
+                if self.keep_literals and source[index] == "r":
+                    contents = source[match.end() : end]
+                self.skip_literal(source[index : end + len(closing)], contents)
                 return True
-            if source.startswith('b"', index):
+            bytes_literal = source.startswith('b"', index)
+            if bytes_literal:
                 self.index += 1
             if source[self.index] == '"':
-                self.literal('"', interpolate=None)
+                self.literal('"', interpolate=None, bytes_literal=bytes_literal)
                 return True
             return False
         if self.language == "swift":
@@ -207,13 +213,14 @@ class Tokenizer:
             return True
         return False
 
-    def skip_literal(self, text: str) -> None:
-        self.emit("str", text)
+    def skip_literal(self, text: str, literal: str | None = None) -> None:
+        self.emit("str", text, literal)
         self.line += text.count("\n")
         self.index += len(text)
 
     def literal(
-        self, closing: str, interpolate: str | None, escapes: bool = True
+        self, closing: str, interpolate: str | None, escapes: bool = True,
+        bytes_literal: bool = False,
     ) -> None:
         """Read a string literal up to `closing`, its interpolated
         expressions emitted as code between parentheses."""
@@ -228,14 +235,23 @@ class Tokenizer:
                 if source[self.index] == "\n":
                     self.line += 1
                 self.index += 1
-            self.emit("str", source[start - 1 : self.index + 1])
+            contents = None
+            if self.keep_literals and not bytes_literal:
+                contents = source[start : self.index]
+            self.emit("str", source[start - 1 : self.index + 1], contents)
             self.index += 1
             return
+        opening = len(self.tokens)
+        start = self.index
         self.emit("str", '"')
         while True:
             if self.index >= len(source):
                 raise ValueError(f"unclosed string at line {self.line}")
             if source.startswith(closing, self.index):
+                if self.keep_literals and len(self.tokens) == opening + 1:
+                    self.tokens[opening] = replace(
+                        self.tokens[opening], literal=source[start : self.index]
+                    )
                 self.index += len(closing)
                 return
             char = source[self.index]
@@ -287,8 +303,8 @@ class Tokenizer:
         return False
 
 
-def tokenize(source: str, language: str) -> list[Token]:
-    tokenizer = Tokenizer(source, language)
+def tokenize(source: str, language: str, *, keep_literals: bool = False) -> list[Token]:
+    tokenizer = Tokenizer(source, language, keep_literals=keep_literals)
     tokenizer.run()
     return tokenizer.tokens
 

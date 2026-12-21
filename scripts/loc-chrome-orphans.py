@@ -1,32 +1,26 @@
 #!/usr/bin/env python3
-"""Flag chrome localization keys that no source file references (dead strings).
+"""Flag unreferenced keys in the macOS, Android and shared UI string catalogs."""
+import argparse
+import json
+import pathlib
+import re
+import sys
+import tomllib
+import xml.etree.ElementTree as ET
 
-Per platform, load the chrome catalog's keys and grep that platform's source for
-a reference. A key with zero references is a candidate orphan — delete it, or
-allowlist it in scripts/loc-orphans-allowlist.txt if it is referenced
-dynamically (a key built at runtime that grep can't see).
-
-The Mac app's sources are in two packages. `--write-mac-refs` writes the keys
-that the sources under the tree name, one run for each package, and
-`--platform=macos --mac-refs=<file>...` joins them; `--platform=android` reads
-the Android app, which is one package.
-
-Gates CI: exits non-zero if any chrome key is unreferenced and not allowlisted.
-The substring match is permissive (a key that is a substring of other text reads
-as "used"), so it does not false-fail on referenced strings; the allowlist is
-the escape hatch for genuinely runtime-built keys grep can't see. (core.* keys
-are hard-gated separately by the loc_key_coverage test in bae-bridge.)
-"""
-import argparse, json, re, sys, pathlib
+from rust_modules import ReachedFile, read_rust
+from source_tokens import tokenize
 
 ROOT = pathlib.Path(__file__).absolute().parent.parent
-ALLOWLIST = ROOT / "scripts/loc-orphans-allowlist.txt"
+ALLOWLIST = "scripts/loc-orphans-allowlist.txt"
 MAC_CATALOG = "apps/bae-macos/bae/bae/Localizable.xcstrings"
 MAC_SOURCES = ["apps/bae-macos/bae/Modules", "apps/BaeKit/Sources"]
+SHARED_CATALOG = "bae-bridge/loc/catalog.toml"
 
-def allow():
-    if ALLOWLIST.exists():
-        return {l.strip() for l in ALLOWLIST.read_text().splitlines()
+def allow(root):
+    path = root / ALLOWLIST
+    if path.exists():
+        return {l.strip() for l in path.read_text().splitlines()
                 if l.strip() and not l.startswith("#")}
     return set()
 
@@ -87,29 +81,125 @@ def android_refs(root, keys):
     }
 
 
+def shared_source(path):
+    """Skip fixtures and generated inputs within the app source filegroups."""
+    excluded_dirs = {
+        "androidtest", "benches", "examples", "fixtures", "generated", "previews",
+        "test", "testmodules", "tests", "testsupport", "uitestsupport",
+    }
+    if excluded_dirs.intersection(part.lower() for part in path.parts[:-1]):
+        return False
+    if path.stem in {"UITestFixture", "PreviewData"} or path.stem.startswith("PreviewData+"):
+        return False
+    if path.suffix == ".rs" and (path.name == "build.rs" or path.stem.endswith(("_test", "_tests"))):
+        return False
+    if path.parts[:2] == ("apps", "bae-android"):
+        return any(path.parts[i : i + 2] == ("src", "main") for i in range(len(path.parts) - 1))
+    return True
+
+
+def shared_xml_refs(path):
+    document = ET.parse(path).getroot()
+    if document.tag == "resources":
+        for entry in list(document):
+            # Catalog declarations contain translations, including text that looks like a key.
+            if entry.tag in {"string", "plurals", "string-array"}:
+                document.remove(entry)
+    for element in document.iter():
+        values = [element.text or ""] + [
+            value for name, value in element.attrib.items()
+            if not name.startswith("{http://schemas.android.com/tools}")
+        ]
+        for value in values:
+            value = value.strip()
+            if value.startswith("ui."):
+                yield value
+            resource = re.fullmatch(r"@(?:string|plurals)/(ui_[a-z0-9_]+)", value)
+            if resource:
+                yield resource[1]
+
+
+def shared_code_refs(path):
+    language = {".kt": "kotlin", ".rs": "rust", ".swift": "swift"}[path.suffix]
+    tokens = tokenize(path.read_text(), language, keep_literals=True)
+    literals = [
+        (index, token.literal) for index, token in enumerate(tokens)
+        if token.literal is not None and token.literal.startswith("ui.")
+    ]
+    if language == "rust" and literals:
+        rust = ReachedFile(tokens, read_rust(tokens), test=False)
+        yield from (value for index, value in literals if not rust.in_test(index))
+    else:
+        yield from (value for _, value in literals)
+    if language == "kotlin":
+        for index, token in enumerate(tokens[:-4]):
+            if token.text != "R" or token.kind != "id":
+                continue
+            dot, kind, member, name = tokens[index + 1 : index + 5]
+            if (dot.text == member.text == "." and kind.text in {"string", "plurals"}
+                    and name.kind == "id" and name.text.startswith("ui_")):
+                yield name.text
+
+
+def shared_refs(root, sources):
+    refs = set()
+    for path in sources:
+        if not shared_source(path):
+            continue
+        try:
+            if path.suffix == ".xml":
+                refs.update(shared_xml_refs(root / path))
+            elif path.suffix in {".kt", ".rs", ".swift"}:
+                refs.update(shared_code_refs(root / path))
+        except (ET.ParseError, IndexError, ValueError) as error:
+            raise ValueError(f"{path}: {error}") from error
+    return refs
+
+
+def read_refs(paths):
+    return {key for path in paths for key in json.loads(path.read_text())}
+
+
+def android_id(key):
+    # Keep this mapping in step with sanitize_android_id in bae-loc.
+    return key.replace(".", "_").replace("-", "_")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=pathlib.Path, default=ROOT, help="repository root")
     parser.add_argument("--write-mac-refs", type=pathlib.Path)
-    parser.add_argument("--platform", choices=["macos", "android"])
+    parser.add_argument("--write-shared-refs", type=pathlib.Path)
+    parser.add_argument("--platform", choices=["macos", "android", "shared"])
     parser.add_argument("--mac-refs", type=pathlib.Path, action="append", default=[])
+    parser.add_argument("--shared-refs", type=pathlib.Path, action="append", default=[])
+    parser.add_argument("sources", type=pathlib.Path, nargs="*")
     args = parser.parse_args()
     if args.write_mac_refs:
         args.write_mac_refs.write_text(json.dumps(sorted(mac_refs(args.root))))
+        return 0
+    if args.write_shared_refs:
+        args.write_shared_refs.write_text(json.dumps(sorted(shared_refs(args.root, args.sources))))
         return 0
 
     if args.platform == "macos":
         label = "macOS"
         keys = xcstrings_keys(args.root, MAC_CATALOG)
-        used = {k for refs in args.mac_refs for k in json.loads(refs.read_text())}
+        used = read_refs(args.mac_refs)
     elif args.platform == "android":
         label = "Android"
         keys = android_keys(args.root, "apps/bae-android/app/src/main/res/values/strings.xml")
         used = android_refs(args.root, keys)
+    elif args.platform == "shared":
+        label = "Shared UI"
+        catalog = tomllib.loads((args.root / SHARED_CATALOG).read_text())
+        keys = [key for key in catalog["messages"] if key.startswith("ui.")]
+        refs = read_refs(args.shared_refs)
+        used = {key for key in keys if key in refs or android_id(key) in refs}
     else:
-        parser.error("name a --platform, or --write-mac-refs")
+        parser.error("Name a platform or a reference output.")
 
-    allowed = allow()
+    allowed = allow(args.root)
     orphans = [k for k in keys if k not in used and k not in allowed]
     print(f"=== {label}: {len(orphans)} orphan(s) of {len(keys)} keys ===")
     for k in sorted(orphans):
@@ -117,8 +207,8 @@ def main():
     print(f"\nTOTAL candidate orphans: {len(orphans)} (allowlist: {len(allowed)})")
     if orphans:
         print(
-            f"\nUnreferenced chrome strings — delete them, or if a key is built "
-            f"at runtime add it to {ALLOWLIST.name}.",
+            f"\nDelete the unreferenced strings. If the app builds a key at runtime, "
+            f"add the key to {ALLOWLIST}.",
             file=sys.stderr,
         )
     return 1 if orphans else 0
