@@ -58,12 +58,30 @@
 
   // The bar at a screen's top: the back button, named by where it goes (`back`, such as Library), the title inline or, `large`, under the bar at the large title's size, and the screen's own actions at the end (`trailing`). `behind`: a modal overlay covers the bar, which readers then skip.
   function IosNavBar(props) {
+    var row = React.useRef(null);
+    var back = React.useRef(null);
+    var trailing = React.useRef(null);
+    React.useLayoutEffect(function () {
+      var bar = row.current, leading = back.current, end = trailing.current;
+      function sizeTitle() {
+        var side = Math.max(leading ? leading.getBoundingClientRect().width : 0, end.getBoundingClientRect().width);
+        var gutter = tokenPoints('space-related') + tokenPoints('space-inline');
+        var room = Math.max(0, bar.clientWidth - 2 * (side + gutter));
+        bar.style.setProperty('--bae-i-navbar-title-room', room + 'px');
+      }
+      sizeTitle();
+      var observer = new ResizeObserver(sizeTitle);
+      observer.observe(bar);
+      if (leading) observer.observe(leading);
+      observer.observe(end);
+      return function () { observer.disconnect(); };
+    });
     var words = useIosTruncatedTextWidth();
-    var bar = h('div', { className: 'bae-i-navbar-row' },
-      props.back ? h('button', { type: 'button', className: 'bae-i-navbar-back', 'aria-label': props.backLabel || props.back },
+    var bar = h('div', { className: 'bae-i-navbar-row', ref: row },
+      props.back ? h('button', { type: 'button', className: 'bae-i-navbar-back', ref: back, 'aria-label': props.backLabel || props.back },
         iosGlyph('backward', 'icon-large'), h('span', null, props.back)) : h('span', { className: 'bae-i-navbar-spacer' }),
       !props.large && props.title ? h('h1', { className: cx('bae-i-navbar-title', props.titlePicture && 'bae-i-navbar-title-person'), ref: props.titlePicture ? null : words, style: props.titleStrength != null ? { opacity: Number(props.titleStrength) } : null }, props.titlePicture ? barPicture(props.titlePicture, props.titleShape, 24) : null, props.titlePicture ? h('span', { className: 'bae-i-navbar-title-words', ref: words }, props.title) : props.title) : null,
-      h('span', { className: 'bae-i-navbar-trailing' }, props.trailing || null));
+      h('span', { className: 'bae-i-navbar-trailing', ref: trailing }, props.trailing || null));
     return h('header', { className: 'bae-i-navbar', 'aria-hidden': props.behind || null }, bar,
       props.large && props.title ? h('h1', { className: 'bae-i-navbar-large' }, props.title) : null);
   }

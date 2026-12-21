@@ -41,11 +41,6 @@ struct IosNavBar<Trailing: View>: View {
     @Environment(\.iosBack)
     private var iosBack
 
-    /// The bar's height, as UIKit's navigation bar draws it.
-    private static var height: CGFloat { 44 }
-    /// The share of the bar's width an inline title may take.
-    private static var titleShare: CGFloat { 0.6 }
-
     init(
         _ title: Text?,
         large: Bool,
@@ -80,60 +75,119 @@ struct IosNavBar<Trailing: View>: View {
             case .fixed(let subject, let trailing): (subject, trailing)
             case .reading(let read): read(dismiss)
             }
-        return HStack(spacing: 0) {
-            if let back {
-                Button {
-                    if let iosBack {
-                        iosBack.run()
+        return IosNavBarLayout {
+            HStack {
+                if let back {
+                    Button {
+                        if let iosBack {
+                            iosBack.run()
+                        }
+                        else {
+                            dismiss()
+                        }
+                    } label: {
+                        HStack(spacing: ThemeSpace.inline) {
+                            Image(systemName: "chevron.backward")
+                                .themeIcon(.large)
+                            back.themeText(.body)
+                                .lineLimit(1)
+                        }
+                        .foregroundStyle(Theme.accent)
+                        // The button includes both the chevron and the words.
+                        .contentShape([.interaction, .accessibility], .rect)
                     }
-                    else {
-                        dismiss()
-                    }
-                } label: {
-                    HStack(spacing: ThemeSpace.inline) {
-                        Image(systemName: "chevron.backward")
-                            .themeIcon(.large)
-                        back.themeText(.body)
-                    }
-                    .foregroundStyle(Theme.accent)
-                    // The button is the chevron's and the words' whole box,
-                    // to a finger and to VoiceOver, as the board's is.
-                    .contentShape([.interaction, .accessibility], .rect)
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(back)
+                    .accessibilitySortPriority(2)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(back)
-                .accessibilitySortPriority(2)
             }
-            Spacer(minLength: 0)
+            ZStack {
+                if let subject {
+                    IosBarSubjectTitle(subject: subject)
+                        .accessibilitySortPriority(1)
+                }
+                else if !isLarge, let title {
+                    title
+                        .themeText(.heading)
+                        .foregroundStyle(Theme.textPrimary)
+                        .lineLimit(1)
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilitySortPriority(1)
+                }
+            }
+            .frame(minWidth: 0, maxWidth: .infinity)
+            .clipped()
             HStack(spacing: ThemeSpace.group) { trailing }
                 .foregroundStyle(Theme.accent)
-        }
-        .padding(.horizontal, ThemeSpace.related)
-        .frame(height: Self.height)
-        .overlay {
-            if let subject {
-                IosBarSubjectTitle(subject: subject)
-                    .accessibilitySortPriority(1)
-                    .containerRelativeFrame(.horizontal) { width, _ in
-                        width * Self.titleShare
-                    }
-            }
-            else if !isLarge, let title {
-                title
-                    .themeText(.heading)
-                    .foregroundStyle(Theme.textPrimary)
-                    .lineLimit(1)
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilitySortPriority(1)
-                    .containerRelativeFrame(.horizontal) { width, _ in
-                        width * Self.titleShare
-                    }
-            }
         }
         // VoiceOver reads the bar leading to trailing, as the boards do: the
         // actions' 44-point frames start above the back button's and the
         // title's boxes, so their tops alone would put the actions first.
         .accessibilityElement(children: .contain)
+    }
+}
+
+/// The center title has equal room on both sides, sized for the wider set of controls.
+private struct IosNavBarLayout: Layout {
+    private let height: CGFloat = 44
+    private let titleShare: CGFloat = 0.6
+    private let inset = ThemeSpace.related
+    private let titleGap = ThemeSpace.inline
+
+    func sizeThatFits(
+        proposal: ProposedViewSize,
+        subviews: Subviews,
+        cache _: inout Void
+    ) -> CGSize {
+        if let width = proposal.width, width.isFinite {
+            return CGSize(width: width, height: height)
+        }
+        let sideWidth = max(
+            subviews[0].sizeThatFits(.unspecified).width,
+            subviews[2].sizeThatFits(.unspecified).width
+        )
+        let titleWidth = subviews[1].sizeThatFits(.unspecified).width
+        let idealWidth = max(
+            titleWidth / titleShare,
+            titleWidth + 2 * (inset + titleGap + sideWidth)
+        )
+        return CGSize(width: idealWidth, height: height)
+    }
+
+    func placeSubviews(
+        in bounds: CGRect,
+        proposal _: ProposedViewSize,
+        subviews: Subviews,
+        cache _: inout Void
+    ) {
+        let leading = subviews[0]
+        let title = subviews[1]
+        let trailing = subviews[2]
+        let contentWidth = max(0, bounds.width - 2 * inset)
+        let trailingWidth = min(trailing.sizeThatFits(.unspecified).width, contentWidth)
+        let leadingWidth = min(
+            leading.sizeThatFits(.unspecified).width,
+            contentWidth - trailingWidth
+        )
+        let titleRoom = max(0, contentWidth - 2 * (titleGap + max(leadingWidth, trailingWidth)))
+        leading.place(
+            at: CGPoint(x: bounds.minX + inset, y: bounds.midY),
+            anchor: .leading,
+            proposal: ProposedViewSize(width: leadingWidth, height: height)
+        )
+        title.place(
+            at: CGPoint(x: bounds.midX, y: bounds.midY),
+            anchor: .center,
+            proposal: ProposedViewSize(
+                width: min(titleRoom, bounds.width * titleShare),
+                height: height
+            )
+        )
+        trailing.place(
+            at: CGPoint(x: bounds.maxX - inset, y: bounds.midY),
+            anchor: .trailing,
+            proposal: ProposedViewSize(width: trailingWidth, height: height)
+        )
     }
 }
 

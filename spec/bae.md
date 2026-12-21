@@ -464,9 +464,10 @@ their bio. The picture takes
 the shape the page's header draws it in: round for a person, the cover's
 rounded square for an album or a work, and the playlist's picture, one cover
 or four, for a playlist. A playlist with no cover has no picture, and its bar
-shows its name alone. A name too long for the bar ends in an ellipsis. A screen
-reader reads the title while it shows. On iOS
-the bar's title reads the page's scroll position itself, in UIKit, so no frame
+shows its name alone. A name too long for the bar ends in an ellipsis. On iOS
+the title stays centered and truncates before it reaches the back button or
+the page's actions. A screen reader reads the title while it shows. The iOS
+title reads the page's scroll position in UIKit, so no frame
 of the scroll runs a SwiftUI body. When the scroll anchor cannot find the
 page's scroll view, bae keeps the page open, hides the subject title, reports
 the layout bug and shows "Something went wrong." On Android the bar reads the
