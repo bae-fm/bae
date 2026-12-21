@@ -14,6 +14,8 @@ import SwiftUI
 public struct IosListHeading: View {
     @CountsBody(IosListHeading.self)
     private var countsBody
+    @Environment(\.pixelLength)
+    private var pixelLength
 
     private let title: Text
     private let isLead: Bool
@@ -55,7 +57,8 @@ public struct IosListHeading: View {
             }
         }
         .padding(.top, isQuiet ? ThemeSpace.related : ThemeSpace.section)
-        .padding(.bottom, ThemeSpace.compact)
+        // The board adds one display pixel to the regular heading line.
+        .padding(.bottom, ThemeSpace.compact + (isQuiet ? 0 : pixelLength))
         .padding(.leading, leading)
         .padding(.trailing, ThemeSpace.edge)
         .background(isPinned ? AnyShapeStyle(Theme.background) : AnyShapeStyle(.clear))
