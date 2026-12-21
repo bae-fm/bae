@@ -13,7 +13,7 @@ struct MacCoverGallery: View {
     @CountsBody(MacCoverGallery.self)
     private var countsBody
 
-    let content: GalleryContent
+    let content: GalleryContent?
     /// Show the picture `key` names: a new request on the gallery's read.
     let onFocus: (BridgeCoverKey) -> Void
     /// The cover the owner has now, which the sheet can't pick again; `nil`
@@ -21,9 +21,9 @@ struct MacCoverGallery: View {
     let selectedCover: BridgeCoverSelection?
     /// The lightbox's image as it loads, owned by whoever shows the gallery.
     let lightboxLoad: LightboxImageLoad
-    /// Whether the gallery opens on the lightbox at the focused picture, not
-    /// on its sections.
-    var opensOnLightbox = false
+    /// Opening a file from Images starts in the lightbox at that picture.
+    @State
+    var showsLightbox = false
     /// Whether the lookup of the catalogs' pictures runs.
     var isLookingUp = false
     /// Why the lookup of the catalogs' pictures failed.
@@ -35,9 +35,6 @@ struct MacCoverGallery: View {
     let onSelect: (BridgeCoverSelection) -> Void
     let onDone: () -> Void
 
-    @State
-    private var showsLightbox = false
-
     /// Whether the list of sections is scrolled from its top.
     @State
     private var scrolled = false
@@ -45,7 +42,7 @@ struct MacCoverGallery: View {
     @FocusState
     private var previewFocused: Bool
 
-    private var shown: GalleryPicture? { content.shown?.picture }
+    private var shown: GalleryPicture? { content?.shown?.picture }
 
     private var gallery: some View {
         VStack(spacing: 0) {
@@ -75,7 +72,7 @@ struct MacCoverGallery: View {
             ) {
                 // A catalog whose list is still to arrive and that has no
                 // picture is no group: the fetching line stands in its place.
-                ForEach(content.groups) { group in
+                ForEach(content?.groups ?? []) { group in
                     Section {
                         CoverSectionFlow(
                             spacing: ThemeSpace.edge,
@@ -113,18 +110,20 @@ struct MacCoverGallery: View {
     @ViewBuilder
     private var preview: some View {
         VStack(spacing: ThemeSpace.related) {
-            MacCoverPreview(
-                picture: shown,
-                position: Int(content.shown?.position ?? 0),
-                count: Int(content.shown?.total ?? 0),
-                neighbors: content.shown?.neighbors,
-                canUse: canUse,
-                isSaving: isSaving,
-                previewFocused: $previewFocused,
-                onOpenLightbox: { showsLightbox = true },
-                onFocus: { focus($0) },
-                onUse: use
-            )
+            if let content {
+                MacCoverPreview(
+                    picture: shown,
+                    position: Int(content.shown?.position ?? 0),
+                    count: Int(content.shown?.total ?? 0),
+                    neighbors: content.shown?.neighbors,
+                    canUse: canUse,
+                    isSaving: isSaving,
+                    previewFocused: $previewFocused,
+                    onOpenLightbox: { showsLightbox = true },
+                    onFocus: { focus($0) },
+                    onUse: use
+                )
+            }
             savingSpinner
             if let failure = error {
                 MacNotice(error: failure)
@@ -171,9 +170,6 @@ struct MacCoverGallery: View {
             // pointer, Tab and VoiceOver reach only the lightbox while it is
             // open.
             .macLayers(lightboxLayers)
-            .onAppear {
-                if opensOnLightbox { showsLightbox = true }
-            }
             // The preview gets keyboard focus whenever it appears: when the
             // sheet opens, its pictures arrive, or the lightbox closes back
             // to it. The lightbox is a window of its own with its own focus,
@@ -184,26 +180,28 @@ struct MacCoverGallery: View {
             }
             .onKeyPress(.leftArrow) {
                 guard !showsLightbox else { return .ignored }
-                focus(content.shown?.neighbors?.previous)
+                focus(content?.shown?.neighbors?.previous)
                 return .handled
             }
             .onKeyPress(.rightArrow) {
                 guard !showsLightbox else { return .ignored }
-                focus(content.shown?.neighbors?.next)
+                focus(content?.shown?.neighbors?.next)
                 return .handled
             }
             .countsLayout(countsBody)
     }
 
     private var lightboxLayers: [MacLayer] {
-        guard showsLightbox else { return [] }
+        guard showsLightbox, let content else { return [] }
         return [
-            MacLayer(id: "lightbox", cover: .presentingView) { lightbox }
+            MacLayer(id: "lightbox", cover: .presentingView) {
+                lightbox(content)
+            }
         ]
     }
 
     @ViewBuilder
-    private var lightbox: some View {
+    private func lightbox(_ content: GalleryContent) -> some View {
         if let place = content.place {
             MacLightbox(
                 place: place,
@@ -247,7 +245,7 @@ extension MacCoverGallery {
     /// line that says the lookup runs.
     @ViewBuilder
     private var catalogStatus: some View {
-        if !content.catalogLinked {
+        if let content, !content.catalogLinked {
             VStack(alignment: .leading, spacing: ThemeSpace.related) {
                 Text("No linked release")
                     .themeText(.heading)
@@ -276,7 +274,9 @@ extension MacCoverGallery {
                 }
             )
         }
-        else if isLookingUp || content.isWaiting {
+        else if isLookingUp || content?.isWaiting == true
+            || (content == nil && error == nil)
+        {
             MacSpinner("Fetching pictures…")
         }
     }

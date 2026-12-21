@@ -306,7 +306,7 @@ private struct LightboxLayer: View {
                     )
                 }
             case .release(let gallery):
-                if let place = gallery.content.place {
+                if let place = gallery.content?.place {
                     MacLightbox(
                         place: place,
                         load: load,

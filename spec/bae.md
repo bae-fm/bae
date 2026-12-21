@@ -3174,7 +3174,10 @@ their section or group names the source: no service, no number and no separator 
 release's, can download it from its catalog or read it from the release's
 storage, so the picker says it is saving the cover while it does. On the Mac,
 the release editor's cover opens the *Change cover*
-sheet. The sheet lists each source's pictures in a section of its own, under a
+sheet. While the sheet waits for the gallery, it shows *Fetching pictures…*.
+The sheet shows the preview or opens the requested lightbox once the gallery
+arrives. An empty gallery shows *No cover art available*.
+The sheet lists each source's pictures in a section of its own, under a
 heading that shows the section's count and stays at the top of the list, on the
 sheet's background with a hairline rule under it, while the section's pictures
 scroll under it. The sections come in this order: *Your files*; *Embedded*,

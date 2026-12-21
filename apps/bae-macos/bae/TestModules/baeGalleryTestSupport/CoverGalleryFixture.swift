@@ -32,7 +32,7 @@ struct CoverGalleryFixture: View {
             onFocus: { focused = $0 },
             selectedCover: Self.front.selection,
             lightboxLoad: lightbox,
-            opensOnLightbox: opensOnLightbox,
+            showsLightbox: opensOnLightbox,
             onSelect: onSelect,
             onDone: onDone
         )

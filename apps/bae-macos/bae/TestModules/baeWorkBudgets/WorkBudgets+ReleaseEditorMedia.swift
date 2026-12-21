@@ -61,11 +61,11 @@ extension WorkBudgets {
             (
                 "AppKit attaches the cover picker. Its gallery read, refresh and arriving artwork lay out the new sheet.",
                 [
-                    "Artwork": [.body: 12],
+                    "Artwork": [.body: 8],
                     "CoverSheetView": [.body: 3],
                     "MacButton": [.body: 4],
                     "MacCoverGallery": [.body: 3],
-                    "MacCoverPreview": [.body: 3],
+                    "MacCoverPreview": [.body: 2],
                     "MacCoverTile": [.body: 4],
                     "MacModalHeader": [.body: 3],
                 ]
@@ -86,14 +86,14 @@ extension WorkBudgets {
             (
                 "AppKit attaches the cover picker and opens its lightbox. The picture, caption and thumbnails lay out as their reads land.",
                 [
-                    "Artwork": [.body: 18],
+                    "Artwork": [.body: 12],
                     "CoverSheetView": [.body: 3],
-                    "MacButton": [.body: 5],
-                    "MacCoverGallery": [.body: 4],
-                    "MacCoverPreview": [.body: 4],
+                    "MacButton": [.body: 4],
+                    "MacCoverGallery": [.body: 3],
+                    "MacCoverPreview": [.body: 2],
                     "MacCoverTile": [.body: 4],
                     "MacLightbox": [.body: 2],
-                    "MacModalHeader": [.body: 4],
+                    "MacModalHeader": [.body: 3],
                     "MacThumbnailStrip": [.body: 2],
                 ]
             )

@@ -68,16 +68,6 @@ public struct GalleryContent: Equatable {
     var showsStrip: Bool
     public var shown: GalleryShown?
 
-    static var empty: GalleryContent {
-        GalleryContent(
-            groups: [],
-            catalogLinked: true,
-            isWaiting: false,
-            showsStrip: false,
-            shown: nil
-        )
-    }
-
     /// Where the lightbox stands, or nothing while the gallery shows none.
     public var place: LightboxPlace<GalleryPicture>? {
         shown.map {

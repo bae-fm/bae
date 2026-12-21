@@ -25,7 +25,8 @@ public enum CoverGalleryOwner {
 @MainActor
 @Observable
 public final class CoverGalleryState {
-    public private(set) var content = GalleryContent.empty
+    /// Nil until the first gallery arrives or when the owner is gone.
+    public private(set) var content: GalleryContent?
     public private(set) var isRefreshing = true
     /// Why the last lookup of the catalogs' pictures failed.
     public private(set) var failure: DisplayError?
@@ -128,12 +129,11 @@ public final class CoverGalleryState {
     /// Take the gallery core read; none means the owner is gone, which the
     /// person is told.
     private func receive(_ content: GalleryContent?) {
-        if let content {
-            self.content = content
+        self.content = content
+        if content != nil {
             readFailure = nil
         }
         else {
-            self.content = .empty
             report(
                 DisplayError(
                     line: String(

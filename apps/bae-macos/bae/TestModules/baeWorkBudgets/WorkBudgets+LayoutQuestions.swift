@@ -72,16 +72,16 @@ extension WorkBudgets {
         // Repeats give this count with and without the editor's view fixes.
         .releaseEditor(.ignoreReleaseCueSheet): 485,
         .releaseEditor(.refuseCueAudioFile): 0,
-        // The opening sheet's views are laid out once more; repeats differ by 11.
-        .releaseEditor(.openEditorCoverPicker): 434,
+        // The picker lays out the preview when the gallery arrives.
+        .releaseEditor(.openEditorCoverPicker): 371,
         // In the active app, SwiftUI lays the closing sheet's views out once
         // more as the sheet detaches, and no view runs its body.
         .releaseEditor(.closeEditorCoverPicker): 0,
         // Use as cover closes the picker, whose sheet's views are laid out once
         // more as it detaches, as when Done closes it.
         .releaseEditor(.changeCoverInEditor): 26,
-        // The opening sheet's views are laid out once more; repeats differ by 11.
-        .releaseEditor(.openImageInEditor): 499,
+        // The lightbox and its thumbnails add 47 questions to the picker.
+        .releaseEditor(.openImageInEditor): 418,
         .releaseEditor(.advanceEditorLightbox): 4,
         .releaseEditor(.zoomEditorLightbox): 0,
         .releaseEditor(.closeEditorLightbox): 0,

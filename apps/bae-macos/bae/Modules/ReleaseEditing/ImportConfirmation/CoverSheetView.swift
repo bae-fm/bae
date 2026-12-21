@@ -60,7 +60,7 @@ public struct CoverSheetView: View {
             onFocus: { covers.focus($0) },
             selectedCover: selectedCover,
             lightboxLoad: lightboxLoad,
-            opensOnLightbox: opensOnLightbox,
+            showsLightbox: opensOnLightbox,
             isLookingUp: covers.isRefreshing,
             lookupFailure: covers.failure,
             isSaving: state.isSaving,
