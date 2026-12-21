@@ -38,12 +38,17 @@
       h(MacIconButton, { icon: 'repeat', label: 'Repeat', active: props.repeat }));
   }
 
-  // Mute and the volume slider, filled to `volume` (0 to 1). `noVolume`: playing on a receiver that takes no volume from bae (a UPnP renderer with no volume control): no Mute and no slider, and a line naming where the volume is set.
+  // Mute and the volume slider, filled to `volume` (0 to 1). `muted` changes the button without moving the slider. `noVolume` names the receiver that sets its own volume.
   function MacVolumeSlider(props) {
     if (props.noVolume) return h('span', { className: 'bae-m-np-novolume' }, 'Volume is set on ' + props.noVolume);
+    var volume = props.volume == null ? 0.7 : Number(props.volume);
+    var percent = volume * 100;
+    var icon = 'speaker';
+    if (props.muted || volume === 0) icon = 'speakerSlash';
+    else if (volume <= 0.55) icon = 'speakerWave1';
     return h('div', { className: 'bae-m-volumeslider' },
-      h(MacIconButton, { icon: 'speaker', label: 'Mute' }),
-      h('div', { className: 'bae-m-volume', role: 'slider', 'aria-label': 'Volume', 'aria-valuenow': Math.round((props.volume != null ? Number(props.volume) : 0.7) * 100) }, h('div', { style: { width: ((props.volume != null ? Number(props.volume) : 0.7) * 100) + '%' } })));
+      h(MacIconButton, { icon: icon, label: props.muted ? 'Unmute' : 'Mute' }),
+      h('div', { className: 'bae-m-volume', role: 'slider', 'aria-label': 'Volume', 'aria-valuenow': Math.round(percent) }, h('div', { style: { width: percent + '%' } })));
   }
 
   function MacNowPlayingBar(props) {
@@ -59,7 +64,7 @@
       h('div', { className: 'bae-m-np-right' },
         h(MacIconButton, { icon: props.casting ? 'castfill' : 'cast', label: 'Play on…', help: props.casting ? 'Playing on ' + props.casting : null, active: !!props.casting }),
         h(MacIconButton, { icon: 'queue', label: 'Queue', active: props.queueOpen }),
-        h(MacVolumeSlider, { volume: props.volume, noVolume: props.noVolume })));
+        h(MacVolumeSlider, { volume: props.volume, muted: props.muted, noVolume: props.noVolume })));
   }
 
   // Library and Import, the main window's two sections; `section` is the one showing.

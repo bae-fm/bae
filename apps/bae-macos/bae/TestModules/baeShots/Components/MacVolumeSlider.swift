@@ -7,11 +7,16 @@ import SwiftUI
 @testable import ShotsHarness
 
 extension ShotScene {
-    /// `MacVolumeSlider` at 70 %, silent and full, and the line that says
-    /// where a receiver without volume sets it.
+    /// `MacVolumeSlider` at several levels, muted, and on a receiver that
+    /// sets its own volume.
     public static let macVolumeSliderScenes: [ShotScene] = [
         volumeSlider("mac.component.volume-slider.resting", volume(0.7)),
         volumeSlider("mac.component.volume-slider.silent", volume(0)),
+        volumeSlider("mac.component.volume-slider.low", volume(0.55)),
+        volumeSlider(
+            "mac.component.volume-slider.muted",
+            volume(0.7, muted: true)
+        ),
         volumeSlider("mac.component.volume-slider.full", volume(1)),
         volumeSlider(
             "mac.component.volume-slider.no-volume",
@@ -33,9 +38,12 @@ extension ShotScene {
         }
     }
 
-    private static func volume(_ level: Float) -> MacVolumeSlider.Controls {
+    private static func volume(
+        _ level: Float,
+        muted: Bool = false
+    ) -> MacVolumeSlider.Controls {
         .controls(
-            PlaybackSettings(volume: level, isMuted: false, repeatMode: .off)
+            PlaybackSettings(volume: level, isMuted: muted, repeatMode: .off)
         )
     }
 }

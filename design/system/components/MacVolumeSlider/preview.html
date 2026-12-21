@@ -1,4 +1,4 @@
-<!-- @dsCard section="macOS" group="Playing" height=240 -->
+<!-- @dsCard section="macOS" group="Playing" height=340 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>MacVolumeSlider</title></head>
@@ -12,6 +12,8 @@
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     N('Resting', h(B.MacVolumeSlider, { volume: 0.7 })),
     N('Silent', h(B.MacVolumeSlider, { volume: 0 })),
+    N('Low', h(B.MacVolumeSlider, { volume: 0.55 })),
+    N('Muted', h(B.MacVolumeSlider, { volume: 0.7, muted: true })),
     N('Full', h(B.MacVolumeSlider, { volume: 1 })),
     N('No volume', h(B.MacVolumeSlider, { noVolume: 'Living Room' }))));
 </script>
