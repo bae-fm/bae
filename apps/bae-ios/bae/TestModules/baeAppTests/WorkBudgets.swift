@@ -1,9 +1,6 @@
 import BaeKit
 import BaeKitViews
-import OSLog
 import WorkBudgetTable
-
-private let logger = Logger.bae("HostedWork")
 
 /// An interaction the person has with the app, which one interaction test
 /// performs.
@@ -469,12 +466,10 @@ enum WorkBudgets: WorkBudgetTable {
         counter: ViewWorkCounter
     ) -> [String] {
         let questions = layoutQuestions(countedBy: counter)
-        let bodies = counter.allWork.sorted { $0.key < $1.key }
-            .filter { $0.value.bodies > 0 }
-            .map { "\($0.key)=\($0.value.bodies)/\($0.value.instances)" }
-            .joined(separator: " ")
-        logger.info(
-            "HOSTED WORK | \(interaction) | \(questions) questions | \(counter.layoutTurns) turns | \(bodies)"
+        // The run's log then has each interaction's counts, from which the
+        // layout totals are set, as on the Mac.
+        print(
+            "COUNTED WORK | \(interaction) | \(questions) questions | \(counter.layoutTurns) turns"
         )
         return overBudgetWork(interaction, counter: counter, layoutQuestions: questions)
     }
