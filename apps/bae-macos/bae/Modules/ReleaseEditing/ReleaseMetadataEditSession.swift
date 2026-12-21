@@ -375,6 +375,7 @@ public final class ReleaseMetadataEditSession {
     /// takes the editor's changes in the order they were made. Cancelling
     /// the caller cancels the step.
     private func serially<Value: Sendable>(
+        applying: (@MainActor (Value) -> Void)? = nil,
         _ step: @escaping @MainActor () async throws -> Value
     ) async throws -> Value {
         let task = changes.enqueue {
@@ -386,6 +387,11 @@ public final class ReleaseMetadataEditSession {
             do { outcome = .success(try await step()) }
             catch { outcome = .failure(error) }
             facts = await form.facts()
+            // The value and the facts it changed reach the views in one
+            // update.
+            if let applying, case .success(let value) = outcome {
+                applying(value)
+            }
             return outcome
         }
         let outcome = await withTaskCancellationHandler {
@@ -438,9 +444,12 @@ extension ReleaseMetadataEditSession {
             @escaping @MainActor (ReleaseEditFormCommands) async throws ->
             BridgeRawReleaseEdit
     ) {
-        run(operation, committingEdits: true) { form in
-            self.values = try await command(form)
-        }
+        run(
+            operation,
+            committingEdits: true,
+            producing: command,
+            applying: { self.values = $0 }
+        )
     }
 
     /// Run `step` on the form as `operation`, after the change made before
@@ -451,6 +460,23 @@ extension ReleaseMetadataEditSession {
         committingEdits: Bool,
         _ step:
             @escaping @MainActor (ReleaseEditFormCommands) async throws -> Void
+    ) {
+        run(
+            operation,
+            committingEdits: committingEdits,
+            producing: step,
+            applying: { _ in }
+        )
+    }
+
+    /// As `run(_:committingEdits:_:)`, for a step that produces a value:
+    /// `applying` takes the value in the same update as the form's facts.
+    private func run<Value: Sendable>(
+        _ operation: Operation,
+        committingEdits: Bool,
+        producing step:
+            @escaping @MainActor (ReleaseEditFormCommands) async throws -> Value,
+        applying: @escaping @MainActor (Value) -> Void
     ) {
         let serial = begin(operation)
         failure = nil
@@ -463,7 +489,9 @@ extension ReleaseMetadataEditSession {
                 }
             }
             do {
-                try await serially { [form] in try await step(form) }
+                try await serially(applying: applying) { [form] in
+                    try await step(form)
+                }
             }
             catch is CancellationError {}
             catch {
