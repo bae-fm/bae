@@ -89,6 +89,12 @@ build:app-lint --@rules_rust//rust/settings:per_crate_rustc_flag=external/rules_
 # rules_lint's modules report their use to Aspect unless told not to.
 common --repo_env=ASPECT_TOOLS_TELEMETRY=-all
 
+# rules_python hashes the workspace's path into the folder where the Python
+# interpreter keeps its compiled modules, which gives each worktree its own copy
+# of the interpreter repository. /dev/null makes it name no such folder, so
+# every worktree shares one copy.
+common --repo_env=RULES_PYTHON_PYCACHE_DIR=/dev/null
+
 # bae's checks: clippy with coven's typed lints and rustfmt over every Rust
 # target built, the tests tagged `check` (the structural checkers and lints of
 # scripts/BUILD.bazel and tools/lint), and no dependency on an optimized build
