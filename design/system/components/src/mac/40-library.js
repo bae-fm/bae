@@ -87,7 +87,7 @@
     }
     // The person's picture, or initials, that opens their menu: Add device…, Invite someone… (or Set up a cloud home…), Playlists, History, Settings…. `name`: their name (the boards' person is Ana); `image`: their picture.
     function AvatarButton(props) {
-      return h('button', { type: 'button', 'aria-haspopup': 'menu', 'aria-label': 'Your menu', className: 'bae-m-iconbtn bae-m-avatarbtn' }, h(Avatar, { name: props.name || 'Ana', image: props.image, size: 22 }));
+      return h('button', { type: 'button', 'aria-haspopup': 'menu', 'aria-label': 'Your menu', className: 'bae-m-iconbtn bae-m-avatarbtn' }, h(Avatar, { name: props.name || 'Ana', image: props.image, size: 22, set: P.glyphs }));
     }
     // The main window's title bar: the section tabs in the middle, then the search field, the Activity button (`sync`) and the avatar at the end. Back is never here: the Library's heading draws it (`MacLibraryHeading`'s `back`).
     // On Windows and Linux the app draws the window's own buttons, Minimize, Maximize and Close, after the avatar at the top right, as Windows and most Linux desktops place them; `inactive` draws them in tertiary text, as Windows greys them while the window is not active. macOS draws its traffic lights at the window's top left instead (MainWindow).

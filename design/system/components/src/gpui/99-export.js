@@ -5,6 +5,20 @@
   var GpuiSection = GPUI.Section, GpuiBox = GPUI.Box, GpuiNote = GPUI.Note, GpuiDivider = GPUI.Divider;
   var GpuiCopyText = GPUI.CopyText, GpuiFactsGrid = GPUI.FactsGrid, GpuiDisclosure = GPUI.Disclosure;
   var GpuiTextField = GPUI.TextField, GpuiPortField = GPUI.PortField, GpuiPinField = GPUI.PinField, GpuiFormField = GPUI.FormField, GpuiToken = GPUI.Token, GpuiErrorLine = GPUI.ErrorLine;
+  // The Windows and Linux preview names point to the shared drawings, with the desktop face and glyphs where those drawings use them.
+  function gpuiMark(draw, variant) {
+    return function (props) { return withFace(draw(Object.assign({}, props, variant)), GPUI.face); };
+  }
+  function GpuiAppIcon(props) { return AppIcon(Object.assign({ platform: 'windows' }, props)); }
+  var GpuiArtwork = gpuiMark(Artwork), GpuiLogo = gpuiMark(Logo), GpuiPlaylistPicture = gpuiMark(PlaylistPicture);
+  var GpuiAvatar = gpuiMark(Avatar, { set: GPUI.glyphs });
+  var GpuiHeart = gpuiMark(Heart, { set: GPUI.glyphs });
+  var GpuiMergePreview = gpuiMark(MergePreview, { platform: 'gpui' });
+  var GpuiPictureTile = gpuiMark(PictureTile);
+  var GpuiSiteMark = gpuiMark(SiteMark, { set: GPUI.glyphs });
+  var GpuiStars = gpuiMark(Stars, { set: GPUI.glyphs });
+  var GpuiStatusChip = gpuiMark(StatusChip);
+  var GpuiStatusGlyph = gpuiMark(StatusGlyph, { set: GPUI.glyphs });
   var GpuiBackButton = GPUI.BackButton, GpuiItem = GPUI.Item, GpuiButton = GPUI.Button, GpuiSegmentedControl = GPUI.SegmentedControl, GpuiSpinner = GPUI.Spinner, GpuiMenu = GPUI.Menu;
   var GpuiMenuItem = GPUI.MenuItem, GpuiSeekBar = GPUI.SeekBar, GpuiIconButton = GPUI.IconButton, GpuiMoreMenu = GPUI.MoreMenu, GpuiPlayPause = GPUI.PlayPause, GpuiTransport = GPUI.Transport;
   var GpuiVolumeSlider = GPUI.VolumeSlider, GpuiNowPlayingBar = GPUI.NowPlayingBar, GpuiSectionTabs = GPUI.SectionTabs, GpuiActivityButton = GPUI.ActivityButton, GpuiAvatarButton = GPUI.AvatarButton, GpuiTitleBar = GPUI.TitleBar;
@@ -18,6 +32,8 @@
     GpuiSection: GpuiSection, GpuiBox: GpuiBox, GpuiNote: GpuiNote, GpuiDivider: GpuiDivider,
     GpuiCopyText: GpuiCopyText, GpuiFactsGrid: GpuiFactsGrid, GpuiDisclosure: GpuiDisclosure,
     GpuiTextField: GpuiTextField, GpuiPortField: GpuiPortField, GpuiPinField: GpuiPinField, GpuiFormField: GpuiFormField, GpuiToken: GpuiToken, GpuiErrorLine: GpuiErrorLine,
+    GpuiAppIcon: GpuiAppIcon, GpuiArtwork: GpuiArtwork, GpuiAvatar: GpuiAvatar, GpuiHeart: GpuiHeart, GpuiLogo: GpuiLogo, GpuiMergePreview: GpuiMergePreview,
+    GpuiPictureTile: GpuiPictureTile, GpuiPlaylistPicture: GpuiPlaylistPicture, GpuiSiteMark: GpuiSiteMark, GpuiStars: GpuiStars, GpuiStatusChip: GpuiStatusChip, GpuiStatusGlyph: GpuiStatusGlyph,
     GpuiBackButton: GpuiBackButton, GpuiItem: GpuiItem, GpuiButton: GpuiButton, GpuiSegmentedControl: GpuiSegmentedControl, GpuiSpinner: GpuiSpinner, GpuiMenu: GpuiMenu,
     GpuiMenuItem: GpuiMenuItem, GpuiSeekBar: GpuiSeekBar, GpuiIconButton: GpuiIconButton, GpuiMoreMenu: GpuiMoreMenu, GpuiPlayPause: GpuiPlayPause, GpuiTransport: GpuiTransport,
     GpuiVolumeSlider: GpuiVolumeSlider, GpuiNowPlayingBar: GpuiNowPlayingBar, GpuiSectionTabs: GpuiSectionTabs, GpuiActivityButton: GpuiActivityButton, GpuiAvatarButton: GpuiAvatarButton, GpuiTitleBar: GpuiTitleBar,

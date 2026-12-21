@@ -23,7 +23,9 @@
   // A site's mark, as a link shows it before the site's name (`site`: one of SITE_MARKS' names; any other site draws the Website globe, MusicBrainz among them, since its logo is a music note). It draws in the secondary text colour at `size` points (14 unless given).
   function SiteMark(props) {
     var size = Number(props.size || 14);
-    return h('svg', { className: 'bae-sitemark', viewBox: '0 0 16 16', width: size, height: size, 'aria-hidden': true, dangerouslySetInnerHTML: { __html: SITE_MARKS[props.site] || SITE_MARKS.Website } });
+    var brand = props.site !== 'Website' && Object.hasOwn(SITE_MARKS, props.site);
+    if (!brand && props.set === 'gpui') return h(Glyph, { set: props.set, name: 'globe', size: size, className: 'bae-sitemark' });
+    return h('svg', { className: 'bae-sitemark', viewBox: '0 0 16 16', width: size, height: size, 'aria-hidden': true, dangerouslySetInnerHTML: { __html: brand ? SITE_MARKS[props.site] : SITE_MARKS.Website } });
   }
 
   // A phone's link to a site, the row a person's page and an album page's details list their links with (`platform`: 'ios' or 'android'): the site's mark, then its name in the accent, with no web address.

@@ -1398,6 +1398,42 @@
     "about": "The Windows and Linux app's components: the Mac app's, ported to GPUI. Each draws as its Mac counterpart does, with its text in Inter, its glyphs from Material Symbols and the app's own window buttons.",
     "groups": [
       {
+        "name": "Brand",
+        "about": "The sheep, the drawn word and the app icons.",
+        "subgroups": [
+          {
+            "name": "The sheep and the word",
+            "about": "The sheep and the drawn word.",
+            "components": [
+              "GpuiLogo"
+            ]
+          },
+          {
+            "name": "App icons",
+            "about": "The Windows and Linux app icons.",
+            "components": [
+              "GpuiAppIcon"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Pictures and marks",
+        "about": "Covers, pictures, avatars, status glyphs and chips, ratings and site marks.",
+        "components": [
+          "GpuiArtwork",
+          "GpuiPlaylistPicture",
+          "GpuiAvatar",
+          "GpuiStatusGlyph",
+          "GpuiStatusChip",
+          "GpuiStars",
+          "GpuiHeart",
+          "GpuiSiteMark",
+          "GpuiPictureTile",
+          "GpuiMergePreview"
+        ]
+      },
+      {
         "name": "Windows and screens",
         "about": "The frame every board of the app sits in: the main window and its title bar.",
         "subgroups": [

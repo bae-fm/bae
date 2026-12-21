@@ -1,0 +1,15 @@
+<!-- @dsCard section="Windows and Linux" group="Pictures and marks" height=130 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Avatar on Windows and Linux</title></head>
+<body class="bae-preview bae-g">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    N('Initials', h(B.GpuiAvatar, { name: 'Mara Quill', size: 32 })),
+    N('Picture', h(B.GpuiAvatar, { name: 'Mara Quill', image: 'Mara Quill', size: 32 }))));
+</script>
+</body>
+</html>

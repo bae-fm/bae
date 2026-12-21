@@ -28,7 +28,7 @@
     var s = Number(props.size || 32), name = String(props.name || '?');
     var ini = name.split(/\s+/).map(function (p) { return p[0]; }).join('').slice(0, 2).toUpperCase();
     if (props.image) return h(Artwork, { title: props.image, size: s, round: true });
-    return h('span', { className: cx('bae-avatar', props.android && 'bae-a-avatar'), 'aria-hidden': true, style: { width: s, height: s, fontSize: s * 0.4 } }, props.android ? ini : macInitials(ini, s));
+    return h('span', { className: cx('bae-avatar', props.android && 'bae-a-avatar'), 'aria-hidden': true, style: { width: s, height: s, fontSize: s * 0.4 } }, props.android || props.set === 'gpui' ? ini : macInitials(ini, s));
   }
   // SwiftUI sets a line of SF Pro with its baseline at the font's ascent (0.9668 of the size) rounded to a whole point, in a box that adds the descent (0.2109) rounded up, and the avatar centres that box. The board places the baseline there, where CSS's own line would round the font's metrics another way.
   function macInitials(ini, s) {
@@ -121,10 +121,10 @@
   var GPUI_SYMBOL = { play: 'play_arrow', pause: 'pause', previous: 'skip_previous', next: 'skip_next', shuffle: 'shuffle', repeat: 'repeat', queue: 'list',
     speaker: 'volume_up', speakerWave1: 'volume_down', speakerSlash: 'volume_off', speakerFill: 'volume_mute', cast: 'speaker', castfill: 'speaker_fill',
     search: 'search', ellipsis: 'more_horiz', close: 'close', add: 'add', checkmark: 'check', copy: 'content_copy', down: 'keyboard_arrow_down', forward: 'chevron_right', backward: 'chevron_left',
-    arrowUp: 'arrow_upward', arrowDown: 'arrow_downward', network: 'lan', heart: 'favorite_border', heartfill: 'favorite',
+    arrowUp: 'arrow_upward', arrowDown: 'arrow_downward', network: 'lan', heart: 'favorite_border', heartfill: 'favorite', globe: 'language',
     warning: 'error', info: 'info', checkcircle: 'check_circle', minimize: 'remove', maximize: 'crop_square' };
   // The glyphs drawn in a circle, which take icon-gpui-circle-scale.
-  var GPUI_CIRCLED = { warning: true, info: true, checkcircle: true };
+  var GPUI_CIRCLED = { warning: true, info: true, checkcircle: true, globe: true };
   // A Windows and Linux glyph: the Material Symbol for the Mac glyph `name` (`point` turns `down` as on the Mac), in a square box icon-gpui-scale times the Mac glyph's `size` (an icon role or a number of points), or icon-gpui-circle-scale times it for a glyph in a circle, so it looks as large as the Mac's. `button`, `label`, `turn` and `className` work as on the Mac. `weight`, `frame`, `square` and `text` say how SwiftUI lays an SF Symbol out; the app lays each symbol out in its own box, so they change nothing here.
   function gpuiGlyph(props) {
     var mac = props.point != null ? props.point : props.name;
