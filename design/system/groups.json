@@ -1436,12 +1436,17 @@
           },
           {
             "name": "Choices",
-            "about": "The controls a person sets: a checkbox, a segmented control and the sort.",
+            "about": "Choose a value, a sort order or an accent.",
             "components": [
               "GpuiCheckbox",
+              "GpuiSwitch",
+              "GpuiRadio",
+              "GpuiPictureChoice",
               "GpuiSegmentedControl",
+              "GpuiStepper",
               "GpuiSortCriteria",
-              "GpuiSortPill"
+              "GpuiSortPill",
+              "GpuiAccentPicker"
             ]
           }
         ]

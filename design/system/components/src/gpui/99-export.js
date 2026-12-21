@@ -9,6 +9,7 @@
   var GpuiEyebrow = GPUI.Eyebrow, GpuiCloseButton = GPUI.CloseButton, GpuiReleasePicker = GPUI.ReleasePicker, GpuiAlbumHeader = GPUI.AlbumHeader, GpuiHelpTag = GPUI.HelpTag, GpuiAlbumPanel = GPUI.AlbumPanel;
   var GpuiTrackColumns = GPUI.TrackColumns, GpuiSortPill = GPUI.SortPill, GpuiSortCriteria = GPUI.SortCriteria, GpuiCheckbox = GPUI.Checkbox, GpuiArtistGroupHeading = GPUI.ArtistGroupHeading, GpuiSidePause = GPUI.SidePause;
   var GpuiContentUnavailable = GPUI.ContentUnavailable, GpuiNotice = GPUI.Notice, GpuiSearchField = GPUI.SearchField, GpuiPersonTag = GPUI.PersonTag;
+  var GpuiSwitch = GPUI.Switch, GpuiRadio = GPUI.Radio, GpuiPictureChoice = GPUI.PictureChoice, GpuiStepper = GPUI.Stepper, GpuiAccentPicker = GPUI.AccentPicker;
   window.Bae = Object.assign(window.Bae || {}, {
     GpuiBackButton: GpuiBackButton, GpuiItem: GpuiItem, GpuiButton: GpuiButton, GpuiSegmentedControl: GpuiSegmentedControl, GpuiSpinner: GpuiSpinner, GpuiMenu: GpuiMenu,
     GpuiMenuItem: GpuiMenuItem, GpuiSeekBar: GpuiSeekBar, GpuiIconButton: GpuiIconButton, GpuiMoreMenu: GpuiMoreMenu, GpuiPlayPause: GpuiPlayPause, GpuiTransport: GpuiTransport,
@@ -16,5 +17,6 @@
     GpuiMainWindow: GpuiMainWindow, GpuiLibraryHeading: GpuiLibraryHeading, GpuiAlbumGrid: GpuiAlbumGrid, GpuiAlbumTile: GpuiAlbumTile, GpuiTrackLead: GpuiTrackLead, GpuiTrackRow: GpuiTrackRow,
     GpuiEyebrow: GpuiEyebrow, GpuiCloseButton: GpuiCloseButton, GpuiReleasePicker: GpuiReleasePicker, GpuiAlbumHeader: GpuiAlbumHeader, GpuiHelpTag: GpuiHelpTag, GpuiAlbumPanel: GpuiAlbumPanel,
     GpuiTrackColumns: GpuiTrackColumns, GpuiSortPill: GpuiSortPill, GpuiSortCriteria: GpuiSortCriteria, GpuiCheckbox: GpuiCheckbox, GpuiArtistGroupHeading: GpuiArtistGroupHeading, GpuiSidePause: GpuiSidePause,
-    GpuiContentUnavailable: GpuiContentUnavailable, GpuiNotice: GpuiNotice, GpuiSearchField: GpuiSearchField, GpuiPersonTag: GpuiPersonTag
+    GpuiContentUnavailable: GpuiContentUnavailable, GpuiNotice: GpuiNotice, GpuiSearchField: GpuiSearchField, GpuiPersonTag: GpuiPersonTag,
+    GpuiSwitch: GpuiSwitch, GpuiRadio: GpuiRadio, GpuiPictureChoice: GpuiPictureChoice, GpuiStepper: GpuiStepper, GpuiAccentPicker: GpuiAccentPicker
   });

@@ -52,7 +52,7 @@
       return h('button', rest, props.labelTowardStart ? h('span', { className: 'bae-m-btn-label-start' }, content) : content);
     }
     function SegmentedControl(props) {
-      var options = String(props.options || '').split(',').map(function (o) { return o.trim(); }).filter(Boolean);
+      var options = list(props.options);
       // `off` dims the whole control while none of its options can be chosen.
       // `label` names the group, as VoiceOver reads it.
       return h('span', { className: cx('bae-m-segmented', props.off && 'bae-off'), role: 'radiogroup', 'aria-label': props.label || null, 'aria-disabled': props.off ? true : null },
@@ -84,10 +84,53 @@
         props.submenu ? h('span', { className: 'bae-m-menu-trail' }, accessory,
           h(Glyph, { set: P.glyphs, name: 'down', point: 'forward', size: 'badge', weight: 'bold' })) : null);
     }
-    return { BackButton: BackButton, Item: Item, Button: Button, SegmentedControl: SegmentedControl, Spinner: spinner, Menu: Menu, MenuItem: MenuItem };
+    function radioDot(checked) {
+      return h('span', { className: cx('bae-m-radio-dot', checked && 'bae-m-radio-dot-on'), 'aria-hidden': true });
+    }
+    // A choice drawn as pictures, as macOS draws Light and Dark: each option's picture (the children, one per option, in order) over a radio and the option's name. The chosen picture has the accent ring. `options` names the options, `selected` the chosen one, `label` the group for VoiceOver.
+    function PictureChoice(props) {
+      var options = list(props.options);
+      var pics = kids(props.children);
+      return h('div', { className: 'bae-m-picchoice', role: 'radiogroup', 'aria-label': props.label || null },
+        options.map(function (o, i) {
+          var on = o === props.selected;
+          return h('div', { key: o, role: 'radio', 'aria-checked': on, className: cx('bae-m-picchoice-opt', on && 'bae-m-picchoice-on') },
+            h('div', { className: 'bae-m-picchoice-pic' }, pics[i] || null),
+            h('span', { className: 'bae-m-picchoice-name' },
+              radioDot(on), o));
+        }));
+    }
+    function Radio(props) {
+      return h('div', { className: 'bae-m-row bae-m-radio', role: 'radio', 'aria-checked': !!props.checked, onClick: props.onClick },
+        radioDot(props.checked),
+        h('span', { className: 'bae-m-row-label' },
+          props.label,
+          props.note ? h('span', { className: 'bae-m-row-note' }, props.note) : null));
+    }
+    // The system stepper: a small rounded box of an up and a down arrow beside a count, named by what it counts (`label`).
+    // macOS reads it as one stepper with that label, its arrows part of the control as a scroll bar's buttons are, so the arrows stay out of the reading order. `off`: the stepper and its arrows are disabled.
+    function Stepper(props) {
+      var off = !!props.off;
+      // The count runs from 1 to 99; the arrow that would leave it is disabled.
+      var count = Number(props.value);
+      return h('span', { className: cx('bae-m-stepper', off && 'bae-off'), role: 'spinbutton', 'aria-label': props.label, 'aria-disabled': off || null },
+        h('button', { type: 'button', className: 'bae-plainbtn', 'aria-hidden': true, tabIndex: -1, disabled: off || count >= 99 }, h(Glyph, { set: P.glyphs, name: 'down', size: 10, turn: 180 })),
+        h('button', { type: 'button', className: 'bae-plainbtn', 'aria-hidden': true, tabIndex: -1, disabled: off || count <= 1 }, h(Glyph, { set: P.glyphs, name: 'down', size: 10 })));
+    }
+    function Switch(props) {
+      var s = React.useState(!!props.on);
+      var on = s[0];
+      return h('button', { type: 'button', role: 'switch', 'aria-checked': on, 'aria-label': props.label, className: cx('bae-m-switch', on && 'bae-m-switch-on', props.off && 'bae-m-switch-off'), disabled: !!props.off, onClick: function () { s[1](!on); } },
+        h('span', { className: 'bae-m-switch-knob' }));
+    }
+    var picker = accentPicker('bae-m-accents', true, false, true);
+    return { BackButton: BackButton, Item: Item, Button: Button,
+      Switch: Switch, Radio: Radio, PictureChoice: PictureChoice, SegmentedControl: SegmentedControl, Stepper: Stepper, AccentPicker: picker,
+      Spinner: spinner, Menu: Menu, MenuItem: MenuItem };
   }
   desktopParts(MAC, desktopControls(MAC));
   var MacBackButton = MAC.BackButton, MacItem = MAC.Item, MacButton = MAC.Button, MacSegmentedControl = MAC.SegmentedControl, MacSpinner = MAC.Spinner, MacMenu = MAC.Menu, MacMenuItem = MAC.MenuItem;
+  var MacSwitch = MAC.Switch, MacRadio = MAC.Radio, MacPictureChoice = MAC.PictureChoice, MacStepper = MAC.Stepper, MacAccentPicker = MAC.AccentPicker;
   var PANES = ['Appearance', 'Library', 'Playback', 'Transfers', 'Storage', 'Import', 'Save as', 'Subsonic', 'Automation', 'About'];
   // The traffic lights at a window's top left: close, minimize, zoom.
   // `inset`: over an inset sidebar, which sits 8pt in from the window's edge, so the lights keep their place on the sidebar's corner.
@@ -306,26 +349,6 @@
         props.children),
       line ? h('div', { className: 'bae-m-field-note', style: auto ? null : { marginLeft: bare ? 0 : lw + 12 } }, isError ? h(MacErrorLine, null, line) : line) : null);
   }
-  // A choice drawn as pictures, as macOS draws Light and Dark: each option's picture (the children, one per option, in order) over a radio and the option's name. The chosen picture has the accent ring. `options` names the options, `selected` the chosen one, `label` the group for VoiceOver.
-  function MacPictureChoice(props) {
-    var options = String(props.options || '').split(',').map(function (o) { return o.trim(); }).filter(Boolean);
-    var pics = kids(props.children);
-    return h('div', { className: 'bae-m-picchoice', role: 'radiogroup', 'aria-label': props.label || null },
-      options.map(function (o, i) {
-        var on = o === props.selected;
-        return h('div', { key: o, role: 'radio', 'aria-checked': on, className: cx('bae-m-picchoice-opt', on && 'bae-m-picchoice-on') },
-          h('div', { className: 'bae-m-picchoice-pic' }, pics[i] || null),
-          h('span', { className: 'bae-m-picchoice-name' },
-            h('span', { className: cx('bae-m-radio-dot', on && 'bae-m-radio-dot-on'), 'aria-hidden': true }), o));
-      }));
-  }
-  function MacRadio(props) {
-    return h('div', { className: 'bae-m-row bae-m-radio', role: 'radio', 'aria-checked': !!props.checked, onClick: props.onClick },
-      h('span', { className: cx('bae-m-radio-dot', props.checked && 'bae-m-radio-dot-on'), 'aria-hidden': true }),
-      h('span', { className: 'bae-m-row-label' },
-        props.label,
-        props.note ? h('span', { className: 'bae-m-row-note' }, props.note) : null));
-  }
   // macOS's pop-up (a Picker in the menu style): the chosen value as text, then a round button holding the up-and-down chevron.
   // `native`: AppKit's own NSPopUpButton, as in the save panel, which draws a filled bezel with the value 12 pt in and the chevrons at its end.
   // `open` draws its menu as macOS opens it: over the control, the chosen item on the button's line with its words over the value's,
@@ -350,16 +373,6 @@
       props.native
         ? h(Glyph, { set: 'mac', name: 'updown', size: 10 })
         : h('span', { className: 'bae-m-popupbutton-mark', 'aria-hidden': true }, h(Glyph, { set: 'mac', name: 'updown', size: 'badge' })));
-  }
-  // The system stepper: a small rounded box of an up and a down arrow beside a count, named by what it counts (`label`).
-  // macOS reads it as one stepper with that label, its arrows part of the control as a scroll bar's buttons are, so the arrows stay out of the reading order. `off`: the stepper and its arrows are disabled.
-  function MacStepper(props) {
-    var off = !!props.off;
-    // The count runs from 1 to 99; the arrow that would leave it is disabled.
-    var count = Number(props.value);
-    return h('span', { className: cx('bae-m-stepper', off && 'bae-off'), role: 'spinbutton', 'aria-label': props.label, 'aria-disabled': off || null },
-      h('button', { type: 'button', className: 'bae-plainbtn', 'aria-hidden': true, tabIndex: -1, disabled: off || count >= 99 }, h(Glyph, { set: 'mac', name: 'down', size: 10, turn: 180 })),
-      h('button', { type: 'button', className: 'bae-plainbtn', 'aria-hidden': true, tabIndex: -1, disabled: off || count <= 1 }, h(Glyph, { set: 'mac', name: 'down', size: 10 })));
   }
   // DisclosureGroup in a grouped form: its own box, the chevron leading inside the label row and turning down when open; the rows it shows are indented to the label.
   function MacDisclosure(props) {
@@ -419,10 +432,3 @@
         : props.preview ? h('div', { className: 'bae-m-filename-preview' }, 'Preview: ', h('span', { className: 'bae-m-filename-name' }, props.preview)) : null,
       h('div', { className: 'bae-m-filename-add' }, 'Add:', split(props.add).map(function (t) { return h('button', { key: t, type: 'button', className: 'bae-plainbtn bae-m-tokenadd' }, t); })));
   }
-  function MacSwitch(props) {
-    var s = React.useState(!!props.on);
-    var on = s[0];
-    return h('button', { type: 'button', role: 'switch', 'aria-checked': on, 'aria-label': props.label, className: cx('bae-m-switch', on && 'bae-m-switch-on', props.off && 'bae-m-switch-off'), disabled: !!props.off, onClick: function () { s[1](!on); } },
-      h('span', { className: 'bae-m-switch-knob' }));
-  }
-  var MacAccentPicker = accentPicker('bae-m-accents', true, false, true);

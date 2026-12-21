@@ -1,0 +1,2 @@
+/* These controls inherit their font from the surrounding row on the Mac. A standalone Windows and Linux preview also needs Inter. */
+.bae-g.bae-m-picchoice, .bae-g.bae-m-accents { font-family: var(--font-sans); }

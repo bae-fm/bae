@@ -1,0 +1,16 @@
+<!-- @dsCard section="Windows and Linux" group="Buttons and choices" height=140 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiSwitch</title></head>
+<body class="bae-preview">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    N('On', h(B.GpuiSwitch, { on: true, label: 'Restore on launch' })),
+    N('Off', h(B.GpuiSwitch, { label: 'Restore on launch' })),
+    N('Disabled', h(B.GpuiSwitch, { on: true, label: 'Restore on launch', off: true }))));
+</script>
+</body>
+</html>
