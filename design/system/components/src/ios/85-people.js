@@ -22,8 +22,10 @@
     var mine = s3 && (props.keyOwner || 'theirs') === 'mine';
     var email = INVITE_EMAIL[storage];
     var focused = props.focused !== false;
+    // The account note wraps before "can join" when it cannot fit both words.
+    var accountNote = email ? inviteWhy(storage).replace(/ (\S+)$/, '\u00a0$1') : null;
     return h('div', { className: 'bae-i-invitefields' },
-      email && !s3 ? h(IosSection, { title: email, note: inviteWhy(storage) },
+      email && !s3 ? h(IosSection, { title: email, note: accountNote },
         h(IosList, null, h(IosTextField, { label: email, value: 'dan@example.com', focused: focused }))) : null,
       s3 && !mine ? h(IosSection, { note: INVITE_THEIR_KEY },
         h(IosList, null,
