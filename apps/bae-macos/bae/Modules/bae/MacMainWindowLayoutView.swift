@@ -105,6 +105,12 @@ final class MacMainWindowLayoutView: NSView {
         hosted: HostedEnvironment,
         recorder: MotionRecorderHandle?
     ) {
+        // Key window changes can deliver the same parts again. The hosting
+        // views follow focus themselves, without replacing their roots.
+        if self.parts !== parts || !hosted.installsTheSame(as: self.hosted) {
+            rootsApplied = false
+            appliedPaneMounted = nil
+        }
         self.parts = parts
         self.hosted = hosted
         self.recorder = recorder
@@ -115,8 +121,6 @@ final class MacMainWindowLayoutView: NSView {
         followsSidePane = false
         layer?.backgroundColor = colors.page
         queuePanel.layer?.backgroundColor = colors.pane
-        rootsApplied = false
-        appliedPaneMounted = nil
         needsLayout = true
     }
 
@@ -285,10 +289,6 @@ final class MacMainWindowLayoutView: NSView {
                     .environment(\.slideFills, fills)
             )
             nowPlayingBar.rootView = root(parts.nowPlayingBar)
-            // SwiftUI gives the window its parts again on each change of the
-            // window's environment, such as its key state, mostly with the
-            // same bars. A bar whose new root changes its size says so
-            // (`onResize`), so the window measures a bar again only then.
         }
         let paneShows = sidePaneShown || motion.isMoving
         if opening, appliedPaneMounted != true, paneMountWait == nil {
@@ -421,12 +421,25 @@ struct MacMainWindowColors {
     let pane: CGColor
 }
 
-/// The views of the main window's four parts.
-struct MacMainWindowParts {
+/// One set of roots from a run of the main window's body. The layout
+/// recognizes that set by identity when its environment changes.
+final class MacMainWindowParts {
     let titleBar: AnyView
     let content: AnyView
     let queuePanel: AnyView
     let nowPlayingBar: AnyView
+
+    init(
+        titleBar: AnyView,
+        content: AnyView,
+        queuePanel: AnyView,
+        nowPlayingBar: AnyView
+    ) {
+        self.titleBar = titleBar
+        self.content = content
+        self.queuePanel = queuePanel
+        self.nowPlayingBar = nowPlayingBar
+    }
 }
 
 /// The main window's layout in AppKit (`MacMainWindowLayoutView`).
