@@ -226,11 +226,16 @@
     return h('button', { type: 'button', className: 'bae-m-close', 'aria-label': props.label || 'Close', title: props.label || 'Close' }, h(Glyph, { set: 'mac', name: 'close', size: 'medium' }));
   }
 
-  // The choice of an album's release, one segment for each of `releases` (comma-separated), `selected` the one showing; an album of one release has no choice to draw.
+  // The choice of an album's release, one segment for each of `releases` (comma-separated), `selected` the one showing. The speaker marks `currentRelease`.
   function MacReleasePicker(props) {
     var releases = list(props.releases);
     if (releases.length < 2) return null;
-    return h(MacSegmentedControl, { options: releases.join(','), selected: props.selected || releases[0] });
+    var currentIndex = releases.indexOf(props.currentRelease);
+    return h(MacSegmentedControl, {
+      options: releases.join(','),
+      selected: props.selected || releases[0],
+      segmentIcon: currentIndex < 0 ? null : { index: currentIndex, name: 'speakerFill' }
+    });
   }
   // The album's credit line, each artist a link to their page in the accent and the joins between them plain ("A feat. B", "A and B", "A, B"); `hover` names the artist drawn under the pointer.
   function albumArtistLinks(props) {
@@ -241,7 +246,7 @@
 
   // The open album's head: the title, then the artist and the year on one line, each credited artist a link that opens their page, the release picker when the album holds several releases (`releases`, `release`), and the actions: Play (or, when only another device holds the files, Not on this device with a help tag naming the device, `unplayable`; `unplayableHover` draws it showing), Details, which opens the release's Details sheet, and the album's ⋯ (`options`, `optionsOpen`, `highlighted`, a boxed MacMoreMenu). After the ⋯ comes the person's own rating, read-only (`rating`, "4 ★"): nothing while they have not rated the album. The rest of the album's actions, the rating included, are items of the ⋯ menu.
   function MacAlbumHeader(props) {
-    var picker = h(MacReleasePicker, { releases: props.releases, selected: props.release });
+    var picker = h(MacReleasePicker, { releases: props.releases, selected: props.release, currentRelease: props.currentRelease });
     return h('div', { className: 'bae-m-albumhead' },
       h('h2', { className: 'bae-m-albumpanel-title' }, props.title),
       h('div', { className: 'bae-m-albumpanel-sub' }, h('span', { className: 'bae-m-albumhead-artists' }, albumArtistLinks(props)), props.year ? [h('span', { key: 'dot', className: 'bae-m-tertiary' }, '·'), h('span', { key: 'year', className: 'bae-m-tertiary' }, props.year)] : null),
@@ -273,7 +278,7 @@
       h('span', { className: 'bae-m-albumpanel-close' }, h(MacCloseButton)),
       h(Artwork, { title: props.title, size: 340, radius: 'radius-cover', missing: props.noCover, className: 'bae-m-albumpanel-cover' }),
       h('div', { className: 'bae-m-albumpanel-body' },
-        h(MacAlbumHeader, { title: props.title, artist: props.artist, year: props.year, lines: props.lines, releases: props.releases, release: props.release, unplayable: props.unplayable, unplayableHover: props.unplayableHover, options: props.options, optionsOpen: props.optionsOpen, highlighted: props.highlighted, rating: props.rating, ratingSystem: props.ratingSystem }),
+        h(MacAlbumHeader, { title: props.title, artist: props.artist, year: props.year, lines: props.lines, releases: props.releases, release: props.release, currentRelease: props.currentRelease, unplayable: props.unplayable, unplayableHover: props.unplayableHover, options: props.options, optionsOpen: props.optionsOpen, highlighted: props.highlighted, rating: props.rating, ratingSystem: props.ratingSystem }),
         h('div', { className: 'bae-m-albumpanel-tracks bae-m-albumpanel-tracks-rated' }, props.children)));
   }
 

@@ -185,7 +185,7 @@
 .bae-m-popupbutton-mark { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--control); color: var(--text-primary); display: inline-flex; align-items: center; justify-content: center; }
 .bae-m-popupbutton-native { padding: 0 var(--space-related) 0 var(--space-group); border-radius: var(--radius-control); background: var(--tile); justify-content: space-between; }
 .bae-m-segmented { display: inline-flex; height: 28px; box-sizing: border-box; padding: calc(var(--space-line) + var(--space-hairline)); border-radius: 999px; background: var(--tile); }
-.bae-m-segment { display: flex; align-items: center; padding: 0 calc(var(--space-group) + var(--space-line)); border-radius: 999px; font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); color: var(--text-primary); cursor: pointer; }
+.bae-m-segment { display: flex; align-items: center; gap: var(--space-inline); padding: 0 calc(var(--space-group) + var(--space-line)); border-radius: 999px; font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); color: var(--text-primary); cursor: pointer; }
 .bae-m-segment-on { background: var(--hover); box-shadow: inset 0 0 0 100px var(--hairline-strong); }
 /* The system stepper: an up and a down arrow in a small rounded box. */
 .bae-m-stepper { flex: none; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; width: 16px; height: 22px; border-radius: var(--radius-chip); background: var(--control); box-shadow: 0 0 0 0.5px var(--control-edge); fill: var(--text-secondary); }

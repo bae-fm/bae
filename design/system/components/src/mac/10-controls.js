@@ -325,8 +325,12 @@
     // `off` dims the whole control while none of its options can be chosen.
     // `label` names the group, as VoiceOver reads it.
     return h('span', { className: cx('bae-m-segmented', props.off && 'bae-off'), role: 'radiogroup', 'aria-label': props.label || null, 'aria-disabled': props.off ? true : null },
-      options.map(function (o) {
-        return h('span', { key: o, role: 'radio', 'aria-checked': o === props.selected, className: cx('bae-m-segment', o === props.selected && 'bae-m-segment-on') }, o);
+      options.map(function (o, index) {
+        var icon = props.segmentIcon;
+        var marked = icon && icon.index === index;
+        return h('span', { key: o, role: 'radio', 'aria-checked': o === props.selected, className: cx('bae-m-segment', o === props.selected && 'bae-m-segment-on') },
+          marked ? h(Glyph, { set: 'mac', name: icon.name, size: 'small' }) : null,
+          marked ? h('span', null, o) : o);
       }));
   }
 

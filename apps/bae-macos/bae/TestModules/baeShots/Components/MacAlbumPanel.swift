@@ -19,7 +19,7 @@ extension ShotScene {
         albumPanel("mac.component.album-panel.resting", detail: panelDetail()),
         albumPanel(
             "mac.component.album-panel.two-releases",
-            detail: panelDetail(releases: ["CD", "LP"])
+            detail: panelDetail(releases: ["CD", "LP"], currentReleaseIndex: 0)
         ),
         albumPanel(
             "mac.component.album-panel.rated",
@@ -86,10 +86,10 @@ extension ShotScene {
         return release
     }
 
-    /// The tracks of a panel release, by side, each rated `rating`: one
-    /// track, which plays.
+    /// The tracks of a panel release, by side, each rated `rating`.
     private static func panelTrackGroups(
-        rating: BridgeTrackRating
+        rating: BridgeTrackRating,
+        playing: Bool
     ) -> [BridgeTrackGroup] {
         var track = browseTrack(
             "a1",
@@ -99,7 +99,9 @@ extension ShotScene {
             seconds: 32
         )
         track.rating = rating
-        track.current = .playing
+        if playing {
+            track.current = .playing
+        }
         return [
             BridgeTrackGroup(
                 heading: nil,
@@ -115,6 +117,7 @@ extension ShotScene {
     static func panelDetail(
         releases names: [String] = ["CD"],
         shown: Int = 0,
+        currentReleaseIndex: Int? = nil,
         rating: BridgeAlbumRating = .stars(mine: nil, raters: nil),
         playability: BridgeReleasePlayability = .playable,
         year: Int32? = 1992,
@@ -141,11 +144,26 @@ extension ShotScene {
         detail.album.year = year
         detail.album.cover = covered ? cover("Low Tide Hours") : nil
         detail.releases = releases
-        detail.releaseTrackGroups = releases.map { _ in
-            panelTrackGroups(rating: tracksRating)
+        detail.releaseTrackGroups = releases.indices.map { index in
+            panelTrackGroups(
+                rating: tracksRating,
+                playing: index == (currentReleaseIndex ?? shown)
+            )
         }
         detail.rating = rating
-        return detail.showing(chosenReleaseId: "rel-\(shown)").detail
+        let page = detail.showing(chosenReleaseId: "rel-\(shown)").page
+        var choices = page.choices
+        if let currentReleaseIndex {
+            choices.releases[currentReleaseIndex].holdsCurrentTrack = true
+        }
+        return AlbumDetail(
+            page: AlbumPageValue(
+                head: page.head,
+                choices: choices,
+                release: page.release,
+                trackList: page.trackList
+            )
+        )
     }
 
     private static func albumPanel(

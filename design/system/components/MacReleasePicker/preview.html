@@ -1,4 +1,4 @@
-<!-- @dsCard section="macOS" group="Album page" height=140 -->
+<!-- @dsCard section="macOS" group="Album page" height=190 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>MacReleasePicker</title></head>
@@ -11,7 +11,8 @@
   function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     N('Two releases', h(B.MacReleasePicker, { releases: 'CD, LP', selected: 'CD' })),
-    N('Three releases', h(B.MacReleasePicker, { releases: 'CD, LP, Remaster', selected: 'LP' }))));
+    N('Three releases', h(B.MacReleasePicker, { releases: 'CD, LP, Remaster', selected: 'LP' })),
+    N('Playing', h(B.MacReleasePicker, { releases: 'CD, LP', selected: 'CD', currentRelease: 'LP' }))));
 </script>
 </body>
 </html>
