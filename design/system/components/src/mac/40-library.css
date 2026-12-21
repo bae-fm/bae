@@ -13,7 +13,7 @@
 .bae-m-iconbtn-boxed { background: var(--control); color: var(--text-primary); box-shadow: 0 0 0 0.5px var(--control-edge), 0 0.5px 1px var(--control-edge); }
 .bae-m-iconbtn-boxed:hover { background: color-mix(in srgb, var(--control) 85%, var(--text-primary)); }
 /* overlay: round on a dark fill, for a place on a cover. */
-.bae-m-moremenu-overlay, .bae-m-moremenu-overlay:hover { border-radius: 999px; background: var(--scrim); color: var(--on-fill); }
+.bae-m-iconbtn-overlay, .bae-m-iconbtn-overlay:hover { border-radius: 999px; background: var(--scrim); color: var(--on-fill); }
 .bae-m-iconbtn-on { color: var(--accent); background: var(--accent-tint); }
 .bae-m-iconbtn-faint { color: var(--text-tertiary); }
 .bae-m-iconbtn:disabled { opacity: var(--opacity-off); }

@@ -4,16 +4,23 @@
   // ---- macOS library ----
 
   function MacIconButton(props) {
-    return h('button', { type: 'button', disabled: props.off ? true : null, className: cx('bae-m-iconbtn', props.active && 'bae-m-iconbtn-on', props.faint && 'bae-m-iconbtn-faint', props.small && 'bae-m-iconbtn-small', props.boxed && 'bae-m-iconbtn-boxed', props.off && 'bae-off'), 'aria-label': props.label || props.icon, 'aria-haspopup': props.menu ? 'menu' : null, 'aria-expanded': props.menu ? !!props.active : null, title: props.help || props.label },
+    return h('button', {
+      type: 'button',
+      disabled: props.off ? true : null,
+      className: cx('bae-m-iconbtn', props.active && 'bae-m-iconbtn-on', props.faint && 'bae-m-iconbtn-faint', props.small && 'bae-m-iconbtn-small',
+        props.overlay ? 'bae-m-iconbtn-overlay' : props.boxed && 'bae-m-iconbtn-boxed', props.off && 'bae-off'),
+      'aria-label': props.label || props.icon,
+      'aria-haspopup': props.menu ? 'menu' : null,
+      'aria-expanded': props.menu ? !!(props.expanded ?? props.active) : null,
+      title: props.help || props.label
+    },
       h(Glyph, { set: 'mac', name: props.icon, size: props.size || 'large' }));
   }
 
   // A row's ⋯ button with the row's actions in its menu: a row offers its actions here, not as a button of each. `open` draws the menu under it, the button as it is while closed, as AppKit leaves a menu's button, `items` its entries ("-" for a line between groups), `highlighted` the one under the pointer; `off` dims it while none of its actions can run. `boxed` fills it as a push button, for a page's header; `overlay` makes it a round button on a dark fill, for a place on a cover.
   function MacMoreMenu(props) {
-    var label = props.label || 'More';
-    var btn = props.overlay
-      ? h('button', { type: 'button', disabled: !!props.off, className: cx('bae-m-iconbtn bae-m-moremenu-overlay', props.off && 'bae-off'), 'aria-label': label, 'aria-haspopup': 'menu', 'aria-expanded': !!props.open, title: label }, h(Glyph, { set: 'mac', name: 'ellipsis', size: 'medium' }))
-      : h(MacIconButton, { icon: 'ellipsis', size: 'medium', label: label, menu: true, off: props.off, boxed: props.boxed });
+    var btn = h(MacIconButton, { icon: 'ellipsis', size: 'medium', label: props.label || 'More', menu: true,
+      expanded: !!props.open, off: props.off, boxed: props.boxed, overlay: props.overlay });
     if (!props.open) return btn;
     return h('span', { className: 'bae-m-moremenu' }, btn, h('div', { className: 'bae-m-moremenu-pop' }, h(MacMenu, null, list(props.items).map(function (t, i) {
       return t === '-' ? h(MacMenuItem, { key: i, divider: true }) : h(MacMenuItem, { key: i, highlighted: t === props.highlighted }, t);
