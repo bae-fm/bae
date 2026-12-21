@@ -222,7 +222,7 @@ fun KeptPictureGrid(
     )
     PictureGrid {
         pictures.value?.pictures.orEmpty().forEach { picture ->
-            PictureTile(
+            AndroidPictureTile(
                 picture = picture.image,
                 size = PICTURE_TILE,
                 main = picture.isMain,

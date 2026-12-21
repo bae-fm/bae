@@ -64,7 +64,7 @@ internal fun SourcePictures(
             AndroidSearchSection(title = name, count = { state.count.toInt() })
             PictureGrid {
                 state.pictures.forEach { picture ->
-                    PictureTile(
+                    AndroidPictureTile(
                         content = ImageContent.SourcePicture(picture.url),
                         size = PICTURE_TILE,
                         badge = PictureBadge.KEPT.takeIf { picture.kept },

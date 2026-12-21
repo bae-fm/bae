@@ -34,39 +34,36 @@ private val RING = 3.dp
 
 /**
  * One picture of a person: a square or [round] tile of [picture] [size] across, with the chip of the main picture
- * when it is [main], and the accent ring when it is [selected].
+ * when it is [main]. A round main picture also gets an accent ring.
  */
 @Composable
-fun PictureTile(
+fun AndroidPictureTile(
     picture: BridgeImageRef?,
     size: Dp,
     modifier: Modifier = Modifier,
     round: Boolean = false,
     main: Boolean = false,
-    selected: Boolean = false,
 ) {
-    PictureTile(
+    AndroidPictureTile(
         content = picture?.let { ImageContent.LibraryImage(it) },
         size = size,
         modifier = modifier,
         round = round,
         badge = PictureBadge.MAIN.takeIf { main },
-        selected = selected,
     )
 }
 
 /**
- * One picture of a person from any [content], a square or [round] tile [size] across, with a [badge] over its
- * bottom-left corner when it has one, and the accent ring when it is [selected].
+ * A square or [round] picture tile [size] across. The [badge] appears at the bottom left.
+ * A round main picture also gets an accent ring.
  */
 @Composable
-fun PictureTile(
+fun AndroidPictureTile(
     content: ImageContent?,
     size: Dp,
     modifier: Modifier = Modifier,
     badge: PictureBadge? = null,
     round: Boolean = false,
-    selected: Boolean = false,
 ) {
     val radius = if (round) size / 2 else ThemeRadius.artwork
     val accent = MaterialTheme.colorScheme.primary
@@ -75,11 +72,11 @@ fun PictureTile(
             modifier
                 .size(size)
                 .drawBehind {
-                    if (selected) {
+                    if (round && badge == PictureBadge.MAIN) {
                         val width = RING.toPx()
                         drawCircle(accent, radius = this.size.minDimension / 2 + width / 2, style = Stroke(width))
                     }
-                }.countsLayout("PictureTile"),
+                }.countsLayout("AndroidPictureTile"),
     ) {
         ImageSlot(
             content = content,
@@ -87,14 +84,14 @@ fun PictureTile(
             iconPadding = size / 4,
             modifier = Modifier.matchParentSize(),
         )
-        badge?.let { PictureTileBadge(it, Modifier.align(Alignment.BottomStart).padding(ThemeSpace.compact)) }
+        badge?.let { AndroidPictureTileBadge(it, Modifier.align(Alignment.BottomStart).padding(ThemeSpace.compact)) }
     }
 }
 
 enum class PictureBadge { MAIN, KEPT }
 
 @Composable
-private fun PictureTileBadge(
+private fun AndroidPictureTileBadge(
     badge: PictureBadge,
     modifier: Modifier,
 ) {
@@ -119,6 +116,6 @@ private fun PictureTileBadge(
             modifier
                 .background(accent?.fill ?: BaeTheme.colors.scrim, RoundedCornerShape(ThemeRadius.chip))
                 .padding(horizontal = ThemeSpace.compact, vertical = ThemeSpace.line)
-                .countsLayout("PictureTileBadge"),
+                .countsLayout("AndroidPictureTileBadge"),
     )
 }
