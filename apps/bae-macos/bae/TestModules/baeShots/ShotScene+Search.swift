@@ -152,6 +152,11 @@ extension ShotScene {
         menuAt: CGPoint? = nil
     ) -> ShotStage {
         let uiStore = UiStore()
+        // The boards show the default album sort behind the search card.
+        let suite = "fm.bae.shots.search.\(UUID().uuidString)"
+        guard let defaults = UserDefaults(suiteName: suite) else {
+            preconditionFailure("Cannot create search shot preferences")
+        }
         let backing = boardLibraryBacking(
             uiStore: uiStore,
             librarySearch: {
@@ -165,7 +170,8 @@ extension ShotScene {
                         )
                     )
                 )
-            }
+            },
+            defaults: defaults
         )
         let images = coverStore()
         let focus = SearchFocus()
