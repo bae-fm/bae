@@ -155,7 +155,7 @@
 /* A step that fills the screen: its title and text centred over its content. */
 .bae-i-step { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: var(--space-section); padding: var(--space-section) var(--space-edge) var(--space-page); }
 .bae-i-step-head { display: flex; flex-direction: column; gap: var(--space-related); text-align: center; padding: 0 var(--space-edge); }
-.bae-i-step-title { margin: 0; font: var(--type-title-ios-weight) var(--type-title-ios-size)/var(--type-title-ios-line-height) var(--font-sans); text-wrap: balance; }
+.bae-i-step-title { margin: 0; font: var(--type-title-ios-weight) var(--type-title-ios-size)/var(--type-title-ios-line-height) var(--font-sans); text-wrap: wrap; }
 .bae-i-step-text { margin: 0; color: var(--text-secondary); text-wrap: pretty; }
 .bae-i-step-top { justify-content: flex-start; }
 .bae-i-step-top .bae-i-step-head { text-align: start; }
