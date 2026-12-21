@@ -236,7 +236,10 @@ final class QueueTableController: NSObject {
 // MARK: - Row content
 
 extension QueueTableController {
-    private func rowView(for row: QueueTableRow) -> AnyView {
+    private func rowView(
+        for row: QueueTableRow,
+        isHovered: @escaping () -> Bool = { false }
+    ) -> AnyView {
         guard let content, let actions, let surroundings else {
             return AnyView(EmptyView())
         }
@@ -254,7 +257,7 @@ extension QueueTableController {
                         picksIn: lane.picksIn,
                         loadEpoch: lane.loadEpoch,
                         holdRow: lane.holdRow,
-                        rowHover: surroundings.rowHover,
+                        isHovered: isHovered,
                         onSkipTo: { [weak self] in self?.actions?.onSkipTo($0)
                         },
                         onRemove: { [weak self] in self?.remove($0) }
@@ -325,7 +328,8 @@ extension QueueTableController {
         let changed = cell.shown != now
         if changed {
             cell.shown = now
-            cell.host.rootView = rowView(for: row)
+            let hover = cell.host.hoverCell
+            cell.host.rootView = rowView(for: row) { hover.isHovered }
         }
         if case .entry(_, _, let id) = row {
             cell.host.trackHover(of: id, in: surroundings?.rowHover)

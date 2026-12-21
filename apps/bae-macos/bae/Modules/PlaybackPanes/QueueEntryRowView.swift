@@ -100,7 +100,7 @@ struct QueueEntryRowView: View {
     let picksIn: BridgeTrackList
     let loadEpoch: LoadEpoch?
     let holdRow: (@MainActor (Int) async -> Void)?
-    let rowHover: QueueRowHover
+    let isHovered: () -> Bool
     let onSkipTo: (String) -> Void
     let onRemove: (String) -> Void
 
@@ -109,7 +109,7 @@ struct QueueEntryRowView: View {
             if let item {
                 MacQueueRow(
                     item: item,
-                    isHovered: { rowHover.entryId == item.id },
+                    isHovered: isHovered,
                     onSkipTo: onSkipTo,
                     onRemove: onRemove,
                     list: picksIn

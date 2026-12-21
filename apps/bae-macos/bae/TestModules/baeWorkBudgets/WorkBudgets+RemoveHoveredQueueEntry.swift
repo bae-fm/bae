@@ -5,15 +5,15 @@ extension WorkBudgets {
         of: .removeHoveredQueueEntry,
         [
             (
-                "The queue redraws the hovered row and the rows around it when the entry leaves.",
+                "The row shows Remove on hover. If the table reuses the cell, the row then shows the next track under the pointer.",
                 [
-                    // Repeats count 6 or 7.
-                    "Artwork": [.body: 7],
-                    // Repeats count from 4 to 7.
-                    "MacQueueRow": [.body: 7],
-                    // Repeats count 2 or 3.
-                    "MacTrackRow": [.body: 3],
+                    "MacQueueRow": [.body: 2],
+                    "MacTrackRow": [.body: 2],
                 ]
+            ),
+            (
+                "The queue updates the covers as it reveals Remove and moves the next entry up.",
+                ["Artwork": [.body: 7]]
             ),
             (
                 "The Remove button draws its pressed and released appearances.",

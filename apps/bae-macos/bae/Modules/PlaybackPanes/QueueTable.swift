@@ -209,18 +209,20 @@ final class QueueRowHostingView: NSHostingView<AnyView> {
     var beginsDrag: ((NSEvent) -> Void)?
     private var pressedAt: NSPoint?
     private var pointerArea: NSTrackingArea?
+    let hoverCell = QueueRowHover.Cell()
     private var pointerInside = false
     private var hover: (entry: String, state: QueueRowHover)?
 
     /// A reused cell follows the pointer with the entry it now shows.
     func trackHover(of entry: String?, in state: QueueRowHover?) {
         if hover?.entry == entry, hover?.state === state { return }
-        if let hover { hover.state.set(false, entryId: hover.entry) }
         if let entry, let state {
+            if hover?.state !== state { hover?.state.exit(hoverCell) }
             hover = (entry, state)
-            if pointerInside { state.set(true, entryId: entry) }
+            state.track(hoverCell, entryId: entry, pointerInside: pointerInside)
         }
         else {
+            hover?.state.exit(hoverCell)
             hover = nil
         }
     }
@@ -242,13 +244,13 @@ final class QueueRowHostingView: NSHostingView<AnyView> {
     override func mouseEntered(with event: NSEvent) {
         super.mouseEntered(with: event)
         pointerInside = true
-        if let hover { hover.state.set(true, entryId: hover.entry) }
+        hover?.state.enter(hoverCell)
     }
 
     override func mouseExited(with event: NSEvent) {
         super.mouseExited(with: event)
         pointerInside = false
-        if let hover { hover.state.set(false, entryId: hover.entry) }
+        hover?.state.exit(hoverCell)
     }
 
     /// How far the pointer moves before a press is a drag: a click that
