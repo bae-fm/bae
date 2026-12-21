@@ -26,20 +26,24 @@ struct MacTransferSummary: View {
     private static let verticalInset: CGFloat = 14
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Self.lineGap) {
-            HStack(spacing: ThemeSpace.related) {
-                StorageTransferCounts(counts: counts)
-                Spacer()
-                MacButton("Cancel", action: onCancel)
-                    .controlSize(.small)
+        VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: Self.lineGap) {
+                HStack(spacing: ThemeSpace.related) {
+                    StorageTransferCounts(counts: counts)
+                    Spacer()
+                    MacButton("Cancel", action: onCancel)
+                        .controlSize(.small)
+                }
+                if moving {
+                    TransferReadoutContainer(kind: kind, releaseId: releaseId)
+                }
             }
-            if moving {
-                TransferReadoutContainer(kind: kind, releaseId: releaseId)
-            }
+            .themeText(.detail)
+            .padding(.horizontal, ThemeSpace.edge)
+            .padding(.vertical, Self.verticalInset)
+
+            MacHairline()
         }
-        .themeText(.detail)
-        .padding(.horizontal, ThemeSpace.edge)
-        .padding(.vertical, Self.verticalInset)
         .countsLayout(countsBody)
     }
 }

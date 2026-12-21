@@ -44,16 +44,14 @@ struct StorageTransferControls: View {
     ) -> some View {
         switch item {
         case .download(let operation, let summary?):
-            underlined {
-                MacTransferSummary(
-                    kind: operation.transferKind,
-                    counts: summary,
-                    releaseId: operation.releaseId,
-                    moving: operation.isRunning
-                ) {
-                    run {
-                        try await downloads.cancelDownload(operation.releaseId)
-                    }
+            MacTransferSummary(
+                kind: operation.transferKind,
+                counts: summary,
+                releaseId: operation.releaseId,
+                moving: operation.isRunning
+            ) {
+                run {
+                    try await downloads.cancelDownload(operation.releaseId)
                 }
             }
         case .download(let operation, nil):
@@ -61,7 +59,7 @@ struct StorageTransferControls: View {
         case .output(let operation):
             // The row's native label alone follows the percent the export
             // reaches.
-            underlined {
+            VStack(spacing: 0) {
                 OutputRow(
                     op: operation,
                     now: now,
@@ -71,6 +69,7 @@ struct StorageTransferControls: View {
                 ) {
                     run { try await outputs.cancelOutput(operation.releaseId) }
                 }
+                MacHairline()
             }
         case .upload(let release, let upload):
             uploadTransfer(release, upload)
@@ -141,26 +140,14 @@ struct StorageTransferControls: View {
             }
         }
         else {
-            underlined {
-                MacTransferSummary(
-                    kind: .upload,
-                    counts: upload.summary,
-                    releaseId: release.id,
-                    moving: upload.progress.uploading > 0
-                ) {
-                    run { try await sync.cancelReleaseTransition(release.id) }
-                }
+            MacTransferSummary(
+                kind: .upload,
+                counts: upload.summary,
+                releaseId: release.id,
+                moving: upload.progress.uploading > 0
+            ) {
+                run { try await sync.cancelReleaseTransition(release.id) }
             }
-        }
-    }
-
-    /// A row with the line under it, which a failed row draws itself.
-    private func underlined<Row: View>(
-        @ViewBuilder _ row: () -> Row
-    ) -> some View {
-        VStack(spacing: 0) {
-            row()
-            MacHairline()
         }
     }
 
