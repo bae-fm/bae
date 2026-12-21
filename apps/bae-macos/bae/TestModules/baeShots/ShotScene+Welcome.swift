@@ -556,7 +556,11 @@ extension ShotScene {
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
             welcomeSheetStage(
-                CodeScannerSheet(showing: .requesting, onDismiss: {})
+                CodeScannerSheet(
+                    camera: { _ in .requesting },
+                    onScan: { _ in },
+                    onDismiss: {}
+                )
             )
         },
         ShotScene(

@@ -28,14 +28,10 @@ public struct MacQRScanner: View {
         case unavailable
     }
 
-    fileprivate let presentation: ScannerPresentation
+    private let presentation: ScannerPresentation
 
-    fileprivate init(presentation: ScannerPresentation) {
+    init(presentation: ScannerPresentation) {
         self.presentation = presentation
-    }
-
-    init(showing state: CameraState) {
-        self.init(presentation: ScannerPresentation(state: state))
     }
 
     public var body: some View {
@@ -145,12 +141,12 @@ public struct MacQRScanner: View {
 /// The camera request and result callback for a presented scanner.
 @MainActor
 @Observable
-private final class ScannerPresentation {
+final class ScannerPresentation {
     private(set) var state: MacQRScanner.CameraState
     @ObservationIgnored
     private var request: (id: UUID, task: Task<Void, Never>)?
 
-    init(state: MacQRScanner.CameraState = .requesting) {
+    init(state: MacQRScanner.CameraState) {
         self.state = state
     }
 
@@ -236,8 +232,9 @@ public struct CodeScannerSheet: View {
     private var countsBody
 
     @State
-    private var presentation: ScannerPresentation
-    private let start: ((ScannerPresentation) -> Void)?
+    private var presentation = ScannerPresentation(state: .requesting)
+    private let camera: ScannerCamera
+    private let onScan: MacQRScanner.ScanResult
     private let onDismiss: () -> Void
 
     public init(
@@ -245,17 +242,8 @@ public struct CodeScannerSheet: View {
         onScan: @escaping MacQRScanner.ScanResult,
         onDismiss: @escaping () -> Void
     ) {
-        _presentation = State(initialValue: ScannerPresentation())
-        start = { $0.start(camera, onScan: onScan) }
-        self.onDismiss = onDismiss
-    }
-
-    init(
-        showing state: MacQRScanner.CameraState,
-        onDismiss: @escaping () -> Void
-    ) {
-        _presentation = State(initialValue: ScannerPresentation(state: state))
-        start = nil
+        self.camera = camera
+        self.onScan = onScan
         self.onDismiss = onDismiss
     }
 
@@ -273,7 +261,7 @@ public struct CodeScannerSheet: View {
                 .keyboardShortcut(.cancelAction)
             }
         }
-        .onAppear { start?(presentation) }
+        .onAppear { presentation.start(camera, onScan: onScan) }
         .onDisappear { presentation.stop() }
         .countsLayout(countsBody)
     }

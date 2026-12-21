@@ -29,7 +29,7 @@ extension ShotScene {
         _ state: MacQRScanner.CameraState
     ) -> ShotScene {
         component(id, width: 360, height: 316) {
-            MacQRScanner(showing: state)
+            MacQRScanner(presentation: ScannerPresentation(state: state))
                 .frame(width: 360, height: 300)
                 .clipShape(RoundedRectangle(cornerRadius: ThemeRadius.card))
         }
