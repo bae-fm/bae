@@ -6,13 +6,14 @@
 <div id="root" style="display: contents"></div>
 <script>
   var B = window.Bae, h = React.createElement;
-  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, h('div', { className: 'bae-g', style: { width: 320, fontFamily: 'var(--font-sans)' } }, c))); }
+  var progress = 112 / 130;
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, h('div', { style: { width: 320 } }, c))); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
-    W('With a count', h(B.GpuiProgressLine, { label: 'Identifying', value: 112 / 130, detail: '112 / 130' })),
-    W('No count', h(B.GpuiProgressLine, { label: 'Identifying', value: 112 / 130 })),
+    W('With a count', h(B.GpuiProgressLine, { label: 'Identifying', value: progress, detail: '112 / 130' })),
+    W('No count', h(B.GpuiProgressLine, { label: 'Identifying', value: progress })),
     W('No known length', h(B.GpuiProgressLine, { label: 'Identifying' })),
-    W('Upload', h(B.GpuiProgressLine, { label: 'Uploading', value: 0.15 })),
-    W('Long phase', h('div', { style: { width: 200 } }, h(B.GpuiProgressLine, { label: 'A phase named at such length that it has to yield to the bar', value: 0.6 })))));
+    W('Upload', h(B.GpuiProgressLine, { label: 'Uploading', value: progress })),
+    W('Long phase', h(B.GpuiProgressLine, { label: 'Identifying releases from the audio files in the folders you selected', value: progress }))));
 </script>
 </body>
 </html>
