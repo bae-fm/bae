@@ -7,11 +7,22 @@
 <script>
   var B = window.Bae, h = React.createElement;
   function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
-  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null, N('Default', h('div', { style: { width: 420 } }, h(B.GpuiImportRow, { title: 'Low Tide Hours', artist: 'Mara Quill', badge: '3 matches', record: true }), h(B.GpuiImportRow, { folder: '2024-rips/untitled 07', noCover: true, badge: 'Nothing to look up' }), h(B.GpuiImportRow, { title: 'Northbound', artist: 'Mara Quill', state: 'importing', step: 'Measuring loudness…', progress: 0.6 }), h(B.GpuiImportRow, { title: 'Small Hours', artist: 'Tomas Brell', state: 'identifyQueued' }))), N('Unidentified', h('div', { style: { width: 420 } }, h(B.GpuiImportRow, { folder: '2024-rips/untitled 07', noCover: true }))),
-    N('From a record', h('div', { style: { width: 420 } }, h(B.GpuiImportRow, { title: 'Low Tide Hours', artist: 'Mara Quill', record: true }))),
-    N('Not from a record', h('div', { style: { width: 420 } }, h(B.GpuiImportRow, { title: 'Low Tide Hours', artist: 'Mara Quill' }))),
-    N('Importing', h('div', { style: { width: 420 } }, h(B.GpuiImportRow, { title: 'Low Tide Hours', artist: 'Mara Quill', record: true, state: 'importing', step: 'Measuring loudness…', progress: 0.6 }))),
-    N('Badge tone danger', h('div', { style: { width: 420 } }, h(B.GpuiImportRow, { title: 'Low Tide Hours', artist: 'Mara Quill', record: true, badge: '3 matches', badgeTone: 'danger' }))), N('Grouped', h('div', { style: { width: 420 } }, h(B.GpuiImportRow, { title: 'Low Tide Hours', artist: 'Mara Quill', record: true, grouped: true }))), N('Selected', h('div', { style: { width: 420 } }, h(B.GpuiImportRow, { title: 'Low Tide Hours', artist: 'Mara Quill', record: true, selected: true }))), N('Identifying', h('div', { style: { width: 420 } }, h(B.GpuiImportRow, { title: 'Low Tide Hours', artist: 'Mara Quill', record: true, state: 'identifying' }))), N('Import queued', h('div', { style: { width: 420 } }, h(B.GpuiImportRow, { title: 'Low Tide Hours', artist: 'Mara Quill', record: true, state: 'importQueued' }))), N('Uploading', h('div', { style: { width: 420 } }, h(B.GpuiImportRow, { title: 'Low Tide Hours', artist: 'Mara Quill', record: true, state: 'uploading', progress: 0.3 })))));
+  function row(props) {
+    return h('div', { style: { width: 420 } },
+      h(B.GpuiImportRow, Object.assign({ title: 'Low Tide Hours', artist: 'Mara Quill' }, props)));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    N('Default', row()),
+    N('Unidentified', row({ folder: 'Archive/Unsorted recordings/Second transfer/Side sessions/Low Tide Hours', noCover: true })),
+    N('From a record', row({ record: true })),
+    N('Not from a record', row({ record: false })),
+    N('Importing', row({ state: 'importing', step: 'Measuring loudness…', progress: 0.6 })),
+    N('Badge tone danger', row({ badge: 'Import failed', badgeTone: 'danger' })),
+    N('Grouped', row({ grouped: true })),
+    N('Selected', row({ selected: true })),
+    N('Identifying', row({ state: 'identifying' })),
+    N('Import queued', row({ state: 'importQueued' })),
+    N('Uploading', row({ state: 'uploading', progress: 0.3 }))));
 </script>
 </body>
 </html>

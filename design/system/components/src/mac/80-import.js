@@ -8,7 +8,7 @@
         h(Glyph, { set: P.glyphs, name: 'search', size: kind === 'search' ? 'medium' : 'small', square: true, className: kind === 'filter' ? null : 'bae-m-tertiary' }),
         h('input', { type: 'text', className: 'bae-m-bareinput', defaultValue: props.value || '', placeholder: label, 'aria-label': label, spellCheck: false, disabled: props.off ? true : null }));
     }
-    // A progress line shows the phase, a bar and an optional count. No `value` means the wait has no known length. `inline` uses the surrounding text style.
+    // A progress line shows the phase, a bar and an optional count. No `value` means the wait has no known length. `inline` draws the line in the detail style.
     function ProgressLine(props) {
       var value = props.value == null || props.value === '' ? NaN : Number(props.value);
       return h('div', { className: cx('bae-m-pline', props.inline && 'bae-m-pline-inline') },
@@ -82,23 +82,32 @@
     function ImportWindow(props) {
       var k = kids(props.children);
       return h('div', { className: 'bae-m-isplit' }, k[0],
-        props.noSelection ? h('div', { className: 'bae-m-ipane-empty' }, h(P.ContentUnavailable, { title: 'Select a folder', description: 'Choose a scanned folder to search for metadata' }))
+        props.noSelection ? h('div', { className: 'bae-m-ipane-empty' }, h(P.ContentUnavailable, { title: 'Select a folder', description: 'Choose a scanned folder to search for metadata.' }))
           : h('div', { className: 'bae-m-ipane' }, k.slice(1)));
+    }
+    function ImportFolderName(props) {
+      var stack = useStackFit();
+      return h('span', { ref: stack.ref, 'data-stack': true, className: 'bae-m-import-folder-name' },
+        middleName(stack, props.name, props.mono && 'bae-mono'));
     }
     // A group of folders, a button that folds the group: chevron and the folder's name.
     function ImportGroupHeader(props) {
-      return h('button', { type: 'button', className: 'bae-plainbtn bae-m-igh', 'aria-expanded': !props.closed }, h(Glyph, { set: P.glyphs, name: 'down', size: 'small', square: true, className: 'bae-m-tertiary', point: props.closed ? 'forward' : null }), h('span', { className: 'bae-ellipsis' }, props.name));
+      return h('button', { type: 'button', className: 'bae-plainbtn bae-m-igh', 'aria-expanded': !props.closed, 'aria-label': props.name },
+        h(Glyph, { set: P.glyphs, name: 'down', size: 'small', square: true, className: 'bae-m-tertiary', point: props.closed ? 'forward' : null }),
+        h(ImportFolderName, { key: props.name, name: props.name }));
     }
     // One candidate: cover, title over artist (or the folder's name), then while it imports or uploads the step or the upload with its bar, the trailing badge or wait mark. `error` is a skipped folder's reason, under the title and artist or the folder's name.
     function ImportRow(props) {
       var trail = props.badge ? h(StatusChip, { tone: props.badgeTone || 'warning' }, props.badge)
         : props.state === 'identifyQueued' || props.state === 'importQueued' ? h(Glyph, { set: P.glyphs, name: 'clock', size: 'small', frame: [12, 12], className: 'bae-muted', label: props.state === 'importQueued' ? 'Queued to import' : 'Queued to identify' })
         : props.state === 'identifying' ? h(P.Spinner, { size: 12 }) : null;
-      var line1 = props.folder ? h('div', { className: 'bae-m-irow-folder' }, h(Glyph, { set: P.glyphs, name: 'folder', size: 'medium', frame: [13, null], className: 'bae-muted' }), h('span', { className: 'bae-mono bae-ellipsis' }, props.folder))
+      var line1 = props.folder ? h('div', { className: 'bae-m-irow-folder' },
+        h(Glyph, { set: P.glyphs, name: 'folder', size: 'medium', frame: [13, null], className: 'bae-muted' }),
+        h(ImportFolderName, { key: props.folder, name: props.folder, mono: true }))
         : h('div', { className: 'bae-m-irow-t' }, h('span', { className: cx('bae-ellipsis', !props.title && 'bae-muted') }, props.title || 'Album title'), props.record ? h(Glyph, { set: P.glyphs, name: 'external', size: 'medium', frame: [13, 13], className: 'bae-muted', label: 'Identified' }) : h('span', { className: 'bae-m-irow-noarrow' }));
       var line2 = props.folder ? null : h('div', { className: 'bae-m-irow-sub bae-ellipsis' }, props.artist);
-      var step = props.state === 'importing' ? h('div', { className: 'bae-m-irow-step' }, h(P.ProgressLine, { inline: true, label: props.step || 'Reading files…', value: props.progress == null ? 0.4 : props.progress }))
-        : props.state === 'uploading' ? h('div', { className: 'bae-m-irow-step' }, h(P.ProgressLine, { inline: true, label: 'Uploading', value: props.progress == null ? 0.4 : props.progress }))
+      var step = props.state === 'importing' ? h(P.ProgressLine, { inline: true, label: props.step || 'Reading files…', value: props.progress == null ? 0.4 : props.progress })
+        : props.state === 'uploading' ? h(P.ProgressLine, { inline: true, label: 'Uploading', value: props.progress == null ? 0.4 : props.progress })
         : null;
       var line3 = props.error ? h('div', { className: 'bae-m-irow-sub bae-ellipsis' }, props.error) : null;
       return h('div', { className: cx('bae-m-irow', props.grouped && 'bae-m-irow-grouped', props.selected && 'bae-m-irow-selected') },
@@ -183,4 +192,68 @@
       return { cut: words, width: width };
     };
     return { key: el.getAttribute('data-key'), width: whole, flex: whole, cut: cut };
+  }
+  // A row of texts laid out as SwiftUI's HStack lays it out, for a board row whose app cuts its texts. The row (`data-stack`) offers its children the room its gaps leave, in turn, the least flexible first, each an equal share of what is left, and each takes what it needs of its share. A text (`data-cut`: `tail`, or `middle` for a file name) takes its whole width when it fits; otherwise AppKit cuts it to the most characters that fit with an ellipsis, at the end, or in the middle with half from each end and the end taking the odd one, and the text takes the width it then draws. A row inside the row (`data-stack`) takes what its own children take, and any other child keeps its own width.
+  // `fit(key)` gives the text whose `data-key` is key its width and the cut words to draw, nil while the row draws every text whole to measure it: at first, and again once the page's fonts load.
+  function useStackFit() {
+    var row = React.useRef(null), fit = React.useState(null);
+    React.useEffect(function () {
+      var live = true;
+      document.fonts.ready.then(function () { if (live) fit[1](null); });
+      return function () { live = false; };
+    }, []);
+    React.useLayoutEffect(function () {
+      var element = row.current;
+      if (!element) return;
+      var width = element.clientWidth;
+      var observer = new ResizeObserver(function () {
+        if (width === element.clientWidth) return;
+        width = element.clientWidth;
+        fit[1](null);
+      });
+      observer.observe(element);
+      return function () { observer.disconnect(); };
+    }, []);
+    React.useLayoutEffect(function () { if (!fit[0] && row.current) fit[1](stackFit(row.current)); });
+    return { ref: row, fit: function (key) { return fit[0] && fit[0][key]; } };
+  }
+  function stackFit(row) {
+    var fits = {};
+    var gap = function (el) { return parseFloat(window.getComputedStyle(el).columnGap) || 0; };
+    var node = function (el) {
+      if (el.hasAttribute('data-cut')) return cutText(el);
+      if (el.hasAttribute('data-stack')) {
+        var kids = Array.prototype.map.call(el.children, node);
+        return { kids: kids, gap: gap(el), flex: kids.reduce(function (sum, k) { return sum + k.flex; }, 0) };
+      }
+      return { width: el.getBoundingClientRect().width, flex: 0 };
+    };
+    var place = function (n, offer) {
+      if (n.kids) {
+        var room = offer - n.gap * (n.kids.length - 1), taken = n.gap * (n.kids.length - 1);
+        n.kids.slice().sort(function (x, y) { return x.flex - y.flex; }).forEach(function (k, i, order) {
+          var w = place(k, room / (order.length - i));
+          room -= w;
+          taken += w;
+        });
+        return taken;
+      }
+      if (!n.cut) return n.width;
+      var shown = n.cut(offer);
+      fits[n.key] = shown;
+      return shown.width;
+    };
+    var style = window.getComputedStyle(row);
+    place(node(row), row.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight));
+    return fits;
+  }
+  // A cut text's words: the cut words drawn, named by the whole text, as AppKit names a cut label by its whole text.
+  function CutWords(props) {
+    if (!props.cut) return props.text;
+    return h('span', { 'aria-label': props.text }, props.cut);
+  }
+  function middleName(stack, text, className) {
+    var fit = stack.fit('name');
+    return h('span', { className: cx('bae-m-middle-name', className), 'data-cut': 'middle', 'data-key': 'name', style: fit ? { width: fit.width } : null },
+      h(CutWords, { text: text, cut: fit && fit.cut }));
   }
