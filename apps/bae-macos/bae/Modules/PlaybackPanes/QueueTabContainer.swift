@@ -21,19 +21,7 @@ struct QueueTabContainer: View {
     @Environment(BugReports.self)
     private var bugReports
 
-    @State
-    private var rowHover: QueueRowHover
     let onInsertTracks: ([String], Int) -> Void
-
-    init(
-        initialHoveredEntry: String?,
-        onInsertTracks: @escaping ([String], Int) -> Void
-    ) {
-        _rowHover = State(
-            initialValue: QueueRowHover(entryId: initialHoveredEntry)
-        )
-        self.onInsertTracks = onInsertTracks
-    }
 
     var body: some View {
         let navigation = NowPlayingNavigationAction(
@@ -51,7 +39,6 @@ struct QueueTabContainer: View {
                 .libraryImage($0)
             }
         QueueTabContent(
-            rowHover: rowHover,
             manual: playbackStore.manualQueue,
             upNextCount: playbackStore.upNextCount,
             isEmpty: playbackStore.queueIsEmpty,

@@ -6,9 +6,11 @@ import SwiftUI
 @testable import ComponentShots
 @testable import LibraryScreen
 @testable import MacServices
+@testable import PlaybackPanes
 @testable import ShotStaging
 @testable import ShotsHarness
 @testable import bae
+@testable import baeTestSupport
 
 extension ShotScene {
     /// The queue open over the library window, with a track playing and
@@ -19,14 +21,14 @@ extension ShotScene {
             size: CGSize(width: 1200, height: 760),
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
-            queueStage()
+            queueStage(isDrawn: hoverSecondEntry)
         },
         ShotScene(
             id: "mac.playback.queue.track-menu",
             size: CGSize(width: 1200, height: 760),
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
-            queueStage(hoversRow: false) { window in
+            queueStage(dressed: { window in
                 AnyView(
                     withTrackMenu(
                         window,
@@ -34,14 +36,14 @@ extension ShotScene {
                         removal: .fromQueue {}
                     )
                 )
-            }
+            })
         },
         ShotScene(
             id: "mac.playback.queue.now-playing-menu",
             size: CGSize(width: 1200, height: 760),
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
-            queueStage(hoversRow: false) { window in
+            queueStage(dressed: { window in
                 AnyView(
                     withTrackMenu(
                         window,
@@ -49,7 +51,7 @@ extension ShotScene {
                         playing: true
                     )
                 )
-            }
+            })
         },
         ShotScene(
             id: "mac.playback.queue.track-removed",
@@ -109,7 +111,6 @@ extension ShotScene {
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
             queueStage(
-                hoversRow: false,
                 content: QueueShot(context: nil, manual: [], upcoming: [])
             )
         },
@@ -119,7 +120,6 @@ extension ShotScene {
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
             queueStage(
-                hoversRow: false,
                 content: QueueShot(
                     manual: [],
                     upcoming: Array(boardUpcoming.prefix(3)),
@@ -133,7 +133,6 @@ extension ShotScene {
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
             queueStage(
-                hoversRow: false,
                 content: QueueShot(
                     context: BridgePlaybackContext(
                         kind: .tracks,
@@ -181,8 +180,8 @@ extension ShotScene {
     /// window `dressed` as the scene needs: with a menu open over it, or as
     /// it is.
     private static func queueStage(
-        hoversRow: Bool = true,
         content: QueueShot = QueueShot(),
+        isDrawn: @escaping @MainActor (NSView) -> Bool = { _ in true },
         dressed: (AnyView) -> AnyView = { $0 }
     ) -> ShotStage {
         let uiStore = UiStore()
@@ -192,8 +191,7 @@ extension ShotScene {
             albumCount: 6
         )
         let playbackStore = boardPlayback()
-        let manual = content.manual
-        playbackStore.applyUpNext(manual)
+        playbackStore.applyUpNext(content.manual)
         playbackStore.applyQueueStatus(queueStatus(content))
         let images = coverStore()
         let answers = UnansweredCount()
@@ -220,25 +218,41 @@ extension ShotScene {
             images: images,
             size: CGSize(width: 1200, height: 760),
             window: AnyView(
-                MacMainWindowContainer(
-                    initialHoveredQueueEntry: hoversRow ? manual[1].id : nil
-                )
-                // Through the layer environment, which the side pane's own
-                // host draws with too.
-                .layerEnvironment { $0.environment(queue) }
+                MacMainWindowContainer()
+                    // Through the layer environment, which the side pane's own
+                    // host draws with too.
+                    .layerEnvironment { $0.environment(queue) }
             )
         )
-        return ShotStage(dressed(AnyView(window)), images: images) {
-            backing.session.albums.list?.delivered != nil
-                && answers.value == 0
-                && (content.context == nil
-                    || playbackStore.upcomingTotal == upcoming.count
-                        && playbackStore.upcomingItem(
-                            at: (unreadFrom ?? upcoming.count) - 1
-                        ) != nil
-                        && (unreadFrom == nil
-                            || playbackStore.upcomingFailure != nil))
+        return ShotStage(
+            dressed(AnyView(window)),
+            images: images,
+            isReady: {
+                backing.session.albums.list?.delivered != nil
+                    && answers.value == 0
+                    && (content.context == nil
+                        || playbackStore.upcomingTotal == upcoming.count
+                            && playbackStore.upcomingItem(
+                                at: (unreadFrom ?? upcoming.count) - 1
+                            ) != nil
+                            && (unreadFrom == nil
+                                || playbackStore.upcomingFailure != nil))
+            },
+            isDrawn: isDrawn
+        )
+    }
+
+    /// Put the pointer over the second Up next row once the table shows it.
+    private static func hoverSecondEntry(in host: NSView) -> Bool {
+        for case let cell as QueueRowCell
+            in SnapshotTestSupport.descendants(of: host)
+        {
+            if case .entry(.manual, 1, .some, _) = cell.shown?.content {
+                cell.host.setPointerInside(true)
+                return true
+            }
         }
+        return false
     }
 
     /// What core says of the queue that `content` lists.

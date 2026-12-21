@@ -63,7 +63,6 @@ struct QueueTabContent: View {
     @CountsBody(QueueTabContent.self)
     private var countsBody
 
-    let rowHover: QueueRowHover
     /// The manual "Up next" lane, played first and always loaded in full.
     let manual: [BridgeQueueEntry]
     /// How many entries the "Up next" lane holds, as core counts them.
@@ -180,7 +179,6 @@ struct QueueTabContent: View {
                         onInsertTracks: onInsertTracks,
                         onDropFailed: onDropFailed
                     ),
-                    rowHover: rowHover,
                     // The upcoming list sizes its window from the rows the
                     // table fits.
                     fit: upcoming.fit

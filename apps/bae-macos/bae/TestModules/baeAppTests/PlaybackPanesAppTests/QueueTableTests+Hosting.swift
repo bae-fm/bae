@@ -83,7 +83,6 @@ extension QueueTableTests {
                 },
                 onDropFailed: { _ in }
             ),
-            rowHover: QueueRowHover(),
             fit: { _ in }
         )
         .motionRecorder(recorder)

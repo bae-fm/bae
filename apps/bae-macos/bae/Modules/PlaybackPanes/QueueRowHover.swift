@@ -11,20 +11,6 @@ final class QueueRowHover {
     }
 
     private weak var current: Cell?
-    private var initialEntry: String?
-
-    init(entryId: String? = nil) {
-        initialEntry = entryId
-    }
-
-    func track(_ cell: Cell, entryId: String, pointerInside: Bool) {
-        if pointerInside || entryId == initialEntry {
-            enter(cell)
-        }
-        else {
-            exit(cell)
-        }
-    }
 
     func enter(_ cell: Cell) {
         guard current !== cell else { return }
@@ -39,7 +25,6 @@ final class QueueRowHover {
     }
 
     func clear() {
-        initialEntry = nil
         current?.isHovered = false
         current = nil
     }

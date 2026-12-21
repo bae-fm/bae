@@ -49,7 +49,6 @@ struct MacMainWindowContainer: View {
     var castStart
     @State
     private var searchText = ""
-    private let initialHoveredQueueEntry: String?
     /// Draw the open album's help tag of Not on this device, which a shot
     /// cannot get from the system.
     private let showsUnplayableHelp: Bool
@@ -69,12 +68,10 @@ struct MacMainWindowContainer: View {
 
     /// The window whose lightbox loads its image in `lightboxLoad`.
     init(
-        initialHoveredQueueEntry: String? = nil,
         showsUnplayableHelp: Bool = false,
         lightboxLoad: LightboxImageLoad = LightboxImageLoad()
     ) {
         _lightboxLoad = State(initialValue: lightboxLoad)
-        self.initialHoveredQueueEntry = initialHoveredQueueEntry
         self.showsUnplayableHelp = showsUnplayableHelp
     }
 
@@ -148,7 +145,6 @@ struct MacMainWindowContainer: View {
             }
         } queuePanel: {
             MacSidePaneContainer(
-                initialHoveredEntry: initialHoveredQueueEntry,
                 onClose: {
                     uiStore.setSidePanePresented(false)
                 },

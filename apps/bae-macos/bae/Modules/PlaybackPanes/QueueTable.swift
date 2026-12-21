@@ -30,10 +30,8 @@ struct QueueTableActions {
     let onDropFailed: @MainActor (DisplayError) -> Void
 }
 
-/// What the table's rows are drawn inside: the hover the rows share, where a
-/// bug is reported, and the host's environment that each row installs.
+/// The bug reporter and the host environment the table gives its rows.
 struct QueueTableSurroundings {
-    let rowHover: QueueRowHover
     let bugReporter: any BridgeBugReporter
     let hosted: HostedEnvironment
     let install: (AnyView) -> AnyView
@@ -46,7 +44,6 @@ struct QueueTableSurroundings {
 struct QueueTable: NSViewRepresentable {
     let content: QueueTableContent
     let actions: QueueTableActions
-    let rowHover: QueueRowHover
     /// Tells the upcoming list how tall the table is.
     let fit: @MainActor (CGFloat) -> Void
 
@@ -87,7 +84,6 @@ struct QueueTable: NSViewRepresentable {
             actions: actions,
             fit: fit,
             inside: QueueTableSurroundings(
-                rowHover: rowHover,
                 bugReporter: bugReports,
                 hosted: hosted,
                 install: { view in
@@ -211,19 +207,24 @@ final class QueueRowHostingView: NSHostingView<AnyView> {
     private var pointerArea: NSTrackingArea?
     let hoverCell = QueueRowHover.Cell()
     private var pointerInside = false
-    private var hover: (entry: String, state: QueueRowHover)?
+    private var hover: QueueRowHover?
 
-    /// A reused cell follows the pointer with the entry it now shows.
-    func trackHover(of entry: String?, in state: QueueRowHover?) {
-        if hover?.entry == entry, hover?.state === state { return }
-        if let entry, let state {
-            if hover?.state !== state { hover?.state.exit(hoverCell) }
-            hover = (entry, state)
-            state.track(hoverCell, entryId: entry, pointerInside: pointerInside)
+    /// A cell can switch between a heading, a placeholder and a track
+    /// while the pointer stays inside it.
+    func trackHover(in state: QueueRowHover?) {
+        guard hover !== state else { return }
+        hover?.exit(hoverCell)
+        hover = state
+        if pointerInside { state?.enter(hoverCell) }
+    }
+
+    func setPointerInside(_ inside: Bool) {
+        pointerInside = inside
+        if inside {
+            hover?.enter(hoverCell)
         }
         else {
-            hover?.state.exit(hoverCell)
-            hover = nil
+            hover?.exit(hoverCell)
         }
     }
 
@@ -243,14 +244,12 @@ final class QueueRowHostingView: NSHostingView<AnyView> {
 
     override func mouseEntered(with event: NSEvent) {
         super.mouseEntered(with: event)
-        pointerInside = true
-        hover?.state.enter(hoverCell)
+        setPointerInside(true)
     }
 
     override func mouseExited(with event: NSEvent) {
         super.mouseExited(with: event)
-        pointerInside = false
-        hover?.state.exit(hoverCell)
+        setPointerInside(false)
     }
 
     /// How far the pointer moves before a press is a drag: a click that

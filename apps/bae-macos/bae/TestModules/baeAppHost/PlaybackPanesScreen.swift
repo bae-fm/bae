@@ -30,7 +30,6 @@ struct PlaybackPanesScreen: View {
             content: { Color.clear },
             queuePanel: {
                 MacSidePaneContainer(
-                    initialHoveredEntry: nil,
                     onClose: { uiStore.setSidePanePresented(false) },
                     onInsertTracks: { _, _ in
                         Issue.record(

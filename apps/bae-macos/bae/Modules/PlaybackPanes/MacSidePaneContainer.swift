@@ -12,16 +12,13 @@ public struct MacSidePaneContainer: View {
     @Environment(UiStore.self)
     private var uiStore
 
-    let initialHoveredEntry: String?
     let onClose: () -> Void
     let onInsertTracks: ([String], Int) -> Void
 
     public init(
-        initialHoveredEntry: String?,
         onClose: @escaping () -> Void,
         onInsertTracks: @escaping ([String], Int) -> Void
     ) {
-        self.initialHoveredEntry = initialHoveredEntry
         self.onClose = onClose
         self.onInsertTracks = onInsertTracks
     }
@@ -40,7 +37,6 @@ public struct MacSidePaneContainer: View {
                 switch uiStore.sidePaneTab {
                 case .queue:
                     QueueTabContainer(
-                        initialHoveredEntry: initialHoveredEntry,
                         onInsertTracks: onInsertTracks
                     )
                 case .playlists:

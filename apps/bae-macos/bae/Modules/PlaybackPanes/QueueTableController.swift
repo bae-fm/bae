@@ -39,6 +39,7 @@ final class QueueTableController: NSObject {
     private var removing: Set<String> = []
     private let insertLine = QueueInsertLine()
     private let measurer = QueueRowMeasurer()
+    private let rowHover = QueueRowHover()
 
     override init() {
         super.init()
@@ -331,11 +332,11 @@ extension QueueTableController {
             let hover = cell.host.hoverCell
             cell.host.rootView = rowView(for: row) { hover.isHovered }
         }
-        if case .entry(_, _, let id) = row {
-            cell.host.trackHover(of: id, in: surroundings?.rowHover)
+        if case .entry(_, _, .some) = row {
+            cell.host.trackHover(in: rowHover)
         }
         else {
-            cell.host.trackHover(of: nil, in: nil)
+            cell.host.trackHover(in: nil)
         }
         cell.host.beginsDrag = { [weak self, weak cell] event in
             guard let self, let cell else { return }
@@ -374,7 +375,7 @@ extension QueueTableController {
         )
         let dragging = NSDraggingItem(pasteboardWriter: pasteboardItem)
         dragging.setDraggingFrame(cell.frame, contents: snapshot(of: cell))
-        surroundings?.rowHover.clear()
+        rowHover.clear()
         table.startRowDrag(dragging, event, self)
     }
 
