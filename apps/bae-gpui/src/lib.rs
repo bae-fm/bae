@@ -1,5 +1,7 @@
 //! bae's Windows and Linux app, drawn with GPUI.
 
+pub mod diagnostics;
+
 use std::borrow::Cow;
 
 use bae_gpui_bae_kit::{

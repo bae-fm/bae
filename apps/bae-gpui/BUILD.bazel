@@ -74,6 +74,7 @@ rust_library(
             "//apps/bae-gpui/welcome-screen:bae-gpui-welcome-screen",
             "@crates//:gpui-0.3.0",
             "@crates//:gpui_platform-0.3.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
@@ -98,6 +99,7 @@ rust_library(
             "//apps/bae-gpui/welcome-screen:bae-gpui-welcome-screen",
             "@crates//:gpui-0.3.0",
             "@crates//:gpui_platform-0.3.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
@@ -122,6 +124,7 @@ rust_library(
             "//apps/bae-gpui/welcome-screen:bae-gpui-welcome-screen",
             "@crates//:gpui-0.3.0",
             "@crates//:gpui_platform-0.3.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:app_lint": [
             "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
@@ -146,6 +149,7 @@ rust_library(
             "//apps/bae-gpui/welcome-screen:bae-gpui-welcome-screen",
             "@crates//:gpui-0.3.0",
             "@crates//:gpui_platform-0.3.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//conditions:default": [],
     }),
@@ -222,6 +226,7 @@ rust_binary(
             ":bae-gpui",
             "@crates//:gpui-0.3.0",
             "@crates//:gpui_platform-0.3.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_baeium": [
             "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
@@ -247,6 +252,7 @@ rust_binary(
             ":bae-gpui",
             "@crates//:gpui-0.3.0",
             "@crates//:gpui_platform-0.3.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:dev_linux": [
             "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
@@ -272,6 +278,7 @@ rust_binary(
             ":bae-gpui",
             "@crates//:gpui-0.3.0",
             "@crates//:gpui_platform-0.3.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//bazel/config:app_lint": [
             "//apps/bae-gpui/album-grid:bae-gpui-album-grid",
@@ -297,6 +304,7 @@ rust_binary(
             ":bae-gpui",
             "@crates//:gpui-0.3.0",
             "@crates//:gpui_platform-0.3.0",
+            "@crates//:tracing-0.1.44",
         ],
         "//conditions:default": [],
     }),
@@ -347,6 +355,7 @@ rust_test(
         "//bazel/config:dev_linux": [
             "@crates//:gpui-0.3.0",
             "@crates//:gpui_renderer_wgpu-0.3.0",
+            "@crates//:libc-0.2.191",
             "@crates//:tempfile-3.27.0",
         ],
         "//conditions:default": [],

@@ -7,8 +7,9 @@ pub mod strings;
 pub mod theme;
 
 pub use bae_bridge::{
-    AppHandle, BridgeAppDir, BridgeBugReporter, BridgeClosingProgress, BridgeClosingStep,
-    BridgeDiagnostics, BridgeFastValue, BridgeFastValueChange, BridgeHost, BridgeLibrary,
+    configure_diagnostics, AppHandle, BridgeAppDiagnosticMetadata, BridgeAppDir, BridgeBugReporter,
+    BridgeClosingProgress, BridgeClosingStep, BridgeDatadogDiagnosticsConfig, BridgeDiagnostics,
+    BridgeDiagnosticsConfig, BridgeFastValue, BridgeFastValueChange, BridgeHost, BridgeLibrary,
     BridgeLibraryClosing, BridgeLibraryListing, BridgeLibraryNeighbors, BridgeLibraryOpening,
     BridgeLibraryState, BridgeUnfinishedRemoval, FastValueStream, OpenedLibrary,
 };

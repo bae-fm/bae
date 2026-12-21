@@ -8343,7 +8343,8 @@ controller and its server. Nothing in bae-playback depends on a server crate.
   with typed fields. A string can't be a field, so a name, path or title can't
   leak. Events from one installation share an id bae makes once and keeps in
   `~/.bae/install-id`, never coven's device id, and each launch adds an id of
-  its own. The baeium edition sends none.
+  its own. The baeium edition sends none. Development builds of the Windows
+  and Linux app keep diagnostics on the device.
 - **Errors keep their cause.** A failure reaches the person who can act on it
   with its reason, and bae never puts a default in place of an error. A logged
   error keeps its whole chain of causes and its stack.
@@ -8370,7 +8371,7 @@ controller and its server. Nothing in bae-playback depends on a server crate.
   macOS or iOS app has the unified log save every level of its lines; a
   release keeps the system's defaults, which save default, error and fault
   lines and drop the rest, so bae doesn't fill a person's log with its detail.
-  A desktop app run from a terminal also prints its lines there.
+  A desktop app also prints its lines to stdout when stdout is a terminal.
 
 ### 11.3 Core Animation layers
 
