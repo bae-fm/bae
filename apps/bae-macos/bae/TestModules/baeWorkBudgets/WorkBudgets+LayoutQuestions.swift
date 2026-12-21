@@ -584,7 +584,7 @@ extension WorkBudgets {
         // questions, in the three turns in which the sheet attaches and the
         // catalog's artists answer.
         .openLinkCatalogSheet: 857,
-        .openMergeSheet: 265,
+        .openMergeSheet: 279,
         .findMergePerson: 0,
         // The pick changes no view's size or place.
         .pickMergePerson: 0,

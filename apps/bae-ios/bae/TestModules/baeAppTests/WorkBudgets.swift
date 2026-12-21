@@ -466,10 +466,10 @@ enum WorkBudgets: WorkBudgetTable {
         counter: ViewWorkCounter
     ) -> [String] {
         let questions = layoutQuestions(countedBy: counter)
-        // The run's log then has each interaction's counts, from which the
-        // layout totals are set, as on the Mac.
-        print(
-            "COUNTED WORK | \(interaction) | \(questions) questions | \(counter.layoutTurns) turns"
+        printCountedWork(
+            interaction,
+            questions: questions,
+            turns: counter.layoutTurns
         )
         return overBudgetWork(interaction, counter: counter, layoutQuestions: questions)
     }

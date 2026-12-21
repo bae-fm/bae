@@ -5,7 +5,7 @@ import SwiftUI
 /// the controls under it that read whether they are enabled, and not the body
 /// of the view that applies the modifier.
 private struct EnabledWhile: ViewModifier {
-    let enabled: @MainActor () -> Bool
+    let enabled: Reading<Bool>
 
     func body(content: Content) -> some View {
         content.disabled(!enabled())
@@ -58,11 +58,6 @@ struct Reading<Value: Equatable>: Equatable {
 extension View {
     /// The view, taking no input while `reading` answers false.
     func enabled(while reading: Reading<Bool>) -> some View {
-        enabled(while: { reading() })
-    }
-
-    /// The view, taking no input while `enabled` answers false (`EnabledWhile`).
-    func enabled(while enabled: @escaping @MainActor () -> Bool) -> some View {
-        modifier(EnabledWhile(enabled: enabled))
+        modifier(EnabledWhile(enabled: reading))
     }
 }

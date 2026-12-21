@@ -8471,7 +8471,7 @@ set number of times in every interaction, with what the view shows on each
 run: on the Mac, each cover's picture runs its body twice, once to draw the
 plain tile and once to draw the picture when its load ends.
 The Mac budget also allows the window to lay out in at most two turns by
-default. The iOS test records layout turns in its trace. UIKit can schedule
+default. The iOS test prints its interaction's layout questions and turns as the Mac test does. UIKit can schedule
 the same work across different turns. On both apps, a budget limits size,
 placement and alignment questions in one total for
 each interaction, over all view types: SwiftUI asks a view as many of them as
@@ -8482,7 +8482,7 @@ container the app's views stand in, stays within these defaults. The tests'
 budget table names each exception to a default: the view type or the window,
 the interaction, the number and what the app does
 that needs it. Each number of the budget table is a ceiling: no lower than the
-highest count that repeated runs give on the interaction's fixture. A Mac
+highest count that repeated runs give on the interaction's fixture. A Mac or iPhone
 interaction test prints its interaction's layout questions and turns, so the
 log of a run has the counts, and a number above its interaction's counts is
 set to the highest of them. A run that counts more fails. When a
@@ -8865,7 +8865,7 @@ hands the fake's answers on
 one at a time as it waits for the app to settle (§11.7). A hosted test
 counts the same body runs and layout questions when it repeats an interaction
 on the same fixture, give or take the work that lands in a different run-loop
-turn from run to run. The test records layout turns in its trace. The fake stops the test and names the call when the
+turn from run to run. The test prints its interaction's layout questions and turns. The fake stops the test and names the call when the
 test supplies no answer for it. The harness tests
 its settle wait on the fake core, and the device reset confirmation shot uses a
 fake host. The playback, scroll and Settings cases run in the fake interaction

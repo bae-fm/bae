@@ -298,7 +298,12 @@ public final class ReleaseMetadataEditSession {
     /// Discard every change: the editor opens its form again on the release
     /// as the library holds it.
     func cancelChanges() {
-        replaceValues(.cancelling) { try await $0.cancel() }
+        replaceValues(.cancelling) { [self] form in
+            let values = try await form.cancel()
+            // The discarded edits' failures no longer apply.
+            failure = nil
+            return values
+        }
     }
 
     /// Apply the catalog release `link` picks: every value the form, the

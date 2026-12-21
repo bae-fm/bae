@@ -182,6 +182,18 @@
                 .joined(separator: ", ")
         }
 
+        /// Print the interaction's counts to the run's log, from which the
+        /// budget table's numbers are set.
+        public static func printCountedWork(
+            _ interaction: BudgetedInteraction,
+            questions: Int,
+            turns: Int
+        ) {
+            print(
+                "COUNTED WORK | \(interaction) | \(questions) questions | \(turns) turns"
+            )
+        }
+
         /// The interaction's work that exceeded the question or body budgets.
         @MainActor
         public static func overBudgetWork(
@@ -227,11 +239,7 @@
         ) -> [String] {
             let turns = counter.layoutTurns
             let questions = layoutQuestions(countedBy: counter)
-            // The run's log then has each interaction's counts, from which
-            // the budget table's numbers are set.
-            print(
-                "COUNTED WORK | \(interaction) | \(questions) questions | \(turns) turns"
-            )
+            printCountedWork(interaction, questions: questions, turns: turns)
             let turnBudget =
                 turnExceptions.first { $0.interaction == interaction }?.turns
                 ?? layoutTurns

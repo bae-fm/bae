@@ -97,9 +97,7 @@ struct MacPersonMerge: View {
             MacSheetFooter {
                 MacButton("Cancel", action: onClose)
                     .keyboardShortcut(.cancelAction)
-                MacButton("Merge…", kind: .primary) { pickedId = pick.id }
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(pick.id == nil)
+                MacMergeButton(pick: pick) { pickedId = $0 }
             }
         }
         .readOnAppear { search.show(text) }
@@ -205,6 +203,23 @@ private final class MergePick {
 
     init(id: String?) {
         self.id = id
+    }
+}
+
+/// The finder's Merge… button. It reads the picked id in its own body, so a
+/// pick redraws the button and leaves the sheet's body alone.
+private struct MacMergeButton: View {
+    @CountsBody(MacMergeButton.self)
+    private var countsBody
+
+    let pick: MergePick
+    let onMerge: (String?) -> Void
+
+    var body: some View {
+        MacButton("Merge…", kind: .primary) { onMerge(pick.id) }
+            .keyboardShortcut(.defaultAction)
+            .disabled(pick.id == nil)
+            .countsLayout(countsBody)
     }
 }
 
