@@ -38,12 +38,6 @@ final class HistoryScreenTests: HostedTestCase {
         return (screen, library)
     }
 
-    /// Hands on the fake's answers until `query` shows.
-    @MainActor
-    private func shows(_ screen: HostedScreen, _ query: HostedQuery) async throws {
-        try await screen.untilSettled("\(query) to show") { screen.find(query) != nil }
-    }
-
     @MainActor
     func testChoosingHistoryInThePersonsMenuListsThePlaysUnderTheirDays() async throws {
         let (screen, library) = try await library(HistoryFixture.withPlays)
@@ -109,47 +103,35 @@ final class HistoryScreenTests: HostedTestCase {
 
     @MainActor
     func testChoosingAPersonWithNoPlaysSaysNoPlaysFromThem() async throws {
-        let (screen, library) = try await history(
-            HistoryFixture.withPlays,
-            showing: .button(containing: "Track 3-02")
-        )
-        try await screen.tap(.button("Everyone"))
-        let over = try await screen.counting("choosing Cleo in History's menu") {
-            try await screen.tap(.button("Cleo"))
-            try await screen.untilSettled("History to say Cleo has no plays") {
-                screen.find(.text("No plays from Cleo")) != nil
-            }
-            return WorkBudgets.overBudget(.showAPersonWithNoPlays, counter: screen.work)
-        }
-        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
-        _ = try await screen.element(.button("Cleo"))
-        XCTAssertEqual(
-            library.line.calls.all.filter { $0.name == "listView.history" }.map(\.arguments),
-            ["everyone", HistoryFixture.cleo.member]
-        )
-    }
-
-    @MainActor
-    func testLongHistoryFilterNameLeavesRoomForBack() async throws {
         let person = FakeHistory.person("Adelina Rosamund Maplewick Theodora Silverbrook")
         let history = FakeHistory(
             plays: HistoryFixture.plays,
             people: HistoryFixture.people + [person]
         )
-        let (screen, _) = try await self.history(
+        let (screen, library) = try await self.history(
             history,
             showing: .button(containing: "Track 3-02")
         )
         let backBefore = try await screen.element(.button("Albums")).frame
 
         try await screen.tap(.button("Everyone"))
-        try await screen.tap(.button(person.name))
-        try await shows(screen, .text("No plays from \(person.name)"))
+        let over = try await screen.counting("choosing \(person.name) in History's menu") {
+            try await screen.tap(.button(person.name))
+            try await screen.untilSettled("History to say \(person.name) has no plays") {
+                screen.find(.text("No plays from \(person.name)")) != nil
+            }
+            return WorkBudgets.overBudget(.showAPersonWithNoPlays, counter: screen.work)
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
 
-        let backAfter = try await screen.element(.button("Albums")).frame
-        let filter = try await screen.element(.button(person.name)).frame
+        let backAfter = try XCTUnwrap(screen.find(.button("Albums"))).frame
+        let filter = try XCTUnwrap(screen.find(.button(person.name))).frame
         XCTAssertEqual(backAfter.width, backBefore.width, accuracy: 0.5)
         XCTAssertLessThanOrEqual(backAfter.maxX, filter.minX)
+        XCTAssertEqual(
+            library.line.calls.all.filter { $0.name == "listView.history" }.map(\.arguments),
+            ["everyone", person.member]
+        )
     }
 
     @MainActor
