@@ -51,3 +51,6 @@ alias(
 
 # The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
 check_srcs()
+
+# The cargo that gpui_platform_apple's build script runs (MODULE.bazel).
+exports_files(["gpui-metadata.sh"])

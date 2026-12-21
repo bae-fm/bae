@@ -329,6 +329,13 @@ exports_files(["uniffi.toml"])
     "bae-bridge-shared": """
 exports_files(["uniffi.toml"])
 """,
+    "bae-gpui": """
+# The program on this Mac (apps/bae-gpui/mac), which the person runs by hand.
+alias(
+    name = "run",
+    actual = "//apps/bae-gpui/mac:run",
+)
+""",
     "bae-bridge": """
 # What bazel/bridge generates the bindings with, what bazel/ios installs the
 # iOS bindings with, and the strings catalog that BaeKit's core strings and the

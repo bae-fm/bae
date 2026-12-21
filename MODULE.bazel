@@ -641,17 +641,90 @@ crate.annotation(
     crate = "sqlite3-parser",
 )
 
-# cpal's ALSA bindings on Linux link the sysroot's ALSA (bazel/deps/
-# debian_sysroot.bzl): the build script's pkg-config reads the sysroot's
-# alsa.pc and prefixes its paths with the sysroot. The build host's own ALSA,
-# if it has one, is built against a newer glibc than the sysroot's.
+# The C libraries that crates link on Linux come from the sysroot (bazel/deps/
+# debian_sysroot.bzl): cpal's ALSA bindings, and the fontconfig and FreeType of
+# the GPUI app's font loader. Each build script's pkg-config reads the
+# sysroot's .pc files, from both folders Debian keeps them in (bzip2's is in
+# /usr/share), and prefixes their paths with the sysroot. The build
+# host's own libraries, if it has them, are built against a newer glibc than
+# the sysroot's, and FreeType's script builds its bundled copy when it finds
+# none.
+[
+    crate.annotation(
+        build_script_data = ["@@+debian_sysroots+linux_x86_64_sysroot//:sysroot"],
+        build_script_env = {
+            "PKG_CONFIG_LIBDIR": LINUX_SYSROOT + "/usr/lib/x86_64-linux-gnu/pkgconfig:" + LINUX_SYSROOT + "/usr/share/pkgconfig",
+            "PKG_CONFIG_SYSROOT_DIR": LINUX_SYSROOT,
+        },
+        crate = name,
+        repositories = repositories,
+    )
+    for name, repositories in [
+        ("alsa-sys", ["crates", "crates_bridge"]),
+        ("freetype-sys", ["crates"]),
+        ("yeslogic-fontconfig-sys", ["crates"]),
+    ]
+]
+
+# GPUI calls its inspector's derive macro in a build with debug assertions,
+# which every target crate has (bazel/shared.bazelrc), and gpui-macros defines
+# that macro only with debug assertions or the `inspector` feature. A proc
+# macro compiles for the build host without the target's flags, so
+# gpui-macros takes debug assertions itself.
 crate.annotation(
-    build_script_data = ["@@+debian_sysroots+linux_x86_64_sysroot//:sysroot"],
+    crate = "gpui-macros",
+    repositories = ["crates"],
+    rustc_flags = ["-Cdebug-assertions=on"],
+)
+
+# wgpu's metadata compile and its library compile give the crate different
+# hashes, so a crate built against its .rmeta, such as gpui_platform, fails to
+# link with its .rlib (bazel/shared.bazelrc, pipelined compiles). wgpu compiles
+# once, to its .rlib.
+crate.annotation(
+    crate = "wgpu",
+    disable_pipelining = True,
+    repositories = ["crates"],
+)
+
+# zed-xim, GPUI's X11 input method client, turns on ahash's compile-time
+# random seed, which const-random's macro draws while ahash compiles unless
+# CONST_RANDOM_SEED, read when the macro compiles, fixes it. A fresh seed would
+# give ahash a new hash on each compile, and its .rmeta and .rlib would differ.
+crate.annotation(
+    crate = "const-random-macro",
+    repositories = ["crates"],
+    rustc_env = {"CONST_RANDOM_SEED": "bae"},
+)
+
+# GPUI's Apple platform crate generates its shaders' C header from GPUI's
+# sources, which its build script finds beside its own folder or else through
+# `cargo metadata`. A crate's folder in Bazel has no `gpui` beside it, and
+# cargo would read the registry, so the script's cargo is
+# //bazel/rust:gpui-metadata.sh, which names the gpui crate's manifest, and
+# the script reads the gpui sources it is given.
+crate.annotation(
+    additive_build_file_content = """
+exports_files(["Cargo.toml"])
+
+filegroup(name = "rust_sources", srcs = glob(["src/**/*.rs"]), visibility = ["//visibility:public"])
+""",
+    crate = "gpui",
+    repositories = ["crates"],
+)
+
+crate.annotation(
+    build_script_data = [
+        "@@rules_rust++crate+crates__gpui-0.3.0//:Cargo.toml",
+        "@@rules_rust++crate+crates__gpui-0.3.0//:rust_sources",
+    ],
     build_script_env = {
-        "PKG_CONFIG_LIBDIR": LINUX_SYSROOT + "/usr/lib/x86_64-linux-gnu/pkgconfig",
-        "PKG_CONFIG_SYSROOT_DIR": LINUX_SYSROOT,
+        "CARGO": "$(execpath @@//bazel/rust:gpui-metadata.sh)",
+        "GPUI_MANIFEST": "$(execpath @@rules_rust++crate+crates__gpui-0.3.0//:Cargo.toml)",
     },
-    crate = "alsa-sys",
+    build_script_tools = ["@@//bazel/rust:gpui-metadata.sh"],
+    crate = "gpui_platform_apple",
+    repositories = ["crates"],
 )
 
 # .cargo/config.toml's [env]: SQLite as coven builds it.

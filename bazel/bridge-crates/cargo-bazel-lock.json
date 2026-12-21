@@ -1,5 +1,5 @@
 {
-  "checksum": "1d35f32ea1c22a537e3cdbb5c5b97719c0e1d96140f1c0d5e94215e31554e548",
+  "checksum": "235c9de603b7b4aa2d4b6f3dbe729e38be30380f7140380e55790230827fd690",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -69,6 +69,7 @@
       "x86_64-unknown-linux-gnu"
     ],
     "cfg(all(target_family = \"wasm\", target_os = \"unknown\"))": [],
+    "cfg(all(target_os = \"emscripten\", wasm_bindgen_unstable_tokio))": [],
     "cfg(all(target_os = \"uefi\", getrandom_backend = \"efi_rng\"))": [],
     "cfg(all(unix, not(target_os = \"android\"), not(target_vendor = \"apple\"), not(target_arch = \"wasm32\")))": [
       "x86_64-unknown-linux-gnu"
@@ -243,7 +244,6 @@
       "x86_64-unknown-linux-gnu"
     ],
     "cfg(target_env = \"msvc\")": [],
-    "cfg(target_feature = \"atomics\")": [],
     "cfg(target_os = \"android\")": [
       "aarch64-linux-android",
       "x86_64-linux-android"
@@ -603,7 +603,7 @@
             "target": "alsa_sys"
           },
           {
-            "id": "bitflags 2.11.0",
+            "id": "bitflags 2.13.2",
             "target": "bitflags"
           },
           {
@@ -645,7 +645,7 @@
     "alsa-sys 0.4.0": {
       "build_script_attrs": {
         "build_script_env": {
-          "PKG_CONFIG_LIBDIR": "$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot/usr/lib/x86_64-linux-gnu/pkgconfig",
+          "PKG_CONFIG_LIBDIR": "$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot/usr/lib/x86_64-linux-gnu/pkgconfig:$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot/usr/share/pkgconfig",
           "PKG_CONFIG_SYSROOT_DIR": "$${pwd}/external/+debian_sysroots+linux_x86_64_sysroot"
         },
         "data": [
@@ -1339,7 +1339,7 @@
       "common_attrs": {
         "deps": [
           {
-            "id": "async-task 4.7.1",
+            "id": "async-task 4.8.0",
             "target": "async_task"
           },
           {
@@ -1551,7 +1551,7 @@
                 "target": "async_channel"
               },
               {
-                "id": "async-task 4.7.1",
+                "id": "async-task 4.8.0",
                 "target": "async_task"
               }
             ],
@@ -1726,7 +1726,7 @@
       ],
       "version": "0.2.14"
     },
-    "async-task 4.7.1": {
+    "async-task 4.8.0": {
       "common_attrs": {
         "edition": "2021"
       },
@@ -1741,8 +1741,8 @@
       "package_url": "https://github.com/smol-rs/async-task",
       "repository": {
         "Http": {
-          "sha256": "8b75356056920673b02621b35afd0f7dda9306d03c79a30f5c56c44cf256e3de",
-          "url": "https://static.crates.io/crates/async-task/4.7.1/download"
+          "sha256": "ba73fde82d895a41b0f864a3657264424d9804474e343edc5ca2a4a804218736",
+          "url": "https://static.crates.io/crates/async-task/4.8.0/download"
         }
       },
       "targets": [
@@ -1753,7 +1753,7 @@
           }
         }
       ],
-      "version": "4.7.1"
+      "version": "4.8.0"
     },
     "async-trait 0.1.92": {
       "common_attrs": {
@@ -3723,7 +3723,7 @@
         ],
         "deps": [
           {
-            "id": "bitflags 2.11.0",
+            "id": "bitflags 2.13.2",
             "target": "bitflags"
           },
           {
@@ -3816,7 +3816,7 @@
         ],
         "deps": [
           {
-            "id": "bitflags 2.11.0",
+            "id": "bitflags 2.13.2",
             "target": "bitflags"
           },
           {
@@ -3922,7 +3922,7 @@
       ],
       "version": "1.3.2"
     },
-    "bitflags 2.11.0": {
+    "bitflags 2.13.2": {
       "common_attrs": {
         "crate_features": [
           "std"
@@ -3940,8 +3940,8 @@
       "package_url": "https://github.com/bitflags/bitflags",
       "repository": {
         "Http": {
-          "sha256": "843867be96c8daad0d758b57df9392b6d8d271134fce549de6ce169ff98a92af",
-          "url": "https://static.crates.io/crates/bitflags/2.11.0/download"
+          "sha256": "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06",
+          "url": "https://static.crates.io/crates/bitflags/2.13.2/download"
         }
       },
       "targets": [
@@ -3952,7 +3952,7 @@
           }
         }
       ],
-      "version": "2.11.0"
+      "version": "2.13.2"
     },
     "blake2 0.11.0": {
       "common_attrs": {
@@ -4194,7 +4194,7 @@
             "target": "async_channel"
           },
           {
-            "id": "async-task 4.7.1",
+            "id": "async-task 4.8.0",
             "target": "async_task"
           },
           {
@@ -4641,7 +4641,7 @@
         ],
         "deps": [
           {
-            "id": "find-msvc-tools 0.1.9",
+            "id": "find-msvc-tools 0.1.18",
             "target": "find_msvc_tools"
           },
           {
@@ -4779,7 +4779,7 @@
       ],
       "version": "1.0.4"
     },
-    "cfg_aliases 0.2.1": {
+    "cfg_aliases 0.2.2": {
       "common_attrs": {
         "edition": "2018"
       },
@@ -4793,8 +4793,8 @@
       "package_url": "https://github.com/katharostech/cfg_aliases",
       "repository": {
         "Http": {
-          "sha256": "613afe47fcd5fac7ccf1db93babcb082c5994d996f20b8b159f2ad1658eb5724",
-          "url": "https://static.crates.io/crates/cfg_aliases/0.2.1/download"
+          "sha256": "f079e83a288787bcd14a6aea84cee5c87a67c5a3e660c30f557a3d24761b3527",
+          "url": "https://static.crates.io/crates/cfg_aliases/0.2.2/download"
         }
       },
       "targets": [
@@ -4805,7 +4805,7 @@
           }
         }
       ],
-      "version": "0.2.1"
+      "version": "0.2.2"
     },
     "chacha20 0.10.2": {
       "common_attrs": {
@@ -5847,7 +5847,7 @@
         "deps": {
           "common": [
             {
-              "id": "bitflags 2.11.0",
+              "id": "bitflags 2.13.2",
               "target": "bitflags"
             },
             {
@@ -8303,11 +8303,11 @@
           "selects": {
             "cfg(all(target_arch = \"wasm32\", target_os = \"unknown\"))": [
               {
-                "id": "js-sys 0.3.91",
+                "id": "js-sys 0.3.107",
                 "target": "js_sys"
               },
               {
-                "id": "web-sys 0.3.91",
+                "id": "web-sys 0.3.107",
                 "target": "web_sys"
               }
             ],
@@ -8777,8 +8777,8 @@
                 "target": "bitflags"
               },
               {
-                "alias": "bitflags_2_11_0",
-                "id": "bitflags 2.11.0",
+                "alias": "bitflags_2_13_2",
+                "id": "bitflags 2.13.2",
                 "target": "bitflags"
               },
               {
@@ -9277,8 +9277,8 @@
                 "target": "ffmpeg_sys_next"
               },
               {
-                "alias": "find_msvc_tools_0_1_9",
-                "id": "find-msvc-tools 0.1.9",
+                "alias": "find_msvc_tools_0_1_18",
+                "id": "find-msvc-tools 0.1.18",
                 "target": "find_msvc_tools"
               },
               {
@@ -9327,8 +9327,8 @@
                 "target": "fsevent_sys"
               },
               {
-                "alias": "futures_0_3_32",
-                "id": "futures 0.3.32",
+                "alias": "futures_0_3_34",
+                "id": "futures 0.3.34",
                 "target": "futures"
               },
               {
@@ -9342,8 +9342,8 @@
                 "target": "futures_core"
               },
               {
-                "alias": "futures_executor_0_3_32",
-                "id": "futures-executor 0.3.32",
+                "alias": "futures_executor_0_3_34",
+                "id": "futures-executor 0.3.34",
                 "target": "futures_executor"
               },
               {
@@ -10372,8 +10372,8 @@
                 "target": "slab"
               },
               {
-                "alias": "smallvec_1_15_1",
-                "id": "smallvec 1.15.1",
+                "alias": "smallvec_1_16_7",
+                "id": "smallvec 1.16.7",
                 "target": "smallvec"
               },
               {
@@ -10382,8 +10382,8 @@
                 "target": "socket_pktinfo"
               },
               {
-                "alias": "socket2_0_6_3",
-                "id": "socket2 0.6.3",
+                "alias": "socket2_0_6_7",
+                "id": "socket2 0.6.7",
                 "target": "socket2"
               },
               {
@@ -11009,8 +11009,8 @@
                 "target": "base64ct"
               },
               {
-                "alias": "bitflags_2_11_0",
-                "id": "bitflags 2.11.0",
+                "alias": "bitflags_2_13_2",
+                "id": "bitflags 2.13.2",
                 "target": "bitflags"
               },
               {
@@ -12344,13 +12344,13 @@
                 "target": "slab"
               },
               {
-                "alias": "smallvec_1_15_1",
-                "id": "smallvec 1.15.1",
+                "alias": "smallvec_1_16_7",
+                "id": "smallvec 1.16.7",
                 "target": "smallvec"
               },
               {
-                "alias": "socket2_0_6_3",
-                "id": "socket2 0.6.3",
+                "alias": "socket2_0_6_7",
+                "id": "socket2 0.6.7",
                 "target": "socket2"
               },
               {
@@ -12876,8 +12876,8 @@
                 "target": "base64ct"
               },
               {
-                "alias": "bitflags_2_11_0",
-                "id": "bitflags 2.11.0",
+                "alias": "bitflags_2_13_2",
+                "id": "bitflags 2.13.2",
                 "target": "bitflags"
               },
               {
@@ -14211,13 +14211,13 @@
                 "target": "slab"
               },
               {
-                "alias": "smallvec_1_15_1",
-                "id": "smallvec 1.15.1",
+                "alias": "smallvec_1_16_7",
+                "id": "smallvec 1.16.7",
                 "target": "smallvec"
               },
               {
-                "alias": "socket2_0_6_3",
-                "id": "socket2 0.6.3",
+                "alias": "socket2_0_6_7",
+                "id": "socket2 0.6.7",
                 "target": "socket2"
               },
               {
@@ -14753,8 +14753,8 @@
                 "target": "base64ct"
               },
               {
-                "alias": "bitflags_2_11_0",
-                "id": "bitflags 2.11.0",
+                "alias": "bitflags_2_13_2",
+                "id": "bitflags 2.13.2",
                 "target": "bitflags"
               },
               {
@@ -16083,8 +16083,8 @@
                 "target": "slab"
               },
               {
-                "alias": "smallvec_1_15_1",
-                "id": "smallvec 1.15.1",
+                "alias": "smallvec_1_16_7",
+                "id": "smallvec 1.16.7",
                 "target": "smallvec"
               },
               {
@@ -16093,8 +16093,8 @@
                 "target": "socket_pktinfo"
               },
               {
-                "alias": "socket2_0_6_3",
-                "id": "socket2 0.6.3",
+                "alias": "socket2_0_6_7",
+                "id": "socket2 0.6.7",
                 "target": "socket2"
               },
               {
@@ -16630,8 +16630,8 @@
                 "target": "base64ct"
               },
               {
-                "alias": "bitflags_2_11_0",
-                "id": "bitflags 2.11.0",
+                "alias": "bitflags_2_13_2",
+                "id": "bitflags 2.13.2",
                 "target": "bitflags"
               },
               {
@@ -17960,8 +17960,8 @@
                 "target": "slab"
               },
               {
-                "alias": "smallvec_1_15_1",
-                "id": "smallvec 1.15.1",
+                "alias": "smallvec_1_16_7",
+                "id": "smallvec 1.16.7",
                 "target": "smallvec"
               },
               {
@@ -17970,8 +17970,8 @@
                 "target": "socket_pktinfo"
               },
               {
-                "alias": "socket2_0_6_3",
-                "id": "socket2 0.6.3",
+                "alias": "socket2_0_6_7",
+                "id": "socket2 0.6.7",
                 "target": "socket2"
               },
               {
@@ -18347,8 +18347,8 @@
                 "target": "bindgen"
               },
               {
-                "alias": "bitflags_2_11_0",
-                "id": "bitflags 2.11.0",
+                "alias": "bitflags_2_13_2",
+                "id": "bitflags 2.13.2",
                 "target": "bitflags"
               },
               {
@@ -18487,8 +18487,8 @@
                 "target": "ffmpeg_sys_next"
               },
               {
-                "alias": "find_msvc_tools_0_1_9",
-                "id": "find-msvc-tools 0.1.9",
+                "alias": "find_msvc_tools_0_1_18",
+                "id": "find-msvc-tools 0.1.18",
                 "target": "find_msvc_tools"
               },
               {
@@ -18857,8 +18857,8 @@
                 "target": "siphasher"
               },
               {
-                "alias": "smallvec_1_15_1",
-                "id": "smallvec 1.15.1",
+                "alias": "smallvec_1_16_7",
+                "id": "smallvec 1.16.7",
                 "target": "smallvec"
               },
               {
@@ -20653,7 +20653,7 @@
         ],
         "deps": [
           {
-            "id": "bitflags 2.11.0",
+            "id": "bitflags 2.13.2",
             "target": "bitflags"
           },
           {
@@ -20813,7 +20813,7 @@
             "target": "dasp_sample"
           },
           {
-            "id": "smallvec 1.15.1",
+            "id": "smallvec 1.16.7",
             "target": "smallvec"
           }
         ],
@@ -21479,7 +21479,7 @@
         ],
         "deps": [
           {
-            "id": "bitflags 2.11.0",
+            "id": "bitflags 2.13.2",
             "target": "bitflags"
           },
           {
@@ -21723,9 +21723,9 @@
       ],
       "version": "0.3.0"
     },
-    "find-msvc-tools 0.1.9": {
+    "find-msvc-tools 0.1.18": {
       "common_attrs": {
-        "edition": "2018"
+        "edition": "2021"
       },
       "library_target_name": "find_msvc_tools",
       "license": "MIT OR Apache-2.0",
@@ -21738,8 +21738,8 @@
       "package_url": "https://github.com/rust-lang/cc-rs",
       "repository": {
         "Http": {
-          "sha256": "5baebc0774151f905a1a2cc41989300b1e6fbb29aff0ceffa1064fdd3088d582",
-          "url": "https://static.crates.io/crates/find-msvc-tools/0.1.9/download"
+          "sha256": "4bdf85a5bc8b49a7a104626cda0d7687a65acf630529b5486b88f92a0d1160c1",
+          "url": "https://static.crates.io/crates/find-msvc-tools/0.1.18/download"
         }
       },
       "targets": [
@@ -21750,13 +21750,13 @@
           }
         }
       ],
-      "version": "0.1.9"
+      "version": "0.1.18"
     },
     "fixed_decimal 0.7.3": {
       "common_attrs": {
         "deps": [
           {
-            "id": "smallvec 1.15.1",
+            "id": "smallvec 1.16.7",
             "target": "smallvec"
           },
           {
@@ -22103,7 +22103,7 @@
       ],
       "version": "4.1.0"
     },
-    "futures 0.3.32": {
+    "futures 0.3.34": {
       "common_attrs": {
         "crate_features": [
           "alloc",
@@ -22123,7 +22123,7 @@
             "target": "futures_core"
           },
           {
-            "id": "futures-executor 0.3.32",
+            "id": "futures-executor 0.3.34",
             "target": "futures_executor"
           },
           {
@@ -22156,8 +22156,8 @@
       "package_url": "https://github.com/rust-lang/futures-rs",
       "repository": {
         "Http": {
-          "sha256": "8b147ee9d1f6d097cef9ce628cd2ee62288d963e16fb287bd9286455b241382d",
-          "url": "https://static.crates.io/crates/futures/0.3.32/download"
+          "sha256": "9a31d2a3fbaaeb2af2368bbdd904aa8e812d3c04a1ee10d3171f52d556e5d0a3",
+          "url": "https://static.crates.io/crates/futures/0.3.34/download"
         }
       },
       "targets": [
@@ -22168,7 +22168,7 @@
           }
         }
       ],
-      "version": "0.3.32"
+      "version": "0.3.34"
     },
     "futures-channel 0.3.34": {
       "common_attrs": {
@@ -22268,7 +22268,7 @@
       ],
       "version": "0.3.34"
     },
-    "futures-executor 0.3.32": {
+    "futures-executor 0.3.34": {
       "common_attrs": {
         "crate_features": [
           "std"
@@ -22300,8 +22300,8 @@
       "package_url": "https://github.com/rust-lang/futures-rs",
       "repository": {
         "Http": {
-          "sha256": "baf29c38818342a3b26b5b923639e7b1f4a61fc5e76102d4b1981c6dc7a7579d",
-          "url": "https://static.crates.io/crates/futures-executor/0.3.32/download"
+          "sha256": "031b47cf1a3c6cc8bc2fc76cd437f521619387907d469316e7c0bc278f1f5432",
+          "url": "https://static.crates.io/crates/futures-executor/0.3.34/download"
         }
       },
       "targets": [
@@ -22312,7 +22312,7 @@
           }
         }
       ],
-      "version": "0.3.32"
+      "version": "0.3.34"
     },
     "futures-io 0.3.34": {
       "common_attrs": {
@@ -23912,7 +23912,7 @@
             "target": "pin_utils"
           },
           {
-            "id": "smallvec 1.15.1",
+            "id": "smallvec 1.16.7",
             "target": "smallvec"
           },
           {
@@ -24078,7 +24078,7 @@
             "target": "pin_project_lite"
           },
           {
-            "id": "socket2 0.6.3",
+            "id": "socket2 0.6.7",
             "target": "socket2"
           },
           {
@@ -24130,7 +24130,7 @@
           "selects": {
             "cfg(all(target_arch = \"wasm32\", target_os = \"unknown\"))": [
               {
-                "id": "js-sys 0.3.91",
+                "id": "js-sys 0.3.107",
                 "target": "js_sys"
               },
               {
@@ -24138,7 +24138,7 @@
                 "target": "log"
               },
               {
-                "id": "wasm-bindgen 0.2.114",
+                "id": "wasm-bindgen 0.2.130",
                 "target": "wasm_bindgen"
               }
             ],
@@ -24381,7 +24381,7 @@
             "target": "icu_provider"
           },
           {
-            "id": "smallvec 1.15.1",
+            "id": "smallvec 1.16.7",
             "target": "smallvec"
           },
           {
@@ -24722,7 +24722,7 @@
             "target": "potential_utf"
           },
           {
-            "id": "smallvec 1.15.1",
+            "id": "smallvec 1.16.7",
             "target": "smallvec"
           },
           {
@@ -25178,7 +25178,7 @@
             "target": "icu_provider"
           },
           {
-            "id": "smallvec 1.15.1",
+            "id": "smallvec 1.16.7",
             "target": "smallvec"
           },
           {
@@ -25608,7 +25608,7 @@
             "target": "potential_utf"
           },
           {
-            "id": "smallvec 1.15.1",
+            "id": "smallvec 1.16.7",
             "target": "smallvec"
           },
           {
@@ -25730,7 +25730,7 @@
             "target": "idna_adapter"
           },
           {
-            "id": "smallvec 1.15.1",
+            "id": "smallvec 1.16.7",
             "target": "smallvec"
           },
           {
@@ -25868,7 +25868,7 @@
               "target": "fnv"
             },
             {
-              "id": "futures 0.3.32",
+              "id": "futures 0.3.34",
               "target": "futures"
             },
             {
@@ -26158,7 +26158,7 @@
       "common_attrs": {
         "deps": [
           {
-            "id": "bitflags 2.11.0",
+            "id": "bitflags 2.13.2",
             "target": "bitflags"
           },
           {
@@ -26916,15 +26916,15 @@
       ],
       "version": "0.3.2"
     },
-    "js-sys 0.3.91": {
+    "js-sys 0.3.107": {
       "common_attrs": {
         "deps": [
           {
-            "id": "once_cell 1.21.4",
-            "target": "once_cell"
+            "id": "cfg-if 1.0.4",
+            "target": "cfg_if"
           },
           {
-            "id": "wasm-bindgen 0.2.114",
+            "id": "wasm-bindgen 0.2.130",
             "target": "wasm_bindgen"
           }
         ],
@@ -26941,8 +26941,8 @@
       "package_url": "https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/js-sys",
       "repository": {
         "Http": {
-          "sha256": "b49715b7073f385ba4bc528e5747d02e66cb39c6146efb66b781f131f0fb399c",
-          "url": "https://static.crates.io/crates/js-sys/0.3.91/download"
+          "sha256": "8dc09d2154098bbf4ef54eab6b117a3c24cbbffe94046b16ee6d6d4510584d3a",
+          "url": "https://static.crates.io/crates/js-sys/0.3.107/download"
         }
       },
       "targets": [
@@ -26953,7 +26953,7 @@
           }
         }
       ],
-      "version": "0.3.91"
+      "version": "0.3.107"
     },
     "keyring-core 1.0.1": {
       "common_attrs": {
@@ -27032,7 +27032,7 @@
       "common_attrs": {
         "deps": [
           {
-            "id": "bitflags 2.11.0",
+            "id": "bitflags 2.13.2",
             "target": "bitflags"
           },
           {
@@ -27985,7 +27985,7 @@
             "target": "socket_pktinfo"
           },
           {
-            "id": "socket2 0.6.3",
+            "id": "socket2 0.6.7",
             "target": "socket2"
           }
         ],
@@ -28434,7 +28434,7 @@
         ],
         "deps": [
           {
-            "id": "bitflags 2.11.0",
+            "id": "bitflags 2.13.2",
             "target": "bitflags"
           },
           {
@@ -28559,7 +28559,7 @@
       "common_attrs": {
         "deps": [
           {
-            "id": "bitflags 2.11.0",
+            "id": "bitflags 2.13.2",
             "target": "bitflags"
           },
           {
@@ -28703,7 +28703,7 @@
       "common_attrs": {
         "deps": [
           {
-            "id": "bitflags 2.11.0",
+            "id": "bitflags 2.13.2",
             "target": "bitflags"
           },
           {
@@ -28849,7 +28849,7 @@
       "build_script_attrs": {
         "deps": [
           {
-            "id": "cfg_aliases 0.2.1",
+            "id": "cfg_aliases 0.2.2",
             "target": "cfg_aliases"
           }
         ]
@@ -28857,7 +28857,7 @@
       "common_attrs": {
         "deps": [
           {
-            "id": "bitflags 2.11.0",
+            "id": "bitflags 2.13.2",
             "target": "bitflags"
           },
           {
@@ -28999,7 +28999,7 @@
             ],
             "cfg(target_os = \"macos\")": [
               {
-                "id": "bitflags 2.11.0",
+                "id": "bitflags 2.13.2",
                 "target": "bitflags"
               }
             ],
@@ -29246,7 +29246,7 @@
             "target": "rand"
           },
           {
-            "id": "smallvec 1.15.1",
+            "id": "smallvec 1.16.7",
             "target": "smallvec"
           },
           {
@@ -29878,7 +29878,7 @@
         ],
         "deps": [
           {
-            "id": "bitflags 2.11.0",
+            "id": "bitflags 2.13.2",
             "target": "bitflags"
           },
           {
@@ -29944,7 +29944,7 @@
         ],
         "deps": [
           {
-            "id": "bitflags 2.11.0",
+            "id": "bitflags 2.13.2",
             "target": "bitflags"
           },
           {
@@ -30018,7 +30018,7 @@
         ],
         "deps": [
           {
-            "id": "bitflags 2.11.0",
+            "id": "bitflags 2.13.2",
             "target": "bitflags"
           },
           {
@@ -30128,7 +30128,7 @@
         ],
         "deps": [
           {
-            "id": "bitflags 2.11.0",
+            "id": "bitflags 2.13.2",
             "target": "bitflags"
           },
           {
@@ -30222,7 +30222,7 @@
         ],
         "deps": [
           {
-            "id": "bitflags 2.11.0",
+            "id": "bitflags 2.13.2",
             "target": "bitflags"
           },
           {
@@ -30649,7 +30649,7 @@
         "deps": {
           "common": [
             {
-              "id": "bitflags 2.11.0",
+              "id": "bitflags 2.13.2",
               "target": "bitflags"
             },
             {
@@ -31069,7 +31069,7 @@
               "target": "cfg_if"
             },
             {
-              "id": "smallvec 1.15.1",
+              "id": "smallvec 1.16.7",
               "target": "smallvec"
             }
           ],
@@ -31532,7 +31532,7 @@
       "common_attrs": {
         "deps": [
           {
-            "id": "bitflags 2.11.0",
+            "id": "bitflags 2.13.2",
             "target": "bitflags"
           },
           {
@@ -32165,7 +32165,7 @@
       "build_script_attrs": {
         "deps": [
           {
-            "id": "cfg_aliases 0.2.1",
+            "id": "cfg_aliases 0.2.2",
             "target": "cfg_aliases"
           }
         ]
@@ -32217,7 +32217,7 @@
             ],
             "cfg(not(all(target_family = \"wasm\", target_os = \"unknown\")))": [
               {
-                "id": "socket2 0.6.3",
+                "id": "socket2 0.6.7",
                 "target": "socket2"
               }
             ]
@@ -32348,7 +32348,7 @@
       "build_script_attrs": {
         "deps": [
           {
-            "id": "cfg_aliases 0.2.1",
+            "id": "cfg_aliases 0.2.2",
             "target": "cfg_aliases"
           }
         ]
@@ -32364,7 +32364,7 @@
           "selects": {
             "cfg(not(all(target_family = \"wasm\", target_os = \"unknown\")))": [
               {
-                "id": "socket2 0.6.3",
+                "id": "socket2 0.6.7",
                 "target": "socket2"
               }
             ],
@@ -33035,7 +33035,7 @@
       "common_attrs": {
         "deps": [
           {
-            "id": "bitflags 2.11.0",
+            "id": "bitflags 2.13.2",
             "target": "bitflags"
           }
         ],
@@ -33738,19 +33738,19 @@
           "selects": {
             "cfg(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\")))": [
               {
-                "id": "js-sys 0.3.91",
+                "id": "js-sys 0.3.107",
                 "target": "js_sys"
               },
               {
-                "id": "wasm-bindgen 0.2.114",
+                "id": "wasm-bindgen 0.2.130",
                 "target": "wasm_bindgen"
               },
               {
-                "id": "wasm-bindgen-futures 0.4.64",
+                "id": "wasm-bindgen-futures 0.4.80",
                 "target": "wasm_bindgen_futures"
               },
               {
-                "id": "web-sys 0.3.91",
+                "id": "web-sys 0.3.107",
                 "target": "web_sys"
               }
             ],
@@ -33946,7 +33946,7 @@
               "target": "bytes"
             },
             {
-              "id": "futures 0.3.32",
+              "id": "futures 0.3.34",
               "target": "futures"
             },
             {
@@ -34462,7 +34462,7 @@
         },
         "deps": [
           {
-            "id": "bitflags 2.11.0",
+            "id": "bitflags 2.13.2",
             "target": "bitflags"
           },
           {
@@ -34482,7 +34482,7 @@
             "target": "libsqlite3_sys"
           },
           {
-            "id": "smallvec 1.15.1",
+            "id": "smallvec 1.16.7",
             "target": "smallvec"
           }
         ],
@@ -34597,7 +34597,7 @@
         "deps": {
           "common": [
             {
-              "id": "bitflags 2.11.0",
+              "id": "bitflags 2.13.2",
               "target": "bitflags"
             }
           ],
@@ -35529,7 +35529,7 @@
         ],
         "deps": [
           {
-            "id": "bitflags 2.11.0",
+            "id": "bitflags 2.13.2",
             "target": "bitflags"
           },
           {
@@ -36832,7 +36832,7 @@
       ],
       "version": "0.4.12"
     },
-    "smallvec 1.15.1": {
+    "smallvec 1.16.7": {
       "common_attrs": {
         "crate_features": {
           "common": [],
@@ -36874,11 +36874,11 @@
         "MIT"
       ],
       "name": "smallvec",
-      "package_url": "https://github.com/servo/rust-smallvec",
+      "package_url": "https://github.com/smallvec/smallvec",
       "repository": {
         "Http": {
-          "sha256": "67b1b7a3b5fe4f1376887184045fcf45c69e92af734b7aaddc05fb777b6fbd03",
-          "url": "https://static.crates.io/crates/smallvec/1.15.1/download"
+          "sha256": "a45c9b37f353e2af7d6d19bee9af91fb0c46dec0cdf92fa014e882ee916cb56b",
+          "url": "https://static.crates.io/crates/smallvec/1.16.7/download"
         }
       },
       "targets": [
@@ -36889,7 +36889,7 @@
           }
         }
       ],
-      "version": "1.15.1"
+      "version": "1.16.7"
     },
     "smawk 0.3.2": {
       "common_attrs": {
@@ -36924,7 +36924,7 @@
         "deps": {
           "common": [
             {
-              "id": "socket2 0.6.3",
+              "id": "socket2 0.6.7",
               "target": "socket2"
             }
           ],
@@ -36969,7 +36969,7 @@
       ],
       "version": "0.4.0"
     },
-    "socket2 0.6.3": {
+    "socket2 0.6.7": {
       "common_attrs": {
         "crate_features": [
           "all"
@@ -37004,8 +37004,8 @@
       "package_url": "https://github.com/rust-lang/socket2",
       "repository": {
         "Http": {
-          "sha256": "3a766e1110788c36f4fa1c2b71b387a7815aa65f88ce0229841826633d93723e",
-          "url": "https://static.crates.io/crates/socket2/0.6.3/download"
+          "sha256": "6c82ecb6d3ec0fdcb95f7888314ae961077031c05fb6977ed0f27dab5433f17b",
+          "url": "https://static.crates.io/crates/socket2/0.6.7/download"
         }
       },
       "targets": [
@@ -37016,7 +37016,7 @@
           }
         }
       ],
-      "version": "0.6.3"
+      "version": "0.6.7"
     },
     "spin 0.10.1": {
       "common_attrs": {
@@ -37300,7 +37300,7 @@
         ],
         "deps": [
           {
-            "id": "bitflags 2.11.0",
+            "id": "bitflags 2.13.2",
             "target": "bitflags"
           },
           {
@@ -38101,7 +38101,7 @@
       "common_attrs": {
         "deps": [
           {
-            "id": "bitflags 2.11.0",
+            "id": "bitflags 2.13.2",
             "target": "bitflags"
           },
           {
@@ -38931,7 +38931,7 @@
                 "target": "signal_hook_registry"
               },
               {
-                "id": "socket2 0.6.3",
+                "id": "socket2 0.6.7",
                 "target": "socket2"
               }
             ],
@@ -38953,7 +38953,7 @@
                 "target": "signal_hook_registry"
               },
               {
-                "id": "socket2 0.6.3",
+                "id": "socket2 0.6.7",
                 "target": "socket2"
               }
             ],
@@ -38975,7 +38975,7 @@
                 "target": "signal_hook_registry"
               },
               {
-                "id": "socket2 0.6.3",
+                "id": "socket2 0.6.7",
                 "target": "socket2"
               }
             ],
@@ -38997,7 +38997,7 @@
                 "target": "signal_hook_registry"
               },
               {
-                "id": "socket2 0.6.3",
+                "id": "socket2 0.6.7",
                 "target": "socket2"
               }
             ],
@@ -39019,7 +39019,7 @@
                 "target": "signal_hook_registry"
               },
               {
-                "id": "socket2 0.6.3",
+                "id": "socket2 0.6.7",
                 "target": "socket2"
               }
             ]
@@ -39619,7 +39619,7 @@
         ],
         "deps": [
           {
-            "id": "bitflags 2.11.0",
+            "id": "bitflags 2.13.2",
             "target": "bitflags"
           },
           {
@@ -40137,7 +40137,7 @@
                 "target": "regex_automata"
               },
               {
-                "id": "smallvec 1.15.1",
+                "id": "smallvec 1.16.7",
                 "target": "smallvec"
               },
               {
@@ -40167,7 +40167,7 @@
                 "target": "regex_automata"
               },
               {
-                "id": "smallvec 1.15.1",
+                "id": "smallvec 1.16.7",
                 "target": "smallvec"
               },
               {
@@ -40197,7 +40197,7 @@
                 "target": "regex_automata"
               },
               {
-                "id": "smallvec 1.15.1",
+                "id": "smallvec 1.16.7",
                 "target": "smallvec"
               },
               {
@@ -40227,7 +40227,7 @@
                 "target": "regex_automata"
               },
               {
-                "id": "smallvec 1.15.1",
+                "id": "smallvec 1.16.7",
                 "target": "smallvec"
               },
               {
@@ -40257,7 +40257,7 @@
                 "target": "regex_automata"
               },
               {
-                "id": "smallvec 1.15.1",
+                "id": "smallvec 1.16.7",
                 "target": "smallvec"
               },
               {
@@ -41753,11 +41753,11 @@
       ],
       "version": "1.0.2+wasi-0.2.9"
     },
-    "wasm-bindgen 0.2.114": {
+    "wasm-bindgen 0.2.130": {
       "build_script_attrs": {
         "link_deps": [
           {
-            "id": "wasm-bindgen-shared 0.2.114",
+            "id": "wasm-bindgen-shared 0.2.130",
             "target": "wasm_bindgen_shared"
           }
         ],
@@ -41776,11 +41776,7 @@
             "target": "cfg_if"
           },
           {
-            "id": "once_cell 1.21.4",
-            "target": "once_cell"
-          },
-          {
-            "id": "wasm-bindgen-shared 0.2.114",
+            "id": "wasm-bindgen-shared 0.2.130",
             "target": "wasm_bindgen_shared"
           }
         ],
@@ -41790,7 +41786,7 @@
         ],
         "proc_macro_deps": [
           {
-            "id": "wasm-bindgen-macro 0.2.114",
+            "id": "wasm-bindgen-macro 0.2.130",
             "target": "wasm_bindgen_macro"
           }
         ]
@@ -41806,8 +41802,8 @@
       "package_url": "https://github.com/wasm-bindgen/wasm-bindgen",
       "repository": {
         "Http": {
-          "sha256": "6532f9a5c1ece3798cb1c2cfdba640b9b3ba884f5db45973a6f442510a87d38e",
-          "url": "https://static.crates.io/crates/wasm-bindgen/0.2.114/download"
+          "sha256": "a0181c14ddd6c7b8b0b0132a5f1ea2f32be0d893cd3ea97b6e3b28886b8a3d1c",
+          "url": "https://static.crates.io/crates/wasm-bindgen/0.2.130/download"
         }
       },
       "targets": [
@@ -41824,34 +41820,26 @@
           }
         }
       ],
-      "version": "0.2.114"
+      "version": "0.2.130"
     },
-    "wasm-bindgen-futures 0.4.64": {
+    "wasm-bindgen-futures 0.4.80": {
       "common_attrs": {
         "deps": {
           "common": [
             {
-              "id": "cfg-if 1.0.4",
-              "target": "cfg_if"
-            },
-            {
-              "id": "js-sys 0.3.91",
+              "id": "js-sys 0.3.107",
               "target": "js_sys"
             },
             {
-              "id": "once_cell 1.21.4",
-              "target": "once_cell"
-            },
-            {
-              "id": "wasm-bindgen 0.2.114",
+              "id": "wasm-bindgen 0.2.130",
               "target": "wasm_bindgen"
             }
           ],
           "selects": {
-            "cfg(target_feature = \"atomics\")": [
+            "cfg(all(target_os = \"emscripten\", wasm_bindgen_unstable_tokio))": [
               {
-                "id": "web-sys 0.3.91",
-                "target": "web_sys"
+                "id": "tokio 1.53.3",
+                "target": "tokio"
               }
             ]
           }
@@ -41869,8 +41857,8 @@
       "package_url": "https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/futures",
       "repository": {
         "Http": {
-          "sha256": "e9c5522b3a28661442748e09d40924dfb9ca614b21c00d3fd135720e48b67db8",
-          "url": "https://static.crates.io/crates/wasm-bindgen-futures/0.4.64/download"
+          "sha256": "5e14e0327cb5368ad60ccb22d04a9827a693c95a926d8d125e9fa39e0baec501",
+          "url": "https://static.crates.io/crates/wasm-bindgen-futures/0.4.80/download"
         }
       },
       "targets": [
@@ -41881,9 +41869,9 @@
           }
         }
       ],
-      "version": "0.4.64"
+      "version": "0.4.80"
     },
-    "wasm-bindgen-macro 0.2.114": {
+    "wasm-bindgen-macro 0.2.130": {
       "common_attrs": {
         "deps": [
           {
@@ -41891,7 +41879,7 @@
             "target": "quote"
           },
           {
-            "id": "wasm-bindgen-macro-support 0.2.114",
+            "id": "wasm-bindgen-macro-support 0.2.130",
             "target": "wasm_bindgen_macro_support"
           }
         ],
@@ -41908,8 +41896,8 @@
       "package_url": "https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/macro",
       "repository": {
         "Http": {
-          "sha256": "18a2d50fcf105fb33bb15f00e7a77b772945a2ee45dcf454961fd843e74c18e6",
-          "url": "https://static.crates.io/crates/wasm-bindgen-macro/0.2.114/download"
+          "sha256": "6e931a02a39abdbf66966fc35902b5ed58344750a70885bed4ebb3d8eaf28ed9",
+          "url": "https://static.crates.io/crates/wasm-bindgen-macro/0.2.130/download"
         }
       },
       "targets": [
@@ -41920,9 +41908,9 @@
           }
         }
       ],
-      "version": "0.2.114"
+      "version": "0.2.130"
     },
-    "wasm-bindgen-macro-support 0.2.114": {
+    "wasm-bindgen-macro-support 0.2.130": {
       "common_attrs": {
         "deps": [
           {
@@ -41938,11 +41926,11 @@
             "target": "quote"
           },
           {
-            "id": "syn 2.0.117",
+            "id": "syn 3.0.3",
             "target": "syn"
           },
           {
-            "id": "wasm-bindgen-shared 0.2.114",
+            "id": "wasm-bindgen-shared 0.2.130",
             "target": "wasm_bindgen_shared"
           }
         ],
@@ -41956,11 +41944,11 @@
         "MIT"
       ],
       "name": "wasm-bindgen-macro-support",
-      "package_url": "https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/macro-support",
+      "package_url": "https://github.com/wasm-bindgen/wasm-bindgen/tree/main/crates/macro-support",
       "repository": {
         "Http": {
-          "sha256": "03ce4caeaac547cdf713d280eda22a730824dd11e6b8c3ca9e42247b25c631e3",
-          "url": "https://static.crates.io/crates/wasm-bindgen-macro-support/0.2.114/download"
+          "sha256": "2ca4b54280e455bd831e33a6b8e734baf432fe63fbc35c42ac14ce67a043a53a",
+          "url": "https://static.crates.io/crates/wasm-bindgen-macro-support/0.2.130/download"
         }
       },
       "targets": [
@@ -41971,9 +41959,9 @@
           }
         }
       ],
-      "version": "0.2.114"
+      "version": "0.2.130"
     },
-    "wasm-bindgen-shared 0.2.114": {
+    "wasm-bindgen-shared 0.2.130": {
       "build_script_attrs": {
         "links": "wasm_bindgen"
       },
@@ -42000,8 +41988,8 @@
       "package_url": "https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/shared",
       "repository": {
         "Http": {
-          "sha256": "75a326b8c223ee17883a4251907455a2431acc2791c98c26279376490c378c16",
-          "url": "https://static.crates.io/crates/wasm-bindgen-shared/0.2.114/download"
+          "sha256": "3b1f9c3798725016c6ee5f2f57869ec0831e8bbc0ab0310a86e787e97f41389e",
+          "url": "https://static.crates.io/crates/wasm-bindgen-shared/0.2.130/download"
         }
       },
       "targets": [
@@ -42018,17 +42006,17 @@
           }
         }
       ],
-      "version": "0.2.114"
+      "version": "0.2.130"
     },
-    "web-sys 0.3.91": {
+    "web-sys 0.3.107": {
       "common_attrs": {
         "deps": [
           {
-            "id": "js-sys 0.3.91",
+            "id": "js-sys 0.3.107",
             "target": "js_sys"
           },
           {
-            "id": "wasm-bindgen 0.2.114",
+            "id": "wasm-bindgen 0.2.130",
             "target": "wasm_bindgen"
           }
         ],
@@ -42045,8 +42033,8 @@
       "package_url": "https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/web-sys",
       "repository": {
         "Http": {
-          "sha256": "854ba17bb104abfb26ba36da9729addc7ce7f06f5c0f90f3c391f8461cca21f9",
-          "url": "https://static.crates.io/crates/web-sys/0.3.91/download"
+          "sha256": "d7d179596ff5ec0f6de4db64d54011bde6289cc49603d3a6e4ce3f329207ab88",
+          "url": "https://static.crates.io/crates/web-sys/0.3.107/download"
         }
       },
       "targets": [
@@ -42057,7 +42045,7 @@
           }
         }
       ],
-      "version": "0.3.91"
+      "version": "0.3.107"
     },
     "web-time 1.1.0": {
       "common_attrs": {
@@ -42066,11 +42054,11 @@
           "selects": {
             "cfg(all(target_family = \"wasm\", target_os = \"unknown\"))": [
               {
-                "id": "js-sys 0.3.91",
+                "id": "js-sys 0.3.107",
                 "target": "js_sys"
               },
               {
-                "id": "wasm-bindgen 0.2.114",
+                "id": "wasm-bindgen 0.2.130",
                 "target": "wasm_bindgen"
               }
             ]
@@ -45683,7 +45671,7 @@
     "bindgen 0.72.1",
     "bindgen 0.73.2",
     "bitflags 1.3.2",
-    "bitflags 2.11.0",
+    "bitflags 2.13.2",
     "blake2 0.11.0",
     "block-buffer 0.10.4",
     "block-buffer 0.12.1",
@@ -45788,7 +45776,7 @@
     "fdeflate 0.3.7",
     "ffmpeg-next 8.1.0",
     "ffmpeg-sys-next 8.1.0",
-    "find-msvc-tools 0.1.9",
+    "find-msvc-tools 0.1.18",
     "fixed_decimal 0.7.3",
     "flate2 1.1.10",
     "flume 0.12.0",
@@ -45798,10 +45786,10 @@
     "fs-err 3.3.1",
     "fs_extra 1.3.0",
     "fsevent-sys 4.1.0",
-    "futures 0.3.32",
+    "futures 0.3.34",
     "futures-channel 0.3.34",
     "futures-core 0.3.34",
-    "futures-executor 0.3.32",
+    "futures-executor 0.3.34",
     "futures-io 0.3.34",
     "futures-lite 2.6.1",
     "futures-macro 0.3.34",
@@ -46032,9 +46020,9 @@
     "simdutf8 0.1.5",
     "siphasher 1.0.3",
     "slab 0.4.12",
-    "smallvec 1.15.1",
+    "smallvec 1.16.7",
     "socket-pktinfo 0.4.0",
-    "socket2 0.6.3",
+    "socket2 0.6.7",
     "spin 0.9.9",
     "spin 0.10.1",
     "spki 0.7.3",

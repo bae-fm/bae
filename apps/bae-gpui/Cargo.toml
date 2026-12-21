@@ -1,0 +1,33 @@
+[package]
+name = "bae-gpui"
+version = "0.0.0-dev"
+authors = ["dima"]
+edition = "2021"
+license = "LicenseRef-UNLICENSED"
+publish = false
+
+[lib]
+name = "bae_gpui"
+path = "src/lib.rs"
+
+# The Windows and Linux app, which a Mac also runs for hand testing.
+[[bin]]
+name = "bae"
+path = "src/main.rs"
+
+[dependencies]
+# The UI framework the app draws with.
+gpui = { workspace = true }
+# Each platform's windows and renderer, which the program starts GPUI on.
+# `wayland` and `x11`: the Linux build serves both window systems.
+# `font-kit`: the Mac's text system, without which a Mac draws no text.
+# `runtime_shaders`: the Mac compiles GPUI's Metal shaders when the program
+# starts, so a Mac builds the program with no Metal toolchain installed.
+gpui_platform = { workspace = true, features = ["wayland", "x11", "font-kit", "runtime_shaders"] }
+
+[dev-dependencies]
+# The headless app and windows the tests open (`gpui::TestAppContext`).
+gpui = { workspace = true, features = ["test-support"] }
+
+[lints]
+workspace = true

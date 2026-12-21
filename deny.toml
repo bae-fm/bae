@@ -40,9 +40,16 @@ ignore = [
     # tracing-etw 0.3.0) still do, so no update of them removes chrono from
     # bae's dependencies.
     "RUSTSEC-2026-0543",
+    # ttf-parser is an unmaintained font parser. GPUI 0.3.0 (through bae-gpui)
+    # parses fonts with it directly and through fontdb and cosmic-text, and no
+    # release of GPUI replaces it yet.
+    "RUSTSEC-2026-0192",
 ]
 
 [licenses]
+# The list allows no GPL-2.0 or GPL-3.0 license, so cargo-deny refuses a crate
+# whose only license is the GPL: the GPUI app uses GPUI's Apache-2.0 crates and
+# none of Zed's GPL-licensed UI and editor crates.
 allow = [
     "MIT",
     "Apache-2.0",

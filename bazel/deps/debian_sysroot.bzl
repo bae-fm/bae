@@ -5,8 +5,12 @@ box's own release: the FFmpeg and libvips archives need glibc 2.38 and later.
 Each package is a .deb from snapshot.debian.org, whose URL holds a date, so the
 bytes under a URL never change. The packages
 unpack over one another into one root, as dpkg would install them. The root
-has the C library and its headers, the GCC 14 runtime and C++ library, and
-ALSA's library and headers, which cpal links.
+has the C library and its headers, the GCC 14 runtime and C++ library, ALSA's
+library and headers, which cpal links, and the libraries that the GPUI app
+(apps/bae-gpui) links on Linux: libxcb, which x11rb links, libxkbcommon and its
+X11 part, which xkbcommon links, and fontconfig and FreeType, which GPUI's font
+code links through pkg-config, with the libraries and pkg-config files that
+those two name.
 """
 
 # Package URL to its SHA-256, for amd64.
@@ -26,6 +30,34 @@ AMD64_PACKAGES = {
     "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/a/alsa-lib/libasound2-dev_1.2.14-1+deb13u1_amd64.deb": "dfa8e8a133ef8704093d03464d86a3e86d26232baf1e3827aa030cb68c437e1c",
     "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/a/alsa-lib/libasound2-data_1.2.14-1+deb13u1_all.deb": "04688afdff3769c0f685541daed7b2f6f0cb946799ddf1d5847ddf11fe245559",
     "https://snapshot.debian.org/archive/debian-security/20261201T000000Z/pool/updates/main/z/zlib/zlib1g_1.3.dfsg+really1.3.1-1+deb13u1_amd64.deb": "8c27c342230503b73dfde629642c3b352e87b554e06d60cf58772f236a305ceb",
+    # The GPUI app's window system libraries: libxcb with the two libraries it
+    # loads, libxkbcommon, and libxkbcommon's X11 part with the libxcb part it
+    # loads.
+    "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/libx/libxcb/libxcb1_1.17.0-2+b1_amd64.deb": "5c222a72d11b866447da31693254f738430726e3e065a384e82687b2fd2f978b",
+    "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/libx/libxcb/libxcb1-dev_1.17.0-2+b1_amd64.deb": "669949f8d5dff76616630d839b9047b76af553c62c376458094bd759f8fdb903",
+    "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/libx/libxau/libxau6_1.0.11-1_amd64.deb": "689a9f0e0ba3e2c65431f864871e303ee904de69dd28abfc462663fae030227f",
+    "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/libx/libxdmcp/libxdmcp6_1.1.5-1_amd64.deb": "0740dc760916b2008b45417a42a8fd7dd5de370fb57d31373f15034cda8acf0b",
+    "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/libx/libxcb/libxcb-xkb1_1.17.0-2+b1_amd64.deb": "a46b8d860fbff32c8021dac6036d83859c24ad8700cd1b977cda116d37a2dd35",
+    "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/libx/libxkbcommon/libxkbcommon0_1.7.0-2_amd64.deb": "f75ee544f55acc6a271debfab3ea4ae0458afc89d81cfe1a71137e07d4895b86",
+    "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/libx/libxkbcommon/libxkbcommon-dev_1.7.0-2_amd64.deb": "b62327152ae59bec442c0d7ae893520a3a3a2381100c83332e4a3497157ce5ec",
+    "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/libx/libxkbcommon/libxkbcommon-x11-0_1.7.0-2_amd64.deb": "b5cff6287d0d90b66224edfb7208709c5d35511215d87d2836919e4f7d367653",
+    "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/libx/libxkbcommon/libxkbcommon-x11-dev_1.7.0-2_amd64.deb": "5f1941cc4fc828bf3c4ec332ead6ca075f1c22150eccf3e42760f0d96b7f6cba",
+    # Fontconfig and FreeType, which the GPUI app's font loader links, and the
+    # libraries and pkg-config files they require: expat, libpng, Brotli,
+    # bzip2 and zlib's headers.
+    "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/f/fontconfig/libfontconfig1_2.15.0-2.3_amd64.deb": "7ae91ec59857cc8e375eb2bdd371a4a69daea38f7787d06d474a847867d852b1",
+    "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/f/fontconfig/libfontconfig-dev_2.15.0-2.3_amd64.deb": "e7c533d87da316da3b127d136c0d1f0238a936c4b0797cb5ab67ebac3cf7151e",
+    "https://snapshot.debian.org/archive/debian-security/20261201T000000Z/pool/updates/main/f/freetype/libfreetype6_2.13.3+dfsg-1+deb13u1_amd64.deb": "e4947f3291528f03d574f2b01d5c5fc45c58c47480f32888a5cdf0f231ab584e",
+    "https://snapshot.debian.org/archive/debian-security/20261201T000000Z/pool/updates/main/f/freetype/libfreetype-dev_2.13.3+dfsg-1+deb13u1_amd64.deb": "f58107859d9fa44206e64cf35bdbd4febdec66a33e456ce2e5e3712f01b6c895",
+    "https://snapshot.debian.org/archive/debian-security/20261201T000000Z/pool/updates/main/e/expat/libexpat1_2.9.0-1~deb13u1_amd64.deb": "feff874772cae904ae4d24e917b35664952bec4b4ae9100a4edda5a7fa746832",
+    "https://snapshot.debian.org/archive/debian-security/20261201T000000Z/pool/updates/main/e/expat/libexpat1-dev_2.9.0-1~deb13u1_amd64.deb": "f1fb8aa3165e8c8f20d9e37e1d421fe17eaeb647fcf8fe3305acf3afb315c677",
+    "https://snapshot.debian.org/archive/debian-security/20261201T000000Z/pool/updates/main/libp/libpng1.6/libpng16-16t64_1.6.48-1+deb13u6_amd64.deb": "0f8034d1c2547760430c81e8d87e5d6acd533a3493c80cf76dbecd0343b6773c",
+    "https://snapshot.debian.org/archive/debian-security/20261201T000000Z/pool/updates/main/libp/libpng1.6/libpng-dev_1.6.48-1+deb13u6_amd64.deb": "c340b3a68d3e494290db3952293cbb64f01a8ea1ac75ae0ac6980a3418782415",
+    "https://snapshot.debian.org/archive/debian-security/20261201T000000Z/pool/updates/main/b/brotli/libbrotli1_1.1.0-2+deb13u1_amd64.deb": "db46824c60fee46aff3cc0be3e5f736bc606cae669b1fb17516a41e8073251a9",
+    "https://snapshot.debian.org/archive/debian-security/20261201T000000Z/pool/updates/main/b/brotli/libbrotli-dev_1.1.0-2+deb13u1_amd64.deb": "e2caf8700d5b786049bec7eeadf57dd2d8dc8523084f957e74e2e6dbba166fee",
+    "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/b/bzip2/libbz2-1.0_1.0.8-6_amd64.deb": "cba4cda04244b5e481bb15524bc3c983a7d1b6f330013b9b381706a2fcb65310",
+    "https://snapshot.debian.org/archive/debian/20261201T000000Z/pool/main/b/bzip2/libbz2-dev_1.0.8-6_amd64.deb": "b395471bf69087a18a6baa04d68a9d50497b20f8a2602d9729c7069f820bbe6b",
+    "https://snapshot.debian.org/archive/debian-security/20261201T000000Z/pool/updates/main/z/zlib/zlib1g-dev_1.3.dfsg+really1.3.1-1+deb13u1_amd64.deb": "88ebb839a7a54c97dceb647e2a2bfa2451d6f440801ceef3d56f654022637eb9",
 }
 
 SYSROOT_BUILD = """filegroup(

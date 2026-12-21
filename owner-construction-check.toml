@@ -73,6 +73,47 @@ crate_order = [
     "bae-bridge-transfers",
     "bae-bridge-sync",
     "bae-bridge",
+    "bae-gpui",
+]
+# The GPUI app reaches the library only through the bridge crates (spec/bae.md
+# §11.1, the app kind), so bae-gpui depends on no bae crate other than the
+# bridge crates and the GPUI app's own crates.
+separated_crates = [
+    ["bae-gpui", "bae-desktop-cfg"],
+    ["bae-gpui", "bae-schema-manifest"],
+    ["bae-gpui", "bae-fragments-build"],
+    ["bae-gpui", "bae-gen"],
+    ["bae-gpui", "bae-mirror"],
+    ["bae-gpui", "bae-util"],
+    ["bae-gpui", "bae-types"],
+    ["bae-gpui", "bae-loc"],
+    ["bae-gpui", "bae-theme"],
+    ["bae-gpui", "bae-audio"],
+    ["bae-gpui", "bae-store"],
+    ["bae-gpui", "bae-diagnostics"],
+    ["bae-gpui", "bae-app-dir"],
+    ["bae-gpui", "bae-pictures"],
+    ["bae-gpui", "bae-catalogs"],
+    ["bae-gpui", "bae-local-cache"],
+    ["bae-gpui", "bae-records"],
+    ["bae-gpui", "bae-members"],
+    ["bae-gpui", "bae-sync-status"],
+    ["bae-gpui", "bae-preferences"],
+    ["bae-gpui", "bae-track-audio"],
+    ["bae-gpui", "bae-audio-http"],
+    ["bae-gpui", "bae-identify"],
+    ["bae-gpui", "bae-playback"],
+    ["bae-gpui", "bae-import-base"],
+    ["bae-gpui", "bae-import-tables"],
+    ["bae-gpui", "bae-import-list"],
+    ["bae-gpui", "bae-import"],
+    ["bae-gpui", "bae-transfers"],
+    ["bae-gpui", "bae-views"],
+    ["bae-gpui", "bae-cast"],
+    ["bae-gpui", "bae-app-base"],
+    ["bae-gpui", "bae-subsonic"],
+    ["bae-gpui", "bae-mcp"],
+    ["bae-gpui", "bae-app-desktop"],
 ]
 
 # These are retained service capabilities, not values passed between

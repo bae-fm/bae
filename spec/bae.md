@@ -85,7 +85,8 @@ bae solves this in four steps:
 
 - **It plays the household's own music.** bae is a music library and player for
   a household. The macOS, iOS and Android apps play the files the household
-  already has (§1.1). bae offers no music store or streaming catalog.
+  already has, and the Windows and Linux app so far opens an empty window
+  (§1.1). bae offers no music store or streaming catalog.
 - **It looks folders up.** bae can look up a folder of audio files on
   MusicBrainz and Discogs. A match links the album, its edition and its artists
   to their entries there. Those entries link on to other linked data, such as
@@ -114,10 +115,12 @@ releases. A phone browses, downloads and plays them.
 | Subsonic and MCP servers | yes | no |
 | Export and save files | yes | no |
 
-The macOS app is the full desktop app. The planned Windows and Linux app,
-`apps/bae-gpui`, uses GPUI and calls the bridge crates directly from Rust. The
-Windows and Linux app draws the macOS app's screens with the same layout,
-colours and controls, with four differences:
+The macOS app is the full desktop app. The Windows and Linux app,
+`apps/bae-gpui`, is a Rust program drawn with GPUI. On Linux it serves both
+Wayland and X11: it opens its window on Wayland when `WAYLAND_DISPLAY` names a
+display, and otherwise on X11 when `DISPLAY` names one. So far it opens one empty window titled "bae". A Mac runs it
+too, for hand testing. The Windows and Linux app draws the macOS app's screens
+with the same layout, colours and controls, with four differences:
 
 - The app draws its text in Inter, which it bundles.
 - The app draws its glyphs from Material Symbols, because Apple licenses SF
@@ -8067,7 +8070,7 @@ The rule has these exceptions:
 
 ### 11.1 Crates
 
-Each bae crate is one of five kinds, and the Kind column of the table below
+Each bae crate is one of six kinds, and the Kind column of the table below
 names each crate's kind. A crate whose parts are of two kinds names both.
 
 - **Domain.** A domain is the only code that writes a set of the library's
@@ -8101,6 +8104,9 @@ names each crate's kind. A crate whose parts are of two kinds names both.
   domains and interfaces use.
 - **Build tool.** A build tool runs while bae builds, and no running app
   calls it.
+- **App.** An app is a program that shows the library through the bridge.
+  An app's crates use the bridge crates, the app's UI framework and the app's
+  crates below them, and no other bae crate.
 
 `deny.toml` lets only bae-app-desktop depend on bae-mcp and bae-subsonic,
 which it starts, and only bae-app-base depend on bae-cast, which it starts.
@@ -8109,6 +8115,8 @@ opens and closes each library through one composition root, bae-app-desktop in
 the desktop apps and bae-app-base in the phone apps. The apps' Settings screen
 reads the servers' status through bae-app-desktop, which re-exports Subsonic's
 status types for bae-bridge-settings.
+`owner-construction-check.toml` separates bae-gpui from each bae crate that is
+neither a bridge crate nor one of the GPUI app's crates.
 bae-app-base also does domain work for the library manager beside its
 composition root work.
 
@@ -8162,6 +8170,7 @@ composition root work.
 | bae-fragments-build | build tool | the build step that each crate holding a `fragment!`, a `read!` or a `write!` runs: it checks the crate's `fragment!`, `read!` and `write!` calls against the library's schema on coven's readable objects (a desktop build checks a desktop's schema, and a phone's too for a crate a phone holds, but for a call that only a desktop build compiles, by its own `#[cfg]` or a module's around it; a phone build checks the phone's schema alone), writes the Rust they include, with each `read!` statement's footprint, which coven's sqlive-compose builds against the schema of the device the build targets (the phone's for iOS, Android and the phones' build on a desktop, the desktop's for every other build) and compresses, and which the app decompresses when the statement first runs, hands the crate's fragments to the crates that spread them, and fails the build when a call reads a table of a domain whose homes don't hold the call's file. It also writes the record that a `fragment!` or a `read!` declares, with the function that builds it from the call's columns, and the crate's records macro, which passes each `pub` record to the crate that declares it for the apps. It also writes the crate's view part, the views of its fragments with no inputs, for a crate that bae-app-base's `schema.toml` lists a part of; a crate the list leaves out, such as an interface's, has an empty view part, and each of its fragments with no inputs is a WITH entry of each statement that spreads it, and the fingerprint of that view part and of each of the crate's parts and test parts, and bae-store's build the base of coven's setup and SQLite's builtins. It prepares every statement with SQLite built as the app's, with an expression depth limit of 4,000, so a statement that SQLite would refuse, because it reads a WITH table after 4,000 tables or nests an expression deeper, fails the build and never the app. The build fails on each column of a read, or of a fragment its domain doesn't mark complete, that no Rust code reads: the call removes the column or declares it for SQL alone. A domain marks complete each fragment that other crates spread, since such a fragment states every public fact of what it reads whether or not a caller reads it. Its `sql-only-columns` check, which the commit hook runs apart from every crate's build, reads the fragments that each crate's build step hands on and fails on each column that a fragment not marked complete declares for SQL alone and no statement of any crate names |
 | bae-uniffi-bindgen | build tool | the bindings generator, and the list of the fields screen reads answer, which each bridge build writes beside its bindings. After an app's build compiles it, a check fails the build on a listed field that no app reads, unless `screen-fields.toml` names it |
 | bae-desktop-cfg | build tool | the `desktop` cfg, which each crate with desktop-only code sets from its build script, and the test that says whether a build is a desktop's: a build for a desktop OS is, unless the `bae_phone` cfg makes it the phones' build on that desktop, which the Android app's unit tests load; that build lists the cast receivers a test wrote in the app folder, where the phone's build browses the network |
+| bae-gpui | app | the Windows and Linux app, drawn with GPUI: the program that opens the app's window, titled "bae", which shows nothing yet |
 
 bae-cast is above bae-playback, which holds the renderer session: bae-cast uses
 playback, and playback uses no bae-cast code. bae-playback holds no device

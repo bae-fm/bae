@@ -374,6 +374,7 @@ rust_test(
     data = [
         "//:Cargo.toml",
         "//:schema_inputs",
+        "//apps/bae-gpui:files",
         "//bae-bridge/albums:files",
         "//bae-bridge/editing:files",
         "//bae-bridge/import:files",

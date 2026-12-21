@@ -95,6 +95,10 @@ RUST_TARGETS = {
     "tools/bae-gen": {
         "tools/bae-gen/src/lib.rs": False,
     },
+    "apps/bae-gpui": {
+        "apps/bae-gpui/src/lib.rs": False,
+        "apps/bae-gpui/src/main.rs": False,
+    },
     "core/bae-identify": {
         "core/bae-identify/build.rs": False,
         "core/bae-identify/src/lib.rs": False,

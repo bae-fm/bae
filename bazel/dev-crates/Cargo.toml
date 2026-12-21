@@ -18,6 +18,10 @@ path = "lib.rs"
 [workspace]
 
 [target.aarch64-apple-darwin.dependencies]
+accesskit-0_24_1 = { package = "accesskit", version = "=0.24.1", default-features = false, features = ["enumn"] }
+accesskit_consumer-0_38_0 = { package = "accesskit_consumer", version = "=0.38.0", default-features = false }
+accesskit_macos-0_26_3 = { package = "accesskit_macos", version = "=0.26.3", default-features = false }
+addr2line-0_27_1 = { package = "addr2line", version = "=0.27.1", default-features = false }
 adler2-2_0_1 = { package = "adler2", version = "=2.0.1", default-features = false }
 aead-0_5_2 = { package = "aead", version = "=0.5.2", default-features = false, features = ["alloc", "getrandom", "rand_core"] }
 aead-0_6_1 = { package = "aead", version = "=0.6.1", default-features = false, features = ["alloc"] }
@@ -30,13 +34,18 @@ anyhow-1_0_102 = { package = "anyhow", version = "=1.0.102", default-features = 
 apple-native-keyring-store-1_0_2 = { package = "apple-native-keyring-store", version = "=1.0.2", default-features = false, features = ["protected", "security-framework"] }
 arc-swap-1_9_2 = { package = "arc-swap", version = "=1.9.2", default-features = false }
 argon2-0_6_0 = { package = "argon2", version = "=0.6.0", default-features = false, features = ["zeroize"] }
+arrayref-0_3_9 = { package = "arrayref", version = "=0.3.9", default-features = false }
+arrayvec-0_7_9 = { package = "arrayvec", version = "=0.7.9", default-features = false, features = ["std"] }
 askama-0_16_0 = { package = "askama", version = "=0.16.0", default-features = false, features = ["alloc", "config", "derive"] }
 askama_derive-0_16_0 = { package = "askama_derive", version = "=0.16.0", default-features = false, features = ["alloc", "config", "external-sources", "proc-macro"] }
 askama_macros-0_16_0 = { package = "askama_macros", version = "=0.16.0", default-features = false, features = ["alloc", "config"] }
 askama_parser-0_16_0 = { package = "askama_parser", version = "=0.16.0", default-features = false, features = ["config"] }
+async-channel-2_5_0 = { package = "async-channel", version = "=2.5.0", default-features = false, features = ["std"] }
 async-compat-0_2_5 = { package = "async-compat", version = "=0.2.5", default-features = false }
 async-recursion-1_1_1 = { package = "async-recursion", version = "=1.1.1", default-features = false }
+async-task-4_8_0 = { package = "async-task", version = "=4.8.0", default-features = true, features = ["std"] }
 async-trait-0_1_92 = { package = "async-trait", version = "=0.1.92", default-features = false }
+atomic-0_5_3 = { package = "atomic", version = "=0.5.3", default-features = true, features = ["fallback"] }
 atomic-waker-1_1_2 = { package = "atomic-waker", version = "=1.1.2", default-features = false }
 autocfg-1_5_0 = { package = "autocfg", version = "=1.5.0", default-features = false }
 aws-credential-types-1_3_0 = { package = "aws-credential-types", version = "=1.3.0", default-features = false }
@@ -60,6 +69,7 @@ aws-smithy-xml-0_62_1 = { package = "aws-smithy-xml", version = "=0.62.1", defau
 aws-types-1_6_0 = { package = "aws-types", version = "=1.6.0", default-features = false }
 axum-0_8_9 = { package = "axum", version = "=0.8.9", default-features = true, features = ["form", "http1", "json", "matched-path", "original-uri", "query", "tokio", "tower-log", "tracing"] }
 axum-core-0_5_6 = { package = "axum-core", version = "=0.5.6", default-features = false, features = ["tracing"] }
+backtrace-0_3_77 = { package = "backtrace", version = "=0.3.77", default-features = true, features = ["std"] }
 base64-0_22_1 = { package = "base64", version = "=0.22.1", default-features = true, features = ["alloc", "std"] }
 base64-0_23_1 = { package = "base64", version = "=0.23.1", default-features = true, features = ["alloc", "simd-unsafe", "std"] }
 base64-simd-0_8_0 = { package = "base64-simd", version = "=0.8.0", default-features = true, features = ["alloc", "detect", "std"] }
@@ -67,15 +77,19 @@ base64ct-1_8_3 = { package = "base64ct", version = "=1.8.3", default-features = 
 basic-toml-0_1_10 = { package = "basic-toml", version = "=0.1.10", default-features = false }
 bindgen-0_72_1 = { package = "bindgen", version = "=0.72.1", default-features = false, features = ["runtime"] }
 bindgen-0_73_2 = { package = "bindgen", version = "=0.73.2", default-features = false, features = ["runtime"] }
+bit-set-0_11_1 = { package = "bit-set", version = "=0.11.1", default-features = true, features = ["std"] }
+bit-vec-0_10_2 = { package = "bit-vec", version = "=0.10.2", default-features = true, features = ["std"] }
+bit_field-0_10_4 = { package = "bit_field", version = "=0.10.4", default-features = false }
 bitflags-1_3_2 = { package = "bitflags", version = "=1.3.2", default-features = true }
-bitflags-2_11_0 = { package = "bitflags", version = "=2.11.0", default-features = false, features = ["std"] }
+bitflags-2_13_2 = { package = "bitflags", version = "=2.13.2", default-features = false, features = ["std"] }
 blake2-0_11_0 = { package = "blake2", version = "=0.11.0", default-features = false }
 block-buffer-0_10_4 = { package = "block-buffer", version = "=0.10.4", default-features = false }
 block-buffer-0_12_1 = { package = "block-buffer", version = "=0.12.1", default-features = false, features = ["zeroize"] }
 block-padding-0_3_3 = { package = "block-padding", version = "=0.3.3", default-features = false }
 block2-0_6_2 = { package = "block2", version = "=0.6.2", default-features = true, features = ["alloc", "std"] }
 bumpalo-3_20_2 = { package = "bumpalo", version = "=3.20.2", default-features = true, features = ["boxed", "collections"] }
-bytemuck-1_25_0 = { package = "bytemuck", version = "=1.25.0", default-features = false, features = ["extern_crate_alloc"] }
+bytemuck-1_25_0 = { package = "bytemuck", version = "=1.25.0", default-features = false, features = ["aarch64_simd", "bytemuck_derive", "derive", "extern_crate_alloc", "min_const_generics"] }
+bytemuck_derive-1_12_1 = { package = "bytemuck_derive", version = "=1.12.1", default-features = false }
 byteorder-1_5_0 = { package = "byteorder", version = "=1.5.0", default-features = true, features = ["std"] }
 byteorder-lite-0_1_0 = { package = "byteorder-lite", version = "=0.1.0", default-features = true, features = ["std"] }
 bytes-1_12_1 = { package = "bytes", version = "=1.12.1", default-features = true, features = ["std"] }
@@ -84,10 +98,11 @@ camino-1_2_2 = { package = "camino", version = "=1.2.2", default-features = fals
 cargo-platform-0_3_3 = { package = "cargo-platform", version = "=0.3.3", default-features = false }
 cargo_metadata-0_23_1 = { package = "cargo_metadata", version = "=0.23.1", default-features = true }
 cbc-0_1_2 = { package = "cbc", version = "=0.1.2", default-features = true, features = ["block-padding"] }
+cbindgen-0_28_0 = { package = "cbindgen", version = "=0.28.0", default-features = false }
 cc-1_2_56 = { package = "cc", version = "=1.2.56", default-features = false, features = ["parallel"] }
 cexpr-0_6_0 = { package = "cexpr", version = "=0.6.0", default-features = false }
 cfg-if-1_0_4 = { package = "cfg-if", version = "=1.0.4", default-features = false }
-cfg_aliases-0_2_1 = { package = "cfg_aliases", version = "=0.2.1", default-features = false }
+cfg_aliases-0_2_2 = { package = "cfg_aliases", version = "=0.2.2", default-features = false }
 chacha20-0_10_2 = { package = "chacha20", version = "=0.10.2", default-features = false, features = ["cipher", "rng", "xchacha", "zeroize"] }
 chacha20-0_9_1 = { package = "chacha20", version = "=0.9.1", default-features = false, features = ["zeroize"] }
 chacha20poly1305-0_10_1 = { package = "chacha20poly1305", version = "=0.10.1", default-features = true, features = ["alloc", "getrandom", "rand_core"] }
@@ -105,11 +120,19 @@ cmake-0_1_57 = { package = "cmake", version = "=0.1.57", default-features = fals
 cmov-0_5_4 = { package = "cmov", version = "=0.5.4", default-features = false }
 codespan-reporting-0_13_1 = { package = "codespan-reporting", version = "=0.13.1", default-features = true, features = ["std", "termcolor"] }
 color_quant-1_1_0 = { package = "color_quant", version = "=1.1.0", default-features = false }
+concurrent-queue-2_5_0 = { package = "concurrent-queue", version = "=2.5.0", default-features = false, features = ["std"] }
 const-oid-0_10_2 = { package = "const-oid", version = "=0.10.2", default-features = false }
 const-oid-0_9_6 = { package = "const-oid", version = "=0.9.6", default-features = false }
+const-random-macro-0_1_18 = { package = "const-random-macro", version = "=0.1.18", default-features = false }
+convert_case-0_10_0 = { package = "convert_case", version = "=0.10.0", default-features = false }
+convert_case-0_11_0 = { package = "convert_case", version = "=0.11.0", default-features = false }
 core-foundation-0_10_1 = { package = "core-foundation", version = "=0.10.1", default-features = true, features = ["link"] }
 core-foundation-0_9_4 = { package = "core-foundation", version = "=0.9.4", default-features = true, features = ["link"] }
 core-foundation-sys-0_8_7 = { package = "core-foundation-sys", version = "=0.8.7", default-features = true, features = ["link"] }
+core-graphics-0_24_0 = { package = "core-graphics", version = "=0.24.0", default-features = true, features = ["link"] }
+core-graphics-types-0_2_0 = { package = "core-graphics-types", version = "=0.2.0", default-features = false, features = ["link"] }
+core-text-21_0_0 = { package = "core-text", version = "=21.0.0", default-features = true, features = ["link", "mountainlion"] }
+core_detect-1_0_0 = { package = "core_detect", version = "=1.0.0", default-features = true }
 coreaudio-rs-0_14_2 = { package = "coreaudio-rs", version = "=0.14.2", default-features = false, features = ["audio_toolbox", "core_audio"] }
 coven-0_1_0 = { package = "coven", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
 coven-base-0_1_0 = { package = "coven-base", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
@@ -144,8 +167,14 @@ crc-3_3_0 = { package = "crc", version = "=3.3.0", default-features = false }
 crc-catalog-2_4_0 = { package = "crc-catalog", version = "=2.4.0", default-features = false }
 crc-fast-1_9_0 = { package = "crc-fast", version = "=1.9.0", default-features = true, features = ["alloc", "digest", "ffi", "panic-handler", "std"] }
 crc32fast-1_5_0 = { package = "crc32fast", version = "=1.5.0", default-features = true, features = ["std"] }
+crossbeam-deque-0_8_8 = { package = "crossbeam-deque", version = "=0.8.8", default-features = true, features = ["std"] }
+crossbeam-epoch-0_9_21 = { package = "crossbeam-epoch", version = "=0.9.21", default-features = false, features = ["alloc", "std"] }
+crossbeam-queue-0_3_14 = { package = "crossbeam-queue", version = "=0.3.14", default-features = true, features = ["alloc", "std"] }
+crossbeam-utils-0_8_22 = { package = "crossbeam-utils", version = "=0.8.22", default-features = true, features = ["std"] }
+crunchy-0_2_4 = { package = "crunchy", version = "=0.2.4", default-features = true, features = ["limit_128"] }
 crypto-common-0_1_7 = { package = "crypto-common", version = "=0.1.7", default-features = false, features = ["getrandom", "rand_core", "std"] }
 crypto-common-0_2_2 = { package = "crypto-common", version = "=0.2.2", default-features = false }
+ctor-1_0_15 = { package = "ctor", version = "=1.0.15", default-features = true, features = ["priority", "proc_macro", "std"] }
 ctr-0_9_2 = { package = "ctr", version = "=0.9.2", default-features = false }
 ctutils-0_4_5 = { package = "ctutils", version = "=0.4.5", default-features = false }
 curve25519-dalek-5_1_0 = { package = "curve25519-dalek", version = "=5.1.0", default-features = false, features = ["digest", "precomputed-tables", "zeroize"] }
@@ -159,14 +188,20 @@ darling_macro-0_24_1 = { package = "darling_macro", version = "=0.24.1", default
 dasp_frame-0_11_0 = { package = "dasp_frame", version = "=0.11.0", default-features = true, features = ["std"] }
 dasp_sample-0_11_0 = { package = "dasp_sample", version = "=0.11.0", default-features = true, features = ["std"] }
 data-encoding-2_11_1 = { package = "data-encoding", version = "=2.11.1", default-features = true, features = ["alloc", "std"] }
+data-url-0_3_2 = { package = "data-url", version = "=0.3.2", default-features = true, features = ["alloc", "std"] }
 der-0_7_10 = { package = "der", version = "=0.7.10", default-features = false, features = ["alloc", "oid", "pem", "std", "zeroize"] }
 deranged-0_5_8 = { package = "deranged", version = "=0.5.8", default-features = true, features = ["powerfmt"] }
 derive_builder_core-0_20_2 = { package = "derive_builder_core", version = "=0.20.2", default-features = false, features = ["lib_has_std"] }
 derive_builder_macro-0_20_2 = { package = "derive_builder_macro", version = "=0.20.2", default-features = false, features = ["lib_has_std"] }
+derive_more-2_1_1 = { package = "derive_more", version = "=2.1.1", default-features = true, features = ["add", "add_assign", "deref", "deref_mut", "from_str", "mul", "mul_assign", "not", "std"] }
+derive_more-impl-2_1_1 = { package = "derive_more-impl", version = "=2.1.1", default-features = true, features = ["add", "add_assign", "deref", "deref_mut", "from_str", "mul", "mul_assign", "not"] }
 digest-0_10_7 = { package = "digest", version = "=0.10.7", default-features = true, features = ["alloc", "block-buffer", "const-oid", "core-api", "mac", "oid", "std", "subtle"] }
 digest-0_11_3 = { package = "digest", version = "=0.11.3", default-features = true, features = ["alloc", "block-api", "mac", "oid", "zeroize"] }
-dispatch2-0_3_1 = { package = "dispatch2", version = "=0.3.1", default-features = false, features = ["alloc", "objc2"] }
+dirs-6_0_0 = { package = "dirs", version = "=6.0.0", default-features = false }
+dirs-sys-0_5_0 = { package = "dirs-sys", version = "=0.5.0", default-features = false }
+dispatch2-0_3_1 = { package = "dispatch2", version = "=0.3.1", default-features = false, features = ["alloc", "block2", "objc2", "std"] }
 displaydoc-0_2_5 = { package = "displaydoc", version = "=0.2.5", default-features = false }
+document-features-0_2_12 = { package = "document-features", version = "=0.2.12", default-features = true }
 dunce-1_0_5 = { package = "dunce", version = "=1.0.5", default-features = false }
 dyn-clone-1_0_20 = { package = "dyn-clone", version = "=1.0.20", default-features = false }
 ebur128-0_1_10 = { package = "ebur128", version = "=0.1.10", default-features = false }
@@ -177,28 +212,44 @@ encoding_rs-0_8_35 = { package = "encoding_rs", version = "=0.8.35", default-fea
 endi-1_1_1 = { package = "endi", version = "=1.1.1", default-features = true, features = ["std"] }
 enumflags2-0_7_12 = { package = "enumflags2", version = "=0.7.12", default-features = false, features = ["serde"] }
 enumflags2_derive-0_7_12 = { package = "enumflags2_derive", version = "=0.7.12", default-features = false }
+enumn-0_1_14 = { package = "enumn", version = "=0.1.14", default-features = false }
 equivalent-1_0_2 = { package = "equivalent", version = "=1.0.2", default-features = false }
 errno-0_3_14 = { package = "errno", version = "=0.3.14", default-features = true, features = ["std"] }
+etagere-0_2_15 = { package = "etagere", version = "=0.2.15", default-features = false }
+euclid-0_22_14 = { package = "euclid", version = "=0.22.14", default-features = true, features = ["libm", "std"] }
+event-listener-5_4_1 = { package = "event-listener", version = "=5.4.1", default-features = false, features = ["parking", "std"] }
+event-listener-strategy-0_5_4 = { package = "event-listener-strategy", version = "=0.5.4", default-features = false, features = ["std"] }
+exr-1_74_3 = { package = "exr", version = "=1.74.3", default-features = false, features = ["rayon"] }
 fallible-iterator-0_3_0 = { package = "fallible-iterator", version = "=0.3.0", default-features = true, features = ["alloc"] }
 fallible-streaming-iterator-0_1_9 = { package = "fallible-streaming-iterator", version = "=0.1.9", default-features = false }
 fastrand-2_5_0 = { package = "fastrand", version = "=2.5.0", default-features = true, features = ["alloc", "std"] }
+fax-0_2_7 = { package = "fax", version = "=0.2.7", default-features = false }
 fdeflate-0_3_7 = { package = "fdeflate", version = "=0.3.7", default-features = false }
 ffmpeg-next-8_1_0 = { package = "ffmpeg-next", version = "=8.1.0", default-features = false, features = ["codec", "format", "software-resampling"] }
 ffmpeg-sys-next-8_1_0 = { package = "ffmpeg-sys-next", version = "=8.1.0", default-features = false, features = ["avcodec", "avformat", "swresample"] }
-find-msvc-tools-0_1_9 = { package = "find-msvc-tools", version = "=0.1.9", default-features = false }
+find-msvc-tools-0_1_18 = { package = "find-msvc-tools", version = "=0.1.18", default-features = false }
 fixed_decimal-0_7_3 = { package = "fixed_decimal", version = "=0.7.3", default-features = false }
+fixedbitset-0_5_9 = { package = "fixedbitset", version = "=0.5.9", default-features = false }
 flate2-1_1_10 = { package = "flate2", version = "=1.1.10", default-features = true, features = ["any_impl", "miniz_oxide", "runtime_detection", "rust_backend"] }
+float-cmp-0_9_0 = { package = "float-cmp", version = "=0.9.0", default-features = false, features = ["std"] }
+float-ord-0_3_2 = { package = "float-ord", version = "=0.3.2", default-features = false }
 flume-0_12_0 = { package = "flume", version = "=0.12.0", default-features = false, features = ["async", "futures-core", "futures-sink"] }
 fnv-1_0_7 = { package = "fnv", version = "=1.0.7", default-features = true, features = ["std"] }
 foldhash-0_2_0 = { package = "foldhash", version = "=0.2.0", default-features = false }
+font-types-0_12_7 = { package = "font-types", version = "=0.12.7", default-features = false, features = ["bytemuck", "std"] }
+fontdb-0_24_0 = { package = "fontdb", version = "=0.24.0", default-features = false, features = ["fontconfig", "fontconfig-parser", "fs", "memmap", "memmap2", "std"] }
+foreign-types-0_5_0 = { package = "foreign-types", version = "=0.5.0", default-features = true, features = ["std"] }
+foreign-types-macros-0_2_4 = { package = "foreign-types-macros", version = "=0.2.4", default-features = false, features = ["std"] }
+foreign-types-shared-0_3_1 = { package = "foreign-types-shared", version = "=0.3.1", default-features = false }
 form_urlencoded-1_2_3 = { package = "form_urlencoded", version = "=1.2.3", default-features = true, features = ["alloc", "std"] }
 fs-err-3_3_1 = { package = "fs-err", version = "=3.3.1", default-features = false }
 fs_extra-1_3_0 = { package = "fs_extra", version = "=1.3.0", default-features = false }
 fsevent-sys-4_1_0 = { package = "fsevent-sys", version = "=4.1.0", default-features = false }
-futures-0_3_32 = { package = "futures", version = "=0.3.32", default-features = true, features = ["alloc", "async-await", "executor", "futures-executor", "std"] }
+futures-0_3_34 = { package = "futures", version = "=0.3.34", default-features = true, features = ["alloc", "async-await", "executor", "futures-executor", "std"] }
 futures-channel-0_3_34 = { package = "futures-channel", version = "=0.3.34", default-features = true, features = ["alloc", "futures-sink", "sink", "std"] }
+futures-concurrency-7_7_1 = { package = "futures-concurrency", version = "=7.7.1", default-features = true, features = ["alloc", "std"] }
 futures-core-0_3_34 = { package = "futures-core", version = "=0.3.34", default-features = true, features = ["alloc", "std"] }
-futures-executor-0_3_32 = { package = "futures-executor", version = "=0.3.32", default-features = false, features = ["std"] }
+futures-executor-0_3_34 = { package = "futures-executor", version = "=0.3.34", default-features = false, features = ["std"] }
 futures-io-0_3_34 = { package = "futures-io", version = "=0.3.34", default-features = true, features = ["std"] }
 futures-lite-2_6_1 = { package = "futures-lite", version = "=2.6.1", default-features = false, features = ["alloc", "fastrand", "futures-io", "parking", "std"] }
 futures-macro-0_3_34 = { package = "futures-macro", version = "=0.3.34", default-features = false }
@@ -212,11 +263,29 @@ getrandom-0_4_3 = { package = "getrandom", version = "=0.4.3", default-features 
 getset-0_1_7 = { package = "getset", version = "=0.1.7", default-features = false }
 ghash-0_5_1 = { package = "ghash", version = "=0.5.1", default-features = false }
 gif-0_14_2 = { package = "gif", version = "=0.14.2", default-features = true, features = ["color_quant", "raii_no_panic", "std"] }
+gimli-0_34_1 = { package = "gimli", version = "=0.34.1", default-features = false, features = ["read", "read-core"] }
 glob-0_3_3 = { package = "glob", version = "=0.3.3", default-features = false }
 goblin-0_8_2 = { package = "goblin", version = "=0.8.2", default-features = true, features = ["alloc", "archive", "elf32", "elf64", "endian_fd", "log", "mach32", "mach64", "pe32", "pe64", "std"] }
-hashbrown-0_16_1 = { package = "hashbrown", version = "=0.16.1", default-features = false }
+gpui-0_3_0 = { package = "gpui", version = "=0.3.0", default-features = false, features = ["proptest", "test-support", "wayland", "x11"] }
+gpui-macros-0_3_0 = { package = "gpui-macros", version = "=0.3.0", default-features = false }
+gpui_derive_refineable-0_3_0 = { package = "gpui_derive_refineable", version = "=0.3.0", default-features = false }
+gpui_http_client-0_3_0 = { package = "gpui_http_client", version = "=0.3.0", default-features = false, features = ["test-support"] }
+gpui_platform-0_3_0 = { package = "gpui_platform", version = "=0.3.0", default-features = false, features = ["font-kit", "runtime_shaders", "wayland", "x11"] }
+gpui_platform_apple-0_3_0 = { package = "gpui_platform_apple", version = "=0.3.0", default-features = true, features = ["font-kit", "runtime_shaders"] }
+gpui_platform_macos-0_3_0 = { package = "gpui_platform_macos", version = "=0.3.0", default-features = false, features = ["font-kit", "runtime_shaders"] }
+gpui_refineable-0_3_0 = { package = "gpui_refineable", version = "=0.3.0", default-features = false }
+gpui_scheduler-0_3_0 = { package = "gpui_scheduler", version = "=0.3.0", default-features = false }
+gpui_shared_string-0_3_0 = { package = "gpui_shared_string", version = "=0.3.0", default-features = false }
+gpui_sum_tree-0_3_0 = { package = "gpui_sum_tree", version = "=0.3.0", default-features = false }
+gpui_util-0_3_0 = { package = "gpui_util", version = "=0.3.0", default-features = false }
+half-2_7_1 = { package = "half", version = "=2.7.1", default-features = true, features = ["alloc", "std"] }
+harfrust-0_12_0 = { package = "harfrust", version = "=0.12.0", default-features = true, features = ["std"] }
+hash32-0_3_1 = { package = "hash32", version = "=0.3.1", default-features = false }
+hashbrown-0_16_1 = { package = "hashbrown", version = "=0.16.1", default-features = false, features = ["default-hasher"] }
 hashbrown-0_17_0 = { package = "hashbrown", version = "=0.17.0", default-features = true, features = ["allocator-api2", "default-hasher", "equivalent", "inline-more", "raw-entry"] }
 hashlink-0_12_2 = { package = "hashlink", version = "=0.12.2", default-features = false }
+heapless-0_9_4 = { package = "heapless", version = "=0.9.4", default-features = false }
+heck-0_4_1 = { package = "heck", version = "=0.4.1", default-features = true }
 heck-0_5_0 = { package = "heck", version = "=0.5.0", default-features = false }
 hex-0_4_3 = { package = "hex", version = "=0.4.3", default-features = true, features = ["alloc", "std"] }
 hkdf-0_12_4 = { package = "hkdf", version = "=0.12.4", default-features = false }
@@ -264,45 +333,60 @@ idna-1_1_0 = { package = "idna", version = "=1.1.0", default-features = false, f
 idna_adapter-1_2_1 = { package = "idna_adapter", version = "=1.2.1", default-features = false, features = ["compiled_data"] }
 if-addrs-0_15_0 = { package = "if-addrs", version = "=0.15.0", default-features = false, features = ["link-local"] }
 if-watch-3_2_2 = { package = "if-watch", version = "=3.2.2", default-features = false, features = ["tokio"] }
-image-0_25_10 = { package = "image", version = "=0.25.10", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
+image-0_25_10 = { package = "image", version = "=0.25.10", default-features = false, features = ["bmp", "dds", "exr", "ff", "gif", "hdr", "ico", "jpeg", "png", "pnm", "qoi", "rayon", "tga", "tiff", "webp"] }
 image-webp-0_2_4 = { package = "image-webp", version = "=0.2.4", default-features = false }
+imagesize-0_15_0 = { package = "imagesize", version = "=0.15.0", default-features = true, features = ["aesprite", "astc", "atc", "bmp", "dds", "eac", "etc2", "exr", "farbfeld", "gif", "hdr", "heif", "ico", "ilbm", "jpeg", "jxl", "ktx2", "mod", "png", "pnm", "psd", "pvrtc", "qoi", "tga", "tiff", "vtf", "webp"] }
 indexmap-2_13_0 = { package = "indexmap", version = "=2.13.0", default-features = true, features = ["serde", "std"] }
 inout-0_1_4 = { package = "inout", version = "=0.1.4", default-features = false, features = ["block-padding"] }
 inout-0_2_4 = { package = "inout", version = "=0.2.4", default-features = false }
+inventory-0_3_27 = { package = "inventory", version = "=0.3.27", default-features = false }
 ipnet-2_12_0 = { package = "ipnet", version = "=2.12.0", default-features = true, features = ["std"] }
 iri-string-0_7_10 = { package = "iri-string", version = "=0.7.10", default-features = true, features = ["alloc", "std"] }
 itertools-0_13_0 = { package = "itertools", version = "=0.13.0", default-features = true, features = ["use_alloc", "use_std"] }
+itertools-0_14_0 = { package = "itertools", version = "=0.14.0", default-features = true, features = ["use_alloc", "use_std"] }
 itoa-1_0_17 = { package = "itoa", version = "=1.0.17", default-features = false }
+jiff-0_2_46 = { package = "jiff", version = "=0.2.46", default-features = true, features = ["alloc", "perf-inline", "std", "tz-fat", "tz-system", "tzdb-bundle-platform", "tzdb-concatenated", "tzdb-zoneinfo"] }
+jiff-core-0_1_8 = { package = "jiff-core", version = "=0.1.8", default-features = false, features = ["alloc", "std", "tz-fat"] }
 jni-macros-0_22_4 = { package = "jni-macros", version = "=0.22.4", default-features = false }
 jni-sys-macros-0_4_1 = { package = "jni-sys-macros", version = "=0.4.1", default-features = false }
 jobserver-0_1_34 = { package = "jobserver", version = "=0.1.34", default-features = false }
 jpeg-decoder-0_3_2 = { package = "jpeg-decoder", version = "=0.3.2", default-features = false }
 keyring-core-1_0_1 = { package = "keyring-core", version = "=1.0.1", default-features = false }
+kurbo-0_13_2 = { package = "kurbo", version = "=0.13.2", default-features = true, features = ["std"] }
 lazy_static-1_5_0 = { package = "lazy_static", version = "=1.5.0", default-features = false, features = ["spin", "spin_no_std"] }
+lebe-0_5_3 = { package = "lebe", version = "=0.5.3", default-features = false }
 libc-0_2_191 = { package = "libc", version = "=0.2.191", default-features = true, features = ["std"] }
 libloading-0_8_9 = { package = "libloading", version = "=0.8.9", default-features = false }
 libm-0_2_16 = { package = "libm", version = "=0.2.16", default-features = true, features = ["arch"] }
 libsqlite3-sys-0_40_0 = { package = "libsqlite3-sys", version = "=0.40.0", default-features = true, features = ["bindgen", "buildtime_bindgen", "bundled", "bundled_bindings", "cc", "column_metadata", "min_sqlite_version_3_45_3", "pkg-config", "preupdate_hook", "session", "vcpkg"] }
+link-section-0_19_5 = { package = "link-section", version = "=0.19.5", default-features = false }
+linktime-proc-macro-0_2_3 = { package = "linktime-proc-macro", version = "=0.2.3", default-features = true, features = ["ctor"] }
 litemap-0_8_1 = { package = "litemap", version = "=0.8.1", default-features = false, features = ["alloc"] }
+litrs-1_1_0 = { package = "litrs", version = "=1.1.0", default-features = false }
 local-ip-address-0_6_13 = { package = "local-ip-address", version = "=0.6.13", default-features = false }
 lock_api-0_4_14 = { package = "lock_api", version = "=0.4.14", default-features = true, features = ["atomic_usize"] }
 lofty-0_25_4 = { package = "lofty", version = "=0.25.4", default-features = true, features = ["id3v2_compression_support"] }
 lofty_attr-0_13_0 = { package = "lofty_attr", version = "=0.13.0", default-features = false }
-log-0_4_34 = { package = "log", version = "=0.4.34", default-features = false, features = ["alloc", "std"] }
+log-0_4_34 = { package = "log", version = "=0.4.34", default-features = false, features = ["alloc", "serde", "serde_core", "std"] }
 lru-0_18_2 = { package = "lru", version = "=0.18.2", default-features = true, features = ["hashbrown"] }
+lyon_geom-1_0_20 = { package = "lyon_geom", version = "=1.0.20", default-features = false, features = ["std"] }
+lyon_path-1_0_19 = { package = "lyon_path", version = "=1.0.19", default-features = true, features = ["std"] }
 mach2-0_6_0 = { package = "mach2", version = "=0.6.0", default-features = true }
+macro_rules_attribute-proc_macro-0_2_3 = { package = "macro_rules_attribute-proc_macro", version = "=0.2.3", default-features = false }
 matchers-0_2_0 = { package = "matchers", version = "=0.2.0", default-features = false }
 matchit-0_8_4 = { package = "matchit", version = "=0.8.4", default-features = true }
 md-5-0_10_6 = { package = "md-5", version = "=0.10.6", default-features = true, features = ["std"] }
 md-5-0_11_0 = { package = "md-5", version = "=0.11.0", default-features = true, features = ["alloc", "oid"] }
 mdns-sd-0_20_2 = { package = "mdns-sd", version = "=0.20.2", default-features = true, features = ["async", "log", "logging"] }
 memchr-2_8_0 = { package = "memchr", version = "=2.8.0", default-features = true, features = ["alloc", "std"] }
+memmap2-0_9_12 = { package = "memmap2", version = "=0.9.12", default-features = false }
 mime-0_3_17 = { package = "mime", version = "=0.3.17", default-features = false }
 minimal-lexical-0_2_1 = { package = "minimal-lexical", version = "=0.2.1", default-features = false, features = ["std"] }
 miniz_oxide-0_8_9 = { package = "miniz_oxide", version = "=0.8.9", default-features = true, features = ["simd", "simd-adler32", "with-alloc"] }
 miniz_oxide-0_9_1 = { package = "miniz_oxide", version = "=0.9.1", default-features = true, features = ["simd", "simd-adler32", "with-alloc"] }
 mio-1_2_2 = { package = "mio", version = "=1.2.2", default-features = true, features = ["log", "net", "os-ext", "os-poll"] }
 moxcms-0_8_1 = { package = "moxcms", version = "=0.8.1", default-features = true, features = ["avx", "avx_luts", "avx_shaper_fixed_point_paths", "avx_shaper_paths", "lut", "neon", "neon_luts", "neon_shaper_fixed_point_paths", "neon_shaper_paths", "sse", "sse_luts", "sse_shaper_fixed_point_paths", "sse_shaper_paths"] }
+multiversion-macros-0_8_1 = { package = "multiversion-macros", version = "=0.8.1", default-features = false, features = ["std"] }
 natord-1_0_9 = { package = "natord", version = "=1.0.9", default-features = false }
 neli-proc-macros-0_2_2 = { package = "neli-proc-macros", version = "=0.2.2", default-features = false }
 nom-7_1_3 = { package = "nom", version = "=7.1.3", default-features = true, features = ["alloc", "std"] }
@@ -319,18 +403,33 @@ num-traits-0_2_19 = { package = "num-traits", version = "=0.2.19", default-featu
 num_cpus-1_17_0 = { package = "num_cpus", version = "=1.17.0", default-features = false }
 num_enum_derive-0_7_5 = { package = "num_enum_derive", version = "=0.7.5", default-features = false, features = ["proc-macro-crate", "std"] }
 oauth2-5_0_0 = { package = "oauth2", version = "=5.0.0", default-features = false }
+objc-sys-0_3_5 = { package = "objc-sys", version = "=0.3.5", default-features = false, features = ["alloc", "std"] }
+objc2-0_5_3 = { package = "objc2", version = "=0.5.3", default-features = true, features = ["alloc", "std"] }
 objc2-0_6_5 = { package = "objc2", version = "=0.6.5", default-features = true, features = ["alloc", "std"] }
+objc2-app-kit-0_2_2 = { package = "objc2-app-kit", version = "=0.2.2", default-features = true, features = ["NSAccessibility", "NSAccessibilityConstants", "NSAccessibilityElement", "NSAccessibilityProtocols", "NSColor", "NSResponder", "NSText", "NSView", "NSWindow", "alloc", "bitflags", "std"] }
+objc2-app-kit-0_3_2 = { package = "objc2-app-kit", version = "=0.3.2", default-features = false, features = ["NSAlert", "NSAppearance", "NSApplication", "NSButton", "NSCell", "NSColor", "NSControl", "NSCursor", "NSDocumentController", "NSDragging", "NSDraggingItem", "NSEvent", "NSGraphics", "NSImage", "NSMenu", "NSMenuItem", "NSOpenPanel", "NSPanel", "NSPasteboard", "NSResponder", "NSRunningApplication", "NSSavePanel", "NSScreen", "NSScroller", "NSTrackingArea", "NSView", "NSVisualEffectView", "NSWindow", "NSWorkspace", "bitflags", "block2", "objc2-core-foundation", "objc2-quartz-core", "objc2-uniform-type-identifiers"] }
 objc2-audio-toolbox-0_3_2 = { package = "objc2-audio-toolbox", version = "=0.3.2", default-features = false, features = ["AUComponent", "AudioCodec", "AudioComponent", "AudioFormat", "AudioOutputUnit", "AudioServices", "AudioSession", "AudioUnitProperties", "alloc", "bitflags", "libc", "objc2-core-audio", "objc2-core-audio-types", "objc2-core-foundation", "std"] }
 objc2-cloud-kit-0_3_2 = { package = "objc2-cloud-kit", version = "=0.3.2", default-features = false, features = ["CKAcceptSharesOperation", "CKAsset", "CKContainer", "CKDatabase", "CKDatabaseOperation", "CKError", "CKFetchRecordZonesOperation", "CKFetchRecordsOperation", "CKFetchShareMetadataOperation", "CKFetchShareParticipantsOperation", "CKModifyRecordZonesOperation", "CKModifyRecordsOperation", "CKOperation", "CKQuery", "CKQueryOperation", "CKRecord", "CKRecordID", "CKRecordZone", "CKRecordZoneID", "CKReference", "CKShare", "CKShareMetadata", "CKShareParticipant", "CKUserIdentity", "CKUserIdentityLookupInfo", "alloc", "bitflags", "block2", "std"] }
 objc2-core-audio-0_3_2 = { package = "objc2-core-audio", version = "=0.3.2", default-features = false, features = ["AudioHardware", "AudioHardwareDeprecated", "alloc", "objc2", "objc2-core-audio-types", "objc2-foundation", "std"] }
 objc2-core-audio-types-0_3_2 = { package = "objc2-core-audio-types", version = "=0.3.2", default-features = false, features = ["CoreAudioBaseTypes", "alloc", "bitflags", "objc2", "std"] }
-objc2-core-foundation-0_3_2 = { package = "objc2-core-foundation", version = "=0.3.2", default-features = true, features = ["CFArray", "CFAttributedString", "CFAvailability", "CFBag", "CFBinaryHeap", "CFBitVector", "CFBundle", "CFByteOrder", "CFCGTypes", "CFCalendar", "CFCharacterSet", "CFData", "CFDate", "CFDateFormatter", "CFDictionary", "CFError", "CFFileDescriptor", "CFFileSecurity", "CFLocale", "CFMachPort", "CFMessagePort", "CFNotificationCenter", "CFNumber", "CFNumberFormatter", "CFPlugIn", "CFPlugInCOM", "CFPreferences", "CFPropertyList", "CFRunLoop", "CFSet", "CFSocket", "CFStream", "CFString", "CFStringEncodingExt", "CFStringTokenizer", "CFTimeZone", "CFTree", "CFURL", "CFURLAccess", "CFURLEnumerator", "CFUUID", "CFUserNotification", "CFUtilities", "CFXMLNode", "CFXMLParser", "alloc", "bitflags", "block2", "dispatch2", "libc", "objc2", "std"] }
+objc2-core-foundation-0_3_2 = { package = "objc2-core-foundation", version = "=0.3.2", default-features = true, features = ["CFArray", "CFAttributedString", "CFAvailability", "CFBag", "CFBase", "CFBinaryHeap", "CFBitVector", "CFBundle", "CFByteOrder", "CFCGTypes", "CFCalendar", "CFCharacterSet", "CFData", "CFDate", "CFDateFormatter", "CFDictionary", "CFError", "CFFileDescriptor", "CFFileSecurity", "CFLocale", "CFMachPort", "CFMessagePort", "CFNotificationCenter", "CFNumber", "CFNumberFormatter", "CFPlugIn", "CFPlugInCOM", "CFPreferences", "CFPropertyList", "CFRunLoop", "CFSet", "CFSocket", "CFStream", "CFString", "CFStringEncodingExt", "CFStringTokenizer", "CFTimeZone", "CFTree", "CFURL", "CFURLAccess", "CFURLEnumerator", "CFUUID", "CFUserNotification", "CFUtilities", "CFXMLNode", "CFXMLParser", "alloc", "bitflags", "block2", "dispatch2", "libc", "objc2", "std"] }
+objc2-core-graphics-0_3_2 = { package = "objc2-core-graphics", version = "=0.3.2", default-features = false, features = ["CGColor", "CGColorSpace", "CGContext", "CGDirectDisplay", "CGPath", "bitflags", "objc2"] }
+objc2-core-text-0_3_2 = { package = "objc2-core-text", version = "=0.3.2", default-features = false, features = ["CTFont", "CTFontDescriptor", "CTParagraphStyle", "alloc", "bitflags", "std"] }
+objc2-core-video-0_3_2 = { package = "objc2-core-video", version = "=0.3.2", default-features = false, features = ["CVBuffer", "CVHostTime", "CVImageBuffer", "CVMetalTexture", "CVMetalTextureCache", "CVPixelBuffer", "CVReturn", "bitflags", "objc2", "objc2-metal"] }
 objc2-encode-4_1_0 = { package = "objc2-encode", version = "=4.1.0", default-features = false, features = ["alloc", "std"] }
-objc2-foundation-0_3_2 = { package = "objc2-foundation", version = "=0.3.2", default-features = false, features = ["NSArray", "NSCoder", "NSData", "NSDate", "NSDictionary", "NSEnumerator", "NSError", "NSObjCRuntime", "NSObject", "NSOperation", "NSPersonNameComponents", "NSPredicate", "NSSortDescriptor", "NSString", "NSURL", "NSUUID", "NSValue", "alloc", "bitflags", "std"] }
+objc2-foundation-0_2_2 = { package = "objc2-foundation", version = "=0.2.2", default-features = true, features = ["NSArray", "NSAttributedString", "NSBundle", "NSCoder", "NSData", "NSDate", "NSDictionary", "NSError", "NSGeometry", "NSNotification", "NSObjCRuntime", "NSObject", "NSRange", "NSString", "NSThread", "NSURL", "NSUndoManager", "NSValue", "alloc", "bitflags", "std"] }
+objc2-foundation-0_3_2 = { package = "objc2-foundation", version = "=0.3.2", default-features = false, features = ["NSAppleEventDescriptor", "NSArray", "NSAttributedString", "NSBundle", "NSCalendar", "NSCoder", "NSData", "NSDate", "NSDictionary", "NSEnumerator", "NSError", "NSException", "NSFileManager", "NSFileWrapper", "NSFormatter", "NSGeometry", "NSItemProvider", "NSLocale", "NSNotification", "NSNull", "NSObjCRuntime", "NSObject", "NSOperation", "NSPersonNameComponents", "NSPredicate", "NSProcessInfo", "NSRange", "NSRunLoop", "NSSet", "NSSortDescriptor", "NSString", "NSThread", "NSURL", "NSUUID", "NSUndoManager", "NSUserActivity", "NSValue", "NSZone", "alloc", "bitflags", "block2", "objc2-core-foundation", "std"] }
+objc2-metal-0_3_2 = { package = "objc2-metal", version = "=0.3.2", default-features = false, features = ["MTLAllocation", "MTLBlitCommandEncoder", "MTLBuffer", "MTLCommandBuffer", "MTLCommandEncoder", "MTLCommandQueue", "MTLDepthStencil", "MTLDevice", "MTLDrawable", "MTLGPUAddress", "MTLLibrary", "MTLPixelFormat", "MTLRenderCommandEncoder", "MTLRenderPass", "MTLRenderPipeline", "MTLResidencySet", "MTLResource", "MTLTexture", "MTLTypes", "alloc", "bitflags", "block2", "dispatch2", "objc2-core-foundation", "std"] }
+objc2-quartz-core-0_3_2 = { package = "objc2-quartz-core", version = "=0.3.2", default-features = false, features = ["CADisplayLink", "CALayer", "CAMediaTiming", "CAMediaTimingFunction", "CAMetalLayer", "CAOpenGLLayer", "alloc", "bitflags", "objc2-core-foundation", "objc2-core-graphics", "objc2-metal", "std"] }
+objc2-security-0_3_2 = { package = "objc2-security", version = "=0.3.2", default-features = false, features = ["SecBase", "SecItem", "alloc", "std"] }
+objc2-uniform-type-identifiers-0_3_2 = { package = "objc2-uniform-type-identifiers", version = "=0.3.2", default-features = false, features = ["UTCoreTypes", "UTType", "alloc", "std"] }
+objc2-user-notifications-0_3_2 = { package = "objc2-user-notifications", version = "=0.3.2", default-features = false, features = ["UNNotification", "UNNotificationAction", "UNNotificationCategory", "UNNotificationContent", "UNNotificationRequest", "UNNotificationResponse", "UNNotificationTrigger", "UNUserNotificationCenter", "alloc", "bitflags", "block2", "std"] }
+object-0_40_0 = { package = "object", version = "=0.40.0", default-features = false, features = ["archive", "coff", "elf", "macho", "pe", "read_core", "unaligned", "xcoff"] }
 ogg_pager-0_7_2 = { package = "ogg_pager", version = "=0.7.2", default-features = false }
 once_cell-1_21_4 = { package = "once_cell", version = "=1.21.4", default-features = true, features = ["alloc", "race", "std"] }
 opaque-debug-0_3_1 = { package = "opaque-debug", version = "=0.3.1", default-features = false }
 open-5_4_4 = { package = "open", version = "=5.4.4", default-features = false }
+option-ext-0_2_0 = { package = "option-ext", version = "=0.2.0", default-features = false }
 outref-0_5_2 = { package = "outref", version = "=0.5.2", default-features = false }
 panic-as-error-0_1_0 = { package = "panic-as-error", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false }
 parking-2_2_1 = { package = "parking", version = "=2.2.1", default-features = false }
@@ -338,8 +437,16 @@ parking_lot-0_12_5 = { package = "parking_lot", version = "=0.12.5", default-fea
 parking_lot_core-0_9_12 = { package = "parking_lot_core", version = "=0.9.12", default-features = false }
 paste-1_0_15 = { package = "paste", version = "=1.0.15", default-features = false }
 pastey-0_2_3 = { package = "pastey", version = "=0.2.3", default-features = false }
+pathfinder_geometry-0_5_1 = { package = "pathfinder_geometry", version = "=0.5.1", default-features = false }
+pathfinder_simd-0_5_7 = { package = "pathfinder_simd", version = "=0.5.7", default-features = false }
 pem-rfc7468-0_7_0 = { package = "pem-rfc7468", version = "=0.7.0", default-features = false, features = ["alloc"] }
 percent-encoding-2_3_2 = { package = "percent-encoding", version = "=2.3.2", default-features = true, features = ["alloc", "std"] }
+phf_generator-0_13_1 = { package = "phf_generator", version = "=0.13.1", default-features = false }
+phf_macros-0_13_1 = { package = "phf_macros", version = "=0.13.1", default-features = false }
+phf_shared-0_13_1 = { package = "phf_shared", version = "=0.13.1", default-features = false }
+pico-args-0_5_0 = { package = "pico-args", version = "=0.5.0", default-features = true, features = ["eq-separator"] }
+pin-project-1_2_0 = { package = "pin-project", version = "=1.2.0", default-features = false }
+pin-project-internal-1_2_0 = { package = "pin-project-internal", version = "=1.2.0", default-features = false }
 pin-project-lite-0_2_19 = { package = "pin-project-lite", version = "=0.2.19", default-features = false }
 pin-utils-0_1_0 = { package = "pin-utils", version = "=0.1.0", default-features = false }
 pkcs1-0_7_5 = { package = "pkcs1", version = "=0.7.5", default-features = false, features = ["alloc", "pem", "pkcs8", "std", "zeroize"] }
@@ -347,18 +454,29 @@ pkcs8-0_10_2 = { package = "pkcs8", version = "=0.10.2", default-features = fals
 pkg-config-0_3_33 = { package = "pkg-config", version = "=0.3.33", default-features = false }
 plain-0_2_3 = { package = "plain", version = "=0.2.3", default-features = false }
 png-0_18_1 = { package = "png", version = "=0.18.1", default-features = false }
+pollster-0_2_5 = { package = "pollster", version = "=0.2.5", default-features = false }
+pollster-0_4_0 = { package = "pollster", version = "=0.4.0", default-features = false }
 poly1305-0_8_0 = { package = "poly1305", version = "=0.8.0", default-features = false }
 poly1305-0_9_1 = { package = "poly1305", version = "=0.9.1", default-features = false }
+polycool-0_4_0 = { package = "polycool", version = "=0.4.0", default-features = false, features = ["std"] }
 polyval-0_6_2 = { package = "polyval", version = "=0.6.2", default-features = false }
+postage-0_5_0 = { package = "postage", version = "=0.5.0", default-features = false, features = ["blocking", "pollster"] }
 potential_utf-0_1_4 = { package = "potential_utf", version = "=0.1.4", default-features = false, features = ["alloc", "writeable", "zerovec"] }
 powerfmt-0_2_0 = { package = "powerfmt", version = "=0.2.0", default-features = false }
 ppv-lite86-0_2_21 = { package = "ppv-lite86", version = "=0.2.21", default-features = false, features = ["simd", "std"] }
 proc-macro-crate-3_5_0 = { package = "proc-macro-crate", version = "=3.5.0", default-features = false }
 proc-macro2-1_0_107 = { package = "proc-macro2", version = "=1.0.107", default-features = true, features = ["proc-macro", "span-locations"] }
+profiling-1_0_18 = { package = "profiling", version = "=1.0.18", default-features = true, features = ["procmacros", "profiling-procmacros"] }
+profiling-procmacros-1_0_18 = { package = "profiling-procmacros", version = "=1.0.18", default-features = false }
+proptest-1_12_0 = { package = "proptest", version = "=1.12.0", default-features = true, features = ["attr-macro", "bit-set", "fork", "proptest-macro", "regex-syntax", "rusty-fork", "std", "tempfile", "timeout"] }
+proptest-macro-0_6_0 = { package = "proptest-macro", version = "=0.6.0", default-features = false }
 prost-0_14_4 = { package = "prost", version = "=0.14.4", default-features = true, features = ["derive", "std"] }
 prost-derive-0_14_4 = { package = "prost-derive", version = "=0.14.4", default-features = false }
 pxfm-0_1_28 = { package = "pxfm", version = "=0.1.28", default-features = false }
+qoi-0_4_1 = { package = "qoi", version = "=0.4.1", default-features = true, features = ["std"] }
+quick-error-1_2_3 = { package = "quick-error", version = "=1.2.3", default-features = false }
 quick-error-2_0_1 = { package = "quick-error", version = "=2.0.1", default-features = false }
+quick-xml-0_41_0 = { package = "quick-xml", version = "=0.41.0", default-features = true }
 quote-1_0_47 = { package = "quote", version = "=1.0.47", default-features = true, features = ["proc-macro"] }
 rand-0_10_1 = { package = "rand", version = "=0.10.1", default-features = true, features = ["alloc", "std", "std_rng", "sys_rng", "thread_rng"] }
 rand-0_8_7 = { package = "rand", version = "=0.8.7", default-features = true, features = ["alloc", "getrandom", "libc", "rand_chacha", "std", "std_rng"] }
@@ -368,7 +486,12 @@ rand_chacha-0_9_0 = { package = "rand_chacha", version = "=0.9.0", default-featu
 rand_core-0_10_1 = { package = "rand_core", version = "=0.10.1", default-features = false }
 rand_core-0_6_4 = { package = "rand_core", version = "=0.6.4", default-features = false, features = ["alloc", "getrandom", "std"] }
 rand_core-0_9_5 = { package = "rand_core", version = "=0.9.5", default-features = false, features = ["os_rng", "std"] }
+rand_xorshift-0_5_0 = { package = "rand_xorshift", version = "=0.5.0", default-features = false }
+raw-window-handle-0_6_2 = { package = "raw-window-handle", version = "=0.6.2", default-features = false }
+rayon-1_12_0 = { package = "rayon", version = "=1.12.0", default-features = false }
+rayon-core-1_13_0 = { package = "rayon-core", version = "=1.13.0", default-features = false }
 rcgen-0_14_10 = { package = "rcgen", version = "=0.14.10", default-features = false, features = ["aws_lc_rs", "crypto"] }
+read-fonts-0_41_0 = { package = "read-fonts", version = "=0.41.0", default-features = false, features = ["experimental_font_api", "std"] }
 ref-cast-1_0_25 = { package = "ref-cast", version = "=1.0.25", default-features = false }
 ref-cast-impl-1_0_25 = { package = "ref-cast-impl", version = "=1.0.25", default-features = false }
 regex-1_12_3 = { package = "regex", version = "=1.12.3", default-features = true, features = ["perf", "perf-backtrack", "perf-cache", "perf-dfa", "perf-inline", "perf-literal", "perf-onepass", "std", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment"] }
@@ -376,12 +499,16 @@ regex-automata-0_4_14 = { package = "regex-automata", version = "=0.4.14", defau
 regex-lite-0_1_9 = { package = "regex-lite", version = "=0.1.9", default-features = true, features = ["std", "string"] }
 regex-syntax-0_8_10 = { package = "regex-syntax", version = "=0.8.10", default-features = true, features = ["std", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment"] }
 reqwest-0_13_5 = { package = "reqwest", version = "=0.13.5", default-features = false, features = ["__rustls", "__rustls-aws-lc-rs", "__tls", "blocking", "form", "json", "query", "rustls"] }
+resvg-0_49_0 = { package = "resvg", version = "=0.49.0", default-features = false, features = ["gif", "image-webp", "memmap-fonts", "raster-images", "system-fonts", "text"] }
+rgb-0_8_53 = { package = "rgb", version = "=0.8.53", default-features = true, features = ["argb", "as-bytes", "bytemuck", "grb"] }
 rmcp-3_9_0 = { package = "rmcp", version = "=3.9.0", default-features = true, features = ["base64", "macros", "schemars", "server", "server-side-http", "tower", "transport-async-rw", "transport-streamable-http-server", "transport-streamable-http-server-session", "transport-worker", "uuid"] }
 rmcp-macros-3_9_0 = { package = "rmcp-macros", version = "=3.9.0", default-features = false }
 roxmltree-0_20_0 = { package = "roxmltree", version = "=0.20.0", default-features = true, features = ["positions", "std"] }
+roxmltree-0_21_3 = { package = "roxmltree", version = "=0.21.3", default-features = true, features = ["positions", "std"] }
 rsa-0_9_10 = { package = "rsa", version = "=0.9.10", default-features = true, features = ["pem", "std", "u64_digit"] }
 rtrb-0_3_5 = { package = "rtrb", version = "=0.3.5", default-features = true, features = ["std"] }
 rusqlite-0_42_0 = { package = "rusqlite", version = "=0.42.0", default-features = true, features = ["blob", "bundled", "cache", "collation", "column_metadata", "fallible_uint", "ffi-sqlite-wasm-rs", "functions", "hashlink", "hooks", "limits", "modern_sqlite", "preupdate_hook", "session", "vtab", "wal"] }
+rustc-demangle-0_1_28 = { package = "rustc-demangle", version = "=0.1.28", default-features = false }
 rustc-hash-2_1_1 = { package = "rustc-hash", version = "=2.1.1", default-features = true, features = ["std"] }
 rustc_version-0_4_1 = { package = "rustc_version", version = "=0.4.1", default-features = false }
 rustix-1_1_5 = { package = "rustix", version = "=1.1.5", default-features = true, features = ["alloc", "fs", "process", "std", "time"] }
@@ -390,15 +517,17 @@ rustls-pki-types-1_14_0 = { package = "rustls-pki-types", version = "=1.14.0", d
 rustls-platform-verifier-0_7_1 = { package = "rustls-platform-verifier", version = "=0.7.1", default-features = false }
 rustls-webpki-0_103_16 = { package = "rustls-webpki", version = "=0.103.16", default-features = false, features = ["alloc", "aws-lc-rs", "std"] }
 rustversion-1_0_22 = { package = "rustversion", version = "=1.0.22", default-features = false }
+rusty-fork-0_3_1 = { package = "rusty-fork", version = "=0.3.1", default-features = false, features = ["timeout", "wait-timeout"] }
 ryu-1_0_23 = { package = "ryu", version = "=1.0.23", default-features = false }
 same-file-1_0_6 = { package = "same-file", version = "=1.0.6", default-features = false }
 scc-2_4_0 = { package = "scc", version = "=2.4.0", default-features = false }
-schemars-1_2_1 = { package = "schemars", version = "=1.2.1", default-features = true, features = ["chrono04", "derive", "schemars_derive", "std"] }
+schemars-1_2_1 = { package = "schemars", version = "=1.2.1", default-features = true, features = ["chrono04", "derive", "indexmap2", "schemars_derive", "std"] }
 schemars_derive-1_2_1 = { package = "schemars_derive", version = "=1.2.1", default-features = false }
 scopeguard-1_2_0 = { package = "scopeguard", version = "=1.2.0", default-features = false }
 scroll-0_12_0 = { package = "scroll", version = "=0.12.0", default-features = false, features = ["derive", "std"] }
 scroll_derive-0_12_1 = { package = "scroll_derive", version = "=0.12.1", default-features = false }
 sdd-3_0_10 = { package = "sdd", version = "=3.0.10", default-features = false }
+seahash-4_1_0 = { package = "seahash", version = "=4.1.0", default-features = true }
 security-framework-3_7_0 = { package = "security-framework", version = "=3.7.0", default-features = true, features = ["OSX_10_14", "OSX_10_15", "alpn", "session-tickets"] }
 security-framework-sys-2_17_0 = { package = "security-framework-sys", version = "=2.17.0", default-features = true, features = ["OSX_10_13", "OSX_10_15"] }
 semver-1_0_27 = { package = "semver", version = "=1.0.27", default-features = true, features = ["serde", "std"] }
@@ -406,9 +535,10 @@ serde-1_0_230 = { package = "serde", version = "=1.0.230", default-features = tr
 serde_core-1_0_230 = { package = "serde_core", version = "=1.0.230", default-features = true, features = ["alloc", "rc", "result", "std"] }
 serde_derive-1_0_230 = { package = "serde_derive", version = "=1.0.230", default-features = true }
 serde_derive_internals-0_29_1 = { package = "serde_derive_internals", version = "=0.29.1", default-features = false }
-serde_json-1_0_157 = { package = "serde_json", version = "=1.0.157", default-features = true, features = ["alloc", "raw_value", "std", "unbounded_depth"] }
+serde_json-1_0_157 = { package = "serde_json", version = "=1.0.157", default-features = true, features = ["alloc", "indexmap", "preserve_order", "raw_value", "std", "unbounded_depth"] }
 serde_path_to_error-0_1_20 = { package = "serde_path_to_error", version = "=0.1.20", default-features = false }
 serde_repr-0_1_21 = { package = "serde_repr", version = "=0.1.21", default-features = false }
+serde_spanned-0_6_9 = { package = "serde_spanned", version = "=0.6.9", default-features = false, features = ["serde"] }
 serde_spanned-1_1_2 = { package = "serde_spanned", version = "=1.1.2", default-features = false, features = ["alloc", "serde", "std"] }
 serde_urlencoded-0_7_1 = { package = "serde_urlencoded", version = "=0.7.1", default-features = false }
 serial_test-3_4_0 = { package = "serial_test", version = "=3.4.0", default-features = true, features = ["async", "logging"] }
@@ -427,13 +557,17 @@ signature-3_0_0 = { package = "signature", version = "=3.0.0", default-features 
 simd-adler32-0_3_9 = { package = "simd-adler32", version = "=0.3.9", default-features = true, features = ["const-generics", "std"] }
 simd_cesu8-1_2_0 = { package = "simd_cesu8", version = "=1.2.0", default-features = true, features = ["std"] }
 simdutf8-0_1_5 = { package = "simdutf8", version = "=0.1.5", default-features = false, features = ["std"] }
+simplecss-0_2_2 = { package = "simplecss", version = "=0.2.2", default-features = true, features = ["std"] }
 siphasher-1_0_3 = { package = "siphasher", version = "=1.0.3", default-features = true, features = ["std"] }
+skrifa-0_44_0 = { package = "skrifa", version = "=0.44.0", default-features = false, features = ["std"] }
 slab-0_4_12 = { package = "slab", version = "=0.4.12", default-features = false, features = ["std"] }
-smallvec-1_15_1 = { package = "smallvec", version = "=1.15.1", default-features = false, features = ["const_generics", "const_new", "union"] }
+slotmap-1_1_1 = { package = "slotmap", version = "=1.1.1", default-features = true, features = ["std"] }
+smallvec-1_16_7 = { package = "smallvec", version = "=1.16.7", default-features = false, features = ["const_generics", "const_new", "union"] }
 smawk-0_3_2 = { package = "smawk", version = "=0.3.2", default-features = false }
+smol_str-0_3_7 = { package = "smol_str", version = "=0.3.7", default-features = false, features = ["serde"] }
 socket-pktinfo-0_4_0 = { package = "socket-pktinfo", version = "=0.4.0", default-features = false }
-socket2-0_6_3 = { package = "socket2", version = "=0.6.3", default-features = false, features = ["all"] }
-spin-0_10_1 = { package = "spin", version = "=0.10.1", default-features = false, features = ["mutex", "once", "rwlock", "spin_mutex"] }
+socket2-0_6_7 = { package = "socket2", version = "=0.6.7", default-features = false, features = ["all"] }
+spin-0_10_1 = { package = "spin", version = "=0.10.1", default-features = false, features = ["lock_api", "mutex", "once", "rwlock", "spin_mutex"] }
 spin-0_9_9 = { package = "spin", version = "=0.9.9", default-features = true, features = ["barrier", "lazy", "lock_api", "lock_api_crate", "mutex", "once", "rwlock", "spin_mutex"] }
 spki-0_7_3 = { package = "spki", version = "=0.7.3", default-features = false, features = ["alloc", "pem", "std"] }
 sqlite3-parser-0_17_0 = { package = "sqlite3-parser", version = "=0.17.0", default-features = true, features = ["NDEBUG", "YYNOERRORRECOVERY"] }
@@ -444,8 +578,13 @@ sqlive-reads-0_1_0 = { package = "sqlive-reads", git = "https://github.com/bae-f
 sse-stream-0_2_6 = { package = "sse-stream", version = "=0.2.6", default-features = true }
 stable_deref_trait-1_2_1 = { package = "stable_deref_trait", version = "=1.2.1", default-features = false, features = ["alloc"] }
 static_assertions-1_1_0 = { package = "static_assertions", version = "=1.1.0", default-features = false }
+strict-num-0_1_1 = { package = "strict-num", version = "=0.1.1", default-features = true, features = ["approx-eq", "float-cmp"] }
 strsim-0_11_1 = { package = "strsim", version = "=0.11.1", default-features = false }
+strum-0_28_0 = { package = "strum", version = "=0.28.0", default-features = true, features = ["derive", "std", "strum_macros"] }
+strum_macros-0_28_0 = { package = "strum_macros", version = "=0.28.0", default-features = false }
 subtle-2_6_1 = { package = "subtle", version = "=2.6.1", default-features = true, features = ["const-generics", "i128", "std"] }
+svg_fmt-0_4_5 = { package = "svg_fmt", version = "=0.4.5", default-features = false }
+svgtypes-0_16_2 = { package = "svgtypes", version = "=0.16.2", default-features = true, features = ["std"] }
 syn-2_0_117 = { package = "syn", version = "=2.0.117", default-features = true, features = ["clone-impls", "derive", "extra-traits", "fold", "full", "parsing", "printing", "proc-macro", "visit", "visit-mut"] }
 syn-3_0_3 = { package = "syn", version = "=3.0.3", default-features = true, features = ["clone-impls", "derive", "extra-traits", "fold", "full", "parsing", "printing", "proc-macro", "visit", "visit-mut"] }
 sync_wrapper-1_0_2 = { package = "sync_wrapper", version = "=1.0.2", default-features = false, features = ["futures", "futures-core"] }
@@ -453,6 +592,8 @@ synstructure-0_13_2 = { package = "synstructure", version = "=0.13.2", default-f
 synstructure-0_14_0 = { package = "synstructure", version = "=0.14.0", default-features = true, features = ["proc-macro"] }
 system-configuration-0_7_0 = { package = "system-configuration", version = "=0.7.0", default-features = false }
 system-configuration-sys-0_6_0 = { package = "system-configuration-sys", version = "=0.6.0", default-features = false }
+taffy-0_16_1 = { package = "taffy", version = "=0.16.1", default-features = false, features = ["block_layout", "flexbox", "grid", "std", "taffy_tree"] }
+target-features-0_1_6 = { package = "target-features", version = "=0.1.6", default-features = false }
 target-lexicon-0_13_5 = { package = "target-lexicon", version = "=0.13.5", default-features = true }
 tempfile-3_27_0 = { package = "tempfile", version = "=3.27.0", default-features = true, features = ["getrandom"] }
 termcolor-1_4_1 = { package = "termcolor", version = "=1.4.1", default-features = false }
@@ -462,8 +603,12 @@ thiserror-2_0_21 = { package = "thiserror", version = "=2.0.21", default-feature
 thiserror-impl-1_0_69 = { package = "thiserror-impl", version = "=1.0.69", default-features = false }
 thiserror-impl-2_0_21 = { package = "thiserror-impl", version = "=2.0.21", default-features = false }
 thread_local-1_1_9 = { package = "thread_local", version = "=1.1.9", default-features = false }
+tiff-0_11_3 = { package = "tiff", version = "=0.11.3", default-features = true, features = ["deflate", "fax", "jpeg", "lzw"] }
 time-0_3_47 = { package = "time", version = "=0.3.47", default-features = true, features = ["alloc", "formatting", "parsing", "std"] }
 time-core-0_1_8 = { package = "time-core", version = "=0.1.8", default-features = false }
+tiny-keccak-2_0_2 = { package = "tiny-keccak", version = "=2.0.2", default-features = true, features = ["shake"] }
+tiny-skia-0_12_0 = { package = "tiny-skia", version = "=0.12.0", default-features = true, features = ["png-format", "simd", "std"] }
+tiny-skia-path-0_12_0 = { package = "tiny-skia-path", version = "=0.12.0", default-features = true, features = ["std"] }
 tinystr-0_8_5 = { package = "tinystr", version = "=0.8.5", default-features = false, features = ["alloc", "zerovec"] }
 tinyvec-1_10_0 = { package = "tinyvec", version = "=1.10.0", default-features = true, features = ["alloc", "tinyvec_macros"] }
 tinyvec_macros-0_1_1 = { package = "tinyvec_macros", version = "=0.1.1", default-features = false }
@@ -472,10 +617,14 @@ tokio-macros-2_7_2 = { package = "tokio-macros", version = "=2.7.2", default-fea
 tokio-rustls-0_26_4 = { package = "tokio-rustls", version = "=0.26.4", default-features = true, features = ["aws-lc-rs", "aws_lc_rs", "logging", "tls12"] }
 tokio-stream-0_1_18 = { package = "tokio-stream", version = "=0.1.18", default-features = true, features = ["time"] }
 tokio-util-0_7_18 = { package = "tokio-util", version = "=0.7.18", default-features = true, features = ["codec", "futures-util", "io", "rt"] }
+toml-0_8_23 = { package = "toml", version = "=0.8.23", default-features = true, features = ["display", "parse"] }
 toml-1_1_8_spec-1_1_0 = { package = "toml", version = "=1.1.8+spec-1.1.0", default-features = true, features = ["display", "parse", "serde", "std"] }
+toml_datetime-0_6_11 = { package = "toml_datetime", version = "=0.6.11", default-features = false, features = ["serde"] }
 toml_datetime-1_1_2_spec-1_1_0 = { package = "toml_datetime", version = "=1.1.2+spec-1.1.0", default-features = true, features = ["alloc", "serde", "std"] }
+toml_edit-0_22_27 = { package = "toml_edit", version = "=0.22.27", default-features = false, features = ["display", "parse", "serde"] }
 toml_edit-0_25_4_spec-1_1_0 = { package = "toml_edit", version = "=0.25.4+spec-1.1.0", default-features = false, features = ["parse"] }
 toml_parser-1_1_5_spec-1_1_0 = { package = "toml_parser", version = "=1.1.5+spec-1.1.0", default-features = true, features = ["alloc", "std"] }
+toml_write-0_1_2 = { package = "toml_write", version = "=0.1.2", default-features = true, features = ["alloc", "std"] }
 toml_writer-1_1_3_spec-1_1_0 = { package = "toml_writer", version = "=1.1.3+spec-1.1.0", default-features = false, features = ["alloc", "std"] }
 tower-0_5_3 = { package = "tower", version = "=0.5.3", default-features = false, features = ["futures-core", "futures-util", "log", "make", "pin-project-lite", "retry", "sync_wrapper", "timeout", "tokio", "tracing", "util"] }
 tower-http-0_6_8 = { package = "tower-http", version = "=0.6.8", default-features = false, features = ["follow-redirect", "futures-util", "iri-string", "tower"] }
@@ -488,9 +637,15 @@ tracing-log-0_2_0 = { package = "tracing-log", version = "=0.2.0", default-featu
 tracing-oslog-0_3_0 = { package = "tracing-oslog", version = "=0.3.0", default-features = false }
 tracing-subscriber-0_3_22 = { package = "tracing-subscriber", version = "=0.3.22", default-features = true, features = ["alloc", "ansi", "env-filter", "fmt", "matchers", "nu-ansi-term", "once_cell", "registry", "sharded-slab", "smallvec", "std", "thread_local", "tracing", "tracing-log"] }
 try-lock-0_2_5 = { package = "try-lock", version = "=0.2.5", default-features = false }
+ttf-parser-0_25_1 = { package = "ttf-parser", version = "=0.25.1", default-features = true, features = ["apple-layout", "glyph-names", "opentype-layout", "std", "variable-fonts"] }
 typenum-1_20_1 = { package = "typenum", version = "=1.20.1", default-features = false, features = ["const-generics"] }
+unarray-0_1_4 = { package = "unarray", version = "=0.1.4", default-features = false }
+unicode-bidi-0_3_18 = { package = "unicode-bidi", version = "=0.3.18", default-features = true, features = ["hardcoded-data", "std"] }
 unicode-ident-1_0_24 = { package = "unicode-ident", version = "=1.0.24", default-features = false }
 unicode-normalization-0_1_25 = { package = "unicode-normalization", version = "=0.1.25", default-features = true, features = ["std"] }
+unicode-script-0_5_9 = { package = "unicode-script", version = "=0.5.9", default-features = false }
+unicode-segmentation-1_14_0 = { package = "unicode-segmentation", version = "=1.14.0", default-features = false }
+unicode-vo-0_1_0 = { package = "unicode-vo", version = "=0.1.0", default-features = false }
 unicode-width-0_2_2 = { package = "unicode-width", version = "=0.2.2", default-features = true, features = ["cjk"] }
 uniffi-0_32_2 = { package = "uniffi", version = "=0.32.2", default-features = true, features = ["bindgen", "cargo-metadata", "cli", "macro-scaffolding", "tokio"] }
 uniffi_bindgen-0_32_2 = { package = "uniffi_bindgen", version = "=0.32.2", default-features = true, features = ["cargo-metadata"] }
@@ -505,6 +660,7 @@ universal-hash-0_5_1 = { package = "universal-hash", version = "=0.5.1", default
 universal-hash-0_6_1 = { package = "universal-hash", version = "=0.6.1", default-features = false }
 untrusted-0_9_0 = { package = "untrusted", version = "=0.9.0", default-features = false }
 url-2_5_9 = { package = "url", version = "=2.5.9", default-features = true, features = ["serde", "std"] }
+usvg-0_49_0 = { package = "usvg", version = "=0.49.0", default-features = false, features = ["base64", "flate2", "fontdb", "harfrust", "memmap-fonts", "skrifa", "svgz", "system-fonts", "text", "unicode-bidi", "unicode-script", "unicode-vo", "writer", "xmlwriter"] }
 utf16_iter-1_1_0 = { package = "utf16_iter", version = "=1.1.0", default-features = false }
 utf8_iter-1_0_4 = { package = "utf8_iter", version = "=1.0.4", default-features = false }
 utf_types-1_0_0 = { package = "utf_types", version = "=1.0.0", default-features = false }
@@ -512,8 +668,12 @@ uuid-1_28_0 = { package = "uuid", version = "=1.28.0", default-features = true, 
 vcpkg-0_2_15 = { package = "vcpkg", version = "=0.2.15", default-features = false }
 version_check-0_9_5 = { package = "version_check", version = "=0.9.5", default-features = false }
 vsimd-0_8_0 = { package = "vsimd", version = "=0.8.0", default-features = false, features = ["alloc", "detect", "std"] }
+wait-timeout-0_2_1 = { package = "wait-timeout", version = "=0.2.1", default-features = false }
+waker-fn-1_2_0 = { package = "waker-fn", version = "=1.2.0", default-features = false }
 walkdir-2_5_0 = { package = "walkdir", version = "=2.5.0", default-features = false }
 want-0_3_1 = { package = "want", version = "=0.3.1", default-features = false }
+wayland-scanner-0_31_11 = { package = "wayland-scanner", version = "=0.31.11", default-features = false }
+web-time-1_1_0 = { package = "web-time", version = "=1.1.0", default-features = false }
 weedle2-5_0_0 = { package = "weedle2", git = "https://github.com/bae-fm/uniffi-rs", rev = "a73ddff7eb3e1a73776c5ffda6d01e61532d1c46", default-features = false }
 weezl-0_1_12 = { package = "weezl", version = "=0.1.12", default-features = true, features = ["alloc", "std"] }
 windows-reserved-names-0_1_0 = { package = "windows-reserved-names", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false }
@@ -523,35 +683,53 @@ write16-1_0_0 = { package = "write16", version = "=1.0.0", default-features = fa
 writeable-0_6_4 = { package = "writeable", version = "=0.6.4", default-features = false, features = ["alloc", "either"] }
 x25519-dalek-3_0_0 = { package = "x25519-dalek", version = "=3.0.0", default-features = false, features = ["static_secrets", "zeroize"] }
 xmlparser-0_13_6 = { package = "xmlparser", version = "=0.13.6", default-features = true, features = ["std"] }
+xmlwriter-0_1_0 = { package = "xmlwriter", version = "=0.1.0", default-features = false }
 yasna-0_6_0 = { package = "yasna", version = "=0.6.0", default-features = true, features = ["std", "time"] }
 yoke-0_8_4 = { package = "yoke", version = "=0.8.4", default-features = false, features = ["alloc", "derive", "zerofrom"] }
 yoke-derive-0_8_4 = { package = "yoke-derive", version = "=0.8.4", default-features = false }
+zbus-lockstep-0_5_2 = { package = "zbus-lockstep", version = "=0.5.2", default-features = false }
+zbus-lockstep-macros-0_5_2 = { package = "zbus-lockstep-macros", version = "=0.5.2", default-features = false }
 zbus_macros-5_19_0 = { package = "zbus_macros", version = "=5.19.0", default-features = true, features = ["blocking-api"] }
+zbus_macros-6_8_0 = { package = "zbus_macros", version = "=6.8.0", default-features = false, features = ["comms", "proxy", "service"] }
 zbus_names-4_3_4 = { package = "zbus_names", version = "=4.3.4", default-features = false }
+zbus_utils-6_2_0 = { package = "zbus_utils", version = "=6.2.0", default-features = true, features = ["codegen", "gvariant"] }
+zbus_xml-5_2_1 = { package = "zbus_xml", version = "=5.2.1", default-features = false }
 zcheapstr-1_2_0 = { package = "zcheapstr", version = "=1.2.0", default-features = true, features = ["serde"] }
-zerocopy-0_8_42 = { package = "zerocopy", version = "=0.8.42", default-features = false, features = ["simd"] }
+zed-font-kit-0_3_0 = { package = "zed-font-kit", version = "=0.3.0", default-features = false, features = ["source"] }
+zerocopy-0_8_42 = { package = "zerocopy", version = "=0.8.42", default-features = false, features = ["derive", "simd", "zerocopy-derive"] }
+zerocopy-derive-0_8_42 = { package = "zerocopy-derive", version = "=0.8.42", default-features = false }
 zerofrom-0_1_6 = { package = "zerofrom", version = "=0.1.6", default-features = false, features = ["alloc", "derive"] }
 zerofrom-derive-0_1_6 = { package = "zerofrom-derive", version = "=0.1.6", default-features = false }
 zeroize-1_9_0 = { package = "zeroize", version = "=1.9.0", default-features = true, features = ["alloc", "serde"] }
+zeroize_derive-1_5_0 = { package = "zeroize_derive", version = "=1.5.0", default-features = false }
 zerotrie-0_2_5 = { package = "zerotrie", version = "=0.2.5", default-features = false, features = ["alloc", "yoke", "zerofrom"] }
 zerovec-0_11_9 = { package = "zerovec", version = "=0.11.9", default-features = false, features = ["alloc", "derive", "yoke"] }
 zerovec-derive-0_11_7 = { package = "zerovec-derive", version = "=0.11.7", default-features = false }
+zgvariant_derive-2_0_0 = { package = "zgvariant_derive", version = "=2.0.0", default-features = false }
 zmij-1_0_21 = { package = "zmij", version = "=1.0.21", default-features = false }
 zstd-0_14_5 = { package = "zstd", version = "=0.14.5", default-features = false }
 zstd-safe-8_4_0 = { package = "zstd-safe", version = "=8.4.0", default-features = false, features = ["alloc", "std"] }
 zstd-sys-2_2_0_zstd_1_6_0 = { package = "zstd-sys", version = "=2.2.0+zstd.1.6.0", default-features = false, features = ["std"] }
 zune-core-0_5_1 = { package = "zune-core", version = "=0.5.1", default-features = false, features = ["std"] }
+zune-inflate-0_2_55 = { package = "zune-inflate", version = "=0.2.55", default-features = false, features = ["simd-adler32", "zlib"] }
 zune-jpeg-0_5_15 = { package = "zune-jpeg", version = "=0.5.15", default-features = true, features = ["neon", "std", "x86"] }
 zvariant-5_15_1 = { package = "zvariant", version = "=5.15.1", default-features = true, features = ["enumflags2"] }
 zvariant_derive-5_15_1 = { package = "zvariant_derive", version = "=5.15.1", default-features = true }
 zvariant_utils-4_2_0 = { package = "zvariant_utils", version = "=4.2.0", default-features = true }
 
 [target.x86_64-unknown-linux-gnu.dependencies]
+accesskit-0_24_1 = { package = "accesskit", version = "=0.24.1", default-features = false, features = ["enumn"] }
+accesskit_atspi_common-0_19_1 = { package = "accesskit_atspi_common", version = "=0.19.1", default-features = false }
+accesskit_consumer-0_38_0 = { package = "accesskit_consumer", version = "=0.38.0", default-features = false }
+accesskit_unix-0_22_1 = { package = "accesskit_unix", version = "=0.22.1", default-features = true, features = ["async-io"] }
+addr2line-0_27_1 = { package = "addr2line", version = "=0.27.1", default-features = false }
 adler2-2_0_1 = { package = "adler2", version = "=2.0.1", default-features = false }
 aead-0_5_2 = { package = "aead", version = "=0.5.2", default-features = false, features = ["alloc", "getrandom", "rand_core"] }
 aead-0_6_1 = { package = "aead", version = "=0.6.1", default-features = false, features = ["alloc"] }
 aes-0_8_4 = { package = "aes", version = "=0.8.4", default-features = false }
+aes-0_9_4 = { package = "aes", version = "=0.9.4", default-features = false, features = ["zeroize"] }
 aes-gcm-0_10_3 = { package = "aes-gcm", version = "=0.10.3", default-features = false, features = ["aes", "alloc"] }
+ahash-0_8_17 = { package = "ahash", version = "=0.8.17", default-features = false, features = ["compile-time-rng", "const-random", "std"] }
 aho-corasick-1_1_4 = { package = "aho-corasick", version = "=1.1.4", default-features = false, features = ["perf-literal", "std"] }
 allocator-api2-0_2_21 = { package = "allocator-api2", version = "=0.2.21", default-features = false, features = ["alloc"] }
 alsa-0_11_0 = { package = "alsa", version = "=0.11.0", default-features = true, features = ["std"] }
@@ -560,6 +738,12 @@ anstyle-1_0_13 = { package = "anstyle", version = "=1.0.13", default-features = 
 anyhow-1_0_102 = { package = "anyhow", version = "=1.0.102", default-features = true, features = ["std"] }
 arc-swap-1_9_2 = { package = "arc-swap", version = "=1.9.2", default-features = false }
 argon2-0_6_0 = { package = "argon2", version = "=0.6.0", default-features = false, features = ["zeroize"] }
+arrayref-0_3_9 = { package = "arrayref", version = "=0.3.9", default-features = false }
+arrayvec-0_7_9 = { package = "arrayvec", version = "=0.7.9", default-features = false, features = ["std"] }
+as-raw-xcb-connection-1_0_1 = { package = "as-raw-xcb-connection", version = "=1.0.1", default-features = true, features = ["alloc"] }
+ash-0_38_0_1_3_281 = { package = "ash", version = "=0.38.0+1.3.281", default-features = true, features = ["debug", "libloading", "loaded", "std"] }
+ashpd-0_13_13 = { package = "ashpd", version = "=0.13.13", default-features = false, features = ["async-io", "file_chooser", "inhibit", "open_uri", "settings", "wayland", "wayland-backend", "wayland-client", "wayland-protocols"] }
+ashpd-0_14_3 = { package = "ashpd", version = "=0.14.3", default-features = false, features = ["async-io", "secret"] }
 askama-0_16_0 = { package = "askama", version = "=0.16.0", default-features = false, features = ["alloc", "config", "derive"] }
 askama_derive-0_16_0 = { package = "askama_derive", version = "=0.16.0", default-features = false, features = ["alloc", "config", "external-sources", "proc-macro"] }
 askama_macros-0_16_0 = { package = "askama_macros", version = "=0.16.0", default-features = false, features = ["alloc", "config"] }
@@ -568,14 +752,20 @@ async-broadcast-0_7_2 = { package = "async-broadcast", version = "=0.7.2", defau
 async-channel-2_5_0 = { package = "async-channel", version = "=2.5.0", default-features = true, features = ["std"] }
 async-compat-0_2_5 = { package = "async-compat", version = "=0.2.5", default-features = false }
 async-executor-1_14_1 = { package = "async-executor", version = "=1.14.1", default-features = false }
+async-fs-2_3_0 = { package = "async-fs", version = "=2.3.0", default-features = false }
 async-io-2_6_0 = { package = "async-io", version = "=2.6.0", default-features = false }
 async-lock-3_4_2 = { package = "async-lock", version = "=3.4.2", default-features = true, features = ["std"] }
+async-net-2_0_0 = { package = "async-net", version = "=2.0.0", default-features = false }
 async-process-2_5_0 = { package = "async-process", version = "=2.5.0", default-features = false }
 async-recursion-1_1_1 = { package = "async-recursion", version = "=1.1.1", default-features = false }
 async-signal-0_2_14 = { package = "async-signal", version = "=0.2.14", default-features = false }
-async-task-4_7_1 = { package = "async-task", version = "=4.7.1", default-features = true, features = ["std"] }
+async-task-4_8_0 = { package = "async-task", version = "=4.8.0", default-features = true, features = ["std"] }
 async-trait-0_1_92 = { package = "async-trait", version = "=0.1.92", default-features = false }
+atomic-0_5_3 = { package = "atomic", version = "=0.5.3", default-features = true, features = ["fallback"] }
 atomic-waker-1_1_2 = { package = "atomic-waker", version = "=1.1.2", default-features = false }
+atspi-0_29_0 = { package = "atspi", version = "=0.29.0", default-features = false, features = ["proxies"] }
+atspi-common-0_13_0 = { package = "atspi-common", version = "=0.13.0", default-features = true, features = ["wrappers", "zbus"] }
+atspi-proxies-0_13_0 = { package = "atspi-proxies", version = "=0.13.0", default-features = true, features = ["wrappers"] }
 autocfg-1_5_0 = { package = "autocfg", version = "=1.5.0", default-features = false }
 aws-credential-types-1_3_0 = { package = "aws-credential-types", version = "=1.3.0", default-features = false }
 aws-lc-rs-1_18_1 = { package = "aws-lc-rs", version = "=1.18.1", default-features = false, features = ["aws-lc-sys", "prebuilt-nasm"] }
@@ -598,6 +788,7 @@ aws-smithy-xml-0_62_1 = { package = "aws-smithy-xml", version = "=0.62.1", defau
 aws-types-1_6_0 = { package = "aws-types", version = "=1.6.0", default-features = false }
 axum-0_8_9 = { package = "axum", version = "=0.8.9", default-features = true, features = ["form", "http1", "json", "matched-path", "original-uri", "query", "tokio", "tower-log", "tracing"] }
 axum-core-0_5_6 = { package = "axum-core", version = "=0.5.6", default-features = false, features = ["tracing"] }
+backtrace-0_3_77 = { package = "backtrace", version = "=0.3.77", default-features = true, features = ["std"] }
 base64-0_22_1 = { package = "base64", version = "=0.22.1", default-features = true, features = ["alloc", "std"] }
 base64-0_23_1 = { package = "base64", version = "=0.23.1", default-features = true, features = ["alloc", "simd-unsafe", "std"] }
 base64-simd-0_8_0 = { package = "base64-simd", version = "=0.8.0", default-features = true, features = ["alloc", "detect", "std"] }
@@ -605,27 +796,36 @@ base64ct-1_8_3 = { package = "base64ct", version = "=1.8.3", default-features = 
 basic-toml-0_1_10 = { package = "basic-toml", version = "=0.1.10", default-features = false }
 bindgen-0_72_1 = { package = "bindgen", version = "=0.72.1", default-features = false, features = ["runtime"] }
 bindgen-0_73_2 = { package = "bindgen", version = "=0.73.2", default-features = false, features = ["runtime"] }
+bit-set-0_11_1 = { package = "bit-set", version = "=0.11.1", default-features = true, features = ["std"] }
+bit-vec-0_10_2 = { package = "bit-vec", version = "=0.10.2", default-features = true, features = ["std"] }
+bit_field-0_10_4 = { package = "bit_field", version = "=0.10.4", default-features = false }
 bitflags-1_3_2 = { package = "bitflags", version = "=1.3.2", default-features = true }
-bitflags-2_11_0 = { package = "bitflags", version = "=2.11.0", default-features = false, features = ["std"] }
+bitflags-2_13_2 = { package = "bitflags", version = "=2.13.2", default-features = false, features = ["std"] }
 blake2-0_11_0 = { package = "blake2", version = "=0.11.0", default-features = false }
 block-buffer-0_10_4 = { package = "block-buffer", version = "=0.10.4", default-features = false }
 block-buffer-0_12_1 = { package = "block-buffer", version = "=0.12.1", default-features = false, features = ["zeroize"] }
 block-padding-0_3_3 = { package = "block-padding", version = "=0.3.3", default-features = false }
+block-padding-0_4_2 = { package = "block-padding", version = "=0.4.2", default-features = false }
 blocking-1_6_2 = { package = "blocking", version = "=1.6.2", default-features = false }
 bumpalo-3_20_2 = { package = "bumpalo", version = "=3.20.2", default-features = true, features = ["boxed", "collections"] }
-bytemuck-1_25_0 = { package = "bytemuck", version = "=1.25.0", default-features = false, features = ["extern_crate_alloc"] }
+bytemuck-1_25_0 = { package = "bytemuck", version = "=1.25.0", default-features = false, features = ["aarch64_simd", "bytemuck_derive", "derive", "extern_crate_alloc", "min_const_generics"] }
+bytemuck_derive-1_12_1 = { package = "bytemuck_derive", version = "=1.12.1", default-features = false }
 byteorder-1_5_0 = { package = "byteorder", version = "=1.5.0", default-features = true, features = ["std"] }
 byteorder-lite-0_1_0 = { package = "byteorder-lite", version = "=0.1.0", default-features = true, features = ["std"] }
 bytes-1_12_1 = { package = "bytes", version = "=1.12.1", default-features = true, features = ["std"] }
 bytes-utils-0_1_4 = { package = "bytes-utils", version = "=0.1.4", default-features = true, features = ["std"] }
+calloop-0_14_5 = { package = "calloop", version = "=0.14.5", default-features = false }
+calloop-wayland-source-0_4_2 = { package = "calloop-wayland-source", version = "=0.4.2", default-features = false }
 camino-1_2_2 = { package = "camino", version = "=1.2.2", default-features = false, features = ["serde1"] }
 cargo-platform-0_3_3 = { package = "cargo-platform", version = "=0.3.3", default-features = false }
 cargo_metadata-0_23_1 = { package = "cargo_metadata", version = "=0.23.1", default-features = true }
 cbc-0_1_2 = { package = "cbc", version = "=0.1.2", default-features = true, features = ["alloc", "block-padding"] }
+cbc-0_2_1 = { package = "cbc", version = "=0.2.1", default-features = true, features = ["block-padding", "zeroize"] }
+cbindgen-0_28_0 = { package = "cbindgen", version = "=0.28.0", default-features = false }
 cc-1_2_56 = { package = "cc", version = "=1.2.56", default-features = false, features = ["parallel"] }
 cexpr-0_6_0 = { package = "cexpr", version = "=0.6.0", default-features = false }
 cfg-if-1_0_4 = { package = "cfg-if", version = "=1.0.4", default-features = false }
-cfg_aliases-0_2_1 = { package = "cfg_aliases", version = "=0.2.1", default-features = false }
+cfg_aliases-0_2_2 = { package = "cfg_aliases", version = "=0.2.2", default-features = false }
 chacha20-0_10_2 = { package = "chacha20", version = "=0.10.2", default-features = false, features = ["cipher", "rng", "xchacha", "zeroize"] }
 chacha20-0_9_1 = { package = "chacha20", version = "=0.9.1", default-features = false, features = ["zeroize"] }
 chacha20poly1305-0_10_1 = { package = "chacha20poly1305", version = "=0.10.1", default-features = true, features = ["alloc", "getrandom", "rand_core"] }
@@ -633,7 +833,7 @@ chacha20poly1305-0_11_0 = { package = "chacha20poly1305", version = "=0.11.0", d
 chardetng-0_1_17 = { package = "chardetng", version = "=0.1.17", default-features = false }
 chrono-0_4_44 = { package = "chrono", version = "=0.4.44", default-features = false, features = ["alloc", "clock", "iana-time-zone", "js-sys", "now", "serde", "std", "wasm-bindgen", "wasmbind", "winapi", "windows-link"] }
 cipher-0_4_4 = { package = "cipher", version = "=0.4.4", default-features = false, features = ["alloc", "block-padding", "zeroize"] }
-cipher-0_5_2 = { package = "cipher", version = "=0.5.2", default-features = false, features = ["block-buffer", "stream-wrapper"] }
+cipher-0_5_2 = { package = "cipher", version = "=0.5.2", default-features = false, features = ["block-buffer", "block-padding", "stream-wrapper", "zeroize"] }
 clang-sys-1_8_1 = { package = "clang-sys", version = "=1.8.1", default-features = false, features = ["clang_10_0", "clang_11_0", "clang_3_5", "clang_3_6", "clang_3_7", "clang_3_8", "clang_3_9", "clang_4_0", "clang_5_0", "clang_6_0", "clang_7_0", "clang_8_0", "clang_9_0", "libloading", "runtime"] }
 clap-4_6_1 = { package = "clap", version = "=4.6.1", default-features = false, features = ["cargo", "derive", "error-context", "help", "std", "suggestions", "usage"] }
 clap_builder-4_6_0 = { package = "clap_builder", version = "=4.6.0", default-features = false, features = ["cargo", "error-context", "help", "std", "suggestions", "usage"] }
@@ -646,6 +846,13 @@ color_quant-1_1_0 = { package = "color_quant", version = "=1.1.0", default-featu
 concurrent-queue-2_5_0 = { package = "concurrent-queue", version = "=2.5.0", default-features = true, features = ["std"] }
 const-oid-0_10_2 = { package = "const-oid", version = "=0.10.2", default-features = false }
 const-oid-0_9_6 = { package = "const-oid", version = "=0.9.6", default-features = false }
+const-random-0_1_20 = { package = "const-random", version = "=0.1.20", default-features = false }
+const-random-macro-0_1_18 = { package = "const-random-macro", version = "=0.1.18", default-features = false }
+convert_case-0_10_0 = { package = "convert_case", version = "=0.10.0", default-features = false }
+convert_case-0_11_0 = { package = "convert_case", version = "=0.11.0", default-features = false }
+core_detect-1_0_0 = { package = "core_detect", version = "=1.0.0", default-features = true }
+core_maths-0_1_1 = { package = "core_maths", version = "=0.1.1", default-features = false }
+cosmic-text-0_19_0 = { package = "cosmic-text", version = "=0.19.0", default-features = true, features = ["fontconfig", "std", "swash", "sys-locale"] }
 coven-0_1_0 = { package = "coven", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
 coven-base-0_1_0 = { package = "coven-base", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
 coven-builder-0_1_0 = { package = "coven-builder", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
@@ -673,15 +880,20 @@ coven-sync-operations-0_1_0 = { package = "coven-sync-operations", git = "https:
 coven-sync-retention-0_1_0 = { package = "coven-sync-retention", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["test-utils"] }
 coven-sync-sequence-0_1_0 = { package = "coven-sync-sequence", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["test-utils"] }
 cpal-0_18_2 = { package = "cpal", version = "=0.18.2", default-features = true }
+cpubits-0_1_1 = { package = "cpubits", version = "=0.1.1", default-features = false }
 cpufeatures-0_2_17 = { package = "cpufeatures", version = "=0.2.17", default-features = false }
 cpufeatures-0_3_0 = { package = "cpufeatures", version = "=0.3.0", default-features = false }
 crc-3_3_0 = { package = "crc", version = "=3.3.0", default-features = false }
 crc-catalog-2_4_0 = { package = "crc-catalog", version = "=2.4.0", default-features = false }
 crc-fast-1_9_0 = { package = "crc-fast", version = "=1.9.0", default-features = true, features = ["alloc", "digest", "ffi", "panic-handler", "std"] }
 crc32fast-1_5_0 = { package = "crc32fast", version = "=1.5.0", default-features = true, features = ["std"] }
-crossbeam-utils-0_8_22 = { package = "crossbeam-utils", version = "=0.8.22", default-features = false }
+crossbeam-deque-0_8_8 = { package = "crossbeam-deque", version = "=0.8.8", default-features = true, features = ["std"] }
+crossbeam-epoch-0_9_21 = { package = "crossbeam-epoch", version = "=0.9.21", default-features = false, features = ["alloc", "std"] }
+crossbeam-queue-0_3_14 = { package = "crossbeam-queue", version = "=0.3.14", default-features = true, features = ["alloc", "std"] }
+crossbeam-utils-0_8_22 = { package = "crossbeam-utils", version = "=0.8.22", default-features = true, features = ["std"] }
+crunchy-0_2_4 = { package = "crunchy", version = "=0.2.4", default-features = true, features = ["limit_128"] }
 crypto-common-0_1_7 = { package = "crypto-common", version = "=0.1.7", default-features = false, features = ["getrandom", "rand_core", "std"] }
-crypto-common-0_2_2 = { package = "crypto-common", version = "=0.2.2", default-features = false }
+crypto-common-0_2_2 = { package = "crypto-common", version = "=0.2.2", default-features = false, features = ["zeroize"] }
 ctr-0_9_2 = { package = "ctr", version = "=0.9.2", default-features = false }
 ctutils-0_4_5 = { package = "ctutils", version = "=0.4.5", default-features = false }
 curve25519-dalek-5_1_0 = { package = "curve25519-dalek", version = "=5.1.0", default-features = false, features = ["digest", "precomputed-tables", "zeroize"] }
@@ -695,14 +907,22 @@ darling_macro-0_24_1 = { package = "darling_macro", version = "=0.24.1", default
 dasp_frame-0_11_0 = { package = "dasp_frame", version = "=0.11.0", default-features = true, features = ["std"] }
 dasp_sample-0_11_0 = { package = "dasp_sample", version = "=0.11.0", default-features = true, features = ["std"] }
 data-encoding-2_11_1 = { package = "data-encoding", version = "=2.11.1", default-features = true, features = ["alloc", "std"] }
+data-url-0_3_2 = { package = "data-url", version = "=0.3.2", default-features = true, features = ["alloc", "std"] }
 der-0_7_10 = { package = "der", version = "=0.7.10", default-features = false, features = ["alloc", "oid", "pem", "std", "zeroize"] }
 deranged-0_5_8 = { package = "deranged", version = "=0.5.8", default-features = true, features = ["powerfmt"] }
 derive_builder-0_20_2 = { package = "derive_builder", version = "=0.20.2", default-features = true, features = ["std"] }
 derive_builder_core-0_20_2 = { package = "derive_builder_core", version = "=0.20.2", default-features = false, features = ["lib_has_std"] }
 derive_builder_macro-0_20_2 = { package = "derive_builder_macro", version = "=0.20.2", default-features = false, features = ["lib_has_std"] }
+derive_more-2_1_1 = { package = "derive_more", version = "=2.1.1", default-features = true, features = ["add", "add_assign", "deref", "deref_mut", "from_str", "mul", "mul_assign", "not", "std"] }
+derive_more-impl-2_1_1 = { package = "derive_more-impl", version = "=2.1.1", default-features = true, features = ["add", "add_assign", "deref", "deref_mut", "from_str", "mul", "mul_assign", "not"] }
 digest-0_10_7 = { package = "digest", version = "=0.10.7", default-features = true, features = ["alloc", "block-buffer", "const-oid", "core-api", "mac", "oid", "std", "subtle"] }
 digest-0_11_3 = { package = "digest", version = "=0.11.3", default-features = true, features = ["alloc", "block-api", "mac", "oid", "zeroize"] }
+dirs-6_0_0 = { package = "dirs", version = "=6.0.0", default-features = false }
+dirs-sys-0_5_0 = { package = "dirs-sys", version = "=0.5.0", default-features = false }
 displaydoc-0_2_5 = { package = "displaydoc", version = "=0.2.5", default-features = false }
+dlib-0_5_3 = { package = "dlib", version = "=0.5.3", default-features = false }
+document-features-0_2_12 = { package = "document-features", version = "=0.2.12", default-features = true }
+downcast-rs-1_2_1 = { package = "downcast-rs", version = "=1.2.1", default-features = true, features = ["std"] }
 dunce-1_0_5 = { package = "dunce", version = "=1.0.5", default-features = false }
 dyn-clone-1_0_20 = { package = "dyn-clone", version = "=1.0.20", default-features = false }
 ebur128-0_1_10 = { package = "ebur128", version = "=0.1.10", default-features = false }
@@ -713,29 +933,46 @@ encoding_rs-0_8_35 = { package = "encoding_rs", version = "=0.8.35", default-fea
 endi-1_1_1 = { package = "endi", version = "=1.1.1", default-features = true, features = ["std"] }
 enumflags2-0_7_12 = { package = "enumflags2", version = "=0.7.12", default-features = false, features = ["serde"] }
 enumflags2_derive-0_7_12 = { package = "enumflags2_derive", version = "=0.7.12", default-features = false }
+enumn-0_1_14 = { package = "enumn", version = "=0.1.14", default-features = false }
 equivalent-1_0_2 = { package = "equivalent", version = "=1.0.2", default-features = false }
 errno-0_3_14 = { package = "errno", version = "=0.3.14", default-features = true, features = ["std"] }
+etagere-0_2_15 = { package = "etagere", version = "=0.2.15", default-features = false }
+euclid-0_22_14 = { package = "euclid", version = "=0.22.14", default-features = true, features = ["libm", "std"] }
 event-listener-5_4_1 = { package = "event-listener", version = "=5.4.1", default-features = true, features = ["parking", "std"] }
 event-listener-strategy-0_5_4 = { package = "event-listener-strategy", version = "=0.5.4", default-features = true, features = ["std"] }
+exr-1_74_3 = { package = "exr", version = "=1.74.3", default-features = false, features = ["rayon"] }
 fallible-iterator-0_3_0 = { package = "fallible-iterator", version = "=0.3.0", default-features = true, features = ["alloc"] }
 fallible-streaming-iterator-0_1_9 = { package = "fallible-streaming-iterator", version = "=0.1.9", default-features = false }
 fastrand-2_5_0 = { package = "fastrand", version = "=2.5.0", default-features = true, features = ["alloc", "std"] }
+fax-0_2_7 = { package = "fax", version = "=0.2.7", default-features = false }
 fdeflate-0_3_7 = { package = "fdeflate", version = "=0.3.7", default-features = false }
 ffmpeg-next-8_1_0 = { package = "ffmpeg-next", version = "=8.1.0", default-features = false, features = ["codec", "format", "software-resampling"] }
 ffmpeg-sys-next-8_1_0 = { package = "ffmpeg-sys-next", version = "=8.1.0", default-features = false, features = ["avcodec", "avformat", "swresample"] }
-find-msvc-tools-0_1_9 = { package = "find-msvc-tools", version = "=0.1.9", default-features = false }
+filedescriptor-0_8_3 = { package = "filedescriptor", version = "=0.8.3", default-features = false }
+find-msvc-tools-0_1_18 = { package = "find-msvc-tools", version = "=0.1.18", default-features = false }
 fixed_decimal-0_7_3 = { package = "fixed_decimal", version = "=0.7.3", default-features = false }
+fixedbitset-0_5_9 = { package = "fixedbitset", version = "=0.5.9", default-features = false }
 flate2-1_1_10 = { package = "flate2", version = "=1.1.10", default-features = true, features = ["any_impl", "miniz_oxide", "runtime_detection", "rust_backend"] }
+float-cmp-0_9_0 = { package = "float-cmp", version = "=0.9.0", default-features = false, features = ["std"] }
+float-ord-0_3_2 = { package = "float-ord", version = "=0.3.2", default-features = false }
 flume-0_12_0 = { package = "flume", version = "=0.12.0", default-features = false, features = ["async", "futures-core", "futures-sink"] }
 fnv-1_0_7 = { package = "fnv", version = "=1.0.7", default-features = true, features = ["std"] }
 foldhash-0_2_0 = { package = "foldhash", version = "=0.2.0", default-features = false }
+font-types-0_11_3 = { package = "font-types", version = "=0.11.3", default-features = false, features = ["bytemuck", "std"] }
+font-types-0_12_7 = { package = "font-types", version = "=0.12.7", default-features = false, features = ["bytemuck", "std"] }
+fontconfig-parser-0_5_9 = { package = "fontconfig-parser", version = "=0.5.9", default-features = false }
+fontdb-0_23_0 = { package = "fontdb", version = "=0.23.0", default-features = false, features = ["fontconfig", "fontconfig-parser", "fs", "memmap", "memmap2", "std"] }
+fontdb-0_24_0 = { package = "fontdb", version = "=0.24.0", default-features = false, features = ["fontconfig", "fontconfig-parser", "fs", "memmap", "memmap2", "std"] }
+foreign-types-macros-0_2_4 = { package = "foreign-types-macros", version = "=0.2.4", default-features = false, features = ["std"] }
 form_urlencoded-1_2_3 = { package = "form_urlencoded", version = "=1.2.3", default-features = true, features = ["alloc", "std"] }
+freetype-sys-0_20_1 = { package = "freetype-sys", version = "=0.20.1", default-features = false }
 fs-err-3_3_1 = { package = "fs-err", version = "=3.3.1", default-features = false }
 fs_extra-1_3_0 = { package = "fs_extra", version = "=1.3.0", default-features = false }
-futures-0_3_32 = { package = "futures", version = "=0.3.32", default-features = true, features = ["alloc", "async-await", "executor", "futures-executor", "std"] }
+futures-0_3_34 = { package = "futures", version = "=0.3.34", default-features = true, features = ["alloc", "async-await", "executor", "futures-executor", "std"] }
 futures-channel-0_3_34 = { package = "futures-channel", version = "=0.3.34", default-features = true, features = ["alloc", "futures-sink", "sink", "std"] }
+futures-concurrency-7_7_1 = { package = "futures-concurrency", version = "=7.7.1", default-features = true, features = ["alloc", "std"] }
 futures-core-0_3_34 = { package = "futures-core", version = "=0.3.34", default-features = true, features = ["alloc", "std"] }
-futures-executor-0_3_32 = { package = "futures-executor", version = "=0.3.32", default-features = false, features = ["std"] }
+futures-executor-0_3_34 = { package = "futures-executor", version = "=0.3.34", default-features = false, features = ["std"] }
 futures-io-0_3_34 = { package = "futures-io", version = "=0.3.34", default-features = true, features = ["std"] }
 futures-lite-2_6_1 = { package = "futures-lite", version = "=2.6.1", default-features = true, features = ["alloc", "fastrand", "futures-io", "parking", "race", "std"] }
 futures-macro-0_3_34 = { package = "futures-macro", version = "=0.3.34", default-features = false }
@@ -743,17 +980,40 @@ futures-sink-0_3_34 = { package = "futures-sink", version = "=0.3.34", default-f
 futures-task-0_3_34 = { package = "futures-task", version = "=0.3.34", default-features = false, features = ["alloc", "std"] }
 futures-util-0_3_34 = { package = "futures-util", version = "=0.3.34", default-features = true, features = ["alloc", "async-await", "async-await-macro", "channel", "futures-channel", "futures-io", "futures-macro", "futures-sink", "io", "memchr", "sink", "slab", "std"] }
 generic-array-0_14_7 = { package = "generic-array", version = "=0.14.7", default-features = false, features = ["more_lengths"] }
+gethostname-1_1_0 = { package = "gethostname", version = "=1.1.0", default-features = false }
 getrandom-0_2_17 = { package = "getrandom", version = "=0.2.17", default-features = false, features = ["std"] }
 getrandom-0_3_4 = { package = "getrandom", version = "=0.3.4", default-features = false, features = ["std"] }
 getrandom-0_4_3 = { package = "getrandom", version = "=0.4.3", default-features = false, features = ["std", "sys_rng"] }
 getset-0_1_7 = { package = "getset", version = "=0.1.7", default-features = false }
 ghash-0_5_1 = { package = "ghash", version = "=0.5.1", default-features = false }
 gif-0_14_2 = { package = "gif", version = "=0.14.2", default-features = true, features = ["color_quant", "raii_no_panic", "std"] }
+gimli-0_34_1 = { package = "gimli", version = "=0.34.1", default-features = false, features = ["read", "read-core"] }
 glob-0_3_3 = { package = "glob", version = "=0.3.3", default-features = false }
+glow-0_18_0 = { package = "glow", version = "=0.18.0", default-features = false }
 goblin-0_8_2 = { package = "goblin", version = "=0.8.2", default-features = true, features = ["alloc", "archive", "elf32", "elf64", "endian_fd", "log", "mach32", "mach64", "pe32", "pe64", "std"] }
-hashbrown-0_16_1 = { package = "hashbrown", version = "=0.16.1", default-features = false }
+gpu-allocator-0_28_0 = { package = "gpu-allocator", version = "=0.28.0", default-features = false, features = ["hashbrown", "vulkan"] }
+gpui-0_3_0 = { package = "gpui", version = "=0.3.0", default-features = false, features = ["proptest", "test-support", "wayland", "x11"] }
+gpui-macros-0_3_0 = { package = "gpui-macros", version = "=0.3.0", default-features = false }
+gpui_derive_refineable-0_3_0 = { package = "gpui_derive_refineable", version = "=0.3.0", default-features = false }
+gpui_http_client-0_3_0 = { package = "gpui_http_client", version = "=0.3.0", default-features = false, features = ["test-support"] }
+gpui_platform-0_3_0 = { package = "gpui_platform", version = "=0.3.0", default-features = false, features = ["font-kit", "runtime_shaders", "wayland", "x11"] }
+gpui_platform_linux-0_3_0 = { package = "gpui_platform_linux", version = "=0.3.0", default-features = false, features = ["as-raw-xcb-connection", "ashpd", "calloop-wayland-source", "filedescriptor", "gpui_renderer_wgpu", "open", "wayland", "wayland-backend", "wayland-client", "wayland-cursor", "wayland-protocols", "wayland-protocols-plasma", "wayland-protocols-wlr", "x11", "x11rb", "xim", "xkbcommon"] }
+gpui_refineable-0_3_0 = { package = "gpui_refineable", version = "=0.3.0", default-features = false }
+gpui_renderer_wgpu-0_3_0 = { package = "gpui_renderer_wgpu", version = "=0.3.0", default-features = true, features = ["font-kit"] }
+gpui_scheduler-0_3_0 = { package = "gpui_scheduler", version = "=0.3.0", default-features = false }
+gpui_shared_string-0_3_0 = { package = "gpui_shared_string", version = "=0.3.0", default-features = false }
+gpui_sum_tree-0_3_0 = { package = "gpui_sum_tree", version = "=0.3.0", default-features = false }
+gpui_util-0_3_0 = { package = "gpui_util", version = "=0.3.0", default-features = false }
+half-2_7_1 = { package = "half", version = "=2.7.1", default-features = true, features = ["alloc", "num-traits", "std"] }
+harfrust-0_12_0 = { package = "harfrust", version = "=0.12.0", default-features = true, features = ["std"] }
+harfrust-0_5_2 = { package = "harfrust", version = "=0.5.2", default-features = false, features = ["std"] }
+hash32-0_3_1 = { package = "hash32", version = "=0.3.1", default-features = false }
+hashbrown-0_14_5 = { package = "hashbrown", version = "=0.14.5", default-features = false }
+hashbrown-0_16_1 = { package = "hashbrown", version = "=0.16.1", default-features = true, features = ["allocator-api2", "default-hasher", "equivalent", "inline-more", "raw-entry"] }
 hashbrown-0_17_0 = { package = "hashbrown", version = "=0.17.0", default-features = true, features = ["allocator-api2", "default-hasher", "equivalent", "inline-more", "raw-entry"] }
 hashlink-0_12_2 = { package = "hashlink", version = "=0.12.2", default-features = false }
+heapless-0_9_4 = { package = "heapless", version = "=0.9.4", default-features = false }
+heck-0_4_1 = { package = "heck", version = "=0.4.1", default-features = true }
 heck-0_5_0 = { package = "heck", version = "=0.5.0", default-features = false }
 hex-0_4_3 = { package = "hex", version = "=0.4.3", default-features = true, features = ["alloc", "std"] }
 hkdf-0_12_4 = { package = "hkdf", version = "=0.12.4", default-features = false }
@@ -765,7 +1025,7 @@ http-body-1_1_0 = { package = "http-body", version = "=1.1.0", default-features 
 http-body-util-0_1_3 = { package = "http-body-util", version = "=0.1.3", default-features = true }
 httparse-1_10_1 = { package = "httparse", version = "=1.10.1", default-features = true, features = ["std"] }
 httpdate-1_0_3 = { package = "httpdate", version = "=1.0.3", default-features = false }
-hybrid-array-0_4_13 = { package = "hybrid-array", version = "=0.4.13", default-features = false }
+hybrid-array-0_4_13 = { package = "hybrid-array", version = "=0.4.13", default-features = false, features = ["zeroize"] }
 hyper-1_8_1 = { package = "hyper", version = "=1.8.1", default-features = true, features = ["client", "http1", "server"] }
 hyper-rustls-0_27_7 = { package = "hyper-rustls", version = "=0.27.7", default-features = false, features = ["aws-lc-rs", "http1", "tls12"] }
 hyper-util-0_1_20 = { package = "hyper-util", version = "=0.1.20", default-features = true, features = ["client", "client-legacy", "client-proxy", "http1", "server", "service", "tokio"] }
@@ -801,49 +1061,69 @@ idna-1_1_0 = { package = "idna", version = "=1.1.0", default-features = false, f
 idna_adapter-1_2_1 = { package = "idna_adapter", version = "=1.2.1", default-features = false, features = ["compiled_data"] }
 if-addrs-0_15_0 = { package = "if-addrs", version = "=0.15.0", default-features = false, features = ["link-local"] }
 if-watch-3_2_2 = { package = "if-watch", version = "=3.2.2", default-features = false, features = ["tokio"] }
-image-0_25_10 = { package = "image", version = "=0.25.10", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
+image-0_25_10 = { package = "image", version = "=0.25.10", default-features = false, features = ["bmp", "dds", "exr", "ff", "gif", "hdr", "ico", "jpeg", "png", "pnm", "qoi", "rayon", "tga", "tiff", "webp"] }
 image-webp-0_2_4 = { package = "image-webp", version = "=0.2.4", default-features = false }
+imagesize-0_15_0 = { package = "imagesize", version = "=0.15.0", default-features = true, features = ["aesprite", "astc", "atc", "bmp", "dds", "eac", "etc2", "exr", "farbfeld", "gif", "hdr", "heif", "ico", "ilbm", "jpeg", "jxl", "ktx2", "mod", "png", "pnm", "psd", "pvrtc", "qoi", "tga", "tiff", "vtf", "webp"] }
 indexmap-2_13_0 = { package = "indexmap", version = "=2.13.0", default-features = true, features = ["serde", "std"] }
 inotify-0_11_2 = { package = "inotify", version = "=0.11.2", default-features = false }
 inotify-sys-0_1_5 = { package = "inotify-sys", version = "=0.1.5", default-features = false }
 inout-0_1_4 = { package = "inout", version = "=0.1.4", default-features = false, features = ["block-padding"] }
-inout-0_2_4 = { package = "inout", version = "=0.2.4", default-features = false }
+inout-0_2_4 = { package = "inout", version = "=0.2.4", default-features = false, features = ["block-padding"] }
+inventory-0_3_27 = { package = "inventory", version = "=0.3.27", default-features = false }
 ipnet-2_12_0 = { package = "ipnet", version = "=2.12.0", default-features = true, features = ["std"] }
 iri-string-0_7_10 = { package = "iri-string", version = "=0.7.10", default-features = true, features = ["alloc", "std"] }
 is-docker-0_2_0 = { package = "is-docker", version = "=0.2.0", default-features = false }
 is-wsl-0_4_0 = { package = "is-wsl", version = "=0.4.0", default-features = false }
 itertools-0_13_0 = { package = "itertools", version = "=0.13.0", default-features = true, features = ["use_alloc", "use_std"] }
+itertools-0_14_0 = { package = "itertools", version = "=0.14.0", default-features = true, features = ["use_alloc", "use_std"] }
 itoa-1_0_17 = { package = "itoa", version = "=1.0.17", default-features = false }
+jiff-0_2_46 = { package = "jiff", version = "=0.2.46", default-features = true, features = ["alloc", "perf-inline", "std", "tz-fat", "tz-system", "tzdb-bundle-platform", "tzdb-concatenated", "tzdb-zoneinfo"] }
+jiff-core-0_1_8 = { package = "jiff-core", version = "=0.1.8", default-features = false, features = ["alloc", "std", "tz-fat"] }
 jni-macros-0_22_4 = { package = "jni-macros", version = "=0.22.4", default-features = false }
 jni-sys-macros-0_4_1 = { package = "jni-sys-macros", version = "=0.4.1", default-features = false }
 jobserver-0_1_34 = { package = "jobserver", version = "=0.1.34", default-features = false }
 jpeg-decoder-0_3_2 = { package = "jpeg-decoder", version = "=0.3.2", default-features = false }
 keyring-core-1_0_1 = { package = "keyring-core", version = "=1.0.1", default-features = false }
+khronos-egl-6_0_0 = { package = "khronos-egl", version = "=6.0.0", default-features = true, features = ["1_0", "1_1", "1_2", "1_3", "1_4", "1_5", "dynamic", "libloading"] }
+kurbo-0_13_2 = { package = "kurbo", version = "=0.13.2", default-features = true, features = ["std"] }
 lazy_static-1_5_0 = { package = "lazy_static", version = "=1.5.0", default-features = false, features = ["spin", "spin_no_std"] }
+lebe-0_5_3 = { package = "lebe", version = "=0.5.3", default-features = false }
 libc-0_2_191 = { package = "libc", version = "=0.2.191", default-features = true, features = ["extra_traits", "std"] }
 libloading-0_8_9 = { package = "libloading", version = "=0.8.9", default-features = false }
 libm-0_2_16 = { package = "libm", version = "=0.2.16", default-features = true, features = ["arch"] }
 libsqlite3-sys-0_40_0 = { package = "libsqlite3-sys", version = "=0.40.0", default-features = true, features = ["bindgen", "buildtime_bindgen", "bundled", "bundled_bindings", "cc", "column_metadata", "min_sqlite_version_3_45_3", "pkg-config", "preupdate_hook", "session", "vcpkg"] }
-linux-raw-sys-0_12_1 = { package = "linux-raw-sys", version = "=0.12.1", default-features = false, features = ["auxvec", "elf", "errno", "general", "if_ether", "ioctl", "net", "netlink", "no_std", "prctl", "xdp"] }
+linebender_resource_handle-0_1_1 = { package = "linebender_resource_handle", version = "=0.1.1", default-features = false, features = ["std"] }
+linktime-proc-macro-0_2_3 = { package = "linktime-proc-macro", version = "=0.2.3", default-features = true, features = ["ctor"] }
+linux-raw-sys-0_12_1 = { package = "linux-raw-sys", version = "=0.12.1", default-features = false, features = ["auxvec", "elf", "errno", "general", "if_ether", "ioctl", "net", "netlink", "no_std", "prctl", "system", "xdp"] }
 litemap-0_8_1 = { package = "litemap", version = "=0.8.1", default-features = false, features = ["alloc"] }
+litrs-1_1_0 = { package = "litrs", version = "=1.1.0", default-features = false }
 local-ip-address-0_6_13 = { package = "local-ip-address", version = "=0.6.13", default-features = false }
 lock_api-0_4_14 = { package = "lock_api", version = "=0.4.14", default-features = true, features = ["atomic_usize"] }
 lofty-0_25_4 = { package = "lofty", version = "=0.25.4", default-features = true, features = ["id3v2_compression_support"] }
 lofty_attr-0_13_0 = { package = "lofty_attr", version = "=0.13.0", default-features = false }
-log-0_4_34 = { package = "log", version = "=0.4.34", default-features = false, features = ["alloc", "std"] }
+log-0_4_34 = { package = "log", version = "=0.4.34", default-features = false, features = ["alloc", "serde", "serde_core", "std"] }
 lru-0_18_2 = { package = "lru", version = "=0.18.2", default-features = true, features = ["hashbrown"] }
+lyon_geom-1_0_20 = { package = "lyon_geom", version = "=1.0.20", default-features = false, features = ["std"] }
+lyon_path-1_0_19 = { package = "lyon_path", version = "=1.0.19", default-features = true, features = ["std"] }
+macro_rules_attribute-0_2_3 = { package = "macro_rules_attribute", version = "=0.2.3", default-features = true }
+macro_rules_attribute-proc_macro-0_2_3 = { package = "macro_rules_attribute-proc_macro", version = "=0.2.3", default-features = false }
 matchers-0_2_0 = { package = "matchers", version = "=0.2.0", default-features = false }
 matchit-0_8_4 = { package = "matchit", version = "=0.8.4", default-features = true }
 md-5-0_10_6 = { package = "md-5", version = "=0.10.6", default-features = true, features = ["std"] }
 md-5-0_11_0 = { package = "md-5", version = "=0.11.0", default-features = true, features = ["alloc", "oid"] }
 mdns-sd-0_20_2 = { package = "mdns-sd", version = "=0.20.2", default-features = true, features = ["async", "log", "logging"] }
 memchr-2_8_0 = { package = "memchr", version = "=2.8.0", default-features = true, features = ["alloc", "std"] }
+memmap2-0_9_12 = { package = "memmap2", version = "=0.9.12", default-features = false }
 mime-0_3_17 = { package = "mime", version = "=0.3.17", default-features = false }
 minimal-lexical-0_2_1 = { package = "minimal-lexical", version = "=0.2.1", default-features = false, features = ["std"] }
 miniz_oxide-0_8_9 = { package = "miniz_oxide", version = "=0.8.9", default-features = true, features = ["simd", "simd-adler32", "with-alloc"] }
 miniz_oxide-0_9_1 = { package = "miniz_oxide", version = "=0.9.1", default-features = true, features = ["simd", "simd-adler32", "with-alloc"] }
 mio-1_2_2 = { package = "mio", version = "=1.2.2", default-features = true, features = ["log", "net", "os-ext", "os-poll"] }
 moxcms-0_8_1 = { package = "moxcms", version = "=0.8.1", default-features = true, features = ["avx", "avx_luts", "avx_shaper_fixed_point_paths", "avx_shaper_paths", "lut", "neon", "neon_luts", "neon_shaper_fixed_point_paths", "neon_shaper_paths", "sse", "sse_luts", "sse_shaper_fixed_point_paths", "sse_shaper_paths"] }
+multiversion-0_8_1 = { package = "multiversion", version = "=0.8.1", default-features = true, features = ["std"] }
+multiversion-macros-0_8_1 = { package = "multiversion-macros", version = "=0.8.1", default-features = false, features = ["std"] }
+naga-31_0_1 = { package = "naga", version = "=31.0.1", default-features = true, features = ["glsl-out", "spv-out", "wgsl-in"] }
+naga-types-31_0_1 = { package = "naga-types", version = "=31.0.1", default-features = false, features = ["std"] }
 natord-1_0_9 = { package = "natord", version = "=1.0.9", default-features = false }
 neli-0_7_4 = { package = "neli", version = "=0.7.4", default-features = true, features = ["parking_lot", "sync"] }
 neli-proc-macros-0_2_2 = { package = "neli-proc-macros", version = "=0.2.2", default-features = false }
@@ -854,11 +1134,13 @@ netlink-sys-0_8_8 = { package = "netlink-sys", version = "=0.8.8", default-featu
 nix-0_30_1 = { package = "nix", version = "=0.30.1", default-features = false, features = ["fs", "mount", "process", "sched", "signal", "uio"] }
 nom-7_1_3 = { package = "nom", version = "=7.1.3", default-features = true, features = ["alloc", "std"] }
 notify-8_2_0 = { package = "notify", version = "=8.2.0", default-features = true, features = ["fsevent-sys", "macos_fsevent"] }
+notify-rust-4_19_0 = { package = "notify-rust", version = "=4.19.0", default-features = true, features = ["async", "serde", "z", "zbus"] }
 notify-types-2_0_0 = { package = "notify-types", git = "https://github.com/bae-fm/notify", rev = "673d0932ccdcfa3944860171caf9b611403ba2ff", default-features = false }
 nu-ansi-term-0_50_3 = { package = "nu-ansi-term", version = "=0.50.3", default-features = true, features = ["std"] }
 num-0_4_3 = { package = "num", version = "=0.4.3", default-features = true, features = ["num-bigint", "std"] }
 num-bigint-0_4_8 = { package = "num-bigint", version = "=0.4.8", default-features = true, features = ["std"] }
 num-bigint-dig-0_8_6 = { package = "num-bigint-dig", version = "=0.8.6", default-features = false, features = ["i128", "prime", "rand", "u64_digit", "zeroize"] }
+num-bigint-dig-0_9_1 = { package = "num-bigint-dig", version = "=0.9.1", default-features = true, features = ["rand", "serde", "std", "u64_digit", "zeroize"] }
 num-complex-0_4_6 = { package = "num-complex", version = "=0.4.6", default-features = false, features = ["std"] }
 num-conv-0_2_0 = { package = "num-conv", version = "=0.2.0", default-features = false }
 num-integer-0_1_46 = { package = "num-integer", version = "=0.1.46", default-features = true, features = ["i128", "std"] }
@@ -868,11 +1150,15 @@ num-traits-0_2_19 = { package = "num-traits", version = "=0.2.19", default-featu
 num_cpus-1_17_0 = { package = "num_cpus", version = "=1.17.0", default-features = false }
 num_enum_derive-0_7_5 = { package = "num_enum_derive", version = "=0.7.5", default-features = false, features = ["proc-macro-crate", "std"] }
 oauth2-5_0_0 = { package = "oauth2", version = "=5.0.0", default-features = false }
+object-0_40_0 = { package = "object", version = "=0.40.0", default-features = false, features = ["archive", "coff", "elf", "macho", "pe", "read_core", "unaligned", "xcoff"] }
 ogg_pager-0_7_2 = { package = "ogg_pager", version = "=0.7.2", default-features = false }
 once_cell-1_21_4 = { package = "once_cell", version = "=1.21.4", default-features = true, features = ["alloc", "race", "std"] }
+oo7-0_7_3 = { package = "oo7", version = "=0.7.3", default-features = false, features = ["async-std", "native_crypto"] }
 opaque-debug-0_3_1 = { package = "opaque-debug", version = "=0.3.1", default-features = false }
 open-5_4_4 = { package = "open", version = "=5.4.4", default-features = false }
 openssl-probe-0_2_1 = { package = "openssl-probe", version = "=0.2.1", default-features = false }
+option-ext-0_2_0 = { package = "option-ext", version = "=0.2.0", default-features = false }
+ordered-float-5_5_1 = { package = "ordered-float", version = "=5.5.1", default-features = false }
 ordered-stream-0_2_0 = { package = "ordered-stream", version = "=0.2.0", default-features = false }
 outref-0_5_2 = { package = "outref", version = "=0.5.2", default-features = false }
 panic-as-error-0_1_0 = { package = "panic-as-error", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false }
@@ -881,8 +1167,18 @@ parking_lot-0_12_5 = { package = "parking_lot", version = "=0.12.5", default-fea
 parking_lot_core-0_9_12 = { package = "parking_lot_core", version = "=0.9.12", default-features = false }
 paste-1_0_15 = { package = "paste", version = "=1.0.15", default-features = false }
 pastey-0_2_3 = { package = "pastey", version = "=0.2.3", default-features = false }
+pathfinder_geometry-0_5_1 = { package = "pathfinder_geometry", version = "=0.5.1", default-features = false }
+pathfinder_simd-0_5_7 = { package = "pathfinder_simd", version = "=0.5.7", default-features = false }
+pbkdf2-0_13_0 = { package = "pbkdf2", version = "=0.13.0", default-features = false, features = ["hmac"] }
 pem-rfc7468-0_7_0 = { package = "pem-rfc7468", version = "=0.7.0", default-features = false, features = ["alloc"] }
 percent-encoding-2_3_2 = { package = "percent-encoding", version = "=2.3.2", default-features = true, features = ["alloc", "std"] }
+phf-0_13_1 = { package = "phf", version = "=0.13.1", default-features = true, features = ["macros", "phf_macros", "std"] }
+phf_generator-0_13_1 = { package = "phf_generator", version = "=0.13.1", default-features = false }
+phf_macros-0_13_1 = { package = "phf_macros", version = "=0.13.1", default-features = false }
+phf_shared-0_13_1 = { package = "phf_shared", version = "=0.13.1", default-features = false, features = ["std"] }
+pico-args-0_5_0 = { package = "pico-args", version = "=0.5.0", default-features = true, features = ["eq-separator"] }
+pin-project-1_2_0 = { package = "pin-project", version = "=1.2.0", default-features = false }
+pin-project-internal-1_2_0 = { package = "pin-project-internal", version = "=1.2.0", default-features = false }
 pin-project-lite-0_2_19 = { package = "pin-project-lite", version = "=0.2.19", default-features = false }
 pin-utils-0_1_0 = { package = "pin-utils", version = "=0.1.0", default-features = false }
 piper-0_2_5 = { package = "piper", version = "=0.2.5", default-features = true, features = ["futures-io", "std"] }
@@ -892,18 +1188,30 @@ pkg-config-0_3_33 = { package = "pkg-config", version = "=0.3.33", default-featu
 plain-0_2_3 = { package = "plain", version = "=0.2.3", default-features = false }
 png-0_18_1 = { package = "png", version = "=0.18.1", default-features = false }
 polling-3_11_0 = { package = "polling", version = "=3.11.0", default-features = false }
+pollster-0_2_5 = { package = "pollster", version = "=0.2.5", default-features = false }
+pollster-0_4_0 = { package = "pollster", version = "=0.4.0", default-features = false }
 poly1305-0_8_0 = { package = "poly1305", version = "=0.8.0", default-features = false }
 poly1305-0_9_1 = { package = "poly1305", version = "=0.9.1", default-features = false }
+polycool-0_4_0 = { package = "polycool", version = "=0.4.0", default-features = false, features = ["std"] }
 polyval-0_6_2 = { package = "polyval", version = "=0.6.2", default-features = false }
+postage-0_5_0 = { package = "postage", version = "=0.5.0", default-features = false, features = ["blocking", "pollster"] }
 potential_utf-0_1_4 = { package = "potential_utf", version = "=0.1.4", default-features = false, features = ["alloc", "writeable", "zerovec"] }
 powerfmt-0_2_0 = { package = "powerfmt", version = "=0.2.0", default-features = false }
 ppv-lite86-0_2_21 = { package = "ppv-lite86", version = "=0.2.21", default-features = false, features = ["simd", "std"] }
+presser-0_3_1 = { package = "presser", version = "=0.3.1", default-features = false }
 proc-macro-crate-3_5_0 = { package = "proc-macro-crate", version = "=3.5.0", default-features = false }
 proc-macro2-1_0_107 = { package = "proc-macro2", version = "=1.0.107", default-features = true, features = ["proc-macro", "span-locations"] }
+profiling-1_0_18 = { package = "profiling", version = "=1.0.18", default-features = true, features = ["procmacros", "profiling-procmacros"] }
+profiling-procmacros-1_0_18 = { package = "profiling-procmacros", version = "=1.0.18", default-features = false }
+proptest-1_12_0 = { package = "proptest", version = "=1.12.0", default-features = true, features = ["attr-macro", "bit-set", "fork", "proptest-macro", "regex-syntax", "rusty-fork", "std", "tempfile", "timeout"] }
+proptest-macro-0_6_0 = { package = "proptest-macro", version = "=0.6.0", default-features = false }
 prost-0_14_4 = { package = "prost", version = "=0.14.4", default-features = true, features = ["derive", "std"] }
 prost-derive-0_14_4 = { package = "prost-derive", version = "=0.14.4", default-features = false }
 pxfm-0_1_28 = { package = "pxfm", version = "=0.1.28", default-features = false }
+qoi-0_4_1 = { package = "qoi", version = "=0.4.1", default-features = true, features = ["std"] }
+quick-error-1_2_3 = { package = "quick-error", version = "=1.2.3", default-features = false }
 quick-error-2_0_1 = { package = "quick-error", version = "=2.0.1", default-features = false }
+quick-xml-0_41_0 = { package = "quick-xml", version = "=0.41.0", default-features = true }
 quote-1_0_47 = { package = "quote", version = "=1.0.47", default-features = true, features = ["proc-macro"] }
 rand-0_10_1 = { package = "rand", version = "=0.10.1", default-features = true, features = ["alloc", "std", "std_rng", "sys_rng", "thread_rng"] }
 rand-0_8_7 = { package = "rand", version = "=0.8.7", default-features = true, features = ["alloc", "getrandom", "libc", "rand_chacha", "std", "std_rng"] }
@@ -913,48 +1221,68 @@ rand_chacha-0_9_0 = { package = "rand_chacha", version = "=0.9.0", default-featu
 rand_core-0_10_1 = { package = "rand_core", version = "=0.10.1", default-features = false }
 rand_core-0_6_4 = { package = "rand_core", version = "=0.6.4", default-features = false, features = ["alloc", "getrandom", "std"] }
 rand_core-0_9_5 = { package = "rand_core", version = "=0.9.5", default-features = false, features = ["os_rng", "std"] }
+rand_xorshift-0_5_0 = { package = "rand_xorshift", version = "=0.5.0", default-features = false }
+rangemap-1_10_0 = { package = "rangemap", version = "=1.10.0", default-features = false }
+raw-window-handle-0_6_2 = { package = "raw-window-handle", version = "=0.6.2", default-features = false, features = ["alloc", "std"] }
+rayon-1_12_0 = { package = "rayon", version = "=1.12.0", default-features = false }
+rayon-core-1_13_0 = { package = "rayon-core", version = "=1.13.0", default-features = false }
 rcgen-0_14_10 = { package = "rcgen", version = "=0.14.10", default-features = false, features = ["aws_lc_rs", "crypto"] }
+read-fonts-0_37_0 = { package = "read-fonts", version = "=0.37.0", default-features = false, features = ["libm", "std"] }
+read-fonts-0_41_0 = { package = "read-fonts", version = "=0.41.0", default-features = false, features = ["experimental_font_api", "std"] }
+read-fonts-0_47_0 = { package = "read-fonts", version = "=0.47.0", default-features = false, features = ["std"] }
 ref-cast-1_0_25 = { package = "ref-cast", version = "=1.0.25", default-features = false }
 ref-cast-impl-1_0_25 = { package = "ref-cast-impl", version = "=1.0.25", default-features = false }
 regex-1_12_3 = { package = "regex", version = "=1.12.3", default-features = true, features = ["perf", "perf-backtrack", "perf-cache", "perf-dfa", "perf-inline", "perf-literal", "perf-onepass", "std", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment"] }
 regex-automata-0_4_14 = { package = "regex-automata", version = "=0.4.14", default-features = false, features = ["alloc", "dfa-build", "dfa-onepass", "dfa-search", "hybrid", "meta", "nfa-backtrack", "nfa-pikevm", "nfa-thompson", "perf-inline", "perf-literal", "perf-literal-multisubstring", "perf-literal-substring", "std", "syntax", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment", "unicode-word-boundary"] }
 regex-lite-0_1_9 = { package = "regex-lite", version = "=0.1.9", default-features = true, features = ["std", "string"] }
 regex-syntax-0_8_10 = { package = "regex-syntax", version = "=0.8.10", default-features = true, features = ["std", "unicode", "unicode-age", "unicode-bool", "unicode-case", "unicode-gencat", "unicode-perl", "unicode-script", "unicode-segment"] }
+renderdoc-sys-1_1_0 = { package = "renderdoc-sys", version = "=1.1.0", default-features = false }
 reqwest-0_13_5 = { package = "reqwest", version = "=0.13.5", default-features = false, features = ["__rustls", "__rustls-aws-lc-rs", "__tls", "blocking", "form", "json", "query", "rustls"] }
+resvg-0_49_0 = { package = "resvg", version = "=0.49.0", default-features = false, features = ["gif", "image-webp", "memmap-fonts", "raster-images", "system-fonts", "text"] }
+rgb-0_8_53 = { package = "rgb", version = "=0.8.53", default-features = true, features = ["argb", "as-bytes", "bytemuck", "grb"] }
 rmcp-3_9_0 = { package = "rmcp", version = "=3.9.0", default-features = true, features = ["base64", "macros", "schemars", "server", "server-side-http", "tower", "transport-async-rw", "transport-streamable-http-server", "transport-streamable-http-server-session", "transport-worker", "uuid"] }
 rmcp-macros-3_9_0 = { package = "rmcp-macros", version = "=3.9.0", default-features = false }
 roxmltree-0_20_0 = { package = "roxmltree", version = "=0.20.0", default-features = true, features = ["positions", "std"] }
+roxmltree-0_21_3 = { package = "roxmltree", version = "=0.21.3", default-features = true, features = ["positions", "std"] }
 rsa-0_9_10 = { package = "rsa", version = "=0.9.10", default-features = true, features = ["pem", "std", "u64_digit"] }
 rtnetlink-0_20_0 = { package = "rtnetlink", version = "=0.20.0", default-features = false, features = ["tokio", "tokio_socket"] }
 rtrb-0_3_5 = { package = "rtrb", version = "=0.3.5", default-features = true, features = ["std"] }
 rusqlite-0_42_0 = { package = "rusqlite", version = "=0.42.0", default-features = true, features = ["blob", "bundled", "cache", "collation", "column_metadata", "fallible_uint", "ffi-sqlite-wasm-rs", "functions", "hashlink", "hooks", "limits", "modern_sqlite", "preupdate_hook", "session", "vtab", "wal"] }
+rustc-demangle-0_1_28 = { package = "rustc-demangle", version = "=0.1.28", default-features = false }
+rustc-hash-1_1_0 = { package = "rustc-hash", version = "=1.1.0", default-features = false }
 rustc-hash-2_1_1 = { package = "rustc-hash", version = "=2.1.1", default-features = true, features = ["std"] }
 rustc_version-0_4_1 = { package = "rustc_version", version = "=0.4.1", default-features = false }
-rustix-1_1_5 = { package = "rustix", version = "=1.1.5", default-features = true, features = ["alloc", "event", "fs", "net", "pipe", "process", "std", "time"] }
+rustix-1_1_5 = { package = "rustix", version = "=1.1.5", default-features = true, features = ["alloc", "event", "fs", "net", "pipe", "process", "shm", "std", "system", "time"] }
 rustls-0_23_46 = { package = "rustls", version = "=0.23.46", default-features = false, features = ["aws-lc-rs", "aws_lc_rs", "log", "logging", "std", "tls12"] }
 rustls-native-certs-0_8_3 = { package = "rustls-native-certs", version = "=0.8.3", default-features = false }
 rustls-pki-types-1_14_0 = { package = "rustls-pki-types", version = "=1.14.0", default-features = true, features = ["alloc", "std"] }
 rustls-platform-verifier-0_7_1 = { package = "rustls-platform-verifier", version = "=0.7.1", default-features = false }
 rustls-webpki-0_103_16 = { package = "rustls-webpki", version = "=0.103.16", default-features = false, features = ["alloc", "aws-lc-rs", "std"] }
 rustversion-1_0_22 = { package = "rustversion", version = "=1.0.22", default-features = false }
+rusty-fork-0_3_1 = { package = "rusty-fork", version = "=0.3.1", default-features = false, features = ["timeout", "wait-timeout"] }
 ryu-1_0_23 = { package = "ryu", version = "=1.0.23", default-features = false }
 same-file-1_0_6 = { package = "same-file", version = "=1.0.6", default-features = false }
 scc-2_4_0 = { package = "scc", version = "=2.4.0", default-features = false }
-schemars-1_2_1 = { package = "schemars", version = "=1.2.1", default-features = true, features = ["chrono04", "derive", "schemars_derive", "std"] }
+schemars-1_2_1 = { package = "schemars", version = "=1.2.1", default-features = true, features = ["chrono04", "derive", "indexmap2", "schemars_derive", "std"] }
 schemars_derive-1_2_1 = { package = "schemars_derive", version = "=1.2.1", default-features = false }
+scoped-tls-1_0_1 = { package = "scoped-tls", version = "=1.0.1", default-features = false }
 scopeguard-1_2_0 = { package = "scopeguard", version = "=1.2.0", default-features = false }
 scroll-0_12_0 = { package = "scroll", version = "=0.12.0", default-features = false, features = ["derive", "std"] }
 scroll_derive-0_12_1 = { package = "scroll_derive", version = "=0.12.1", default-features = false }
 sdd-3_0_10 = { package = "sdd", version = "=3.0.10", default-features = false }
+seahash-4_1_0 = { package = "seahash", version = "=4.1.0", default-features = true }
 secret-service-5_1_0 = { package = "secret-service", version = "=5.1.0", default-features = false, features = ["crypto-rust"] }
+self_cell-1_3_0 = { package = "self_cell", version = "=1.3.0", default-features = false }
 semver-1_0_27 = { package = "semver", version = "=1.0.27", default-features = true, features = ["serde", "std"] }
 serde-1_0_230 = { package = "serde", version = "=1.0.230", default-features = true, features = ["alloc", "derive", "rc", "serde_derive", "std"] }
+serde_bytes-0_11_19 = { package = "serde_bytes", version = "=0.11.19", default-features = true, features = ["std"] }
 serde_core-1_0_230 = { package = "serde_core", version = "=1.0.230", default-features = true, features = ["alloc", "rc", "result", "std"] }
 serde_derive-1_0_230 = { package = "serde_derive", version = "=1.0.230", default-features = true }
 serde_derive_internals-0_29_1 = { package = "serde_derive_internals", version = "=0.29.1", default-features = false }
-serde_json-1_0_157 = { package = "serde_json", version = "=1.0.157", default-features = true, features = ["alloc", "raw_value", "std", "unbounded_depth"] }
+serde_json-1_0_157 = { package = "serde_json", version = "=1.0.157", default-features = true, features = ["alloc", "indexmap", "preserve_order", "raw_value", "std", "unbounded_depth"] }
 serde_path_to_error-0_1_20 = { package = "serde_path_to_error", version = "=0.1.20", default-features = false }
 serde_repr-0_1_21 = { package = "serde_repr", version = "=0.1.21", default-features = false }
+serde_spanned-0_6_9 = { package = "serde_spanned", version = "=0.6.9", default-features = false, features = ["serde"] }
 serde_spanned-1_1_2 = { package = "serde_spanned", version = "=1.1.2", default-features = false, features = ["alloc", "serde", "std"] }
 serde_urlencoded-0_7_1 = { package = "serde_urlencoded", version = "=0.7.1", default-features = false }
 serial_test-3_4_0 = { package = "serial_test", version = "=3.4.0", default-features = true, features = ["async", "logging"] }
@@ -973,14 +1301,22 @@ signature-3_0_0 = { package = "signature", version = "=3.0.0", default-features 
 simd-adler32-0_3_9 = { package = "simd-adler32", version = "=0.3.9", default-features = true, features = ["const-generics", "std"] }
 simd_cesu8-1_2_0 = { package = "simd_cesu8", version = "=1.2.0", default-features = true, features = ["std"] }
 simdutf8-0_1_5 = { package = "simdutf8", version = "=0.1.5", default-features = false, features = ["std"] }
+simplecss-0_2_2 = { package = "simplecss", version = "=0.2.2", default-features = true, features = ["std"] }
 siphasher-1_0_3 = { package = "siphasher", version = "=1.0.3", default-features = true, features = ["std"] }
+skrifa-0_40_0 = { package = "skrifa", version = "=0.40.0", default-features = false, features = ["std"] }
+skrifa-0_44_0 = { package = "skrifa", version = "=0.44.0", default-features = false, features = ["std"] }
+skrifa-0_50_0 = { package = "skrifa", version = "=0.50.0", default-features = false, features = ["std"] }
 slab-0_4_12 = { package = "slab", version = "=0.4.12", default-features = true, features = ["std"] }
-smallvec-1_15_1 = { package = "smallvec", version = "=1.15.1", default-features = false, features = ["const_generics", "const_new", "union"] }
+slotmap-1_1_1 = { package = "slotmap", version = "=1.1.1", default-features = true, features = ["std"] }
+smallvec-1_16_7 = { package = "smallvec", version = "=1.16.7", default-features = false, features = ["const_generics", "const_new", "union", "write"] }
 smawk-0_3_2 = { package = "smawk", version = "=0.3.2", default-features = false }
+smol-2_0_2 = { package = "smol", version = "=2.0.2", default-features = false }
+smol_str-0_3_7 = { package = "smol_str", version = "=0.3.7", default-features = false, features = ["serde"] }
 socket-pktinfo-0_4_0 = { package = "socket-pktinfo", version = "=0.4.0", default-features = false }
-socket2-0_6_3 = { package = "socket2", version = "=0.6.3", default-features = false, features = ["all"] }
-spin-0_10_1 = { package = "spin", version = "=0.10.1", default-features = false, features = ["mutex", "once", "rwlock", "spin_mutex"] }
+socket2-0_6_7 = { package = "socket2", version = "=0.6.7", default-features = false, features = ["all"] }
+spin-0_10_1 = { package = "spin", version = "=0.10.1", default-features = false, features = ["lock_api", "mutex", "once", "rwlock", "spin_mutex"] }
 spin-0_9_9 = { package = "spin", version = "=0.9.9", default-features = true, features = ["barrier", "lazy", "lock_api", "lock_api_crate", "mutex", "once", "rwlock", "spin_mutex"] }
+spirv-0_4_0_sdk-1_4_341_0 = { package = "spirv", version = "=0.4.0+sdk-1.4.341.0", default-features = false }
 spki-0_7_3 = { package = "spki", version = "=0.7.3", default-features = false, features = ["alloc", "pem", "std"] }
 sqlite3-parser-0_17_0 = { package = "sqlite3-parser", version = "=0.17.0", default-features = true, features = ["NDEBUG", "YYNOERRORRECOVERY"] }
 sqlive-0_1_0 = { package = "sqlive", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["test-utils"] }
@@ -990,13 +1326,22 @@ sqlive-reads-0_1_0 = { package = "sqlive-reads", git = "https://github.com/bae-f
 sse-stream-0_2_6 = { package = "sse-stream", version = "=0.2.6", default-features = true }
 stable_deref_trait-1_2_1 = { package = "stable_deref_trait", version = "=1.2.1", default-features = false, features = ["alloc"] }
 static_assertions-1_1_0 = { package = "static_assertions", version = "=1.1.0", default-features = false }
+strict-num-0_1_1 = { package = "strict-num", version = "=0.1.1", default-features = true, features = ["approx-eq", "float-cmp"] }
 strsim-0_11_1 = { package = "strsim", version = "=0.11.1", default-features = false }
+strum-0_28_0 = { package = "strum", version = "=0.28.0", default-features = true, features = ["derive", "std", "strum_macros"] }
+strum_macros-0_28_0 = { package = "strum_macros", version = "=0.28.0", default-features = false }
 subtle-2_6_1 = { package = "subtle", version = "=2.6.1", default-features = true, features = ["const-generics", "i128", "std"] }
+svg_fmt-0_4_5 = { package = "svg_fmt", version = "=0.4.5", default-features = false }
+svgtypes-0_16_2 = { package = "svgtypes", version = "=0.16.2", default-features = true, features = ["std"] }
+swash-0_2_11 = { package = "swash", version = "=0.2.11", default-features = true, features = ["render", "scale", "std"] }
 syn-2_0_117 = { package = "syn", version = "=2.0.117", default-features = true, features = ["clone-impls", "derive", "extra-traits", "fold", "full", "parsing", "printing", "proc-macro", "visit", "visit-mut"] }
 syn-3_0_3 = { package = "syn", version = "=3.0.3", default-features = true, features = ["clone-impls", "derive", "extra-traits", "fold", "full", "parsing", "printing", "proc-macro", "visit", "visit-mut"] }
 sync_wrapper-1_0_2 = { package = "sync_wrapper", version = "=1.0.2", default-features = false, features = ["futures", "futures-core"] }
 synstructure-0_13_2 = { package = "synstructure", version = "=0.13.2", default-features = true, features = ["proc-macro"] }
 synstructure-0_14_0 = { package = "synstructure", version = "=0.14.0", default-features = true, features = ["proc-macro"] }
+sys-locale-0_3_2 = { package = "sys-locale", version = "=0.3.2", default-features = false }
+taffy-0_16_1 = { package = "taffy", version = "=0.16.1", default-features = false, features = ["block_layout", "flexbox", "grid", "std", "taffy_tree"] }
+target-features-0_1_6 = { package = "target-features", version = "=0.1.6", default-features = false }
 target-lexicon-0_13_5 = { package = "target-lexicon", version = "=0.13.5", default-features = true }
 tempfile-3_27_0 = { package = "tempfile", version = "=3.27.0", default-features = true, features = ["getrandom"] }
 termcolor-1_4_1 = { package = "termcolor", version = "=1.4.1", default-features = false }
@@ -1006,8 +1351,12 @@ thiserror-2_0_21 = { package = "thiserror", version = "=2.0.21", default-feature
 thiserror-impl-1_0_69 = { package = "thiserror-impl", version = "=1.0.69", default-features = false }
 thiserror-impl-2_0_21 = { package = "thiserror-impl", version = "=2.0.21", default-features = false }
 thread_local-1_1_9 = { package = "thread_local", version = "=1.1.9", default-features = false }
+tiff-0_11_3 = { package = "tiff", version = "=0.11.3", default-features = true, features = ["deflate", "fax", "jpeg", "lzw"] }
 time-0_3_47 = { package = "time", version = "=0.3.47", default-features = true, features = ["alloc", "formatting", "parsing", "std"] }
 time-core-0_1_8 = { package = "time-core", version = "=0.1.8", default-features = false }
+tiny-keccak-2_0_2 = { package = "tiny-keccak", version = "=2.0.2", default-features = true, features = ["shake"] }
+tiny-skia-0_12_0 = { package = "tiny-skia", version = "=0.12.0", default-features = true, features = ["png-format", "simd", "std"] }
+tiny-skia-path-0_12_0 = { package = "tiny-skia-path", version = "=0.12.0", default-features = true, features = ["std"] }
 tinystr-0_8_5 = { package = "tinystr", version = "=0.8.5", default-features = false, features = ["alloc", "zerovec"] }
 tinyvec-1_10_0 = { package = "tinyvec", version = "=1.10.0", default-features = true, features = ["alloc", "tinyvec_macros"] }
 tinyvec_macros-0_1_1 = { package = "tinyvec_macros", version = "=0.1.1", default-features = false }
@@ -1016,10 +1365,14 @@ tokio-macros-2_7_2 = { package = "tokio-macros", version = "=2.7.2", default-fea
 tokio-rustls-0_26_4 = { package = "tokio-rustls", version = "=0.26.4", default-features = true, features = ["aws-lc-rs", "aws_lc_rs", "logging", "tls12"] }
 tokio-stream-0_1_18 = { package = "tokio-stream", version = "=0.1.18", default-features = true, features = ["time"] }
 tokio-util-0_7_18 = { package = "tokio-util", version = "=0.7.18", default-features = true, features = ["codec", "futures-util", "io", "rt"] }
+toml-0_8_23 = { package = "toml", version = "=0.8.23", default-features = true, features = ["display", "parse"] }
 toml-1_1_8_spec-1_1_0 = { package = "toml", version = "=1.1.8+spec-1.1.0", default-features = true, features = ["display", "parse", "serde", "std"] }
+toml_datetime-0_6_11 = { package = "toml_datetime", version = "=0.6.11", default-features = false, features = ["serde"] }
 toml_datetime-1_1_2_spec-1_1_0 = { package = "toml_datetime", version = "=1.1.2+spec-1.1.0", default-features = true, features = ["alloc", "serde", "std"] }
+toml_edit-0_22_27 = { package = "toml_edit", version = "=0.22.27", default-features = false, features = ["display", "parse", "serde"] }
 toml_edit-0_25_4_spec-1_1_0 = { package = "toml_edit", version = "=0.25.4+spec-1.1.0", default-features = false, features = ["parse"] }
 toml_parser-1_1_5_spec-1_1_0 = { package = "toml_parser", version = "=1.1.5+spec-1.1.0", default-features = true, features = ["alloc", "std"] }
+toml_write-0_1_2 = { package = "toml_write", version = "=0.1.2", default-features = true, features = ["alloc", "std"] }
 toml_writer-1_1_3_spec-1_1_0 = { package = "toml_writer", version = "=1.1.3+spec-1.1.0", default-features = false, features = ["alloc", "std"] }
 tower-0_5_3 = { package = "tower", version = "=0.5.3", default-features = false, features = ["futures-core", "futures-util", "log", "make", "pin-project-lite", "retry", "sync_wrapper", "timeout", "tokio", "tracing", "util"] }
 tower-http-0_6_8 = { package = "tower-http", version = "=0.6.8", default-features = false, features = ["follow-redirect", "futures-util", "iri-string", "tower"] }
@@ -1032,9 +1385,16 @@ tracing-journald-0_3_2 = { package = "tracing-journald", version = "=0.3.2", def
 tracing-log-0_2_0 = { package = "tracing-log", version = "=0.2.0", default-features = true, features = ["log-tracer", "std"] }
 tracing-subscriber-0_3_22 = { package = "tracing-subscriber", version = "=0.3.22", default-features = true, features = ["alloc", "ansi", "env-filter", "fmt", "matchers", "nu-ansi-term", "once_cell", "registry", "sharded-slab", "smallvec", "std", "thread_local", "tracing", "tracing-log"] }
 try-lock-0_2_5 = { package = "try-lock", version = "=0.2.5", default-features = false }
+ttf-parser-0_25_1 = { package = "ttf-parser", version = "=0.25.1", default-features = true, features = ["apple-layout", "core_maths", "glyph-names", "no-std-float", "opentype-layout", "std", "variable-fonts"] }
 typenum-1_20_1 = { package = "typenum", version = "=1.20.1", default-features = false, features = ["const-generics"] }
+unarray-0_1_4 = { package = "unarray", version = "=0.1.4", default-features = false }
+unicode-bidi-0_3_18 = { package = "unicode-bidi", version = "=0.3.18", default-features = true, features = ["hardcoded-data", "std"] }
 unicode-ident-1_0_24 = { package = "unicode-ident", version = "=1.0.24", default-features = false }
+unicode-linebreak-0_1_5 = { package = "unicode-linebreak", version = "=0.1.5", default-features = false }
 unicode-normalization-0_1_25 = { package = "unicode-normalization", version = "=0.1.25", default-features = true, features = ["std"] }
+unicode-script-0_5_9 = { package = "unicode-script", version = "=0.5.9", default-features = false }
+unicode-segmentation-1_14_0 = { package = "unicode-segmentation", version = "=1.14.0", default-features = false }
+unicode-vo-0_1_0 = { package = "unicode-vo", version = "=0.1.0", default-features = false }
 unicode-width-0_2_2 = { package = "unicode-width", version = "=0.2.2", default-features = true, features = ["cjk"] }
 uniffi-0_32_2 = { package = "uniffi", version = "=0.32.2", default-features = true, features = ["bindgen", "cargo-metadata", "cli", "macro-scaffolding", "tokio"] }
 uniffi_bindgen-0_32_2 = { package = "uniffi_bindgen", version = "=0.32.2", default-features = true, features = ["cargo-metadata"] }
@@ -1049,6 +1409,7 @@ universal-hash-0_5_1 = { package = "universal-hash", version = "=0.5.1", default
 universal-hash-0_6_1 = { package = "universal-hash", version = "=0.6.1", default-features = false }
 untrusted-0_9_0 = { package = "untrusted", version = "=0.9.0", default-features = false }
 url-2_5_9 = { package = "url", version = "=2.5.9", default-features = true, features = ["serde", "std"] }
+usvg-0_49_0 = { package = "usvg", version = "=0.49.0", default-features = false, features = ["base64", "flate2", "fontdb", "harfrust", "memmap-fonts", "skrifa", "svgz", "system-fonts", "text", "unicode-bidi", "unicode-script", "unicode-vo", "writer", "xmlwriter"] }
 utf16_iter-1_1_0 = { package = "utf16_iter", version = "=1.1.0", default-features = false }
 utf8_iter-1_0_4 = { package = "utf8_iter", version = "=1.0.4", default-features = false }
 utf_types-1_0_0 = { package = "utf_types", version = "=1.0.0", default-features = false }
@@ -1056,37 +1417,81 @@ uuid-1_28_0 = { package = "uuid", version = "=1.28.0", default-features = true, 
 vcpkg-0_2_15 = { package = "vcpkg", version = "=0.2.15", default-features = false }
 version_check-0_9_5 = { package = "version_check", version = "=0.9.5", default-features = false }
 vsimd-0_8_0 = { package = "vsimd", version = "=0.8.0", default-features = false, features = ["alloc", "detect", "std"] }
+wait-timeout-0_2_1 = { package = "wait-timeout", version = "=0.2.1", default-features = false }
+waker-fn-1_2_0 = { package = "waker-fn", version = "=1.2.0", default-features = false }
 walkdir-2_5_0 = { package = "walkdir", version = "=2.5.0", default-features = false }
 want-0_3_1 = { package = "want", version = "=0.3.1", default-features = false }
+wayland-backend-0_3_17 = { package = "wayland-backend", version = "=0.3.17", default-features = false, features = ["client_system", "dlopen", "log"] }
+wayland-client-0_31_15 = { package = "wayland-client", version = "=0.31.15", default-features = false }
+wayland-cursor-0_31_14 = { package = "wayland-cursor", version = "=0.31.14", default-features = false }
+wayland-protocols-0_32_13 = { package = "wayland-protocols", version = "=0.32.13", default-features = false, features = ["client", "staging", "unstable", "wayland-client"] }
+wayland-protocols-plasma-0_3_12 = { package = "wayland-protocols-plasma", version = "=0.3.12", default-features = false, features = ["client", "wayland-client"] }
+wayland-protocols-wlr-0_3_12 = { package = "wayland-protocols-wlr", version = "=0.3.12", default-features = false, features = ["client", "wayland-client"] }
+wayland-scanner-0_31_11 = { package = "wayland-scanner", version = "=0.31.11", default-features = false }
+wayland-sys-0_31_11 = { package = "wayland-sys", version = "=0.31.11", default-features = false, features = ["client", "dlopen", "egl", "once_cell"] }
+web-time-1_1_0 = { package = "web-time", version = "=1.1.0", default-features = false }
 weedle2-5_0_0 = { package = "weedle2", git = "https://github.com/bae-fm/uniffi-rs", rev = "a73ddff7eb3e1a73776c5ffda6d01e61532d1c46", default-features = false }
 weezl-0_1_12 = { package = "weezl", version = "=0.1.12", default-features = true, features = ["alloc", "std"] }
+wgpu-31_0_1 = { package = "wgpu", version = "=31.0.1", default-features = false, features = ["gles", "metal", "std", "vulkan", "web", "webgpu", "wgsl"] }
+wgpu-core-31_0_1 = { package = "wgpu-core", version = "=31.0.1", default-features = true, features = ["gles", "metal", "portable-atomic", "renderdoc", "std", "vulkan", "wgpu-core-deps-linux-android-bsd", "wgsl"] }
+wgpu-core-deps-linux-android-bsd-31_0_1 = { package = "wgpu-core-deps-linux-android-bsd", version = "=31.0.1", default-features = false, features = ["gles", "renderdoc", "vulkan"] }
+wgpu-hal-31_0_1 = { package = "wgpu-hal", version = "=31.0.1", default-features = false, features = ["gles", "portable-atomic", "renderdoc", "vulkan"] }
+wgpu-naga-bridge-31_0_1 = { package = "wgpu-naga-bridge", version = "=31.0.1", default-features = false }
+wgpu-sync-31_0_1 = { package = "wgpu-sync", version = "=31.0.1", default-features = false, features = ["portable-atomic", "std"] }
+wgpu-types-31_0_1 = { package = "wgpu-types", version = "=31.0.1", default-features = false, features = ["std", "web"] }
 windows-reserved-names-0_1_0 = { package = "windows-reserved-names", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false }
 winnow-0_7_15 = { package = "winnow", version = "=0.7.15", default-features = true, features = ["alloc", "std"] }
 winnow-1_0_3 = { package = "winnow", version = "=1.0.3", default-features = true, features = ["alloc", "ascii", "binary", "parser", "simd", "std"] }
 write16-1_0_0 = { package = "write16", version = "=1.0.0", default-features = false, features = ["alloc"] }
 writeable-0_6_4 = { package = "writeable", version = "=0.6.4", default-features = false, features = ["alloc", "either"] }
+x11rb-0_13_2 = { package = "x11rb", version = "=0.13.2", default-features = false, features = ["allow-unsafe-code", "as-raw-xcb-connection", "cursor", "dri3", "libc", "randr", "render", "resource_manager", "shape", "sync", "xcursor", "xfixes", "xinput", "xkb"] }
+x11rb-protocol-0_13_2 = { package = "x11rb-protocol", version = "=0.13.2", default-features = false, features = ["dri3", "randr", "render", "resource_manager", "shape", "std", "sync", "xfixes", "xinput", "xkb"] }
 x25519-dalek-3_0_0 = { package = "x25519-dalek", version = "=3.0.0", default-features = false, features = ["static_secrets", "zeroize"] }
+xcursor-0_3_12 = { package = "xcursor", version = "=0.3.12", default-features = false }
+xkbcommon-0_8_0 = { package = "xkbcommon", version = "=0.8.0", default-features = false, features = ["as-raw-xcb-connection", "memmap2", "wayland", "x11"] }
+xkeysym-0_2_1 = { package = "xkeysym", version = "=0.2.1", default-features = false }
 xmlparser-0_13_6 = { package = "xmlparser", version = "=0.13.6", default-features = true, features = ["std"] }
+xmlwriter-0_1_0 = { package = "xmlwriter", version = "=0.1.0", default-features = false }
 yasna-0_6_0 = { package = "yasna", version = "=0.6.0", default-features = true, features = ["std", "time"] }
-yoke-0_8_4 = { package = "yoke", version = "=0.8.4", default-features = false, features = ["alloc", "derive", "zerofrom"] }
+yazi-0_2_2 = { package = "yazi", version = "=0.2.2", default-features = false, features = ["std"] }
+yeslogic-fontconfig-sys-6_0_2 = { package = "yeslogic-fontconfig-sys", version = "=6.0.2", default-features = false }
+yoke-0_8_4 = { package = "yoke", version = "=0.8.4", default-features = true, features = ["alloc", "derive", "zerofrom"] }
 yoke-derive-0_8_4 = { package = "yoke-derive", version = "=0.8.4", default-features = false }
 zbus-5_19_0 = { package = "zbus", version = "=5.19.0", default-features = true, features = ["async-executor", "async-fs", "async-io", "async-lock", "async-process", "async-task", "blocking", "blocking-api"] }
+zbus-6_3_0 = { package = "zbus", version = "=6.3.0", default-features = false, features = ["comms", "default-rt", "object-manager", "proxy", "service", "tracing"] }
+zbus-lockstep-0_5_2 = { package = "zbus-lockstep", version = "=0.5.2", default-features = false }
+zbus-lockstep-macros-0_5_2 = { package = "zbus-lockstep-macros", version = "=0.5.2", default-features = false }
 zbus-secret-service-keyring-store-1_0_1 = { package = "zbus-secret-service-keyring-store", version = "=1.0.1", default-features = false, features = ["crypto-rust"] }
 zbus_macros-5_19_0 = { package = "zbus_macros", version = "=5.19.0", default-features = true, features = ["blocking-api"] }
+zbus_macros-6_8_0 = { package = "zbus_macros", version = "=6.8.0", default-features = false, features = ["comms", "proxy", "service"] }
 zbus_names-4_3_4 = { package = "zbus_names", version = "=4.3.4", default-features = false }
+zbus_utils-6_2_0 = { package = "zbus_utils", version = "=6.2.0", default-features = true, features = ["codegen", "gvariant"] }
+zbus_xml-5_2_1 = { package = "zbus_xml", version = "=5.2.1", default-features = false }
 zcheapstr-1_2_0 = { package = "zcheapstr", version = "=1.2.0", default-features = true, features = ["serde"] }
-zerocopy-0_8_42 = { package = "zerocopy", version = "=0.8.42", default-features = false, features = ["simd"] }
+zed-font-kit-0_3_0 = { package = "zed-font-kit", version = "=0.3.0", default-features = false }
+zed-xim-0_3_0 = { package = "zed-xim", version = "=0.3.0", default-features = true, features = ["client", "std", "x11rb", "x11rb-client", "x11rb-xcb"] }
+zed-xim-ctext-0_3_0 = { package = "zed-xim-ctext", version = "=0.3.0", default-features = false, features = ["std"] }
+zed-xim-parser-0_3_0 = { package = "zed-xim-parser", version = "=0.3.0", default-features = false, features = ["std"] }
+zeno-0_3_3 = { package = "zeno", version = "=0.3.3", default-features = false, features = ["eval", "std"] }
+zerocopy-0_8_42 = { package = "zerocopy", version = "=0.8.42", default-features = false, features = ["derive", "simd", "zerocopy-derive"] }
+zerocopy-derive-0_8_42 = { package = "zerocopy-derive", version = "=0.8.42", default-features = false }
 zerofrom-0_1_6 = { package = "zerofrom", version = "=0.1.6", default-features = false, features = ["alloc", "derive"] }
 zerofrom-derive-0_1_6 = { package = "zerofrom-derive", version = "=0.1.6", default-features = false }
-zeroize-1_9_0 = { package = "zeroize", version = "=1.9.0", default-features = true, features = ["alloc", "serde"] }
+zeroize-1_9_0 = { package = "zeroize", version = "=1.9.0", default-features = true, features = ["alloc", "serde", "zeroize_derive"] }
+zeroize_derive-1_5_0 = { package = "zeroize_derive", version = "=1.5.0", default-features = false }
 zerotrie-0_2_5 = { package = "zerotrie", version = "=0.2.5", default-features = false, features = ["alloc", "yoke", "zerofrom"] }
 zerovec-0_11_9 = { package = "zerovec", version = "=0.11.9", default-features = false, features = ["alloc", "derive", "yoke"] }
 zerovec-derive-0_11_7 = { package = "zerovec-derive", version = "=0.11.7", default-features = false }
+zgvariant-2_0_0 = { package = "zgvariant", version = "=2.0.0", default-features = true, features = ["serde_bytes"] }
+zgvariant_derive-2_0_0 = { package = "zgvariant_derive", version = "=2.0.0", default-features = false }
 zmij-1_0_21 = { package = "zmij", version = "=1.0.21", default-features = false }
+zocket-0_2_1 = { package = "zocket", version = "=0.2.1", default-features = false }
+zruntime-0_2_5 = { package = "zruntime", version = "=0.2.5", default-features = false, features = ["broadcast", "event", "helper", "lock", "process", "runtime", "tcp", "tracing", "unblock", "unix"] }
 zstd-0_14_5 = { package = "zstd", version = "=0.14.5", default-features = false }
 zstd-safe-8_4_0 = { package = "zstd-safe", version = "=8.4.0", default-features = false, features = ["alloc", "std"] }
 zstd-sys-2_2_0_zstd_1_6_0 = { package = "zstd-sys", version = "=2.2.0+zstd.1.6.0", default-features = false, features = ["std"] }
 zune-core-0_5_1 = { package = "zune-core", version = "=0.5.1", default-features = false, features = ["std"] }
+zune-inflate-0_2_55 = { package = "zune-inflate", version = "=0.2.55", default-features = false, features = ["simd-adler32", "zlib"] }
 zune-jpeg-0_5_15 = { package = "zune-jpeg", version = "=0.5.15", default-features = true, features = ["neon", "std", "x86"] }
 zvariant-5_15_1 = { package = "zvariant", version = "=5.15.1", default-features = true, features = ["enumflags2"] }
 zvariant_derive-5_15_1 = { package = "zvariant_derive", version = "=5.15.1", default-features = true }
