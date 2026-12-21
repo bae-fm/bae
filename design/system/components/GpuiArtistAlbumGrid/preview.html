@@ -7,8 +7,9 @@
 <script>
   var B = window.Bae, h = React.createElement;
   function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function album() { return h('div', { className: 'bae-preview-slot', style: { aspectRatio: '1' } }, 'Album'); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
-    W('Three albums', h(B.GpuiArtistAlbumGrid, null, h(B.GpuiArtistAlbumTile, { title: 'Low Tide Hours', year: '1992' }), h(B.GpuiArtistAlbumTile, { title: 'Field Recordings', year: '1979' }), h(B.GpuiArtistAlbumTile, { title: 'Northbound', year: '1974' })))));
+    W('Three albums', h('div', { style: { width: 480 } }, h(B.GpuiArtistAlbumGrid, null, album(), album(), album())))));
 </script>
 </body>
 </html>

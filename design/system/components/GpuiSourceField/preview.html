@@ -7,12 +7,23 @@
 <script>
   var B = window.Bae, h = React.createElement;
   function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function bio(menu, height) {
+    return h('div', { style: { width: 620, height: height } }, h(B.GpuiSourceField, {
+      label: 'Bio',
+      value: 'Juno Vale is a singer and pianist who writes slow, close songs for voice and piano.',
+      source: 'Wikipedia',
+      menu: menu,
+      sources: 'Wikipedia:Juno Vale is a singer and pianist from Bergen who writes slow, close songs for voice and piano.|Discogs:Singer and pianist from Bergen.|MusicBrainz',
+      none: 'No bio',
+      offline: 'bae cannot reach Wikipedia, Discogs or MusicBrainz offline, so the bio stays as it is.'
+    }));
+  }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     W('Name', h('div', { style: { width: 620 } }, h(B.GpuiSourceField, { label: 'Name', value: 'Juno Vale', source: 'Discogs' }))),
-    W('Bio', h('div', { style: { width: 620 } }, h(B.GpuiSourceField, { label: 'Bio', value: 'Juno Vale is a singer and pianist who writes slow, close songs for voice and piano.', source: 'Wikipedia' }))),
-    W('Asking each source', h('div', { style: { width: 620, height: 220 } }, h(B.GpuiSourceField, { label: 'Bio', value: 'Juno Vale is a singer and pianist who writes slow, close songs for voice and piano.', source: 'Wikipedia', menu: 'loading', sources: 'Wikipedia|Discogs' }))),
-    W('Each source answered', h('div', { style: { width: 620, height: 280 } }, h(B.GpuiSourceField, { label: 'Bio', value: 'Juno Vale is a singer and pianist who writes slow, close songs for voice and piano.', source: 'Wikipedia', menu: 'loaded', sources: 'Wikipedia:Juno Vale is a singer and pianist from Bergen who writes slow, close songs for voice and piano.|Discogs:Singer and pianist from Bergen.|MusicBrainz', none: 'No bio' }))),
-    W('Offline', h('div', { style: { width: 620, height: 150 } }, h(B.GpuiSourceField, { label: 'Bio', value: 'Juno Vale is a singer and pianist who writes slow, close songs for voice and piano.', source: 'Wikipedia', menu: 'offline', offline: 'bae cannot reach Wikipedia or Discogs offline, so the bio stays as it is.' })))));
+    W('Bio', bio()),
+    W('Asking each source', bio('loading', 220)),
+    W('Each source answered', bio('loaded', 280)),
+    W('Offline', bio('offline', 150))));
 </script>
 </body>
 </html>
