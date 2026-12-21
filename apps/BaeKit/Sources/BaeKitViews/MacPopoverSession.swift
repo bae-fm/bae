@@ -146,8 +146,102 @@ import BaeKit
             }
         }
 
-        // MARK: Placing
+        // MARK: Closing
 
+        private func listen() {
+            eventMonitor = NSEvent.addLocalMonitorForEvents(
+                matching: [
+                    .keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown,
+                ]
+            ) { [weak self] event in
+                guard let self else { return event }
+                nonisolated(unsafe) var result: NSEvent?
+                nonisolated(unsafe) let incoming = event
+                MainActor.assumeIsolated { result = self.handle(incoming) }
+                return result
+            }
+            let center = NotificationCenter.default
+            observers.append(
+                center.addObserver(
+                    forName: NSWindow.didResignKeyNotification,
+                    object: panel,
+                    queue: .main
+                ) { [weak self] _ in
+                    // The keyboard may be passing to a window the popover
+                    // opened; look after it has settled.
+                    DispatchQueue.main.async {
+                        MainActor.assumeIsolated {
+                            guard let self, self.panel.takesKeyboard,
+                                !self.panel.isKeyWindow,
+                                self.panel.attachedSheet == nil,
+                                NSApp.keyWindow?.sheetParent !== self.panel
+                            else { return }
+                            self.close()
+                        }
+                    }
+                }
+            )
+            for name in [
+                NSWindow.didMoveNotification, NSWindow.didResizeNotification,
+                NSWindow.willCloseNotification,
+            ] {
+                observers.append(
+                    center.addObserver(
+                        forName: name,
+                        object: parent,
+                        queue: .main
+                    ) { [weak self] _ in
+                        MainActor.assumeIsolated { self?.close() }
+                    }
+                )
+            }
+        }
+
+        private func handle(_ event: NSEvent) -> NSEvent? {
+            if event.type == .keyDown {
+                guard panel.takesKeyboard, event.keyCode == 53,
+                    panel.isKeyWindow
+                else { return event }
+                close()
+                return nil
+            }
+            if event.window === panel { return event }
+            let point = event.screenPoint
+            if panel.frame
+                .insetBy(
+                    dx: MacPopoverMetrics.shadowRoom,
+                    dy: MacPopoverMetrics.shadowRoom
+                )
+                .contains(point)
+            {
+                return event
+            }
+            let onAnchor = anchor.screenFrame?.contains(point) ?? false
+            close()
+            return onAnchor ? nil : event
+        }
+
+        func close() {
+            guard isOpen else { return }
+            isOpen = false
+            if let eventMonitor { NSEvent.removeMonitor(eventMonitor) }
+            eventMonitor = nil
+            for observer in observers {
+                NotificationCenter.default.removeObserver(observer)
+            }
+            observers = []
+            let hadKey = panel.isKeyWindow
+            parent.removeChildWindow(panel)
+            panel.orderOut(nil)
+            panel.contentView = nil
+            if hadKey, parent.isVisible, NSApp.isActive {
+                parent.makeKey()
+            }
+            onClose()
+        }
+    }
+
+    extension MacPopoverSession {
         /// Sizes and places the panel from the content's size and the
         /// anchor's place.
         private func place() {
@@ -242,100 +336,6 @@ import BaeKit
                     face.height - margin
                 )
             }
-        }
-
-        // MARK: Closing
-
-        private func listen() {
-            eventMonitor = NSEvent.addLocalMonitorForEvents(
-                matching: [
-                    .keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown,
-                ]
-            ) { [weak self] event in
-                guard let self else { return event }
-                nonisolated(unsafe) var result: NSEvent?
-                nonisolated(unsafe) let incoming = event
-                MainActor.assumeIsolated { result = self.handle(incoming) }
-                return result
-            }
-            let center = NotificationCenter.default
-            observers.append(
-                center.addObserver(
-                    forName: NSWindow.didResignKeyNotification,
-                    object: panel,
-                    queue: .main
-                ) { [weak self] _ in
-                    // The keyboard may be passing to a window the popover
-                    // opened; look after it has settled.
-                    DispatchQueue.main.async {
-                        MainActor.assumeIsolated {
-                            guard let self, self.panel.takesKeyboard,
-                                !self.panel.isKeyWindow,
-                                self.panel.attachedSheet == nil,
-                                NSApp.keyWindow?.sheetParent !== self.panel
-                            else { return }
-                            self.close()
-                        }
-                    }
-                }
-            )
-            for name in [
-                NSWindow.didMoveNotification, NSWindow.didResizeNotification,
-                NSWindow.willCloseNotification,
-            ] {
-                observers.append(
-                    center.addObserver(
-                        forName: name,
-                        object: parent,
-                        queue: .main
-                    ) { [weak self] _ in
-                        MainActor.assumeIsolated { self?.close() }
-                    }
-                )
-            }
-        }
-
-        private func handle(_ event: NSEvent) -> NSEvent? {
-            if event.type == .keyDown {
-                guard panel.takesKeyboard, event.keyCode == 53,
-                    panel.isKeyWindow
-                else { return event }
-                close()
-                return nil
-            }
-            if event.window === panel { return event }
-            let point = event.screenPoint
-            if panel.frame
-                .insetBy(
-                    dx: MacPopoverMetrics.shadowRoom,
-                    dy: MacPopoverMetrics.shadowRoom
-                )
-                .contains(point)
-            {
-                return event
-            }
-            let onAnchor = anchor.screenFrame?.contains(point) ?? false
-            close()
-            return onAnchor ? nil : event
-        }
-
-        func close() {
-            guard isOpen else { return }
-            isOpen = false
-            if let eventMonitor { NSEvent.removeMonitor(eventMonitor) }
-            eventMonitor = nil
-            for observer in observers {
-                NotificationCenter.default.removeObserver(observer)
-            }
-            observers = []
-            let hadKey = panel.isKeyWindow
-            parent.removeChildWindow(panel)
-            panel.orderOut(nil)
-            panel.contentView = nil
-            if hadKey, parent.isVisible, NSApp.isActive {
-                parent.makeKey()
-            }
-            onClose()
         }
     }
 #endif
