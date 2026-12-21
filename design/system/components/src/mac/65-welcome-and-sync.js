@@ -184,7 +184,7 @@
     function S3KeyFields(props) {
       var focus = props.focus || (props.keyId ? 'secret' : 'id');
       return h('div', { className: 'bae-m-s3key' },
-        flag(props.refused) ? h(P.Notice, { quiet: true, tone: 'danger', title: 'Could not use this key', subtitle: 'S3 storage does not accept this access key.' }) : null,
+        flag(props.refused) ? h(P.Notice, { quiet: true, tone: 'danger', title: 'Could not use this key', subtitle: P.s3KeyRefusalHelp || 'S3 storage does not accept this access key.' }) : null,
         h(P.TextField, { label: 'Access key ID', labelWidth: 120, value: props.keyId || '', state: focus === 'id' ? 'focused' : 'normal' }),
         h(P.TextField, { label: 'Secret access key', labelWidth: 120, value: props.secret || '', secret: true, state: focus === 'secret' ? 'focused' : 'normal' }));
     }

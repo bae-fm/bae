@@ -5725,9 +5725,11 @@ while it checks, the sheet says *Checking the key…* in place of the fields, wi
 only **Cancel**; on iOS the fields stay, turned off and holding the typed key,
 with the spinner and *Checking the key…* under them in place of the note, and
 **Save** off. A key S3 storage refuses keeps the typed text and says *Could
-not use this key* / *S3 storage does not accept this access key.* Any other
-failure also keeps the typed text and says *Could not use this key* followed
-by the reason. **Cancel** while bae checks closes the sheet and stops the
+not use this key* / *S3 storage does not accept this access key.* On Windows
+and Linux, the notice reads *Could not use this key* / *Check the access key ID
+and secret access key.* For other failures, bae keeps the typed text and says
+*Could not use this key* followed by the reason. **Cancel** while bae checks
+closes the sheet and stops the
 check, and nothing changes; when the check had already passed, bae finishes
 using the key and the page shows the line below. After a save the sheet
 closes, the page shows the new key's id, and a line the person can dismiss
