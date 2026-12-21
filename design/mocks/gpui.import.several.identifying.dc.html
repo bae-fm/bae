@@ -18,20 +18,20 @@ body{margin:0;background:var(--background)}
 </helmet>
 <x-import component-from-global-scope="Bae.GpuiMainWindow" width="1400" section="Import" height="900" track-title="Low Tide Hours" track-artist="Mara Quill" track-album="Low Tide Hours" playing="{{yes}}" held="0.6" elapsed="1:42" duration="5:03">
   <x-import component-from-global-scope="Bae.GpuiImportWindow">
-    <x-import component-from-global-scope="Bae.GpuiImportSidebar" tab="Found" found="10" imported="4" skipped="2" identifying="0.4">
+    <x-import component-from-global-scope="Bae.GpuiImportSidebar" tab="Found" found="10" imported="4" skipped="2" identifying="0.4" importing="{{yes}}">
       <x-import component-from-global-scope="Bae.GpuiImportGroupHeader" name="Mara Quill — Field Recordings (1979)"></x-import>
       <x-import component-from-global-scope="Bae.GpuiImportRow" grouped="{{yes}}" title="Field Recordings" artist="Mara Quill" record="{{yes}}" cover="Field Recordings"></x-import>
       <x-import component-from-global-scope="Bae.GpuiImportRow" grouped="{{yes}}" folder="Disc 2" no-cover="{{yes}}" state="identifying"></x-import>
-      <x-import component-from-global-scope="Bae.GpuiImportRow" title="Low Tide Hours" selected="{{yes}}" artist="Mara Quill" badge="3 matches" record="{{yes}}" cover="Low Tide Hours"></x-import>
-      <x-import component-from-global-scope="Bae.GpuiImportRow" title="Copper Sky" selected="{{yes}}" artist="Odile Fen" badge="Not found" cover="Copper Sky"></x-import>
+      <x-import component-from-global-scope="Bae.GpuiImportRow" title="Low Tide Hours" selected="{{yes}}" artist="Mara Quill" state="identifying" cover="Low Tide Hours"></x-import>
+      <x-import component-from-global-scope="Bae.GpuiImportRow" title="Copper Sky" selected="{{yes}}" artist="Odile Fen" state="identifyQueued" cover="Copper Sky"></x-import>
       <x-import component-from-global-scope="Bae.GpuiImportRow" folder="2024-rips/untitled 07" no-cover="{{yes}}" badge="Nothing to look up"></x-import>
-      <x-import component-from-global-scope="Bae.GpuiImportRow" title="Small Hours" selected="{{yes}}" artist="Tomas Brell" state="identifyQueued" cover="Small Hours"></x-import>
-      <x-import component-from-global-scope="Bae.GpuiImportRow" title="Winter Kitchen" selected="{{yes}}" artist="Odile Fen" badge="Not found" cover="Winter Kitchen"></x-import>
+      <x-import component-from-global-scope="Bae.GpuiImportRow" title="Small Hours" selected="{{yes}}" artist="Tomas Brell" cover="Small Hours"></x-import>
+      <x-import component-from-global-scope="Bae.GpuiImportRow" title="Winter Kitchen" selected="{{yes}}" artist="Odile Fen" cover="Winter Kitchen"></x-import>
       <x-import component-from-global-scope="Bae.GpuiImportRow" title="Northbound" artist="Mara Quill" state="importing" step="Measuring loudness…" progress="0.6" record="{{yes}}" cover="Northbound"></x-import>
-      <x-import component-from-global-scope="Bae.GpuiImportRow" title="Long Weekend" selected="{{yes}}" artist="The Cold Assassins" state="importQueued" record="{{yes}}" cover="Long Weekend"></x-import>
+      <x-import component-from-global-scope="Bae.GpuiImportRow" title="Long Weekend" selected="{{yes}}" artist="The Cold Assassins" cover="Long Weekend"></x-import>
       <x-import component-from-global-scope="Bae.GpuiImportRow" title="Paper Lanterns" artist="The Cold Assassins" badge="Import error" badge-tone="danger" cover="Paper Lanterns"></x-import>
     </x-import>
-    <x-import component-from-global-scope="Bae.GpuiImportBulk" count="5" ready="2" cloud="{{yes}}" to="Cloud" running="Identify selected (5)"></x-import>
+    <x-import component-from-global-scope="Bae.GpuiImportBulk" count="5" offers="Import:3,Combine as one release:0,Identify selected:3,Stop identifying selected:2,Reset to file metadata:3,Clear metadata:3,Skip selected:5,Show in file manager:5" cloud="{{yes}}" to="Cloud" running="Identifying 2 of 5 folders…"></x-import>
   </x-import>
 </x-import>
 </x-dc>
