@@ -395,7 +395,7 @@ extension WelcomeCodeInteractionTests {
         ends: Bool = false,
         states: [BridgeBootstrapState] = [],
         savedCodes: Bool = false,
-        scannerCamera: ScannerCamera? = nil,
+        scannerCamera: @escaping ScannerCamera = { _ in .unavailable },
         _ body: (WelcomeWindow) async throws -> Void
     ) async throws {
         try await WelcomeWindow.with(

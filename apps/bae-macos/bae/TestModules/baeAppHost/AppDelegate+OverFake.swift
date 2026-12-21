@@ -12,12 +12,12 @@ extension AppDelegate {
         _ host: FakeBridgeHost,
         wiring: HostWiring,
         restoresPlaybackOnLaunch: Bool,
-        scannerCamera: ScannerCamera? = nil,
+        scannerCamera: @escaping ScannerCamera,
         openLocalHandle: @escaping FakeWelcomeApp.OpenHandle
     ) -> AppDelegate {
         AppDelegate(
             runtime: .application,
-            scannerCamera: scannerCamera ?? { _ in .unavailable },
+            scannerCamera: scannerCamera,
             bugReports: .recording(),
             restoresPlaybackOnLaunch: { restoresPlaybackOnLaunch },
             makeApplicationServices: { bugReports in

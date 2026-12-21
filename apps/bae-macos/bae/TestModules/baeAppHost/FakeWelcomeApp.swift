@@ -27,7 +27,7 @@ struct FakeWelcomeApp {
     static func with<Result>(
         host: FakeBridgeHost,
         wiring: HostWiring,
-        scannerCamera: ScannerCamera?,
+        scannerCamera: @escaping ScannerCamera,
         openLocalHandle: @escaping OpenHandle,
         _ body: (FakeWelcomeApp) async throws -> Result
     ) async throws -> Result {

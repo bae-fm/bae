@@ -135,7 +135,7 @@ final class WelcomeWindow {
 
     static func with(
         libraries: [BridgeLibrary] = [],
-        scannerCamera: ScannerCamera? = nil,
+        scannerCamera: @escaping ScannerCamera = { _ in .unavailable },
         prepare: (WelcomeHost) -> Void = { _ in },
         _ body: (WelcomeWindow) async throws -> Void
     ) async throws {

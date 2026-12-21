@@ -1,6 +1,7 @@
 import BaeKit
 import BaeKitServices
 import FakeCore
+import SettingsWindow
 
 @testable import bae
 @testable import baeAppTestSupport
@@ -16,6 +17,7 @@ extension FakeApp {
             host,
             wiring: wiring,
             restoresPlaybackOnLaunch: false,
+            scannerCamera: { _ in .unavailable },
             openLocalHandle: wiring.openHandle
         )
         delegate.appService = service
