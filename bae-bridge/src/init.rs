@@ -165,9 +165,9 @@ impl BridgeDiagnostics {
 /// Infallible by contract: telemetry setup must never block a launch. Sink
 /// construction from an `Enabled` config can fail (incomplete config, worker
 /// spawn); that is logged at `error` and the app continues with the no-op sink
-/// — the one failure telemetry cannot report about itself, accepted. So is a
-/// panic reporting thread that can't start: panics then go unreported, and
-/// only std's own hook prints them. Handling it here keeps the bailout in one
+/// — the one failure telemetry cannot report about itself, accepted. If bae
+/// cannot start panic reporting, std's hook still prints panics but the crash
+/// reporter misses them. Handling it here keeps the bailout in one
 /// place instead of a catch-and-retry in every host language.
 #[uniffi::export]
 pub fn configure_diagnostics(
@@ -178,9 +178,7 @@ pub fn configure_diagnostics(
     let (clock, ids) = system_sources();
     let bugs: Arc<dyn bae_diagnostics::BugReporter> = Arc::new(PlatformBugReporter(bug_reporter));
     if let Err(error) = bae_diagnostics::report_panics(bugs.clone()) {
-        tracing::error!(
-            "the panic reporting thread failed to start: {error}; panics go unreported"
-        );
+        tracing::error!("bae could not start panic reporting: {error}");
     }
     let inner = match Diagnostics::configure(
         config.into_core(),

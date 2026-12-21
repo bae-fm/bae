@@ -54,12 +54,19 @@ thread_local! {
 /// hook added here, in front of the one already set, which it calls in turn,
 /// logs each panic and hands its report to a thread that calls `bugs`. The
 /// first call in a process decides the reporter; a later call changes
-/// nothing. Fails only when the reporting thread can't start, and then adds
-/// no hook.
+/// nothing. If startup fails, the caller gets the error and bae adds no
+/// reporting hook.
 pub fn report_panics(bugs: Arc<dyn BugReporter>) -> std::io::Result<()> {
     static INSTALLED: Once = Once::new();
     let mut installed = Ok(());
-    INSTALLED.call_once(|| installed = install(bugs));
+    INSTALLED.call_once(|| {
+        // coven chains its location hook on the first catch. Enter a catch
+        // before spawning the reporter so its own catch can't take and
+        // replace the process hook while we chain ours.
+        installed = caught_sync("start panic reporting", || install(bugs))
+            .map_err(std::io::Error::other)
+            .flatten();
+    });
     installed
 }
 
