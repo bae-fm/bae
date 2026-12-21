@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Windows and Linux: Add device: the request</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/bae/tokens.css">
+<link rel="stylesheet" href="ds/bae/components/bundle.css">
+<script src="ds/bae/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<x-import component-from-global-scope="Bae.GpuiSettingsWindow" pane="Library" title="Your devices" back="People and devices">
+  <x-import component-from-global-scope="Bae.GpuiSection">
+    <x-import component-from-global-scope="Bae.GpuiBox">
+      <x-import component-from-global-scope="Bae.GpuiRow" label="Laptop" note="This computer"></x-import>
+      <x-import component-from-global-scope="Bae.GpuiRow" label="Phone">
+        <x-import component-from-global-scope="Bae.GpuiMoreMenu"></x-import>
+      </x-import>
+    </x-import>
+    <x-import component-from-global-scope="Bae.GpuiSheetFooter">
+      <x-import component-from-global-scope="Bae.GpuiButton">Add device…</x-import>
+    </x-import>
+  </x-import>
+  <x-import component-from-global-scope="Bae.GpuiSheet" title="Tablet wants to join" overlay="{{yes}}" width="440" message="Add it if its screen shows this code:">
+    <x-import component-from-global-scope="Bae.GpuiMatchCode" code="412 778" dialog="{{yes}}"></x-import>
+    <x-import component-from-global-scope="Bae.GpuiSheetFooter">
+      <x-import component-from-global-scope="Bae.GpuiButton">Decline</x-import>
+      <x-import component-from-global-scope="Bae.GpuiButton" kind="primary">Add</x-import>
+    </x-import>
+  </x-import>
+</x-import>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":690,"height":600}}'>
+class Component extends DCLogic {
+  renderVals() { return { yes: true }; }
+}
+</script>
+</body>
+</html>

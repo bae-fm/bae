@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Windows and Linux: Listening history: choosing</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/bae/tokens.css">
+<link rel="stylesheet" href="ds/bae/components/bundle.css">
+<script src="ds/bae/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<x-import component-from-global-scope="Bae.GpuiSettingsWindow" pane="Library" title="People and devices" back="Library">
+  <x-import component-from-global-scope="Bae.GpuiSection" title="You">
+    <x-import component-from-global-scope="Bae.GpuiBox">
+      <x-import component-from-global-scope="Bae.GpuiRow" label="Picture" avatar="Ana">
+        <x-import component-from-global-scope="Bae.GpuiButton">Choose…</x-import>
+      </x-import>
+      <x-import component-from-global-scope="Bae.GpuiRow" label="Name" value="Ana">
+        <x-import component-from-global-scope="Bae.GpuiButton">Change…</x-import>
+      </x-import>
+      <x-import component-from-global-scope="Bae.GpuiRow" label="Role" value="Admin"></x-import>
+      <x-import component-from-global-scope="Bae.GpuiRow" label="Listening history">
+        <span style="position: relative; display: inline-block">
+          <x-import component-from-global-scope="Bae.GpuiPopUpButton" label="Listening history" value="Only me" menu-inside="{{yes}}" open="{{yes}}" items="Off,Only me,Everyone"></x-import>
+        </span>
+      </x-import>
+      <x-import component-from-global-scope="Bae.GpuiRow" label="Devices" value="2 devices" chevron="{{yes}}"></x-import>
+    </x-import>
+    <x-import component-from-global-scope="Bae.GpuiNote">Choose who sees new plays or turn recording off without changing who sees earlier plays.</x-import>
+  </x-import>
+  <x-import component-from-global-scope="Bae.GpuiSection" title="People">
+    <x-import component-from-global-scope="Bae.GpuiBox">
+      <x-import component-from-global-scope="Bae.GpuiRow" avatar="Ben" avatar-image="Oren Lusk" label="Ben" strong="{{yes}}" value="Member · 1 device" chevron="{{yes}}"></x-import>
+    </x-import>
+    <x-import component-from-global-scope="Bae.GpuiSheetFooter">
+      <x-import component-from-global-scope="Bae.GpuiButton">Invite…</x-import>
+    </x-import>
+  </x-import>
+</x-import>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":690,"height":600}}'>
+class Component extends DCLogic {
+  renderVals() { return { yes: true }; }
+}
+</script>
+</body>
+</html>

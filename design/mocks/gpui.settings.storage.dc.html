@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Windows and Linux: Storage</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/bae/tokens.css">
+<link rel="stylesheet" href="ds/bae/components/bundle.css">
+<script src="ds/bae/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<x-import component-from-global-scope="Bae.GpuiSettingsWindow" pane="Storage" title="Storage">
+  <x-import component-from-global-scope="Bae.GpuiBox">
+    <x-import component-from-global-scope="Bae.GpuiStorageUsage" total="8.3 GB" parts="Pinned:6.1 GB:0.733173,Cache:1.8 GB:0.216346,Library:420 MB:0.050481"></x-import>
+  </x-import>
+  <x-import component-from-global-scope="Bae.GpuiSection" title="Cache">
+    <x-import component-from-global-scope="Bae.GpuiBox">
+      <x-import component-from-global-scope="Bae.GpuiRow" label="Cached files" note="bae can download tracks, covers and pictures again when you open them.">
+        <x-import component-from-global-scope="Bae.GpuiButton">Clear cache</x-import>
+      </x-import>
+      <x-import component-from-global-scope="Bae.GpuiRow" label="Keep up to">
+        <x-import component-from-global-scope="Bae.GpuiPopUpButton" label="Keep up to" value="20 GB"></x-import>
+      </x-import>
+    </x-import>
+  </x-import>
+  <x-import component-from-global-scope="Bae.GpuiSection" title="Pinned">
+    <x-import component-from-global-scope="Bae.GpuiBox">
+      <x-import component-from-global-scope="Bae.GpuiRow" label="Ask before unpinning" note="Unpinning removes a release’s files from this computer at once.">
+        <x-import component-from-global-scope="Bae.GpuiSwitch" on="{{ true }}" label="Ask before unpinning"></x-import>
+      </x-import>
+    </x-import>
+    <x-import component-from-global-scope="Bae.GpuiNote">Pins play offline and do not count toward the cache limit.</x-import>
+  </x-import>
+  <x-import component-from-global-scope="Bae.GpuiNote">Local releases stay in your folders, and bae does not count them here.</x-import>
+</x-import>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":690,"height":600}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -9401,6 +9401,646 @@
    "w": 1200,
    "x": 6400,
    "y": 10120
+  },
+  "gpui.settings.appearance.dc.html": {
+   "h": 600,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Appearance",
+   "w": 690,
+   "x": 0,
+   "y": 480
+  },
+  "gpui.settings.window.library-offline.dc.html": {
+   "h": 600,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Settings: library offline",
+   "w": 690,
+   "x": 770,
+   "y": 480
+  },
+  "gpui.settings.window.sync-problem.dc.html": {
+   "h": 600,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Settings: library sync problem",
+   "w": 690,
+   "x": 1540,
+   "y": 480
+  },
+  "gpui.settings.about.dc.html": {
+   "h": 600,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: About",
+   "w": 690,
+   "x": 2310,
+   "y": 480
+  },
+  "gpui.settings.library.not-synced.dc.html": {
+   "h": 600,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Library: not synced",
+   "w": 690,
+   "x": 0,
+   "y": 1480
+  },
+  "gpui.settings.library.dc.html": {
+   "h": 600,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Library (admin)",
+   "w": 690,
+   "x": 770,
+   "y": 1480
+  },
+  "gpui.settings.library.member.dc.html": {
+   "h": 600,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Library (member)",
+   "w": 690,
+   "x": 1540,
+   "y": 1480
+  },
+  "gpui.settings.library.sync-problem.dc.html": {
+   "h": 600,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Library: sync problem (admin)",
+   "w": 690,
+   "x": 2310,
+   "y": 1480
+  },
+  "gpui.settings.library.rename.dc.html": {
+   "h": 600,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Rename library (admin)",
+   "w": 690,
+   "x": 0,
+   "y": 2480
+  },
+  "gpui.settings.library.rename-waiting.dc.html": {
+   "h": 600,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Library rename: waiting to sync",
+   "w": 690,
+   "x": 770,
+   "y": 2480
+  },
+  "gpui.settings.library.rename-done.dc.html": {
+   "h": 600,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Library rename: done",
+   "w": 690,
+   "x": 1540,
+   "y": 2480
+  },
+  "gpui.settings.library.renamed.dc.html": {
+   "h": 600,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: After Rename (admin)",
+   "w": 690,
+   "x": 2310,
+   "y": 2480
+  },
+  "gpui.settings.playback.dc.html": {
+   "h": 600,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Playback",
+   "w": 690,
+   "x": 0,
+   "y": 3480
+  },
+  "gpui.settings.playback.receivers-looking.dc.html": {
+   "h": 830,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Playback: looking for receivers",
+   "w": 690,
+   "x": 770,
+   "y": 3480
+  },
+  "gpui.settings.playback.receivers-found.dc.html": {
+   "h": 830,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Playback: receivers found",
+   "w": 690,
+   "x": 1540,
+   "y": 3480
+  },
+  "gpui.settings.playback.receivers-owner-deciding.dc.html": {
+   "h": 830,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Playback: while a receiver's owner decides",
+   "w": 690,
+   "x": 2310,
+   "y": 3480
+  },
+  "gpui.settings.playback.receiver-menu.dc.html": {
+   "h": 830,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Playback: a receiver\u2019s menu",
+   "w": 690,
+   "x": 3080,
+   "y": 3480
+  },
+  "gpui.settings.playback.receiver-details.dc.html": {
+   "h": 830,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Playback: a receiver\u2019s details",
+   "w": 690,
+   "x": 3850,
+   "y": 3480
+  },
+  "gpui.settings.import.dc.html": {
+   "h": 600,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Import, no Discogs key",
+   "w": 690,
+   "x": 0,
+   "y": 4710
+  },
+  "gpui.settings.import.musicbrainz-info.dc.html": {
+   "h": 600,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Import, the MusicBrainz popover",
+   "w": 690,
+   "x": 770,
+   "y": 4710
+  },
+  "gpui.settings.import.discogs-info.dc.html": {
+   "h": 600,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Import, the Discogs popover",
+   "w": 690,
+   "x": 1540,
+   "y": 4710
+  },
+  "gpui.settings.import.no-key.dc.html": {
+   "h": 600,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Import, Discogs on with no key saved",
+   "w": 690,
+   "x": 2310,
+   "y": 4710
+  },
+  "gpui.settings.import.checking-key.dc.html": {
+   "h": 600,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Import, checking the key",
+   "w": 690,
+   "x": 0,
+   "y": 5710
+  },
+  "gpui.settings.import.key-rejected.dc.html": {
+   "h": 600,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Import, key rejected",
+   "w": 690,
+   "x": 770,
+   "y": 5710
+  },
+  "gpui.settings.import.key-unvalidated.dc.html": {
+   "h": 600,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Import, key saved offline",
+   "w": 690,
+   "x": 1540,
+   "y": 5710
+  },
+  "gpui.settings.import.discogs-connected.dc.html": {
+   "h": 600,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Import, Discogs connected",
+   "w": 690,
+   "x": 2310,
+   "y": 5710
+  },
+  "gpui.settings.import.turn-off-discogs.dc.html": {
+   "h": 600,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Import, turning Discogs off",
+   "w": 690,
+   "x": 3080,
+   "y": 5710
+  },
+  "gpui.settings.save-as.dc.html": {
+   "h": 830,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Save as",
+   "w": 690,
+   "x": 0,
+   "y": 6710
+  },
+  "gpui.settings.save-as.format-menu.dc.html": {
+   "h": 830,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Save as, a format\u2019s menu",
+   "w": 690,
+   "x": 770,
+   "y": 6710
+  },
+  "gpui.settings.save-as.format-editor.dc.html": {
+   "h": 830,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Save as, editing a format",
+   "w": 690,
+   "x": 1540,
+   "y": 6710
+  },
+  "gpui.settings.save-as.format-picker.dc.html": {
+   "h": 830,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Save as, choosing a format",
+   "w": 690,
+   "x": 2310,
+   "y": 6710
+  },
+  "gpui.settings.save-as.bit-depth-menu.dc.html": {
+   "h": 830,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Save as, a FLAC bit depth",
+   "w": 690,
+   "x": 3080,
+   "y": 6710
+  },
+  "gpui.settings.save-as.bitrate-menu.dc.html": {
+   "h": 830,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Save as, an MP3 bitrate",
+   "w": 690,
+   "x": 3850,
+   "y": 6710
+  },
+  "gpui.settings.save-as.format-name-taken.dc.html": {
+   "h": 830,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Save as, a name already taken",
+   "w": 690,
+   "x": 0,
+   "y": 7940
+  },
+  "gpui.settings.save-as.name-invalid.dc.html": {
+   "h": 830,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Save as, a name that can\u2019t be made",
+   "w": 690,
+   "x": 770,
+   "y": 7940
+  },
+  "gpui.settings.save-as.delete-format.dc.html": {
+   "h": 830,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Save as, delete a format",
+   "w": 690,
+   "x": 1540,
+   "y": 7940
+  },
+  "gpui.settings.save-as.last-format.dc.html": {
+   "h": 830,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Save as, one format left",
+   "w": 690,
+   "x": 2310,
+   "y": 7940
+  },
+  "gpui.settings.save-as.every-format-editor.dc.html": {
+   "h": 760,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Save as, editors for six formats",
+   "w": 1080,
+   "x": 3080,
+   "y": 7940
+  },
+  "gpui.settings.storage.dc.html": {
+   "h": 600,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Storage",
+   "w": 690,
+   "x": 0,
+   "y": 9170
+  },
+  "gpui.settings.storage.from-before-reset.dc.html": {
+   "h": 600,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Storage, data from before a reset",
+   "w": 690,
+   "x": 770,
+   "y": 9170
+  },
+  "gpui.settings.storage.delete-from-before-reset.dc.html": {
+   "h": 600,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Storage, deleting data from before a reset",
+   "w": 690,
+   "x": 1540,
+   "y": 9170
+  },
+  "gpui.settings.transfers.dc.html": {
+   "h": 600,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Transfers",
+   "w": 690,
+   "x": 2310,
+   "y": 9170
+  },
+  "gpui.settings.transfers.uploads-paused.dc.html": {
+   "h": 600,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Transfers, uploads paused",
+   "w": 690,
+   "x": 3080,
+   "y": 9170
+  },
+  "gpui.settings.subsonic.off.dc.html": {
+   "h": 600,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Subsonic, off",
+   "w": 690,
+   "x": 0,
+   "y": 10170
+  },
+  "gpui.settings.subsonic.running.dc.html": {
+   "h": 600,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Subsonic, running on Wi-Fi",
+   "w": 690,
+   "x": 770,
+   "y": 10170
+  },
+  "gpui.settings.subsonic.network-menu.dc.html": {
+   "h": 600,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Subsonic, where it listens",
+   "w": 690,
+   "x": 1540,
+   "y": 10170
+  },
+  "gpui.settings.subsonic.every-network.dc.html": {
+   "h": 600,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Subsonic, running on every network",
+   "w": 690,
+   "x": 2310,
+   "y": 10170
+  },
+  "gpui.settings.subsonic.network-gone.dc.html": {
+   "h": 600,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Subsonic, its network is gone",
+   "w": 690,
+   "x": 0,
+   "y": 11170
+  },
+  "gpui.settings.subsonic.no-sign-in.dc.html": {
+   "h": 600,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Subsonic, on with no username or password",
+   "w": 690,
+   "x": 770,
+   "y": 11170
+  },
+  "gpui.settings.subsonic.port-taken.dc.html": {
+   "h": 600,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Subsonic, its port is taken",
+   "w": 690,
+   "x": 1540,
+   "y": 11170
+  },
+  "gpui.settings.subsonic.start-failed.dc.html": {
+   "h": 600,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Subsonic, could not start",
+   "w": 690,
+   "x": 2310,
+   "y": 11170
+  },
+  "gpui.settings.automation.off.dc.html": {
+   "h": 600,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Automation, off",
+   "w": 690,
+   "x": 0,
+   "y": 12170
+  },
+  "gpui.settings.automation.running.dc.html": {
+   "h": 600,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Automation, on, token copied",
+   "w": 690,
+   "x": 770,
+   "y": 12170
+  },
+  "gpui.settings.automation.start-failed.dc.html": {
+   "h": 600,
+   "page": "gpui-settings",
+   "title": "Windows and Linux: Automation, server could not start",
+   "w": 690,
+   "x": 1540,
+   "y": 12170
+  },
+  "gpui.settings.people.dc.html": {
+   "h": 600,
+   "page": "gpui-people",
+   "title": "Windows and Linux: People and devices (admin)",
+   "w": 690,
+   "x": 0,
+   "y": 480
+  },
+  "gpui.settings.people.member.dc.html": {
+   "h": 600,
+   "page": "gpui-people",
+   "title": "Windows and Linux: People and devices (member)",
+   "w": 690,
+   "x": 770,
+   "y": 480
+  },
+  "gpui.settings.people.picture.dc.html": {
+   "h": 600,
+   "page": "gpui-people",
+   "title": "Windows and Linux: People and devices, with your picture",
+   "w": 690,
+   "x": 1540,
+   "y": 480
+  },
+  "gpui.settings.listening-history.choosing.dc.html": {
+   "h": 600,
+   "page": "gpui-people",
+   "title": "Windows and Linux: Listening history: choosing",
+   "w": 690,
+   "x": 2310,
+   "y": 480
+  },
+  "gpui.settings.listening-history.changed.dc.html": {
+   "h": 600,
+   "page": "gpui-people",
+   "title": "Windows and Linux: Listening history: changed",
+   "w": 690,
+   "x": 3080,
+   "y": 480
+  },
+  "gpui.settings.your-name.editing.dc.html": {
+   "h": 600,
+   "page": "gpui-people",
+   "title": "Windows and Linux: Your name: editing",
+   "w": 690,
+   "x": 0,
+   "y": 1480
+  },
+  "gpui.settings.your-name.blank.dc.html": {
+   "h": 600,
+   "page": "gpui-people",
+   "title": "Windows and Linux: Your name: blank, Save off",
+   "w": 690,
+   "x": 770,
+   "y": 1480
+  },
+  "gpui.settings.your-name.save-failed.dc.html": {
+   "h": 600,
+   "page": "gpui-people",
+   "title": "Windows and Linux: Your name: save failed",
+   "w": 690,
+   "x": 1540,
+   "y": 1480
+  },
+  "gpui.settings.your-name.saved.dc.html": {
+   "h": 600,
+   "page": "gpui-people",
+   "title": "Windows and Linux: Your name: after Save",
+   "w": 690,
+   "x": 2310,
+   "y": 1480
+  },
+  "gpui.settings.people.invite-waiting.dc.html": {
+   "h": 600,
+   "page": "gpui-people",
+   "title": "Windows and Linux: Invitation waiting for a connection",
+   "w": 690,
+   "x": 0,
+   "y": 2480
+  },
+  "gpui.settings.people.invite-listed.dc.html": {
+   "h": 600,
+   "page": "gpui-people",
+   "title": "Windows and Linux: Invitation in the list",
+   "w": 690,
+   "x": 770,
+   "y": 2480
+  },
+  "gpui.settings.people.invite-failed.dc.html": {
+   "h": 600,
+   "page": "gpui-people",
+   "title": "Windows and Linux: Invitation could not reach the recipient",
+   "w": 690,
+   "x": 1540,
+   "y": 2480
+  },
+  "gpui.settings.person.dc.html": {
+   "h": 600,
+   "page": "gpui-people",
+   "title": "Windows and Linux: A person (admin)",
+   "w": 690,
+   "x": 0,
+   "y": 3480
+  },
+  "gpui.settings.person.admin.dc.html": {
+   "h": 600,
+   "page": "gpui-people",
+   "title": "Windows and Linux: An admin (admin)",
+   "w": 690,
+   "x": 770,
+   "y": 3480
+  },
+  "gpui.settings.person.s3.dc.html": {
+   "h": 600,
+   "page": "gpui-people",
+   "title": "Windows and Linux: A person on an S3 library",
+   "w": 690,
+   "x": 1540,
+   "y": 3480
+  },
+  "gpui.settings.person.make-admin-waiting.dc.html": {
+   "h": 600,
+   "page": "gpui-people",
+   "title": "Windows and Linux: Make admin: waiting to sync",
+   "w": 690,
+   "x": 2310,
+   "y": 3480
+  },
+  "gpui.settings.person.make-admin-done.dc.html": {
+   "h": 600,
+   "page": "gpui-people",
+   "title": "Windows and Linux: Make admin: done",
+   "w": 690,
+   "x": 3080,
+   "y": 3480
+  },
+  "gpui.settings.devices.dc.html": {
+   "h": 600,
+   "page": "gpui-people",
+   "title": "Windows and Linux: Your devices",
+   "w": 690,
+   "x": 0,
+   "y": 4480
+  },
+  "gpui.settings.add-device.dc.html": {
+   "h": 600,
+   "page": "gpui-people",
+   "title": "Windows and Linux: Add device: the code",
+   "w": 690,
+   "x": 770,
+   "y": 4480
+  },
+  "gpui.settings.add-device.request.dc.html": {
+   "h": 600,
+   "page": "gpui-people",
+   "title": "Windows and Linux: Add device: the request",
+   "w": 690,
+   "x": 1540,
+   "y": 4480
+  },
+  "gpui.settings.add-device.added.dc.html": {
+   "h": 600,
+   "page": "gpui-people",
+   "title": "Windows and Linux: Add device: added",
+   "w": 690,
+   "x": 2310,
+   "y": 4480
+  },
+  "gpui.settings.add-device.ended.dc.html": {
+   "h": 600,
+   "page": "gpui-people",
+   "title": "Windows and Linux: Add device: the code has ended",
+   "w": 690,
+   "x": 3080,
+   "y": 4480
+  },
+  "gpui.settings.devices.cut-off.dc.html": {
+   "h": 600,
+   "page": "gpui-people",
+   "title": "Windows and Linux: Removed: cut it off",
+   "w": 690,
+   "x": 0,
+   "y": 5480
+  },
+  "gpui.settings.devices.cut-off-running.dc.html": {
+   "h": 600,
+   "page": "gpui-people",
+   "title": "Windows and Linux: Cut off: a request running",
+   "w": 690,
+   "x": 770,
+   "y": 5480
+  },
+  "gpui.settings.devices.cut-off-not-here.dc.html": {
+   "h": 600,
+   "page": "gpui-people",
+   "title": "Windows and Linux: Cut off: not here yet",
+   "w": 690,
+   "x": 1540,
+   "y": 5480
+  },
+  "gpui.settings.devices.cut-off-other.dc.html": {
+   "h": 600,
+   "page": "gpui-people",
+   "title": "Windows and Linux: Removed: someone else\u2019s device",
+   "w": 690,
+   "x": 2310,
+   "y": 5480
   }
  },
  "createdOnFiles": {
@@ -9667,7 +10307,30 @@
   "row-gpui-album-edit",
   "row-gpui-album-artist",
   "row-gpui-album-storage",
-  "row-gpui-album-save"
+  "row-gpui-album-save",
+  "canvas-key-gpui-settings",
+  "needs-gpui-settings",
+  "row-gpui-settings-window",
+  "row-gpui-settings-library",
+  "row-gpui-settings-rename",
+  "row-gpui-settings-playback",
+  "row-gpui-settings-import",
+  "row-gpui-settings-discogs",
+  "row-gpui-settings-formats",
+  "row-gpui-settings-names",
+  "row-gpui-settings-storage",
+  "row-gpui-settings-subsonic",
+  "row-gpui-settings-server",
+  "row-gpui-settings-automation",
+  "canvas-key-gpui-people",
+  "needs-gpui-people",
+  "row-gpui-people-people",
+  "row-gpui-people-name",
+  "row-gpui-people-invite",
+  "row-gpui-people-person",
+  "row-gpui-people-pair",
+  "gpui-pair-share",
+  "row-gpui-people-remove"
  ],
  "notes": {
   "canvas-key-settings": {
@@ -11929,6 +12592,215 @@
    "x": 0,
    "y": 9960,
    "page": "gpui-album"
+  },
+  "canvas-key-gpui-settings": {
+   "bold": true,
+   "fill": "purple",
+   "page": "gpui-settings",
+   "size": 40,
+   "text": "Windows and Linux\nSettings",
+   "w": 720,
+   "x": 0,
+   "y": -520
+  },
+  "needs-gpui-settings": {
+   "fill": "yellow",
+   "page": "gpui-settings",
+   "size": 24,
+   "text": "The app opens an empty window (apps/bae-gpui/src/lib.rs:24). Add the settings window, sidebar status, library and appearance controls, playback and receivers, import, save formats, storage, transfers, servers and About.",
+   "w": 710,
+   "x": 800,
+   "y": -520
+  },
+  "row-gpui-settings-window": {
+   "kind": "title1",
+   "maxW": 3000,
+   "page": "gpui-settings",
+   "text": "Appearance, sidebar status and About",
+   "w": 240,
+   "x": 0,
+   "y": 240
+  },
+  "row-gpui-settings-library": {
+   "kind": "title1",
+   "maxW": 3000,
+   "page": "gpui-settings",
+   "text": "Library and ratings",
+   "w": 240,
+   "x": 0,
+   "y": 1240
+  },
+  "row-gpui-settings-rename": {
+   "kind": "title1",
+   "maxW": 3000,
+   "page": "gpui-settings",
+   "text": "Rename a library",
+   "w": 240,
+   "x": 0,
+   "y": 2240
+  },
+  "row-gpui-settings-playback": {
+   "kind": "title1",
+   "maxW": 4540,
+   "page": "gpui-settings",
+   "text": "Playback and receivers",
+   "w": 240,
+   "x": 0,
+   "y": 3240
+  },
+  "row-gpui-settings-import": {
+   "kind": "title1",
+   "maxW": 3000,
+   "page": "gpui-settings",
+   "text": "Import and catalog searches",
+   "w": 240,
+   "x": 0,
+   "y": 4470
+  },
+  "row-gpui-settings-discogs": {
+   "kind": "title1",
+   "maxW": 3770,
+   "page": "gpui-settings",
+   "text": "Check a Discogs key",
+   "w": 240,
+   "x": 0,
+   "y": 5470
+  },
+  "row-gpui-settings-formats": {
+   "kind": "title1",
+   "maxW": 4540,
+   "page": "gpui-settings",
+   "text": "Save as and format choices",
+   "w": 240,
+   "x": 0,
+   "y": 6470
+  },
+  "row-gpui-settings-names": {
+   "kind": "title1",
+   "maxW": 4160,
+   "page": "gpui-settings",
+   "text": "Format names, file names and deletion",
+   "w": 240,
+   "x": 0,
+   "y": 7700
+  },
+  "row-gpui-settings-storage": {
+   "kind": "title1",
+   "maxW": 3770,
+   "page": "gpui-settings",
+   "text": "Storage and transfers",
+   "w": 240,
+   "x": 0,
+   "y": 8930
+  },
+  "row-gpui-settings-subsonic": {
+   "kind": "title1",
+   "maxW": 3000,
+   "page": "gpui-settings",
+   "text": "Subsonic and network access",
+   "w": 240,
+   "x": 0,
+   "y": 9930
+  },
+  "row-gpui-settings-server": {
+   "kind": "title1",
+   "maxW": 3000,
+   "page": "gpui-settings",
+   "text": "Subsonic problems",
+   "w": 240,
+   "x": 0,
+   "y": 10930
+  },
+  "row-gpui-settings-automation": {
+   "kind": "title1",
+   "maxW": 2230,
+   "page": "gpui-settings",
+   "text": "Automation",
+   "w": 240,
+   "x": 0,
+   "y": 11930
+  },
+  "canvas-key-gpui-people": {
+   "bold": true,
+   "fill": "purple",
+   "page": "gpui-people",
+   "size": 40,
+   "text": "Windows and Linux\nPeople and devices",
+   "w": 720,
+   "x": 0,
+   "y": -520
+  },
+  "needs-gpui-people": {
+   "fill": "yellow",
+   "page": "gpui-people",
+   "size": 24,
+   "text": "The app opens an empty window (apps/bae-gpui/src/lib.rs:24). Add profiles, listening history, invitations, role changes, device pairing and device removal to Library settings.",
+   "w": 710,
+   "x": 800,
+   "y": -520
+  },
+  "row-gpui-people-people": {
+   "kind": "title1",
+   "maxW": 3770,
+   "page": "gpui-people",
+   "text": "People, pictures and listening history",
+   "w": 240,
+   "x": 0,
+   "y": 240
+  },
+  "row-gpui-people-name": {
+   "kind": "title1",
+   "maxW": 3000,
+   "page": "gpui-people",
+   "text": "Change your name",
+   "w": 240,
+   "x": 0,
+   "y": 1240
+  },
+  "row-gpui-people-invite": {
+   "kind": "title1",
+   "maxW": 2230,
+   "page": "gpui-people",
+   "text": "Invitations",
+   "w": 240,
+   "x": 0,
+   "y": 2240
+  },
+  "row-gpui-people-person": {
+   "kind": "title1",
+   "maxW": 3770,
+   "page": "gpui-people",
+   "text": "Roles and devices",
+   "w": 240,
+   "x": 0,
+   "y": 3240
+  },
+  "row-gpui-people-pair": {
+   "kind": "title1",
+   "maxW": 3770,
+   "page": "gpui-people",
+   "text": "Add a device",
+   "w": 240,
+   "x": 0,
+   "y": 4240
+  },
+  "gpui-pair-share": {
+   "fill": "blue",
+   "page": "gpui-people",
+   "size": 24,
+   "text": "The code board shows Linux. Windows also offers Share\u2026 beside Copy code.",
+   "w": 600,
+   "x": 3850,
+   "y": 4480
+  },
+  "row-gpui-people-remove": {
+   "kind": "title1",
+   "maxW": 3000,
+   "page": "gpui-people",
+   "text": "Remove a device",
+   "w": 240,
+   "x": 0,
+   "y": 5240
   }
  },
  "order": [
@@ -13079,7 +13951,87 @@
   "gpui.album.save-as.edit-formats.dc.html",
   "gpui.album.save-as.edit-formats-adding.dc.html",
   "gpui.album.save-as.edit-formats-added.dc.html",
-  "gpui.album.save-as.new-format-chosen.dc.html"
+  "gpui.album.save-as.new-format-chosen.dc.html",
+  "gpui.settings.appearance.dc.html",
+  "gpui.settings.window.library-offline.dc.html",
+  "gpui.settings.window.sync-problem.dc.html",
+  "gpui.settings.about.dc.html",
+  "gpui.settings.library.not-synced.dc.html",
+  "gpui.settings.library.dc.html",
+  "gpui.settings.library.member.dc.html",
+  "gpui.settings.library.sync-problem.dc.html",
+  "gpui.settings.library.rename.dc.html",
+  "gpui.settings.library.rename-waiting.dc.html",
+  "gpui.settings.library.rename-done.dc.html",
+  "gpui.settings.library.renamed.dc.html",
+  "gpui.settings.playback.dc.html",
+  "gpui.settings.playback.receivers-looking.dc.html",
+  "gpui.settings.playback.receivers-found.dc.html",
+  "gpui.settings.playback.receivers-owner-deciding.dc.html",
+  "gpui.settings.playback.receiver-menu.dc.html",
+  "gpui.settings.playback.receiver-details.dc.html",
+  "gpui.settings.import.dc.html",
+  "gpui.settings.import.musicbrainz-info.dc.html",
+  "gpui.settings.import.discogs-info.dc.html",
+  "gpui.settings.import.no-key.dc.html",
+  "gpui.settings.import.checking-key.dc.html",
+  "gpui.settings.import.key-rejected.dc.html",
+  "gpui.settings.import.key-unvalidated.dc.html",
+  "gpui.settings.import.discogs-connected.dc.html",
+  "gpui.settings.import.turn-off-discogs.dc.html",
+  "gpui.settings.save-as.dc.html",
+  "gpui.settings.save-as.format-menu.dc.html",
+  "gpui.settings.save-as.format-editor.dc.html",
+  "gpui.settings.save-as.format-picker.dc.html",
+  "gpui.settings.save-as.bit-depth-menu.dc.html",
+  "gpui.settings.save-as.bitrate-menu.dc.html",
+  "gpui.settings.save-as.format-name-taken.dc.html",
+  "gpui.settings.save-as.name-invalid.dc.html",
+  "gpui.settings.save-as.delete-format.dc.html",
+  "gpui.settings.save-as.last-format.dc.html",
+  "gpui.settings.save-as.every-format-editor.dc.html",
+  "gpui.settings.storage.dc.html",
+  "gpui.settings.storage.from-before-reset.dc.html",
+  "gpui.settings.storage.delete-from-before-reset.dc.html",
+  "gpui.settings.transfers.dc.html",
+  "gpui.settings.transfers.uploads-paused.dc.html",
+  "gpui.settings.subsonic.off.dc.html",
+  "gpui.settings.subsonic.running.dc.html",
+  "gpui.settings.subsonic.network-menu.dc.html",
+  "gpui.settings.subsonic.every-network.dc.html",
+  "gpui.settings.subsonic.network-gone.dc.html",
+  "gpui.settings.subsonic.no-sign-in.dc.html",
+  "gpui.settings.subsonic.port-taken.dc.html",
+  "gpui.settings.subsonic.start-failed.dc.html",
+  "gpui.settings.automation.off.dc.html",
+  "gpui.settings.automation.running.dc.html",
+  "gpui.settings.automation.start-failed.dc.html",
+  "gpui.settings.people.dc.html",
+  "gpui.settings.people.member.dc.html",
+  "gpui.settings.people.picture.dc.html",
+  "gpui.settings.listening-history.choosing.dc.html",
+  "gpui.settings.listening-history.changed.dc.html",
+  "gpui.settings.your-name.editing.dc.html",
+  "gpui.settings.your-name.blank.dc.html",
+  "gpui.settings.your-name.save-failed.dc.html",
+  "gpui.settings.your-name.saved.dc.html",
+  "gpui.settings.people.invite-waiting.dc.html",
+  "gpui.settings.people.invite-listed.dc.html",
+  "gpui.settings.people.invite-failed.dc.html",
+  "gpui.settings.person.dc.html",
+  "gpui.settings.person.admin.dc.html",
+  "gpui.settings.person.s3.dc.html",
+  "gpui.settings.person.make-admin-waiting.dc.html",
+  "gpui.settings.person.make-admin-done.dc.html",
+  "gpui.settings.devices.dc.html",
+  "gpui.settings.add-device.dc.html",
+  "gpui.settings.add-device.request.dc.html",
+  "gpui.settings.add-device.added.dc.html",
+  "gpui.settings.add-device.ended.dc.html",
+  "gpui.settings.devices.cut-off.dc.html",
+  "gpui.settings.devices.cut-off-running.dc.html",
+  "gpui.settings.devices.cut-off-not-here.dc.html",
+  "gpui.settings.devices.cut-off-other.dc.html"
  ],
  "pages": [
   {
@@ -13165,6 +14117,14 @@
   {
    "id": "gpui-storage",
    "name": "Windows and Linux: Storage"
+  },
+  {
+   "id": "gpui-settings",
+   "name": "Windows and Linux: Settings"
+  },
+  {
+   "id": "gpui-people",
+   "name": "Windows and Linux: People and devices"
   }
  ],
  "title": "bae mocks"

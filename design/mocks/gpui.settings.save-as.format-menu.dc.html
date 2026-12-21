@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Windows and Linux: Save as, a format’s menu</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/bae/tokens.css">
+<link rel="stylesheet" href="ds/bae/components/bundle.css">
+<script src="ds/bae/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:var(--background)}
+</style>
+</helmet>
+<x-import component-from-global-scope="Bae.GpuiSettingsWindow" pane="Save as" title="Save as" height="830">
+  <x-import component-from-global-scope="Bae.GpuiSection" title="Formats">
+    <x-import component-from-global-scope="Bae.GpuiBox">
+      <x-import component-from-global-scope="Bae.GpuiRow" label="FLAC">
+        <x-import component-from-global-scope="Bae.GpuiMoreMenu"></x-import>
+      </x-import>
+      <x-import component-from-global-scope="Bae.GpuiRow" label="MP3">
+        <x-import component-from-global-scope="Bae.GpuiMoreMenu"></x-import>
+      </x-import>
+      <x-import component-from-global-scope="Bae.GpuiRow" label="Phone">
+        <x-import component-from-global-scope="Bae.GpuiMoreMenu"></x-import>
+      </x-import>
+    </x-import>
+    <x-import component-from-global-scope="Bae.GpuiSheetFooter">
+      <x-import component-from-global-scope="Bae.GpuiButton">Add format…</x-import>
+    </x-import>
+  </x-import>
+  <x-import component-from-global-scope="Bae.GpuiSection" title="Names">
+    <x-import component-from-global-scope="Bae.GpuiBox">
+      <x-import component-from-global-scope="Bae.GpuiFileNameField" label="File name" pattern="[Track №] [Title]" add="Artist,Album,Album year,Release year,Disc №,Track total" preview="04 Track title.flac"></x-import>
+      <x-import component-from-global-scope="Bae.GpuiFileNameField" label="Folder name" pattern="[Artist] - [Album]" add="Album year,Release year,Label,Catalog number" preview="Artist name - Album title"></x-import>
+    </x-import>
+  </x-import>
+  <x-import component-from-global-scope="Bae.GpuiSection" title="Extras">
+    <x-import component-from-global-scope="Bae.GpuiBox">
+      <x-import component-from-global-scope="Bae.GpuiRow" label="Embed cover art">
+        <x-import component-from-global-scope="Bae.GpuiSwitch" on="{{ true }}" label="Embed cover art"></x-import>
+      </x-import>
+      <x-import component-from-global-scope="Bae.GpuiRow" label="Cover image in the folder" note="bae adds cover.jpg for car stereos and other players.">
+        <x-import component-from-global-scope="Bae.GpuiSwitch" on="{{ true }}" label="Cover image in the folder"></x-import>
+      </x-import>
+      <x-import component-from-global-scope="Bae.GpuiRow" label="Loudness tags" note="bae writes ReplayGain tags so other players can even out the volume.">
+        <x-import component-from-global-scope="Bae.GpuiSwitch" on="{{ true }}" label="Loudness tags"></x-import>
+      </x-import>
+    </x-import>
+  </x-import>
+  <div style="position: absolute; top: 162px; right: 30px; z-index: 5">
+    <x-import component-from-global-scope="Bae.GpuiMenu">
+      <x-import component-from-global-scope="Bae.GpuiMenuItem">Edit…</x-import>
+      <x-import component-from-global-scope="Bae.GpuiMenuItem">Delete…</x-import>
+    </x-import>
+  </div>
+</x-import>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":690,"height":830}}'>
+class Component extends DCLogic {
+  renderVals() { return { yes: true }; }
+}
+</script>
+</body>
+</html>

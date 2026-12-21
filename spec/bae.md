@@ -138,7 +138,8 @@ screens with the same layout, colours and controls, with these differences:
   cloud setup. On Windows and Linux, bae offers S3, Dropbox and OneDrive
   for sync (§6.2). The app cannot join or restore an iCloud library.
 - The welcome screen lets the person scan, type or paste a code (§5.6).
-  Linux offers *Copy code* for invites. Windows also offers *Share…* (§5.6).
+  Linux offers *Copy code* for invites and device pairing. Windows also
+  offers *Share…* (§5.6).
 - The app draws menus, popovers, sheets and alerts inside the window. Sheets
   and alerts use opaque panels in bae's colours.
 - The import picker labels the local destination *This computer* on Windows
@@ -5633,9 +5634,10 @@ scanned: the new device asks for the key
 shown only for a library with storage, or from Add device in her menu, which
 on an iPhone opens Your devices with the sheet open over it. Pressing it starts a pairing, coven's *pairing code*, which lasts 30
 minutes on her device's clock. The sheet tells her to scan or enter the code
-on the new device. The sheet shows the QR code and offers **Copy code** and
-**Share** (**Share…** on a Mac), which hand out the code to type. The sheet
-does not show the typed code. On S3 the QR code carries the key her device
+on the new device. The sheet shows the QR code and offers **Copy code** for
+the code to type. Windows and macOS also offer **Share…** and phones offer
+**Share**. The sheet does not show the typed code. On S3 the QR code
+carries the key her device
 connects with and the code to type does not, so the new device asks for the key
 only when she types the code. A phone camera can read each QR code that bae
 shows or prints.
@@ -9847,8 +9849,9 @@ TalkBack says the title of an Android sheet that has one when the sheet opens.
 Settings shows the sync state for Library only for the waits and failures
 in §6.4, and says only *Signed out* for a sign-out. Subsonic says
 *Offline* when the setting is on and the server is not running. About
-shows the version on both platforms, labeled *Version* on Android,
-and offers *Check for updates…* on the Mac. The logo on About floats on
+shows the version. Android, Windows and Linux label it *Version*.
+Desktop apps offer *Check for updates…* in About and disable the button
+in development builds. The logo on About floats on
 each platform, as the welcome screen's does.
 On the Mac and iOS the logo holds still when Reduce Motion is on.
 
