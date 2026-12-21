@@ -11,6 +11,16 @@ import Testing
 @MainActor
 @Suite("The Discogs key's field")
 struct DiscogsKeyFocusTests {
+    private func keyField(in host: NSView) throws -> NSTextField {
+        try #require(
+            SnapshotTestSupport.descendants(of: host)
+                .compactMap { $0 as? NSTextField }
+                .first {
+                    $0.accessibilityLabel() == String(localized: "API key")
+                }
+        )
+    }
+
     /// The key field takes the keyboard as soon as it is in a window, which
     /// SwiftUI gives it only after installing it: Settings opened at the key
     /// lands the cursor in it.
@@ -32,14 +42,7 @@ struct DiscogsKeyFocusTests {
             .frame(width: size.width, height: size.height),
             size: size
         ) { window, host in
-            let field = try #require(
-                SnapshotTestSupport.descendants(of: host)
-                    .compactMap { $0 as? NSTextField }
-                    .first {
-                        $0.placeholderString
-                            == String(localized: "Your free Discogs key")
-                    }
-            )
+            let field = try keyField(in: host)
             try await Wait.untilLaidOut(host) {
                 field.currentEditor() != nil
                     && field.currentEditor() === window.firstResponder
@@ -58,14 +61,7 @@ struct DiscogsKeyFocusTests {
                 .frame(width: size.width, height: size.height),
             size: size
         ) { window, host in
-            let field = try #require(
-                SnapshotTestSupport.descendants(of: host)
-                    .compactMap { $0 as? NSTextField }
-                    .first {
-                        $0.placeholderString
-                            == String(localized: "Your free Discogs key")
-                    }
-            )
+            let field = try keyField(in: host)
             #expect(!field.isEnabled)
             #expect(field.currentEditor() == nil)
 
