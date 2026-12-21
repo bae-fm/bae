@@ -798,24 +798,22 @@ struct RenameProfileSheet: View {
 
     var body: some View {
         MacSheet(verbatim: currentName, width: 420) {
-            VStack(alignment: .leading, spacing: ThemeSpace.group) {
-                FieldColumn {
-                    MacTextField(
-                        "Name",
-                        note: "Everyone in the library sees this name.",
-                        off: task != nil
-                    ) {
-                        BoxedField(text: $name)
-                    }
+            FieldColumn {
+                MacTextField(
+                    "Name",
+                    note: "Everyone in the library sees this name.",
+                    off: task != nil
+                ) {
+                    BoxedField(text: $name)
                 }
-                if let error {
-                    MacNotice(
-                        title: String(localized: "Could not save the name."),
-                        advice: nil,
-                        error: error,
-                        look: .quiet
-                    )
-                }
+            }
+            if let error {
+                MacNotice(
+                    title: String(localized: "Could not save the name."),
+                    advice: nil,
+                    error: error,
+                    look: .quiet
+                )
             }
         } footer: {
             MacSheetFooter {
