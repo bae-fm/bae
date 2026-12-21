@@ -507,9 +507,8 @@ extension ImportListSlot {
         resumeRevealsWaitingForFirstList()
         // A list built anew opens at its top.
         open(at: 0)
-        // The list was read under the request asked for when it was built;
-        // one asked for since is asked for now.
-        if requested != asked { enqueueReconcile() }
+        // Apply changes requested while the list was loading.
+        enqueueReconcile()
     }
 
     /// Open the reads that follow what surrounds the list; they end with the

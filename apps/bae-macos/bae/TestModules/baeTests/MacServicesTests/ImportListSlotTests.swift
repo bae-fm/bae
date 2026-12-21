@@ -521,7 +521,9 @@ struct ImportListSlotViewChangeTests {
             }
         )
         slot.startLoad()
-        try await Wait.until { slot.list?.count?.rows == 2 }
+        try await Wait.until {
+            slot.list?.count?.rows == 2 && line.unanswered.pendingWork == 0
+        }
         let previous = try #require(slot.list)
         #expect(try FakeSettling.unsettled(line: line, windowWork: nil) == nil)
 
@@ -531,7 +533,6 @@ struct ImportListSlotViewChangeTests {
             line.owed == 1 && line.unanswered.commandsRunning == 0
         }
         #expect(try FakeSettling.unsettled(line: line, windowWork: nil) != nil)
-        #expect(line.owed == 0)
         try await Wait.until { answered.value }
         #expect(line.isSettled)
         #expect(slot.list === previous)

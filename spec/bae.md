@@ -8817,9 +8817,14 @@ of the queue, a rating, a heart, a change of the release editor's form, a
 command of the import window such as a search, an identification or a change
 of a folder's draft, the cover picker's save or an iPhone screen's command,
 counts from the press until it ends, in the count that the library's host
-gives the screens. On the fake core, the app has
-settled once each such command has ended or waits in the fake for the answer
-of a call it made.
+gives the screens. A command keeps the app from settling while it runs. When
+it waits for an answer in the fake, the wait can hand on that answer.
+
+The Mac import list counts a requested change to its tab, filter, sort order
+or folds from the time it queues the change until the new rows and count
+replace the previous list or the change ends without replacing the list. The
+settle wait can hand on fake answers while the change waits its turn or reads
+the new rows and count.
 
 An iOS hosted test on the real core waits for its result on screen. A Mac hosted test that counts an
 interaction fails when bae's activation changes while it counts, since the
