@@ -8670,10 +8670,9 @@ also bounds that turn.
 The Mac shots target's limit, unlike a window test target's, counts its waits
 for other runs' turns too.
 
-A run that repeats a window test target's cases repeats them in one launch.
-The targets whose cases change their library for good, such as the ones that
-delete an album or close the library, repeat in a new launch and library for
-each run.
+When a run names iPhone window test targets alone, their cases repeat in one
+launch. A Mac hosted Swift Testing target starts a test host for each
+repetition.
 
 The host reports when its test bundle finishes. If the host exits
 before then, the runner stops Xcode and fails the command with the original
