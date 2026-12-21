@@ -40,7 +40,7 @@ extension ShotScene {
         ) {
             ShotStage(
                 OverWindow.attachedSheet(
-                    cloudHomeSheet()
+                    largeSheet()
                         .sheet(isPresented: .constant(true)) {
                             cloudHomeSheet()
                                 .background { DisableSheetAnimation() }
