@@ -156,8 +156,8 @@ public struct IosNowPlayingBar: View {
                     .accessibilityHidden(true)
             }
         }
-        .background(Theme.surfaceElevated, in: .rect(cornerRadius: ThemeRadius.panel))
-        .clipShape(.rect(cornerRadius: ThemeRadius.panel))
+        .background(Theme.surfaceElevated)
+        .clipShape(.rect(cornerRadius: ThemeRadius.panel, style: .circular))
         // The container comes after the padding and the background, so that
         // the accessibility tree has the bar's whole drawn box, which covers
         // the rows under it from its top edge, as the boards place it.
