@@ -179,8 +179,7 @@
 .bae-m-queue-body { flex: 1; min-height: 0; overflow: hidden; padding: 0 var(--space-related); display: flex; flex-direction: column; gap: var(--space-hairline); }
 /* The app's table scrolls rows that don't fit, so a row keeps its height under a notice that fills the rest. */
 .bae-m-queue-body > .bae-m-track-listed, .bae-m-queue-body > .sc-host-x > .bae-m-track-listed { flex: none; }
-.bae-m-cu-title, .bae-m-placeholder-title { font: var(--type-content-title-weight) var(--type-content-title-size)/var(--type-content-title-line-height) var(--font-sans); color: var(--text-primary); }
-.bae-m-placeholder-title { flex: 1; display: grid; place-items: center; box-sizing: border-box; padding: var(--space-page); text-align: center; }
+.bae-m-cu-title { font: var(--type-content-title-weight) var(--type-content-title-size)/var(--type-content-title-line-height) var(--font-sans); color: var(--text-primary); }
 .bae-m-cu-desc { font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); color: var(--text-secondary); }
 /* SwiftUI centers the action row beneath a title alone. With a description, it adds 12pt above the row and 11pt before the buttons. */
 .bae-m-cu-actions { display: flex; gap: calc(var(--space-edge) + var(--space-hairline)); }

@@ -1,6 +1,7 @@
 import BaeKit
 import BaeKitViews
 import LibraryKit
+import MacComponents
 import SwiftUI
 
 /// The artist mode's detail pane: the selected artist's person page.
@@ -19,8 +20,8 @@ public struct ArtistDetailPane: View {
                 MacPersonPage(personId: personId)
             }
             else {
-                // Nothing chosen: the placeholder fills the pane, centred.
-                PlaceholderTitle("Artists")
+                MacContentUnavailable(title: "Artists")
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .countsLayout(countsBody)

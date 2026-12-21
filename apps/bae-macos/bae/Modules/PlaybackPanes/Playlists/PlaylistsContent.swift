@@ -2,6 +2,7 @@ import BaeKit
 import BaeKitServices
 import BaeKitViews
 import LibraryKit
+import MacComponents
 import MacServices
 import SwiftUI
 
@@ -102,11 +103,12 @@ struct PlaylistList: View {
     @ViewBuilder
     private var emptyList: some View {
         if let canCreate = libraryProjections.canCreatePlaylist.value {
-            PlaceholderTitle(
-                canCreate
+            MacContentUnavailable(
+                title: canCreate
                     ? "No playlists"
                     : "Playlists appear once you have a profile."
             )
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         else if let error = libraryProjections.canCreatePlaylist.error {
             MacNotice(

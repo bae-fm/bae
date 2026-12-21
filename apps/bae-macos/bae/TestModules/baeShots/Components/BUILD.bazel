@@ -114,7 +114,6 @@ bae_swift_test_library(
         "MacPictureGallery.swift",
         "MacPinField.swift",
         "MacPlaceholderLine.swift",
-        "MacPlaceholderTitle.swift",
         "MacPlayPause.swift",
         "MacPlaylistHeader.swift",
         "MacPlaylistPage.swift",

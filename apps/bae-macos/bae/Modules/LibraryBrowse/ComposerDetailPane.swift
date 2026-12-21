@@ -1,6 +1,7 @@
 import BaeKit
 import BaeKitViews
 import LibraryKit
+import MacComponents
 import SwiftUI
 
 /// The composer mode's detail pane: the picked composer's person page.
@@ -19,8 +20,8 @@ public struct ComposerDetailPane: View {
                 MacPersonPage(personId: personId)
             }
             else {
-                // Nothing chosen: the placeholder fills the pane, centred.
-                PlaceholderTitle("Composers")
+                MacContentUnavailable(title: "Composers")
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .countsLayout(countsBody)

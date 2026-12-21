@@ -48,34 +48,15 @@ public struct LibraryEmptyState: View {
                     AddDiscogsKeyButton()
                 }
             case (.some, .some(let nothingCredited)):
-                PlaceholderTitle(nothingCredited)
+                MacContentUnavailable(title: nothingCredited)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             case (nil, .some):
                 // Core has not counted the albums yet, so which it is is not
                 // known; the title alone is true either way.
-                PlaceholderTitle(title)
+                MacContentUnavailable(title: title)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .countsLayout(countsBody)
-    }
-}
-
-/// A pane with nothing to show, saying so in a centred title alone.
-public struct PlaceholderTitle: View {
-    @CountsBody(PlaceholderTitle.self)
-    private var countsBody
-
-    let title: LocalizedStringKey
-
-    public init(_ title: LocalizedStringKey) {
-        self.title = title
-    }
-
-    public var body: some View {
-        Text(title)
-            .themeText(.contentTitle)
-            .multilineTextAlignment(.center)
-            .padding(ThemeSpace.page)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .countsLayout(countsBody)
     }
 }

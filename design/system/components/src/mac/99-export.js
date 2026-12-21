@@ -11,7 +11,7 @@
     MacPopUpButton: MacPopUpButton, MacSegmentedControl: MacSegmentedControl, MacStepper: MacStepper, MacDisclosure: MacDisclosure, MacSheet: MacSheet, MacSheetFooter: MacSheetFooter,
     MacProgress: MacProgress, MacSpinner: MacSpinner, MacNote: MacNote, MacFormField: MacFormField, MacSwitch: MacSwitch, MacFileNameField: MacFileNameField,
     MacAccentPicker: MacAccentPicker, MacMenu: MacMenu, MacMenuItem: MacMenuItem, MacMatchCode: MacMatchCode, MacScanCode: MacScanCode, MacQRScanner: MacQRScanner,
-    MacSectionHeader: MacSectionHeader, MacWorkDetail: MacWorkDetail, MacHairline: MacHairline, MacPlaceholderTitle: MacPlaceholderTitle, MacContentUnavailable: MacContentUnavailable, MacStorageWindow: MacStorageWindow, MacTable: MacTable,
+    MacSectionHeader: MacSectionHeader, MacWorkDetail: MacWorkDetail, MacHairline: MacHairline, MacContentUnavailable: MacContentUnavailable, MacStorageWindow: MacStorageWindow, MacTable: MacTable,
     MacReleaseCell: MacReleaseCell, MacStorageCell: MacStorageCell, MacStorageChip: MacStorageChip, MacFailedTransferRow: MacFailedTransferRow, MacStorageFooter: MacStorageFooter, MacTransferSummary: MacTransferSummary,
     MacTransferReadout: MacTransferReadout, MacFileRow: MacFileRow, MacFileDetails: MacFileDetails, MacNotice: MacNotice, MacErrorDetails: MacErrorDetails, MacPopover: MacPopover,
     MacActivity: MacActivity, MacImportSidebar: MacImportSidebar, MacImportGroupHeader: MacImportGroupHeader, MacImportRow: MacImportRow, MacImportFolderLine: MacImportFolderLine, MacReleaseEditor: MacReleaseEditor,

@@ -129,9 +129,6 @@
     return h('div', { className: 'bae-m-work' }, h('div', { className: 'bae-m-work-title' }, props.title), props.children);
   }
   function MacHairline() { return h('div', { className: 'bae-m-hairline' }); }
-  function MacPlaceholderTitle(props) {
-    return h('div', { className: 'bae-m-placeholder-title' }, props.title);
-  }
   // The children are the actions, in a row under the text. No glyph sits above the title: the title says it.
   // With no actions, SwiftUI's ContentUnavailableView sets its text above the pane's middle: 3pt for a title alone, 9pt with a line under it.
   function MacContentUnavailable(props) {
