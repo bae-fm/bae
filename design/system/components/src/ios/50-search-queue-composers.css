@@ -5,7 +5,6 @@
 /* A library row: the cover beside the title and subtitle, 16 points in, with no line between rows. */
 .bae-i-librow { position: relative; display: flex; align-items: center; gap: var(--space-group); min-height: var(--size-hit-target-ios); padding: var(--space-compact) var(--space-edge); }
 .bae-i-librow-part { padding-left: var(--space-page); }
-.bae-i-librow-tap { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-group); }
 .bae-i-librow-text { flex: 1; min-width: 0; }
 .bae-i-librow-noart .bae-i-librow-text { padding: var(--space-compact) 0; }
 .bae-i-librow-title, .bae-i-librow-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
