@@ -61,7 +61,7 @@ body{margin:0;background:var(--background)}
       <x-import component-from-global-scope="Bae.GpuiMenuItem">Add a folder…</x-import>
       <x-import component-from-global-scope="Bae.GpuiMenuItem" submenu="{{yes}}">Music</x-import>
       <div style="anchor-name:--downloads">
-        <x-import component-from-global-scope="Bae.GpuiMenuItem" submenu="{{yes}}" accessory="problem" highlighted="{{yes}}" help="bae reached the system’s limit on watched folders at Downloads/Albums/2024. bae read every folder in Downloads, and will read new changes at the next refresh or launch.">Downloads</x-import>
+        <x-import component-from-global-scope="Bae.GpuiMenuItem" submenu="{{yes}}" accessory="problem" highlighted="{{yes}}" help="bae scanned Downloads and will check for changes at the next refresh or launch because it reached the system’s limit on watched folders at Downloads/Albums/2024.">Downloads</x-import>
       </div>
       <x-import component-from-global-scope="Bae.GpuiMenuItem" divider="{{yes}}"></x-import>
       <x-import component-from-global-scope="Bae.GpuiMenuItem" heading="{{yes}}">Groups</x-import>
