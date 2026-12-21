@@ -139,7 +139,8 @@ extension ShotScene {
             queueSheet(
                 upNext: BoardPlayback.upNext,
                 playingFrom: BoardPlayback.playingFrom,
-                readsFailing: false
+                readsFailing: false,
+                detent: .large
             )
         },
         // The first two tracks of what's playing from read, then the read
@@ -255,14 +256,15 @@ extension ShotScene {
         }
     }
 
-    /// The queue sheet over the library, with the playing track, `upNext`
+    /// The queue sheet at the board's `detent`, with the playing track, `upNext`
     /// and the tracks of Low Tide Hours it plays from, `playingFrom`; when
     /// `readsFailing`, the rows of the tail read first and the read of the
     /// rest then fails.
     private static func queueSheet(
         upNext: [BridgeQueueEntry],
         playingFrom: [BridgeQueueEntry],
-        readsFailing: Bool
+        readsFailing: Bool,
+        detent: PresentationDetent = .medium
     ) -> ShotStage {
         let shot = albumsLibrary(BoardLibrary.albums, readsPlaylists: true)
         let store = shot.playbackStore
@@ -297,7 +299,9 @@ extension ShotScene {
                     && (!readsFailing || store.upcomingFailure != nil)
             }
         ) { screen in
-            screen.sheet(isPresented: .constant(true)) { IosPlaybackQueue() }
+            screen.sheet(isPresented: .constant(true)) {
+                IosPlaybackQueue().presentationDetents([detent])
+            }
         }
     }
 }

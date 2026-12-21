@@ -82,6 +82,7 @@ private struct IosFullPlayerScreen: View {
                 .ignoresSafeArea()
                 .environmentSheet(isPresented: $isQueueOpen) {
                     IosPlaybackQueue()
+                        .presentationDetents([.medium, .large])
                 }
                 .environmentSheet(
                     isPresented: Binding(

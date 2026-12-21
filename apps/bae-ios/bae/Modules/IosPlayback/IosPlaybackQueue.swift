@@ -103,7 +103,6 @@ private struct IosQueueSheet: View {
                 playbackStore.fitUpcoming(height: height, rowHeight: Self.rowHeight)
             }
         }
-        .presentationDetents([.medium, .large])
         .castCodeSheet(shown: true)
         .task(
             id: UpcomingOpening(
