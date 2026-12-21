@@ -26,8 +26,9 @@ struct IosPlaybackCastPin: View {
     /// hides core's line about the code it refused.
     @State
     private var editedSinceAsked = false
-    /// Whether the password field has the keyboard, which it takes as the
-    /// sheet opens, as the PIN field does.
+    /// The sheet gives its code field the keyboard when it opens.
+    @FocusState
+    private var pinFocused: Bool
     @FocusState
     private var passwordFocused: Bool
 
@@ -66,10 +67,12 @@ struct IosPlaybackCastPin: View {
                 code: edited,
                 digits: Int(digits),
                 label: Text("PIN"),
+                focus: $pinFocused,
                 error: fieldLine.map { Text(verbatim: $0) },
                 waiting: sheet.pairing ? Text("Pairing…") : nil,
                 off: sheet.pairing
             )
+            .onAppear { pinFocused = !sheet.pairing }
         }
         else {
             VStack(alignment: .leading, spacing: ThemeSpace.related) {

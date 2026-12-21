@@ -20,8 +20,7 @@ public struct IosPinField: View {
     private let waiting: Text?
     private let isOff: Bool
 
-    @FocusState
-    private var isFocused: Bool
+    private let focus: FocusState<Bool>.Binding
 
     /// A box's width, as the board draws it.
     private static var cellWidth: CGFloat { 40 }
@@ -30,6 +29,7 @@ public struct IosPinField: View {
         code: Binding<String>,
         digits: Int,
         label: Text,
+        focus: FocusState<Bool>.Binding,
         error: Text? = nil,
         waiting: Text? = nil,
         off: Bool = false
@@ -37,6 +37,7 @@ public struct IosPinField: View {
         self._code = code
         self.digits = digits
         self.label = label
+        self.focus = focus
         self.error = error
         self.waiting = waiting
         self.isOff = off
@@ -56,7 +57,6 @@ public struct IosPinField: View {
         }
         .padding(.horizontal, ThemeSpace.edge)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .onAppear { isFocused = !isOff }
         .countsLayout(countsBody)
     }
 
@@ -83,7 +83,7 @@ public struct IosPinField: View {
             TextField(text: digitsOnly) { label }
                 .keyboardType(.numberPad)
                 .textContentType(.oneTimeCode)
-                .focused($isFocused)
+                .focused(focus)
                 .disabled(isOff)
                 .opacity(0.01)
                 .accessibilityLabel(label)
@@ -91,7 +91,7 @@ public struct IosPinField: View {
                 .accessibilityHidden(false)
         }
         .contentShape(.rect)
-        .onTapGesture { if !isOff { isFocused = true } }
+        .onTapGesture { if !isOff { focus.wrappedValue = true } }
     }
 
     /// The code as the person types it: ASCII digits, at most as many as the
@@ -114,7 +114,7 @@ public struct IosPinField: View {
     /// the code is wrong, and the box of the next digit while the field has
     /// focus.
     private func isRinged(_ index: Int) -> Bool {
-        error != nil || (isFocused && !isOff && index == min(code.count, digits - 1))
+        error != nil || (focus.wrappedValue && !isOff && index == min(code.count, digits - 1))
     }
 
     private func ring(at index: Int) -> Color {

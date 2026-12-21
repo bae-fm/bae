@@ -7,11 +7,9 @@ import SwiftUI
 
 extension ShotScene {
     /// `IosPinField` with two of four digits typed: at rest, with the focus,
-    /// after a wrong code, off, and off while pairing. The field takes the
-    /// focus when it appears unless it is off, so the scene of the field at
-    /// rest has the focus too.
+    /// after a wrong code, off, and off while pairing.
     static let iosPinFieldScenes: [ShotScene] = [
-        pinField("ios.component.pin-field.normal"),
+        pinField("ios.component.pin-field.normal", focused: false),
         pinField("ios.component.pin-field.focused"),
         pinField(
             "ios.component.pin-field.error",
@@ -34,15 +32,36 @@ extension ShotScene {
         focused: Bool = true
     ) -> ShotScene {
         ShotScene(id: id, frame: .component) {
-            let field = IosPinField(
-                code: .constant("48"),
-                digits: 4,
-                label: Text("PIN"),
+            let field = PinFieldPreview(
                 error: error,
                 waiting: waiting,
-                off: off
+                off: off,
+                startsFocused: focused
             )
             return focused ? ShotStage(focusing: field) : ShotStage(field)
         }
+    }
+}
+
+private struct PinFieldPreview: View {
+    let error: Text?
+    let waiting: Text?
+    let off: Bool
+    let startsFocused: Bool
+
+    @FocusState
+    private var focused: Bool
+
+    var body: some View {
+        IosPinField(
+            code: .constant("48"),
+            digits: 4,
+            label: Text("PIN"),
+            focus: $focused,
+            error: error,
+            waiting: waiting,
+            off: off
+        )
+        .onAppear { focused = startsFocused }
     }
 }

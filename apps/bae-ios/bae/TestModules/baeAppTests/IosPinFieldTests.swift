@@ -20,8 +20,11 @@ final class IosPinFieldTests: HostedTestCase {
 private struct PinEntry: View {
     @State
     private var code = ""
+    @FocusState
+    private var focused: Bool
 
     var body: some View {
-        IosPinField(code: $code, digits: 4, label: Text("PIN"))
+        IosPinField(code: $code, digits: 4, label: Text("PIN"), focus: $focused)
+            .onAppear { focused = true }
     }
 }
