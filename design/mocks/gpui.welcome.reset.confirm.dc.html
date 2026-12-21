@@ -15,7 +15,7 @@
 body{margin:0;background:var(--background)}
 </style>
 </helmet>
-<x-import component-from-global-scope="Bae.GpuiWelcomeWindow" height="600"><div style="flex:1;display:flex;flex-direction:column"><x-import component-from-global-scope="Bae.GpuiNotice" tone="danger" layout="centered" quiet="{{ true }}" title="This device cannot sync." leave="Cancel" action="Reset from cloud…"></x-import><x-import component-from-global-scope="Bae.GpuiAlert" title="Reset from cloud?" message="You will lose edits on this computer that have not synced."><x-import component-from-global-scope="Bae.GpuiButton" destructive="{{yes}}" size="alert">Reset</x-import><x-import component-from-global-scope="Bae.GpuiButton" size="alert">Cancel</x-import></x-import></div></x-import>
+<x-import component-from-global-scope="Bae.GpuiWelcomeWindow" height="600"><div style="flex:1;display:flex;flex-direction:column"><x-import component-from-global-scope="Bae.GpuiNotice" tone="danger" layout="centered" quiet="{{ true }}" title="Sync failed" subtitle="Another copy of bae replaced this computer in the library." leave="Cancel" action="Reset from cloud…"></x-import><x-import component-from-global-scope="Bae.GpuiAlert" title="Reset from cloud?" message="You will lose edits on this computer that have not synced."><x-import component-from-global-scope="Bae.GpuiButton" destructive="{{yes}}" size="alert">Reset</x-import><x-import component-from-global-scope="Bae.GpuiButton" size="alert">Cancel</x-import></x-import></div></x-import>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":690,"height":600}}'>
 class Component extends DCLogic {
