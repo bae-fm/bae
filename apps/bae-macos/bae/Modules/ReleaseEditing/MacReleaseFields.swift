@@ -5,7 +5,7 @@ import MacComponents
 import SwiftUI
 
 /// The editable release facts under a ruled Release header. Two are equal
-/// when they show the same pressing, offers and state for the same edits.
+/// when they show the same pressing and offers for the same edits.
 /// The writer names the release alone, and each row's action is made from
 /// the pressing, so they stay out of the comparison.
 struct MacReleaseFields: View, @MainActor Equatable {
@@ -18,13 +18,10 @@ struct MacReleaseFields: View, @MainActor Equatable {
     let pressingOffers: BridgePressingOffers
     let writer: ReleaseFieldWriter
     let editingCommands: EditingCommitCommands
-    /// Every field, stepper and button takes no input, as while the release
-    /// editor reads a file.
-    var off = false
 
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.values.pressing == rhs.values.pressing
-            && lhs.pressingOffers == rhs.pressingOffers && lhs.off == rhs.off
+            && lhs.pressingOffers == rhs.pressingOffers
             && lhs.editingCommands === rhs.editingCommands
     }
 
@@ -60,8 +57,7 @@ struct MacReleaseFields: View, @MainActor Equatable {
                         media: values.pressing.facts.media,
                         isEmpty: values.pressing.mediaIsEmpty,
                         offered: pressingOffers.media,
-                        write: writer.setPressingFact,
-                        off: off
+                        write: writer.setPressingFact
                     )
                     .valueCell()
                 }
@@ -105,7 +101,6 @@ struct MacReleaseFields: View, @MainActor Equatable {
                     .valueCell()
                 }
             }
-            .disabled(off)
         }
         // The section, like the identity block over it, is one group to
         // VoiceOver, which orders what a group holds by where each thing

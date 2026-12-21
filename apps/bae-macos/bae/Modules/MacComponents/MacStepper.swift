@@ -7,25 +7,22 @@ import SwiftUI
 public struct MacStepper: View {
     @CountsBody(MacStepper.self)
     private var countsBody
+    @Environment(\.isEnabled)
+    private var isEnabled
 
     let label: String
     let value: Int
     /// Takes the count a step makes.
     let step: (Int) -> Void
-    /// The stepper takes no input and dims, as while the release editor
-    /// reads a file.
-    var off = false
 
     public init(
         label: String,
         value: Int,
-        step: @escaping (Int) -> Void,
-        off: Bool = false
+        step: @escaping (Int) -> Void
     ) {
         self.label = label
         self.value = value
         self.step = step
-        self.off = off
     }
 
     public var body: some View {
@@ -38,8 +35,7 @@ public struct MacStepper: View {
         .controlSize(.small)
         // The board's stepper box.
         .frame(width: 16, height: 22)
-        .disabled(off)
-        .opacity(off ? ThemeOpacity.off : 1)
+        .opacity(isEnabled ? 1 : ThemeOpacity.off)
         .accessibilityLabel(label)
         .countsLayout(countsBody)
     }

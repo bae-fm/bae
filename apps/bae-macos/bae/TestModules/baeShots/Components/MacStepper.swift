@@ -12,12 +12,8 @@ extension ShotScene {
             MacStepper(label: "Number of CD", value: 1, step: { _ in })
         },
         component("mac.component.stepper.off", height: 40) {
-            MacStepper(
-                label: "Number of CD",
-                value: 1,
-                step: { _ in },
-                off: true
-            )
+            MacStepper(label: "Number of CD", value: 1, step: { _ in })
+                .disabled(true)
         },
     ]
 }

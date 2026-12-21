@@ -100,9 +100,9 @@ extension ShotScene {
                     values: values,
                     pressingOffers: PreviewData.pressingOffers,
                     writer: ReleaseFieldWriter { _, _ in },
-                    editingCommands: EditingCommitCommands(),
-                    off: off
+                    editingCommands: EditingCommitCommands()
                 )
+                .disabled(off)
                 .frame(width: 560, alignment: .leading)
                 .overlay(alignment: .topLeading) {
                     if countryMenuOpen {
