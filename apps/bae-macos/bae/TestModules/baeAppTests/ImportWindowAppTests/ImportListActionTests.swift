@@ -7,6 +7,7 @@ import Testing
 
 @testable import Fixtures
 @testable import MacServices
+@testable import ShotsHarness
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeWorkBudgets
@@ -80,7 +81,18 @@ struct ImportListActionTests {
         try await run.withKeyFocus {
             try #require(HostedInput.focus(table, in: run.window))
             try run.key(.a, modifiers: .command)
-            try await run.settled("the two rows to be selected") {
+            // The app can look settled before core answers the keys of the
+            // select-all, so the wait is for the table's selection to change.
+            try await run.settled("the select-all to be answered")
+            try await Wait.until(
+                "the two rows to be selected",
+                notices: [
+                    Wait.Notice(
+                        NSTableView.selectionDidChangeNotification,
+                        of: table
+                    )
+                ]
+            ) {
                 table.selectedRowIndexes == [0, 1]
             }
         }
