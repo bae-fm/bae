@@ -8505,6 +8505,13 @@ may lay out in up to four turns.
 The click, core's answer with the card's position, the album read and the
 detail's measured height each require a layout.
 
+The Mac welcome tests give the scanner a fake camera. They count the view work
+when **Scan code** opens the scanner, **Cancel** returns to the chooser, and a
+scanned code starts a restore without **Continue**. They check that the fake
+core receives one restore call for the scanned code and that the library
+opens, even if the camera repeats the code. They also check that the app
+ignores a code that the camera reports after **Cancel**.
+
 The Mac album grid and heading tests give the fake ordered album and artist
 rows, groups, covers and album details. The tests check what the grid draws
 as the person opens a detail, picks cards, switches views, changes the sort,

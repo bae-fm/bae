@@ -2,6 +2,7 @@ import BaeKit
 import BaeKitServices
 import BaeKitViews
 import MacServices
+import SettingsWindow
 import SwiftUI
 import os.log
 
@@ -35,6 +36,7 @@ public struct WelcomeView: View {
     /// it.
     let launchProblems: LaunchProblems
     let canDeleteActiveLibrary: Bool
+    private let scannerCamera: ScannerCamera
 
     public enum Mode {
         case choose
@@ -78,6 +80,7 @@ public struct WelcomeView: View {
     private var listings = WelcomeListings()
 
     public init(
+        scannerCamera: @escaping ScannerCamera,
         onLibraryReady:
             @escaping @MainActor (OpenedLibrary, BridgeError?) -> Void,
         onOpenLibrary: @escaping (String) -> Void,
@@ -89,6 +92,7 @@ public struct WelcomeView: View {
         initialMode: Mode = .choose,
         canDeleteActiveLibrary: Bool
     ) {
+        self.scannerCamera = scannerCamera
         self.onLibraryReady = onLibraryReady
         self.onOpenLibrary = onOpenLibrary
         self.onFinishReplacement = onFinishReplacement
@@ -114,6 +118,7 @@ public struct WelcomeView: View {
             case .restoreSaved(let saved):
                 BootstrapCodeView(
                     form: codeForm(.restoreSaved(saved)),
+                    scannerCamera: scannerCamera,
                     onBack: { mode = .choose }
                 )
             case .code(let scanning):
@@ -167,6 +172,7 @@ public struct WelcomeView: View {
         CodeEntryScreen(
             form: codeForm(entry),
             scanning: scanning,
+            scannerCamera: scannerCamera,
             onClose: { mode = .choose },
             background: { chooser }
         )

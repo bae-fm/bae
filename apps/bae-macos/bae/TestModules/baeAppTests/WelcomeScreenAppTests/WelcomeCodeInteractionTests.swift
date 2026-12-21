@@ -3,6 +3,7 @@ import BaeKit
 import BaeKitServices
 import BaeKitStore
 import FakeCore
+import SettingsWindow
 import Testing
 
 @testable import ShotsHarness
@@ -12,7 +13,7 @@ import Testing
 @testable import baeWelcomeTestSupport
 @testable import baeWorkBudgets
 
-/// Spec, §6.4: the welcome's restore by code, join by invite, pairing and
+/// Spec, §5.6: the welcome's restore by code, join by invite, pairing and
 /// saved restore codes.
 @MainActor
 @Suite("The welcome screen's codes", .serialized)
@@ -263,6 +264,106 @@ struct WelcomeCodeInteractionTests {
 }
 
 extension WelcomeCodeInteractionTests {
+    @Test("Scan code opens the scanner")
+    func scanCodeOpensScanner() async throws {
+        let camera = FakeScannerCamera(showing: .unavailable)
+        try await Self.open(scannerCamera: camera.source) { welcome in
+            try await welcome.withKeyFocus {
+                let message =
+                    "No camera available. Paste the code below instead."
+                try await welcome.countPress(
+                    .welcomeCode(.openScanner),
+                    "Scan code"
+                ) {
+                    try welcome.window.attachedSheet?.isKeyWindow == true
+                        && welcome.words().contains(message)
+                }
+                #expect(try welcome.words().contains("Scan a code"))
+                #expect(try welcome.control("Cancel")?.enabled == true)
+                #expect(camera.requests == 1)
+                Self.expectNoCodeAction(welcome)
+                try welcome.press("Cancel")
+                try await welcome.settle { welcome.window.attachedSheet == nil }
+            }
+        }
+    }
+
+    @Test("Cancel closes the scanner and discards late camera results")
+    func cancelClosesScanner() async throws {
+        let camera = FakeScannerCamera(showing: .requesting)
+        try await Self.open(scannerCamera: camera.source) { welcome in
+            try await welcome.withKeyFocus {
+                let receive = try await Self.openScanner(camera, in: welcome)
+                try await welcome.countPress(
+                    .welcomeCode(.cancelScanner),
+                    "Cancel"
+                ) {
+                    try Self.showsChooser(welcome)
+                }
+                receive(Codes.restoreCode)
+                try await welcome.settle()
+                #expect(try Self.showsChooser(welcome))
+                Self.expectNoCodeAction(welcome)
+            }
+        }
+    }
+
+    @Test("A scanned code restores the library without Continue")
+    func scannedCodeStartsRestore() async throws {
+        let camera = FakeScannerCamera(showing: .requesting)
+        try await Self.open(opens: true, scannerCamera: camera.source) {
+            welcome in
+            welcome.host.line.hold(call: "restoreFromCode")
+            try await welcome.withKeyFocus {
+                let receive = try await Self.openScanner(camera, in: welcome)
+                try await welcome.count(.welcomeCode(.scanRestoreCode)) {
+                    receive(Codes.restoreCode)
+                } until: {
+                    try welcome.window.attachedSheet == nil
+                        && welcome.control("Cancel")?.enabled == true
+                        && !welcome.calls("restoreFromCode").isEmpty
+                }
+                receive(Codes.restoreCode)
+                try await welcome.settle()
+                #expect(
+                    welcome.calls("restoreFromCode") == [
+                        "\(Codes.restoreCode), no key"
+                    ]
+                )
+                #expect(welcome.window.attachedSheet == nil)
+                #expect(try welcome.control("Cancel")?.enabled == true)
+            }
+            #expect(!welcome.app.libraryIsOpen)
+            #expect(welcome.host.line.handOnHeld(call: "restoreFromCode"))
+            try await welcome.settle { welcome.app.libraryIsOpen }
+        }
+    }
+
+    private static func openScanner(
+        _ camera: FakeScannerCamera,
+        in welcome: WelcomeWindow
+    ) async throws -> MacQRScanner.ScanResult {
+        try welcome.press("Scan code")
+        try await welcome.settle {
+            welcome.window.attachedSheet?.isKeyWindow == true
+                && camera.requests == 1
+        }
+        return try #require(camera.receive)
+    }
+
+    private static func showsChooser(_ welcome: WelcomeWindow) throws -> Bool {
+        try welcome.window.attachedSheet == nil
+            && welcome.control("Scan code")?.enabled == true
+    }
+
+    private static func expectNoCodeAction(_ welcome: WelcomeWindow) {
+        #expect(welcome.calls("restoreFromCode").isEmpty)
+        #expect(welcome.calls("joinWithInvite").isEmpty)
+        #expect(welcome.calls("joinWithPairing").isEmpty)
+    }
+}
+
+extension WelcomeCodeInteractionTests {
     /// Opens the Enter code sheet and types `code` in it.
     private static func enter(_ code: String, into welcome: WelcomeWindow)
         async throws
@@ -294,9 +395,11 @@ extension WelcomeCodeInteractionTests {
         ends: Bool = false,
         states: [BridgeBootstrapState] = [],
         savedCodes: Bool = false,
+        scannerCamera: ScannerCamera? = nil,
         _ body: (WelcomeWindow) async throws -> Void
     ) async throws {
         try await WelcomeWindow.with(
+            scannerCamera: scannerCamera,
             prepare: { host in
                 host.codes.change { $0 = Codes.codes }
                 let restored = BridgeBootstrapResult.opened(

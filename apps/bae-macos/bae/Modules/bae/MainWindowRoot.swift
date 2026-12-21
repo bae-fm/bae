@@ -94,6 +94,7 @@ struct MainWindowRoot: View {
         launchProblems: LaunchProblems
     ) -> some View {
         WelcomeView(
+            scannerCamera: appDelegate.scannerCamera,
             onLibraryReady: appDelegate.openOpenedLibrary,
             onOpenLibrary: appDelegate.openLocalLibrary(id:),
             onFinishReplacement: appDelegate.presentFinishing,
@@ -166,6 +167,7 @@ struct MainWindowRoot: View {
                 entry: .restoreOver(libraryId: libraryId),
                 onLibraryReady: appDelegate.openOpenedLibrary
             ),
+            scannerCamera: appDelegate.scannerCamera,
             onBack: { appDelegate.openLocalLibrary(id: libraryId) }
         )
         .id(libraryId)
@@ -181,6 +183,7 @@ struct MainWindowRoot: View {
                 entry: .finishRestore(libraryId: libraryId),
                 onLibraryReady: appDelegate.openOpenedLibrary
             ),
+            scannerCamera: appDelegate.scannerCamera,
             onBack: appDelegate.leaveRecovery
         )
         .id(libraryId)

@@ -1,6 +1,7 @@
 import BaeKit
 import BaeKitServices
 import FakeCore
+import SettingsWindow
 
 @testable import bae
 @testable import baeAppTestSupport
@@ -11,10 +12,12 @@ extension AppDelegate {
         _ host: FakeBridgeHost,
         wiring: HostWiring,
         restoresPlaybackOnLaunch: Bool,
+        scannerCamera: ScannerCamera? = nil,
         openLocalHandle: @escaping FakeWelcomeApp.OpenHandle
     ) -> AppDelegate {
         AppDelegate(
             runtime: .application,
+            scannerCamera: scannerCamera ?? { _ in .unavailable },
             bugReports: .recording(),
             restoresPlaybackOnLaunch: { restoresPlaybackOnLaunch },
             makeApplicationServices: { bugReports in

@@ -12,6 +12,7 @@ public struct BootstrapCodeView: View {
     @CountsBody(BootstrapCodeView.self)
     private var countsBody
 
+    private let scannerCamera: ScannerCamera
     let onBack: () -> Void
 
     @State
@@ -39,9 +40,14 @@ public struct BootstrapCodeView: View {
         }
     }
 
-    public init(form: BootstrapCodeForm, onBack: @escaping () -> Void) {
+    public init(
+        form: BootstrapCodeForm,
+        scannerCamera: @escaping ScannerCamera,
+        onBack: @escaping () -> Void
+    ) {
         _form = State(initialValue: form)
         screen = Screen(form.entry)
+        self.scannerCamera = scannerCamera
         self.onBack = onBack
     }
 
@@ -110,6 +116,7 @@ public struct BootstrapCodeView: View {
         .padding(.horizontal)
         .sheet(isPresented: $showScanner) {
             CodeScannerSheet(
+                camera: scannerCamera,
                 onScan: { code in
                     form.acceptCode(code)
                     showScanner = false

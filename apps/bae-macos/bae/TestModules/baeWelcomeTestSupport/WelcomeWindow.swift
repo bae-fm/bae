@@ -3,6 +3,7 @@ import BaeKit
 import BaeKitServices
 import BaeKitStore
 import FakeCore
+import SettingsWindow
 import Testing
 
 @testable import ShotsHarness
@@ -134,6 +135,7 @@ final class WelcomeWindow {
 
     static func with(
         libraries: [BridgeLibrary] = [],
+        scannerCamera: ScannerCamera? = nil,
         prepare: (WelcomeHost) -> Void = { _ in },
         _ body: (WelcomeWindow) async throws -> Void
     ) async throws {
@@ -151,6 +153,7 @@ final class WelcomeWindow {
         try await FakeWelcomeApp.with(
             host: host,
             wiring: host.welcomeWiring(),
+            scannerCamera: scannerCamera,
             openLocalHandle: openLocal
         ) { app in
             defer {

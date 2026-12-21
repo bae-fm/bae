@@ -6,6 +6,7 @@ import BaeKitStore
 import BaeKitViews
 import MacComponents
 import MacServices
+import SettingsWindow
 import WelcomeScreen
 import os.log
 
@@ -13,6 +14,7 @@ import os.log
 @Observable
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let runtime: AppRuntime
+    let scannerCamera: ScannerCamera
     /// The app's one bug reporter, which everything that reports a bug takes
     /// from here.
     @ObservationIgnored
@@ -127,6 +129,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     init(
         runtime: AppRuntime,
+        scannerCamera: @escaping ScannerCamera = MacQRScanner.openCamera,
         bugReports: BugReports = BugReports(CoreBugReporter()),
         restoresPlaybackOnLaunch: @escaping @Sendable () -> Bool = {
             UserDefaults.standard.bool(forKey: "persistPlayback")
@@ -136,6 +139,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     ) {
         self.runtime = runtime
+        self.scannerCamera = scannerCamera
         self.restoresPlaybackOnLaunch = restoresPlaybackOnLaunch
         self.bugReports = bugReports
         modalWindows = ModalWindows(bugReporter: bugReports)

@@ -138,6 +138,12 @@ extension WorkBudgets {
         .welcomeCode(.acknowledgeEndedInvite): 482,
         // Three repeats of the case give this count each time.
         .welcomeCode(.cancelRestore): 427,
+        // The chooser and the sheet lay out before the unavailable message.
+        .welcomeCode(.openScanner): 235,
+        // The welcome actions and logo lay out when the chooser returns.
+        .welcomeCode(.cancelScanner): 172,
+        // The restore lays out its progress and Cancel.
+        .welcomeCode(.scanRestoreCode): 68,
         .cloudHomeSetup(.chooseProvider): 0,
         .cloudHomeSetup(.continueToProvider): 262,
         .cloudHomeSetup(.leaveProviderScreen): 242,

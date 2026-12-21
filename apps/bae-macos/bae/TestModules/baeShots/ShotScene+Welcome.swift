@@ -556,11 +556,7 @@ extension ShotScene {
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
             welcomeSheetStage(
-                CodeScannerSheet(
-                    onScan: { _ in },
-                    onDismiss: {},
-                    showing: .requesting
-                )
+                CodeScannerSheet(showing: .requesting, onDismiss: {})
             )
         },
         ShotScene(
@@ -659,6 +655,7 @@ extension ShotScene {
         // taller than the app's, to fit a popover under its rows.
         let window = MacWelcomeWindow(size: size) {
             WelcomeView(
+                scannerCamera: { _ in .unavailable },
                 onLibraryReady: { _, _ in },
                 onOpenLibrary: { _ in },
                 onFinishReplacement: { _, _ in },

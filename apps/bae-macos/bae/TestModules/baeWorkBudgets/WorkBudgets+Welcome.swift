@@ -15,6 +15,7 @@ extension WorkBudgets {
         deleteWelcomeLibraryTurns,
         removeUnopenableWelcomeLibraryTurns,
         openWelcomeCodeEntryTurns,
+        openScannerTurns,
         retryLockedWelcomeLibraryTurns,
         retryBusyWelcomeLibraryTurns,
         addS3KeyTurns,

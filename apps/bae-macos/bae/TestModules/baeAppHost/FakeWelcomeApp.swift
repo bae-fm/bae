@@ -4,6 +4,7 @@ import BaeKitServices
 import BaeKitViews
 import FakeCore
 import MacComponents
+import SettingsWindow
 import Testing
 
 @testable import bae
@@ -26,6 +27,7 @@ struct FakeWelcomeApp {
     static func with<Result>(
         host: FakeBridgeHost,
         wiring: HostWiring,
+        scannerCamera: ScannerCamera?,
         openLocalHandle: @escaping OpenHandle,
         _ body: (FakeWelcomeApp) async throws -> Result
     ) async throws -> Result {
@@ -35,6 +37,7 @@ struct FakeWelcomeApp {
                 host,
                 wiring: wiring,
                 restoresPlaybackOnLaunch: true,
+                scannerCamera: scannerCamera,
                 openLocalHandle: openLocalHandle
             )
             delegate.presentWelcome(mode: nil)

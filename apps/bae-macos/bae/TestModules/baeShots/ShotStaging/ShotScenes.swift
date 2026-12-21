@@ -1,6 +1,7 @@
 import BaeKit
 import BaeKitServices
 import Foundation
+import SettingsWindow
 import SwiftUI
 
 @testable import MacServices
@@ -22,6 +23,7 @@ enum ShotScenes {
     ) -> some View {
         MacWelcomeWindow {
             WelcomeView(
+                scannerCamera: { _ in .unavailable },
                 onLibraryReady: { _, _ in },
                 onOpenLibrary: { _ in },
                 onFinishReplacement: { _, _ in },

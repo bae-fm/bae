@@ -8,11 +8,17 @@ import os.log
 
 private let logger = Logger.bae("QRScanner")
 
-/// A live camera QR-code scanner that calls `onScan` with the first decoded
-/// code, or explains why the camera isn't available.
+/// Opens the camera for one scan and reports decoded codes on the main actor.
+public typealias ScannerCamera =
+    @MainActor @Sendable (@escaping MacQRScanner.ScanResult) async ->
+    MacQRScanner.CameraState
+
+/// Shows the camera preview or explains why the camera isn't available.
 public struct MacQRScanner: View {
     @CountsBody(MacQRScanner.self)
     private var countsBody
+
+    public typealias ScanResult = @MainActor @Sendable (String) -> Void
 
     /// What the scanner shows: the camera's picture, or why there is none.
     public enum CameraState {
@@ -22,27 +28,23 @@ public struct MacQRScanner: View {
         case unavailable
     }
 
-    let onScan: (String) -> Void
-    /// A state to hold instead of asking for the camera, for a shot of the
-    /// area; nil asks for the camera and shows what comes of it.
-    private let held: CameraState?
+    fileprivate let presentation: ScannerPresentation
 
-    init(onScan: @escaping (String) -> Void, showing held: CameraState? = nil) {
-        self.onScan = onScan
-        self.held = held
-        _state = State(initialValue: held ?? .requesting)
+    fileprivate init(presentation: ScannerPresentation) {
+        self.presentation = presentation
     }
 
-    @State
-    private var state: CameraState
+    init(showing state: CameraState) {
+        self.init(presentation: ScannerPresentation(state: state))
+    }
 
     public var body: some View {
         Group {
-            switch state {
+            switch presentation.state {
             case .requesting:
                 placeholder(String(localized: "Starting camera…"))
             case .ready(let capture):
-                CameraPreview(capture: capture, onScan: onScan)
+                CameraPreview(capture: capture)
                     // Dark behind the picture, as the board's camera view is,
                     // where the video does not reach.
                     .background(Theme.backdrop)
@@ -67,10 +69,6 @@ public struct MacQRScanner: View {
                 )
             }
         }
-        .task {
-            if held == nil { await start() }
-        }
-        .onDisappear { stop() }
         .countsLayout(countsBody)
     }
 
@@ -84,43 +82,35 @@ public struct MacQRScanner: View {
             .background(Theme.well)
     }
 
-    private func start() async {
+    public static func openCamera(onScan: @escaping ScanResult) async
+        -> CameraState
+    {
         let status = AVCaptureDevice.authorizationStatus(for: .video)
         switch status {
         case .authorized:
-            configureSession()
+            break
         case .notDetermined:
             let granted = await AVCaptureDevice.requestAccess(for: .video)
-            guard !Task.isCancelled else { return }
-            if granted {
-                configureSession()
-            }
-            else {
-                state = .denied
-            }
+            guard granted else { return .denied }
         case .denied, .restricted:
-            state = .denied
+            return .denied
         @unknown default:
             logger.warning(
                 "Unknown camera authorization status: \(status.rawValue)"
             )
-            state = .denied
+            return .denied
         }
-    }
-
-    private func configureSession() {
+        guard !Task.isCancelled else { return .requesting }
         guard let device = AVCaptureDevice.default(for: .video) else {
             logger.info("No camera found; QR scanner unavailable")
-            state = .unavailable
-            return
+            return .unavailable
         }
         let session = AVCaptureSession()
         do {
             let input = try AVCaptureDeviceInput(device: device)
             guard session.canAddInput(input) else {
                 logger.error("Capture session refused the camera input")
-                state = .unavailable
-                return
+                return .unavailable
             }
             session.addInput(input)
         }
@@ -128,8 +118,7 @@ public struct MacQRScanner: View {
             logger.error(
                 "Failed to open camera input: \(String(reflecting: error))"
             )
-            state = .unavailable
-            return
+            return .unavailable
         }
         // A phone shows a join or invite code up to QR version 20, which
         // Vision reads from 20 to 25 cm in 1920x1080 frames but only from
@@ -144,17 +133,56 @@ public struct MacQRScanner: View {
         output.alwaysDiscardsLateVideoFrames = true
         guard session.canAddOutput(output) else {
             logger.error("Capture session refused the video output")
-            state = .unavailable
-            return
+            return .unavailable
         }
         session.addOutput(output)
-        state = .ready(CameraCapture(session: session, output: output))
+        return .ready(
+            CameraCapture(session: session, output: output, onScan: onScan)
+        )
+    }
+}
+
+/// The camera request and result callback for a presented scanner.
+@MainActor
+@Observable
+private final class ScannerPresentation {
+    private(set) var state: MacQRScanner.CameraState
+    @ObservationIgnored
+    private var request: (id: UUID, task: Task<Void, Never>)?
+
+    init(state: MacQRScanner.CameraState = .requesting) {
+        self.state = state
     }
 
-    private func stop() {
-        if case .ready(let capture) = state {
-            capture.stop()
-        }
+    func start(
+        _ camera: @escaping ScannerCamera,
+        onScan: @escaping MacQRScanner.ScanResult
+    ) {
+        guard request == nil else { return }
+        let id = UUID()
+        request = (
+            id,
+            Task { [weak self] in
+                guard !Task.isCancelled else { return }
+                let state = await camera { [weak self] code in
+                    guard let self, request?.id == id else { return }
+                    stop()
+                    onScan(code)
+                }
+                guard let self, !Task.isCancelled else {
+                    if case .ready(let capture) = state { capture.stop() }
+                    return
+                }
+                self.state = state
+            }
+        )
+    }
+
+    func stop() {
+        guard let request else { return }
+        self.request = nil
+        request.task.cancel()
+        if case .ready(let capture) = state { capture.stop() }
     }
 }
 
@@ -163,20 +191,29 @@ public struct MacQRScanner: View {
 public final class CameraCapture: @unchecked Sendable {
     let session: AVCaptureSession
     let output: AVCaptureVideoDataOutput
+    let onScan: MacQRScanner.ScanResult?
 
     private let queue = DispatchQueue(
         label: "fm.bae.qr-capture",
         qos: .userInitiated
     )
 
-    init(session: AVCaptureSession, output: AVCaptureVideoDataOutput) {
+    // A presentation cannot start this capture again after it stops.
+    private var stopped = false
+
+    init(
+        session: AVCaptureSession,
+        output: AVCaptureVideoDataOutput,
+        onScan: MacQRScanner.ScanResult? = nil
+    ) {
         self.session = session
         self.output = output
+        self.onScan = onScan
     }
 
     func start() {
         queue.async { [self] in
-            if !session.isRunning {
+            if !stopped && !session.isRunning {
                 session.startRunning()
             }
         }
@@ -184,6 +221,7 @@ public final class CameraCapture: @unchecked Sendable {
 
     func stop() {
         queue.async { [self] in
+            stopped = true
             if session.isRunning {
                 session.stopRunning()
             }
@@ -197,61 +235,78 @@ public struct CodeScannerSheet: View {
     @CountsBody(CodeScannerSheet.self)
     private var countsBody
 
-    let onScan: (String) -> Void
-    let onDismiss: () -> Void
-    /// A state to hold instead of asking for the camera, for a shot.
-    var showing: MacQRScanner.CameraState?
+    @State
+    private var presentation: ScannerPresentation
+    private let start: ((ScannerPresentation) -> Void)?
+    private let onDismiss: () -> Void
 
     public init(
-        onScan: @escaping (String) -> Void,
-        onDismiss: @escaping () -> Void,
-        showing: MacQRScanner.CameraState? = nil
+        camera: @escaping ScannerCamera,
+        onScan: @escaping MacQRScanner.ScanResult,
+        onDismiss: @escaping () -> Void
     ) {
-        self.onScan = onScan
+        _presentation = State(initialValue: ScannerPresentation())
+        start = { $0.start(camera, onScan: onScan) }
         self.onDismiss = onDismiss
-        self.showing = showing
+    }
+
+    init(
+        showing state: MacQRScanner.CameraState,
+        onDismiss: @escaping () -> Void
+    ) {
+        _presentation = State(initialValue: ScannerPresentation(state: state))
+        start = nil
+        self.onDismiss = onDismiss
     }
 
     public var body: some View {
         MacSheet("Scan a code", width: 400) {
-            MacQRScanner(onScan: onScan, showing: showing)
+            MacQRScanner(presentation: presentation)
                 .frame(height: 300)
                 .clipShape(RoundedRectangle(cornerRadius: ThemeRadius.card))
         } footer: {
             MacSheetFooter {
-                MacButton("Cancel", action: onDismiss)
-                    .keyboardShortcut(.cancelAction)
+                MacButton("Cancel") {
+                    presentation.stop()
+                    onDismiss()
+                }
+                .keyboardShortcut(.cancelAction)
             }
         }
+        .onAppear { start?(presentation) }
+        .onDisappear { presentation.stop() }
         .countsLayout(countsBody)
     }
 }
 
 /// Shows the camera and forwards the first decoded QR code.
 private struct CameraPreview: NSViewRepresentable {
+    typealias Coordinator = FrameDecoder?
+
     let capture: CameraCapture
-    let onScan: (String) -> Void
 
     func makeNSView(context: Context) -> PreviewNSView {
         let view = PreviewNSView()
         view.previewLayer.session = capture.session
         view.previewLayer.videoGravity = .resizeAspectFill
 
-        capture.output.setSampleBufferDelegate(
-            context.coordinator,
-            queue: context.coordinator.scanQueue
-        )
-        capture.start()
+        if let coordinator = context.coordinator {
+            capture.output.setSampleBufferDelegate(
+                coordinator,
+                queue: coordinator.scanQueue
+            )
+            capture.start()
+        }
         return view
     }
 
     func updateNSView(_: PreviewNSView, context _: Context) {}
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(onScan: onScan)
+        capture.onScan.map { FrameDecoder(onScan: $0) }
     }
 
-    final class Coordinator: NSObject,
+    final class FrameDecoder: NSObject,
         AVCaptureVideoDataOutputSampleBufferDelegate,
         @unchecked Sendable
     {
@@ -259,13 +314,13 @@ private struct CameraPreview: NSViewRepresentable {
             label: "fm.bae.qr-scan",
             qos: .userInitiated
         )
-        let onScan: (String) -> Void
+        let onScan: MacQRScanner.ScanResult
         /// Set after the first decode so a held-up code fires only once.
         private var didScan = false
         private var didLogDecodeFailure = false
         private var tally = FrameTally()
 
-        init(onScan: @escaping (String) -> Void) {
+        init(onScan: @escaping MacQRScanner.ScanResult) {
             self.onScan = onScan
         }
 

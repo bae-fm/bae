@@ -8,8 +8,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacQRScanner` while the camera starts, with camera access off and
-    /// with no camera. The row that shows the camera's picture needs a
-    /// camera and has no shot.
+    /// with no camera. The camera row shows the preview layer without a device.
     public static let macQRScannerScenes: [ShotScene] = [
         qrScanner("mac.component.qr-scanner.starting", .requesting),
         qrScanner("mac.component.qr-scanner.camera-access-off", .denied),
@@ -30,7 +29,7 @@ extension ShotScene {
         _ state: MacQRScanner.CameraState
     ) -> ShotScene {
         component(id, width: 360, height: 316) {
-            MacQRScanner(onScan: { _ in }, showing: state)
+            MacQRScanner(showing: state)
                 .frame(width: 360, height: 300)
                 .clipShape(RoundedRectangle(cornerRadius: ThemeRadius.card))
         }

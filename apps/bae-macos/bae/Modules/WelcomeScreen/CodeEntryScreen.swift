@@ -22,6 +22,7 @@ struct CodeEntryScreen<Background: View>: View {
     /// code is scanned.
     @State
     private var scanning: Bool
+    private let scannerCamera: ScannerCamera
     private let onClose: () -> Void
     private let background: Background
 
@@ -30,11 +31,13 @@ struct CodeEntryScreen<Background: View>: View {
     init(
         form: BootstrapCodeForm,
         scanning: Bool,
+        scannerCamera: @escaping ScannerCamera,
         onClose: @escaping () -> Void,
         @ViewBuilder background: () -> Background
     ) {
         _form = State(initialValue: form)
         _scanning = State(initialValue: scanning)
+        self.scannerCamera = scannerCamera
         self.onClose = onClose
         self.background = background()
     }
@@ -128,6 +131,7 @@ struct CodeEntryScreen<Background: View>: View {
     private var sheet: some View {
         if scanning {
             CodeScannerSheet(
+                camera: scannerCamera,
                 onScan: { code in
                     scanning = false
                     form.acceptCode(code)
