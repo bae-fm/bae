@@ -31,6 +31,8 @@
 
 /* The side pause's switch inside its alert: the words at the alert's start, the switch at its end. */
 .bae-i-sidepause-switch { display: flex; align-items: center; justify-content: space-between; gap: var(--space-group); margin-top: var(--space-related); text-align: start; }
+.bae-i-sidepause-detail { font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); text-wrap: wrap; }
+.bae-i-sidepause-settings { white-space: nowrap; }
 
 /* A PIN field: a box per digit from the text edge of the rows around it on the control's fill, the next digit's box ringed in the accent, every box ringed in red when the PIN is wrong; the note under them. */
 .bae-i-pin { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-related); padding: 0 var(--space-edge); }

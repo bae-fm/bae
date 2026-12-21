@@ -61,9 +61,10 @@
   function IosSidePause(props) {
     var disc = props.kind === 'disc';
     return h(IosAlert, { title: (disc ? 'Disc ' : 'Side ') + (props.label || (disc ? '1' : 'A')) + ' ended', message: 'Playback is paused. Press Play to continue.', buttons: [{ label: 'Close' }, { label: 'Play', preferred: true }] },
-      props.countdown ? h('div', { className: 'bae-i-alert-message' }, 'The next ' + (disc ? 'disc' : 'side') + ' starts in ' + props.countdown + ' seconds.') : null,
+      props.countdown ? h('div', { className: 'bae-i-sidepause-detail' }, 'The next ' + (disc ? 'disc' : 'side') + ' starts in ' + props.countdown + ' seconds.') : null,
       h('div', { className: 'bae-i-sidepause-switch' }, h('span', null, disc ? 'Pause between discs' : 'Pause between sides'), h(IosSwitch, { on: !props.unchecked, label: disc ? 'Pause between discs' : 'Pause between sides' })),
-      props.unchecked ? h('div', { className: 'bae-i-alert-message' }, 'You can turn this back on in Settings › Playback.') : null);
+      props.unchecked ? h('div', { className: 'bae-i-sidepause-detail' }, 'You can turn this back on in ',
+        h('span', { className: 'bae-i-sidepause-settings' }, 'Settings › Playback.')) : null);
   }
 
   // A code the person reads off a receiver's screen and types: one box per digit (`digits`, which core states). The field rings the box where the next digit goes while the field is `focused`, and shows each digit as the person types it. `state`: normal, focused, error, off. What's wrong (`error`) goes under the boxes, in red; `waiting` names a wait under them, after a spinner, such as Pairing….
