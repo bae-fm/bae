@@ -12,6 +12,15 @@ genrule(
     tools = ["//tools/bae-loc:loc-gen"],
 )
 
+filegroup(
+    name = "string_catalog_sources",
+    srcs = glob(
+        ["Resources/*.xcstrings"],
+        exclude = ["Resources/Core.xcstrings"],
+    ),
+    visibility = ["//visibility:public"],
+)
+
 # BaeKit's resources, which every BaeKit module reads through `Bundle.baeKit`,
 # in the bundle that SwiftPM would name for the package and target, which the
 # app copies into Contents/Resources. A checkout that a bridge script ran in

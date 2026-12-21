@@ -250,9 +250,15 @@ apple_resource_group(
     resources = [":app_swift_files"],
 )
 
+filegroup(
+    name = "string_catalog_sources",
+    srcs = ["bae/Localizable.xcstrings"],
+    visibility = ["//visibility:public"],
+)
+
 apple_verbatim_resources(
     name = "string_catalog",
-    srcs = ["bae/Localizable.xcstrings"],
+    srcs = [":string_catalog_sources"],
 )
 
 TEST_RESOURCES = [

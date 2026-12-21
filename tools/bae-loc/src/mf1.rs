@@ -62,7 +62,7 @@ impl PluralCategory {
         }
     }
 
-    fn from_keyword(kw: &str) -> Option<Self> {
+    pub(crate) fn from_keyword(kw: &str) -> Option<Self> {
         Some(match kw {
             "zero" => PluralCategory::Zero,
             "one" => PluralCategory::One,

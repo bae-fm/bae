@@ -2,7 +2,8 @@
 //! print the shipping locale set.
 //!
 //!   loc-gen check   [--catalog &lt;path&gt;]
-//!   loc-gen emit    --target {apple|android} --out-dir &lt;dir&gt; [--catalog &lt;path&gt;]
+//!   loc-gen emit    --target {apple|android|rust} --out-dir &lt;dir&gt; [--catalog &lt;path&gt;]
+//!                   [--xcstrings &lt;path&gt; ...] (Rust target)
 //!   loc-gen locales
 //!
 //! `locales` writes `bae_loc::TARGET_LOCALES`, one per line, so the Python
@@ -17,7 +18,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use bae_loc::{check, emit, Catalog, TARGET_LOCALES};
+use bae_loc::{check, emit, rust_catalog, Catalog, TARGET_LOCALES};
 
 fn main() -> ExitCode {
     match run() {
@@ -34,6 +35,7 @@ struct Args {
     catalog: PathBuf,
     target: Option<String>,
     out_dir: Option<PathBuf>,
+    xcstrings: Vec<PathBuf>,
 }
 
 fn parse_args() -> Result<Args, String> {
@@ -42,6 +44,7 @@ fn parse_args() -> Result<Args, String> {
     let mut catalog = PathBuf::from("bae-bridge/loc/catalog.toml");
     let mut target = None;
     let mut out_dir = None;
+    let mut xcstrings = Vec::new();
 
     let mut i = 0;
     while i < raw.len() {
@@ -49,13 +52,17 @@ fn parse_args() -> Result<Args, String> {
             "check" | "emit" | "locales" => subcommand = Some(raw[i].clone()),
             "--catalog" => catalog = PathBuf::from(value(&raw, &mut i)?),
             "--target" => target = Some(value(&raw, &mut i)?.to_string()),
+            "--xcstrings" => xcstrings.push(PathBuf::from(value(&raw, &mut i)?)),
             "--out-dir" => out_dir = Some(PathBuf::from(value(&raw, &mut i)?)),
             other => return Err(format!("unexpected argument `{other}`")),
         }
         i += 1;
     }
     let subcommand = subcommand.ok_or("expected a subcommand: `check`, `emit` or `locales`")?;
-    Ok(Args { subcommand, catalog, target, out_dir })
+    if !xcstrings.is_empty() && (subcommand != "emit" || target.as_deref() != Some("rust")) {
+        return Err("--xcstrings requires emit --target rust".to_string());
+    }
+    Ok(Args { subcommand, catalog, target, out_dir, xcstrings })
 }
 
 fn value<'a>(raw: &'a [String], i: &mut usize) -> Result<&'a str, String> {
@@ -82,20 +89,23 @@ fn run() -> Result<(), String> {
 
     let src = fs::read_to_string(&args.catalog)
         .map_err(|e| format!("reading {}: {e}", args.catalog.display()))?;
-    let catalog = Catalog::from_toml(&src).map_err(|e| format!("parsing catalog: {e}"))?;
+    let catalog =
+        Catalog::from_toml(&src).map_err(|e| format!("parsing {}: {e}", args.catalog.display()))?;
+    if args.subcommand == "emit" && args.target.as_deref() == Some("rust") {
+        return emit_target(&args, &catalog);
+    }
 
-    // `check` and `emit` both validate each message; emit must not write a
-    // broken catalog out.
+    // Check and the native emitters share the catalog validation. The Rust
+    // compiler validates its inputs before writing its output.
     if let Err(errs) = check::validate(&catalog) {
         return Err(format!("{} catalog problem(s):\n  - {}", errs.len(), errs.join("\n  - ")));
     }
 
     match args.subcommand.as_str() {
         "check" => {
-            // Locale coverage gates `check` alone. `emit` fills a gap with the
-            // English source at state `new`, which is what lets a locale be
-            // added to `TARGET_LOCALES` and translated catalog by catalog; this
-            // is the gate that says the translating is finished.
+            // The Apple and Android emitters fill gaps with English so
+            // translators can work through a new locale catalog by catalog.
+            // Check requires the finished translations.
             if let Err(errs) = check::locale_coverage(&catalog) {
                 return Err(format!(
                     "{} locale coverage problem(s):\n  - {}",
@@ -115,8 +125,7 @@ fn run() -> Result<(), String> {
     }
 }
 
-/// Wrap Apple's one multi-locale file as the one-element set the caller
-/// iterates. The other targets already fan out to a file per locale.
+/// Wrap a multi-locale file in the file list that emit_target writes.
 fn single_file(path: impl Into<PathBuf>, contents: String) -> Vec<(PathBuf, String)> {
     vec![(path.into(), contents)]
 }
@@ -132,7 +141,8 @@ fn emit_target(args: &Args, catalog: &Catalog) -> Result<(), String> {
             .into_iter()
             .map(|(rel, contents)| (PathBuf::from(rel), contents))
             .collect(),
-        other => return Err(format!("unknown --target `{other}` (apple|android)")),
+        "rust" => single_file("strings.rs", emit_rust(args, catalog)?),
+        other => return Err(format!("unknown --target `{other}` (apple|android|rust)")),
     };
 
     for (relative, contents) in &files {
@@ -141,4 +151,25 @@ fn emit_target(args: &Args, catalog: &Catalog) -> Result<(), String> {
         println!("loc-gen: wrote {}", path.display());
     }
     Ok(())
+}
+
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the localization tool reads the String Catalog inputs to the build"
+)]
+fn emit_rust(args: &Args, catalog: &Catalog) -> Result<String, String> {
+    let sources = args
+        .xcstrings
+        .iter()
+        .map(|path| {
+            fs::read_to_string(path).map_err(|error| format!("reading {}: {error}", path.display()))
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    let tables = args
+        .xcstrings
+        .iter()
+        .map(PathBuf::as_path)
+        .zip(sources.iter().map(String::as_str))
+        .collect::<Vec<_>>();
+    rust_catalog::rust_module(&args.catalog, catalog, &tables)
 }

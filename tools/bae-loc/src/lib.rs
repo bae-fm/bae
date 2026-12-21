@@ -4,9 +4,9 @@
 //! truth for strings that originate in shared Rust logic (`core.*`) plus shared
 //! chrome opted in by the UI (`ui.*`). Each message `value` is an ICU
 //! MessageFormat 1 string — the cross-platform standard. Android consumes that
-//! string verbatim at runtime (`android.icu.text.MessageFormat`); only Apple
-//! needs a conversion to its String Catalog (`.xcstrings`) shape, which this
-//! crate performs.
+//! string verbatim at runtime (`android.icu.text.MessageFormat`). Apple uses
+//! String Catalogs (`.xcstrings`). The Rust emitter compiles the master catalog
+//! and the desktop String Catalogs into one module.
 //!
 //! `TARGET_LOCALES` is the locale set bae ships. Everything downstream reads it
 //! from here: `emit` fans out one resource set per entry, `check` holds the
@@ -22,6 +22,7 @@
 pub mod check;
 pub mod emit;
 pub mod mf1;
+pub mod rust_catalog;
 
 use std::collections::BTreeMap;
 
