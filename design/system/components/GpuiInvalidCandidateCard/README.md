@@ -1,5 +1,5 @@
 # GpuiInvalidCandidateCard
 
-The Windows and Linux form of `MacInvalidCandidateCard` shows the same preview states and uses `advice` to tell the person how to make the folder importable.
+The Windows and Linux form of `MacInvalidCandidateCard` shows why bae skipped the folder.
 
 **In the code:** Windows and Linux: none yet.

@@ -145,10 +145,6 @@ screens with the same layout, colours and controls, with these differences:
   and Linux and *This Mac* on macOS.
 - The import pane names the folder button *Show in file manager* on Windows
   and Linux and *Reveal in Finder* on macOS.
-- The Skipped pane on Windows and Linux shows repair advice with the reason
-  bae skipped the folder. The Mac pane shows the reason.
-- An empty track artist field shows *Artist* on macOS and stays blank on
-  Windows and Linux.
 
 On macOS, when a menu opens in the focused window, the window keeps focus.
 The open menu handles arrow keys, Return and Escape.
