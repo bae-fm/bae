@@ -28,22 +28,23 @@
       var lw = auto ? null : props.labelWidth != null ? Number(props.labelWidth) : 90;
       var isError = state === 'error';
       var line = isError ? props.error : props.note;
-      // A code field is a textbox drawn by hand: its placeholder is drawing only, named to readers as aria-placeholder, so the field's value is what's typed. Focused with nothing typed, it draws the insertion point before the placeholder.
-      var codeHint = props.placeholder || (hidden ? props.label : null);
+      // A hidden label names the field for screen readers. Pass an empty placeholder when the row already shows the label.
+      var placeholder = props.placeholder != null ? props.placeholder : (hidden ? props.label : null);
+      var inputClass = cx('bae-m-input', props.tabular && 'bae-m-input-tabular');
       // `selected`: focused with its whole value selected, as AppKit selects a sheet's first field when the sheet opens, so typing replaces it. An input can't hold a selection that a still picture shows, so the field is a textbox drawn by hand, as a code field is.
       var selected = state === 'selected' && !props.code;
       // A typed secret draws as AppKit's secure field draws it: a 6-point dot for each character, 8.11 points apart. A browser's password box draws smaller dots closer together at every size, so the box's own dots are hidden and these are drawn over it, while the box still names the field and holds its value.
       var dots = props.secret && props.value && !selected && !props.code;
-      var input = selected ? h('div', { role: 'textbox', 'aria-label': props.label, className: 'bae-m-input bae-m-input-focused bae-m-input-selected' },
-        h('span', { className: 'bae-m-selection' }, props.value || '')) : props.code ? h('div', { role: 'textbox', 'aria-multiline': true, 'aria-label': props.label, 'aria-placeholder': codeHint || null,
-        className: cx('bae-m-input', 'bae-m-codetext', state === 'focused' && 'bae-m-input-focused', isError && 'bae-m-input-error') },
+      // The code field draws its placeholder beside the caret and names it with aria-placeholder so it stays out of the value.
+      var input = selected ? h('div', { role: 'textbox', 'aria-label': props.label, className: cx(inputClass, 'bae-m-input-focused', 'bae-m-input-selected') },
+        h('span', { className: 'bae-m-selection' }, props.value || '')) : props.code ? h('div', { role: 'textbox', 'aria-multiline': true, 'aria-label': props.label, 'aria-placeholder': placeholder || null,
+        className: cx(inputClass, 'bae-m-codetext', state === 'focused' && 'bae-m-input-focused', isError && 'bae-m-input-error') },
         props.value ? groupCode(props.value) : [state === 'focused' ? h('span', { key: 'caret', className: 'bae-m-caret', 'aria-hidden': true }) : null,
-          h('span', { key: 'hint', className: 'bae-m-codetext-placeholder', 'aria-hidden': true }, codeHint)]) : h('input', {
-        className: cx('bae-m-input', dots && 'bae-m-input-dotted', state === 'focused' && 'bae-m-input-focused', isError && 'bae-m-input-error'),
+          h('span', { key: 'hint', className: 'bae-m-codetext-placeholder', 'aria-hidden': true }, placeholder)]) : h('input', {
+        className: cx(inputClass, dots && 'bae-m-input-dotted', state === 'focused' && 'bae-m-input-focused', isError && 'bae-m-input-error'),
         id: props.inputId, type: props.secret ? 'password' : 'text',
         defaultValue: props.value || '',
-        // A hidden label still names the field to VoiceOver; the placeholder, when given, is what shows.
-        placeholder: props.placeholder || (hidden ? props.label : null),
+        placeholder: placeholder,
         'aria-label': props.label,
         disabled: state === 'off',
         spellCheck: false
@@ -62,7 +63,7 @@
     }
     // A port number: a field five digits wide that takes digits only, its label hidden (the row says Port). `state`: normal, focused, error, off. What's wrong with it goes on the row's second line, not under the field.
     function PortField(props) {
-      return h('div', { className: 'bae-m-portfield' }, h(P.TextField, { label: props.label || 'Port', labelHidden: true, value: props.value, state: props.state }));
+      return h('div', { className: 'bae-m-portfield' }, h(P.TextField, { label: props.label || 'Port', labelHidden: true, placeholder: '', tabular: true, value: props.value, state: props.state }));
     }
     // A code the person reads off a receiver's screen and types: one box per digit (`digits`, which core states). The field rings the box where the next digit goes while the field is `focused`, and shows each digit as the person types it. `state`: normal, focused, error, off. What's wrong goes under the boxes, in red. `selected`, with `error`: the field has the keyboard again with the refused digits selected, so typing replaces them; the red boxes draw neither a ring nor the selection, as the app's hidden editor draws nothing, so only the marks for the shots' check say so.
     function PinField(props) {

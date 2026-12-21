@@ -121,7 +121,6 @@
 .bae-m-row-note[class*="bae-tone-"] { color: var(--bae-tone); }
 /* Five digits wide, as MacPortField.swift sizes it: the width of 00000 in the body type, the field's inset on each side, and 4pt more. */
 .bae-m-portfield { flex: none; font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); width: calc(5ch + 2 * var(--space-field-inset) + 4px); }
-.bae-m-portfield .bae-m-input { font-variant-numeric: tabular-nums; }
 .bae-m-pin { display: flex; flex-direction: column; gap: var(--space-inline); }
 .bae-m-pin-cells { display: flex; gap: var(--space-related); }
 .bae-m-pin-cell { box-sizing: border-box; width: 40px; height: 48px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-field); background: var(--field); box-shadow: inset 0 0 0 1px var(--field-edge); color: var(--text-primary); font: var(--type-figure-weight) var(--type-figure-size)/var(--type-figure-line-height) var(--font-sans); font-variant-numeric: tabular-nums; }
@@ -176,6 +175,7 @@
 .bae-m-field-auto .bae-m-field-line { display: contents; }
 .bae-m-field-auto .bae-m-field-note { grid-column: 2; }
 .bae-m-input { flex: 1; min-width: 0; box-sizing: border-box; height: var(--size-field); padding: 0 var(--space-field-inset); border: 0; outline: none; border-radius: var(--radius-field); background: var(--field); box-shadow: inset 0 0 0 1px var(--field-edge); color: var(--text-primary); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); }
+.bae-m-input.bae-m-input-tabular { font-variant-numeric: tabular-nums; }
 .bae-m-input:hover:not(:disabled) { background: var(--field-hover); }
 /* AppKit draws the value a point above the browser's centred baseline. */
 .bae-m-field-auto input.bae-m-input:not([type="password"], :placeholder-shown) { padding-block-end: var(--space-line); }
