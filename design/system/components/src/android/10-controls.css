@@ -93,7 +93,7 @@
 .bae-a-row-switch-input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .bae-a-switch-row:has(.bae-a-row-switch-input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
 .bae-a-switch { position: relative; width: 52px; height: 32px; flex: none; border: 0; border-radius: 999px; padding: 0; cursor: pointer; background: var(--tile); box-shadow: inset 0 0 0 2px var(--text-secondary); }
-.bae-a-switch-thumb { position: absolute; left: 6px; top: 8px; width: 16px; height: 16px; border-radius: 999px; background: var(--text-secondary); }
+.bae-a-switch-thumb { position: absolute; left: 8px; top: 8px; width: 16px; height: 16px; border-radius: 999px; background: var(--text-secondary); }
 .bae-a-switch-on { background: var(--accent); box-shadow: none; }
 .bae-a-switch-on .bae-a-switch-thumb { left: 24px; top: 4px; width: 24px; height: 24px; background: var(--background); }
 
