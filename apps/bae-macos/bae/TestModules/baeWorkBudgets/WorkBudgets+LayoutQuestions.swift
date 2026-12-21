@@ -571,9 +571,11 @@ extension WorkBudgets {
         // The window lays out again as each read of the page answers. 4 of the questions place the strip that covers the
         // gap above the page's section headings.
         .pickComposerInList: 184,
-        // Back replaces the artist's page with the Artists title. Three
-        // runs counted 7 questions for MacContentUnavailable, 6 for
-        // ArtistDetailPane and 4 each for MacLibraryPage and SlideFillBackground.
+        // Back adds a fresh MacContentUnavailable for the Artists title
+        // inside ArtistDetailPane's full-size frame. SwiftUI asks the title
+        // 7 questions, one more than the pane's 6. With 4 each for the page
+        // and its background that makes 21 in one turn. CI counted 20–21
+        // in one turn, and three repeats counted 21 with no work on the rows.
         .goBackToArtistList: 21,
         .openSeeAll: 999,
         // 4 of the questions place the strip that covers the gap above a
