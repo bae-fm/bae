@@ -29,27 +29,36 @@
     return over.some(function (c) { var t = inner(c) && inner(c).type; return !!(t && (t.iosOverlay || t === IosMenu)); }) || null;
   }
 
-  // The bar at a screen's top: the back button, named by where it goes (`back`, such as Library), the title inline or, `large`, under the bar at the large title's size, and the screen's own actions at the end (`trailing`). `behind`: a modal overlay covers the bar, which readers then skip.
-  function IosNavBar(props) {
-    // iOS sizes a title it cuts off to what it shows, the last whole character and the ellipsis, and centres that, so the box narrows from the room it was given to that width.
+  // iOS sizes truncated text to the words and ellipsis it draws. A title can
+  // then centre that width, and an end value can align it to the row's edge.
+  function useIosTruncatedTextWidth() {
     var words = React.useRef(null);
     React.useLayoutEffect(function () {
       var el = words.current;
       if (!el) return;
       el.style.width = '';
       if (el.scrollWidth <= el.clientWidth) return;
-      var room = el.clientWidth, text = el.firstChild, context = document.createElement('canvas').getContext('2d');
+      var text = el.firstChild;
+      if (!text || text.nodeType !== Node.TEXT_NODE) return;
+      var room = el.clientWidth, context = document.createElement('canvas').getContext('2d');
       context.font = window.getComputedStyle(el).font;
       var ellipsis = context.measureText('…').width, range = document.createRange(), width = 0;
+      var graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
       range.setStart(text, 0);
-      for (var end = 1; end <= text.length; end++) {
-        range.setEnd(text, end);
+      for (var part of graphemes.segment(text.data)) {
+        range.setEnd(text, part.index + part.segment.length);
         var fits = range.getBoundingClientRect().width + ellipsis;
         if (fits > room) break;
         width = fits;
       }
-      el.style.width = Math.ceil(width) + 'px';
+      if (width) el.style.width = Math.ceil(width) + 'px';
     });
+    return words;
+  }
+
+  // The bar at a screen's top: the back button, named by where it goes (`back`, such as Library), the title inline or, `large`, under the bar at the large title's size, and the screen's own actions at the end (`trailing`). `behind`: a modal overlay covers the bar, which readers then skip.
+  function IosNavBar(props) {
+    var words = useIosTruncatedTextWidth();
     var bar = h('div', { className: 'bae-i-navbar-row' },
       props.back ? h('button', { type: 'button', className: 'bae-i-navbar-back', 'aria-label': props.backLabel || props.back },
         iosGlyph('backward', 'icon-large'), h('span', null, props.back)) : h('span', { className: 'bae-i-navbar-spacer' }),
@@ -119,6 +128,7 @@
   function IosRow(props) {
     var trail = kids(props.children);
     var tap = !!(props.opens || props.action || props.destructive || props.button || props.checked != null);
+    var valueRef = useIosTruncatedTextWidth();
     var title = h('div', { className: cx('bae-i-row-title', props.action && 'bae-i-row-action', props.destructive && 'bae-i-row-destructive') }, props.title);
     var inner = [
       props.icon ? h('span', { key: 'i', className: 'bae-i-row-icon' }, iosGlyph(props.icon, 'icon-medium')) : null,
@@ -126,7 +136,7 @@
       h('div', { key: 'l', className: 'bae-i-row-lines' },
         props.tag ? h('div', { className: 'bae-i-row-tagged-title' }, title, h(StatusChip, { ios: true }, props.tag)) : title,
         props.subtitle ? h('div', { className: cx('bae-i-row-subtitle', props.tone && 'bae-tone-' + props.tone) }, props.subtitle) : null),
-      props.value != null ? h('span', { key: 'v', className: cx('bae-i-row-value', props.tone && !props.subtitle && 'bae-tone-' + props.tone) }, props.value) : null,
+      props.value != null ? h('span', { key: 'v', className: cx('bae-i-row-value', props.tone && !props.subtitle && 'bae-tone-' + props.tone), ref: valueRef }, props.value) : null,
       props.checked ? h('span', { key: 'c', className: 'bae-i-row-check', 'aria-hidden': true }, iosGlyph('checkmark', 'icon-medium')) : null,
       props.opens ? h('span', { key: 'o', className: 'bae-i-row-chevron', 'aria-hidden': true }, iosGlyph('forward', 'icon-small')) : null];
     var cls = cx('bae-i-row', props.subtitle && 'bae-i-row-two', props.avatar != null && 'bae-i-row-avatar', props.off && 'bae-i-row-off');
