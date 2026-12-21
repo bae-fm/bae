@@ -11,6 +11,7 @@ extension ShotScene {
     static let iosStarsScenes: [ShotScene] = [
         component("ios.component.stars.iphone-number-and-one-star") {
             Stars(rating: .four, size: 16)
+                .background(Theme.surfaceElevated)
         }
     ]
 }
