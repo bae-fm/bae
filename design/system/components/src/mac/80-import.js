@@ -132,7 +132,25 @@
   // A field drawn as the value it holds until the pointer is over it or it has focus, for the draft's values and a track's cells: `label` names it, `placeholder` shows while it is empty. `large` sets it in the album title's size; `quiet` draws its value in the tertiary colour, as the album year.
   // `fit`: as wide as its value, up to its column's edge, and 96pt while empty, for a field in a list row and the album title and year. `off`: dimmed and disabled, as a field in a disabled fieldset is.
   function MacInlineField(props) {
-    return h('input', { type: 'text', disabled: props.off ? true : null, className: cx('bae-m-icell', props.large && 'bae-m-icell-large', props.quiet && 'bae-m-icell-quiet', props.fit && 'bae-m-icell-fit'), defaultValue: props.value || '', placeholder: props.placeholder, 'aria-label': props.label, spellCheck: false });
+    var field = React.useRef(null);
+    React.useLayoutEffect(function () {
+      if (!props.large) return;
+      var input = field.current;
+      var measure = function () {
+        // Determine overflow with the normal spacing, before tightening the visible title.
+        input.classList.remove('bae-m-icell-tight');
+        input.classList.toggle('bae-m-icell-tight', input.scrollWidth > input.clientWidth);
+      };
+      measure();
+      var observer = new ResizeObserver(measure);
+      observer.observe(input);
+      input.addEventListener('input', measure);
+      return function () {
+        observer.disconnect();
+        input.removeEventListener('input', measure);
+      };
+    }, [props.large, props.fit, props.value]);
+    return h('input', { ref: field, type: 'text', disabled: props.off ? true : null, className: cx('bae-m-icell', props.large && 'bae-m-icell-large', props.quiet && 'bae-m-icell-quiet', props.fit && 'bae-m-icell-fit'), defaultValue: props.value || '', placeholder: props.placeholder, 'aria-label': props.label, spellCheck: false });
   }
   // A ruled heading over a part of a form: Release, Images, Files, Credits.
   function MacFormHeading(props) { return h('div', { className: 'bae-m-formhead' }, props.children); }

@@ -178,6 +178,8 @@
 .bae-m-icell:disabled { opacity: var(--opacity-off); }
 .bae-m-icell:hover:not(:disabled), .bae-m-icell:focus { background: var(--field); box-shadow: inset 0 0 0 1px var(--field-edge); }
 .bae-m-icell.bae-m-icell-large { height: 30px; font: var(--type-title-weight) var(--type-title-size)/var(--type-title-line-height) var(--font-sans); letter-spacing: -0.3px; }
+/* The native field tightens its title's glyphs while the ellipsis is visible. */
+.bae-m-icell.bae-m-icell-tight:not(:focus) { letter-spacing: -0.67px; }
 .bae-m-icell.bae-m-icell-quiet { color: var(--text-tertiary); }
 /* A fitted field is as wide as its value, up to its column's edge, and 96pt while empty, so there is somewhere to click. */
 .bae-m-icell.bae-m-icell-fit { width: auto; max-width: calc(100% + var(--space-compact)); field-sizing: content; min-width: 2ch; }
