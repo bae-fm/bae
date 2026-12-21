@@ -29,7 +29,7 @@ canvases, split by page:
 - "bae boards: home, import, storage": the Library, Album, Playlists,
   Playback, Search, Import and Storage pages.
 - "bae boards: Windows and Linux" includes Welcome, Library, Search, Playback,
-  Sync setup, and Sync and sharing.
+  Storage, Sync setup, and Sync and sharing.
 
 `canvases.toml` names each canvas and the design system ("bae") by title, and
 the publish finds each one on whichever claude.ai account Claude Code is

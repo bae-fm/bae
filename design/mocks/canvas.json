@@ -8841,6 +8841,214 @@
    "w": 1200,
    "x": 2560,
    "y": 480
+  },
+  "gpui.storage.window.dc.html": {
+   "h": 660,
+   "page": "gpui-storage",
+   "title": "Windows and Linux: Storage Manager",
+   "w": 1100,
+   "x": 0,
+   "y": 240
+  },
+  "gpui.storage.window.cloud-only.dc.html": {
+   "h": 660,
+   "page": "gpui-storage",
+   "title": "Windows and Linux: In cloud only",
+   "w": 1100,
+   "x": 1180,
+   "y": 240
+  },
+  "gpui.storage.window.filter-no-match.dc.html": {
+   "h": 660,
+   "page": "gpui-storage",
+   "title": "Windows and Linux: Filter finds nothing",
+   "w": 1100,
+   "x": 2360,
+   "y": 240
+  },
+  "gpui.storage.window.loading.dc.html": {
+   "h": 660,
+   "page": "gpui-storage",
+   "title": "Windows and Linux: rows still loading",
+   "w": 1100,
+   "x": 3540,
+   "y": 240
+  },
+  "gpui.storage.window.no-library.dc.html": {
+   "h": 660,
+   "page": "gpui-storage",
+   "title": "Windows and Linux: no library open",
+   "w": 1100,
+   "x": 4720,
+   "y": 240
+  },
+  "gpui.storage.window.every-row-state.dc.html": {
+   "h": 700,
+   "page": "gpui-storage",
+   "title": "Windows and Linux: every row state",
+   "w": 1100,
+   "x": 5900,
+   "y": 240
+  },
+  "gpui.storage.window.compact.dc.html": {
+   "h": 400,
+   "page": "gpui-storage",
+   "title": "Windows and Linux: a narrow, short Storage Manager",
+   "w": 700,
+   "x": 0,
+   "y": 1420
+  },
+  "gpui.storage.window.columns-narrowed.dc.html": {
+   "h": 400,
+   "page": "gpui-storage",
+   "title": "Windows and Linux: Storage Manager with narrowed columns, 700 wide",
+   "w": 700,
+   "x": 780,
+   "y": 1420
+  },
+  "gpui.storage.window.columns-narrow.dc.html": {
+   "h": 600,
+   "page": "gpui-storage",
+   "title": "Windows and Linux: Storage Manager with narrowed columns beside the inspector",
+   "w": 940,
+   "x": 1560,
+   "y": 1420
+  },
+  "gpui.storage.window.inspector-empty.dc.html": {
+   "h": 660,
+   "page": "gpui-storage",
+   "title": "Windows and Linux: the inspector open with no release selected",
+   "w": 1100,
+   "x": 0,
+   "y": 2500
+  },
+  "gpui.storage.window.release-selected.dc.html": {
+   "h": 660,
+   "page": "gpui-storage",
+   "title": "Windows and Linux: a release selected, with its files only",
+   "w": 1100,
+   "x": 1180,
+   "y": 2500
+  },
+  "gpui.storage.window.file-selected.dc.html": {
+   "h": 660,
+   "page": "gpui-storage",
+   "title": "Windows and Linux: a file selected",
+   "w": 1100,
+   "x": 2360,
+   "y": 2500
+  },
+  "gpui.storage.release-menu.dc.html": {
+   "h": 660,
+   "page": "gpui-storage",
+   "title": "Windows and Linux: a release\u2019s menu",
+   "w": 1100,
+   "x": 0,
+   "y": 3640
+  },
+  "gpui.storage.release-menu.move-failed.dc.html": {
+   "h": 660,
+   "page": "gpui-storage",
+   "title": "Windows and Linux: a failed move\u2019s menu",
+   "w": 1100,
+   "x": 1180,
+   "y": 3640
+  },
+  "gpui.storage.move-to-cloud.dc.html": {
+   "h": 660,
+   "page": "gpui-storage",
+   "title": "Windows and Linux: Move to cloud",
+   "w": 1100,
+   "x": 2360,
+   "y": 3640
+  },
+  "gpui.storage.unpin-several.dc.html": {
+   "h": 660,
+   "page": "gpui-storage",
+   "title": "Windows and Linux: Unpin several releases, asking first",
+   "w": 1100,
+   "x": 3540,
+   "y": 3640
+  },
+  "gpui.storage.window.upload-queued.dc.html": {
+   "h": 660,
+   "page": "gpui-storage",
+   "title": "Windows and Linux: a release queued to upload, in the inspector",
+   "w": 1100,
+   "x": 0,
+   "y": 4780
+  },
+  "gpui.storage.window.uploading-inspector.dc.html": {
+   "h": 660,
+   "page": "gpui-storage",
+   "title": "Windows and Linux: a release uploading, in the inspector",
+   "w": 1100,
+   "x": 1180,
+   "y": 4780
+  },
+  "gpui.storage.window.upload-waiting.dc.html": {
+   "h": 660,
+   "page": "gpui-storage",
+   "title": "Windows and Linux: an upload waiting for its original, in the inspector",
+   "w": 1100,
+   "x": 2360,
+   "y": 4780
+  },
+  "gpui.storage.window.move-failed.dc.html": {
+   "h": 660,
+   "page": "gpui-storage",
+   "title": "Windows and Linux: a failed move to the cloud, in the inspector",
+   "w": 1100,
+   "x": 3540,
+   "y": 4780
+  },
+  "gpui.storage.window.pin-queued.dc.html": {
+   "h": 660,
+   "page": "gpui-storage",
+   "title": "Windows and Linux: a release queued to pin, in the inspector",
+   "w": 1100,
+   "x": 0,
+   "y": 5920
+  },
+  "gpui.storage.window.pinning.dc.html": {
+   "h": 660,
+   "page": "gpui-storage",
+   "title": "Windows and Linux: a release pinning",
+   "w": 1100,
+   "x": 1180,
+   "y": 5920
+  },
+  "gpui.storage.window.pin-failed.dc.html": {
+   "h": 660,
+   "page": "gpui-storage",
+   "title": "Windows and Linux: a failed pin, in the inspector",
+   "w": 1100,
+   "x": 2360,
+   "y": 5920
+  },
+  "gpui.storage.window.move-to-this-device-queued.dc.html": {
+   "h": 660,
+   "page": "gpui-storage",
+   "title": "Windows and Linux: a release queued to move to This computer, in the inspector",
+   "w": 1100,
+   "x": 0,
+   "y": 7060
+  },
+  "gpui.storage.window.moving-to-mac.dc.html": {
+   "h": 660,
+   "page": "gpui-storage",
+   "title": "Windows and Linux: a release moving to This computer, in the inspector",
+   "w": 1100,
+   "x": 1180,
+   "y": 7060
+  },
+  "gpui.storage.window.move-to-this-device-failed.dc.html": {
+   "h": 660,
+   "page": "gpui-storage",
+   "title": "Windows and Linux: a failed move to This computer, in the inspector",
+   "w": 1100,
+   "x": 2360,
+   "y": 7060
   }
  },
  "createdOnFiles": {
@@ -9090,7 +9298,16 @@
   "row-gpui-errors",
   "canvas-key-gpui-search",
   "needs-gpui-search",
-  "row-gpui-search"
+  "row-gpui-search",
+  "canvas-key-gpui-storage",
+  "needs-gpui-storage",
+  "row-gpui-storage-releases",
+  "row-gpui-storage-columns",
+  "row-gpui-storage-files",
+  "row-gpui-storage-actions",
+  "row-gpui-storage-uploads",
+  "row-gpui-storage-pins",
+  "row-gpui-storage-moves"
  ],
  "notes": {
   "canvas-key-settings": {
@@ -11198,6 +11415,88 @@
    "w": 240,
    "x": 0,
    "y": 240
+  },
+  "canvas-key-gpui-storage": {
+   "page": "gpui-storage",
+   "bold": true,
+   "fill": "purple",
+   "size": 40,
+   "text": "Storage Manager on Windows and Linux",
+   "w": 720,
+   "x": 0,
+   "y": -520
+  },
+  "needs-gpui-storage": {
+   "page": "gpui-storage",
+   "fill": "yellow",
+   "size": 24,
+   "text": "The app opens an empty window (apps/bae-gpui/src/lib.rs:24). The Storage Manager needs the release table, filters, queue controls, file inspector, release menus and confirmations.",
+   "w": 710,
+   "x": 800,
+   "y": -520
+  },
+  "row-gpui-storage-releases": {
+   "page": "gpui-storage",
+   "kind": "title1",
+   "maxW": 7000,
+   "text": "Releases and filters",
+   "w": 240,
+   "x": 0,
+   "y": 0
+  },
+  "row-gpui-storage-columns": {
+   "page": "gpui-storage",
+   "kind": "title1",
+   "maxW": 2500,
+   "text": "Window and column widths",
+   "w": 240,
+   "x": 0,
+   "y": 1180
+  },
+  "row-gpui-storage-files": {
+   "page": "gpui-storage",
+   "kind": "title1",
+   "maxW": 3460,
+   "text": "Inspector and file details",
+   "w": 240,
+   "x": 0,
+   "y": 2260
+  },
+  "row-gpui-storage-actions": {
+   "page": "gpui-storage",
+   "kind": "title1",
+   "maxW": 4640,
+   "text": "Release menus and confirmations",
+   "w": 240,
+   "x": 0,
+   "y": 3400
+  },
+  "row-gpui-storage-uploads": {
+   "page": "gpui-storage",
+   "kind": "title1",
+   "maxW": 4640,
+   "text": "Uploads",
+   "w": 240,
+   "x": 0,
+   "y": 4540
+  },
+  "row-gpui-storage-pins": {
+   "page": "gpui-storage",
+   "kind": "title1",
+   "maxW": 3460,
+   "text": "Pins",
+   "w": 240,
+   "x": 0,
+   "y": 5680
+  },
+  "row-gpui-storage-moves": {
+   "page": "gpui-storage",
+   "kind": "title1",
+   "maxW": 3460,
+   "text": "Moves to This computer",
+   "w": 240,
+   "x": 0,
+   "y": 6820
   }
  },
  "order": [
@@ -12278,7 +12577,33 @@
   "gpui.library.view-failed.dc.html",
   "gpui.search.results.dc.html",
   "gpui.search.track-menu.dc.html",
-  "gpui.search.results.none.dc.html"
+  "gpui.search.results.none.dc.html",
+  "gpui.storage.window.dc.html",
+  "gpui.storage.window.cloud-only.dc.html",
+  "gpui.storage.window.filter-no-match.dc.html",
+  "gpui.storage.window.loading.dc.html",
+  "gpui.storage.window.no-library.dc.html",
+  "gpui.storage.window.every-row-state.dc.html",
+  "gpui.storage.window.compact.dc.html",
+  "gpui.storage.window.columns-narrowed.dc.html",
+  "gpui.storage.window.columns-narrow.dc.html",
+  "gpui.storage.window.inspector-empty.dc.html",
+  "gpui.storage.window.release-selected.dc.html",
+  "gpui.storage.window.file-selected.dc.html",
+  "gpui.storage.release-menu.dc.html",
+  "gpui.storage.release-menu.move-failed.dc.html",
+  "gpui.storage.move-to-cloud.dc.html",
+  "gpui.storage.unpin-several.dc.html",
+  "gpui.storage.window.upload-queued.dc.html",
+  "gpui.storage.window.uploading-inspector.dc.html",
+  "gpui.storage.window.upload-waiting.dc.html",
+  "gpui.storage.window.move-failed.dc.html",
+  "gpui.storage.window.pin-queued.dc.html",
+  "gpui.storage.window.pinning.dc.html",
+  "gpui.storage.window.pin-failed.dc.html",
+  "gpui.storage.window.move-to-this-device-queued.dc.html",
+  "gpui.storage.window.moving-to-mac.dc.html",
+  "gpui.storage.window.move-to-this-device-failed.dc.html"
  ],
  "pages": [
   {
@@ -12356,6 +12681,10 @@
   {
    "id": "gpui-welcome",
    "name": "Windows and Linux: Welcome"
+  },
+  {
+   "id": "gpui-storage",
+   "name": "Windows and Linux: Storage"
   }
  ],
  "title": "bae mocks"
