@@ -586,7 +586,6 @@ extension ShotScene {
         ) {
             let form = enterCodeForm(reading: .restore(metadata: s3Metadata))
             form.acceptCode(PreviewData.restoreCode)
-            form.accessKey = "AKIA4EXAMPLE"
             return welcomeSheetStage(RestoreS3KeySheet(form: form))
         },
         ShotScene(
