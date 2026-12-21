@@ -34,7 +34,7 @@ extension ShotScene {
         },
         component("mac.component.row.open-folder", width: 580, height: 70) {
             ShotBox {
-                MacRow("Albums") {
+                MacRow("Sync") {
                     Button(action: {}) {
                         Image(systemName: "chevron.forward")
                             .themeIcon(.small)
@@ -42,10 +42,8 @@ extension ShotScene {
                     .buttonStyle(.accentBorderless)
                 }
                 .pressing(.label(showsChevron: false, action: {}))
-                .selected(true)
                 .accessibilityRepresentation {
-                    Button("Albums") {}
-                        .accessibilityAddTraits(.isSelected)
+                    Button("Sync") {}
                         .accessibilityActions { Button("Open folder") {} }
                 }
             }
