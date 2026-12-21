@@ -13,6 +13,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -29,7 +32,7 @@ import fm.bae.app.ui.components.ImageSlot
 import fm.bae.app.ui.work.countsLayout
 import uniffi.bae_bridge_shared.BridgeImageRef
 
-/** The width of the accent ring around the main picture's tile. */
+/** The width of the accent ring around a selected picture. */
 private val RING = 3.dp
 
 /**
@@ -77,7 +80,14 @@ fun PictureTile(
                 .drawBehind {
                     if (selected) {
                         val width = RING.toPx()
-                        drawCircle(accent, radius = this.size.minDimension / 2 + width / 2, style = Stroke(width))
+                        val reach = width / 2
+                        drawRoundRect(
+                            color = accent,
+                            topLeft = Offset(-reach, -reach),
+                            size = Size(this.size.width + width, this.size.height + width),
+                            cornerRadius = CornerRadius(radius.toPx() + reach),
+                            style = Stroke(width),
+                        )
                     }
                 }.countsLayout("PictureTile"),
     ) {
