@@ -12,9 +12,10 @@ import SwiftUI
 /// Two lists are equal when they list the same `PaginatedList` and keep the
 /// same scroll. The row closure stays out of the comparison, as a closure has
 /// none. A row closure reads observable state, which runs the list's body
-/// when it changes, and passes a binding to its row view, which reads it in
-/// its own body: a caller whose body runs again for a pick then runs no body
-/// of the list.
+/// when it changes, and passes its row view a binding or an observable
+/// object, which the row view reads in its own body: a caller whose body runs
+/// again for a pick then runs no body of the list, and a row's inputs stay
+/// the same.
 public struct BrowseList<
     Row: Identifiable & Sendable & Equatable,
     RowView: View

@@ -33,9 +33,10 @@ struct MacPersonMerge: View {
     /// Whether the page keeps the other person's name.
     @State
     private var keepsOtherName = false
-    /// The id of the person chosen in the finder.
+    /// The person chosen in the finder. The rows read it, and the sheet and
+    /// the results hold the same object, so a pick changes no input of a row.
     @State
-    private var selectedId: String?
+    private var pick: MergePick
     @State
     private var merging: Task<Void, Never>?
 
@@ -56,7 +57,7 @@ struct MacPersonMerge: View {
         self.onClose = onClose
         _text = State(initialValue: text)
         _pickedId = State(initialValue: pickedId)
-        _selectedId = State(initialValue: pickedId ?? selectedId)
+        _pick = State(initialValue: MergePick(id: pickedId ?? selectedId))
         _search = State(
             initialValue: LiveSearchResults(open: { text in
                 reads.mergeFinder(personId, text)
@@ -90,15 +91,15 @@ struct MacPersonMerge: View {
                 }
             }
             .modifier(
-                MacMergeResults(search: search, selectedId: $selectedId)
+                MacMergeResults(search: search, pick: pick)
             )
         } footer: {
             MacSheetFooter {
                 MacButton("Cancel", action: onClose)
                     .keyboardShortcut(.cancelAction)
-                MacButton("Merge…", kind: .primary) { pickedId = selectedId }
+                MacButton("Merge…", kind: .primary) { pickedId = pick.id }
                     .keyboardShortcut(.defaultAction)
-                    .disabled(selectedId == nil)
+                    .disabled(pick.id == nil)
             }
         }
         .readOnAppear { search.show(text) }
@@ -196,6 +197,17 @@ struct MacPersonMerge: View {
     }
 }
 
+/// The id of the person picked in the finder.
+@MainActor
+@Observable
+private final class MergePick {
+    var id: String?
+
+    init(id: String?) {
+        self.id = id
+    }
+}
+
 /// One person the finder found. The row reads the picked id in its own body,
 /// so a pick redraws the rows and leaves the list's body alone.
 private struct MacMergeResultRow: View {
@@ -203,17 +215,16 @@ private struct MacMergeResultRow: View {
     private var countsBody
 
     let candidate: BridgeMergeCandidate?
-    @Binding
-    var selectedId: String?
+    let pick: MergePick
 
     var body: some View {
         MacLibraryRowButton(
             picture: candidate?.found.image,
             title: candidate?.found.artist.name,
             subtitle: candidate?.sections.map(\.title).commaLine,
-            selected: candidate != nil && selectedId == candidate?.id,
+            selected: candidate != nil && pick.id == candidate?.id,
             loading: candidate == nil,
-            action: { selectedId = candidate?.id }
+            action: { pick.id = candidate?.id }
         )
         .countsLayout(countsBody)
     }
@@ -224,8 +235,7 @@ private struct MacMergeResultRow: View {
 /// the sheet's alone.
 private struct MacMergeResults: ViewModifier {
     let search: LiveSearchResults<BridgeMergeCandidate>
-    @Binding
-    var selectedId: String?
+    let pick: MergePick
 
     func body(content: Content) -> some View {
         VStack(alignment: .leading, spacing: ThemeSpace.related) {
@@ -234,7 +244,7 @@ private struct MacMergeResults: ViewModifier {
                 BrowseList(list: list) { index in
                     MacMergeResultRow(
                         candidate: list.row(at: index),
-                        selectedId: $selectedId
+                        pick: pick
                     )
                 }
                 // As tall as the people found, until the list scrolls.
