@@ -134,32 +134,32 @@ core-graphics-types-0_2_0 = { package = "core-graphics-types", version = "=0.2.0
 core-text-21_0_0 = { package = "core-text", version = "=21.0.0", default-features = true, features = ["link", "mountainlion"] }
 core_detect-1_0_0 = { package = "core_detect", version = "=1.0.0", default-features = true }
 coreaudio-rs-0_14_2 = { package = "coreaudio-rs", version = "=0.14.2", default-features = false, features = ["audio_toolbox", "core_audio"] }
-coven-0_1_0 = { package = "coven", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
-coven-base-0_1_0 = { package = "coven-base", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
-coven-builder-0_1_0 = { package = "coven-builder", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
-coven-crypto-0_1_0 = { package = "coven-crypto", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["block-store", "in-memory-keychain", "test-utils"] }
-coven-database-0_1_0 = { package = "coven-database", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["test-utils"] }
-coven-database-base-0_1_0 = { package = "coven-database-base", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["test-utils"] }
-coven-database-domains-0_1_0 = { package = "coven-database-domains", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["test-utils"] }
-coven-database-owners-0_1_0 = { package = "coven-database-owners", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["test-utils"] }
-coven-database-transactions-0_1_0 = { package = "coven-database-transactions", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["test-utils"] }
-coven-format-0_1_0 = { package = "coven-format", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["test-utils"] }
-coven-foundation-0_1_0 = { package = "coven-foundation", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["in-memory-keychain", "test-utils"] }
-coven-handle-0_1_0 = { package = "coven-handle", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
-coven-merge-0_1_0 = { package = "coven-merge", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["test-utils"] }
-coven-schema-0_1_0 = { package = "coven-schema", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["compiler"] }
-coven-storage-0_1_0 = { package = "coven-storage", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["dev-tools", "test-utils"] }
-coven-sync-0_1_0 = { package = "coven-sync", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["test-utils"] }
-coven-sync-base-0_1_0 = { package = "coven-sync-base", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["test-utils"] }
-coven-sync-files-0_1_0 = { package = "coven-sync-files", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["test-utils"] }
-coven-sync-history-0_1_0 = { package = "coven-sync-history", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["test-utils"] }
-coven-sync-invites-0_1_0 = { package = "coven-sync-invites", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["test-utils"] }
-coven-sync-keys-0_1_0 = { package = "coven-sync-keys", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["test-utils"] }
-coven-sync-loop-0_1_0 = { package = "coven-sync-loop", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["test-utils"] }
-coven-sync-objects-0_1_0 = { package = "coven-sync-objects", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["test-utils"] }
-coven-sync-operations-0_1_0 = { package = "coven-sync-operations", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["test-utils"] }
-coven-sync-retention-0_1_0 = { package = "coven-sync-retention", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["test-utils"] }
-coven-sync-sequence-0_1_0 = { package = "coven-sync-sequence", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["test-utils"] }
+coven-0_1_0 = { package = "coven", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
+coven-base-0_1_0 = { package = "coven-base", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
+coven-builder-0_1_0 = { package = "coven-builder", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
+coven-crypto-0_1_0 = { package = "coven-crypto", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["block-store", "in-memory-keychain", "test-utils"] }
+coven-database-0_1_0 = { package = "coven-database", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["test-utils"] }
+coven-database-base-0_1_0 = { package = "coven-database-base", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["test-utils"] }
+coven-database-domains-0_1_0 = { package = "coven-database-domains", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["test-utils"] }
+coven-database-owners-0_1_0 = { package = "coven-database-owners", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["test-utils"] }
+coven-database-transactions-0_1_0 = { package = "coven-database-transactions", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["test-utils"] }
+coven-format-0_1_0 = { package = "coven-format", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["test-utils"] }
+coven-foundation-0_1_0 = { package = "coven-foundation", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["in-memory-keychain", "test-utils"] }
+coven-handle-0_1_0 = { package = "coven-handle", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
+coven-merge-0_1_0 = { package = "coven-merge", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["test-utils"] }
+coven-schema-0_1_0 = { package = "coven-schema", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["compiler"] }
+coven-storage-0_1_0 = { package = "coven-storage", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["dev-tools", "test-utils"] }
+coven-sync-0_1_0 = { package = "coven-sync", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["test-utils"] }
+coven-sync-base-0_1_0 = { package = "coven-sync-base", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["test-utils"] }
+coven-sync-files-0_1_0 = { package = "coven-sync-files", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["test-utils"] }
+coven-sync-history-0_1_0 = { package = "coven-sync-history", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["test-utils"] }
+coven-sync-invites-0_1_0 = { package = "coven-sync-invites", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["test-utils"] }
+coven-sync-keys-0_1_0 = { package = "coven-sync-keys", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["test-utils"] }
+coven-sync-loop-0_1_0 = { package = "coven-sync-loop", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["test-utils"] }
+coven-sync-objects-0_1_0 = { package = "coven-sync-objects", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["test-utils"] }
+coven-sync-operations-0_1_0 = { package = "coven-sync-operations", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["test-utils"] }
+coven-sync-retention-0_1_0 = { package = "coven-sync-retention", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["test-utils"] }
+coven-sync-sequence-0_1_0 = { package = "coven-sync-sequence", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["test-utils"] }
 cpal-0_18_2 = { package = "cpal", version = "=0.18.2", default-features = true }
 cpufeatures-0_2_17 = { package = "cpufeatures", version = "=0.2.17", default-features = false }
 cpufeatures-0_3_0 = { package = "cpufeatures", version = "=0.3.0", default-features = false }
@@ -431,7 +431,7 @@ opaque-debug-0_3_1 = { package = "opaque-debug", version = "=0.3.1", default-fea
 open-5_4_4 = { package = "open", version = "=5.4.4", default-features = false }
 option-ext-0_2_0 = { package = "option-ext", version = "=0.2.0", default-features = false }
 outref-0_5_2 = { package = "outref", version = "=0.5.2", default-features = false }
-panic-as-error-0_1_0 = { package = "panic-as-error", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false }
+panic-as-error-0_1_0 = { package = "panic-as-error", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false }
 parking-2_2_1 = { package = "parking", version = "=2.2.1", default-features = false }
 parking_lot-0_12_5 = { package = "parking_lot", version = "=0.12.5", default-features = true }
 parking_lot_core-0_9_12 = { package = "parking_lot_core", version = "=0.9.12", default-features = false }
@@ -571,10 +571,10 @@ spin-0_10_1 = { package = "spin", version = "=0.10.1", default-features = false,
 spin-0_9_9 = { package = "spin", version = "=0.9.9", default-features = true, features = ["barrier", "lazy", "lock_api", "lock_api_crate", "mutex", "once", "rwlock", "spin_mutex"] }
 spki-0_7_3 = { package = "spki", version = "=0.7.3", default-features = false, features = ["alloc", "pem", "std"] }
 sqlite3-parser-0_17_0 = { package = "sqlite3-parser", version = "=0.17.0", default-features = true, features = ["NDEBUG", "YYNOERRORRECOVERY"] }
-sqlive-0_1_0 = { package = "sqlive", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["test-utils"] }
-sqlive-compose-0_1_0 = { package = "sqlive-compose", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["compiler"] }
-sqlive-compose-macros-0_1_0 = { package = "sqlive-compose-macros", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false }
-sqlive-reads-0_1_0 = { package = "sqlive-reads", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["test-utils"] }
+sqlive-0_1_0 = { package = "sqlive", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["test-utils"] }
+sqlive-compose-0_1_0 = { package = "sqlive-compose", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["compiler"] }
+sqlive-compose-macros-0_1_0 = { package = "sqlive-compose-macros", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false }
+sqlive-reads-0_1_0 = { package = "sqlive-reads", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["test-utils"] }
 sse-stream-0_2_6 = { package = "sse-stream", version = "=0.2.6", default-features = true }
 stable_deref_trait-1_2_1 = { package = "stable_deref_trait", version = "=1.2.1", default-features = false, features = ["alloc"] }
 static_assertions-1_1_0 = { package = "static_assertions", version = "=1.1.0", default-features = false }
@@ -676,7 +676,7 @@ wayland-scanner-0_31_11 = { package = "wayland-scanner", version = "=0.31.11", d
 web-time-1_1_0 = { package = "web-time", version = "=1.1.0", default-features = false }
 weedle2-5_0_0 = { package = "weedle2", git = "https://github.com/bae-fm/uniffi-rs", rev = "a73ddff7eb3e1a73776c5ffda6d01e61532d1c46", default-features = false }
 weezl-0_1_12 = { package = "weezl", version = "=0.1.12", default-features = true, features = ["alloc", "std"] }
-windows-reserved-names-0_1_0 = { package = "windows-reserved-names", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false }
+windows-reserved-names-0_1_0 = { package = "windows-reserved-names", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false }
 winnow-0_7_15 = { package = "winnow", version = "=0.7.15", default-features = true, features = ["alloc", "std"] }
 winnow-1_0_3 = { package = "winnow", version = "=1.0.3", default-features = true, features = ["alloc", "ascii", "binary", "parser", "simd", "std"] }
 write16-1_0_0 = { package = "write16", version = "=1.0.0", default-features = false, features = ["alloc"] }
@@ -853,32 +853,32 @@ convert_case-0_11_0 = { package = "convert_case", version = "=0.11.0", default-f
 core_detect-1_0_0 = { package = "core_detect", version = "=1.0.0", default-features = true }
 core_maths-0_1_1 = { package = "core_maths", version = "=0.1.1", default-features = false }
 cosmic-text-0_19_0 = { package = "cosmic-text", version = "=0.19.0", default-features = true, features = ["fontconfig", "std", "swash", "sys-locale"] }
-coven-0_1_0 = { package = "coven", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
-coven-base-0_1_0 = { package = "coven-base", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
-coven-builder-0_1_0 = { package = "coven-builder", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
-coven-crypto-0_1_0 = { package = "coven-crypto", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["block-store", "in-memory-keychain", "test-utils"] }
-coven-database-0_1_0 = { package = "coven-database", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["test-utils"] }
-coven-database-base-0_1_0 = { package = "coven-database-base", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["test-utils"] }
-coven-database-domains-0_1_0 = { package = "coven-database-domains", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["test-utils"] }
-coven-database-owners-0_1_0 = { package = "coven-database-owners", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["test-utils"] }
-coven-database-transactions-0_1_0 = { package = "coven-database-transactions", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["test-utils"] }
-coven-format-0_1_0 = { package = "coven-format", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["test-utils"] }
-coven-foundation-0_1_0 = { package = "coven-foundation", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["in-memory-keychain", "test-utils"] }
-coven-handle-0_1_0 = { package = "coven-handle", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
-coven-merge-0_1_0 = { package = "coven-merge", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["test-utils"] }
-coven-schema-0_1_0 = { package = "coven-schema", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["compiler"] }
-coven-storage-0_1_0 = { package = "coven-storage", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["dev-tools", "test-utils"] }
-coven-sync-0_1_0 = { package = "coven-sync", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["test-utils"] }
-coven-sync-base-0_1_0 = { package = "coven-sync-base", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["test-utils"] }
-coven-sync-files-0_1_0 = { package = "coven-sync-files", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["test-utils"] }
-coven-sync-history-0_1_0 = { package = "coven-sync-history", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["test-utils"] }
-coven-sync-invites-0_1_0 = { package = "coven-sync-invites", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["test-utils"] }
-coven-sync-keys-0_1_0 = { package = "coven-sync-keys", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["test-utils"] }
-coven-sync-loop-0_1_0 = { package = "coven-sync-loop", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["test-utils"] }
-coven-sync-objects-0_1_0 = { package = "coven-sync-objects", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["test-utils"] }
-coven-sync-operations-0_1_0 = { package = "coven-sync-operations", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["test-utils"] }
-coven-sync-retention-0_1_0 = { package = "coven-sync-retention", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["test-utils"] }
-coven-sync-sequence-0_1_0 = { package = "coven-sync-sequence", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["test-utils"] }
+coven-0_1_0 = { package = "coven", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
+coven-base-0_1_0 = { package = "coven-base", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
+coven-builder-0_1_0 = { package = "coven-builder", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
+coven-crypto-0_1_0 = { package = "coven-crypto", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["block-store", "in-memory-keychain", "test-utils"] }
+coven-database-0_1_0 = { package = "coven-database", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["test-utils"] }
+coven-database-base-0_1_0 = { package = "coven-database-base", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["test-utils"] }
+coven-database-domains-0_1_0 = { package = "coven-database-domains", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["test-utils"] }
+coven-database-owners-0_1_0 = { package = "coven-database-owners", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["test-utils"] }
+coven-database-transactions-0_1_0 = { package = "coven-database-transactions", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["test-utils"] }
+coven-format-0_1_0 = { package = "coven-format", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["test-utils"] }
+coven-foundation-0_1_0 = { package = "coven-foundation", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["in-memory-keychain", "test-utils"] }
+coven-handle-0_1_0 = { package = "coven-handle", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["block-store", "dev-tools", "in-memory-keychain", "test-utils"] }
+coven-merge-0_1_0 = { package = "coven-merge", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["test-utils"] }
+coven-schema-0_1_0 = { package = "coven-schema", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["compiler"] }
+coven-storage-0_1_0 = { package = "coven-storage", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["dev-tools", "test-utils"] }
+coven-sync-0_1_0 = { package = "coven-sync", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["test-utils"] }
+coven-sync-base-0_1_0 = { package = "coven-sync-base", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["test-utils"] }
+coven-sync-files-0_1_0 = { package = "coven-sync-files", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["test-utils"] }
+coven-sync-history-0_1_0 = { package = "coven-sync-history", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["test-utils"] }
+coven-sync-invites-0_1_0 = { package = "coven-sync-invites", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["test-utils"] }
+coven-sync-keys-0_1_0 = { package = "coven-sync-keys", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["test-utils"] }
+coven-sync-loop-0_1_0 = { package = "coven-sync-loop", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["test-utils"] }
+coven-sync-objects-0_1_0 = { package = "coven-sync-objects", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["test-utils"] }
+coven-sync-operations-0_1_0 = { package = "coven-sync-operations", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["test-utils"] }
+coven-sync-retention-0_1_0 = { package = "coven-sync-retention", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["test-utils"] }
+coven-sync-sequence-0_1_0 = { package = "coven-sync-sequence", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["test-utils"] }
 cpal-0_18_2 = { package = "cpal", version = "=0.18.2", default-features = true }
 cpubits-0_1_1 = { package = "cpubits", version = "=0.1.1", default-features = false }
 cpufeatures-0_2_17 = { package = "cpufeatures", version = "=0.2.17", default-features = false }
@@ -1161,7 +1161,7 @@ option-ext-0_2_0 = { package = "option-ext", version = "=0.2.0", default-feature
 ordered-float-5_5_1 = { package = "ordered-float", version = "=5.5.1", default-features = false }
 ordered-stream-0_2_0 = { package = "ordered-stream", version = "=0.2.0", default-features = false }
 outref-0_5_2 = { package = "outref", version = "=0.5.2", default-features = false }
-panic-as-error-0_1_0 = { package = "panic-as-error", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false }
+panic-as-error-0_1_0 = { package = "panic-as-error", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false }
 parking-2_2_1 = { package = "parking", version = "=2.2.1", default-features = false }
 parking_lot-0_12_5 = { package = "parking_lot", version = "=0.12.5", default-features = true }
 parking_lot_core-0_9_12 = { package = "parking_lot_core", version = "=0.9.12", default-features = false }
@@ -1319,10 +1319,10 @@ spin-0_9_9 = { package = "spin", version = "=0.9.9", default-features = true, fe
 spirv-0_4_0_sdk-1_4_341_0 = { package = "spirv", version = "=0.4.0+sdk-1.4.341.0", default-features = false }
 spki-0_7_3 = { package = "spki", version = "=0.7.3", default-features = false, features = ["alloc", "pem", "std"] }
 sqlite3-parser-0_17_0 = { package = "sqlite3-parser", version = "=0.17.0", default-features = true, features = ["NDEBUG", "YYNOERRORRECOVERY"] }
-sqlive-0_1_0 = { package = "sqlive", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["test-utils"] }
-sqlive-compose-0_1_0 = { package = "sqlive-compose", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["compiler"] }
-sqlive-compose-macros-0_1_0 = { package = "sqlive-compose-macros", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false }
-sqlive-reads-0_1_0 = { package = "sqlive-reads", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false, features = ["test-utils"] }
+sqlive-0_1_0 = { package = "sqlive", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["test-utils"] }
+sqlive-compose-0_1_0 = { package = "sqlive-compose", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["compiler"] }
+sqlive-compose-macros-0_1_0 = { package = "sqlive-compose-macros", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false }
+sqlive-reads-0_1_0 = { package = "sqlive-reads", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false, features = ["test-utils"] }
 sse-stream-0_2_6 = { package = "sse-stream", version = "=0.2.6", default-features = true }
 stable_deref_trait-1_2_1 = { package = "stable_deref_trait", version = "=1.2.1", default-features = false, features = ["alloc"] }
 static_assertions-1_1_0 = { package = "static_assertions", version = "=1.1.0", default-features = false }
@@ -1439,7 +1439,7 @@ wgpu-hal-31_0_1 = { package = "wgpu-hal", version = "=31.0.1", default-features 
 wgpu-naga-bridge-31_0_1 = { package = "wgpu-naga-bridge", version = "=31.0.1", default-features = false }
 wgpu-sync-31_0_1 = { package = "wgpu-sync", version = "=31.0.1", default-features = false, features = ["portable-atomic", "std"] }
 wgpu-types-31_0_1 = { package = "wgpu-types", version = "=31.0.1", default-features = false, features = ["std", "web"] }
-windows-reserved-names-0_1_0 = { package = "windows-reserved-names", git = "https://github.com/bae-fm/coven", rev = "be6a6e66423fde6caff3f37b2e34bee395b49efb", default-features = false }
+windows-reserved-names-0_1_0 = { package = "windows-reserved-names", git = "https://github.com/bae-fm/coven", rev = "b75f71b5a66a4248d2b8be7a2eec62f403e66761", default-features = false }
 winnow-0_7_15 = { package = "winnow", version = "=0.7.15", default-features = true, features = ["alloc", "std"] }
 winnow-1_0_3 = { package = "winnow", version = "=1.0.3", default-features = true, features = ["alloc", "ascii", "binary", "parser", "simd", "std"] }
 write16-1_0_0 = { package = "write16", version = "=1.0.0", default-features = false, features = ["alloc"] }

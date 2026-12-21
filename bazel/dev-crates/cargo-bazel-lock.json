@@ -1,5 +1,5 @@
 {
-  "checksum": "ffa88ff86e70ab73e6e2bdcc5372fc092e0a3e173dac619a7d59ea0cb114b82c",
+  "checksum": "700b2859bc7800be16a101af5a41217f6c176fb4bce0205654026b3e1de5e166",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -899,7 +899,8 @@
             "id": "version_check 0.9.5",
             "target": "version_check"
           }
-        ]
+        ],
+        "use_cc_toolchain": 0
       },
       "common_attrs": {
         "crate_features": [
@@ -1436,7 +1437,9 @@
       "version": "1.0.13"
     },
     "anyhow 1.0.102": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "crate_features": [
           "default",
@@ -1816,7 +1819,9 @@
       "version": "0.2.1"
     },
     "ash 0.38.0+1.3.281": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "crate_features": [
           "debug",
@@ -2635,7 +2640,8 @@
             "id": "autocfg 1.5.0",
             "target": "autocfg"
           }
-        ]
+        ],
+        "use_cc_toolchain": 0
       },
       "common_attrs": {
         "deps": {
@@ -3557,7 +3563,8 @@
             "target": "aws_lc_sys"
           }
         ],
-        "links": "aws_lc_rs_1_18_1_sys"
+        "links": "aws_lc_rs_1_18_1_sys",
+        "use_cc_toolchain": 0
       },
       "common_attrs": {
         "crate_features": [
@@ -4791,7 +4798,8 @@
             "id": "rustc_version 0.4.1",
             "target": "rustc_version"
           }
-        ]
+        ],
+        "use_cc_toolchain": 0
       },
       "common_attrs": {
         "deps": [
@@ -5331,7 +5339,8 @@
             "id": "clang-sys 1.8.1",
             "target": "clang_sys"
           }
-        ]
+        ],
+        "use_cc_toolchain": 0
       },
       "common_attrs": {
         "crate_features": [
@@ -5421,7 +5430,8 @@
             "id": "clang-sys 1.8.1",
             "target": "clang_sys"
           }
-        ]
+        ],
+        "use_cc_toolchain": 0
       },
       "common_attrs": {
         "crate_features": [
@@ -6541,7 +6551,9 @@
       "version": "0.4.2"
     },
     "camino 1.2.2": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "crate_features": [
           "serde1"
@@ -6806,7 +6818,9 @@
       "version": "0.2.1"
     },
     "cbindgen 0.28.0": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "deps": [
           {
@@ -7617,7 +7631,8 @@
             "target": "glob"
           }
         ],
-        "links": "clang"
+        "links": "clang",
+        "use_cc_toolchain": 0
       },
       "common_attrs": {
         "crate_features": [
@@ -8896,7 +8911,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "be6a6e66423fde6caff3f37b2e34bee395b49efb"
+            "Rev": "b75f71b5a66a4248d2b8be7a2eec62f403e66761"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven"
@@ -8987,7 +9002,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "be6a6e66423fde6caff3f37b2e34bee395b49efb"
+            "Rev": "b75f71b5a66a4248d2b8be7a2eec62f403e66761"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven/base"
@@ -9094,7 +9109,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "be6a6e66423fde6caff3f37b2e34bee395b49efb"
+            "Rev": "b75f71b5a66a4248d2b8be7a2eec62f403e66761"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven/builder"
@@ -9234,7 +9249,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "be6a6e66423fde6caff3f37b2e34bee395b49efb"
+            "Rev": "b75f71b5a66a4248d2b8be7a2eec62f403e66761"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-crypto"
@@ -9284,7 +9299,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "be6a6e66423fde6caff3f37b2e34bee395b49efb"
+            "Rev": "b75f71b5a66a4248d2b8be7a2eec62f403e66761"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-database"
@@ -9374,7 +9389,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "be6a6e66423fde6caff3f37b2e34bee395b49efb"
+            "Rev": "b75f71b5a66a4248d2b8be7a2eec62f403e66761"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-database/base"
@@ -9468,7 +9483,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "be6a6e66423fde6caff3f37b2e34bee395b49efb"
+            "Rev": "b75f71b5a66a4248d2b8be7a2eec62f403e66761"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-database/domains"
@@ -9570,7 +9585,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "be6a6e66423fde6caff3f37b2e34bee395b49efb"
+            "Rev": "b75f71b5a66a4248d2b8be7a2eec62f403e66761"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-database/owners"
@@ -9656,7 +9671,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "be6a6e66423fde6caff3f37b2e34bee395b49efb"
+            "Rev": "b75f71b5a66a4248d2b8be7a2eec62f403e66761"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-database/transactions"
@@ -9726,7 +9741,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "be6a6e66423fde6caff3f37b2e34bee395b49efb"
+            "Rev": "b75f71b5a66a4248d2b8be7a2eec62f403e66761"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-format"
@@ -9863,7 +9878,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "be6a6e66423fde6caff3f37b2e34bee395b49efb"
+            "Rev": "b75f71b5a66a4248d2b8be7a2eec62f403e66761"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-foundation"
@@ -9936,7 +9951,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "be6a6e66423fde6caff3f37b2e34bee395b49efb"
+            "Rev": "b75f71b5a66a4248d2b8be7a2eec62f403e66761"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven/handle"
@@ -9982,7 +9997,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "be6a6e66423fde6caff3f37b2e34bee395b49efb"
+            "Rev": "b75f71b5a66a4248d2b8be7a2eec62f403e66761"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-merge"
@@ -10021,7 +10036,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "be6a6e66423fde6caff3f37b2e34bee395b49efb"
+            "Rev": "b75f71b5a66a4248d2b8be7a2eec62f403e66761"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-schema"
@@ -10204,7 +10219,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "be6a6e66423fde6caff3f37b2e34bee395b49efb"
+            "Rev": "b75f71b5a66a4248d2b8be7a2eec62f403e66761"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-storage"
@@ -10306,7 +10321,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "be6a6e66423fde6caff3f37b2e34bee395b49efb"
+            "Rev": "b75f71b5a66a4248d2b8be7a2eec62f403e66761"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync"
@@ -10402,7 +10417,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "be6a6e66423fde6caff3f37b2e34bee395b49efb"
+            "Rev": "b75f71b5a66a4248d2b8be7a2eec62f403e66761"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/base"
@@ -10476,7 +10491,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "be6a6e66423fde6caff3f37b2e34bee395b49efb"
+            "Rev": "b75f71b5a66a4248d2b8be7a2eec62f403e66761"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/files"
@@ -10570,7 +10585,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "be6a6e66423fde6caff3f37b2e34bee395b49efb"
+            "Rev": "b75f71b5a66a4248d2b8be7a2eec62f403e66761"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/history"
@@ -10668,7 +10683,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "be6a6e66423fde6caff3f37b2e34bee395b49efb"
+            "Rev": "b75f71b5a66a4248d2b8be7a2eec62f403e66761"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/invites"
@@ -10772,7 +10787,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "be6a6e66423fde6caff3f37b2e34bee395b49efb"
+            "Rev": "b75f71b5a66a4248d2b8be7a2eec62f403e66761"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/keys"
@@ -10882,7 +10897,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "be6a6e66423fde6caff3f37b2e34bee395b49efb"
+            "Rev": "b75f71b5a66a4248d2b8be7a2eec62f403e66761"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/loop"
@@ -10960,7 +10975,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "be6a6e66423fde6caff3f37b2e34bee395b49efb"
+            "Rev": "b75f71b5a66a4248d2b8be7a2eec62f403e66761"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/objects"
@@ -11062,7 +11077,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "be6a6e66423fde6caff3f37b2e34bee395b49efb"
+            "Rev": "b75f71b5a66a4248d2b8be7a2eec62f403e66761"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/operations"
@@ -11160,7 +11175,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "be6a6e66423fde6caff3f37b2e34bee395b49efb"
+            "Rev": "b75f71b5a66a4248d2b8be7a2eec62f403e66761"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/retention"
@@ -11254,7 +11269,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "be6a6e66423fde6caff3f37b2e34bee395b49efb"
+            "Rev": "b75f71b5a66a4248d2b8be7a2eec62f403e66761"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/coven-sync/sequence"
@@ -11271,7 +11286,9 @@
       "version": "0.1.0"
     },
     "cpal 0.18.2": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "crate_features": [
           "default"
@@ -19132,7 +19149,9 @@
       "version": "1.9.0"
     },
     "crc32fast 1.5.0": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "crate_features": [
           "default",
@@ -19317,7 +19336,9 @@
       "version": "0.8.2"
     },
     "crossbeam-deque 0.8.8": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "crate_features": [
           "default",
@@ -19370,7 +19391,9 @@
       "version": "0.8.8"
     },
     "crossbeam-epoch 0.9.21": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "crate_features": [
           "alloc",
@@ -19459,7 +19482,9 @@
       "version": "0.3.14"
     },
     "crossbeam-utils 0.8.22": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "crate_features": [
           "default",
@@ -19502,7 +19527,9 @@
       "version": "0.8.22"
     },
     "crunchy 0.2.4": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "crate_features": [
           "default",
@@ -19758,7 +19785,8 @@
             "id": "rustc_version 0.4.1",
             "target": "rustc_version"
           }
-        ]
+        ],
+        "use_cc_toolchain": 0
       },
       "common_attrs": {
         "crate_features": [
@@ -21198,7 +21226,9 @@
       "version": "1.0.20"
     },
     "ebur128 0.1.10": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "deps": [
           {
@@ -22232,7 +22262,8 @@
             "id": "ffmpeg-sys-next 8.1.0",
             "target": "ffmpeg_sys_next"
           }
-        ]
+        ],
+        "use_cc_toolchain": 0
       },
       "common_attrs": {
         "crate_features": [
@@ -23320,7 +23351,8 @@
             "id": "autocfg 1.5.0",
             "target": "autocfg"
           }
-        ]
+        ],
+        "use_cc_toolchain": 0
       },
       "common_attrs": {
         "edition": "2018",
@@ -23971,7 +24003,8 @@
             "id": "version_check 0.9.5",
             "target": "version_check"
           }
-        ]
+        ],
+        "use_cc_toolchain": 0
       },
       "common_attrs": {
         "crate_features": [
@@ -24118,7 +24151,9 @@
       "version": "0.2.17"
     },
     "getrandom 0.3.4": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "crate_features": [
           "std"
@@ -24230,7 +24265,9 @@
       "version": "0.3.4"
     },
     "getrandom 0.4.3": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "crate_features": [
           "std",
@@ -25434,7 +25471,8 @@
         },
         "tools": [
           "@@//bazel/rust:gpui-metadata.sh"
-        ]
+        ],
+        "use_cc_toolchain": 0
       },
       "common_attrs": {
         "crate_features": [
@@ -27129,7 +27167,9 @@
       "version": "0.12.2"
     },
     "heapless 0.9.4": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "deps": {
           "common": [
@@ -27585,7 +27625,9 @@
       "version": "0.1.3"
     },
     "httparse 1.10.1": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "crate_features": [
           "default",
@@ -28007,7 +28049,7 @@
             ],
             "cfg(target_os = \"windows\")": [
               {
-                "id": "windows-core 0.62.2",
+                "id": "windows-core 0.57.0",
                 "target": "windows_core"
               }
             ],
@@ -28159,7 +28201,9 @@
       "version": "2.4.0"
     },
     "icu_casemap_data 2.4.0": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "edition": "2024",
         "extra_deps": [
@@ -28275,7 +28319,9 @@
       "version": "2.4.0"
     },
     "icu_collator_data 2.4.0": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "edition": "2024",
         "extra_deps": [
@@ -28448,7 +28494,9 @@
       "version": "2.4.0"
     },
     "icu_decimal_data 2.4.0": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "edition": "2024",
         "extra_deps": [
@@ -28626,7 +28674,9 @@
       "version": "0.7.0"
     },
     "icu_experimental_data 0.7.0": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "edition": "2024",
         "extra_deps": [
@@ -28721,7 +28771,9 @@
       "version": "2.4.0"
     },
     "icu_list_data 2.4.0": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "edition": "2024",
         "extra_deps": [
@@ -28876,7 +28928,9 @@
       "version": "2.4.0"
     },
     "icu_locale_data 2.4.0": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "edition": "2024",
         "extra_deps": [
@@ -28971,7 +29025,9 @@
       "version": "2.4.0"
     },
     "icu_locale_fallback_data 2.4.0": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "edition": "2024",
         "extra_deps": [
@@ -29076,7 +29132,9 @@
       "version": "2.4.0"
     },
     "icu_normalizer_data 2.4.0": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "edition": "2024",
         "extra_deps": [
@@ -29224,7 +29282,9 @@
       "version": "2.4.0"
     },
     "icu_plurals_data 2.4.0": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "edition": "2024",
         "extra_deps": [
@@ -29327,7 +29387,9 @@
       "version": "2.4.0"
     },
     "icu_properties_data 2.4.0": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "edition": "2024",
         "extra_deps": [
@@ -29502,7 +29564,9 @@
       "version": "2.4.0"
     },
     "icu_segmenter_data 2.4.0": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "edition": "2024",
         "extra_deps": [
@@ -30979,7 +31043,8 @@
             "id": "rustc_version 0.4.1",
             "target": "rustc_version"
           }
-        ]
+        ],
+        "use_cc_toolchain": 0
       },
       "common_attrs": {
         "deps": [
@@ -31574,7 +31639,9 @@
       "version": "0.5.3"
     },
     "libc 0.2.191": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "crate_features": {
           "common": [
@@ -31722,7 +31789,9 @@
       "version": "0.8.9"
     },
     "libm 0.2.16": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "crate_features": [
           "arch",
@@ -33465,7 +33534,8 @@
             "id": "cfg_aliases 0.2.2",
             "target": "cfg_aliases"
           }
-        ]
+        ],
+        "use_cc_toolchain": 0
       },
       "common_attrs": {
         "crate_features": [
@@ -34126,7 +34196,8 @@
             "id": "cfg_aliases 0.2.2",
             "target": "cfg_aliases"
           }
-        ]
+        ],
+        "use_cc_toolchain": 0
       },
       "common_attrs": {
         "crate_features": [
@@ -34720,7 +34791,9 @@
       "version": "0.4.8"
     },
     "num-bigint-dig 0.8.6": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "crate_features": [
           "i128",
@@ -34800,7 +34873,9 @@
       "version": "0.8.6"
     },
     "num-bigint-dig 0.9.1": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "crate_features": [
           "default",
@@ -35143,7 +35218,8 @@
             "id": "autocfg 1.5.0",
             "target": "autocfg"
           }
-        ]
+        ],
+        "use_cc_toolchain": 0
       },
       "common_attrs": {
         "crate_features": [
@@ -35415,7 +35491,8 @@
     },
     "objc-sys 0.3.5": {
       "build_script_attrs": {
-        "links": "objc_0_3"
+        "links": "objc_0_3",
+        "use_cc_toolchain": 0
       },
       "common_attrs": {
         "crate_features": [
@@ -35499,7 +35576,9 @@
       "version": "0.5.3"
     },
     "objc2 0.6.5": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "crate_features": [
           "alloc",
@@ -37568,7 +37647,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "be6a6e66423fde6caff3f37b2e34bee395b49efb"
+            "Rev": "b75f71b5a66a4248d2b8be7a2eec62f403e66761"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/panic-as-error"
@@ -37656,7 +37735,9 @@
       "version": "0.12.5"
     },
     "parking_lot_core 0.9.12": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "deps": {
           "common": [
@@ -37727,7 +37808,9 @@
       "version": "0.9.12"
     },
     "paste 1.0.15": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "edition": "2018",
         "extra_deps": [
@@ -37868,7 +37951,8 @@
             "id": "rustc_version 0.4.1",
             "target": "rustc_version"
           }
-        ]
+        ],
+        "use_cc_toolchain": 0
       },
       "common_attrs": {
         "edition": "2018",
@@ -39494,7 +39578,9 @@
       "version": "3.5.0"
     },
     "proc-macro2 1.0.107": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "crate_features": [
           "default",
@@ -40278,7 +40364,9 @@
       "version": "0.5.14"
     },
     "quote 1.0.47": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "crate_features": [
           "default",
@@ -41168,7 +41256,8 @@
     },
     "rayon-core 1.13.0": {
       "build_script_attrs": {
-        "links": "rayon-core"
+        "links": "rayon-core",
+        "use_cc_toolchain": 0
       },
       "common_attrs": {
         "deps": [
@@ -41494,7 +41583,9 @@
       "version": "0.5.3"
     },
     "ref-cast 1.0.25": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "edition": "2021",
         "extra_deps": [
@@ -42203,7 +42294,9 @@
       "version": "0.17.14"
     },
     "rmcp 3.9.0": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "crate_features": [
           "base64",
@@ -42961,7 +43054,9 @@
       "version": "4.1.0"
     },
     "rustix 1.1.5": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "crate_features": {
           "common": [
@@ -43080,7 +43175,8 @@
             "id": "aws-lc-rs 1.18.1",
             "target": "aws_lc_rs"
           }
-        ]
+        ],
+        "use_cc_toolchain": 0
       },
       "common_attrs": {
         "crate_features": [
@@ -43447,7 +43543,9 @@
       "version": "0.103.16"
     },
     "rustversion 1.0.22": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "edition": "2018",
         "extra_deps": [
@@ -44236,7 +44334,9 @@
       "version": "1.0.27"
     },
     "serde 1.0.230": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "crate_features": [
           "alloc",
@@ -44344,7 +44444,9 @@
       "version": "0.11.19"
     },
     "serde_core 1.0.230": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "crate_features": [
           "alloc",
@@ -44490,7 +44592,9 @@
       "version": "0.29.1"
     },
     "serde_json 1.0.157": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "crate_features": [
           "alloc",
@@ -45743,7 +45847,8 @@
             "id": "version_check 0.9.5",
             "target": "version_check"
           }
-        ]
+        ],
+        "use_cc_toolchain": 0
       },
       "common_attrs": {
         "crate_features": [
@@ -46465,7 +46570,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "be6a6e66423fde6caff3f37b2e34bee395b49efb"
+            "Rev": "b75f71b5a66a4248d2b8be7a2eec62f403e66761"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive"
@@ -46538,7 +46643,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "be6a6e66423fde6caff3f37b2e34bee395b49efb"
+            "Rev": "b75f71b5a66a4248d2b8be7a2eec62f403e66761"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive-compose"
@@ -46582,7 +46687,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "be6a6e66423fde6caff3f37b2e34bee395b49efb"
+            "Rev": "b75f71b5a66a4248d2b8be7a2eec62f403e66761"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive-compose-macros"
@@ -46649,7 +46754,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "be6a6e66423fde6caff3f37b2e34bee395b49efb"
+            "Rev": "b75f71b5a66a4248d2b8be7a2eec62f403e66761"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/sqlive-reads"
@@ -47458,7 +47563,9 @@
       "version": "0.7.0"
     },
     "system-configuration-sys 0.6.0": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "deps": [
           {
@@ -47555,7 +47662,9 @@
       "version": "0.16.1"
     },
     "target-features 0.1.6": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "edition": "2021",
         "extra_deps": [
@@ -47594,7 +47703,9 @@
       "version": "0.1.6"
     },
     "target-lexicon 0.13.5": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "crate_features": [
           "default"
@@ -47818,7 +47929,9 @@
       "version": "0.16.2"
     },
     "thiserror 1.0.69": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "edition": "2021",
         "extra_deps": [
@@ -47863,7 +47976,9 @@
       "version": "1.0.69"
     },
     "thiserror 2.0.21": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "crate_features": [
           "default",
@@ -48221,7 +48336,9 @@
       "version": "0.2.27"
     },
     "tiny-keccak 2.0.2": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "crate_features": [
           "default",
@@ -52169,7 +52286,9 @@
       "version": "0.3.17"
     },
     "wayland-client 0.31.15": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "deps": [
           {
@@ -52737,7 +52856,8 @@
             "id": "cfg_aliases 0.2.2",
             "target": "cfg_aliases"
           }
-        ]
+        ],
+        "use_cc_toolchain": 0
       },
       "common_attrs": {
         "crate_features": [
@@ -52861,7 +52981,8 @@
             "id": "cfg_aliases 0.2.2",
             "target": "cfg_aliases"
           }
-        ]
+        ],
+        "use_cc_toolchain": 0
       },
       "common_attrs": {
         "crate_features": [
@@ -53219,7 +53340,8 @@
             "id": "cfg_aliases 0.2.2",
             "target": "cfg_aliases"
           }
-        ]
+        ],
+        "use_cc_toolchain": 0
       },
       "common_attrs": {
         "crate_features": [
@@ -54632,7 +54754,7 @@
       "repository": {
         "Git": {
           "commitish": {
-            "Rev": "be6a6e66423fde6caff3f37b2e34bee395b49efb"
+            "Rev": "b75f71b5a66a4248d2b8be7a2eec62f403e66761"
           },
           "remote": "https://github.com/bae-fm/coven",
           "strip_prefix": "crates/windows-reserved-names"
@@ -58032,7 +58154,8 @@
               }
             ]
           }
-        }
+        },
+        "use_cc_toolchain": 0
       },
       "common_attrs": {
         "crate_features": {
@@ -58326,7 +58449,9 @@
       "version": "0.3.0"
     },
     "zed-xim-parser 0.3.0": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "crate_features": [
           "std"
@@ -58405,7 +58530,9 @@
       "version": "0.3.3"
     },
     "zerocopy 0.8.42": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "crate_features": [
           "derive",
@@ -58963,7 +59090,9 @@
       "version": "0.6.8"
     },
     "zmij 1.0.21": {
-      "build_script_attrs": {},
+      "build_script_attrs": {
+        "use_cc_toolchain": 0
+      },
       "common_attrs": {
         "edition": "2021",
         "extra_deps": [
@@ -59148,7 +59277,8 @@
             "id": "zstd-sys 2.2.0+zstd.1.6.0",
             "target": "zstd_sys"
           }
-        ]
+        ],
+        "use_cc_toolchain": 0
       },
       "common_attrs": {
         "crate_features": [

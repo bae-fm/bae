@@ -49,7 +49,561 @@ crate.from_cargo(
 )
 use_repo(crate, "crates_bridge")
 
-# The build tools of crates_bridge, from crates.
+# Build script toolchains and shared build tools for crates.
+crate.annotation(
+    crate = "ahash",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.8.17",
+)
+
+crate.annotation(
+    crate = "anyhow",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "1.0.102",
+)
+
+crate.annotation(
+    crate = "ash",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.38.0+1.3.281",
+)
+
+crate.annotation(
+    crate = "async-io",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "2.6.0",
+)
+
+crate.annotation(
+    crate = "aws-lc-rs",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "1.18.1",
+)
+
+crate.annotation(
+    crate = "aws-types",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "1.6.0",
+)
+
+crate.annotation(
+    crate = "bindgen",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.72.1",
+)
+
+crate.annotation(
+    crate = "bindgen",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.73.2",
+)
+
+crate.annotation(
+    crate = "camino",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "1.2.2",
+)
+
+crate.annotation(
+    crate = "cbindgen",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.28.0",
+)
+
+crate.annotation(
+    crate = "clang-sys",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "1.8.1",
+)
+
+crate.annotation(
+    crate = "cpal",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.18.2",
+)
+
+crate.annotation(
+    crate = "crc32fast",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "1.5.0",
+)
+
+crate.annotation(
+    crate = "crossbeam-deque",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.8.8",
+)
+
+crate.annotation(
+    crate = "crossbeam-epoch",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.9.21",
+)
+
+crate.annotation(
+    crate = "crossbeam-utils",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.8.22",
+)
+
+crate.annotation(
+    crate = "crunchy",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.2.4",
+)
+
+crate.annotation(
+    crate = "curve25519-dalek",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "5.1.0",
+)
+
+crate.annotation(
+    crate = "ebur128",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.1.10",
+)
+
+crate.annotation(
+    crate = "ffmpeg-next",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "8.1.0",
+)
+
+crate.annotation(
+    crate = "fs-err",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "3.3.1",
+)
+
+crate.annotation(
+    crate = "generic-array",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.14.7",
+)
+
+crate.annotation(
+    crate = "getrandom",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.3.4",
+)
+
+crate.annotation(
+    crate = "getrandom",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.4.3",
+)
+
+crate.annotation(
+    crate = "gpui_platform_apple",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.3.0",
+)
+
+crate.annotation(
+    crate = "heapless",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.9.4",
+)
+
+crate.annotation(
+    crate = "httparse",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "1.10.1",
+)
+
+crate.annotation(
+    crate = "icu_casemap_data",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "2.4.0",
+)
+
+crate.annotation(
+    crate = "icu_collator_data",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "2.4.0",
+)
+
+crate.annotation(
+    crate = "icu_decimal_data",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "2.4.0",
+)
+
+crate.annotation(
+    crate = "icu_experimental_data",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.7.0",
+)
+
+crate.annotation(
+    crate = "icu_list_data",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "2.4.0",
+)
+
+crate.annotation(
+    crate = "icu_locale_data",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "2.4.0",
+)
+
+crate.annotation(
+    crate = "icu_locale_fallback_data",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "2.4.0",
+)
+
+crate.annotation(
+    crate = "icu_normalizer_data",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "2.4.0",
+)
+
+crate.annotation(
+    crate = "icu_plurals_data",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "2.4.0",
+)
+
+crate.annotation(
+    crate = "icu_properties_data",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "2.4.0",
+)
+
+crate.annotation(
+    crate = "icu_segmenter_data",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "2.4.0",
+)
+
+crate.annotation(
+    crate = "jni-macros",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.22.4",
+)
+
+crate.annotation(
+    crate = "libc",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.2.191",
+)
+
+crate.annotation(
+    crate = "libm",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.2.16",
+)
+
+crate.annotation(
+    crate = "naga",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "31.0.1",
+)
+
+crate.annotation(
+    crate = "nix",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.30.1",
+)
+
+crate.annotation(
+    crate = "num-bigint-dig",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.8.6",
+)
+
+crate.annotation(
+    crate = "num-bigint-dig",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.9.1",
+)
+
+crate.annotation(
+    crate = "num-traits",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.2.19",
+)
+
+crate.annotation(
+    crate = "objc-sys",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.3.5",
+)
+
+crate.annotation(
+    crate = "objc2",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.6.5",
+)
+
+crate.annotation(
+    crate = "parking_lot_core",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.9.12",
+)
+
+crate.annotation(
+    crate = "paste",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "1.0.15",
+)
+
+crate.annotation(
+    crate = "pathfinder_simd",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.5.7",
+)
+
+crate.annotation(
+    crate = "proc-macro2",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "1.0.107",
+)
+
+crate.annotation(
+    crate = "quote",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "1.0.47",
+)
+
+crate.annotation(
+    crate = "rayon-core",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "1.13.0",
+)
+
+crate.annotation(
+    crate = "ref-cast",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "1.0.25",
+)
+
+crate.annotation(
+    crate = "rmcp",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "3.9.0",
+)
+
+crate.annotation(
+    crate = "rustix",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "1.1.5",
+)
+
+crate.annotation(
+    crate = "rustls",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.23.46",
+)
+
+crate.annotation(
+    crate = "rustversion",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "1.0.22",
+)
+
+crate.annotation(
+    crate = "serde",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "1.0.230",
+)
+
+crate.annotation(
+    crate = "serde_core",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "1.0.230",
+)
+
+crate.annotation(
+    crate = "serde_json",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "1.0.157",
+)
+
+crate.annotation(
+    crate = "slotmap",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "1.1.1",
+)
+
+crate.annotation(
+    crate = "system-configuration-sys",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.6.0",
+)
+
+crate.annotation(
+    crate = "target-features",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.1.6",
+)
+
+crate.annotation(
+    crate = "target-lexicon",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.13.5",
+)
+
+crate.annotation(
+    crate = "thiserror",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "1.0.69",
+)
+
+crate.annotation(
+    crate = "thiserror",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "2.0.21",
+)
+
+crate.annotation(
+    crate = "tiny-keccak",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "2.0.2",
+)
+
+crate.annotation(
+    crate = "wayland-client",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.31.15",
+)
+
+crate.annotation(
+    crate = "wgpu",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "31.0.1",
+)
+
+crate.annotation(
+    crate = "wgpu-core",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "31.0.1",
+)
+
+crate.annotation(
+    crate = "wgpu-hal",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "31.0.1",
+)
+
+crate.annotation(
+    crate = "zed-font-kit",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.3.0",
+)
+
+crate.annotation(
+    crate = "zed-xim-parser",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.3.0",
+)
+
+crate.annotation(
+    crate = "zerocopy",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "0.8.42",
+)
+
+crate.annotation(
+    crate = "zmij",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "1.0.21",
+)
+
+crate.annotation(
+    crate = "zstd-safe",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates"],
+    version = "8.4.0",
+)
+
+# Build script toolchains and shared build tools for crates_bridge.
+crate.annotation(
+    crate = "anyhow",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "1.0.102",
+)
+
 crate.annotation(
     crate = "async-trait",
     override_target_proc_macro = "@crates//:async-trait-0.1.92",
@@ -65,6 +619,13 @@ crate.annotation(
 )
 
 crate.annotation(
+    crate = "aws-lc-rs",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "1.18.1",
+)
+
+crate.annotation(
     crate = "aws-smithy-runtime-api-macros",
     override_target_proc_macro = "@crates//:aws-smithy-runtime-api-macros-1.1.0",
     repositories = ["crates_bridge"],
@@ -72,7 +633,15 @@ crate.annotation(
 )
 
 crate.annotation(
+    crate = "aws-types",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "1.6.0",
+)
+
+crate.annotation(
     crate = "bindgen",
+    build_script_use_cc_toolchain = "off",
     override_target_lib = "@crates//:bindgen-0.72.1",
     repositories = ["crates_bridge"],
     version = "0.72.1",
@@ -80,9 +649,17 @@ crate.annotation(
 
 crate.annotation(
     crate = "bindgen",
+    build_script_use_cc_toolchain = "off",
     override_target_lib = "@crates//:bindgen-0.73.2",
     repositories = ["crates_bridge"],
     version = "0.73.2",
+)
+
+crate.annotation(
+    crate = "camino",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "1.2.2",
 )
 
 crate.annotation(
@@ -93,10 +670,38 @@ crate.annotation(
 )
 
 crate.annotation(
+    crate = "clang-sys",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "1.8.1",
+)
+
+crate.annotation(
     crate = "cmake",
     override_target_lib = "@crates//:cmake-0.1.57",
     repositories = ["crates_bridge"],
     version = "0.1.57",
+)
+
+crate.annotation(
+    crate = "cpal",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "0.18.2",
+)
+
+crate.annotation(
+    crate = "crc32fast",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "1.5.0",
+)
+
+crate.annotation(
+    crate = "curve25519-dalek",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "5.1.0",
 )
 
 crate.annotation(
@@ -128,6 +733,27 @@ crate.annotation(
 )
 
 crate.annotation(
+    crate = "ebur128",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "0.1.10",
+)
+
+crate.annotation(
+    crate = "ffmpeg-next",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "8.1.0",
+)
+
+crate.annotation(
+    crate = "fs-err",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "3.3.1",
+)
+
+crate.annotation(
     crate = "fs_extra",
     override_target_lib = "@crates//:fs_extra-1.3.0",
     repositories = ["crates_bridge"],
@@ -142,6 +768,27 @@ crate.annotation(
 )
 
 crate.annotation(
+    crate = "generic-array",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "0.14.7",
+)
+
+crate.annotation(
+    crate = "getrandom",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "0.3.4",
+)
+
+crate.annotation(
+    crate = "getrandom",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "0.4.3",
+)
+
+crate.annotation(
     crate = "glob",
     override_target_lib = "@crates//:glob-0.3.3",
     repositories = ["crates_bridge"],
@@ -149,7 +796,99 @@ crate.annotation(
 )
 
 crate.annotation(
+    crate = "httparse",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "1.10.1",
+)
+
+crate.annotation(
+    crate = "icu_casemap_data",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "2.4.0",
+)
+
+crate.annotation(
+    crate = "icu_collator_data",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "2.4.0",
+)
+
+crate.annotation(
+    crate = "icu_decimal_data",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "2.4.0",
+)
+
+crate.annotation(
+    crate = "icu_experimental_data",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "0.7.0",
+)
+
+crate.annotation(
+    crate = "icu_list_data",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "2.4.0",
+)
+
+crate.annotation(
+    crate = "icu_locale_data",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "2.4.0",
+)
+
+crate.annotation(
+    crate = "icu_locale_fallback_data",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "2.4.0",
+)
+
+crate.annotation(
+    crate = "icu_normalizer_data",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "2.4.0",
+)
+
+crate.annotation(
+    crate = "icu_plurals_data",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "2.4.0",
+)
+
+crate.annotation(
+    crate = "icu_properties_data",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "2.4.0",
+)
+
+crate.annotation(
+    crate = "icu_segmenter_data",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "2.4.0",
+)
+
+crate.annotation(
+    crate = "jni",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "0.22.4",
+)
+
+crate.annotation(
     crate = "jni-macros",
+    build_script_use_cc_toolchain = "off",
     override_target_proc_macro = "@crates//:jni-macros-0.22.4",
     repositories = ["crates_bridge"],
     version = "0.22.4",
@@ -163,10 +902,38 @@ crate.annotation(
 )
 
 crate.annotation(
+    crate = "libc",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "0.2.191",
+)
+
+crate.annotation(
+    crate = "libm",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "0.2.16",
+)
+
+crate.annotation(
     crate = "lofty_attr",
     override_target_proc_macro = "@crates//:lofty_attr-0.13.0",
     repositories = ["crates_bridge"],
     version = "0.13.0",
+)
+
+crate.annotation(
+    crate = "num-bigint-dig",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "0.8.6",
+)
+
+crate.annotation(
+    crate = "num-traits",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "0.2.19",
 )
 
 crate.annotation(
@@ -184,7 +951,22 @@ crate.annotation(
 )
 
 crate.annotation(
+    crate = "objc2",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "0.6.5",
+)
+
+crate.annotation(
+    crate = "parking_lot_core",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "0.9.12",
+)
+
+crate.annotation(
     crate = "paste",
+    build_script_use_cc_toolchain = "off",
     override_target_proc_macro = "@crates//:paste-1.0.15",
     repositories = ["crates_bridge"],
     version = "1.0.15",
@@ -205,6 +987,13 @@ crate.annotation(
 )
 
 crate.annotation(
+    crate = "proc-macro2",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "1.0.107",
+)
+
+crate.annotation(
     crate = "prost-derive",
     override_target_proc_macro = "@crates//:prost-derive-0.14.4",
     repositories = ["crates_bridge"],
@@ -212,10 +1001,31 @@ crate.annotation(
 )
 
 crate.annotation(
+    crate = "quote",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "1.0.47",
+)
+
+crate.annotation(
+    crate = "ref-cast",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "1.0.25",
+)
+
+crate.annotation(
     crate = "ref-cast-impl",
     override_target_proc_macro = "@crates//:ref-cast-impl-1.0.25",
     repositories = ["crates_bridge"],
     version = "1.0.25",
+)
+
+crate.annotation(
+    crate = "rmcp",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "3.9.0",
 )
 
 crate.annotation(
@@ -233,7 +1043,22 @@ crate.annotation(
 )
 
 crate.annotation(
+    crate = "rustix",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "1.1.5",
+)
+
+crate.annotation(
+    crate = "rustls",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "0.23.46",
+)
+
+crate.annotation(
     crate = "rustversion",
+    build_script_use_cc_toolchain = "off",
     override_target_proc_macro = "@crates//:rustversion-1.0.22",
     repositories = ["crates_bridge"],
     version = "1.0.22",
@@ -247,6 +1072,20 @@ crate.annotation(
 )
 
 crate.annotation(
+    crate = "serde",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "1.0.230",
+)
+
+crate.annotation(
+    crate = "serde_core",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "1.0.230",
+)
+
+crate.annotation(
     crate = "serde_derive",
     override_target_proc_macro = "@crates//:serde_derive-1.0.230",
     repositories = ["crates_bridge"],
@@ -254,10 +1093,38 @@ crate.annotation(
 )
 
 crate.annotation(
+    crate = "serde_json",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "1.0.157",
+)
+
+crate.annotation(
     crate = "sqlive-compose-macros",
     override_target_proc_macro = "@crates//:sqlive-compose-macros-0.1.0",
     repositories = ["crates_bridge"],
     version = "0.1.0",
+)
+
+crate.annotation(
+    crate = "system-configuration-sys",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "0.6.0",
+)
+
+crate.annotation(
+    crate = "thiserror",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "1.0.69",
+)
+
+crate.annotation(
+    crate = "thiserror",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "2.0.21",
 )
 
 crate.annotation(
@@ -324,6 +1191,13 @@ crate.annotation(
 )
 
 crate.annotation(
+    crate = "zerocopy",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "0.8.42",
+)
+
+crate.annotation(
     crate = "zerofrom-derive",
     override_target_proc_macro = "@crates//:zerofrom-derive-0.1.6",
     repositories = ["crates_bridge"],
@@ -335,4 +1209,18 @@ crate.annotation(
     override_target_proc_macro = "@crates//:zerovec-derive-0.11.7",
     repositories = ["crates_bridge"],
     version = "0.11.7",
+)
+
+crate.annotation(
+    crate = "zmij",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "1.0.21",
+)
+
+crate.annotation(
+    crate = "zstd-safe",
+    build_script_use_cc_toolchain = "off",
+    repositories = ["crates_bridge"],
+    version = "8.4.0",
 )
