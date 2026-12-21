@@ -1,0 +1,172 @@
+import Foundation
+import Testing
+
+@testable import MacComponents
+@testable import baeGridTestSupport
+
+/// The checks of a change's pictures (`GridMotionChecks`), on pictures and
+/// samples made by hand: what a picture of the detail's panel may show
+/// beside the samples of the grid.
+@MainActor
+@Suite("The checks of a change's pictures")
+struct PanelCheckTests {
+    @Test(
+        "The picture shows a corner before the panel collapses",
+        arguments: [false, true]
+    )
+    func visibleCornerBeforeCollapse(square: Bool) throws {
+        let found = try panelProblems(
+            pictures: [square ? .square : .rounded],
+            samples: [sample(1, 115), sample(2, 0)]
+        )
+        if square {
+            #expect(
+                found.count == 1 && found[0].contains("bottom right corner")
+            )
+        }
+        else {
+            #expect(found.isEmpty)
+        }
+    }
+
+    @Test("The panel stays above the cards before its first sample")
+    func openingBeforeFirstDetailSample() throws {
+        let found = try panelProblems(
+            pictures: [.rounded],
+            samples: [sample(0, nil), sample(2, 160), sample(3, 180)]
+        )
+        #expect(found.isEmpty)
+    }
+
+    @Test("A good picture cannot hide a missing panel")
+    func missingPanelAfterVisibleCorner() throws {
+        let found = try panelProblems(
+            pictures: [.rounded, .blank],
+            samples: [sample(1, 115), sample(2, 115)]
+        )
+        #expect(
+            found.count == 1 && found[0].contains("2.000: the picture lacks")
+        )
+    }
+
+    @Test("A panel appears before the grid has a slot for it")
+    func panelBeforeSlot() throws {
+        let found = try panelProblems(
+            pictures: [.rounded, .rounded],
+            samples: [
+                sample(1, nil), sample(1.25, nil), sample(1.5, nil),
+                sample(2, 115),
+            ]
+        )
+        #expect(
+            found.count == 1
+                && found[0].contains("1.000: the picture shows a panel")
+        )
+    }
+
+    @Test("A faint picture can show a tall panel that fades out")
+    func fadedTallPanel() throws {
+        let found = try panelProblems(
+            pictures: [.rounded, .faint],
+            samples: [sample(1, 115), sample(2, 115, opacity: 0.05)]
+        )
+        #expect(found.isEmpty)
+    }
+
+    @Test("A blank picture can show the collapsed slot")
+    func collapsedAfterVisibleCorner() throws {
+        let found = try panelProblems(
+            pictures: [.rounded, .blank],
+            samples: [sample(1, 115), sample(2, 0)]
+        )
+        #expect(found.isEmpty)
+    }
+
+    private func sample(
+        _ time: Double,
+        _ height: CGFloat?,
+        opacity: Double = 1
+    ) -> MotionRecording.Sample {
+        let card = CGRect(x: 16, y: 36 + (height ?? 0), width: 128, height: 100)
+        var slots = ["album(1)": card]
+        var opacities = ["album(1)": 1.0]
+        if let height {
+            slots["detail"] = CGRect(x: 16, y: 20, width: 128, height: height)
+            opacities["detail"] = opacity
+        }
+        return MotionRecording.Sample(
+            time: time,
+            offset: 0,
+            motion: true,
+            visible: CGRect(x: 0, y: 0, width: 160, height: 160),
+            content: 400,
+            pinned: nil,
+            slots: slots,
+            opacities: opacities,
+            stack: slots.keys.sorted()
+        )
+    }
+
+    /// A picture of the page with no panel, a rounded or square panel of
+    /// fill 80, or a rounded panel of fill 4, the fill 80 at a twentieth
+    /// opacity over the page.
+    private enum Picture {
+        case blank, rounded, square, faint
+    }
+
+    private func panelProblems(
+        pictures: [Picture],
+        samples: [MotionRecording.Sample]
+    ) throws -> [String] {
+        let slot = CGRect(x: 16, y: 20, width: 128, height: 115)
+        let frames = try pictures.enumerated()
+            .map { index, picture in
+                var bytes = Data(count: 160 * 160 * 4)
+                if picture != .blank {
+                    // The last row stops short of the right edge on a rounded panel.
+                    for y in Int(slot.minY)..<Int(slot.maxY) {
+                        let inset =
+                            y == Int(slot.maxY) - 1 && picture != .square
+                            ? 12 : 0
+                        let start = (160 * y + Int(slot.minX)) * 4
+                        let end = (160 * y + Int(slot.maxX) - inset) * 4
+                        bytes[start..<end] = Data(
+                            repeating: picture == .faint ? 4 : 80,
+                            count: end - start
+                        )
+                    }
+                }
+                let file = FileManager.default.temporaryDirectory
+                    .appendingPathComponent(UUID().uuidString)
+                try (bytes as NSData).compressed(using: .lz4).write(to: file)
+                return MotionRecording.Frame(
+                    time: Double(index + 1),
+                    file: file,
+                    width: 160,
+                    height: 160,
+                    stride: 640
+                )
+            }
+        let change = RecordedChange(
+            input: 0,
+            windowRoots: 0,
+            before: nil,
+            sampleBefore: nil,
+            frames: frames,
+            passes: [],
+            samples: samples
+        )
+        let found = GridMotionChecks.panelProblems(
+            change,
+            slot: slot,
+            rest: GridMotionChecks.PanelRest(
+                fill: [80, 80, 80],
+                page: [0, 0, 0]
+            )
+        )
+        for frame in frames {
+            try FileManager.default.removeItem(at: frame.file)
+        }
+        return found
+    }
+}

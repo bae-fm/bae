@@ -184,11 +184,16 @@ extension GridFacts {
 }
 
 extension GridFacts {
-    /// The tallest detail slot: the open one while a closing one shrinks.
-    var detail: CGRect? {
-        slots.filter { $0.key.hasPrefix("detail") }.values
-            .max { $0.height < $1.height }
+    /// The name and frame of the tallest detail slot: the open one while a
+    /// closing one shrinks.
+    var detailSlot: (name: String, frame: CGRect)? {
+        slots.filter { $0.key.hasPrefix("detail") }
+            .max { $0.value.height < $1.value.height }
+            .map { (name: $0.key, frame: $0.value) }
     }
+
+    /// The frame of the tallest detail slot (`detailSlot`).
+    var detail: CGRect? { detailSlot?.frame }
 }
 
 extension MotionRecorder.Frame {

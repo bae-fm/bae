@@ -637,9 +637,13 @@ extension GridMotionChecks {
         let fill: [UInt8]
         let page: [UInt8]
 
+        /// The row at which the panel of `slot` shows its fill, clear of
+        /// its border and its contents.
+        static func probeRow(of slot: CGRect) -> Int { Int(slot.minY) + 20 }
+
         init?(in pixels: MotionRecording.Pixels, slot: CGRect) {
             let x = Int(slot.maxX) - 70
-            let row = Int(slot.minY) + 20
+            let row = Self.probeRow(of: slot)
             guard row >= 0, row < pixels.height, x >= 0,
                 Int(slot.maxX) <= pixels.width
             else { return nil }
@@ -710,6 +714,52 @@ extension GridMotionChecks {
         }
     }
 
+    /// The panel's fill and the page beside it at the panel's probe row,
+    /// read from a picture of the panel at rest: a picture of the panel at
+    /// opacity `o` shows the page plus `o` times the difference.
+    struct PanelRest {
+        let fill: [UInt8]
+        let page: [UInt8]
+
+        init(fill: [UInt8], page: [UInt8]) {
+            self.fill = fill
+            self.page = page
+        }
+
+        /// Nil when the picture shows no panel in `slot`.
+        init?(in pixels: MotionRecording.Pixels, slot: CGRect) {
+            guard let panel = Panel(in: pixels, slot: slot) else { return nil }
+            self.init(fill: panel.fill, page: panel.page)
+        }
+
+        /// Whether a picture of `sample` can show no panel fill at the probe
+        /// row of `slot`: the sample has no detail, its panel ends at or
+        /// above that row, or it draws the panel so faint that the fill
+        /// matches the page there.
+        func showsNoFill(_ sample: MotionRecording.Sample, slot: CGRect)
+            -> Bool
+        {
+            guard let detail = sample.detailSlot else { return true }
+            // The panel's last row is its border.
+            guard detail.frame.maxY - 1 > Double(Panel.probeRow(of: slot))
+            else { return true }
+            // A refined sample takes the opacities of the recorded sample
+            // nearer it, which draws no detail where the detail begins to
+            // open or ends its close.
+            guard let opacity = sample.opacities[detail.name] else {
+                return true
+            }
+            let seen = zip(fill, page)
+                .map { fill, page in
+                    UInt8(
+                        (Double(page) + opacity * (Double(fill) - Double(page)))
+                        .rounded()
+                    )
+                }
+            return MotionRecording.Pixels.similar(seen, page)
+        }
+    }
+
     private struct PanelCoverage {
         var panels = 0
         var corners = 0
@@ -738,21 +788,27 @@ extension GridMotionChecks {
         }
     }
 
-    static func panelProblems(_ change: RecordedChange, slot: CGRect)
-        -> [String]
-    {
+    /// What the pictures of `change` show wrong of the detail's panel in
+    /// `slot`, which `rest` shows at rest: a panel below its slot or over
+    /// the cards, a square corner, a panel that no sample has a slot for,
+    /// and a picture with no panel fill where every sample it may show
+    /// draws the fill apart from the page.
+    static func panelProblems(
+        _ change: RecordedChange,
+        slot: CGRect,
+        rest: PanelRest
+    ) -> [String] {
         let steps = refined(change.shownSamples, spring: change.spring)
         var coverage = PanelCoverage()
         let found = readPictures(change, steps: steps) { frame, pixels, may in
             let candidates = steps.samples[may]
             let time = String(format: "%.3f", frame.time)
             guard let panel = Panel(in: pixels, slot: slot) else {
-                // A short, fading panel can blend into the page. Keep the
-                // earliest sample that explains the missing fill.
+                // Keep the earliest sample that explains the missing fill,
+                // so that the next picture may show any sample from there.
                 guard
-                    let index = candidates.firstIndex(where: { sample in
-                        guard let detail = sample.detail else { return true }
-                        return detail.height <= 100
+                    let index = candidates.firstIndex(where: {
+                        rest.showsNoFill($0, slot: slot)
                     })
                 else {
                     return (
@@ -762,9 +818,11 @@ extension GridMotionChecks {
                         ]
                     )
                 }
+                let sample = candidates[index]
                 let detail =
-                    candidates[index].detail.map { "height \($0.height)" }
-                    ?? "no detail"
+                    sample.detailSlot.map { drawn in
+                        "height \(drawn.frame.height), opacity \(sample.opacities[drawn.name].map { String(format: "%.2f", $0) } ?? "not recorded")"
+                    } ?? "no detail"
                 coverage.skipped.append(
                     "The picture at \(time) shows no panel fill at row \(Int(slot.minY)). Sample \(index) has \(detail)."
                 )
