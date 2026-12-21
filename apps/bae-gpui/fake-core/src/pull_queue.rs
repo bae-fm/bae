@@ -44,7 +44,7 @@ impl<T> PullQueue<T> {
 
     pub(super) fn cancel_stream(&self) {
         if let Some(subscription) = self.end() {
-            self.line.record(&format!("{}.cancel", subscription.name), "").unwrap();
+            self.line.record_infallible(&format!("{}.cancel", subscription.name));
         }
     }
 

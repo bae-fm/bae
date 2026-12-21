@@ -209,7 +209,7 @@ impl LibrarySessionHandle for FakeAppHandle {
     type Closing = FakeClosing;
 
     fn settings(&self) -> Arc<FakeSettings> {
-        self.settings.line.record("settings", "").unwrap();
+        self.settings.line.record_infallible("settings");
         self.settings.clone()
     }
 
@@ -303,7 +303,7 @@ struct Progress {
 
 impl Progress {
     fn new(line: &OwedAnswers, name: &str) -> Self {
-        line.record(name, "").unwrap();
+        line.record_infallible(name);
         Self { line: line.clone(), latest: Mutex::default() }
     }
 

@@ -92,17 +92,21 @@ struct State {
 }
 
 impl State {
+    fn log_request(&mut self, request: &RecordedCall, session: Option<usize>) -> bool {
+        self.log.push(request.clone());
+        if self.closed || session.is_some_and(|id| !self.sessions.contains(&id)) {
+            self.failure.get_or_insert_with(|| format!("The fake received {request} after close"));
+            return false;
+        }
+        true
+    }
+
     fn record(
         &mut self,
         request: &RecordedCall,
         session: Option<usize>,
     ) -> Result<usize, BridgeError> {
-        self.log.push(request.clone());
-        if self.closed || session.is_some_and(|id| !self.sessions.contains(&id)) {
-            self.failure.get_or_insert_with(|| format!("The fake received {request} after close"));
-            return Err(BridgeError::Cancelled);
-        }
-        Ok(self.log.len())
+        self.log_request(request, session).then_some(self.log.len()).ok_or(BridgeError::Cancelled)
     }
 
     fn eligible(&self, call: &Call) -> bool {
@@ -224,7 +228,12 @@ impl OwedAnswers {
         }
     }
 
-    pub fn record(&self, name: &str, arguments: &str) -> Result<(), BridgeError> {
+    /// Infallible bridge methods report late work through the fixture's failure.
+    pub(super) fn record_infallible(&self, name: &str) {
+        self.state.lock().unwrap().log_request(&RecordedCall::new(name, ""), self.session);
+    }
+
+    pub(super) fn record(&self, name: &str, arguments: &str) -> Result<(), BridgeError> {
         self.state.lock().unwrap().record(&RecordedCall::new(name, arguments), self.session)?;
         Ok(())
     }
@@ -300,9 +309,11 @@ impl OwedAnswers {
 
     pub(super) fn subscribe(&self, request: RecordedCall, first: bool) -> usize {
         let mut state = self.state.lock().unwrap();
-        let Ok(id) = state.record(&request, self.session) else {
-            return state.log.len();
-        };
+        let active = state.log_request(&request, self.session);
+        let id = state.log.len();
+        if !active {
+            return id;
+        }
         state.reads.insert(
             id,
             Read {

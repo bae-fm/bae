@@ -125,6 +125,35 @@ fn closing_cancels_calls_and_reports_late_work() {
 }
 
 #[test]
+fn late_settings_reports_the_accessor_and_cancels_the_read() {
+    let host = Arc::new(FakeBridgeHost::device_with_a_library());
+    let handle = open(&host, "library-1");
+    handle.close_library(None).unwrap();
+    let settings = handle.settings();
+    assert!(host.line.check_for_failure().unwrap_err().contains("settings() after close"));
+    let mut config = Box::pin(settings.get_config());
+    assert!(matches!(poll(&mut config), Poll::Ready(Err(BridgeError::Cancelled))));
+    assert_eq!(host.line.snapshot(), FakeSettling::default());
+}
+
+#[test]
+fn late_progress_reports_the_constructor_and_cancels_the_stream() {
+    for name in ["opening", "closing"] {
+        let host = Arc::new(FakeBridgeHost::empty_device());
+        host.line.close();
+        let steps = if name == "opening" {
+            host.clone().opening().feed_open_steps()
+        } else {
+            host.clone().closing().feed_closing_steps()
+        };
+        let failure = host.line.check_for_failure().unwrap_err();
+        assert!(failure.contains(&format!("{name}() after close")));
+        assert_eq!(poll(&mut Box::pin(steps.next())), Poll::Ready(Err(BridgeError::Cancelled)));
+        assert_eq!(host.line.snapshot(), FakeSettling::default());
+    }
+}
+
+#[test]
 #[should_panic(expected = "open_library(unknown, true)")]
 fn refuses_an_unfaked_call() {
     let host = Arc::new(FakeBridgeHost::empty_device());
