@@ -16,7 +16,7 @@
       h(B.GpuiItem, { centerLead: true, centerTrail: true,
         lead: h(B.Artwork, { title: title, size: 'size-lead', radius: 'radius-artwork', missing: props.missing }),
         trail: trail },
-        title));
+        h('div', { style: { display: 'flex', alignItems: 'center', minHeight: 'var(--size-hit-target)' } }, title)));
   }
   function loadingRow() {
     return h('div', { key: 'loading', style: { padding: 'var(--space-compact) var(--space-related)' } },
