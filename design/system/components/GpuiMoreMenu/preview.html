@@ -1,0 +1,21 @@
+<!-- @dsCard section="Windows and Linux" group="Menus" height=420 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiMoreMenu</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
+  function right(c, ht) { return h('div', { style: { display: 'flex', justifyContent: 'flex-end', alignItems: 'flex-start', height: ht || 'auto' } }, c); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Closed', right(h(B.GpuiMoreMenu, {}))),
+    W('Open', right(h(B.GpuiMoreMenu, { open: true, items: 'Details…,Rename…,-,Remove from this Mac…', highlighted: 'Rename…' }), 150)),
+    W('Off', right(h(B.GpuiMoreMenu, { off: true }))),
+    W('Boxed', right(h(B.GpuiMoreMenu, { boxed: true }))),
+    W('Overlay', right(h(B.GpuiMoreMenu, { overlay: true })))));
+</script>
+</body>
+</html>

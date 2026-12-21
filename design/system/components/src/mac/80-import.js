@@ -1,11 +1,17 @@
   // ---- Import (macOS) ----
-  // A search or filter field: the magnifier, in a square its icon size wide as the app frames it, then the text. `kind`: `search` (the default), the title bar's rounded field, 300pt wide; `filter`, a toolbar's 160pt field; `inline`, a field with no box that fills the rest of its row. `label` names it and shows while it is empty (Search unless given); `value` is the text typed. `focused` rings the search field in the accent; `off` dims a field that has nothing to filter and takes no typing.
-  function MacSearchField(props) {
-    var kind = props.kind || 'search', label = props.label || 'Search';
-    return h('span', { className: cx('bae-m-sfield', 'bae-m-sfield-' + kind, props.focused && 'bae-m-sfield-focused', props.off && 'bae-off') },
-      h(Glyph, { set: 'mac', name: 'search', size: kind === 'search' ? 'medium' : 'small', square: true, className: kind === 'filter' ? null : 'bae-m-tertiary' }),
-      h('input', { type: 'text', className: 'bae-m-bareinput', defaultValue: props.value || '', placeholder: label, 'aria-label': label, spellCheck: false, disabled: props.off ? true : null }));
+  // The Import components that the Mac app and its Windows and Linux port draw alike, made for the platform P (desktopParts).
+  function desktopImport(P) {
+    // A search or filter field: the magnifier, in a square its icon size wide as the app frames it, then the text. `kind`: `search` (the default), the title bar's rounded field, 300pt wide; `filter`, a toolbar's 160pt field; `inline`, a field with no box that fills the rest of its row. `label` names it and shows while it is empty (Search unless given); `value` is the text typed. `focused` rings the search field in the accent; `off` dims a field that has nothing to filter and takes no typing.
+    function SearchField(props) {
+      var kind = props.kind || 'search', label = props.label || 'Search';
+      return h('span', { className: cx('bae-m-sfield', 'bae-m-sfield-' + kind, props.focused && 'bae-m-sfield-focused', props.off && 'bae-off') },
+        h(Glyph, { set: P.glyphs, name: 'search', size: kind === 'search' ? 'medium' : 'small', square: true, className: kind === 'filter' ? null : 'bae-m-tertiary' }),
+        h('input', { type: 'text', className: 'bae-m-bareinput', defaultValue: props.value || '', placeholder: label, 'aria-label': label, spellCheck: false, disabled: props.off ? true : null }));
+    }
+    return { SearchField: SearchField };
   }
+  desktopParts(MAC, desktopImport(MAC));
+  var MacSearchField = MAC.SearchField;
   // A file's transfer ring in the Storage Manager's inspector, filling clockwise from the top in the accent over a hairline: `value` from 0 to 1, for a file moving to or from storage or one bae is pinning. `label` names the ring for VoiceOver; without one, the row around it names it.
   function MacProgressRing(props) {
     var C = 2 * Math.PI * 6;
@@ -63,12 +69,10 @@
     function fact(text) { return text.replace(/ /g, '\u00a0').replace(/-/g, '\u2011'); }
     return audio.split(' · ').map(function (group) { return group.split(' and ').map(fact).join(' and '); }).join(' · ');
   }
-
   // A way to answer a folder that waits on you, under the releases Identify found: a small button (`title`) over a line saying what it does (`subtitle`).
   function MacAnswerAction(props) {
     return h('div', { className: 'bae-m-answer' }, h(MacButton, { size: 'small', off: props.off }, props.title), h('span', { className: 'bae-m-answer-sub' }, props.subtitle));
   }
-
   // One catalog a typed search still waits on, under the results: a spinner and "Searching {catalog}…", or, once it failed, the warning status glyph, the catalog's name (`reason` on hover) and Retry. The glyph takes the line's detail text, regular, as the app draws StatusGlyph with no font of its own.
   function MacSearchSourceLine(props) {
     var name = props.catalog || 'Discogs';
@@ -79,14 +83,12 @@
            h('button', { key: 'r', type: 'button', className: 'bae-plainbtn bae-accent' }, 'Retry')]
         : [h(MacSpinner, { key: 's', size: 11 }), h('span', { key: 'n', className: 'bae-m-tertiary' }, 'Searching ' + name + '…')]);
   }
-
   // The Import section before any folder is added: the line that says what to do, Import folder…, and Add Discogs key… while bae has no Discogs key it can use (`discogs` hides it).
   function MacImportEmptyState(props) {
     return h('div', { className: 'bae-m-iempty' },
       h('div', { className: 'bae-m-iempty-line' }, 'Add a folder to import music from'),
       h('div', { className: 'bae-m-iempty-actions' }, h(MacButton, null, 'Import folder…'), props.discogs ? null : h(MacButton, null, 'Add Discogs key…')));
   }
-
   // The Import window's content: the list column (the first child, a MacImportSidebar) beside the pane, which holds the other children. `noSelection`: no folder is picked, and the pane says so in place of the children.
   function MacImportWindow(props) {
     var k = kids(props.children);

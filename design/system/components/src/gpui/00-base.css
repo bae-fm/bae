@@ -1,0 +1,5 @@
+/* ---- Windows and Linux ---- */
+/* The Windows and Linux app's face: Inter, under the SIL Open Font License 1.1, the variable font the app bundles, which covers every weight. The app draws Inter at its text optical size at every size, so the boards turn optical sizing off. */
+@font-face { font-family: 'Inter'; font-weight: 100 900; src: url(/* Inter URL */) format('truetype'); }
+/* A Gpui component is the Mac component it ports, drawn in the app's face: the desktop components' styles draw their text in --font-sans, which each Gpui component's root sets to Inter (desktopParts). */
+.bae-g { --font-sans: var(--font-gpui); font-optical-sizing: none; }

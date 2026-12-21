@@ -1,0 +1,20 @@
+<!-- @dsCard section="Windows and Linux" group="Library" height=420 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiLibraryHeading</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Top', h(B.GpuiLibraryHeading, { view: 'Albums' })),
+    W('Scrolled', h(B.GpuiLibraryHeading, { view: 'Albums', collapsed: true })),
+    W('Controls', h(B.GpuiLibraryHeading, { view: 'Albums', collapsed: true }, slot('Group and sort'))),
+    W('Back beside a list', h(B.GpuiLibraryHeading, { view: 'Artists', collapsed: true, back: 'artists' })),
+    W('Back alone', h(B.GpuiLibraryHeading, { back: 'Low Tide Hours' }))));
+</script>
+</body>
+</html>

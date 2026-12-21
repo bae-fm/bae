@@ -233,13 +233,13 @@
   // The ring with its solid mark that Android's notices lead with (Status.kt's StatusRingIcons), across a 20-unit box: assets/Symbols' ring, and each tone's mark from there, each mark a filled shape.
   var RING_DRAWING = { ring: SYMBOL_DRAWING.ring, info: SYMBOL_DRAWING['ring-mark-info'], success: SYMBOL_DRAWING['ring-mark-success'], warning: SYMBOL_DRAWING['ring-mark-bang'], danger: SYMBOL_DRAWING['ring-mark-bang'] };
   var STATUS_MATERIAL = { info: 'info', success: 'check_circle', warning: 'error', danger: 'error' };
-  // A tone's glyph in the tone's colour; set="mac" for macOS, set="ring" for the ring an Android notice leads with, none for Android's Material symbol. `muted` draws it in secondary text. Neutral, accent and activity have none.
+  // A tone's glyph in the tone's colour; set="mac" for macOS, set="gpui" for Windows and Linux (Glyph's Material Symbol for the same name), set="ring" for the ring an Android notice leads with, none for Android's Material symbol. `muted` draws it in secondary text. Neutral, accent and activity have none.
   // On macOS `size` (an icon role or points), `weight` and `frame` are what the app's caller sets, as SwiftUI sizes the SF Symbol by the caller's font and lays it out in the caller's frame; `label` is the name VoiceOver reads where the app gives the glyph one. Elsewhere `size` is an icon role, and `inline` (the ring) sizes it at 1.19 times the text beside it instead.
   function StatusGlyph(props) {
     var tone = props.tone;
     if (!STATUS_MATERIAL[tone]) return null;
     var cls = cx('bae-status-glyph', 'bae-tone-' + tone, props.muted && 'bae-status-glyph-muted', props.inline && 'bae-status-glyph-inline', props.className);
-    if (props.set === 'mac') return h(Glyph, { set: 'mac', name: STATUS_SF[tone], size: props.size, weight: props.weight, frame: props.frame, label: props.label, className: cls });
+    if (props.set === 'mac' || props.set === 'gpui') return h(Glyph, { set: props.set, name: STATUS_SF[tone], size: props.size, weight: props.weight, frame: props.frame, label: props.label, className: cls });
     if (props.set === 'ring') return h('svg', { className: cls, style: props.inline ? null : iconBox(props.size), viewBox: RING_DRAWING.ring.viewBox, 'aria-hidden': true, fill: 'currentColor' },
       symbolPaths(RING_DRAWING.ring), symbolPaths(RING_DRAWING[tone]));
     return h(MSymbol, { name: STATUS_MATERIAL[tone], size: props.size, className: cls, fill: 'currentColor' });
@@ -247,7 +247,7 @@
   // The tinted box MacNotice and AndroidNotice draw in: its text the size of the screen it sits in (13 on a Mac, 14 on Android); `icon` (on unless false) leads with the tone's glyph at 1.19 times that, at the top left, level with the first line. Neutral has none. A Mac notice draws the tone's SF Symbol, an Android notice its ring.
   // `look.quiet` draws it with no fill, the screen's text; `look.centered` centres everything in the space it's given (a view that failed whole), its glyph drawn by the caller in the title line (noticeGlyph); `look.stage` is for the lightbox's dark stage: the stage's text colours, and the caller passes `stage` to the notice's buttons; `look.platform` is the app's own class (bae-m-notice-box or bae-a-notice-box). `look.android` leads with Android's ring (`set: 'ring'`) in place of the macOS glyph.
   // The notice's glyph; centred, grey, in front of the title (it says something went wrong and nothing more).
-  // A Mac notice sets its SF Symbol semibold at 1.19 times the words beside it, as MacNotice's glyphFont: the body text, or a centred notice's heading, whose glyph MacNotice frames one heading line tall.
+  // A Mac notice sets its SF Symbol semibold at 1.19 times the words beside it, as MacNotice's glyphFont: the body text, or a centred notice's heading, whose glyph MacNotice frames one heading line tall. `look.set` is the desktop notice's Glyph set: `mac`, or `gpui` for the Windows and Linux app's notice, which draws the Material Symbol at the same size.
   // At the iPhone notice's icon size the system gives the circular glyph 80 pixels of width at 3x, so the notice text starts after that frame.
   function noticeGlyph(tone, icon, look) {
     if (icon === false || !STATUS_MATERIAL[tone]) return null;
@@ -255,7 +255,7 @@
     return h('span', { className: 'bae-notice-icon' }, look.android
       ? h(StatusGlyph, { tone: tone, set: 'ring', inline: true, muted: muted })
       : look.ios ? h(StatusGlyph, { tone: tone, set: 'mac', size: tokenPoints('icon-large-ios'), weight: 'semibold', frame: [80 / 3, null], muted: muted })
-      : h(StatusGlyph, { tone: tone, set: 'mac', size: 1.19 * tokenPoints(look.centered ? 'type-heading-size' : 'type-body-size'), weight: 'semibold', frame: look.centered ? [null, tokenPoints('type-heading-line-height')] : null, muted: muted }));
+      : h(StatusGlyph, { tone: tone, set: look.set, size: 1.19 * tokenPoints(look.centered ? 'type-heading-size' : 'type-body-size'), weight: 'semibold', frame: look.centered ? [null, tokenPoints('type-heading-line-height')] : null, muted: muted }));
   }
   function NoticeBox(tone, icon, body, look) {
     var quiet = look.quiet;

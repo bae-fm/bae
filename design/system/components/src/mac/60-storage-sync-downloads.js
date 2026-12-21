@@ -1,5 +1,41 @@
+  // The storage and sync components that the Mac app and its Windows and Linux port draw alike, made for the platform P (desktopParts).
+  function desktopStorageSync(P) {
+    // macOS's notice: a glyph (`icon: false` drops it), a title and a subtitle saying what to do, then up to two buttons: `action`, the primary one (Retry), and `secondary` (Dismiss, or Details, which opens MacAlert with the error's causes in `details`: a notice never shows the error itself). The buttons sit on the title's line at the right, secondary first; `buttons: 'below'` puts them on a line under the text. `dismiss` adds an × at the end of that line. `layout: 'centered'` is a failed view.
+    // `opens`: a click on the row opens the error's details, so the title is the button that opens them and the notice has no Details button.
+    function Notice(props) {
+      var tone = props.tone || 'neutral';
+      var centered = props.layout === 'centered';
+      // Centred, the notice is quiet words: its button's label is secondary text, so nothing in it is brighter than the message; Details is in the accent, as in every notice, apart from the grey title.
+      var stage = centered && !!props.stage;
+      var primary = props.action ? h(P.Button, { key: 'p', muted: centered, tinted: !props.quiet, stage: stage }, props.action) : null;
+      // On the stage, Details takes the stage's grey as Retry does, so nothing in the notice is brighter than its words.
+      var secondary = props.secondary ? h(P.Button, { key: 's', kind: 'borderless', muted: stage, stage: stage }, props.secondary) : null;
+      var dismiss = props.dismiss ? h('span', { key: 'x', className: 'bae-m-notice-dismiss' }, h(P.IconButton, { icon: 'close', size: 'medium', faint: true, label: 'Dismiss' })) : null;
+      // `leave`: the label of the button that leaves a screen the notice fills (Cancel), first in the row, where it is the screen's only way back.
+      var leave = centered && props.leave ? h(P.Button, { key: 'l', muted: true }, props.leave) : null;
+      if (centered) {
+        // The glyph sits beside the title only; a subtitle is its own smaller, grey line under them, so the two lines read as a heading and what to do.
+        var title = h(React.Fragment, null,
+          h('div', { className: 'bae-notice-centered-title' }, noticeGlyph(tone, props.icon, { centered: true, set: P.glyphs }), h('div', { className: cx('bae-notice-title', props.subtitle && 'bae-notice-title-strong') }, props.title), props.children),
+          props.subtitle ? h('div', { className: 'bae-notice-centered-sub' }, props.subtitle) : null);
+        return NoticeBox(tone, props.icon, h('div', { className: 'bae-m-notice' }, title, primary || secondary || leave ? h('div', { className: 'bae-notice-centered-row' }, leave, secondary, primary) : null), { platform: 'bae-m-notice-box', quiet: props.quiet, centered: true, stage: props.stage });
+      }
+      // The buttons sit on the text's line at the right, secondary first; `buttons: 'below'` puts them on a line of their own under the text.
+      var below = props.buttons === 'below';
+      var words = h('div', { key: 'w', className: 'bae-m-notice-words' }, noticeWords(props));
+      var buttons = primary || secondary ? h('div', { key: 'b', className: below ? 'bae-m-notice-below' : 'bae-m-notice-buttons' }, secondary, primary) : null;
+      // One top row, aligned to the title's line: the words, inline buttons, the ×; `below` buttons are a second row.
+      var top = h('div', { className: 'bae-m-notice-top' }, words, below ? null : buttons, dismiss);
+      var body = h('div', { className: 'bae-m-notice' }, top, below ? buttons : null);
+      // The glyph sits in the row piece's leading column, so a notice among rows shares their text edge.
+      var glyph = noticeGlyph(tone, props.icon, { quiet: props.quiet, set: P.glyphs });
+      return NoticeBox(tone, false, glyph ? h(P.Item, { lead: glyph }, body) : body, { platform: 'bae-m-notice-box', quiet: props.quiet, centered: false });
+    }
+    return { Notice: Notice };
+  }
+  desktopParts(MAC, desktopStorageSync(MAC));
+  var MacNotice = MAC.Notice;
   function MacPlaceholderLine(props) { return placeholderLine(props); }
-
   // ---- Storage Manager (macOS) ----
   // The Storage Manager's toolbar, as macOS 26 draws a window's toolbar: 52pt tall with no line under it, the traffic lights centred in it, then the window's title in the heading type, All / Local / Cloud at the window's centre (`filter`, All unless given), the Filter field (`search`, the text typed) and the Inspector toggle (`inspector`, on while the inspector shows). `disabled` (no library open): the filter, the search field and the inspector button are off, each drawn by its own off state.
   function MacStorageToolbar(props) {
@@ -93,7 +129,6 @@
     if (s === 'uploadBlocked') return word('warning', 'Waiting');
     return word(null, { local: 'Local', pinned: 'Pinned', cloud: 'Cloud' }[s]);
   }
-
   // A release's transfer that stopped, at the top of the inspector: the kind's icon, title and detail, the cancel mark; under them what happened (`notice`, with `subtitle`) and its buttons. A pin (`pin`) or a move to This Mac (`moveToThisDevice`) that failed shows the notice Could not pin or Could not move to This Mac, with Details and Retry; a move to the cloud (`upload`) names its file in `subtitle` and gives its own `tone` and `action`.
   function MacFailedTransferRow(props) {
     var kind = props.kind || 'pin';
@@ -104,7 +139,6 @@
         h('div', { className: 'bae-m-dlrow-text' }, h('span', { className: 'bae-ellipsis' }, props.title || 'Glass Harbor'), h('span', { className: 'bae-muted bae-num bae-m-dlrow-detail' }, props.detail || '9 files · 356 MB'))),
       h(MacNotice, { quiet: true, tone: props.tone || 'danger', title: notice, subtitle: props.subtitle, secondary: props.secondary === undefined ? 'Details' : props.secondary || null, action: props.action || 'Retry', buttons: props.subtitle ? 'below' : null }));
   }
-
   // One transfer queue under the Storage Manager's list (`kind`: uploads, pins or exports), in secondary text: its arrow, an image named for its queue, then its rate (`rate`) or in its place what holds the whole queue back (`wait`: Paused, Waiting for network, Waiting for Wi-Fi, Retrying at 6:40 PM), and the Pause button, or Resume while the person has paused it (`wait` Paused).
   var QUEUE_PAUSE = { uploads: 'Pause uploads', pins: 'Pause downloads', exports: 'Pause exports' };
   // The arrow names its queue, as the app's glyph does.
@@ -201,38 +235,6 @@
     var details = props.details.replace(/(\S) (?=\S+[ \t]*$)/gm, '$1\u00a0');
     return h('div', { className: 'bae-errdis-panel bae-errdis-panel-hover' }, h('div', { className: 'bae-errdis-chain' }, details), h(Glyph, { set: 'mac', name: 'copy', size: 'small', className: 'bae-errdis-copy', button: 'Copy details' }));
   }
-  // macOS's notice: a glyph (`icon: false` drops it), a title and a subtitle saying what to do, then up to two buttons: `action`, the primary one (Retry), and `secondary` (Dismiss, or Details, which opens MacAlert with the error's causes in `details`: a notice never shows the error itself). The buttons sit on the title's line at the right, secondary first; `buttons: 'below'` puts them on a line under the text. `dismiss` adds an × at the end of that line. `layout: 'centered'` is a failed view.
-  // `opens`: a click on the row opens the error's details, so the title is the button that opens them and the notice has no Details button.
-  function MacNotice(props) {
-    var tone = props.tone || 'neutral';
-    var centered = props.layout === 'centered';
-    // Centred, the notice is quiet words: its button's label is secondary text, so nothing in it is brighter than the message; Details is in the accent, as in every notice, apart from the grey title.
-    var stage = centered && !!props.stage;
-    var primary = props.action ? h(MacButton, { key: 'p', muted: centered, tinted: !props.quiet, stage: stage }, props.action) : null;
-    // On the stage, Details takes the stage's grey as Retry does, so nothing in the notice is brighter than its words.
-    var secondary = props.secondary ? h(MacButton, { key: 's', kind: 'borderless', muted: stage, stage: stage }, props.secondary) : null;
-    var dismiss = props.dismiss ? h('span', { key: 'x', className: 'bae-m-notice-dismiss' }, h(MacIconButton, { icon: 'close', size: 'medium', faint: true, label: 'Dismiss' })) : null;
-    // `leave`: the label of the button that leaves a screen the notice fills (Cancel), first in the row, where it is the screen's only way back.
-    var leave = centered && props.leave ? h(MacButton, { key: 'l', muted: true }, props.leave) : null;
-    if (centered) {
-      // The glyph sits beside the title only; a subtitle is its own smaller, grey line under them, so the two lines read as a heading and what to do.
-      var title = h(React.Fragment, null,
-        h('div', { className: 'bae-notice-centered-title' }, noticeGlyph(tone, props.icon, { centered: true }), h('div', { className: cx('bae-notice-title', props.subtitle && 'bae-notice-title-strong') }, props.title), props.children),
-        props.subtitle ? h('div', { className: 'bae-notice-centered-sub' }, props.subtitle) : null);
-      return NoticeBox(tone, props.icon, h('div', { className: 'bae-m-notice' }, title, primary || secondary || leave ? h('div', { className: 'bae-notice-centered-row' }, leave, secondary, primary) : null), { platform: 'bae-m-notice-box', quiet: props.quiet, centered: true, stage: props.stage });
-    }
-    // The buttons sit on the text's line at the right, secondary first; `buttons: 'below'` puts them on a line of their own under the text.
-    var below = props.buttons === 'below';
-    var words = h('div', { key: 'w', className: 'bae-m-notice-words' }, noticeWords(props));
-    var buttons = primary || secondary ? h('div', { key: 'b', className: below ? 'bae-m-notice-below' : 'bae-m-notice-buttons' }, secondary, primary) : null;
-    // One top row, aligned to the title's line: the words, inline buttons, the ×; `below` buttons are a second row.
-    var top = h('div', { className: 'bae-m-notice-top' }, words, below ? null : buttons, dismiss);
-    var body = h('div', { className: 'bae-m-notice' }, top, below ? buttons : null);
-    // The glyph sits in the row piece's leading column, so a notice among rows shares their text edge.
-    var glyph = noticeGlyph(tone, props.icon, { quiet: props.quiet });
-    return NoticeBox(tone, false, glyph ? h(MacItem, { lead: glyph }, body) : body, { platform: 'bae-m-notice-box', quiet: props.quiet, centered: false });
-  }
-
   // A popover hanging off the control that opened it. Placed with `top`, it hangs below the control, its arrow on its upper edge pointing up; placed with `bottom`, it opens above, its arrow on its lower edge pointing down. `arrow`: the arrow's middle from the right edge (40). `flush`: no padding, for content that pads itself. `center`: it hangs from the middle of the bottom of the control's box (an element the control's own box positions it in), 8pt under it, its arrow in the middle of its upper edge.
   function MacPopover(props) {
     var above = props.bottom != null;
@@ -275,7 +277,6 @@
     if (!out.length) out.push(h(React.Fragment, { key: 'i' }, sec(null, row('i', h('div', { className: 'bae-m-actline bae-muted' }, 'Everything is up to date.')))));
     return h('div', { className: 'bae-m-actlist' }, out);
   }
-
   // ---- Android: sync activity and Downloads ----
   var MacUsageKey = usageKey('m');
   function MacStorageUsage(props) { return storageUsage(props, 'm'); }

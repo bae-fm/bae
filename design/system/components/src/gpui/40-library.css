@@ -1,0 +1,6 @@
+/* ---- Library and playback (Windows and Linux) ---- */
+/* The main window: the corners Windows 11 gives a window, which the app also draws on Linux. */
+.bae-g.bae-m-mainwin { border-radius: var(--radius-gpui-window); corner-shape: round; }
+/* The title bar: no traffic lights at the left, so its content starts at the window's edge inset, and the window's own buttons end it at the right. */
+.bae-g.bae-m-titlebar { padding-left: var(--space-edge); }
+.bae-g-window-buttons { flex: none; display: flex; align-items: center; gap: var(--space-inline); margin-left: var(--space-section); }

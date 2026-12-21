@@ -1,31 +1,114 @@
   // ---- macOS ----
-
+  // The Mac app's components are also the Windows and Linux app's (Gpui…, in gpui/): that app is a port of the Mac app, and draws each component as the Mac app does except where Windows and Linux differ. Each desktop file makes its components once for each platform (desktopControls, desktopLibrary and the rest), and each draws the platform's own components as P.<Name>.
+  // What sets the platforms apart: `glyphs`, the Glyph set (SF Symbols on macOS, Material Symbols on Windows and Linux, since Apple licenses SF Symbols for its own platforms only); `face`, the class on each component's root that sets its text face (none on macOS, whose styles draw SF); `windowControls`, the traffic lights at the window's top left (`lights`) or the app's own window buttons at the title bar's right (`buttons`); `QueuePanel`, the side pane's queue, which only the Mac app draws yet.
+  var MAC = { glyphs: 'mac', face: null, windowControls: 'lights', QueuePanel: MacQueuePanel };
+  // <el> with the face class on each host element at its root, or at a fragment's: a component's own root, so the face reaches its parts and never a component that another passes in.
+  function withFace(el, face) {
+    if (!el || typeof el !== 'object') return el;
+    if (el.type === React.Fragment) return React.cloneElement(el, null, React.Children.map(el.props.children, function (c) { return withFace(c, face); }));
+    if (typeof el.type !== 'string') return el;
+    return React.cloneElement(el, { className: cx(face, el.props.className) });
+  }
+  // Sets each of <parts> on the platform P as P.<Name>, drawn with the platform's face on its root.
+  function desktopParts(P, parts) {
+    Object.keys(parts).forEach(function (name) {
+      var draw = parts[name];
+      P[name] = P.face ? function (props) { return withFace(draw(props), P.face); } : draw;
+    });
+  }
+  // The controls that the Mac app and its Windows and Linux port draw alike, made for the platform P (desktopParts).
+  function desktopControls(P) {
+    // The round back button before a page's heading, named for where it goes back to (`to`): a Settings page under another, a person's or a work's page in the Library's heading, a playlist open in the side pane.
+    function BackButton(props) {
+      return h('button', { type: 'button', className: 'bae-m-back', 'aria-label': 'Back to ' + props.to },
+        h(Glyph, { set: P.glyphs, name: 'down', point: 'backward', size: 'small' }));
+    }
+    // The row piece every Mac row with a leading icon is built from: `lead` in the leading column (size-lead wide, centred on the first line, kept even when empty so the text edge holds), the content, then `trail`. It has no inset of its own: the row it sits in places it.
+    function Item(props) {
+      var trail = kids(props.trail);
+      // `centerLead`, `centerTrail`: the lead or the trail sits at the middle of the body's lines, not on its first line. `startLead`: the lead sits at the column's left edge, not its centre, so a link's mark lines up with the column's edge. `wide`: the content starts 10px (`space-group` less `space-line`) after the lead, not `space-related`.
+      return h('div', { className: cx('bae-m-item', props.centerLead && 'bae-m-item-center-lead', props.centerTrail && 'bae-m-item-center-trail', props.wide && 'bae-m-item-wide', props.startLead && 'bae-m-item-start-lead') }, h('span', { className: 'bae-m-item-lead' }, props.lead), h('div', { className: 'bae-m-item-body' }, props.children), trail.length ? h('span', { className: 'bae-m-item-trail' }, trail) : null);
+    }
+    function Button(props) {
+      var kind = props.kind || 'secondary';
+      var rest = {
+        type: 'button',
+        disabled: !!props.off,
+        // `menu`: the button opens a menu (SwiftUI's `Menu` styled as a button), which macOS reads as a pop-up button.
+        'aria-haspopup': props.menu ? 'menu' : null,
+        onClick: props.onClick,
+        // `stage`: on the image viewer's stage, dark in both modes, the button draws in dark mode's colours, its own fill and edge included.
+        'data-theme': props.stage ? 'dark' : null,
+        className: cx('bae-m-btn', 'bae-m-btn-' + kind, props.size && props.size !== 'regular' && 'bae-m-btn-' + props.size, props.destructive && 'bae-m-btn-destructive', props.muted && 'bae-m-btn-muted', props.stage && 'bae-m-btn-stage', props.neutral && 'bae-m-btn-neutral', props.tinted && 'bae-m-btn-tinted')
+      };
+      if (kind === 'icon') {
+        var icon = props.icon || 'copy';
+        rest['aria-label'] = props.label || icon;
+        return h('button', rest, h(Glyph, { set: P.glyphs, name: icon === 'check' ? 'checkmark' : 'copy', weight: icon === 'check' ? 'semibold' : null, size: 'small' }));
+      }
+      // `label` beside words names a button whose words don't say what it does, such as the ⋯ that opens the Metadata menu.
+      if (props.children != null && props.label != null) rest['aria-label'] = props.label;
+      var content = props.children != null ? props.children : props.label;
+      return h('button', rest, props.labelTowardStart ? h('span', { className: 'bae-m-btn-label-start' }, content) : content);
+    }
+    function SegmentedControl(props) {
+      var options = String(props.options || '').split(',').map(function (o) { return o.trim(); }).filter(Boolean);
+      // `off` dims the whole control while none of its options can be chosen.
+      // `label` names the group, as VoiceOver reads it.
+      return h('span', { className: cx('bae-m-segmented', props.off && 'bae-off'), role: 'radiogroup', 'aria-label': props.label || null, 'aria-disabled': props.off ? true : null },
+        options.map(function (o, index) {
+          var icon = props.segmentIcon;
+          var marked = icon && icon.index === index;
+          return h('span', { key: o, role: 'radio', 'aria-checked': o === props.selected, className: cx('bae-m-segment', o === props.selected && 'bae-m-segment-on') },
+            marked ? h(Glyph, { set: P.glyphs, name: icon.name, size: 'small' }) : null,
+            marked ? h('span', null, o) : o);
+        }));
+    }
+    var spinner = Spinner('bae-m', 16);
+    function Menu(props) {
+      return h('div', { className: 'bae-m-menu', role: 'menu' }, props.children);
+    }
+    // `divider`: a line between groups of items, as NSMenu's separator item. `off`: an item that can't be chosen now, greyed, as NSMenu disables one.
+    // One line of a MacMenu: an item (checked, highlighted, off), a `heading` over a group of items, a `divider`, or a `submenu`, whose › opens more items and which may carry an `accessory` before the ›: `problem` (a red ! in a circle, for a folder whose scan failed or that bae is not watching), `scanning` (a spinner) or `network` (SF Symbols' network), with `help` as its hover text.
+    function MenuItem(props) {
+      if (props.divider) return h('div', { className: 'bae-m-menu-sep', role: 'separator' });
+      if (props.heading) return h('div', { className: 'bae-m-menu-heading', role: 'presentation' }, props.children);
+      var on = props.highlighted && !props.off;
+      var accessory = props.submenu && props.accessory ? h('span', { className: cx('bae-m-menu-accessory', !on && props.accessory === 'problem' && 'bae-m-menu-accessory-problem') },
+        props.accessory === 'problem' ? h(Glyph, { set: P.glyphs, name: 'warning', weight: 'medium', size: 'small' })
+          : props.accessory === 'scanning' ? h(P.Spinner, { size: 11 })
+          : h(Glyph, { set: P.glyphs, name: 'network', size: 'small' })) : null;
+      return h('div', { className: cx('bae-m-menu-item', on && 'bae-m-menu-item-on', props.off && 'bae-m-menu-item-off'), role: props.submenu ? 'menuitem' : 'menuitemradio', 'aria-checked': props.submenu ? null : !!props.checked, 'aria-haspopup': props.submenu ? 'menu' : null, 'aria-disabled': props.off ? true : null, title: props.help || null },
+        h('span', { className: 'bae-m-menu-check', 'aria-hidden': true }, props.checked ? h(Glyph, { set: P.glyphs, name: 'checkmark', size: 'chip' }) : null),
+        props.children,
+        props.submenu ? h('span', { className: 'bae-m-menu-trail' }, accessory,
+          h(Glyph, { set: P.glyphs, name: 'down', point: 'forward', size: 'badge', weight: 'bold' })) : null);
+    }
+    return { BackButton: BackButton, Item: Item, Button: Button, SegmentedControl: SegmentedControl, Spinner: spinner, Menu: Menu, MenuItem: MenuItem };
+  }
+  desktopParts(MAC, desktopControls(MAC));
+  var MacBackButton = MAC.BackButton, MacItem = MAC.Item, MacButton = MAC.Button, MacSegmentedControl = MAC.SegmentedControl, MacSpinner = MAC.Spinner, MacMenu = MAC.Menu, MacMenuItem = MAC.MenuItem;
   var PANES = ['Appearance', 'Library', 'Playback', 'Transfers', 'Storage', 'Import', 'Save as', 'Subsonic', 'Automation', 'About'];
-
   // The traffic lights at a window's top left: close, minimize, zoom.
   // `inset`: over an inset sidebar, which sits 8pt in from the window's edge, so the lights keep their place on the sidebar's corner.
   // `inactive`: the window is not the key window, so macOS draws all three lights grey.
   function macLights(inset, inactive) { return h('div', { className: cx('bae-m-lights', inset && 'bae-m-lights-inset', inactive && 'bae-m-lights-inactive'), 'aria-hidden': true }, h('span', null), h('span', null), h('span', null)); }
-
   // A window as AppKit draws one whose content reaches under its title bar, with no chrome of the app's: the rounded window, the traffic lights where AppKit places them, and the content. As wide as its place unless `width` is given.
   function MacWindow(props) {
     return h('div', { className: 'bae-m-window bae-m-window-column', style: { width: props.width ? Number(props.width) : null, height: Number(props.height || 240) } },
       macLights(), props.children);
   }
-
   // The welcome window: the rounded window, 690 by 600 unless given, its traffic lights at the top left, its screens stacked inside.
   function MacWelcomeWindow(props) {
     return h('div', { className: 'bae-m-window bae-m-window-column bae-m-welcomewin', style: { width: Number(props.width || 690), height: Number(props.height || 600) } },
       macLights(), props.children);
   }
-
   // The camera's picture in the Scan a code sheet, 300pt tall with a card's corners. `state`: `starting` (the default) while the camera opens, `denied` when camera access is off, `unavailable` with no camera, `camera` once its picture shows. Until the picture shows, the area says why in secondary text on the well.
   function MacQRScanner(props) {
     var state = props.state || 'starting';
     var words = { starting: 'Starting camera…', denied: 'Camera access is off. Enable it in System Settings, or paste the code below.', unavailable: 'No camera available. Paste the code below instead.' }[state];
     return h('div', { className: cx('bae-m-qrscan', state === 'camera' && 'bae-m-qrscan-camera'), role: state === 'camera' ? 'img' : null, 'aria-label': state === 'camera' ? 'Camera' : null }, words ? h('span', null, words) : null);
   }
-
   // A window that walks through one step of joining or adding a device, centred in the window: a headline, an optional line under it, then the step's own content and its buttons (MacStepActions), a section apart. The buttons follow what they act on rather than sitting at the window's foot. The welcome window has no title bar text, so the headline is the only place that says where you are.
   function MacStep(props) {
     return h('div', { className: 'bae-m-step' },
@@ -38,7 +121,6 @@
   function MacStepActions(props) {
     return h('div', { className: 'bae-m-step-actions' }, props.children);
   }
-
   // macOS's own alert (NSAlert as a sheet), as macOS 27 draws it: centred over the window, which macOS dims as it dims the window behind a sheet, with the app icon, the bold title and the message in the body type, then the buttons. Two buttons sit side by side at equal width with the default on the right (list it first); three or more stack, the default on top, and so do two when a label is wider than its half of the row. A title and message that each fit on one line centre the alert's icon and words; a wrapped line, `details` or `suppress` sets them on the left. Each button is `size="alert"`: `kind="primary"` on the default, or `destructive` when it removes something. `details` (an error's causes, one a line) adds a `MacErrorDetails` under the message, where NSAlert holds its accessory view: the Activity panel's problems open such an alert. `suppress` adds NSAlert's checkbox that stops the alert asking again, under the message ("Do not show this again"; `suppressOn` ticks it). `overSheet`: the alert is raised over a sheet and hangs from it, so macOS dims only that sheet: the alert lays no dimming of its own over the window, and a board gives the sheet under `dimmed`. `undimmed`: macOS greys nothing behind an alert on the Storage Manager window, so a board over that window sets it. Its face is macOS's glass (the glass token) over a blur of what is behind it.
   function MacAlert(props) {
     var text = React.useRef(null), row = React.useRef(null), stackState = React.useState(false), centredState = React.useState(false);
@@ -70,13 +152,6 @@
         // The buttons come default first and read in the order they show: side by side the default is on the right, stacked it is on top.
         h('div', { ref: row, className: cx('bae-m-alert-buttons', stacked && 'bae-m-alert-buttons-stacked') }, stacked ? buttons : buttons.slice().reverse())));
   }
-
-  // The round back button before a page's heading, named for where it goes back to (`to`): a Settings page under another, a person's or a work's page in the Library's heading, a playlist open in the side pane.
-  function MacBackButton(props) {
-    return h('button', { type: 'button', className: 'bae-m-back', 'aria-label': 'Back to ' + props.to },
-      h(Glyph, { set: 'mac', name: 'down', point: 'backward', size: 'small' }));
-  }
-
   // The Settings window's list of panes, on its inset panel; the window's traffic lights sit over its top. `pane` is the open pane, marked current as the app's sidebar marks its row selected; `status` puts a chip in `statusTone` (warning unless given) on `statusPane`; `statusLabel` names the chip to a screen reader when its own words draw a symbol.
   function MacSettingsSidebar(props) {
     return h('nav', { className: 'bae-m-sidebar', 'aria-label': 'Settings panes' },
@@ -87,14 +162,12 @@
           flagged ? h(StatusChip, { tone: props.statusTone || 'warning' }, props.status) : null);
       }));
   }
-
   // A Settings pane's heading, with the back button before it on a page inside a pane (`back`, where the button goes back to).
   function MacPageHeading(props) {
     return h('div', { className: 'bae-m-heading' },
       props.back ? h(MacBackButton, { to: props.back }) : null,
       h('h1', null, props.title));
   }
-
   // The Settings window, 690 by 600 unless given: its traffic lights over the panes' sidebar, beside the open pane under its heading (`title`, with `back` on a page inside a pane). `front`: the window stands in front of another window, so it casts the shadow macOS draws under a front window.
   function MacSettingsWindow(props) {
     return h('div', { className: cx('bae-m-window', props.front && 'bae-m-window-front'), style: { width: Number(props.width || 690), height: Number(props.height || 600) } },
@@ -104,36 +177,30 @@
         h(MacPageHeading, { title: props.title, back: props.back }),
         props.children));
   }
-
   function MacSection(props) {
     return h('section', { className: 'bae-m-section' },
       props.title ? h('div', { className: 'bae-m-section-title' }, props.title) : null,
       props.children);
   }
-
   function MacBox(props) {
     var list = kids(props.children);
     var out = divided(list);
     if (props.empty && list.length === 0) out.push(h('div', { key: 'e', className: 'bae-m-box-empty' }, props.empty));
     return h('div', { className: cx('bae-m-box', props.className) }, out);
   }
-
   // What belongs to the row above it and is more than one setting: a field with its explanation under a switch, say. It joins that row as a nested row does, with no line between them, its text in secondary on the rows' left edge.
   function MacNested(props) {
     return h('div', { className: 'bae-m-nested' }, kids(props.children));
   }
-
   // An ⓘ after a row's name, for what the name can't say in a word: what Discogs is, say. Clicking it opens a popover with `text` (a board draws the open popover with MacPopover, since a box crops what spills out of it).
   function MacInfoTip(props) {
     // The app draws info.circle in the row's body text, regular, as a plain button around the symbol.
     return h(Glyph, { set: 'mac', name: 'info', weight: 'regular', size: tokenPoints('type-body-size'), button: props.label || 'More info', className: 'bae-muted' });
   }
-
   // A port number: a field five digits wide that takes digits only, its label hidden (the row says Port). `state`: normal, focused, error, off. What's wrong with it goes on the row's second line, not under the field.
   function MacPortField(props) {
     return h('div', { className: 'bae-m-portfield' }, h(MacTextField, { label: props.label || 'Port', labelHidden: true, value: props.value, state: props.state }));
   }
-
   // A code the person reads off a receiver's screen and types: one box per digit (`digits`, which core states). The field rings the box where the next digit goes while the field is `focused`, and shows each digit as the person types it. `state`: normal, focused, error, off. What's wrong goes under the boxes, in red. `selected`, with `error`: the field has the keyboard again with the refused digits selected, so typing replaces them; the red boxes draw neither a ring nor the selection, as the app's hidden editor draws nothing, so only the marks for the shots' check say so.
   function MacPinField(props) {
     var state = props.state || 'normal';
@@ -149,7 +216,6 @@
       h('div', { role: 'textbox', 'aria-label': props.label || 'PIN', 'aria-disabled': state === 'off' ? true : null, className: cx('bae-m-pin-cells', selected && 'bae-m-pin-focused', selected && 'bae-m-pin-selected') }, cells),
       isError && props.error ? h(MacErrorLine, null, props.error) : null);
   }
-
   // Text someone may want to paste elsewhere (an address, an id): selectable, with a copy button after it that shows while the pointer is over the text or the button has focus. `after`: words that follow the text but aren't copied (“(Wi-Fi)”), before the button. `hover` draws that state.
   function MacCopyText(props) {
     return h('span', { className: cx('bae-m-copytext', props.hover && 'bae-m-copytext-hover') },
@@ -157,7 +223,6 @@
       props.after ? h('span', null, props.after) : null,
       h('button', { type: 'button', className: 'bae-m-copytext-btn', 'aria-label': props.label || 'Copy' }, h(Glyph, { set: 'mac', name: 'copy', size: 'small' })));
   }
-
   function MacRow(props) {
     var trail = kids(props.children);
     var openFolder = props.chevron === 'open-folder';
@@ -188,13 +253,6 @@
       trail.length ? h('span', { className: 'bae-m-row-trail' }, trail) : null,
       chevron);
   }
-
-  // The row piece every Mac row with a leading icon is built from: `lead` in the leading column (size-lead wide, centred on the first line, kept even when empty so the text edge holds), the content, then `trail`. It has no inset of its own: the row it sits in places it.
-  function MacItem(props) {
-    var trail = kids(props.trail);
-    // `centerLead`, `centerTrail`: the lead or the trail sits at the middle of the body's lines, not on its first line. `startLead`: the lead sits at the column's left edge, not its centre, so a link's mark lines up with the column's edge. `wide`: the content starts 10px (`space-group` less `space-line`) after the lead, not `space-related`.
-    return h('div', { className: cx('bae-m-item', props.centerLead && 'bae-m-item-center-lead', props.centerTrail && 'bae-m-item-center-trail', props.wide && 'bae-m-item-wide', props.startLead && 'bae-m-item-start-lead') }, h('span', { className: 'bae-m-item-lead' }, props.lead), h('div', { className: 'bae-m-item-body' }, props.children), trail.length ? h('span', { className: 'bae-m-item-trail' }, trail) : null);
-  }
   // A row of a MacBox whose label takes a column labelWidth wide and whose field fills the rest.
   function MacFieldRow(props) {
     var fieldId = React.useId();
@@ -206,30 +264,6 @@
       props.label == null ? null : h(namesField ? 'label' : 'span', { htmlFor: namesField ? fieldId : null, className: 'bae-m-fieldrow-label', style: { width: Number(props.labelWidth || 90) } }, props.label),
       h('div', { className: 'bae-m-fieldrow-content' }, children));
   }
-
-  function MacButton(props) {
-    var kind = props.kind || 'secondary';
-    var rest = {
-      type: 'button',
-      disabled: !!props.off,
-      // `menu`: the button opens a menu (SwiftUI's `Menu` styled as a button), which macOS reads as a pop-up button.
-      'aria-haspopup': props.menu ? 'menu' : null,
-      onClick: props.onClick,
-      // `stage`: on the image viewer's stage, dark in both modes, the button draws in dark mode's colours, its own fill and edge included.
-      'data-theme': props.stage ? 'dark' : null,
-      className: cx('bae-m-btn', 'bae-m-btn-' + kind, props.size && props.size !== 'regular' && 'bae-m-btn-' + props.size, props.destructive && 'bae-m-btn-destructive', props.muted && 'bae-m-btn-muted', props.stage && 'bae-m-btn-stage', props.neutral && 'bae-m-btn-neutral', props.tinted && 'bae-m-btn-tinted')
-    };
-    if (kind === 'icon') {
-      var icon = props.icon || 'copy';
-      rest['aria-label'] = props.label || icon;
-      return h('button', rest, h(Glyph, { set: 'mac', name: icon === 'check' ? 'checkmark' : 'copy', weight: icon === 'check' ? 'semibold' : null, size: 'small' }));
-    }
-    // `label` beside words names a button whose words don't say what it does, such as the ⋯ that opens the Metadata menu.
-    if (props.children != null && props.label != null) rest['aria-label'] = props.label;
-    var content = props.children != null ? props.children : props.label;
-    return h('button', rest, props.labelTowardStart ? h('span', { className: 'bae-m-btn-label-start' }, content) : content);
-  }
-
   // `code`: a field for a restore code or an invite, typed or pasted: several lines tall, monospaced, the code in groups of four as Settings shows it.
   function MacTextField(props) {
     var state = props.state || 'normal';
@@ -272,7 +306,6 @@
         props.children),
       line ? h('div', { className: 'bae-m-field-note', style: auto ? null : { marginLeft: bare ? 0 : lw + 12 } }, isError ? h(MacErrorLine, null, line) : line) : null);
   }
-
   // A choice drawn as pictures, as macOS draws Light and Dark: each option's picture (the children, one per option, in order) over a radio and the option's name. The chosen picture has the accent ring. `options` names the options, `selected` the chosen one, `label` the group for VoiceOver.
   function MacPictureChoice(props) {
     var options = String(props.options || '').split(',').map(function (o) { return o.trim(); }).filter(Boolean);
@@ -286,7 +319,6 @@
             h('span', { className: cx('bae-m-radio-dot', on && 'bae-m-radio-dot-on'), 'aria-hidden': true }), o));
       }));
   }
-
   function MacRadio(props) {
     return h('div', { className: 'bae-m-row bae-m-radio', role: 'radio', 'aria-checked': !!props.checked, onClick: props.onClick },
       h('span', { className: cx('bae-m-radio-dot', props.checked && 'bae-m-radio-dot-on'), 'aria-hidden': true }),
@@ -294,7 +326,6 @@
         props.label,
         props.note ? h('span', { className: 'bae-m-row-note' }, props.note) : null));
   }
-
   // macOS's pop-up (a Picker in the menu style): the chosen value as text, then a round button holding the up-and-down chevron.
   // `native`: AppKit's own NSPopUpButton, as in the save panel, which draws a filled bezel with the value 12 pt in and the chevrons at its end.
   // `open` draws its menu as macOS opens it: over the control, the chosen item on the button's line with its words over the value's,
@@ -320,22 +351,6 @@
         ? h(Glyph, { set: 'mac', name: 'updown', size: 10 })
         : h('span', { className: 'bae-m-popupbutton-mark', 'aria-hidden': true }, h(Glyph, { set: 'mac', name: 'updown', size: 'badge' })));
   }
-
-
-  function MacSegmentedControl(props) {
-    var options = String(props.options || '').split(',').map(function (o) { return o.trim(); }).filter(Boolean);
-    // `off` dims the whole control while none of its options can be chosen.
-    // `label` names the group, as VoiceOver reads it.
-    return h('span', { className: cx('bae-m-segmented', props.off && 'bae-off'), role: 'radiogroup', 'aria-label': props.label || null, 'aria-disabled': props.off ? true : null },
-      options.map(function (o, index) {
-        var icon = props.segmentIcon;
-        var marked = icon && icon.index === index;
-        return h('span', { key: o, role: 'radio', 'aria-checked': o === props.selected, className: cx('bae-m-segment', o === props.selected && 'bae-m-segment-on') },
-          marked ? h(Glyph, { set: 'mac', name: icon.name, size: 'small' }) : null,
-          marked ? h('span', null, o) : o);
-      }));
-  }
-
   // The system stepper: a small rounded box of an up and a down arrow beside a count, named by what it counts (`label`).
   // macOS reads it as one stepper with that label, its arrows part of the control as a scroll bar's buttons are, so the arrows stay out of the reading order. `off`: the stepper and its arrows are disabled.
   function MacStepper(props) {
@@ -346,7 +361,6 @@
       h('button', { type: 'button', className: 'bae-plainbtn', 'aria-hidden': true, tabIndex: -1, disabled: off || count >= 99 }, h(Glyph, { set: 'mac', name: 'down', size: 10, turn: 180 })),
       h('button', { type: 'button', className: 'bae-plainbtn', 'aria-hidden': true, tabIndex: -1, disabled: off || count <= 1 }, h(Glyph, { set: 'mac', name: 'down', size: 10 })));
   }
-
   // DisclosureGroup in a grouped form: its own box, the chevron leading inside the label row and turning down when open; the rows it shows are indented to the label.
   function MacDisclosure(props) {
     var s = React.useState(!!props.open);
@@ -356,7 +370,6 @@
       props.label || 'Advanced');
     return h(MacBox, { className: 'bae-m-disclosure' }, toggle, open ? props.children : null);
   }
-
   // `overlay` draws the sheet as macOS presents it over its window: centred in the window, the window behind it dimmed as macOS dims it, with no scrim of the app's. Without it, the sheet's face alone, hung under a title bar's height.
   // `height` makes a large sheet, such as an editor or a gallery: a fixed `width` and `height` (kept inside the window), no padding, and the content, which lays itself out, filling the face and clipped to its corners.
   // `nested`, with `overlay`: the sheet hangs from the sheet under it, which has `dimmed`. macOS dims only that sheet: the window keeps the dimming of the sheet under, and its lights stay as that sheet leaves them.
@@ -372,7 +385,6 @@
     if (!props.overlay) return panel;
     return h('div', { className: cx('bae-m-scrim bae-m-scrim-centred bae-m-scrim-sheet', props.nested && 'bae-m-scrim-nested') }, panel);
   }
-
   // `split` sets the first child apart on the left, or the first `split` children when it is a number, in their own box so a wrapper around them can't swallow the spacing.
   function MacSheetFooter(props) {
     var list = kids(props.children);
@@ -381,26 +393,20 @@
     return h('div', { className: 'bae-m-sheet-footer' },
       h('div', { className: 'bae-m-sheet-footer-lead' }, list.slice(0, lead)), list.slice(lead));
   }
-  var MacSpinner = Spinner('bae-m', 16);
   var MacProgress = Progress('bae-m');
-
   // A labelled control in a sheet's form: the label above the control and its note under it, all on the form's one left edge (`label`, `note`; the control is the child).
   // The control takes the field's label as its name, as VoiceOver reads it, and draws no label of its own: a text field's label is hidden, a segmented control names its group.
   function MacFormField(props) {
     var named = kids(props.children).map(function (c) { var p = inner(c); return p && typeof p.type === 'function' ? rewrap(c, React.cloneElement(p, { label: props.label, labelHidden: true })) : c; });
     return h('div', { className: 'bae-m-formfield' }, h('span', { className: 'bae-m-formfield-label' }, props.label), named, props.note ? h('div', { className: 'bae-m-formfield-note' }, props.note) : null);
   }
-
   function MacNote(props) {
     return h('div', { className: 'bae-m-note' }, props.children);
   }
-
   // One value of a file name pattern, as macOS's token field draws it: the system's blue, its words in the field's font, small corners, no ×.
   function MacToken(props) { return h('span', { className: 'bae-m-token' }, props.children); }
-
   // A red line under a field that says what is wrong with what the person typed, on the field's leading edge.
   function MacErrorLine(props) { return h('div', { className: 'bae-m-errorline' }, props.children); }
-
   // How Save as… names each track's file, one pattern for every format: the pattern's values as macOS's own tokens, with the text typed between them, a preview of a name it makes right under the field, as its help line, and the values it can add. `pattern`: the text, with each value in brackets ("[Artist] - [Album]"); `add`: comma-separated; `preview`: the name it shows; `error`: why the typed text makes no name, in the preview's place.
   function MacFileNameField(props) {
     var split = function (s) { return String(s || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean); };
@@ -413,7 +419,6 @@
         : props.preview ? h('div', { className: 'bae-m-filename-preview' }, 'Preview: ', h('span', { className: 'bae-m-filename-name' }, props.preview)) : null,
       h('div', { className: 'bae-m-filename-add' }, 'Add:', split(props.add).map(function (t) { return h('button', { key: t, type: 'button', className: 'bae-plainbtn bae-m-tokenadd' }, t); })));
   }
-
   function MacSwitch(props) {
     var s = React.useState(!!props.on);
     var on = s[0];
@@ -421,24 +426,3 @@
       h('span', { className: 'bae-m-switch-knob' }));
   }
   var MacAccentPicker = accentPicker('bae-m-accents', true, false, true);
-
-  function MacMenu(props) {
-    return h('div', { className: 'bae-m-menu', role: 'menu' }, props.children);
-  }
-
-  // `divider`: a line between groups of items, as NSMenu's separator item. `off`: an item that can't be chosen now, greyed, as NSMenu disables one.
-  // One line of a MacMenu: an item (checked, highlighted, off), a `heading` over a group of items, a `divider`, or a `submenu`, whose › opens more items and which may carry an `accessory` before the ›: `problem` (a red ! in a circle, for a folder whose scan failed or that bae is not watching), `scanning` (a spinner) or `network` (SF Symbols' network), with `help` as its hover text.
-  function MacMenuItem(props) {
-    if (props.divider) return h('div', { className: 'bae-m-menu-sep', role: 'separator' });
-    if (props.heading) return h('div', { className: 'bae-m-menu-heading', role: 'presentation' }, props.children);
-    var on = props.highlighted && !props.off;
-    var accessory = props.submenu && props.accessory ? h('span', { className: cx('bae-m-menu-accessory', !on && props.accessory === 'problem' && 'bae-m-menu-accessory-problem') },
-      props.accessory === 'problem' ? h(Glyph, { set: 'mac', name: 'warning', weight: 'medium', size: 'small' })
-        : props.accessory === 'scanning' ? h(MacSpinner, { size: 11 })
-        : h(Glyph, { set: 'mac', name: 'network', size: 'small' })) : null;
-    return h('div', { className: cx('bae-m-menu-item', on && 'bae-m-menu-item-on', props.off && 'bae-m-menu-item-off'), role: props.submenu ? 'menuitem' : 'menuitemradio', 'aria-checked': props.submenu ? null : !!props.checked, 'aria-haspopup': props.submenu ? 'menu' : null, 'aria-disabled': props.off ? true : null, title: props.help || null },
-      h('span', { className: 'bae-m-menu-check', 'aria-hidden': true }, props.checked ? h(Glyph, { set: 'mac', name: 'checkmark', size: 'chip' }) : null),
-      props.children,
-      props.submenu ? h('span', { className: 'bae-m-menu-trail' }, accessory,
-        h(Glyph, { set: 'mac', name: 'down', point: 'forward', size: 'badge', weight: 'bold' })) : null);
-  }

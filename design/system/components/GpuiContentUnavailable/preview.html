@@ -1,0 +1,19 @@
+<!-- @dsCard section="Windows and Linux" group="Waits, notices and errors" height=820 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiContentUnavailable</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
+  // Each row is a pane 240 points high, the least the message takes, with the message centred in it.
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Title', h(B.GpuiContentUnavailable, { title: 'No albums' })),
+    W('Description', h(B.GpuiContentUnavailable, { title: 'No albums', description: 'Import some music to get started' })),
+    W('Actions', h(B.GpuiContentUnavailable, { title: 'No albums', description: 'Import some music to get started' }, h(B.GpuiButton, null, 'Import folder…'), h(B.GpuiButton, null, 'Add Discogs key…')))));
+</script>
+</body>
+</html>

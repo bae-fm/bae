@@ -1,0 +1,24 @@
+<!-- @dsCard section="Windows and Linux" group="Windows and screens" height=700 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiTitleBar</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  // Each bar is as wide as the main window's preview draws it, 1100pt, which is wider than the window's 900pt minimum, so the page scrolls sideways in a narrow column instead of squeezing the bar.
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell bae-preview-cell-fit' }, h('div', { style: { width: 1100 } }, c))); }
+  function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Library', h(B.GpuiTitleBar, { section: 'Library' })),
+    W('Import', h(B.GpuiTitleBar, { section: 'Import' })),
+    W('Searching', h(B.GpuiTitleBar, Object.assign({ section: 'Library' }, { search: 'harbor', searchFocused: true }))),
+    W('Moving', h(B.GpuiTitleBar, Object.assign({ section: 'Library' }, { sync: 'moving' }))),
+    W('Attention', h(B.GpuiTitleBar, Object.assign({ section: 'Library' }, { sync: 'attention' }))),
+    W('Paused', h(B.GpuiTitleBar, Object.assign({ section: 'Library' }, { sync: 'paused' }))),
+    W('Picture', h(B.GpuiTitleBar, Object.assign({ section: 'Library' }, { avatarImage: 'Ines Hart' }))),
+    W('Inactive', h(B.GpuiTitleBar, Object.assign({ section: 'Library' }, { inactive: true })))));
+</script>
+</body>
+</html>

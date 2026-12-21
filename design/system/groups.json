@@ -1392,5 +1392,231 @@
         ]
       }
     ]
+  },
+  {
+    "name": "Windows and Linux",
+    "about": "The Windows and Linux app's components: the Mac app's, ported to GPUI. Each draws as its Mac counterpart does, with its text in Inter, its glyphs from Material Symbols and the app's own window buttons.",
+    "groups": [
+      {
+        "name": "Windows and screens",
+        "about": "The frame every board of the app sits in: the main window and its title bar.",
+        "subgroups": [
+          {
+            "name": "The main window",
+            "about": "The main window, in which the library, the side pane and the now playing bar sit.",
+            "components": [
+              "GpuiMainWindow"
+            ]
+          },
+          {
+            "name": "The title bar",
+            "about": "The title bar and its pieces: the section tabs, the Activity button and the avatar, then the window's own buttons.",
+            "components": [
+              "GpuiTitleBar",
+              "GpuiSectionTabs",
+              "GpuiActivityButton",
+              "GpuiAvatarButton"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Buttons and choices",
+        "about": "The controls a person presses or sets.",
+        "subgroups": [
+          {
+            "name": "Buttons",
+            "about": "The buttons a person presses.",
+            "components": [
+              "GpuiButton",
+              "GpuiIconButton",
+              "GpuiCloseButton",
+              "GpuiBackButton"
+            ]
+          },
+          {
+            "name": "Choices",
+            "about": "The controls a person sets: a checkbox, a segmented control and the sort.",
+            "components": [
+              "GpuiCheckbox",
+              "GpuiSegmentedControl",
+              "GpuiSortCriteria",
+              "GpuiSortPill"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Fields",
+        "about": "Where a person types: the search field.",
+        "subgroups": [
+          {
+            "name": "Typing",
+            "about": "The search field in the title bar.",
+            "components": [
+              "GpuiSearchField"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Settings sections, boxes and rows",
+        "about": "The pieces of a row.",
+        "subgroups": [
+          {
+            "name": "What sits in a row",
+            "about": "A row's leading glyph and its text, which a notice draws its glyph and words in.",
+            "components": [
+              "GpuiItem"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Menus",
+        "about": "A menu and its items, and the ⋯ button that holds a row's actions.",
+        "components": [
+          "GpuiMenu",
+          "GpuiMenuItem",
+          "GpuiMoreMenu"
+        ]
+      },
+      {
+        "name": "Waits, notices and errors",
+        "about": "How bae says it is busy, that something went wrong, or that there is nothing to show.",
+        "subgroups": [
+          {
+            "name": "Notices",
+            "about": "How bae says that something went wrong or needs the person.",
+            "components": [
+              "GpuiNotice"
+            ]
+          },
+          {
+            "name": "Waiting and nothing to show",
+            "about": "How bae says it is busy, how far along it is, what will appear while it loads, and that there is nothing to show.",
+            "components": [
+              "GpuiSpinner",
+              "GpuiContentUnavailable"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Library",
+        "about": "The albums grid under the library's heading.",
+        "subgroups": [
+          {
+            "name": "Albums",
+            "about": "The albums grid under the library's heading.",
+            "components": [
+              "GpuiLibraryHeading",
+              "GpuiAlbumGrid"
+            ]
+          },
+          {
+            "name": "Album tiles",
+            "about": "One album in the grid: its cover, title, artists and year.",
+            "components": [
+              "GpuiAlbumTile"
+            ]
+          },
+          {
+            "name": "Artists and composers",
+            "about": "The heading over an artist's albums when the grid is grouped by artist.",
+            "components": [
+              "GpuiArtistGroupHeading"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Album page",
+        "about": "An album open in the grid: its panel and header, and its tracks by side or disc.",
+        "subgroups": [
+          {
+            "name": "The panel",
+            "about": "The open album, as it opens under its tile.",
+            "components": [
+              "GpuiAlbumPanel"
+            ]
+          },
+          {
+            "name": "The header",
+            "about": "An album's header, and the tag that explains a value in it.",
+            "components": [
+              "GpuiAlbumHeader",
+              "GpuiHelpTag"
+            ]
+          },
+          {
+            "name": "The header's controls",
+            "about": "The release picker in an album's header.",
+            "components": [
+              "GpuiReleasePicker"
+            ]
+          },
+          {
+            "name": "Tracks",
+            "about": "An album's tracks by side or disc.",
+            "components": [
+              "GpuiTrackColumns",
+              "GpuiEyebrow"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Playing",
+        "about": "What plays now: the now playing bar, its controls, the seek bar and the pause between sides.",
+        "subgroups": [
+          {
+            "name": "Now playing",
+            "about": "The now playing bar.",
+            "components": [
+              "GpuiNowPlayingBar"
+            ]
+          },
+          {
+            "name": "Controls",
+            "about": "Play and pause, previous and next, the seek bar and the volume.",
+            "components": [
+              "GpuiTransport",
+              "GpuiPlayPause",
+              "GpuiSeekBar",
+              "GpuiVolumeSlider"
+            ]
+          },
+          {
+            "name": "Between sides",
+            "about": "The pause between sides or discs.",
+            "components": [
+              "GpuiSidePause"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Queue, playlists and history",
+        "about": "The track rows every list draws, and the tag that names a person.",
+        "subgroups": [
+          {
+            "name": "Playlists",
+            "about": "The tag that names a person.",
+            "components": [
+              "GpuiPersonTag"
+            ]
+          },
+          {
+            "name": "Track rows",
+            "about": "The row every track list draws: an album's tracks, a playlist, the queue, History, search, a work's recordings.",
+            "components": [
+              "GpuiTrackRow",
+              "GpuiTrackLead"
+            ]
+          }
+        ]
+      }
+    ]
   }
 ]

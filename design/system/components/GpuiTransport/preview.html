@@ -1,0 +1,20 @@
+<!-- @dsCard section="Windows and Linux" group="Playing" height=380 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiTransport</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    N('Paused', h(B.GpuiTransport, {})),
+    N('Playing', h(B.GpuiTransport, { playing: true })),
+    N('Waiting', h(B.GpuiTransport, { playing: true, waiting: true })),
+    N('Shuffle', h(B.GpuiTransport, { shuffle: true })),
+    N('Repeat', h(B.GpuiTransport, { repeat: true }))));
+</script>
+</body>
+</html>

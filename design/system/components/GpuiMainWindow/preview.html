@@ -1,0 +1,26 @@
+<!-- @dsCard section="Windows and Linux" group="Windows and screens" height=5054 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiMainWindow</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell bae-preview-cell-fit' }, c)); }
+  function slot(t) { return h('div', { className: 'bae-preview-slot', style: { margin: 'var(--space-group)' } }, t || 'Content'); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Library', h(B.GpuiMainWindow, { width: 1100, height: 520, trackTitle: 'Low Tide Hours', trackArtist: 'Mara Quill', trackAlbum: 'Low Tide Hours', playing: true, held: 0.6, elapsed: '1:42', duration: '5:03' }, slot('The section’s content'))),
+    W('Inactive', h(B.GpuiMainWindow, { width: 1100, height: 520, trackTitle: 'Low Tide Hours', trackArtist: 'Mara Quill', trackAlbum: 'Low Tide Hours', playing: true, held: 0.6, elapsed: '1:42', duration: '5:03', inactive: true }, slot('The section’s content'))),
+    W('Import', h(B.GpuiMainWindow, Object.assign({ width: 1100, height: 520, trackTitle: 'Low Tide Hours', trackArtist: 'Mara Quill', trackAlbum: 'Low Tide Hours', playing: true, held: 0.6, elapsed: '1:42', duration: '5:03' }, { section: 'Import' }), slot('The section’s content'))),
+    W('Nothing played', h(B.GpuiMainWindow, { width: 1100, height: 520 }, slot('The section’s content'))),
+    W('Queue open', h(B.GpuiMainWindow, { width: 1100, height: 520, trackTitle: 'Low Tide Hours', trackArtist: 'Mara Quill', trackAlbum: 'Low Tide Hours', playing: true, held: 0.6, elapsed: '1:42', duration: '5:03', queueOpen: true }, slot('The section’s content'))),
+    W('Search focused', h(B.GpuiMainWindow, { width: 1100, height: 520, trackTitle: 'Low Tide Hours', trackArtist: 'Mara Quill', trackAlbum: 'Low Tide Hours', playing: true, held: 0.6, elapsed: '1:42', duration: '5:03', searchFocused: true }, slot('The section’s content'))),
+    W('Sync attention', h(B.GpuiMainWindow, { width: 1100, height: 520, trackTitle: 'Low Tide Hours', trackArtist: 'Mara Quill', trackAlbum: 'Low Tide Hours', playing: true, held: 0.6, elapsed: '1:42', duration: '5:03', sync: 'attention' }, slot('The section’s content'))),
+    W('Sync moving', h(B.GpuiMainWindow, { width: 1100, height: 520, trackTitle: 'Low Tide Hours', trackArtist: 'Mara Quill', trackAlbum: 'Low Tide Hours', playing: true, held: 0.6, elapsed: '1:42', duration: '5:03', sync: 'moving' }, slot('The section’s content'))),
+    W('Sync paused', h(B.GpuiMainWindow, { width: 1100, height: 520, trackTitle: 'Low Tide Hours', trackArtist: 'Mara Quill', trackAlbum: 'Low Tide Hours', playing: true, held: 0.6, elapsed: '1:42', duration: '5:03', sync: 'paused' }, slot('The section’s content'))),
+    W('Track no cover', h(B.GpuiMainWindow, { width: 1100, height: 520, trackTitle: 'Low Tide Hours', trackArtist: 'Mara Quill', trackAlbum: 'Low Tide Hours', playing: true, held: 0.6, elapsed: '1:42', duration: '5:03', trackNoCover: true }, slot('The section’s content'))),
+    W('Waiting', h(B.GpuiMainWindow, { width: 1100, height: 520, trackTitle: 'Low Tide Hours', trackArtist: 'Mara Quill', trackAlbum: 'Low Tide Hours', playing: true, held: 0.6, elapsed: '1:42', duration: '5:03', waiting: true }, slot('The section’s content')))));
+</script>
+</body>
+</html>

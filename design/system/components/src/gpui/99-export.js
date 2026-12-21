@@ -1,0 +1,20 @@
+  // ---- Windows and Linux ----
+  // The Windows and Linux app's components: the Mac app's, made for this platform (MAC in mac/10-controls.js says how the two differ). The app has no queue panel yet.
+  var GPUI = { glyphs: 'gpui', face: 'bae-g', windowControls: 'buttons', QueuePanel: null };
+  [desktopControls, desktopLibrary, desktopSearchQueue, desktopStorageSync, desktopImport, desktopRatingsLists].forEach(function (make) { desktopParts(GPUI, make(GPUI)); });
+  var GpuiBackButton = GPUI.BackButton, GpuiItem = GPUI.Item, GpuiButton = GPUI.Button, GpuiSegmentedControl = GPUI.SegmentedControl, GpuiSpinner = GPUI.Spinner, GpuiMenu = GPUI.Menu;
+  var GpuiMenuItem = GPUI.MenuItem, GpuiSeekBar = GPUI.SeekBar, GpuiIconButton = GPUI.IconButton, GpuiMoreMenu = GPUI.MoreMenu, GpuiPlayPause = GPUI.PlayPause, GpuiTransport = GPUI.Transport;
+  var GpuiVolumeSlider = GPUI.VolumeSlider, GpuiNowPlayingBar = GPUI.NowPlayingBar, GpuiSectionTabs = GPUI.SectionTabs, GpuiActivityButton = GPUI.ActivityButton, GpuiAvatarButton = GPUI.AvatarButton, GpuiTitleBar = GPUI.TitleBar;
+  var GpuiMainWindow = GPUI.MainWindow, GpuiLibraryHeading = GPUI.LibraryHeading, GpuiAlbumGrid = GPUI.AlbumGrid, GpuiAlbumTile = GPUI.AlbumTile, GpuiTrackLead = GPUI.TrackLead, GpuiTrackRow = GPUI.TrackRow;
+  var GpuiEyebrow = GPUI.Eyebrow, GpuiCloseButton = GPUI.CloseButton, GpuiReleasePicker = GPUI.ReleasePicker, GpuiAlbumHeader = GPUI.AlbumHeader, GpuiHelpTag = GPUI.HelpTag, GpuiAlbumPanel = GPUI.AlbumPanel;
+  var GpuiTrackColumns = GPUI.TrackColumns, GpuiSortPill = GPUI.SortPill, GpuiSortCriteria = GPUI.SortCriteria, GpuiCheckbox = GPUI.Checkbox, GpuiArtistGroupHeading = GPUI.ArtistGroupHeading, GpuiSidePause = GPUI.SidePause;
+  var GpuiContentUnavailable = GPUI.ContentUnavailable, GpuiNotice = GPUI.Notice, GpuiSearchField = GPUI.SearchField, GpuiPersonTag = GPUI.PersonTag;
+  window.Bae = Object.assign(window.Bae || {}, {
+    GpuiBackButton: GpuiBackButton, GpuiItem: GpuiItem, GpuiButton: GpuiButton, GpuiSegmentedControl: GpuiSegmentedControl, GpuiSpinner: GpuiSpinner, GpuiMenu: GpuiMenu,
+    GpuiMenuItem: GpuiMenuItem, GpuiSeekBar: GpuiSeekBar, GpuiIconButton: GpuiIconButton, GpuiMoreMenu: GpuiMoreMenu, GpuiPlayPause: GpuiPlayPause, GpuiTransport: GpuiTransport,
+    GpuiVolumeSlider: GpuiVolumeSlider, GpuiNowPlayingBar: GpuiNowPlayingBar, GpuiSectionTabs: GpuiSectionTabs, GpuiActivityButton: GpuiActivityButton, GpuiAvatarButton: GpuiAvatarButton, GpuiTitleBar: GpuiTitleBar,
+    GpuiMainWindow: GpuiMainWindow, GpuiLibraryHeading: GpuiLibraryHeading, GpuiAlbumGrid: GpuiAlbumGrid, GpuiAlbumTile: GpuiAlbumTile, GpuiTrackLead: GpuiTrackLead, GpuiTrackRow: GpuiTrackRow,
+    GpuiEyebrow: GpuiEyebrow, GpuiCloseButton: GpuiCloseButton, GpuiReleasePicker: GpuiReleasePicker, GpuiAlbumHeader: GpuiAlbumHeader, GpuiHelpTag: GpuiHelpTag, GpuiAlbumPanel: GpuiAlbumPanel,
+    GpuiTrackColumns: GpuiTrackColumns, GpuiSortPill: GpuiSortPill, GpuiSortCriteria: GpuiSortCriteria, GpuiCheckbox: GpuiCheckbox, GpuiArtistGroupHeading: GpuiArtistGroupHeading, GpuiSidePause: GpuiSidePause,
+    GpuiContentUnavailable: GpuiContentUnavailable, GpuiNotice: GpuiNotice, GpuiSearchField: GpuiSearchField, GpuiPersonTag: GpuiPersonTag
+  });

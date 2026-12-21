@@ -1,0 +1,22 @@
+<!-- @dsCard section="Windows and Linux" group="Buttons and choices" height=420 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiIconButton</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    N('Resting', h(B.GpuiIconButton, { icon: 'shuffle', label: 'Shuffle' })),
+    N('Active', h(B.GpuiIconButton, { icon: 'shuffle', label: 'Shuffle', active: true })),
+    N('Faint', h(B.GpuiIconButton, { icon: 'shuffle', label: 'Shuffle', faint: true })),
+    N('Small', h(B.GpuiIconButton, { icon: 'shuffle', label: 'Shuffle', small: true, size: 'medium' })),
+    N('Boxed', h(B.GpuiIconButton, { icon: 'shuffle', label: 'Shuffle', boxed: true })),
+    N('Off', h(B.GpuiIconButton, { icon: 'shuffle', label: 'Shuffle', off: true })),
+    N('Menu', h(B.GpuiIconButton, { icon: 'shuffle', label: 'Shuffle', menu: true }))));
+</script>
+</body>
+</html>

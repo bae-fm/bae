@@ -1,3 +1,28 @@
+  // The queue and page components that the Mac app and its Windows and Linux port draw alike, made for the platform P (desktopParts).
+  function desktopSearchQueue(P) {
+    function SidePause(props) {
+      var disc = props.kind === 'disc';
+      return h('div', { className: 'bae-m-scrim' }, h('div', { className: 'bae-m-face-sheet bae-m-sidepause', role: 'dialog' },
+        h('div', { className: 'bae-m-sidepause-title' }, (disc ? 'Disc ' : 'Side ') + (props.label || (disc ? '1' : 'A')) + ' ended'),
+        h('div', { className: 'bae-muted' }, 'Playback is paused. Press Play to continue.'),
+        props.countdown ? h('div', { className: 'bae-m-sidepause-count' }, 'The next ' + (disc ? 'disc' : 'side') + ' starts in ' + props.countdown + ' seconds.') : null,
+        h(P.Checkbox, { label: disc ? 'Pause between discs' : 'Pause between sides', on: !props.unchecked }),
+        props.unchecked ? h('div', { className: 'bae-muted' }, 'You can turn this back on in Settings › Playback.') : null,
+        h('div', { className: 'bae-m-sidepause-buttons' }, h(P.Button, null, 'Close'), h(P.Button, { kind: 'primary' }, 'Play'))));
+    }
+    // The children are the actions, in a row under the text. No glyph sits above the title: the title says it.
+    // With no actions, SwiftUI's ContentUnavailableView sets its text above the pane's middle: 3pt for a title alone, 9pt with a line under it.
+    function ContentUnavailable(props) {
+      var actions = React.Children.toArray(props.children).filter(Boolean);
+      return h('div', { className: cx('bae-m-cu', !actions.length && (props.description ? 'bae-m-cu-text-only' : 'bae-m-cu-title-only')) },
+        h('div', { className: 'bae-m-cu-title' }, props.title),
+        props.description ? h('div', { className: 'bae-m-cu-desc' }, props.description) : null,
+        actions.length ? h('div', { className: 'bae-m-cu-actions' }, actions) : null);
+    }
+    return { SidePause: SidePause, ContentUnavailable: ContentUnavailable };
+  }
+  desktopParts(MAC, desktopSearchQueue(MAC));
+  var MacSidePause = MAC.SidePause, MacContentUnavailable = MAC.ContentUnavailable;
   // ---- Search ----
   // Search's results, in a card hanging under the field: the children, or with `empty` (the search found nothing) No matches.
   function MacSearchCard(props) {
@@ -24,7 +49,6 @@
       props.chevron ? h(Glyph, { set: 'mac', name: 'down', point: 'forward', size: 'small', frame: [11, null], className: 'bae-m-tertiary' }) : null,
       props.remove ? h('button', { type: 'button', className: 'bae-plainbtn bae-muted bae-m-librow-remove', 'aria-label': 'Remove ' + props.title }, h(Glyph, { set: 'mac', name: 'close', size: 'badge' })) : null);
   }
-
   // ---- Queue and playback (macOS) ----
   // The side pane: Queue, Playlists or History (`tab`), switched by its tabs. Playlists lists the playlists, each a place to drop tracks, or shows the one open (`MacPlaylistPage` as its child); History lists plays, newest first, filtered by whose. Only the queue shows what's playing.
   function MacQueuePanel(props) {
@@ -82,17 +106,6 @@
       h('div', { style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'calc(var(--space-inline) + var(--space-hairline))' } }, h(MacPlaceholderLine, { width: 140, height: 12 }), h(MacPlaceholderLine, { width: 90, height: 10 })));
   }
   function MacQueueInsertLine() { return h('div', { className: 'bae-m-queue-insert' }); }
-
-  function MacSidePause(props) {
-    var disc = props.kind === 'disc';
-    return h('div', { className: 'bae-m-scrim' }, h('div', { className: 'bae-m-face-sheet bae-m-sidepause', role: 'dialog' },
-      h('div', { className: 'bae-m-sidepause-title' }, (disc ? 'Disc ' : 'Side ') + (props.label || (disc ? '1' : 'A')) + ' ended'),
-      h('div', { className: 'bae-muted' }, 'Playback is paused. Press Play to continue.'),
-      props.countdown ? h('div', { className: 'bae-m-sidepause-count' }, 'The next ' + (disc ? 'disc' : 'side') + ' starts in ' + props.countdown + ' seconds.') : null,
-      h(MacCheckbox, { label: disc ? 'Pause between discs' : 'Pause between sides', on: !props.unchecked }),
-      props.unchecked ? h('div', { className: 'bae-muted' }, 'You can turn this back on in Settings › Playback.') : null,
-      h('div', { className: 'bae-m-sidepause-buttons' }, h(MacButton, null, 'Close'), h(MacButton, { kind: 'primary' }, 'Play'))));
-  }
   function MacCastRow(props) {
     var glyph = { cast: 'cast', airplay: 'airplay', upnp: 'tv' }[props.kind || 'cast'];
     // A receiver the person clicks to play on is one button, named as macOS names it: its name and its second line (its kind, or the wait) joined with a comma.
@@ -115,7 +128,6 @@
         devices.length ? devices.map(function (d, i) { return h(MacCastRow, { key: i, name: d.name, kind: d.kind, active: d.name === props.casting, waiting: d.name === props.connecting ? waiting : null }); })
           : h('div', { className: 'bae-m-castpop-none' }, 'No receivers found')));
   }
-
   // ---- Composer and work pages (macOS) ----
   // A page's section heading. `count`: how many the section lists, after the title in tertiary text; a page's section headings carry the count and nothing else shows one. `seeAll`: a long section shows two rows of tiles or five rows, and See all at the heading's end opens the whole list.
   function MacSectionHeader(props) {
@@ -129,12 +141,3 @@
     return h('div', { className: 'bae-m-work' }, h('div', { className: 'bae-m-work-title' }, props.title), props.children);
   }
   function MacHairline() { return h('div', { className: 'bae-m-hairline' }); }
-  // The children are the actions, in a row under the text. No glyph sits above the title: the title says it.
-  // With no actions, SwiftUI's ContentUnavailableView sets its text above the pane's middle: 3pt for a title alone, 9pt with a line under it.
-  function MacContentUnavailable(props) {
-    var actions = React.Children.toArray(props.children).filter(Boolean);
-    return h('div', { className: cx('bae-m-cu', !actions.length && (props.description ? 'bae-m-cu-text-only' : 'bae-m-cu-title-only')) },
-      h('div', { className: 'bae-m-cu-title' }, props.title),
-      props.description ? h('div', { className: 'bae-m-cu-desc' }, props.description) : null,
-      actions.length ? h('div', { className: 'bae-m-cu-actions' }, actions) : null);
-  }

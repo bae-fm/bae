@@ -1,0 +1,21 @@
+<!-- @dsCard section="Windows and Linux" group="Playing" height=340 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiVolumeSlider</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    N('Resting', h(B.GpuiVolumeSlider, { volume: 0.7 })),
+    N('Silent', h(B.GpuiVolumeSlider, { volume: 0 })),
+    N('Low', h(B.GpuiVolumeSlider, { volume: 0.55 })),
+    N('Muted', h(B.GpuiVolumeSlider, { volume: 0.7, muted: true })),
+    N('Full', h(B.GpuiVolumeSlider, { volume: 1 })),
+    N('No volume', h(B.GpuiVolumeSlider, { noVolume: 'Living Room' }))));
+</script>
+</body>
+</html>

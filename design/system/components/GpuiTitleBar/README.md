@@ -1,0 +1,7 @@
+# GpuiTitleBar
+
+`MacTitleBar` as the Windows and Linux app draws it, with the same props and the same states. Its text is in Inter (`--font-gpui`), and each glyph is the Material Symbol that stands for the Mac's SF Symbol, in a box `icon-gpui-scale` times the Mac glyph's size, so it looks as large. Read `MacTitleBar` for what it shows and what each prop does.
+
+The title bar draws no traffic lights at its start, so its content starts at the window's edge inset. The window's own Minimize, Maximize and Close buttons end it at the right, as icon buttons, where Windows and most Linux desktops place them. `inactive` draws them in tertiary text, as Windows greys them while the window is not active; `GpuiMainWindow` passes it.
+
+**In the code:** Windows and Linux: none yet.

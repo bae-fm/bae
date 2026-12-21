@@ -3,12 +3,13 @@
 
 The design system's format takes one classic script, components/bundle.js. Its
 sources are in components/src/, one folder for what every platform shares and
-one for each platform's components: shared/, mac/, android/ and ios/. Each file is
+one for each platform's components: shared/, mac/, android/, ios/ and gpui/,
+the Windows and Linux app's. Each file is
 named for its area (40-library.js), and the files are read area by area in
-file-name order, an area's files in the order shared, mac, android, ios, as one
+file-name order, an area's files in the order shared, mac, android, ios, gpui, as one
 function that this script opens and closes. Each folder's 99-export.js registers that folder's components
 on window.Bae, and a platform's folder registers only components named for the
-platform (Mac..., Android..., Ios...). Line 1 of the result is the header the
+platform (Mac..., Android..., Ios..., Gpui...). Line 1 of the result is the header the
 format reads: the namespace and the components, in the order groups.json lists
 them. groups.json is the design system's table of contents: its sections in
 order (what every platform shares, then one per platform), each with its
@@ -70,7 +71,7 @@ def box(path):
 
 
 components = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else pathlib.Path(__file__).with_name("components")
-FOLDERS = {"shared": None, "mac": "Mac", "android": "Android", "ios": "Ios"}
+FOLDERS = {"shared": None, "mac": "Mac", "android": "Android", "ios": "Ios", "gpui": "Gpui"}
 
 
 def parts(suffix):
@@ -133,9 +134,10 @@ styles = parts(".css")
 if not styles:
     sys.exit(f"no style sheets in {components / 'src'}")
 stylesheet = "".join(path.read_text() for path in styles)
-font = components.parent / "assets" / "Fonts" / "DroidSansMono.ttf"
-font_url = "data:font/ttf;base64," + base64.b64encode(font.read_bytes()).decode("ascii")
-stylesheet = fill(stylesheet, "/* Droid Sans Mono URL */", font_url)
+fonts = components.parent / "assets" / "Fonts"
+for placeholder, file in [("/* Droid Sans Mono URL */", "DroidSansMono.ttf"), ("/* Inter URL */", "InterVariable.ttf")]:
+    font_url = "data:font/ttf;base64," + base64.b64encode((fonts / file).read_bytes()).decode("ascii")
+    stylesheet = fill(stylesheet, placeholder, font_url)
 
 (components / "bundle.js").write_text("/* @ds-bundle: " + json.dumps(header, separators=(",", ":")) + " */\n" + body)
 print(f"bundle.js: {len(sources)} sources, {len(names)} components")

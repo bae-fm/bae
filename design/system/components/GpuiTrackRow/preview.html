@@ -1,0 +1,38 @@
+<!-- @dsCard section="Windows and Linux" group="Queue, playlists and history" height=1000 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiTrackRow</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
+  var album = { position: '4', title: 'Low Tide Hours', duration: '5:03' };
+  var listed = { title: 'Low Tide Hours', artist: 'Mara Quill', album: 'Northbound', cover: 'Northbound', duration: '5:03' };
+  function row(extra, base) { return h(B.GpuiTrackRow, Object.assign({}, base || album, extra)); }
+  // A row with a hanging lead needs the list's margin to hang into, and a row on a page needs room for its fill past the edge.
+  function margin(px, c) { return h('div', { style: { paddingLeft: px } }, c); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Resting', row({})),
+    W('Hover', row({ hover: true })),
+    W('Current', row({ current: true, playing: true })),
+    W('Hover on current', row({ current: true, playing: true, hover: true })),
+    W('Compilation', row({ artist: 'Mara Quill' })),
+    W('Picked', row({ picked: true })),
+    W('Picked and current', row({ picked: true, current: true })),
+    W('Rated', row({ rating: 4 })),
+    W('Rated and hover', row({ rating: 4, hover: true })),
+    W('Heart system', row({ rating: 5, ratingSystem: 'heart' })),
+    W('None system', row({ rating: 4, ratingSystem: 'none' })),
+    W('In a list', row({}, listed)),
+    W('Remove on hover', row({ hover: true, remove: 'Remove from queue' }, listed)),
+    W('Playlist number', margin(32, row({ number: '4' }, listed))),
+    W('History', margin(68, row({ time: '9:41 PM', who: 'Ana' }, listed))),
+    W('On a page', margin(8, row({ bleed: true, hover: true }, listed))),
+    W('Lifted', row({ lifted: true }, listed)),
+    W('Dragging', row({ dragging: true }, listed))));
+</script>
+</body>
+</html>

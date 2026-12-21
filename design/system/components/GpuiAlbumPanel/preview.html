@@ -1,0 +1,24 @@
+<!-- @dsCard section="Windows and Linux" group="Album page" height=2500 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiAlbumPanel</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  // The stand-in is as tall as one track row.
+  function slot(t) { return h('div', { className: 'bae-preview-slot', style: { display: 'flex', alignItems: 'center', boxSizing: 'border-box', height: 40, paddingBlock: 0 } }, t); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Resting', h(B.GpuiAlbumPanel, { title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992' }, slot('Tracks'))),
+    W('Two releases', h(B.GpuiAlbumPanel, Object.assign({ title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992' }, { releases: 'CD, LP', release: 'CD', currentRelease: 'CD' }), slot('Tracks'))),
+    W('Rated', h(B.GpuiAlbumPanel, Object.assign({ title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992' }, { rating: 4 }), slot('Tracks'))),
+    W('Heart system', h(B.GpuiAlbumPanel, Object.assign({ title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992' }, { rating: 4, ratingSystem: 'heart' }), slot('Tracks'))),
+    W('None system', h(B.GpuiAlbumPanel, Object.assign({ title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992' }, { rating: 4, ratingSystem: 'none' }), slot('Tracks'))),
+    W('Unplayable', h(B.GpuiAlbumPanel, Object.assign({ title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992' }, { unplayable: 'On Ana’s Mac' }), slot('Tracks'))),
+    W('Unplayable, hovered', h('div', { style: { paddingBottom: 28 } }, h(B.GpuiAlbumPanel, Object.assign({ title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992' }, { unplayable: 'On Ana’s Mac', unplayableHover: true }), slot('Tracks')))),
+    W('No cover', h(B.GpuiAlbumPanel, Object.assign({ title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992' }, { noCover: true }), slot('Tracks')))));
+</script>
+</body>
+</html>
