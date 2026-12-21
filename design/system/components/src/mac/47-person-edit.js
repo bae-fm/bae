@@ -24,19 +24,19 @@
     // A section's label in the editor (Pictures, Other names, Linked to), a heading that VoiceOver jumps to; the row that holds the language control is no heading.
     function EditSection(props) { return h('div', Object.assign({ className: cx('bae-m-editsection', props.language && 'bae-m-editsection-lang') }, props.title && !props.language ? { role: 'heading', 'aria-level': 2 } : null), props.children || props.title); }
 
-    // A person's kept pictures in the editor: each a round tile of the person's own copy, which syncs and shows offline (`pictures`, the variants `1,2`, a tile for each; the one at `main`, 1 unless given, carries the Main chip and the page shows it), then Browse sources… and Add picture….
+    // A person's kept pictures in the editor: each a round tile of the person's own copy, which syncs and shows offline (`pictures`, the variants `1,2`, a tile for each; the one at `main`, 1 unless given, carries the Main chip and the page shows it), then Browse sources… and the button that opens the file picker.
     function KeptPictures(props) {
       var pics = list(props.pictures || '1');
       var main = Number(props.main || 1);
       return h('div', { className: 'bae-m-keptpics' },
         pics.map(function (v, i) { return h(PictureTile, { key: i, title: props.title, variant: v === '1' ? null : v, round: true, main: i + 1 === main, selected: i + 1 === main }); }),
-        h(P.Button, null, 'Browse sources…'), h(P.Button, null, 'Add picture…'));
+        h(P.Button, null, 'Browse sources…'), h(P.Button, P.keptPictureAddLabel ? { label: 'Add picture' } : null, P.keptPictureAddLabel || 'Add picture…'));
     }
 
     // A person's other names in the editor, each a name the person's credits print: the name as a field with Remove after it, then the field that adds one with Add, which stays off until it holds a name (`value`). Renaming a name or removing it changes every credit that prints it.
     function OtherNames(props) {
       return h('div', { className: 'bae-m-othernames-edit' },
-        list(props.names).map(function (n) { return h('div', { key: n, className: 'bae-m-othernames-row' }, h(P.TextField, { label: 'Other name', labelHidden: true, value: n }), h(P.Button, null, 'Remove')); }),
+        list(props.names).map(function (n) { return h('div', { key: n, className: 'bae-m-othernames-row' }, h(P.TextField, { label: 'Other name', labelHidden: true, value: n }), h(P.Button, P.otherNameRemove, 'Remove')); }),
         h('div', { className: 'bae-m-othernames-row' }, h(P.TextField, { label: 'Another name', labelHidden: true, placeholder: 'Another name', value: props.value }), h(P.Button, { off: !props.value }, '+ Add')));
     }
 

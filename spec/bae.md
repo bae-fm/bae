@@ -1106,9 +1106,10 @@ another source's address, or a picture added from a file, leaves a source
 picture unkept. A person's first kept picture is their main picture. A kept picture offers **Use as main** and **Remove**; removing the main picture makes the earliest picture left the main one.
 On Android, the person can scroll the picture viewer when the picture and
 its controls need more room.
-**Add picture…** opens the system's file or photo picker, and the picked file
-joins the kept pictures; a file that can't be read as an image shows "Could not
-read that picture." A release's pictures never change.
+**Add picture…** opens the system's file or photo picker. In the Windows and
+Linux editor, the inline control says **+ Add**. The picked file joins the kept
+pictures. If bae can't read the image, bae shows "Could not read that picture."
+A release's pictures never change.
 
 Two artists are merged into one by any write that finds one catalog id on
 two artists, since one id is one artist (below), and by a person who says two
@@ -1160,14 +1161,15 @@ as the library holds it. A bio keeps its source unless the person picks another
 source's, so every bio has the source it came from, and bae refuses a new bio
 from no source.
 The editor first shows the person's kept pictures with **Browse sources…** and
-**Add picture…** (above, "A person's pictures"). The fields follow: the name, and
+the button that opens the picture picker. The editor then shows the name and,
 for each library language the bio and the links (§5.3); a control that lists
 the library's languages, each by its name in its own language ("Svenska"),
 switches the per-language fields, and shows only
 while the library has more than one language. After the fields come the person's other names, then **Linked to**: the catalog records the
 person links to. The other names section lists each name in a field with
-**Remove**, and a field that adds one. A name the artist and an artist merged
-into it both have is listed once, and renaming or removing it changes every
+**Remove**, and a field that adds one. On Windows and Linux, the editor shows
+**Remove** in red with no border. A name the artist and an artist merged into
+it both have is listed once, and renaming or removing it changes every
 credit that prints it. Adding a name the person already goes by adds nothing.
 A linked record opens its catalog page and
 can't be removed here: a line says a wrong link comes from a release's credit,

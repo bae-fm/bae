@@ -13,6 +13,8 @@
       notEmpty: { title: 'Folder occupied', subtitle: 'Choose an empty folder or make a new one.' }
     },
     unreadableLibraryRemove: { kind: 'borderless', destructive: true },
+    keptPictureAddLabel: '+ Add',
+    otherNameRemove: { kind: 'borderless', destructive: true },
     inviteOwnKeyNote: 'To remove them later, make a new key for yourself and enter it on each of your devices.'
   });
   [desktopControls, desktopCodes, desktopLibrary, desktopPersonPages, desktopPersonEdit, desktopPersonPictures, desktopSearchQueue, desktopStorageSync, desktopStorageManager, desktopRestoreCode, desktopWelcomeSync, desktopImport, desktopAlbumActions, desktopRatingsLists].forEach(function (make) { desktopParts(GPUI, make(GPUI)); });
