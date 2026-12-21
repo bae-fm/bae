@@ -314,9 +314,11 @@
   // One file of a release: its name in mono and its size at the right. `kind`: `opens` (the default), a document or a track sheet, a button named by its file that opens it; `audio`, a track that plays, with its Play button before the size; `other`, a file that opens nothing. `damaged`: why the file is damaged, marked in the warning colour; a damaged file opens nothing.
   function MacReleaseFileRow(props) {
     var kind = props.kind || 'opens', opens = kind === 'opens' && !props.damaged;
-    return h(opens ? 'button' : 'div', { type: opens ? 'button' : null, className: cx(opens && 'bae-plainbtn', 'bae-m-ifile'), 'aria-label': opens ? props.name : null },
-      h('span', { className: 'bae-mono bae-ellipsis' }, props.name),
+    var stack = useStackFit(), name = stack.fit('name');
+    return h(opens ? 'button' : 'div', { ref: stack.ref, 'data-stack': true, type: opens ? 'button' : null, className: cx(opens && 'bae-plainbtn', 'bae-m-ifile'), 'aria-label': opens ? props.name : null },
+      h('span', { className: 'bae-mono bae-m-ifile-name', 'data-cut': 'middle', 'data-key': 'name', style: name ? { width: name.width } : null }, h(CutWords, { text: props.name, cut: name && name.cut })),
       props.damaged ? h('span', { className: 'bae-m-ifile-damaged' }, h(StatusGlyph, { tone: 'warning', set: 'mac', size: 'small', weight: 'semibold' }), props.damaged) : null,
+      h('span', { 'aria-hidden': true }),
       kind === 'audio' ? h(Glyph, { set: 'mac', name: 'play', size: 'chip', weight: 'bold', frame: [10, null], className: 'bae-muted bae-m-ifile-play', button: 'Play' }) : null,
       h('span', { className: 'bae-m-tertiary bae-m-ifile-size' }, props.size || ''));
   }
