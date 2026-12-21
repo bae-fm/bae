@@ -235,7 +235,7 @@ private struct IosLibrarySearchBar: View {
                 Image(systemName: "magnifyingglass")
                     .themeIcon(.medium)
                     .foregroundStyle(Theme.textTertiary)
-                    .accessibilityHidden(true)
+                    .accessibilityRepresentation { EmptyView() }
                 TextField(
                     text: $search.text,
                     prompt: Text("Search albums, tracks, composers, and works")

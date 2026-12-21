@@ -48,6 +48,7 @@ final class SearchTests: HostedTestCase {
                 },
             "Search did not take the keyboard."
         )
+        XCTAssertNil(screen.find(.image("Search")))
         XCTAssertNotNil(screen.find(.button("Cancel")))
         XCTAssertNotNil(screen.find(Self.tile))
     }
