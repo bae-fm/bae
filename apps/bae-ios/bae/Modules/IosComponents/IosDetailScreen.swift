@@ -49,6 +49,7 @@ public struct IosDetailScreen<Trailing: View, Content: View, NowPlaying: View>: 
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 nowPlaying.iosMiniPlayerPlacement()
+                    .accessibilitySortPriority(-1)
             }
         }
         .countsLayout(countsBody)

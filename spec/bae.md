@@ -6855,6 +6855,7 @@ the artist, then Play or Pause, then the position strip.
 On iOS and Android, screen readers read the mini player's track as *Now
 playing, <title> by <artist>*, or its title alone when no artist is
 credited, then Play or Pause, then Next.
+On iOS, VoiceOver reads a library detail page's content before its mini player.
 While the keyboard is open on a phone, it covers the mini player, and on
 iOS screen readers skip the mini player until the keyboard closes.
 While the full player is open on iOS, screen readers skip the library and the
