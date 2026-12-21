@@ -74,7 +74,7 @@
   }
   // A choice that applies to a whole list (History's whose plays), shown as its current value in the accent with a ⌄, opening a menu of the choices. `big`: under an empty list's line, in body text, rather than a heading's small text.
   function wholeListChoice(value, big) {
-    return h('button', { type: 'button', 'aria-haspopup': 'menu', className: cx('bae-m-queue-menu', big && 'bae-m-queue-menu-action') }, value, h(Glyph, { set: 'mac', name: 'down', size: big ? 'small' : 'badge' }));
+    return h('button', { type: 'button', 'aria-haspopup': 'menu', className: cx('bae-m-queue-menu', big && 'bae-m-queue-menu-action') }, value, h(Glyph, { set: 'mac', name: 'down', size: 'badge' }));
   }
   // A queued track still loading: the track row's shape in a list (`MacTrackRow` with a cover), a 40pt cover and two lines, in placeholder grey.
   function MacQueuePlaceholderRow() {

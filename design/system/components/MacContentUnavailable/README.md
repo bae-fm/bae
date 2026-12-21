@@ -1,5 +1,5 @@
 # MacContentUnavailable
 
-SwiftUI's empty-pane message: a title, an optional line under it, and the children as its actions in a row under the text, centered in what's left of the pane. As in SwiftUI's `ContentUnavailableView`, the actions sit 12pt further under the text than the line sits under the title, 17pt apart, with 11pt of empty room before them, so the buttons sit 5.5pt right of the text's centre. With no actions, the text sits above the pane's middle, as in the app: 3pt for a title alone, 9pt with a line under it. No glyph sits above the title, not even for a pane that failed to load: the title says what happened.
+SwiftUI centers the title, optional description and action row in the available space. The action row centers under a title alone. With a description, SwiftUI adds 12 points above the action row and shifts it 5.5 points right. SwiftUI spaces the actions 17 points apart. Without actions, SwiftUI centers the text 3 points above the pane's middle for a title alone and 9 points above it for a title with a description.
 
 **In the code:** macOS: `MacContentUnavailable` (`apps/bae-macos/bae/Modules/MacComponents/MacContentUnavailable.swift`).
