@@ -29,8 +29,8 @@ pub fn bug(operation: &'static str, message: &str) -> Bug {
     }
 }
 
-/// Check the exact summary and the original frame in the hook's report of
-/// a panic from [`panics`].
+/// Check the summary and the stack in the hook's report of a panic from
+/// [`panics`]. The stack includes frame addresses and omits source locations.
 pub async fn assert_report(reports: &HeardBugReports, operation: &str, message: &str) {
     let (reported_operation, detail) = report_about(reports, message).await;
     assert_eq!(reported_operation, operation);
@@ -40,6 +40,25 @@ pub async fn assert_report(reports: &HeardBugReports, operation: &str, message: 
         detail.strip_prefix(&summary).and_then(|rest| rest.strip_prefix("\n\n")).unwrap_or_else(
             || panic!("expected the panic summary followed by the stack, got: {detail}"),
         );
+    let mut saw_frame = false;
+    for line in stack.lines().map(str::trim_start) {
+        assert!(!line.starts_with("at "), "the stack exposes a frame source location: {line}");
+
+        // Rust prints the address on the numbered line. Inlined symbols can
+        // follow on unnumbered lines that share that frame's address.
+        let Some((index, frame)) = line.split_once(':') else { continue };
+        if index.parse::<usize>().is_err() {
+            continue;
+        }
+        saw_frame = true;
+        let address = frame.split_whitespace().next().and_then(|word| word.strip_prefix("0x"));
+        assert!(
+            address
+                .is_some_and(|hex| !hex.is_empty() && hex.bytes().all(|b| b.is_ascii_hexdigit())),
+            "expected a frame address in: {line}"
+        );
+    }
+    assert!(saw_frame, "expected numbered frames in the stack: {stack}");
     assert!(
         stack.contains("::test_panic::panics"),
         "the stack includes the original panic frame: {stack}"
