@@ -94,7 +94,7 @@ public struct Artwork: View {
     private var shape: AnyShape {
         isRound
             ? AnyShape(Circle())
-            : AnyShape(RoundedRectangle(cornerRadius: cornerRadius))
+            : AnyShape(RoundedRectangle(cornerRadius: cornerRadius, style: .circular))
     }
 
 }
