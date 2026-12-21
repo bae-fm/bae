@@ -7,13 +7,18 @@
 <script>
   var B = window.Bae, h = React.createElement;
   function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  var devices = 'Den receiver:upnp, Kitchen:airplay, Living Room:cast';
+  function picker(options) {
+    return h('div', { style: { position: 'relative', height: 260 } },
+      h(B.GpuiCastPopover, Object.assign({ right: 0, bottom: 10, devices: devices }, options)));
+  }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
-    W('Casting', h('div', { style: { position: 'relative', height: 260 } }, h(B.GpuiCastPopover, { right: 0, bottom: 10, casting: 'Living Room', devices: 'Living Room:cast, Kitchen:airplay, Den receiver:upnp' }))),
-    W('Long names', h('div', { style: { position: 'relative', height: 260 } }, h(B.GpuiCastPopover, { right: 0, bottom: 10, casting: 'Upstairs Living Room Soundbar', devices: 'Upstairs Living Room Soundbar:cast, Kitchen:airplay, Home theater receiver in the basement:upnp' }))),
-    W('Not casting', h('div', { style: { position: 'relative', height: 260 } }, h(B.GpuiCastPopover, { right: 0, bottom: 10, devices: 'Living Room:cast, Kitchen:airplay' }))),
-    W('Connecting', h('div', { style: { position: 'relative', height: 260 } }, h(B.GpuiCastPopover, { right: 0, bottom: 10, connecting: 'Kitchen', devices: 'Living Room:cast, Kitchen:airplay' }))),
-    W('Owner deciding', h('div', { style: { position: 'relative', height: 260 } }, h(B.GpuiCastPopover, { right: 0, bottom: 10, connecting: 'Kitchen', ownerDeciding: true, devices: 'Living Room:cast, Kitchen:airplay' }))),
-    W('No receivers', h('div', { style: { position: 'relative', height: 260 } }, h(B.GpuiCastPopover, { right: 0, bottom: 10 })))));
+    W('Casting', picker({ casting: 'Living Room', devices: 'Living Room:cast, Den receiver:upnp, Kitchen:airplay' })),
+    W('Long names', picker({ casting: 'Upstairs Living Room Soundbar', devices: 'Upstairs Living Room Soundbar:cast, Home theater receiver in the basement:upnp, Kitchen:airplay' })),
+    W('Not casting', picker()),
+    W('Connecting', picker({ connecting: 'Kitchen' })),
+    W('Owner deciding', picker({ connecting: 'Kitchen', ownerDeciding: true })),
+    W('No receivers', picker({ devices: '' }))));
 </script>
 </body>
 </html>
