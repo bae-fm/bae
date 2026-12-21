@@ -8,8 +8,8 @@
   var B = window.Bae, h = React.createElement;
   function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
-    W('Checked', h(B.GpuiRadio, { label: 'Dropbox', note: 'A shared folder in your Dropbox.', checked: true })),
-    W('Unchecked', h(B.GpuiRadio, { label: 'Dropbox', note: 'A shared folder in your Dropbox.' })),
+    W('Checked', h(B.GpuiRadio, { label: 'Dropbox', note: 'A shared folder in your Dropbox', checked: true })),
+    W('Unchecked', h(B.GpuiRadio, { label: 'Dropbox', note: 'A shared folder in your Dropbox' })),
     W('No note', h(B.GpuiRadio, { label: 'Dropbox', checked: true }))));
 </script>
 </body>
