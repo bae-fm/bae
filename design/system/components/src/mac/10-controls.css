@@ -40,7 +40,6 @@
 }
 .bae-m-alert-icon { display: flex; align-items: center; justify-content: center; width: 66px; height: 66px; align-self: flex-start;
   margin: calc(-1 * var(--space-hairline)) calc(var(--space-inline) - var(--space-hairline)) calc(var(--space-edge) - var(--space-hairline));
-  filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--shadow) 50%, transparent));
 }
 .bae-m-alert-text { display: flex; flex-direction: column; gap: var(--space-field-inset); margin: 0 var(--space-compact); }
 .bae-m-alert-title { font-size: var(--type-strong-size); font-weight: var(--bae-m-alert-title-weight); line-height: var(--type-strong-line-height); text-wrap: pretty; }
