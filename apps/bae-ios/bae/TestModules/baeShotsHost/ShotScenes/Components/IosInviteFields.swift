@@ -23,18 +23,31 @@ extension ShotScene {
         usesOwnKey: Bool = false
     ) -> ShotScene {
         ShotScene(id: id, frame: .component) {
-            ShotStage(
-                IosInviteFields(
-                    storage: storage,
-                    email: .constant(storage == .s3 ? "" : "dan@example.com"),
-                    keyId: .constant("AKIAEXAMPLEKEY"),
-                    secret: .constant("abcdefghijklmnop"),
-                    usesOwnKey: .constant(usesOwnKey),
-                    role: .constant(.member),
-                    lifetime: .constant(.sevenDays),
-                    focusOnOpen: false
-                )
-            )
+            ShotStage(InviteFieldsFixture(storage: storage, usesOwnKey: usesOwnKey))
         }
+    }
+}
+
+private struct InviteFieldsFixture: View {
+    let storage: InviteStorage
+    let usesOwnKey: Bool
+
+    @FocusState
+    private var emailFocused: Bool
+    @FocusState
+    private var keyFocus: IosS3KeyField?
+
+    var body: some View {
+        IosInviteFields(
+            storage: storage,
+            email: .constant(storage == .s3 ? "" : "dan@example.com"),
+            keyId: .constant("AKIAEXAMPLEKEY"),
+            secret: .constant("abcdefghijklmnop"),
+            usesOwnKey: .constant(usesOwnKey),
+            role: .constant(.member),
+            lifetime: .constant(.sevenDays),
+            emailFocus: $emailFocused,
+            keyFocus: $keyFocus
+        )
     }
 }

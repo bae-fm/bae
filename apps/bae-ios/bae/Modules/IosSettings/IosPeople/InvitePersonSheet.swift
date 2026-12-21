@@ -43,6 +43,10 @@ struct InvitePersonSheet: View {
     private var role = BridgeMemberRole.member
     @State
     private var lifetime = BridgeInviteLifetime.sevenDays
+    @FocusState
+    private var emailFocused: Bool
+    @FocusState
+    private var keyFocus: IosS3KeyField?
     @State
     private var creating: Task<Void, Never>?
     @State
@@ -91,8 +95,14 @@ struct InvitePersonSheet: View {
                         secret: $secret,
                         usesOwnKey: $usesOwnKey,
                         role: $role,
-                        lifetime: $lifetime
+                        lifetime: $lifetime,
+                        emailFocus: $emailFocused,
+                        keyFocus: $keyFocus
                     )
+                    .onAppear { focusFirstField(for: storage) }
+                    .onChange(of: usesOwnKey) { _, usesOwnKey in
+                        if !usesOwnKey { focusFirstField(for: storage) }
+                    }
                 }
                 if let failure {
                     IosNotice(
@@ -126,6 +136,15 @@ struct InvitePersonSheet: View {
         }
         .onDisappear { creating?.cancel() }
         .countsLayout(countsBody)
+    }
+
+    private func focusFirstField(for storage: InviteStorage) {
+        if storage == .s3 {
+            keyFocus = usesOwnKey ? nil : .id
+        }
+        else {
+            emailFocused = true
+        }
     }
 
     private func create() {

@@ -6,14 +6,14 @@ import SwiftUI
 /// The invite form: the email of the person's account at the storage, or on
 /// S3 a key made for them with the action row that switches to this device's
 /// own key (`usesOwnKey`) and back; then the role and how long the invite
-/// lasts, each a segmented control in a row. `focusOnOpen` moves the caret
-/// to the first field as the form opens.
+/// lasts, each a segmented control in a row. The caller controls input focus.
 public struct IosInviteFields: View {
     @CountsBody(IosInviteFields.self)
     private var countsBody
 
     private let storage: InviteStorage
-    private let focusOnOpen: Bool
+    private let emailFocus: FocusState<Bool>.Binding
+    private let keyFocus: FocusState<IosS3KeyField?>.Binding
     @Binding
     private var email: String
     @Binding
@@ -27,11 +27,6 @@ public struct IosInviteFields: View {
     @Binding
     private var lifetime: BridgeInviteLifetime
 
-    @FocusState
-    private var emailFocused: Bool
-    @FocusState
-    private var keyFocus: IosS3KeyField?
-
     public init(
         storage: InviteStorage,
         email: Binding<String>,
@@ -40,10 +35,12 @@ public struct IosInviteFields: View {
         usesOwnKey: Binding<Bool>,
         role: Binding<BridgeMemberRole>,
         lifetime: Binding<BridgeInviteLifetime>,
-        focusOnOpen: Bool = true
+        emailFocus: FocusState<Bool>.Binding,
+        keyFocus: FocusState<IosS3KeyField?>.Binding
     ) {
         self.storage = storage
-        self.focusOnOpen = focusOnOpen
+        self.emailFocus = emailFocus
+        self.keyFocus = keyFocus
         self._email = email
         self._keyId = keyId
         self._secret = secret
@@ -58,22 +55,7 @@ public struct IosInviteFields: View {
             choices
         }
         .padding(.bottom, ThemeSpace.section)
-        .onAppear {
-            if focusOnOpen { focusFirstField() }
-        }
-        .onChange(of: usesOwnKey) { _, usesOwnKey in
-            if !usesOwnKey { focusFirstField() }
-        }
         .countsLayout(countsBody)
-    }
-
-    private func focusFirstField() {
-        if storage == .s3 {
-            keyFocus = usesOwnKey ? nil : .id
-        }
-        else {
-            emailFocused = true
-        }
     }
 
     @ViewBuilder
@@ -109,7 +91,7 @@ public struct IosInviteFields: View {
                     .keyboardType(.emailAddress)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                    .focused($emailFocused)
+                    .focused(emailFocus)
                     .accessibilityLabel(title)
             }
         }
@@ -129,7 +111,7 @@ public struct IosInviteFields: View {
                 keyId: $keyId,
                 secret: $secret,
                 note: Text("Their own key to the S3 storage, so they can join."),
-                focus: $keyFocus
+                focus: keyFocus
             )
         }
         let shownOwnKey = usesOwnKey
