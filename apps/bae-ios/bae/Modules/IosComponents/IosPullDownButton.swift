@@ -30,7 +30,6 @@ public struct IosPullDownButton<Menu: View>: View {
                     .lineLimit(tinted ? nil : 1)
                 Image(systemName: tinted ? "chevron.up.chevron.down" : "chevron.down")
                     .themeIcon(.small)
-                    .layoutPriority(tinted ? 0 : 1)
                     .accessibilityHidden(true)
             }
             .foregroundStyle(Theme.accent)
