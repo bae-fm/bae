@@ -195,7 +195,7 @@ extension ShotScene {
                             importDraft: importDraft
                         ),
                         editingCommands: EditingCommitCommands(),
-                        editable: { editable },
+                        editable: .value(editable),
                         searching: searching,
                         search: {
                             MacFindOnline.preview(state: northboundNotFound)
@@ -236,7 +236,7 @@ extension ShotScene {
             sourceAudio: { scanned ? draft.head.sourceAudio : nil },
             album: { album },
             albumActions: inertAlbumActions,
-            records: { identified ? draft.head.records : nil },
+            records: .value(identified ? draft.head.records : nil),
             catalogLink: nil
         )
     }
@@ -344,6 +344,6 @@ extension ShotScene {
         search: {},
         metadataCommand: { _ in },
         unlink: {},
-        identifyEnabled: { true }
+        identifyEnabled: .value(true)
     )
 }

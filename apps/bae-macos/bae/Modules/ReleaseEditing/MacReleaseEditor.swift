@@ -24,7 +24,7 @@ struct MacReleaseEditor<Search: View>: View {
     /// calls it in a modifier of its own (`enabled(while:)`), so a change
     /// runs the bodies of the controls that dim and not of the editor around
     /// them.
-    let editable: @MainActor () -> Bool
+    let editable: Reading<Bool>
     /// Whether identification's results show in place of the card.
     let searching: Bool
     /// Identification's results, which replace the card while `searching`.
@@ -244,7 +244,7 @@ struct ReleaseEditorCommands {
     /// Whether Automatic, Search and the menu take input, which a read or a
     /// save in flight stops; the identify bar calls it in a modifier of its
     /// own.
-    let identifyEnabled: @MainActor () -> Bool
+    let identifyEnabled: Reading<Bool>
 }
 
 /// What the card shows and where its edits go.
@@ -271,7 +271,7 @@ struct ReleaseEditorCard {
     /// Every catalog record that describes the release, the applied
     /// catalog's first; `nil` while none does, and the card then draws no
     /// records line and no Unlink.
-    let records: @MainActor () -> [BridgeReleaseRecord]?
+    let records: Reading<[BridgeReleaseRecord]?>
     /// The candidate's catalog link, which can name an album without its pressing.
     let catalogLink: BridgeReleaseLink?
 }
@@ -310,12 +310,12 @@ private struct RecordsSection: View, @MainActor Equatable {
 
     let card: ReleaseEditorCard
     let unlink: () -> Void
-    let editable: @MainActor () -> Bool
+    let editable: Reading<Bool>
 
     static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.card.records() == rhs.card.records()
+        lhs.card.records == rhs.card.records
             && lhs.card.catalogLink == rhs.card.catalogLink
-            && lhs.editable() == rhs.editable()
+            && lhs.editable == rhs.editable
     }
 
     var body: some View {
@@ -362,7 +362,7 @@ private struct ReleaseEditorCardView: View {
     let commands: ReleaseEditorCommands
     let card: ReleaseEditorCard
     let editingCommands: EditingCommitCommands
-    let editable: @MainActor () -> Bool
+    let editable: Reading<Bool>
 
     @Environment(Library.self)
     private var library

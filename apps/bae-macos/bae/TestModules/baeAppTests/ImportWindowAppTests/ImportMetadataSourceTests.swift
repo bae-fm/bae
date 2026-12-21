@@ -410,7 +410,7 @@ struct ImportMetadataCardLayoutTests {
                     pick: { _ in },
                     search: { _ in .fixed([]) }
                 ),
-                records: { nil },
+                records: .value(nil),
                 catalogLink: nil
             ),
             tracks: ReleaseEditorTracks(
@@ -420,7 +420,7 @@ struct ImportMetadataCardLayoutTests {
                 actions: inertMappingActions().trackTable
             ),
             editingCommands: EditingCommitCommands(),
-            editable: { true },
+            editable: .value(true),
             searching: false,
             search: { EmptyView() }
         )
@@ -437,7 +437,7 @@ struct ImportMetadataCardLayoutTests {
                 self.runCommand(command, recording: recorder)
             },
             unlink: {},
-            identifyEnabled: { true }
+            identifyEnabled: .value(true)
         )
     }
 

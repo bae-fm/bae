@@ -13,7 +13,7 @@ struct MacIdentifyBar<Trailing: View>: View {
     let spacing: CGFloat
     /// Whether the identify controls take input, which a read or save in
     /// flight stops. The controls' modifier calls it in its own body.
-    let identifyEnabled: @MainActor () -> Bool
+    let identifyEnabled: Reading<Bool>
     let onAutomatic: () -> Void
     let onSearch: () -> Void
     /// Runs the command the Metadata menu picks.
@@ -24,7 +24,7 @@ struct MacIdentifyBar<Trailing: View>: View {
 
     init(
         spacing: CGFloat,
-        identifyEnabled: @escaping @MainActor () -> Bool,
+        identifyEnabled: Reading<Bool>,
         onAutomatic: @escaping () -> Void,
         onSearch: @escaping () -> Void,
         onMetadataCommand: @escaping (ReleaseMetadataCommand) -> Void,
@@ -101,7 +101,7 @@ struct MacIdentifyBar<Trailing: View>: View {
 extension MacIdentifyBar: @MainActor Equatable where Trailing: Equatable {
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.spacing == rhs.spacing
-            && lhs.identifyEnabled() == rhs.identifyEnabled()
+            && lhs.identifyEnabled == rhs.identifyEnabled
             && lhs.trailing == rhs.trailing
     }
 }

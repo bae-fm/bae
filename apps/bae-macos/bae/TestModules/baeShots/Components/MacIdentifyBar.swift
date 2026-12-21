@@ -106,7 +106,7 @@ extension ShotScene {
     ) -> some View {
         MacIdentifyBar(
             spacing: ThemeSpace.related,
-            identifyEnabled: { true },
+            identifyEnabled: .value(true),
             onAutomatic: {},
             onSearch: {},
             onMetadataCommand: { _ in },

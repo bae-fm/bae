@@ -139,7 +139,7 @@ public struct ImportMappingPane: View {
                         )
                     },
                     unlink: onUnlink,
-                    identifyEnabled: { !isApplyingMetadata }
+                    identifyEnabled: .value(!isApplyingMetadata)
                 ),
                 card: ReleaseEditorCard(
                     values: { edit },
@@ -158,7 +158,7 @@ public struct ImportMappingPane: View {
                             ? nil : candidate.draft.filedAlbum
                     },
                     albumActions: albumActions,
-                    records: { candidate.records },
+                    records: .value(candidate.records),
                     catalogLink: summary.releaseLink
                 ),
                 tracks: ReleaseEditorTracks(
@@ -173,7 +173,7 @@ public struct ImportMappingPane: View {
                     actions: mappingActions.trackTable
                 ),
                 editingCommands: editingCommands,
-                editable: { actionable },
+                editable: .value(actionable),
                 searching: searching,
                 search: { onlineBrowser }
             )

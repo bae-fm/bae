@@ -82,7 +82,7 @@ public struct ReleaseEditorView: View {
                             )
                         },
                         unlink: session.unlink,
-                        identifyEnabled: { !session.isBusy }
+                        identifyEnabled: .live { !session.isBusy }
                     ),
                     card: card,
                     tracks: ReleaseEditorTracks(
@@ -92,7 +92,7 @@ public struct ReleaseEditorView: View {
                         actions: tableActions
                     ),
                     editingCommands: session.editingCommands,
-                    editable: { !session.isBusy },
+                    editable: .live { !session.isBusy },
                     searching: searchSection != nil,
                     search: {
                         if let searchSection {
@@ -186,7 +186,7 @@ public struct ReleaseEditorView: View {
             sourceAudio: { session.head?.sourceAudio },
             album: { session.filedAlbum },
             albumActions: session.albumActions,
-            records: { session.head?.records },
+            records: .live { session.head?.records },
             catalogLink: nil
         )
     }
