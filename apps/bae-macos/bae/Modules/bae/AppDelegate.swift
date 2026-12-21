@@ -638,10 +638,7 @@ extension AppDelegate {
         guard let service = appService else { return }
         prepareForLibraryShutdown()
         screen = .loading(.closing)
-        let steps = LibraryClosingSteps(
-            host: requiredApplicationServices.host,
-            bugReporter: bugReports
-        )
+        let steps = requiredApplicationServices.wiring.closingSteps()
         closingSteps = steps
         beginLibraryShutdown(service, showing: steps)
     }

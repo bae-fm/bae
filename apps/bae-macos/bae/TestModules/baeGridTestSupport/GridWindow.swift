@@ -41,6 +41,9 @@ enum GridWindowContent {
     /// panes, for a test that reads or drives more of the window than the
     /// Library.
     case mainWindow
+    /// The primary window over a test's session, including the File menu's
+    /// library commands and the screens the session shows as it changes.
+    case primaryWindow(AppDelegate)
     /// The Library alone (`LibraryOnly`): the album grid with its heading
     /// and the app's album detail, for a test that reads only the grid's own
     /// facts. It needs a fake core.
@@ -58,27 +61,15 @@ extension GridWindowContent {
         recorder: MotionRecorder,
         panels: SystemPanel.Asked,
         debounceClock: any Clock<Duration>
-    ) -> HostingWindowController {
-        guard let fake else {
-            let delegate = AppHost.delegate
-            return MainWindowController(
-                appDelegate: delegate,
-                library: { [unowned delegate] in
-                    delegate.appService?.mainAppMenuTarget
-                },
-                motionRecorder: recorder,
-                filePanels: panels,
-                onClose: {}
-            )
-        }
-        switch self {
-        case .mainWindow:
+    ) throws -> HostingWindowController {
+        switch (self, fake) {
+        case (.mainWindow, let fake?):
             return fake.mainWindow(
                 motionRecorder: recorder,
                 filePanels: panels,
                 debounceClock: debounceClock
             )
-        case .library:
+        case (.library, let fake?):
             return HostingWindowController(
                 content: fake.primaryContent(
                     MainWindowChrome { LibraryOnly() },
@@ -94,7 +85,38 @@ extension GridWindowContent {
                 configureWindow: { $0.showOnlyWindowButtons() },
                 onClose: {}
             )
+        case (.primaryWindow(let delegate), _):
+            return primaryWindow(
+                over: delegate,
+                recorder: recorder,
+                panels: panels
+            )
+        case (.mainWindow, nil):
+            return primaryWindow(
+                over: AppHost.delegate,
+                recorder: recorder,
+                panels: panels
+            )
+        case (.library, nil):
+            throw LibraryAloneNeedsFakeCore()
         }
+    }
+
+    @MainActor
+    private func primaryWindow(
+        over delegate: AppDelegate,
+        recorder: MotionRecorder,
+        panels: SystemPanel.Asked
+    ) -> MainWindowController {
+        MainWindowController(
+            appDelegate: delegate,
+            library: { [unowned delegate] in
+                delegate.appService?.mainAppMenuTarget
+            },
+            motionRecorder: recorder,
+            filePanels: panels,
+            onClose: {}
+        )
     }
 
     struct LibraryAloneNeedsFakeCore: Error, CustomStringConvertible {
@@ -139,9 +161,6 @@ final class GridWindow: HarnessWindow {
         debounceClock: any Clock<Duration>,
         pictures: Bool
     ) async throws {
-        guard fake != nil || content == .mainWindow else {
-            throw GridWindowContent.LibraryAloneNeedsFakeCore()
-        }
         let target: MainAppMenuTarget
         if let fake {
             target = fake.service.mainAppMenuTarget
@@ -158,7 +177,7 @@ final class GridWindow: HarnessWindow {
         // does.
         target.uiStore.navigateToImport()
         let panels = SystemPanel.Asked()
-        let controller = content.controller(
+        let controller = try content.controller(
             on: fake,
             size: size,
             recorder: recorder,

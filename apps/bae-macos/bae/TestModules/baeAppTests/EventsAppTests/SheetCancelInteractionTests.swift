@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import FakeCore
 import Testing
 
 @testable import MacServices
@@ -16,37 +17,45 @@ import Testing
 struct SheetCancelInteractionTests {
     @Test("A cancelled Rename Library sheet stays closed")
     func renameLibraryStaysClosed() async throws {
-        try await GridWindow.open(.landscape) { run in
-            run.afterwards { AppHost.delegate.renameLibrarySheet = nil }
-            // The sheet takes the Mac's key focus.
-            try await run.withKeyFocus {
-                AppHost.delegate.presentRenameLibrary()
-                try await run.typeAndCancelNameSheet()
+        let handle = FakeAppHandle(albumRows: [])
+        handle.fakeSettings.libraryName = "Home"
+        try await FakeApp.with(handle: handle) { app in
+            let delegate = app.appDelegate()
+            try await GridWindow.open(
+                .landscape,
+                hosting: .primaryWindow(delegate),
+                on: app,
+                minimumCardRows: 0
+            ) { run in
+                try await run.withKeyFocus {
+                    delegate.presentRenameLibrary()
+                    try await run.typeAndCancelNameSheet()
 
-                try await run.focusSearchField()
-                try await run.settled()
-                #expect(AppHost.delegate.renameLibrarySheet == nil)
-                #expect(run.window.attachedSheet == nil)
+                    try await run.focusSearchField()
+                    try await run.settled()
+                    #expect(delegate.renameLibrarySheet == nil)
+                    #expect(run.window.attachedSheet == nil)
+                }
             }
         }
     }
 
     @Test("A cancelled Edit playlist sheet stays closed")
     func editPlaylistStaysClosed() async throws {
-        try await GridWindow.open(.landscape) { run in
-            let writes = run.target.library.playlistWrites
-            let playlistId = try await writes.createOfPicked(
-                .release,
-                "Rainy days",
-                .private,
-                []
-            )
-            let uiStore = run.target.uiStore
-            run.afterwards {
-                uiStore.closePlaylist(playlistId)
-                uiStore.selectSidePaneTab(.queue)
-            }
-            uiStore.openPlaylist(playlistId)
+        let playlist = FakePlaylistState.Playlist(
+            id: "rainy-days",
+            name: "Rainy days"
+        )
+        let handle = FakeAppHandle(
+            albumRows: [],
+            playlists: FakePlaylistState(playlists: [playlist])
+        )
+        try await GridWindow.openFake(
+            .landscape,
+            handle: handle,
+            minimumCardRows: 0
+        ) { run in
+            run.target.uiStore.openPlaylist(playlist.id)
             try await run.settled("the playlist's page to show its menu") {
                 try run.element(named: "Playlist options", as: .popUpButton)
                     != nil
@@ -64,7 +73,6 @@ struct SheetCancelInteractionTests {
                 try await run.focusSearchField()
                 try await run.settled()
                 #expect(run.window.attachedSheet == nil)
-                try await writes.delete(playlistId)
             }
         }
     }

@@ -9032,15 +9032,12 @@ real core and a fixture library of six albums: the grid shows the albums that
 core reads, a rating chosen on an album's page shows there from core's live
 read, Play on an album's page starts playback and the now playing bar shows its
 track, and the welcome creates a library and the app opens it. Each test waits
-for its result on the screen and counts no work. The create test and the
-Close Library test each close the open library and open it again after,
-whether the test passes or fails, so the tests after it, and its own next
-run, find the library open. The create test then removes each closed library
-but the one it opened again. The Mac's test bundles are
-`baeTests`, `baeAppTests`, `baeAppSmokeTests` and `baeUITests`, and the
-per-library bundles that the screen tests use. A test that opens no window
-runs in `baeTests`, and a test that opens one runs in one of the other
-bundles.
+for its result on the screen and counts no work. The create test reopens its
+starting library and removes the library it created. The Close Library and
+sheet cancellation tests run in `baeAppTests` with a fake library per case.
+The Mac's test bundles are `baeTests`, `baeAppTests`, `baeAppSmokeTests` and
+`baeUITests`. A test that opens no window runs in `baeTests`, and a test that
+opens one runs in one of the other bundles.
 
 Mac tests that open a fixture library use a separate home, library and log
 for the duration of each run. If the library fails to open, the tests show

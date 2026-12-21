@@ -2,19 +2,11 @@
 """Writes the library that a bundle of the started bae's tests opens.
 
 The test targets start the host app with a fresh home at TEST_TMPDIR/home and
-the library this script writes. The library has 40 albums of 8 tracks, the
-oldest of 60, each with a cover of one flat colour. In the baeAppTests and
-library-change bundles two of them perform a work each. The short library's
-bundle keeps the first six albums, two rows of cards at each window size of the
-grid tests. The library-change bundle credits one album to three artists and
-four albums to a fourth, and adds the oldest album with twelve discs and 147
-tracks. Every bundle but the closing and smoke ones adds a watched folder of 200
-import candidates, each stored state in turn.
-The smoke bundle's library is the
-short library's six albums, with tracks of half a minute. The closing and
-smoke bundles' libraries have no watched folder: their tests close the library
-and open it again, and the app scans a watched folder again when it opens a
-library a second time.
+the library this script writes. The screen bundle opens 40 albums with
+flat-colour covers and a watched folder of 200 import candidates. The oldest
+album has 60 tracks, and the next 39 have eight tracks each. Two albums include
+a track that performs a work.
+The smoke bundle opens the first six albums with tracks of half a minute.
 
 baeAppTests looks catalogs up, so for it the script also writes the address its
 tests answer the lookups on (TestCatalogs) to the run's bae folder, and the app
@@ -83,30 +75,8 @@ albums = [
     }
     for index in range(6 if bundle == "baeAppSmokeTests" else 40)
 ]
-if bundle == "baeAppLibraryChangeTests":
-    # One album in three artists' groups, one after another, and a group after
-    # them, so that a scroll goes past its three cards both ways.
-    albums[20]["artists"] = ["Guest One", "Guest Three", "Guest Two"]
-    for index in range(4):
-        albums[index + 1]["artists"] = ["Singer"]
-    # The oldest album, so the 40 above keep their places from the grid's
-    # top. It is numbered 40 for its cover's colour.
-    discs = [16, 14, 13, 14, 10, 9, 13, 13, 11, 10, 11, 13]
-    albums.insert(
-        0,
-        {
-            "title": "Album 40",
-            "cover": cover(40),
-            "artists": ["Artist"],
-            "discs": [
-                [f"Album 40 Track {disc}-{track:02d}" for track in range(1, count + 1)]
-                for disc, count in enumerate(discs, start=1)
-            ],
-        },
-    )
 # Two works for the composers view and search: a track of the sixth and of the
-# seventh album each performs one, by a composer of its own. The short
-# library holds no seventh album, and no test of it reads a composer.
+# seventh album each performs one, by a composer of its own.
 works = [
     {
         "title": f"Work {number:02d}",
@@ -118,14 +88,14 @@ works = [
     }
     for number, index in enumerate([5, 6], start=1)
 ]
-if bundle not in ("baeAppTests", "baeAppLibraryChangeTests"):
+if bundle == "baeAppSmokeTests":
     works = []
 fixture = {"albums": albums, "watched_folders": [], "playlists": [], "works": works}
 if bundle == "baeAppSmokeTests":
     # Tracks that outlast the test that plays one.
     fixture["track_seconds"] = 30
 
-if bundle not in ("baeAppSmokeTests", "baeAppClosingTests"):
+if bundle == "baeAppTests":
     # The import list tests read one watched folder of 200 candidates, each
     # state of Found's in turn, with no files on disk: enough rows to page, scroll
     # and select all.
