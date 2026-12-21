@@ -12,9 +12,11 @@ async fn desktop_strings_refreshes_the_opening_view_once_on_activation(cx: &mut 
         .update(|cx| {
             open_window_with_locales(
                 cx,
-                move || LocalePreferences {
-                    languages: vec![source.get().into()],
-                    ..Default::default()
+                move || {
+                    Ok(LocalePreferences {
+                        languages: vec![source.get().into()],
+                        ..Default::default()
+                    })
                 },
                 MessageBugs::new(|detail| panic!("{detail}")),
             )

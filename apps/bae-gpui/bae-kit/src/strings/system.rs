@@ -1,15 +1,34 @@
 use super::LocalePreferences;
 
+/// A failed operating-system locale query.
+#[derive(Debug)]
+pub struct LocaleReadError {
+    operation: &'static str,
+    source: std::io::Error,
+}
+
+impl std::fmt::Display for LocaleReadError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{} failed: {}", self.operation, self.source)
+    }
+}
+
+impl std::error::Error for LocaleReadError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        Some(&self.source)
+    }
+}
+
 #[cfg(target_os = "linux")]
-pub fn system_locale_preferences() -> LocalePreferences {
-    linux_preferences(|name| match std::env::var(name) {
+pub fn system_locale_preferences() -> Result<LocalePreferences, LocaleReadError> {
+    Ok(linux_preferences(|name| match std::env::var(name) {
         Ok(value) => Some(value),
         Err(std::env::VarError::NotPresent) => None,
         Err(error) => {
             tracing::warn!(name, %error, "The desktop locale setting is malformed");
             None
         }
-    })
+    }))
 }
 
 #[cfg(any(target_os = "linux", test))]
@@ -20,9 +39,9 @@ fn linux_preferences(env: impl Fn(&str) -> Option<String>) -> LocalePreferences 
     let category = |name| common.clone().or_else(|| value(name)).or_else(|| lang.clone());
 
     let message = category("LC_MESSAGES").map(|locale| posix_tag(&locale));
-    let root_name_order = message.as_ref().is_some_and(|(_, root)| *root);
+    let uses_posix_default = message.as_ref().is_some_and(|(_, root)| *root);
     let mut languages = Vec::new();
-    if !root_name_order {
+    if !uses_posix_default {
         if let Some(language) = value("LANGUAGE") {
             languages.extend(
                 language.split(':').filter(|tag| !tag.is_empty()).map(|tag| posix_tag(tag).0),
@@ -33,8 +52,6 @@ fn linux_preferences(env: impl Fn(&str) -> Option<String>) -> LocalePreferences 
     LocalePreferences {
         languages,
         numbers: category("LC_NUMERIC").map(|locale| posix_tag(&locale).0),
-        time: category("LC_TIME").map(|locale| posix_tag(&locale).0),
-        root_name_order,
     }
 }
 
@@ -56,7 +73,7 @@ fn posix_tag(locale: &str) -> (String, bool) {
 }
 
 #[cfg(target_os = "macos")]
-pub fn system_locale_preferences() -> LocalePreferences {
+pub fn system_locale_preferences() -> Result<LocalePreferences, LocaleReadError> {
     let identifier = objc2_foundation::NSLocale::currentLocale().localeIdentifier().to_string();
     let (tag, keywords) = identifier.split_once('@').unwrap_or((&identifier, ""));
     let mut regional = tag.replace('_', "-");
@@ -64,33 +81,19 @@ pub fn system_locale_preferences() -> LocalePreferences {
         regional.push_str("-u-nu-");
         regional.push_str(digits);
     }
-    LocalePreferences {
+    Ok(LocalePreferences {
         languages: sys_locale::get_locales().collect(),
-        numbers: Some(regional.clone()),
-        time: Some(regional),
-        root_name_order: false,
-    }
+        numbers: Some(regional),
+    })
 }
 
 #[cfg(target_os = "windows")]
-pub fn system_locale_preferences() -> LocalePreferences {
-    let languages = preferred_languages().unwrap_or_else(|error| {
-        tracing::warn!(%error, "GetUserPreferredUILanguages failed");
-        Vec::new()
-    });
-    let regional = match regional_locale() {
-        Ok(locale) => Some(locale),
-        Err(error) => {
-            tracing::warn!(%error, "GetUserDefaultLocaleName failed");
-            None
-        }
-    };
-    LocalePreferences {
-        languages,
-        numbers: regional.clone(),
-        time: regional,
-        root_name_order: false,
-    }
+pub fn system_locale_preferences() -> Result<LocalePreferences, LocaleReadError> {
+    let languages = preferred_languages()
+        .map_err(|source| LocaleReadError { operation: "GetUserPreferredUILanguages", source })?;
+    let regional = regional_locale()
+        .map_err(|source| LocaleReadError { operation: "GetUserDefaultLocaleName", source })?;
+    Ok(LocalePreferences { languages, numbers: Some(regional) })
 }
 
 #[cfg(target_os = "windows")]
@@ -156,7 +159,6 @@ mod tests {
         assert_eq!(locales.device_language.to_string(), "is");
         assert_eq!(locales.translation(), "pl");
         assert_eq!(locales.numbers.to_string(), "fr-FR");
-        assert_eq!(locales.time.to_string(), "en-GB");
         assert_eq!(posix_tag("sr_RS.UTF-8@latin").0, "sr-Latn-RS");
         assert_eq!(posix_tag("sr_RS@cyrillic").0, "sr-Cyrl-RS");
     }
@@ -173,8 +175,6 @@ mod tests {
         assert_eq!(locales.device_language.to_string(), "en-US");
         assert_eq!(locales.translation(), "en");
         assert_eq!(locales.numbers.to_string(), "en-US");
-        assert_eq!(locales.time.to_string(), "en-US");
-        assert!(locales.root_name_order);
         assert_eq!(posix_tag("POSIX").0, "en-US");
     }
 }

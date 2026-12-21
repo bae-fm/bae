@@ -216,20 +216,24 @@ _LIBVIPS = "$${pwd}/external/+native_dists+libvips_"
 # Android's libvips is built from source (bazel/deps/BUILD.bazel), and
 # rules_rust makes the $(execpath) absolute.
 _ANDROID_LIBVIPS = "$(execpath //bazel/deps:libvips)"
+_GPUI_INTER = "//:design/system/assets/Fonts/InterVariable.ttf"
 BUILD_SCRIPT_ENV = {
-    "bae-gpui-bae-kit": '{"BAE_GPUI_STRINGS": "$(execpath :desktop_strings)"}',
+    "bae-gpui-bae-kit": json.dumps({
+        "BAE_GPUI_STRINGS": "$(execpath :desktop_strings)",
+        "BAE_GPUI_INTER": f"$(execpath {_GPUI_INTER})",
+    }),
     "bae-pictures": "select({"
     + '"//bazel/platforms:is_android_arm64": {"LIBVIPS_DIR": "%s"}, ' % _ANDROID_LIBVIPS
     + '"//bazel/platforms:is_android_x86_64": {"LIBVIPS_DIR": "%s"}, ' % _ANDROID_LIBVIPS
     + '"//bazel/platforms:is_linux_x86_64": {"LIBVIPS_DIR": "%slinux_x86_64"}, ' % _LIBVIPS
     + '"//conditions:default": {"LIBVIPS_DIR": "%smacos"}})' % _LIBVIPS,
 }
-# The branch lint runs on the catalog copy script when its source changes.
+# The branch lint runs on the GPUI build script when its source changes.
 BUILD_SCRIPT_RUSTC_ENV = {
     "bae-gpui-bae-kit": {"RUSTC_BOOTSTRAP": "1"},
 }
 BUILD_SCRIPT_DATA = {
-    "bae-gpui-bae-kit": '[":desktop_strings"]',
+    "bae-gpui-bae-kit": json.dumps([":desktop_strings", _GPUI_INTER]),
     "bae-pictures": '["//bazel/deps:libvips"]',
 }
 
@@ -318,7 +322,7 @@ TEST_DATA = {
 } | {name: _fixture_data(name) for name in _MANIFESTS if name != "bae-fragments-build" and _fixture_data(name)}
 
 # The Rust modules Bazel generates for each crate's library.
-MEMBER_LIB_GENERATED_SRCS = {"bae-gpui": [":theme_palette"]}
+MEMBER_LIB_GENERATED_SRCS = {"bae-gpui-bae-kit": [":theme_palette"]}
 
 # Targets of a crate's BUILD file that no manifest names.
 EXTRA = {
@@ -354,9 +358,8 @@ genrule(
           "--catalog $(location //bae-bridge:loc/catalog.toml) \"$$@\"",
     tools = ["//tools/bae-loc:loc-gen"],
 )
-""",
-    "bae-gpui": """
-# The GPUI theme, which the app's library compiles as its theme module.
+
+# The GPUI theme, which BaeKit compiles as its theme module.
 genrule(
     name = "theme_palette",
     srcs = [
@@ -368,7 +371,8 @@ genrule(
           " --theme $(location //:design/theme.toml) --tokens $(location //:design/system/tokens.json)",
     tools = ["//tools/bae-theme:theme-gen"],
 )
-
+""",
+    "bae-gpui": """
 # The program on this Mac (apps/bae-gpui/mac), which the person runs by hand.
 alias(
     name = "run",

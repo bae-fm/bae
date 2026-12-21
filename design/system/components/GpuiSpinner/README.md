@@ -4,4 +4,4 @@
 
 The app draws the spinner itself, with the Mac's spokes.
 
-**In the code:** Windows and Linux: none yet.
+**In the code:** Windows and Linux use `GpuiSpinner` in `apps/bae-gpui/bae-kit-views/src/spinner.rs`.

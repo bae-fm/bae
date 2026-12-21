@@ -119,8 +119,9 @@ The macOS app is the full desktop app. The Windows and Linux app,
 `apps/bae-gpui`, is a Rust program drawn with GPUI. On Linux it serves both
 Wayland and X11: it opens its window on Wayland when `WAYLAND_DISPLAY` names a
 display, and otherwise on X11 when `DISPLAY` names one. At launch it opens a
-window titled "bae" with the standard tone's background and shows the translated
-message “Finding your libraries…”. The Windows and Linux app draws the macOS app's
+window titled "bae" with the standard tone's background and centres a spinner
+with the translated message “Finding your libraries…”.
+The Windows and Linux app draws the macOS app's
 screens with the same layout, colours and controls, with these differences:
 
 - The app draws its text in Inter, which it bundles.
@@ -150,14 +151,15 @@ screens with the same layout, colours and controls, with these differences:
 The GPUI app uses the first device language preference that matches a shipped
 translation. It tries each preference's language and script or region before
 moving to the next preference. It uses English when none match. The translation
-sets the grammar. The system's number and time settings set regional formats,
-and each defaults to the first valid device language, then US English.
-On Linux, `LC_ALL` takes precedence over `LC_MESSAGES`, `LC_NUMERIC` and
-`LC_TIME` for their respective categories, and each category defaults to
-`LANG`. `LANGUAGE` adds earlier translation preferences unless the effective
-message setting is C or POSIX. C and POSIX use US English in their categories
-and root name order when they set the message category. The app rereads
-preferences when its window becomes active and refreshes text when they change.
+sets the grammar. The system's number locale sets regional number formats and
+defaults to the first valid device language, then US English.
+On Linux, `LC_ALL` takes precedence over `LC_MESSAGES` and `LC_NUMERIC` for
+their respective categories, and each category defaults to `LANG`.
+`LANGUAGE` adds earlier translation preferences unless the effective message
+setting is C or POSIX. C and POSIX use US English in their categories. The app
+rereads preferences when its window becomes active and refreshes text when they
+change. When a Windows locale query fails, the app logs the failed operation.
+The app stops at startup or keeps the last successful preferences on activation.
 Linux environment changes normally take effect at the next launch.
 
 On macOS, when a menu opens in the focused window, the window keeps focus.

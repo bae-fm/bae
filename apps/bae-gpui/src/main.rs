@@ -1,18 +1,19 @@
 //! The program that starts bae's GPUI app on the platform it runs on.
 
 use bae_gpui_bae_kit::{
-    diagnostics::{configure_diagnostics, BridgeDiagnosticsConfig, DesktopBugReporter},
+    diagnostics::{configure_app_logging, report_launch, report_message},
     strings::MessageBugs,
 };
 
 fn main() {
-    let _diagnostics =
-        configure_diagnostics(BridgeDiagnosticsConfig::Disabled, Box::new(DesktopBugReporter));
+    configure_app_logging();
     gpui_platform::application().run(|cx| {
-        let opening =
-            bae_gpui::open_window(cx, MessageBugs::new(DesktopBugReporter::report_message));
-        cx.spawn(async move |_| {
-            opening.await.expect("bae opens its window");
+        let opening = bae_gpui::open_window(cx, MessageBugs::new(report_message));
+        cx.spawn(async move |cx| {
+            if let Err(error) = opening.await {
+                report_launch(&format!("{error:#}"));
+                cx.update(|cx| cx.quit());
+            }
         })
         .detach();
         cx.activate(true);

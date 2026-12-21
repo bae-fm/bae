@@ -66,13 +66,13 @@ jobs:
 
     - name: Generate the GPUI theme
       id: gpui-theme
-      run: ./scripts/cargo.sh run --locked -p bae-theme --bin theme-gen -- emit --target gpui --out-dir apps/bae-gpui/generated
+      run: ./scripts/cargo.sh run --locked -p bae-theme --bin theme-gen -- emit --target gpui --out-dir apps/bae-gpui/bae-kit/generated
 
     - name: Generate the GPUI string catalog
       id: gpui-strings
       shell: bash
       run: |
-        output="$GITHUB_WORKSPACE/apps/bae-gpui/generated"
+        output="$GITHUB_WORKSPACE/apps/bae-gpui/bae-kit/generated"
         catalogs=()
         for catalog in apps/BaeKit/Sources/BaeKit/Resources/*.xcstrings; do
           if [[ "$catalog" != */Core.xcstrings ]]; then
@@ -82,6 +82,7 @@ jobs:
         ./scripts/cargo.sh run --locked -p bae-loc --bin loc-gen -- emit --target rust \
           --out-dir "$output" --xcstrings apps/bae-macos/bae/bae/Localizable.xcstrings "${catalogs[@]}"
         echo "BAE_GPUI_STRINGS=$output/strings.rs" >> "$GITHUB_ENV"
+        echo "BAE_GPUI_INTER=$GITHUB_WORKSPACE/design/system/assets/Fonts/InterVariable.ttf" >> "$GITHUB_ENV"
 
     - name: Run the tests (full edition)
       run: cargo nextest run --no-fail-fast --workspace --features "$TEST_FEATURES,${{ inputs.full }}"

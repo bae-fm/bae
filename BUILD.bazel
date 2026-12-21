@@ -29,6 +29,7 @@ exports_files([
 # The theme and the design system's tokens, which theme-gen reads.
 exports_files([
     "design/theme.toml",
+    "design/system/assets/Fonts/InterVariable.ttf",
     "design/system/tokens.json",
 ])
 

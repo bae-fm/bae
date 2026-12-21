@@ -4,7 +4,7 @@ mod locales;
 mod system;
 
 pub use locales::{DesktopLocales, LocalePreferences};
-pub use system::system_locale_preferences;
+pub use system::{system_locale_preferences, LocaleReadError};
 
 use std::borrow::Cow;
 use std::cell::RefCell;
@@ -138,8 +138,11 @@ impl Strings {
         Self { locales, numbers, plurals, bugs }
     }
 
-    pub fn locales(&self) -> &DesktopLocales {
-        &self.locales
+    pub fn refresh(&mut self, locales: DesktopLocales, cx: &mut gpui::Context<Self>) {
+        if self.locales != locales {
+            *self = Self::new(locales, self.bugs.clone());
+            cx.notify();
+        }
     }
 
     pub fn message(&self, message: &BridgeMessage) -> Cow<'static, str> {

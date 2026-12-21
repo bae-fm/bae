@@ -1,23 +1,23 @@
 //! bae's Windows and Linux app, drawn with GPUI.
 
-/// The design tokens Bazel generates for the app.
-pub mod theme {
-    include!(concat!(env!("CARGO_MANIFEST_DIR"), "/generated/theme.rs"));
-}
-
 use std::borrow::Cow;
 
 use bae_gpui_bae_kit::{
-    strings::{system_locale_preferences, LocalePreferences, MessageBugs, Strings},
+    diagnostics::report_locale,
+    strings::{
+        system_locale_preferences, LocalePreferences, LocaleReadError, MessageBugs, Strings,
+    },
     text,
+    theme::{install_inter, SurfaceTone, ThemeSpace},
 };
-use bae_gpui_bae_kit_views::focus::{self, CloseWindow};
+use bae_gpui_bae_kit_views::{
+    focus::{self, CloseWindow},
+    GpuiSpinner,
+};
 use gpui::{
     div, App, AppContext, Context, Entity, FocusHandle, InteractiveElement, IntoElement,
-    ParentElement, Render, SharedString, Styled, Task, Window, WindowHandle,
+    ParentElement, Render, Styled, Task, Window, WindowHandle,
 };
-
-use theme::{SurfaceTone, Theme, ThemeSpace};
 
 const WINDOW_TITLE: &str = "bae";
 
@@ -41,8 +41,10 @@ impl Render for RootView {
                 .size_full()
                 .bg(surfaces.background)
                 .p(ThemeSpace::EDGE)
-                .text_color(Theme::TEXT_PRIMARY.resolve(window.appearance()))
-                .child(SharedString::from(self.opening_line(cx))),
+                .flex()
+                .items_center()
+                .justify_center()
+                .child(GpuiSpinner::new(self.opening_line(cx))),
             &self.focus,
         )
         .on_action(|_: &CloseWindow, window, _| window.remove_window())
@@ -50,6 +52,9 @@ impl Render for RootView {
 }
 
 pub fn open_window(cx: &mut App, bugs: MessageBugs) -> Task<gpui::Result<WindowHandle<RootView>>> {
+    if let Err(error) = install_inter(cx) {
+        return Task::ready(Err(error));
+    }
     open_window_with_locales(cx, system_locale_preferences, bugs)
 }
 
@@ -57,10 +62,14 @@ pub fn open_window(cx: &mut App, bugs: MessageBugs) -> Task<gpui::Result<WindowH
 /// supply their own preference source.
 pub fn open_window_with_locales(
     cx: &mut App,
-    preferences: impl Fn() -> LocalePreferences + 'static,
+    preferences: impl Fn() -> Result<LocalePreferences, LocaleReadError> + 'static,
     bugs: MessageBugs,
 ) -> Task<gpui::Result<WindowHandle<RootView>>> {
-    let strings = cx.new(|_| Strings::new(preferences().resolve(), bugs.clone()));
+    let initial = match preferences() {
+        Ok(preferences) => preferences.resolve(),
+        Err(error) => return Task::ready(Err(error.into())),
+    };
+    let strings = cx.new(|_| Strings::new(initial, bugs));
     focus::bind_keys(cx);
     cx.open_window(Default::default(), move |window, cx| {
         window.set_window_title(WINDOW_TITLE);
@@ -69,13 +78,12 @@ pub fn open_window_with_locales(
             cx.observe(&strings, |_, _, cx| cx.notify()).detach();
             cx.observe_window_activation(window, move |view, window, cx| {
                 if window.is_window_active() {
-                    let locales = preferences().resolve();
-                    view.strings.update(cx, |strings, cx| {
-                        if *strings.locales() != locales {
-                            *strings = Strings::new(locales, bugs.clone());
-                            cx.notify();
-                        }
-                    });
+                    match preferences() {
+                        Ok(preferences) => view
+                            .strings
+                            .update(cx, |strings, cx| strings.refresh(preferences.resolve(), cx)),
+                        Err(error) => report_locale(&error),
+                    }
                 }
             })
             .detach();

@@ -116,14 +116,15 @@ cargo_build_script(
         ],
         "//conditions:default": [],
     }),
-    data = [":desktop_strings"],
-    build_script_env = {"BAE_GPUI_STRINGS": "$(execpath :desktop_strings)"} | select({
+    data = [":desktop_strings", "//:design/system/assets/Fonts/InterVariable.ttf"],
+    build_script_env = {"BAE_GPUI_STRINGS": "$(execpath :desktop_strings)", "BAE_GPUI_INTER": "$(execpath //:design/system/assets/Fonts/InterVariable.ttf)"} | select({
         "//bazel/config:dev": {},
         "//bazel/config:dev_baeium": {},
         "//bazel/config:dev_linux": {},
         "//bazel/config:app_lint": {},
         "//conditions:default": {},
     }),
+    use_cc_toolchain = False,
     rustc_env = {"RUSTC_BOOTSTRAP": "1"},
     rustc_flags = select({
         "//bazel/config:dev": [],
@@ -144,7 +145,7 @@ cargo_build_script(
 rust_library(
     name = "bae-gpui-bae-kit",
     crate_name = "bae_gpui_bae_kit",
-    srcs = glob(["src/**/*.rs"]),
+    srcs = glob(["src/**/*.rs"]) + [":theme_palette"],
     crate_root = "src/lib.rs",
     edition = "2021",
     version = "0.0.0-dev",
@@ -345,4 +346,17 @@ genrule(
           "$(execpath //tools/bae-loc:loc-gen) emit --target rust --out-dir $(@D) " +
           "--catalog $(location //bae-bridge:loc/catalog.toml) \"$$@\"",
     tools = ["//tools/bae-loc:loc-gen"],
+)
+
+# The GPUI theme, which BaeKit compiles as its theme module.
+genrule(
+    name = "theme_palette",
+    srcs = [
+        "//:design/theme.toml",
+        "//:design/system/tokens.json",
+    ],
+    outs = ["generated/theme.rs"],
+    cmd = "$(execpath //tools/bae-theme:theme-gen) emit --target gpui --out-dir $(@D)" +
+          " --theme $(location //:design/theme.toml) --tokens $(location //:design/system/tokens.json)",
+    tools = ["//tools/bae-theme:theme-gen"],
 )

@@ -51,10 +51,7 @@ async fn focus_window_close_uses_the_shared_action(cx: &mut TestAppContext) {
         .update(|cx| {
             super::open_window_with_locales(
                 cx,
-                || LocalePreferences {
-                    languages: vec!["en-US".into()],
-                    ..Default::default()
-                },
+                || Ok(LocalePreferences { languages: vec!["en-US".into()], ..Default::default() }),
                 MessageBugs::new(|detail| panic!("{detail}")),
             )
         })

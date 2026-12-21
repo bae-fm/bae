@@ -72,7 +72,7 @@ bae-bridge/loc/generated/
 # The theme theme-gen generates from design/theme.toml.
 apps/BaeKit/Sources/BaeKit/Generated/
 apps/bae-android/app/generated/
-apps/bae-gpui/generated/
+apps/bae-gpui/bae-kit/generated/
 # Android localization resources (loc-gen emit, copied into res/)
 apps/bae-android/app/src/main/res/values/core_strings.xml
 apps/bae-android/app/src/main/res/values-*/core_strings.xml

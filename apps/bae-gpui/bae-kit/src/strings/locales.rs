@@ -8,16 +8,12 @@ use super::catalog;
 pub struct LocalePreferences {
     pub languages: Vec<String>,
     pub numbers: Option<String>,
-    pub time: Option<String>,
-    pub root_name_order: bool,
 }
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct DesktopLocales {
     pub device_language: Locale,
     pub numbers: Locale,
-    pub time: Locale,
-    pub root_name_order: bool,
     pub(super) translation: usize,
 }
 
@@ -28,10 +24,6 @@ impl DesktopLocales {
 }
 
 impl LocalePreferences {
-    pub fn english_us() -> Self {
-        Self { languages: vec!["en-US".into()], ..Self::default() }
-    }
-
     pub fn resolve(self) -> DesktopLocales {
         let mut device_language = None;
         let mut translation = None;
@@ -42,20 +34,15 @@ impl LocalePreferences {
             }
         }
 
-        let regional = |preference: Option<String>| {
-            preference
-                .as_deref()
-                .and_then(canonicalize)
-                .or_else(|| device_language.clone())
-                .unwrap_or(locale!("en-US"))
-        };
-        let numbers = regional(self.numbers);
-        let time = regional(self.time);
+        let numbers = self
+            .numbers
+            .as_deref()
+            .and_then(canonicalize)
+            .or_else(|| device_language.clone())
+            .unwrap_or(locale!("en-US"));
         DesktopLocales {
             device_language: device_language.unwrap_or(locale!("und")),
             numbers,
-            time,
-            root_name_order: self.root_name_order,
             translation: translation.unwrap_or(0),
         }
     }
