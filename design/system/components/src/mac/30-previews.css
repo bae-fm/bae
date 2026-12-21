@@ -5,7 +5,7 @@
 .bae-m-accents { display: flex; align-items: center; gap: var(--space-related); }
 .bae-m-accents .bae-accent-name { margin-right: var(--space-compact); color: var(--text-secondary); }
 .bae-m-accents .bae-swatch { width: 18px; height: 18px; }
-.bae-m-accents .bae-swatch-on { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--text-primary); }
+.bae-m-accents .bae-swatch-on { outline: 1.5px solid var(--text-primary); outline-offset: var(--space-line); }
 .bae-m-menu { display: flex; flex-direction: column; white-space: nowrap; padding: var(--space-compact); border-radius: var(--radius-card); background: var(--elevated); box-shadow: inset 0 0 0 1px var(--hairline-strong), 0 8px 24px var(--shadow); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); color: var(--text-primary); }
 .bae-m-menu-item { display: flex; align-items: center; gap: var(--space-compact); padding: calc(var(--space-line) + var(--space-hairline)) var(--space-related); border-radius: var(--radius-artwork); }
 .bae-m-menu-item-on { background: var(--accent-selection); color: var(--on-fill); }
