@@ -50,6 +50,55 @@ struct ShotRendererTests {
         )
     }
 
+    @Test
+    func menuLeavesKeyboardFocusAlone() async throws {
+        let scene = try #require(
+            ShotScene.all.first { $0.id == "mac.library.view-menu" }
+        )
+        let foreground = ShotsHostRegistered.foreground
+        // Reserve the turn in case a window becomes key.
+        let capture = try await foreground.inTurn {
+            let center = NotificationCenter.default
+            let observer = center.addObserver(
+                forName: NSWindow.didBecomeKeyNotification,
+                object: nil,
+                queue: nil
+            ) { notice in
+                if let window = notice.object as? NSWindow {
+                    Issue.record(
+                        "The screenshot host made \(type(of: window)) key."
+                    )
+                }
+            }
+            defer { center.removeObserver(observer) }
+            return try await ShotRenderer.render(
+                scene,
+                in: BaeShotLook(),
+                boardSizes: ShotBoardSizes(""),
+                on: display,
+                foreground: BackgroundCapture(
+                    testHostBundleIdentifiers: foreground
+                        .testHostBundleIdentifiers
+                )
+            )
+        }
+        #expect(capture.elements.elements.contains { $0.label == "Artists" })
+    }
+
+    private enum ForegroundError: Error {
+        case unexpectedTurn
+    }
+
+    private struct BackgroundCapture: ShotForeground {
+        let testHostBundleIdentifiers: Set<String>
+
+        func inTurn<Result>(
+            _ body: @MainActor () async throws -> Result
+        ) async throws -> Result {
+            throw ForegroundError.unexpectedTurn
+        }
+    }
+
     /// The window moves past the right edge of every display, where it
     /// shows on none, so that no test window shows on a display other than
     /// the one builds leases to the run.

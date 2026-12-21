@@ -49,7 +49,11 @@ private final class BaeShotDressing: ShotDressing {
         let bugReports = BugReports(CoreBugReporter())
         // A layer that fades in, or an alert that slides in, would be captured
         // partway.
-        modals = ModalWindows(animates: false, bugReporter: bugReports)
+        modals = ModalWindows(
+            animates: false,
+            keyboardFocus: .renderer,
+            bugReporter: bugReports
+        )
         let timed = view.layerEnvironment {
             $0.environment(\.clockNow, ShotClock.now)
                 .environment(bugReports)

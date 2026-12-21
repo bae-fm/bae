@@ -8601,8 +8601,8 @@ outside the harness windows takes the key focus as it opens holds its turn for
 its whole length. A test of the release editor on an album's page holds one
 turn while its window is open: its first step opens the editor, whose sheet and
 the sheets, alerts, popovers and viewers over it keep the key focus until the
-window's close closes them. A layer's panel, one of bae's menus and a popover that takes
-the keyboard take the key focus even while bae is in
+window's close closes them. An interactive layer panel, one of bae's menus
+and a popover that takes the keyboard take the key focus even while bae is in
 the background, and a sheet, an alert among them, takes it while bae is the
 active app. A turn ends by handing the key focus to the app that was in front
 as the turn began, or to Finder when that app was a test host or has quit, so
@@ -8642,13 +8642,14 @@ display, so no window of a UI test shows on the Mac's own screen. A debug build
 reads the display only when BAE_UI_TESTING_DISPLAY names one.
 A track row's menu is a layer of the app's own window and takes no turn. The
 Mac shots draw a scene's windows as key and main without the Mac's key focus,
-and take no turn for them. macOS draws a default button's accent and a system
-alert's glass as in use only for the window that holds the key focus, so a
-scene with a default button or a system alert takes a turn: the scene settles,
-then takes its turn, makes its front window key, settles again, is captured,
-closes its windows and releases the turn. The shots run in the Mac test host,
-which launches as a background-only app, and give up the key focus after each
-such turn. The
+and take no turn for them. A screenshot layer panel leaves keyboard focus to
+the renderer from staging through teardown. macOS draws a default button's
+accent and a system alert's glass as in use only for the window that holds the
+key focus, so a scene with a default button or a system alert takes a turn.
+The renderer settles the scene, takes a turn, makes its front window key,
+settles the scene again, captures it, closes its windows and releases the
+turn. The Mac test host launches as a background-only app and gives up the
+key focus after each such turn. The
 Mac's UI launch test drives the Mac's mouse and keyboard from XCTest's UI
 runner, outside the app, so its runner takes one turn before it calls Xcode and
 holds it until the run ends. The test launches a copy of the app with a bundle

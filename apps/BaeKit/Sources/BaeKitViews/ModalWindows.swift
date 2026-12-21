@@ -113,9 +113,9 @@ import BaeKitServices
         }
     }
 
-    /// A borderless clear panel over the view a layer covers. It takes the
-    /// keyboard and, as the window it covers does, a click on it from another
-    /// app activates bae. It stays up while bae is in the background.
+    /// A borderless clear panel over the view a layer covers. It can take the
+    /// keyboard and stays up while bae is in the background. A click on it
+    /// from another app activates bae, like a click on the window it covers.
     private final class LayerPanel: NSPanel {
         override var canBecomeKey: Bool { true }
 
@@ -132,29 +132,21 @@ import BaeKitServices
         }
     }
 
-    /// Keeps `panel` where `place` puts it as `parent` moves or resizes.
-    /// When something makes the parent key, the panel makes itself key
-    /// again. Returns the observers.
+    /// Gives the keyboard to `panel` when the parent becomes key.
     @MainActor
-    private func keepWith(
+    private func reclaimKeyFromParent(
         parent: NSWindow,
-        panel: NSPanel,
-        place: @escaping @MainActor () -> Void
-    ) -> [NSObjectProtocol] {
-        let center = NotificationCenter.default
-        var observers = placeOnChange(of: parent, place: place)
-        observers.append(
-            center.addObserver(
-                forName: NSWindow.didBecomeKeyNotification,
-                object: parent,
-                queue: .main
-            ) { [weak panel] _ in
-                MainActor.assumeIsolated {
-                    if let panel, panel.isVisible { panel.makeKey() }
-                }
+        panel: NSPanel
+    ) -> NSObjectProtocol {
+        NotificationCenter.default.addObserver(
+            forName: NSWindow.didBecomeKeyNotification,
+            object: parent,
+            queue: .main
+        ) { [weak panel] _ in
+            MainActor.assumeIsolated {
+                if let panel, panel.isVisible { panel.makeKey() }
             }
-        )
-        return observers
+        }
     }
 
     /// Runs `place` each time `window` moves or resizes. Returns the
@@ -176,28 +168,38 @@ import BaeKitServices
     /// Shows the layers, bae's own modal presentations that draw as windows
     /// over a window. Each layer is a child panel of the window under it,
     /// which is the top layer over the presenting window, or the sheet
-    /// attached to it. The top panel is key and the only modal element of the
-    /// accessibility tree, so the person cannot reach the window below with
-    /// the pointer, the keyboard or VoiceOver while it is up. A layer's panel
-    /// covers the frame of the view that presents it, follows that frame, and
-    /// draws the layer's whole content, scrim included.
+    /// attached to it. The top panel is the only modal element of the
+    /// accessibility tree. A layer's panel covers the frame of the view
+    /// that presents it, follows that frame, and draws the layer's whole
+    /// content, scrim included.
     ///
-    /// ModalWindows makes a panel key again whenever something makes its
-    /// parent key. Withdrawing a layer first withdraws every layer above it.
+    /// In interactive windows the top panel takes the keyboard and takes it
+    /// back whenever its parent becomes key. Withdrawing a layer first
+    /// withdraws each layer above it.
     /// It also names the window an alert shows on (`alertParent(over:)`).
     @MainActor
     public final class ModalWindows {
+        public enum KeyboardFocus {
+            /// The modal stack transfers focus when layers open and close.
+            case interactive
+            /// The screenshot renderer manages focus during a foreground turn.
+            case renderer
+        }
+
         /// Whether layers fade in and out and alerts slide in. A host that
         /// captures a layer or an alert partway through turns this off.
         public let animates: Bool
+        private let keyboardFocus: KeyboardFocus
         /// Where the stack reports a presentation it cannot show.
         private let bugReporter: any BridgeBugReporter
 
         public init(
             animates: Bool = true,
+            keyboardFocus: KeyboardFocus = .interactive,
             bugReporter: any BridgeBugReporter
         ) {
             self.animates = animates
+            self.keyboardFocus = keyboardFocus
             self.bugReporter = bugReporter
         }
 
@@ -260,13 +262,20 @@ import BaeKitServices
             return parent
         }
 
-        /// Makes `panel` a clear, modal panel that shows `host` and draws like
-        /// `parent`.
-        private static func configure(
-            _ panel: NSPanel,
+        /// Creates a clear panel that shows `host` and draws like `parent`.
+        private func makePanel(
             showing host: NSView,
-            over parent: NSWindow
-        ) {
+            over parent: NSWindow,
+            frame: NSRect
+        ) -> LayerPanel {
+            let panel = LayerPanel(
+                contentRect: frame,
+                styleMask: keyboardFocus == .interactive
+                    ? [.borderless, .nonactivatingPanel] : [.borderless],
+                backing: .buffered,
+                defer: false
+            )
+            panel.hidesOnDeactivate = false
             panel.isReleasedWhenClosed = false
             panel.isOpaque = false
             panel.backgroundColor = .clear
@@ -274,6 +283,7 @@ import BaeKitServices
             panel.animationBehavior = .none
             panel.appearance = parent.effectiveAppearance
             panel.contentView = host
+            return panel
         }
 
         /// Shows a layer over `window`: a panel over the frame `placement`
@@ -300,15 +310,7 @@ import BaeKitServices
                 rootView: LayerRoot(model: model, modals: self)
             )
             host.sizingOptions = []
-            let panel = LayerPanel(
-                contentRect: frame,
-                styleMask: [.borderless, .nonactivatingPanel],
-                backing: .buffered,
-                defer: false
-            )
-            // A layer stays up while bae is in the background.
-            panel.hidesOnDeactivate = false
-            Self.configure(panel, showing: host, over: parent)
+            let panel = makePanel(showing: host, over: parent, frame: frame)
             panel.clip(to: placement.cornerRadius)
 
             let place: @MainActor () -> Void = {
@@ -321,10 +323,15 @@ import BaeKitServices
                 }
                 panel.setFrame(frame, display: true)
             }
-            let observers =
-                keepWith(parent: parent, panel: panel, place: place)
+            var observers =
+                placeOnChange(of: parent, place: place)
                 + [dropWhenClosed(parent: parent, id: id)]
                 + [dropWhenSheetEnds(parent: parent, id: id)]
+            if keyboardFocus == .interactive {
+                observers.append(
+                    reclaimKeyFromParent(parent: parent, panel: panel)
+                )
+            }
             shown.append(
                 Shown(
                     id: id,
@@ -341,7 +348,10 @@ import BaeKitServices
             parent.addChildWindow(panel, ordered: .above)
             markTopModal()
             place()
-            panel.makeKeyAndOrderFront(nil)
+            switch keyboardFocus {
+            case .interactive: panel.makeKeyAndOrderFront(nil)
+            case .renderer: panel.orderFront(nil)
+            }
             if !model.shown {
                 model.shown = true
                 Self.fade(host, to: 1)
@@ -402,10 +412,9 @@ import BaeKitServices
             shown.contains { $0.id == id }
         }
 
-        /// Withdraws the layer `id` after every layer above it, and gives the
-        /// keyboard back to the window under it unless `returningKey` is
-        /// false, as when that window is closing. Returns whether the
-        /// keyboard went back.
+        /// Withdraws the layer `id` after the layers above it. In an
+        /// interactive stack, `returningKey` allows the next window to take
+        /// the keyboard. Returns whether a withdrawn panel had the keyboard.
         @discardableResult
         func withdraw(id: UUID, returningKey: Bool = true) -> Bool {
             guard let index = shown.firstIndex(where: { $0.id == id }) else {
@@ -448,7 +457,9 @@ import BaeKitServices
             }
             markTopModal()
             // The keyboard goes back to the window the layer was over.
-            if returningKey, hadKey, entry.parent.isVisible {
+            if keyboardFocus == .interactive, returningKey, hadKey,
+                entry.parent.isVisible
+            {
                 entry.parent.makeKey()
                 return true
             }
