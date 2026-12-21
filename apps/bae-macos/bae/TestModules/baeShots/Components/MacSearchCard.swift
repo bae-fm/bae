@@ -21,7 +21,7 @@ extension ShotScene {
                             title: "Low Tide Hours",
                             year: 1992,
                             artistLine: .named("Mara Quill"),
-                            cover: nil
+                            cover: cover("Low Tide Hours")
                         )
                     ],
                     artists: [],
