@@ -60,6 +60,7 @@ import BaeKit
         private let model: MacPopoverModel
         private let panel: MacTransientPanel
         private let host: MacPopoverHostingView
+        private var environment: HostedEnvironment
         private var eventMonitor: Any?
         private var observers: [NSObjectProtocol] = []
         private var isOpen = true
@@ -67,25 +68,29 @@ import BaeKit
 
         /// Opens a popover on `edge` of `anchor`: below it for `.bottom`,
         /// above it for `.top`, and so on. `content` is the whole of what
-        /// the popover shows, in the environment it opened from.
+        /// the popover shows. Its face and content draw in the anchor's
+        /// environment.
         init(
             content: AnyView,
+            environment: HostedEnvironment,
             over parent: NSWindow,
             anchor: MacMenuAnchor,
             edge: Edge,
             takesKeyboard: Bool,
-            keyboardFocus: ModalWindows.KeyboardFocus,
             onClose: @escaping @MainActor () -> Void
         ) {
             self.parent = parent
             self.anchor = anchor
             self.edge = edge
             self.onClose = onClose
+            self.environment = environment
             let model = MacPopoverModel(
                 arrowSide: Self.arrowSide(facing: edge),
                 content: content
             )
             self.model = model
+            let keyboardFocus =
+                environment.modals?.keyboardFocus ?? .interactive
             panel = MacTransientPanel(
                 contentRect: .zero,
                 styleMask: keyboardFocus.panelStyle,
@@ -93,7 +98,9 @@ import BaeKit
                 defer: false
             )
             host = MacPopoverHostingView(
-                rootView: AnyView(MacPopoverFace(model: model))
+                rootView: environment.install(
+                    on: AnyView(MacPopoverFace(model: model))
+                )
             )
             // The session sizes the panel to the hosted content. AppKit
             // needs its intrinsic-size invalidations, not min or max bounds.
@@ -128,9 +135,15 @@ import BaeKit
             }
         }
 
-        /// Shows `content` in place of what the popover showed.
-        func update(_ content: AnyView) {
+        /// Updates the popover as the presenting view changes.
+        func update(_ content: AnyView, environment: HostedEnvironment) {
             model.content = content
+            if self.environment != environment {
+                self.environment = environment
+                host.rootView = environment.install(
+                    on: AnyView(MacPopoverFace(model: model))
+                )
+            }
         }
 
         // MARK: Placing

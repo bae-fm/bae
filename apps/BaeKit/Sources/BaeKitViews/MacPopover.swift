@@ -213,7 +213,10 @@ import BaeKit
 
         func body(content: Content) -> some View {
             let shown = isPresented ? self.shown() : nil
-            if let shown { presentation.session?.update(shown) }
+            if let shown {
+                presentation.session?
+                    .update(shown, environment: hostedEnvironment)
+            }
             return
                 content
                 .background(MacMenuAnchorView(anchor: presentation.anchor))
@@ -234,9 +237,7 @@ import BaeKit
                 .environment(\.locale, locale)
                 .environment(\.clockNow, clockNow)
                 .environment(\.debounceClock, debounceClock)
-            return hostedEnvironment.install(
-                on: hostedWork.install(on: AnyView(content))
-            )
+            return hostedWork.install(on: AnyView(content))
         }
 
         private func present(_ content: AnyView) {
@@ -258,12 +259,11 @@ import BaeKit
             let presented = $isPresented
             presentation.session = MacPopoverSession(
                 content: content,
+                environment: hostedEnvironment,
                 over: window,
                 anchor: presentation.anchor,
                 edge: arrowEdge,
-                takesKeyboard: takesKeyboard,
-                keyboardFocus: hostedEnvironment.modals?.keyboardFocus
-                    ?? .interactive
+                takesKeyboard: takesKeyboard
             ) { [weak presentation] in
                 presentation?.session = nil
                 presented.wrappedValue = false

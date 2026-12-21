@@ -9710,6 +9710,7 @@ between sides · Restores on launch", or says "Off". iOS's About page shows
 the logo at 96 points over the version. Changing the
 app's Accent leaves system controls such as the menu bar and the save
 panel's Format pop-up as they were.
+Mac popovers use the theme, tone and accent of the window that opens them.
 On the Mac, VoiceOver reads the accent swatches as a radio group named
 *Accent*, with one radio button for each accent, and reads the chosen one
 as selected.
