@@ -22,6 +22,7 @@ bae_swift_library(
         "DropInfo+PlainText.swift",
         "DropTargetFill.swift",
         "EditingTextField.swift",
+        "EnabledWhile.swift",
         "ErrorAlert.swift",
         "FieldBox.swift",
         "FieldClickAwayMonitor.swift",

@@ -14,7 +14,6 @@ bae_swift_library(
         "CatalogCandidateChip.swift",
         "DiscogsDetailsEditor.swift",
         "DropTracksConfirmation.swift",
-        "EnabledWhile.swift",
         "FactMenuLabel.swift",
         "FindOnlineAutomaticSection.swift",
         "FindOnlineDiscogsBar.swift",

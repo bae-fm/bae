@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitViews
+import MacComponents
 import SwiftUI
 
 /// The bar of identify entries: the Identify label, Automatic and Search,

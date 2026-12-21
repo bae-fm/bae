@@ -19,7 +19,7 @@ private struct EnabledWhile: ViewModifier {
 /// compared view, and a read there would make that view depend on what only
 /// the compared view shows. Two live readings are equal, since each view
 /// reads its own in its own body; two values are equal when their values are.
-struct Reading<Value: Equatable>: Equatable {
+public struct Reading<Value: Equatable>: Equatable {
     private enum Source {
         case live(@MainActor () -> Value)
         case value(Value)
@@ -29,24 +29,24 @@ struct Reading<Value: Equatable>: Equatable {
 
     /// The value of `read` at each call, which the views that draw it call in
     /// their own bodies.
-    static func live(_ read: @escaping @MainActor () -> Value) -> Self {
+    public static func live(_ read: @escaping @MainActor () -> Value) -> Self {
         Self(source: .live(read))
     }
 
     /// The value the host read when it made the view.
-    static func value(_ value: Value) -> Self {
+    public static func value(_ value: Value) -> Self {
         Self(source: .value(value))
     }
 
     @MainActor
-    func callAsFunction() -> Value {
+    public func callAsFunction() -> Value {
         switch source {
         case .live(let read): read()
         case .value(let value): value
         }
     }
 
-    static func == (lhs: Self, rhs: Self) -> Bool {
+    public static func == (lhs: Self, rhs: Self) -> Bool {
         switch (lhs.source, rhs.source) {
         case (.live, .live): true
         case (.value(let lhs), .value(let rhs)): lhs == rhs
@@ -57,7 +57,7 @@ struct Reading<Value: Equatable>: Equatable {
 
 extension View {
     /// The view, taking no input while `reading` answers false.
-    func enabled(while reading: Reading<Bool>) -> some View {
+    public func enabled(while reading: Reading<Bool>) -> some View {
         modifier(EnabledWhile(enabled: reading))
     }
 }
