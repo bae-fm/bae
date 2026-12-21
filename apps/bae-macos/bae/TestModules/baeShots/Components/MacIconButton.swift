@@ -34,11 +34,6 @@ extension ShotScene {
                 look: .boxed(small: false)
             ) {}
         },
-        component("mac.component.icon-button.overlay", height: 60) {
-            MacIconButton(symbol: "shuffle", label: "Shuffle") {}
-                .foregroundStyle(Color.white)
-                .background(Color.black.opacity(0.5))
-        },
         component("mac.component.icon-button.off", height: 60) {
             MacIconButton(symbol: "shuffle", label: "Shuffle") {}
                 .disabled(true)
