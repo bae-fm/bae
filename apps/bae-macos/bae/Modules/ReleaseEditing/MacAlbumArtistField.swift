@@ -21,6 +21,8 @@ struct MacAlbumArtistField: View {
     let artist: BridgeTrackArtistDisplay
     let placeholder: String
     var width: Width = .value
+    /// The picker is already visible in a layer supplied by the host.
+    var pickerInLayer = false
     /// Opens the live artist search the open field reads while it is open.
     let artistSearch: ArtistSearchOpener
     let onChange: ([BridgeCredited]) -> Void
@@ -51,7 +53,11 @@ struct MacAlbumArtistField: View {
             // frame is the box the person points at, and the box stays while
             // the picker is open.
             .modifier(
-                FieldChrome(focused: false, style: .inline, open: isPresented)
+                FieldChrome(
+                    focused: false,
+                    style: .inline,
+                    open: isPresented || pickerInLayer
+                )
             )
             .contentShape(Rectangle())
         }

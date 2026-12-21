@@ -121,6 +121,8 @@ private struct AlbumField: View, @MainActor Equatable {
 private struct AlbumArtistLine: View, @MainActor Equatable {
     @CountsBody(AlbumArtistLine.self)
     private var countsBody
+    @Environment(\.albumArtistPickerInLayer)
+    private var pickerInLayer
 
     /// The album artists, each with its badge, as core's read found them;
     /// `nil` while the album names none.
@@ -139,10 +141,18 @@ private struct AlbumArtistLine: View, @MainActor Equatable {
         MacAlbumArtistField(
             artist: albumPeople.map { .own(field: $0) } ?? .empty,
             placeholder: String(localized: "Album artist"),
+            pickerInLayer: pickerInLayer,
             artistSearch: artistSearch,
             onChange: { assignments in
                 Task { await writer.setAlbumPeople(assignments) }
             },
         )
     }
+}
+
+extension EnvironmentValues {
+    /// The host draws the album artist picker in a layer over the editor.
+    /// Track artist fields continue to present their own pickers.
+    @Entry
+    var albumArtistPickerInLayer = false
 }
