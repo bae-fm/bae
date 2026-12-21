@@ -5,4 +5,5 @@
 .bae-g { --font-sans: var(--font-gpui); font-optical-sizing: none; }
 /* Code fields keep the mono style's measures but use Inter since the Mac's mono face depends on the system. */
 .bae-g.bae-m-field { --font-mono: var(--font-gpui); }
+.bae-g.bae-m-field .bae-m-field-note { color: var(--text-secondary); }
 .bae-g.bae-m-field, .bae-g.bae-m-formfield, .bae-g.bae-m-errorline { text-align: start; }
