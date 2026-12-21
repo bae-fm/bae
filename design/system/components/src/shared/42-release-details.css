@@ -42,6 +42,7 @@
 .bae-pd-android { font: var(--type-android-body-weight) var(--type-android-body-size)/var(--type-android-body-line-height) var(--font-android); }
 .bae-pd-android .bae-pd-facts, .bae-pd-android .bae-pd-sub, .bae-pd-android .bae-pd-tracks { font: var(--type-android-detail-weight) var(--type-android-detail-size)/var(--type-android-detail-line-height) var(--font-android); }
 .bae-pd-android .bae-pd-sec { padding-top: var(--space-related); }
+.bae-pd-android .bae-pd-sub + .bae-pd-link { position: relative; inset-block-start: 1px; }
 /* A work's part starts where the album page's track titles start: past the track number's column. */
 .bae-pd-ios .bae-pd-part { padding-left: calc(var(--space-edge) + var(--size-lead-ios) + var(--space-related)); }
 .bae-pd-android .bae-pd-part { padding-left: calc(var(--space-edge) + var(--size-android-track-position)); }

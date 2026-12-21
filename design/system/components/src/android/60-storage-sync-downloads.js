@@ -62,7 +62,11 @@
   function AndroidSegmentedControl(props) {
     var o = list(props.options);
     // TalkBack reads only the buttons: the group is unnamed, as Compose's segmented row is, and the label over it is hidden from TalkBack.
-    var seg = h('div', { className: 'bae-a-seg', role: 'radiogroup' }, o.map(function (x) { var on = x === String(props.selected); return h('span', { key: x, role: 'radio', 'aria-checked': on, className: cx('bae-a-seg-btn', on && 'bae-a-seg-on') }, on ? h(Glyph, { name: 'check', size: 'medium' }) : null, x); }));
+    var seg = h('div', { className: 'bae-a-seg', role: 'radiogroup' }, o.map(function (x) {
+      var on = x === String(props.selected);
+      return h('span', { key: x, role: 'radio', 'aria-checked': on, className: cx('bae-a-seg-btn', on && 'bae-a-seg-on') },
+        h('span', { className: 'bae-a-seg-content' }, on ? h(Glyph, { name: 'check', size: 'medium' }) : null, x));
+    }));
     // `label`: what the choice is, in the secondary text over the buttons, as a form names it. `helper`: what the chosen option means, in smaller secondary text under them.
     if (!props.label && !props.helper) return seg;
     return h('div', { className: 'bae-a-seg-field' },

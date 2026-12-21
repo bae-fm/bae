@@ -21,7 +21,7 @@
         props.menu === 'loading' ? h('span', { className: 'bae-pp-srcmenu-wait' }, h(p.Spinner)) : h('span', null, s.value || props.none));
     }));
     return h('div', { className: cx('bae-pp-field', 'bae-pp-' + p.platform) },
-      h('div', { className: 'bae-pp-field-top' }, h('span', null, props.label), h('button', { type: 'button', className: 'bae-plainbtn bae-pp-field-src', 'aria-haspopup': 'menu', 'aria-label': 'Source' }, props.source, h(p.Chevron))),
+      h('div', { className: 'bae-pp-field-top' }, h('span', null, props.label), h('button', { type: 'button', className: 'bae-plainbtn bae-pp-field-src', 'aria-haspopup': 'menu', 'aria-label': 'Source' }, props.source ? h('span', { className: 'bae-pp-field-src-name' }, props.source) : null, h(p.Chevron))),
       h('div', { className: 'bae-pp-field-value' }, props.value),
       menu);
   }

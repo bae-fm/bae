@@ -42,7 +42,7 @@
   function AndroidNowPlayingTrack(props) {
     // One button that opens the full player, named as TalkBack reads the merged track.
     return h('button', { type: 'button', className: 'bae-a-np-info', 'aria-label': props.artist ? 'Now playing, ' + props.title + ' by ' + props.artist : props.title }, h(Artwork, { title: props.album || props.title, size: 'size-android-bar-artwork', radius: 'radius-artwork', missing: props.noCover }),
-      h('div', { className: 'bae-a-np-text', 'aria-hidden': true }, h('div', { className: 'bae-a-np-title' }, props.title), h('div', { className: 'bae-a-np-sub' }, props.artist)));
+      h('div', { className: 'bae-a-np-text', 'aria-hidden': true }, h('div', { className: 'bae-a-np-title' }, props.visibleTitle ?? props.title), h('div', { className: 'bae-a-np-sub' }, props.artist)));
   }
 
   // Previous, play and pause, next. `large` is the full player's: bigger buttons, spread across the sheet; `waiting` draws the arc around play while the track waits on storage.
@@ -58,7 +58,7 @@
     if (!props.title && !props.error) return null;
     return h('div', { className: 'bae-a-npbar' },
       h('div', { className: 'bae-a-np-row' },
-        props.error ? h('div', { className: 'bae-a-np-info bae-a-np-error' }, props.error) : h(AndroidNowPlayingTrack, { title: props.title, artist: props.artist, album: props.album, noCover: props.noCover }),
+        props.error ? h('div', { className: 'bae-a-np-info bae-a-np-error' }, props.error) : h(AndroidNowPlayingTrack, { title: props.title, visibleTitle: props.visibleTitle, artist: props.artist, album: props.album, noCover: props.noCover }),
         h(AndroidTransport, { playing: props.playing, waiting: props.waiting }),
         props.castOff ? null : h(AndroidIconButton, { box: 40, icon: 'cast', label: 'Play on…', tone: props.casting ? 'accent' : 'muted' }),
         h(AndroidIconButton, { box: 40, icon: 'queue', label: 'Queue' }),
@@ -103,7 +103,7 @@
     return h('div', { className: 'bae-a-screen bae-a-libscreen', style: { width: Number(props.width || 412), height: Number(props.height || 916) } },
       h(AndroidLibraryHeader, { view: props.view, collapsed: props.collapsed, searching: props.searching, search: props.search, sync: props.sync, avatar: props.avatar, avatarImage: props.avatarImage }),
       h('main', { className: 'bae-a-libbody' }, split.content),
-      h(AndroidNowPlayingBar, { title: props.trackTitle, artist: props.trackArtist, album: props.trackAlbum, noCover: props.trackNoCover, playing: props.playing, waiting: props.waiting, held: props.held, elapsed: props.elapsed, duration: props.duration, casting: props.casting, repeat: props.repeat, error: props.barError }),
+      h(AndroidNowPlayingBar, { title: props.trackTitle, visibleTitle: props.trackVisibleTitle, artist: props.trackArtist, album: props.trackAlbum, noCover: props.trackNoCover, playing: props.playing, waiting: props.waiting, held: props.held, elapsed: props.elapsed, duration: props.duration, casting: props.casting, repeat: props.repeat, error: props.barError }),
       split.over);
   }
 
