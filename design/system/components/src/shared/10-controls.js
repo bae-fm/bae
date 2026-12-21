@@ -32,11 +32,13 @@
   function Spinner(prefix, size) {
     return function (props) {
       var s = Number(props.size || size);
-      // iOS's spokes reach the edge of its box and are thicker than macOS's.
-      var spoke = prefix === 'bae-i' ? { y1: 1.44, y2: 6.56, width: 2.88 } : { y1: 2.5, y2: 7.5, width: 2.4 };
+      // AppKit's small spinner uses the primary colour with a fainter fade.
+      var spoke = prefix === 'bae-m'
+        ? { y1: 1.5, y2: 6, width: 3, colour: 'var(--text-primary)', opacity: 0.58, fade: 0.073 }
+        : { y1: 1.44, y2: 6.56, width: 2.88, colour: 'currentColor', opacity: 1, fade: 0.11 };
       var spin = prefix !== 'bae-a'
         ? h('svg', { className: 'bae-spinner bae-spinner-spokes', width: s, height: s, viewBox: '0 0 24 24', role: 'progressbar', 'aria-label': props.label || 'Loading', fill: 'none' },
-          [0, 1, 2, 3, 4, 5, 6, 7].map(function (i) { return h('line', { key: i, x1: 12, y1: spoke.y1, x2: 12, y2: spoke.y2, stroke: 'currentColor', strokeWidth: spoke.width, strokeLinecap: 'round', strokeOpacity: 1 - i * 0.11, transform: 'rotate(' + (-i * 45) + ' 12 12)' }); }))
+          [0, 1, 2, 3, 4, 5, 6, 7].map(function (i) { return h('line', { key: i, x1: 12, y1: spoke.y1, x2: 12, y2: spoke.y2, stroke: spoke.colour, strokeWidth: spoke.width, strokeLinecap: 'round', strokeOpacity: spoke.opacity - i * spoke.fade, transform: 'rotate(' + (-i * 45) + ' 12 12)' }); }))
         : h('svg', { className: 'bae-spinner', width: s, height: s, viewBox: '0 0 24 24', role: 'progressbar', 'aria-label': props.label || 'Loading', fill: 'none' },
           h('circle', { cx: 12, cy: 12, r: 10.5, stroke: 'currentColor', strokeOpacity: 0.2, strokeWidth: 2.5 }),
           h('path', { d: 'M12 1.5a10.5 10.5 0 0 1 10.5 10.5', stroke: 'currentColor', strokeWidth: 2.5, strokeLinecap: 'round' }));
