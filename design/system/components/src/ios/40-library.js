@@ -38,14 +38,17 @@
     return { content: content, over: over, modal: iosModal(over) };
   }
 
-  // The search field while Search is open, at the top of a library screen in the bar's place: the field with what the person typed (`search`) and its clear button, or the placeholder, and Cancel, which closes Search. The board shows the focused field between caret blinks.
+  // The open Search field draws the caret over the start of the placeholder or after the typed text. Clear appears with typed text, and Cancel closes Search.
   function iosActiveSearch(search, behind) {
+    var caret = h('span', { className: cx('bae-i-field-caret', !search && 'bae-i-field-caret-first'), 'aria-hidden': true });
     var prompt = 'Search albums, tracks, composers, and works';
     // As the app's field: a textbox named Search, whose value is what's typed; the prompt is drawing only, named as aria-placeholder.
     return h('header', { className: 'bae-i-navbar', 'aria-hidden': behind }, h('div', { className: 'bae-i-search-active' },
       h('div', { className: 'bae-i-searchfield bae-i-searchfield-active' }, iosGlyph('search', 'icon-medium'),
         h('span', { className: cx('bae-i-searchfield-text', search && 'bae-i-searchfield-value'), role: 'textbox', 'aria-label': 'Search', 'aria-placeholder': prompt },
-          search || h('span', { 'aria-hidden': true }, prompt)),
+          search ? null : caret,
+          search || h('span', { 'aria-hidden': true }, prompt),
+          search ? caret : null),
         search ? h('button', { type: 'button', className: 'bae-i-searchfield-clear', 'aria-label': 'Clear' }, iosGlyph('removefill', 'icon-medium')) : null),
       h(IosButton, { kind: 'plain' }, 'Cancel')));
   }
