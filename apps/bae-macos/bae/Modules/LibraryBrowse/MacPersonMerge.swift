@@ -196,6 +196,29 @@ struct MacPersonMerge: View {
     }
 }
 
+/// One person the finder found. The row reads the picked id in its own body,
+/// so a pick redraws the rows and leaves the list's body alone.
+private struct MacMergeResultRow: View {
+    @CountsBody(MacMergeResultRow.self)
+    private var countsBody
+
+    let candidate: BridgeMergeCandidate?
+    @Binding
+    var selectedId: String?
+
+    var body: some View {
+        MacLibraryRowButton(
+            picture: candidate?.found.image,
+            title: candidate?.found.artist.name,
+            subtitle: candidate?.sections.map(\.title).commaLine,
+            selected: candidate != nil && selectedId == candidate?.id,
+            loading: candidate == nil,
+            action: { selectedId = candidate?.id }
+        )
+        .countsLayout(countsBody)
+    }
+}
+
 /// The people the finder's text finds, under its field. This modifier alone
 /// reads the search's list, so an answer that arrives runs its body and leaves
 /// the sheet's alone.
@@ -209,15 +232,9 @@ private struct MacMergeResults: ViewModifier {
             content
             if let list = search.list {
                 BrowseList(list: list) { index in
-                    let candidate = list.row(at: index)
-                    return MacLibraryRowButton(
-                        picture: candidate?.found.image,
-                        title: candidate?.found.artist.name,
-                        subtitle: candidate?.sections.map(\.title).commaLine,
-                        selected: candidate != nil
-                            && selectedId == candidate?.id,
-                        loading: candidate == nil,
-                        action: { selectedId = candidate?.id }
+                    MacMergeResultRow(
+                        candidate: list.row(at: index),
+                        selectedId: $selectedId
                     )
                 }
                 // As tall as the people found, until the list scrolls.

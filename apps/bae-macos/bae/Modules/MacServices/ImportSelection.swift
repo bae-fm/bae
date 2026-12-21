@@ -140,12 +140,17 @@ public final class ImportSelection {
     /// Where a failure to read keys, or to tell the read the keys, goes.
     @ObservationIgnored
     private let onError: @MainActor (any Error) -> Void
+    /// Counts the key reads as commands until they end.
+    @ObservationIgnored
+    private let unanswered: UnansweredCount?
 
     init(
         operations: ImportSelectionOperations,
+        unanswered: UnansweredCount? = nil,
         onError: @escaping @MainActor (any Error) -> Void
     ) {
         self.operations = operations
+        self.unanswered = unanswered
         self.onError = onError
     }
 
@@ -230,15 +235,24 @@ public final class ImportSelection {
             onError(error)
             return
         }
-        keysRead.replace(
-            "Selection keys read",
-            work: { try await read(operations, request) },
-            onSuccess: { [weak self] found in
-                guard let self else { return }
-                replace(adding ? keys.union(found) : Set(found))
-            },
-            onError: { [weak self] in self?.onError($0) }
-        )
+        // The read counts as a command until its answer is applied, so a
+        // test's settle waits for it.
+        keysRead.replace { [weak self, unanswered] in
+            await UnansweredCommand.run(counting: unanswered) {
+                do {
+                    let found = try await read(operations, request)
+                    try Task.checkCancellation()
+                    guard let self else { return }
+                    self.replace(
+                        adding ? self.keys.union(found) : Set(found)
+                    )
+                }
+                catch is CancellationError {}
+                catch {
+                    self?.onError(error)
+                }
+            }
+        }
     }
 
     private func replace(_ keys: Set<Data>) {

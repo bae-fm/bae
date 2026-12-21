@@ -81,18 +81,7 @@ struct ImportListActionTests {
         try await run.withKeyFocus {
             try #require(HostedInput.focus(table, in: run.window))
             try run.key(.a, modifiers: .command)
-            // The app can look settled before core answers the keys of the
-            // select-all, so the wait is for the table's selection to change.
-            try await run.settled("the select-all to be answered")
-            try await Wait.until(
-                "the two rows to be selected",
-                notices: [
-                    Wait.Notice(
-                        NSTableView.selectionDidChangeNotification,
-                        of: table
-                    )
-                ]
-            ) {
+            try await run.settled("the two rows to be selected") {
                 table.selectedRowIndexes == [0, 1]
             }
         }

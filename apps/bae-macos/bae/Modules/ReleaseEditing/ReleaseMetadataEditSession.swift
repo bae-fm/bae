@@ -269,10 +269,11 @@ public final class ReleaseMetadataEditSession {
                 return
             }
             do {
-                let saved = try await serially { [form] in
+                let saved = try await serially(
+                    applying: { self.values = $0.values }
+                ) { [form] in
                     try await form.save(acceptingTrackDataLoss)
                 }
-                values = saved.values
                 finish(serial)
                 onSuccess(saved.albumId)
             }
@@ -297,25 +298,7 @@ public final class ReleaseMetadataEditSession {
     /// Discard every change: the editor opens its form again on the release
     /// as the library holds it.
     func cancelChanges() {
-        let serial = begin(.cancelling)
-        operationTask = UnansweredCommand.task(counting: unanswered) { [self] in
-            await editingCommands.commitActiveEdits()
-            guard !Task.isCancelled else {
-                finish(serial)
-                return
-            }
-            do {
-                values = try await serially { [form] in
-                    try await form.cancel()
-                }
-                failure = nil
-            }
-            catch is CancellationError {}
-            catch {
-                failure = DisplayError(error)
-            }
-            finish(serial)
-        }
+        replaceValues(.cancelling) { try await $0.cancel() }
     }
 
     /// Apply the catalog release `link` picks: every value the form, the
@@ -361,7 +344,9 @@ public final class ReleaseMetadataEditSession {
     ) async {
         await UnansweredCommand.run(counting: unanswered) {
             do {
-                values = try await serially { [form] in try await change(form) }
+                try await serially(applying: { self.values = $0 }) { [form] in
+                    try await change(form)
+                }
                 failure = nil
             }
             catch is CancellationError {}
@@ -375,7 +360,7 @@ public final class ReleaseMetadataEditSession {
     /// takes the editor's changes in the order they were made. Cancelling
     /// the caller cancels the step.
     private func serially<Value: Sendable>(
-        applying: (@MainActor (Value) -> Void)? = nil,
+        applying: @escaping @MainActor (Value) -> Void,
         _ step: @escaping @MainActor () async throws -> Value
     ) async throws -> Value {
         let task = changes.enqueue {
@@ -389,7 +374,7 @@ public final class ReleaseMetadataEditSession {
             facts = await form.facts()
             // The value and the facts it changed reach the views in one
             // update.
-            if let applying, case .success(let value) = outcome {
+            if case .success(let value) = outcome {
                 applying(value)
             }
             return outcome
