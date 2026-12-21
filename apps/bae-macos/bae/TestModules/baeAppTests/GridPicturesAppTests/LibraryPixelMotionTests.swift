@@ -28,7 +28,7 @@ struct LibraryPixelMotionTests {
     )
     func visibleCornerBeforeCollapse(square: Bool) throws {
         let found = try panelProblems(
-            square: square,
+            pictures: [square ? .square : .rounded],
             samples: [sample(1, 115), sample(2, 0)]
         )
         if square {
@@ -44,8 +44,43 @@ struct LibraryPixelMotionTests {
     @Test("The panel stays above the cards before its first sample")
     func openingBeforeFirstDetailSample() throws {
         let found = try panelProblems(
-            square: false,
+            pictures: [.rounded],
             samples: [sample(0, nil), sample(2, 160), sample(3, 180)]
+        )
+        #expect(found.isEmpty)
+    }
+
+    @Test("A good picture cannot hide a missing panel")
+    func missingPanelAfterVisibleCorner() throws {
+        let found = try panelProblems(
+            pictures: [.rounded, .blank],
+            samples: [sample(1, 115), sample(2, 115)]
+        )
+        #expect(
+            found.count == 1 && found[0].contains("2.000: the picture lacks")
+        )
+    }
+
+    @Test("A panel appears before the grid has a slot for it")
+    func panelBeforeSlot() throws {
+        let found = try panelProblems(
+            pictures: [.rounded, .rounded],
+            samples: [
+                sample(1, nil), sample(1.25, nil), sample(1.5, nil),
+                sample(2, 115),
+            ]
+        )
+        #expect(
+            found.count == 1
+                && found[0].contains("1.000: the picture shows a panel")
+        )
+    }
+
+    @Test("A blank picture can show the collapsed slot")
+    func collapsedAfterVisibleCorner() throws {
+        let found = try panelProblems(
+            pictures: [.rounded, .blank],
+            samples: [sample(1, 115), sample(2, 0)]
         )
         #expect(found.isEmpty)
     }
@@ -71,40 +106,56 @@ struct LibraryPixelMotionTests {
         )
     }
 
+    private enum Picture {
+        case blank, rounded, square
+    }
+
     private func panelProblems(
-        square: Bool,
+        pictures: [Picture],
         samples: [MotionRecording.Sample]
     ) throws -> [String] {
         let slot = CGRect(x: 16, y: 20, width: 128, height: 115)
-        // The last row stops short of the right edge on a rounded panel.
-        var bytes = Data(count: 160 * 160 * 4)
-        for y in Int(slot.minY)..<Int(slot.maxY) {
-            let inset = y == Int(slot.maxY) - 1 && !square ? 12 : 0
-            let start = (160 * y + Int(slot.minX)) * 4
-            let end = (160 * y + Int(slot.maxX) - inset) * 4
-            bytes[start..<end] = Data(repeating: 80, count: end - start)
-        }
-        let file = FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString)
-        try (bytes as NSData).compressed(using: .lz4).write(to: file)
-        let picture = MotionRecording.Frame(
-            time: 1,
-            file: file,
-            width: 160,
-            height: 160,
-            stride: 640
-        )
+        let frames = try pictures.enumerated()
+            .map { index, picture in
+                var bytes = Data(count: 160 * 160 * 4)
+                if picture != .blank {
+                    // The last row stops short of the right edge on a rounded panel.
+                    for y in Int(slot.minY)..<Int(slot.maxY) {
+                        let inset =
+                            y == Int(slot.maxY) - 1 && picture == .rounded
+                            ? 12 : 0
+                        let start = (160 * y + Int(slot.minX)) * 4
+                        let end = (160 * y + Int(slot.maxX) - inset) * 4
+                        bytes[start..<end] = Data(
+                            repeating: 80,
+                            count: end - start
+                        )
+                    }
+                }
+                let file = FileManager.default.temporaryDirectory
+                    .appendingPathComponent(UUID().uuidString)
+                try (bytes as NSData).compressed(using: .lz4).write(to: file)
+                return MotionRecording.Frame(
+                    time: Double(index + 1),
+                    file: file,
+                    width: 160,
+                    height: 160,
+                    stride: 640
+                )
+            }
         let change = RecordedChange(
             input: 0,
             windowRoots: 0,
             before: nil,
             sampleBefore: nil,
-            frames: [picture],
+            frames: frames,
             passes: [],
             samples: samples
         )
         let found = GridMotionChecks.panelProblems(change, slot: slot)
-        try FileManager.default.removeItem(at: file)
+        for frame in frames {
+            try FileManager.default.removeItem(at: frame.file)
+        }
         return found
     }
 

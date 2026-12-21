@@ -662,7 +662,7 @@ extension GridMotionChecks {
             var distance = CGFloat.infinity
             for index in samples.indices {
                 let sample = samples[index]
-                guard let slot = sample.detail, slot.height > 100,
+                guard let slot = sample.detail, slot.height > 0,
                     sample.visible.minY <= slot.minY,
                     slot.minY + 20 < sample.visible.maxY
                 else { continue }
@@ -710,36 +710,89 @@ extension GridMotionChecks {
         }
     }
 
+    private struct PanelCoverage {
+        var panels = 0
+        var corners = 0
+        var skipped: [String] = []
+
+        func report(for change: RecordedChange) -> [String] {
+            let summary =
+                "Of \(change.frames.count) pictures, the test checked panel bounds in \(panels) and corners in \(corners)."
+            let report = ([summary] + skipped).joined(separator: "\n")
+            Attachment.record(
+                Data(report.utf8),
+                named:
+                    "Panel checks \(panels), corner checks \(corners) at \(change.input).txt"
+            )
+            if panels == 0 {
+                return [
+                    "the test found no panel in \(change.frames.count) pictures"
+                ]
+            }
+            if corners == 0 {
+                return [
+                    "the test found the panel but could not see its bottom edge"
+                ]
+            }
+            return []
+        }
+    }
+
     static func panelProblems(_ change: RecordedChange, slot: CGRect)
         -> [String]
     {
         let steps = refined(change.shownSamples, spring: change.spring)
-        var panels = 0
-        var corners = 0
-        var found = readPictures(change, steps: steps) { _, pixels, may in
-            guard let panel = Panel(in: pixels, slot: slot),
-                let match = panel.match(in: steps.samples[may])
-            else { return nil }
+        var coverage = PanelCoverage()
+        let found = readPictures(change, steps: steps) { frame, pixels, may in
+            let candidates = steps.samples[may]
+            let time = String(format: "%.3f", frame.time)
+            guard let panel = Panel(in: pixels, slot: slot) else {
+                // A short, fading panel can blend into the page. Keep the
+                // earliest sample that explains the missing fill.
+                guard
+                    let index = candidates.firstIndex(where: { sample in
+                        guard let detail = sample.detail else { return true }
+                        return detail.height <= 100
+                    })
+                else {
+                    return (
+                        may.lowerBound,
+                        [
+                            "the picture lacks the panel at row \(Int(slot.minY)) that samples \(may) show"
+                        ]
+                    )
+                }
+                let detail =
+                    candidates[index].detail.map { "height \($0.height)" }
+                    ?? "no detail"
+                coverage.skipped.append(
+                    "The picture at \(time) shows no panel fill at row \(Int(slot.minY)). Sample \(index) has \(detail)."
+                )
+                return (index, [])
+            }
+            guard let match = panel.match(in: candidates) else {
+                return (
+                    may.lowerBound,
+                    [
+                        "the picture shows a panel to row \(panel.bottom) but samples \(may) have no visible slot for it"
+                    ]
+                )
+            }
             let sample = steps.samples[match.index]
-            panels += 1
+            coverage.panels += 1
             var problems = panel.panelEnds(in: sample, slot: match.slot)
             if Double(panel.bottom) < sample.visible.maxY - 8 {
-                corners += 1
+                coverage.corners += 1
                 problems += panel.panelCorners(in: pixels, slot: slot)
+            }
+            else {
+                coverage.skipped.append(
+                    "The picture at \(time) shows the panel to row \(panel.bottom). The viewport ends at \(sample.visible.maxY) in sample \(match.index)."
+                )
             }
             return (match.index, problems)
         }
-        if panels == 0 {
-            found.append(
-                "the test found no panel in \(change.frames.count) pictures"
-            )
-        }
-        else if corners == 0 {
-            found.append(
-                "the test found the panel in \(panels) pictures but could not see its bottom edge"
-            )
-        }
-        return found
+        return found + coverage.report(for: change)
     }
 
     /// The opacity at which `colour` is drawn over `page` to give `seen`:
