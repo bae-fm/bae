@@ -11,6 +11,7 @@ extension ShotScene {
     static let statusChipScenes: [ShotScene] = [
         component("ios.component.status-chip.ios") {
             StatusChip(Text(verbatim: "Synced"))
+                .background(Theme.surfaceElevated)
         }
     ]
 }
