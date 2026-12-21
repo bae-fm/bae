@@ -160,6 +160,10 @@
 
   function MacRow(props) {
     var trail = kids(props.children);
+    var chevron = props.chevron;
+    if (chevron && !React.isValidElement(chevron)) {
+      chevron = h(Glyph, { set: 'mac', name: 'down', point: 'forward', size: 'small', frame: [7, null], className: 'bae-m-row-chevron' });
+    }
     // `copy`: one text, after the note; or a list of {text, after}: with more than one, the note ends in a colon and each is a bullet under it.
     var copies = props.copy == null || props.copy === '' ? [] : Array.isArray(props.copy) ? props.copy : [{ text: props.copy }];
     // A row the person clicks is a button, named by its words: on the whole row, or, when the row ends in controls of its own, on its label alone so a button never holds one.
@@ -180,7 +184,7 @@
             : [props.note, copies.length && props.note ? ' ' : null, copies.length ? h(MacCopyText, { key: 'c', hover: props.copyHover, after: copies[0].after }, copies[0].text) : null]) : null),
       props.value != null && props.value !== '' ? h('span', { className: cx('bae-m-row-value', props.tone && 'bae-tone-' + props.tone) }, props.tone ? h('span', { className: 'bae-dot', 'aria-hidden': true }) : null, props.value) : null,
       trail.length ? h('span', { className: 'bae-m-row-trail' }, trail) : null,
-      props.chevron ? h(Glyph, { set: 'mac', name: 'down', point: 'forward', size: 'small', frame: [7, null], className: 'bae-m-row-chevron' }) : null);
+      chevron);
   }
 
   // The row piece every Mac row with a leading icon is built from: `lead` in the leading column (size-lead wide, centred on the first line, kept even when empty so the text edge holds), the content, then `trail`. It has no inset of its own: the row it sits in places it.
