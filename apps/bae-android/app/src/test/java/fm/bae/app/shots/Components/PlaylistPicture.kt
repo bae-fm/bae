@@ -28,7 +28,7 @@ class PlaylistPictureShots : BaeBoardShot() {
     @Test
     fun androidComponentPlaylistPictureFewerThanFour() =
         component("android.component.playlist-picture.fewer-than-four") {
-            Picture(BridgePlaylistCover.Single(PreviewData.imageRef("Copper Sky")))
+            Picture(BridgePlaylistCover.Single(PreviewData.imageRef("Low Tide Hours")))
         }
 
     @Test

@@ -18,12 +18,10 @@ extension ShotScene {
         ),
         pictureTile(
             "mac.component.picture-tile.kept-chip",
-            variant: 6,
             chip: "Kept"
         ),
         pictureTile(
             "mac.component.picture-tile.selected",
-            variant: 2,
             selected: true
         ),
         pictureTile("mac.component.picture-tile.button", button: "Discogs"),

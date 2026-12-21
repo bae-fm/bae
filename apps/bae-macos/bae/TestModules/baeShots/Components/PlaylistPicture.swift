@@ -27,7 +27,7 @@ extension ShotScene {
             height: 136,
             images: coverStore()
         ) {
-            playlistPicture(.single(cover: cover("Copper Sky")))
+            playlistPicture(.single(cover: cover("Low Tide Hours")))
         },
         component(
             "mac.component.playlist-picture.empty",

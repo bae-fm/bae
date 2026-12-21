@@ -20,8 +20,8 @@ extension ShotScene {
                 .background(Theme.surfaceElevated)
         },
         pictured("ios.component.artwork.round") {
-            Artwork(picture("Mara Quill"), round: true)
-                .frame(width: 48, height: 48)
+            Artwork(picture("Low Tide Hours"), round: true)
+                .frame(width: 120, height: 120)
                 .background(Theme.surfaceElevated)
         },
     ]

@@ -25,15 +25,15 @@ extension ShotScene {
         },
         component(
             "mac.component.artwork.round",
-            height: 64,
+            height: 136,
             images: coverStore()
         ) {
             Artwork(
-                imageRef: cover("Mara Quill"),
-                pointSize: 48,
+                imageRef: cover("Low Tide Hours"),
+                pointSize: 120,
                 cornerRadius: nil
             )
-            .frame(width: 48, height: 48)
+            .frame(width: 120, height: 120)
             .clipShape(Circle())
         },
         component(

@@ -32,16 +32,15 @@ class ArtworkShots : BaeBoardShot() {
             }
         }
 
-    /** An artist's picture, round, as the artist heading draws it. */
     @Test
     fun androidComponentArtworkRound() =
         component("android.component.artwork.round") {
             Covers {
                 Artwork(
-                    cover = PreviewData.imageRef("Mara Quill"),
-                    cornerRadius = 24.dp,
+                    cover = PreviewData.imageRef("Low Tide Hours"),
+                    cornerRadius = 60.dp,
                     iconPadding = ThemeSpace.related,
-                    modifier = Modifier.size(48.dp),
+                    modifier = Modifier.size(120.dp),
                 )
             }
         }

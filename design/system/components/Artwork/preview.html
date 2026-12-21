@@ -9,14 +9,14 @@
   function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
-  B.previewDesktop(function (gpui) {
+  B.previewDesktop(function () {
     return h(React.Fragment, null,
       N('Cover', h(B.Artwork, { title: 'Low Tide Hours', size: 120 })),
       N('Ring', h(B.Artwork, { title: 'Low Tide Hours', size: 120, ring: true })),
       N('Shadow tile', h(B.Artwork, { title: 'Low Tide Hours', size: 120, shadow: 'tile' })),
       N('Shadow bar', h(B.Artwork, { title: 'Low Tide Hours', size: 120, shadow: 'bar' })),
       N('Missing', h(B.Artwork, { title: 'Low Tide Hours', missing: true, size: 120 })),
-      N('Round', h(B.Artwork, { title: gpui ? 'Low Tide Hours' : 'Mara Quill', size: gpui ? 120 : 48, round: true })));
+      N('Round', h(B.Artwork, { title: 'Low Tide Hours', size: 120, round: true })));
   });
 </script>
 </body>

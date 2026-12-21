@@ -17,7 +17,7 @@ extension ShotScene {
             )
         },
         pictured("ios.component.playlist-picture.fewer-than-four") {
-            playlistPicture(.single(cover: BoardArtwork.ref("Copper Sky")))
+            playlistPicture(.single(cover: BoardArtwork.ref("Low Tide Hours")))
         },
         pictured("ios.component.playlist-picture.empty") {
             playlistPicture(.single(cover: nil))

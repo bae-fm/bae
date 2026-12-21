@@ -14,7 +14,7 @@ extension ShotScene {
             tile()
         },
         pictured("ios.component.picture-tile.kept-chip") {
-            tile(variant: 6, chip: Text("Kept"))
+            tile(chip: Text("Kept"))
         },
         pictured("ios.component.picture-tile.another-picture") {
             tile(variant: 9)

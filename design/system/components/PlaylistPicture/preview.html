@@ -7,10 +7,11 @@
 <script>
   var B = window.Bae, h = React.createElement;
   function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
-  B.previewDesktop(function (gpui) {
+  var covers = ['Low Tide Hours', 'Copper Sky', 'Small Hours', 'Paper Lanterns'];
+  B.previewDesktop(function () {
     return h(React.Fragment, null,
-      N('Four releases', h(B.PlaylistPicture, { covers: 'Low Tide Hours,Copper Sky,Small Hours,Paper Lanterns', size: 120 })),
-      N('Fewer than four', h(B.PlaylistPicture, { covers: gpui ? 'Low Tide Hours,Copper Sky' : 'Copper Sky,Small Hours', size: 120 })),
+      N('Four releases', h(B.PlaylistPicture, { covers: covers.join(','), size: 120 })),
+      N('Fewer than four', h(B.PlaylistPicture, { covers: covers.slice(0, 2).join(','), size: 120 })),
       N('Empty', h(B.PlaylistPicture, { size: 120 })));
   });
 </script>
