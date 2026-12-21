@@ -6,13 +6,14 @@ import SwiftUI
 /// The invite form: the email of the person's account at the storage, or on
 /// S3 a key made for them with the action row that switches to this device's
 /// own key (`usesOwnKey`) and back; then the role and how long the invite
-/// lasts, each a segmented control in a row. The first field takes the
-/// caret as the form opens.
+/// lasts, each a segmented control in a row. `focusOnOpen` moves the caret
+/// to the first field as the form opens.
 public struct IosInviteFields: View {
     @CountsBody(IosInviteFields.self)
     private var countsBody
 
     private let storage: InviteStorage
+    private let focusOnOpen: Bool
     @Binding
     private var email: String
     @Binding
@@ -38,9 +39,11 @@ public struct IosInviteFields: View {
         secret: Binding<String>,
         usesOwnKey: Binding<Bool>,
         role: Binding<BridgeMemberRole>,
-        lifetime: Binding<BridgeInviteLifetime>
+        lifetime: Binding<BridgeInviteLifetime>,
+        focusOnOpen: Bool = true
     ) {
         self.storage = storage
+        self.focusOnOpen = focusOnOpen
         self._email = email
         self._keyId = keyId
         self._secret = secret
@@ -55,7 +58,9 @@ public struct IosInviteFields: View {
             choices
         }
         .padding(.bottom, ThemeSpace.section)
-        .onAppear { focusFirstField() }
+        .onAppear {
+            if focusOnOpen { focusFirstField() }
+        }
         .onChange(of: usesOwnKey) { _, usesOwnKey in
             if !usesOwnKey { focusFirstField() }
         }

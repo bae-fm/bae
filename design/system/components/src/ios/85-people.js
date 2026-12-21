@@ -15,18 +15,19 @@
     }));
   }
 
-  // As AndroidInviteFields', in an iOS form: the email of the person's account at the storage (`storage`: dropbox, onedrive or s3), or their own S3 key with an action row that switches to yours (`keyOwner: 'mine'`) and back, then the role and how long the invite lasts, each a segmented control.
+  // As AndroidInviteFields', in an iOS form: the email of the person's account at the storage (`storage`: dropbox, onedrive or s3), or their own S3 key with an action row that switches to yours (`keyOwner: 'mine'`) and back, then the role and how long the invite lasts, each a segmented control. `focused: false` draws the form after the keyboard closes.
   function IosInviteFields(props) {
     var storage = props.storage || 's3';
     var s3 = storage === 's3';
     var mine = s3 && (props.keyOwner || 'theirs') === 'mine';
     var email = INVITE_EMAIL[storage];
+    var focused = props.focused !== false;
     return h('div', { className: 'bae-i-invitefields' },
       email && !s3 ? h(IosSection, { title: email, note: inviteWhy(storage) },
-        h(IosList, null, h(IosTextField, { label: email, value: 'dan@example.com', focused: true }))) : null,
+        h(IosList, null, h(IosTextField, { label: email, value: 'dan@example.com', focused: focused }))) : null,
       s3 && !mine ? h(IosSection, { note: INVITE_THEIR_KEY },
         h(IosList, null,
-          h(IosTextField, { title: 'Access key ID', titleWidth: 150, value: 'AKIAEXAMPLEKEY', focused: true }),
+          h(IosTextField, { title: 'Access key ID', titleWidth: 150, value: 'AKIAEXAMPLEKEY', focused: focused }),
           h(IosTextField, { title: 'Secret access key', titleWidth: 150, value: 'abcdefghijklmnop', secret: true }))) : null,
       mine ? h(IosNote, null, INVITE_MINE) : null,
       s3 ? h(IosSection, null, h(IosList, null, h(IosRow, { title: mine ? 'Use their own key instead' : 'Use my key instead', action: true }))) : null,

@@ -8,7 +8,8 @@ import SwiftUI
 
 extension ShotScene {
     /// `IosInviteFields` for S3 with their key, with this device's key, and
-    /// for Dropbox and OneDrive, the caret in the first field.
+    /// for Dropbox and OneDrive. The fields start unfocused so the shot
+    /// shows the role and lifetime rows.
     static let iosInviteFieldsScenes: [ShotScene] = [
         inviteFields("ios.component.invite-fields.s3-their-key", storage: .s3),
         inviteFields("ios.component.invite-fields.s3-my-key", storage: .s3, usesOwnKey: true),
@@ -22,17 +23,18 @@ extension ShotScene {
         usesOwnKey: Bool = false
     ) -> ShotScene {
         ShotScene(id: id, frame: .component) {
-            let fields = IosInviteFields(
-                storage: storage,
-                email: .constant(storage == .s3 ? "" : "dan@example.com"),
-                keyId: .constant("AKIAEXAMPLEKEY"),
-                secret: .constant("abcdefghijklmnop"),
-                usesOwnKey: .constant(usesOwnKey),
-                role: .constant(.member),
-                lifetime: .constant(.sevenDays)
+            ShotStage(
+                IosInviteFields(
+                    storage: storage,
+                    email: .constant(storage == .s3 ? "" : "dan@example.com"),
+                    keyId: .constant("AKIAEXAMPLEKEY"),
+                    secret: .constant("abcdefghijklmnop"),
+                    usesOwnKey: .constant(usesOwnKey),
+                    role: .constant(.member),
+                    lifetime: .constant(.sevenDays),
+                    focusOnOpen: false
+                )
             )
-            // This device's key has no field to hold the caret.
-            return usesOwnKey ? ShotStage(fields) : ShotStage(focusing: fields)
         }
     }
 }
