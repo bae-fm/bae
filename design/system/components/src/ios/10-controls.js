@@ -77,10 +77,12 @@
       return function () { observer.disconnect(); };
     });
     var words = useIosTruncatedTextWidth();
+    var picture = props.titlePicture ? barPicture(props.titlePicture, props.titleShape, 24) : null;
+    if (picture && props.titleShape === 'playlist') picture = h('span', { className: 'bae-i-navbar-title-picture-playlist' }, picture);
     var bar = h('div', { className: 'bae-i-navbar-row', ref: row },
       props.back ? h('button', { type: 'button', className: 'bae-i-navbar-back', ref: back, 'aria-label': props.backLabel || props.back },
         iosGlyph('backward', 'icon-large'), h('span', null, props.back)) : h('span', { className: 'bae-i-navbar-spacer' }),
-      !props.large && props.title ? h('h1', { className: cx('bae-i-navbar-title', props.titlePicture && 'bae-i-navbar-title-person'), ref: props.titlePicture ? null : words, style: props.titleStrength != null ? { opacity: Number(props.titleStrength) } : null }, props.titlePicture ? barPicture(props.titlePicture, props.titleShape, 24) : null, props.titlePicture ? h('span', { className: 'bae-i-navbar-title-words', ref: words }, props.title) : props.title) : null,
+      !props.large && props.title ? h('h1', { className: cx('bae-i-navbar-title', picture && 'bae-i-navbar-title-person'), ref: picture ? null : words, style: props.titleStrength != null ? { opacity: Number(props.titleStrength) } : null }, picture, picture ? h('span', { className: 'bae-i-navbar-title-words', ref: words }, props.title) : props.title) : null,
       h('span', { className: 'bae-i-navbar-trailing', ref: trailing }, props.trailing || null));
     return h('header', { className: 'bae-i-navbar', 'aria-hidden': props.behind || null }, bar,
       props.large && props.title ? h('h1', { className: 'bae-i-navbar-large' }, props.title) : null);
@@ -191,10 +193,12 @@
   function IosTextField(props) {
     var empty = props.value == null || props.value === '';
     var shown = empty ? h('span', { className: 'bae-i-field-placeholder', 'aria-hidden': true }, props.placeholder)
-      : props.secret ? '\u2022'.repeat(String(props.value).length) : props.code ? groupCode(props.value) : props.value;
+      : props.secret ? h('span', { className: 'bae-i-field-secret' }, '\u2022'.repeat(String(props.value).length))
+      : props.code ? groupCode(props.value) : props.value;
     return h('div', { className: cx('bae-i-field', props.focused && 'bae-i-field-focused', props.code && 'bae-i-field-code') },
       props.title ? h('span', { className: 'bae-i-field-title', 'aria-hidden': true, style: props.titleWidth ? { width: Number(props.titleWidth) } : null }, props.title) : null,
       h('span', { className: 'bae-i-field-text', role: 'textbox', 'aria-label': props.title || props.label || props.placeholder,
+        style: props.textIndent != null ? { textIndent: Number(props.textIndent) } : null,
         'aria-placeholder': props.placeholder || null, 'aria-multiline': props.code ? true : null, 'aria-disabled': props.off ? true : null },
         props.focused && empty ? h('span', { className: 'bae-i-field-caret bae-i-field-caret-first', 'aria-hidden': true }) : null,
         shown,

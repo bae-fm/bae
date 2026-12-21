@@ -6,7 +6,7 @@
 .l-strong { height: 1px; background: var(--hairline-strong); }
 .l-over { position: absolute; inset: 0; }
 .l-dim { position: relative; height: 96px; border-radius: 8px; overflow: hidden; background: var(--surface); }
-.l-scrim { position: absolute; inset: 0; background: var(--scrim); }
+.l-scrim { position: absolute; inset: 0; }
 .l-sheet { position: absolute; left: 40px; right: 40px; top: 16px; bottom: 16px; border-radius: 8px; background: var(--elevated); box-shadow: 0 8px 24px var(--shadow); }
 .l-viewer { position: relative; height: 56px; border-radius: 8px; background: var(--backdrop); }
 .l-black { height: 56px; border-radius: 8px; background: var(--image-viewer); }
@@ -22,7 +22,8 @@
     <div class="l-strong" data-color="hairline-strong"></div>
     <div class="l-row" style="color: var(--text-secondary)">3 albums</div>
   </div>
-  <div class="l-dim"><div class="l-scrim" data-color="scrim"></div><div class="l-sheet" data-color="shadow"></div></div>
+  <div class="l-dim"><div class="l-scrim" style="background: var(--scrim)" data-color="scrim"></div><div class="l-sheet" data-color="shadow"></div></div>
+  <div class="l-dim"><div class="l-scrim" style="background: var(--scrim-sheet)" data-color="scrim-sheet"></div><div class="l-sheet"></div></div>
   <div class="l-viewer" data-color="backdrop"><div></div></div>
   <div class="l-black" data-color="image-viewer"></div>
 </div>

@@ -66,7 +66,7 @@
           h('span', { className: 'bae-i-navbar-trailing' },
             h(IosActivityButton, { state: props.sync }),
             h('button', { type: 'button', 'aria-haspopup': 'menu', className: 'bae-i-barbtn', 'aria-label': 'More' }, iosGlyph('ellipsis', 'icon-large')),
-            h('button', { type: 'button', 'aria-haspopup': 'menu', className: 'bae-i-barbtn', 'aria-label': 'Your menu' }, h(Avatar, { name: props.avatar || 'Ana', image: props.avatarImage, size: 32 })))),
+            h('button', { type: 'button', 'aria-haspopup': 'menu', className: cx('bae-i-barbtn', props.avatarMenuOpen && 'bae-i-avatar-menu-open'), 'aria-label': 'Your menu' }, h(Avatar, { name: props.avatar || 'Ana', image: props.avatarImage, size: 32 })))),
         collapsed ? null : title,
         collapsed ? null : h('div', { className: 'bae-i-searchfield', role: 'button' }, iosGlyph('search', 'icon-medium'), h('span', null, 'Search albums, tracks, composers, and works')));
     var main = h('main', { className: 'bae-i-main bae-i-libbody', 'aria-hidden': split.modal }, split.content);

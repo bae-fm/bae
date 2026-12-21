@@ -258,7 +258,7 @@
       "clusters": [
         { "colors": ["hairline", "hairline-strong"] },
         { "colors": ["hover", "pressed"] },
-        { "colors": ["scrim", "sheet-dimming", "sheet-edge", "shadow", "backdrop", "image-viewer"] }
+        { "colors": ["scrim", "scrim-sheet", "sheet-dimming", "sheet-edge", "shadow", "backdrop", "image-viewer"] }
       ],
       "scene": "lines"
     },

@@ -50,12 +50,14 @@
 
   // A playlist page's head, stacked and centred as the album page's: the 240-point picture (`covers`), the name, the owner on a line of their own (`owner`), the facts line (`count` and `length`), and Play across the page. `sharing`: on the person's own playlist, who sees it, as a lock (Only me) or people (Everyone) glyph at the facts line's end; a playlist someone else shared shows nothing about sharing. The playlist's options are in the bar's More menu.
   function IosPlaylistHeader(props) {
-    var shared = props.sharing ? h('span', { className: 'bae-i-plhead-sharing', role: 'img', 'aria-label': props.sharing }, iosGlyph(props.sharing === 'Everyone' ? 'people' : 'lock', 'icon-small')) : null;
+    var everyone = props.sharing === 'Everyone';
+    var shared = props.sharing ? h('span', { className: 'bae-i-plhead-sharing', role: 'img', 'aria-label': props.sharing },
+      iosGlyph(everyone ? 'people' : 'lock', 'icon-small', { frame: everyone ? [18.67, 12.67] : [9.33, 13] })) : null;
     return h('div', { className: 'bae-i-plhead' },
       h('div', { className: 'bae-i-plhead-picture' }, h(PlaylistPicture, { covers: props.covers, size: 240, radius: 'radius-cover' })),
       h('div', { className: 'bae-i-plhead-name' }, props.name),
       h('div', { className: 'bae-i-plhead-owner' }, h(Avatar, { name: props.owner, size: 16 }), h('span', null, props.owner)),
-      h('div', { className: 'bae-i-plhead-fact' }, [props.count, props.length].join(' · '), shared),
+      h('div', { className: 'bae-i-plhead-fact' }, h('span', { className: 'bae-i-plhead-fact-words' }, [props.count, props.length].join(' · ')), shared),
       h('div', { className: 'bae-i-plhead-actions' }, h(IosButton, { large: true }, 'Play')));
   }
 

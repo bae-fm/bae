@@ -29,7 +29,7 @@
         h(IosList, null, h(IosTextField, { label: email, value: 'dan@example.com', focused: focused }))) : null,
       s3 && !mine ? h(IosSection, { note: INVITE_THEIR_KEY },
         h(IosList, null,
-          h(IosTextField, { title: 'Access key ID', titleWidth: 150, value: 'AKIAEXAMPLEKEY', focused: focused }),
+          h(IosTextField, { title: 'Access key ID', titleWidth: 150, value: 'AKIAEXAMPLEKEY', focused: focused, textIndent: -0.67 }),
           h(IosTextField, { title: 'Secret access key', titleWidth: 150, value: 'abcdefghijklmnop', secret: true }))) : null,
       mine ? h(IosNote, null, INVITE_MINE) : null,
       s3 ? h(IosSection, null, h(IosList, null, h(IosRow, { title: mine ? 'Use their own key instead' : 'Use my key instead', action: true }))) : null,
