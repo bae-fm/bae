@@ -634,8 +634,7 @@ extension GridMotionChecks {
     /// probe row, but its colour does not extend up to the panel's top.
     private struct Panel {
         let bottom: Int
-        let fill: [UInt8]
-        let page: [UInt8]
+        let colours: PanelColours
 
         /// The row at which the panel of `slot` shows its fill, clear of
         /// its border and its contents.
@@ -647,13 +646,14 @@ extension GridMotionChecks {
             guard row >= 0, row < pixels.height, x >= 0,
                 Int(slot.maxX) <= pixels.width
             else { return nil }
-            fill = pixels.colour(x: x, y: row)
-            page = pixels.colour(x: 8, y: row)
+            let fill = pixels.colour(x: x, y: row)
+            let page = pixels.colour(x: 8, y: row)
             guard !MotionRecording.Pixels.similar(fill, page),
                 let run = pixels.run(x: x, containing: row, colour: fill),
                 abs(Double(run.lowerBound) - slot.minY) <= 3
             else { return nil }
             bottom = run.upperBound
+            colours = PanelColours(fill: fill, page: page)
         }
 
         /// Match the bottom before inspecting the corner. A later sample
@@ -705,7 +705,11 @@ extension GridMotionChecks {
         {
             let x = Int(slot.maxX) - 3
             let corner = pixels.colour(x: x, y: bottom)
-            if MotionRecording.Pixels.nearer(corner, to: fill, than: page) {
+            if MotionRecording.Pixels.nearer(
+                corner,
+                to: colours.fill,
+                than: colours.page
+            ) {
                 return [
                     "the panel shows a square bottom right corner at (\(x), \(bottom))"
                 ]
@@ -714,10 +718,11 @@ extension GridMotionChecks {
         }
     }
 
-    /// The panel's fill and the page beside it at the panel's probe row,
-    /// read from a picture of the panel at rest: a picture of the panel at
-    /// opacity `o` shows the page plus `o` times the difference.
-    struct PanelRest {
+    /// The panel's fill and the page beside it at the panel's probe row of
+    /// one picture. Read from a picture of the panel at rest, they give
+    /// what a picture of the panel at opacity `o` shows: the page plus `o`
+    /// times the difference.
+    struct PanelColours {
         let fill: [UInt8]
         let page: [UInt8]
 
@@ -729,13 +734,13 @@ extension GridMotionChecks {
         /// Nil when the picture shows no panel in `slot`.
         init?(in pixels: MotionRecording.Pixels, slot: CGRect) {
             guard let panel = Panel(in: pixels, slot: slot) else { return nil }
-            self.init(fill: panel.fill, page: panel.page)
+            self = panel.colours
         }
 
         /// Whether a picture of `sample` can show no panel fill at the probe
-        /// row of `slot`: the sample has no detail, its panel ends at or
-        /// above that row, or it draws the panel so faint that the fill
-        /// matches the page there.
+        /// row of `slot`, given the colours of the panel at rest: the
+        /// sample has no detail, its panel ends at or above that row, or it
+        /// draws the panel so faint that the fill matches the page there.
         func showsNoFill(_ sample: MotionRecording.Sample, slot: CGRect)
             -> Bool
         {
@@ -796,7 +801,7 @@ extension GridMotionChecks {
     static func panelProblems(
         _ change: RecordedChange,
         slot: CGRect,
-        rest: PanelRest
+        rest: PanelColours
     ) -> [String] {
         let steps = refined(change.shownSamples, spring: change.spring)
         var coverage = PanelCoverage()

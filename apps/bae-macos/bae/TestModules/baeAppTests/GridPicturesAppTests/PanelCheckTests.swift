@@ -184,7 +184,7 @@ struct PanelCheckTests {
         let found = GridMotionChecks.panelProblems(
             change,
             slot: slot,
-            rest: GridMotionChecks.PanelRest(
+            rest: GridMotionChecks.PanelColours(
                 fill: [80, 80, 80],
                 page: [0, 0, 0]
             )

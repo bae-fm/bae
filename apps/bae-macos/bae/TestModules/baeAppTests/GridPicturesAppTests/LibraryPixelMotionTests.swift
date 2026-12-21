@@ -59,7 +59,7 @@ struct LibraryPixelMotionTests {
             )
             let restPicture = try #require(opened.frames.last).pixels()
             let atRest = try #require(
-                GridMotionChecks.PanelRest(in: restPicture, slot: slot),
+                GridMotionChecks.PanelColours(in: restPicture, slot: slot),
                 "The last picture of the opening shows no panel in \(slot)."
             )
             let closed = try await run.click(
@@ -85,7 +85,7 @@ struct LibraryPixelMotionTests {
         of change: RecordedChange,
         in run: GridWindow,
         slot: CGRect,
-        rest: GridMotionChecks.PanelRest
+        rest: GridMotionChecks.PanelColours
     ) -> [String] {
         GridMotionChecks.coverProblems(
             change,
