@@ -118,10 +118,9 @@ CONFIGS = [
     ),
     # The Mac and iPhone bridges, then as an optimized build (`-c opt`) makes
     # them (`--release`), without the in-memory keychain that only a debug
-    # build adds. The Mac's debug bridge also has coven's in-memory storage,
-    # for its hosted tests, so it takes its third-party crates from `crates`,
-    # where coven has `test-utils`.
-    _bridge("macos", [HOST], "oauth-providers,cloudkit,cast,dev-reset,test-keyring,memory-storage,test-hooks", "build-macos.sh"),  # noqa: F821
+    # build adds. The Mac debug bridge uses the development dependency set
+    # for coven's in-memory keychain.
+    _bridge("macos", [HOST], "oauth-providers,cloudkit,cast,dev-reset,test-keyring,test-hooks", "build-macos.sh"),  # noqa: F821
     _bridge("macos_opt", [HOST], "oauth-providers,cloudkit,cast,dev-reset", "build-macos.sh", "release", **_SHIPPING),  # noqa: F821
     # The Mac app as the release ships it, one bridge for each edition: no
     # dev-reset, and the baeium edition has neither OAuth nor CloudKit

@@ -2,7 +2,7 @@
 """The bridge's cargo features in each bridge configuration."""
 
 BRIDGE_FEATURES = {
-    "macos": "oauth-providers,cloudkit,cast,dev-reset,test-keyring,memory-storage,test-hooks",
+    "macos": "oauth-providers,cloudkit,cast,dev-reset,test-keyring,test-hooks",
     "macos_opt": "oauth-providers,cloudkit,cast,dev-reset",
     "macos_release": "oauth-providers,cloudkit,cast",
     "macos_baeium_release": "cast",

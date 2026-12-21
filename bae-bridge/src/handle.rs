@@ -403,27 +403,19 @@ impl AppHandle {
     }
 }
 
-/// With the `test-hooks` feature, how many changes of `handle`'s library's live queries
-/// have yet to reach the screen reads that pull them, with the changes
-/// playback has yet to write (`Store::undelivered_live_queries`): an
-/// interaction test waits until it
-/// reads zero before it reads the screen. A function, not a method, so that
-/// the app's interface of the handle, which its fakes and wrappers
-/// implement, has no call that a release build lacks.
-#[cfg(feature = "test-hooks")]
+/// Counts live query changes that have yet to reach the app, including
+/// playback changes that have yet to reach the store. Mac smoke tests wait
+/// for this count to reach zero before checking the screen. The free
+/// function keeps the handle's interface the same in release builds.
+#[cfg(all(feature = "test-hooks", target_os = "macos", desktop))]
 #[uniffi::export]
 pub fn undelivered_live_query_changes(handle: std::sync::Arc<AppHandle>) -> u64 {
     handle.library.store().undelivered_live_queries() as u64
 }
 
-/// With the `test-hooks` feature, how much core still works on for `handle`'s library that
-/// will change what the app sees without the app doing anything
-/// (`Store::core_works`): its own work, what it does toward a value the app is
-/// pulling, and the live queries a write changed whose reader waits. What waits
-/// for the app to pull is not in this count, and is in
-/// [`undelivered_live_query_changes`]. A function, not a method, for the reason
-/// that one is.
-#[cfg(feature = "test-hooks")]
+/// Counts work that core can finish without another pull from the app.
+/// Mac smoke tests read this count first to report what they are waiting for.
+#[cfg(all(feature = "test-hooks", target_os = "macos", desktop))]
 #[uniffi::export]
 pub fn core_work_count(handle: std::sync::Arc<AppHandle>) -> u64 {
     handle.library.store().core_works() as u64

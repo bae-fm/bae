@@ -58,7 +58,6 @@ cargo_build_script(
         "//bazel/config:macos": [
             "default",
             "dev-reset",
-            "memory-storage",
             "oauth-providers",
         ],
         "//bazel/config:macos_opt": [
@@ -391,7 +390,6 @@ rust_library(
         "//bazel/config:macos": [
             "default",
             "dev-reset",
-            "memory-storage",
             "oauth-providers",
         ],
         "//bazel/config:macos_opt": [

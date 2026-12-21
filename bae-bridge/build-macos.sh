@@ -20,8 +20,7 @@ if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
     echo ""
     echo "  BAE_BRIDGE_FEATURES selects the cargo feature set (default:"
     echo "  'oauth-providers,cloudkit,cast'). For baeium, set BAE_BRIDGE_FEATURES=cast."
-    echo "  The bridge includes dev-reset. Debug also includes test-keyring,"
-    echo "  memory-storage and test-hooks."
+    echo "  The bridge includes dev-reset. Debug also includes test-keyring and test-hooks."
     exit 0
 fi
 
@@ -48,9 +47,9 @@ case ",$BAE_BRIDGE_FEATURES," in
     *) BAE_BRIDGE_FEATURES="$BAE_BRIDGE_FEATURES,dev-reset" ;;
 esac
 # UI tests launch the debug app with an in-memory keychain, so they never touch
-# the login keychain, and give a test's library storage kept in memory.
+# the login keychain.
 if [[ "$CARGO_PROFILE" == "debug" ]]; then
-    for feature in test-keyring memory-storage test-hooks; do
+    for feature in test-keyring test-hooks; do
         case ",$BAE_BRIDGE_FEATURES," in
             *,"$feature",*) ;;
             *) BAE_BRIDGE_FEATURES="$BAE_BRIDGE_FEATURES,$feature" ;;

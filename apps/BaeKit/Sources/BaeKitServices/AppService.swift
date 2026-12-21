@@ -340,7 +340,9 @@ open class AppService: @unchecked Sendable, Observable {
         public var syncActivityStoreForTesting: SyncActivityStore {
             syncActivityStore
         }
+    #endif
 
+    #if DEBUG && os(macOS)
         /// How many changes of the library's live queries core has yet to
         /// hand the screen reads that pull them, with the changes playback
         /// has yet to write: each reaches its reads after the call that

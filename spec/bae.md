@@ -8250,12 +8250,11 @@ next.
 A debug build of the Android app counts what it waits for core to answer: each
 live read until its first value or failure, each item a detail page's read moves
 to until the value of that item arrives, each call on the open library's handle
-until it returns, and each change of the open library's live queries that core
-has not yet delivered to the read that pulls it. The app's scopes and screens
-count their reads, and the open library counts its calls except for the wait for
-a copy reset, which lasts while the library is open. The debug app also counts
-retrying library discovery, opening a library, closing it to show the library
-list, and the removal and standing requests from the library lists.
+until it returns. The app's scopes and screens count their reads, and the open
+library counts its calls except for the wait for a copy reset, which lasts
+while the library is open. The debug app also counts retrying library discovery,
+opening a library, closing it to show the library list, and the removal and
+standing requests from the library lists.
 
 The Android welcome lists installed libraries when it opens and refreshes the
 list after a successful removal.
@@ -8267,46 +8266,6 @@ pull's retry until it answers. The test tracks each picture
 load and each load of a level or tile in the picture viewer until the caller
 receives the picture. When callers share a picture fetch, the test counts each
 caller until it receives the picture. The app decodes pictures after core answers.
-
-A write's call returns before core runs the live queries the write changed, so
-a debug build of core counts, in each open library, what is still on its way to
-the apps: each live query that a write changed, from the write until a run of
-the query returns; each live query's first value, from the query's creation
-until its reader takes a value; and each run's result, from just before the run
-until the read that handles it pulls again or ends. A write's rows reach no
-query before it commits, so core also counts, as changes on their way, each
-call the app makes of an open library, a save's included, until it returns, and
-each new request a live read takes, such as a release editor's changed form,
-until the read's value for it is handled. A list also counts each report of the
-rows on its screen until core has placed its window for them. A call that waits
-for something to happen, such as a read's wait for its next value or the wait
-for sync to find this copy behind, is not counted. Playback writes what it does
-after the call that asked for it has returned, so core also counts, as changes
-on their way, each command to playback until playback has served it, each
-change playback reports until playback has written its rows, and a load on this
-device until it lands. A load that waits on storage, or on a device that
-playback casts to, counts nothing, since the screens show that wait. So a test
-of a play, a pause or a resume reads the screen once the app has settled. A
-play's history row counts from its write on, like any other write; the time
-until a play counts (§5.3) is playback, and the app settles while it passes. A
-test that counts an interaction while a track plays first waits until core
-records the track's play and a sync pass after that write ends, so that the
-values they send the app don't arrive during the count.
-
-Core sorts what it counts into three kinds. Core's own work is what core
-finishes without the app: the calls, playback commands, playback changes and
-loads above, and the queries and results of core's own reads, such as the ones
-playback follows the library with and the ones a list reads its window and its
-position with. A screen read's work is what core does toward a value while the
-app pulls it: the run, the query while a write has changed it, the new request
-and the first value of a read whose values the app pulls, a stream of fast
-values included. The app's turn is what waits for the app to pull: a value core
-has made, until the app asks for the one after it, and a screen read's changed
-query, new request, first value or finished result while the app does not pull
-it. For each open library core reports two counts. The first counts core's own
-work and the screen reads' work: while it is above zero, core will change what
-the app sees without the app doing anything. The second counts everything, and
-a test counts the app settled only when the second is zero.
 
 An Android interaction test on a fake core opens the app's own activity over a
 fake of the bridge's host and of each library's handle, built from the bridge's
@@ -8716,19 +8675,18 @@ can run while a test uses the foreground. The runner also reserves the
 iPhone app for one launch at a time on that Mac. Several tests can share
 that launch.
 
-A debug build of the Mac app tells a hosted test when the app has settled after
-an interaction: no view of the test's window waits to lay out, no motion with
-an end runs, no read is unanswered, and core has answered every call and
-delivered every change of the library's live queries to the reads that pull
-them, playback's changes on their way included (§11.5). Neither has the app
-settled while it shows its loading screen, from the start of a library's
-open, close or reset until the next screen replaces that screen, or while the
-welcome creates a library or reads its lists of libraries and restore codes. The check reads the library open at each
-reading, so after a change of library it counts the new library's work. A hosted test on the
-fake core (§11.8) takes the signal from the fake in place of core's counts, as
-the iOS paragraph below says: the app has settled once the fake owes nothing
-and every answer it handed on has been taken, and the app's reads that wait
-for a first value and its images that wait for a picture all wait in the fake.
+A Mac smoke test waits for the window to finish laying out and animating and
+for the app's reads and calls to receive their answers. The test also waits
+for core to finish pending work and deliver live query changes, including
+changes from playback. Core reports how much work can finish without
+another pull from the app and how much work remains in total. The wait reads
+the library that is open at each check. The app is still busy while it shows
+the loading screen during an open, close or reset, or while the welcome
+creates a library or reads its libraries and restore codes.
+
+A hosted test on the fake core (§11.8) waits for the fake to send its owed
+answers and for the app to take them. The app's pending first reads and
+picture loads must be waiting in the fake before the wait sends another answer.
 A Mac test on the fake core whose window opens, closes or resets a library
 also waits until the next screen replaces the loading screen, and hands on
 the fake's answers while the loading screen shows. A Mac screen test on the fake core
@@ -8802,10 +8760,7 @@ cannot see the end: AppKit ends a scroll of the person's wheel on its own
 schedule, and a track's reveal ends as its row's flash begins, which the
 signal leaves out. The app also announces the start of the side pane's spring, which the
 test's recorder times against the grid's springs. An optimized build counts
-nothing. A hosted test's fixture library has no storage. A debug build of the Mac
-app sends every request to the catalog server a hosted test names, and to the
-network when no test names one. An optimized build always sends its requests to
-the network.
+nothing. The Mac smoke tests use a local fixture library.
 
 A debug build of the iOS app tells a hosted test the same way: no view of the
 test's windows waits to lay out (no view's layer needs layout), no motion with
