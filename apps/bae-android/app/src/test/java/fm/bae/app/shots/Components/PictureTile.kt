@@ -27,10 +27,6 @@ class PictureTileShots : BaeBoardShot() {
         }
 
     @Test
-    fun androidComponentPictureTileSelected() =
-        component("android.component.picture-tile.selected") { Tile(content = libraryPicture("Juno Vale 2"), selected = true) }
-
-    @Test
     fun androidComponentPictureTileAnotherPicture() =
         component("android.component.picture-tile.another-picture") { Tile(content = ImageContent.SourcePicture(sourcePicture(9))) }
 }
@@ -42,7 +38,6 @@ private fun Tile(
     content: ImageContent = libraryPicture("Juno Vale"),
     round: Boolean = false,
     main: Boolean = false,
-    selected: Boolean = false,
     badge: PictureBadge? = null,
 ) = Portraits {
     PictureTile(
@@ -50,6 +45,6 @@ private fun Tile(
         size = 72.dp,
         round = round,
         badge = badge ?: PictureBadge.MAIN.takeIf { main },
-        selected = selected,
+        selected = main,
     )
 }
