@@ -264,6 +264,8 @@ ffmpeg-sys-next = { version = "8.1", default-features = false }
 ashpd = { version = "=0.14.3", default-features = false }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 getrandom = "0.2"
+# The GPUI instance worker queues open requests for the app thread.
+async-channel = { version = "2.5", default-features = false, features = ["std"] }
 # The GPUI app's UI framework and its platforms, pinned exactly: a release
 # can change the API.
 gpui = { version = "=0.3.0", default-features = false }

@@ -1,6 +1,8 @@
 //! bae's Windows and Linux app, drawn with GPUI.
 
 pub mod diagnostics;
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+pub mod instance;
 mod startup_failure;
 
 use std::{borrow::Cow, cell::Cell, io, rc::Rc};

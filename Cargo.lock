@@ -1732,6 +1732,7 @@ dependencies = [
 name = "bae-gpui"
 version = "0.0.0-dev"
 dependencies = [
+ "async-channel",
  "bae-gpui-album-grid",
  "bae-gpui-album-tracks",
  "bae-gpui-bae-kit",
@@ -1757,6 +1758,7 @@ dependencies = [
  "gpui_renderer_wgpu",
  "libc",
  "tempfile",
+ "thiserror 2.0.21",
  "tracing",
  "windows-sys 0.61.2",
 ]

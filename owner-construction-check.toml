@@ -1273,6 +1273,8 @@ task_types = [
 # Task starts are listed with them: each starts a service's long-lived work,
 # which the handle it returns stops.
 [composition_roots]
+# The desktop startup election starts the local listener before opening a library.
+"apps/bae-gpui/src/instance.rs" = ["launch", "launch_in", "elect"]
 # Opens the library manager and the transfers over the store, and starts the
 # services that run while a library is open: its tables, views and cast
 # picker, playback, and on desktop the import service and the release editor.

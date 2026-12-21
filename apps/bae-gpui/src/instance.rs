@@ -1,0 +1,228 @@
+//! Election and local open requests for the desktop player.
+
+mod protocol;
+#[cfg(test)]
+mod tests;
+mod unix;
+
+use std::ffi::OsString;
+use std::fs::File;
+use std::io;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+use std::thread::{self, JoinHandle};
+use std::time::{Duration, Instant};
+
+use protocol::{Frame, Reply};
+use unix::{Listener, Scope, Stop};
+
+const EXCHANGE_LIMIT: Duration = Duration::from_secs(2);
+const QUEUE_CAPACITY: usize = 16;
+
+/// The edition compiled into the executable.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Edition {
+    Bae,
+    Baeium,
+}
+
+/// A launch's external-open arguments and the directory relative paths use.
+/// An empty argument list requests window activation.
+#[derive(Debug, Eq, PartialEq)]
+pub struct OpenRequest {
+    pub directory: PathBuf,
+    pub arguments: Vec<OsString>,
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum LaunchError {
+    #[error("the running player is {0:?}")]
+    OtherEdition(Edition),
+    #[error("the player rejected the request: {0}")]
+    Rejected(&'static str),
+    #[error("the player may have accepted the request: {0}")]
+    Uncertain(#[source] io::Error),
+    #[error("could not hand the launch to the player: {0}")]
+    Handoff(#[source] io::Error),
+    #[error("could not set up the local player: {0}")]
+    Setup(#[source] io::Error),
+}
+
+/// The elected launch holds the right to start the host. Other launches have
+/// received confirmation that the elected copy queued their request.
+pub enum Launch {
+    Primary(Primary),
+    Forwarded,
+}
+
+/// The local listener and lifetime lock, retained through library shutdown.
+pub struct Primary {
+    requests: async_channel::Receiver<OpenRequest>,
+    accepting: Arc<Mutex<bool>>,
+    worker: Option<(Stop, JoinHandle<()>)>,
+    _lifetime: File,
+}
+
+impl Primary {
+    /// Receive the first and later open requests in the order they entered.
+    pub async fn next_request(&self) -> Result<OpenRequest, async_channel::RecvError> {
+        self.requests.recv().await
+    }
+
+    /// Refuse new requests while the library closes, or resume after a cancelled quit.
+    pub fn set_accepting(&self, accepting: bool) {
+        *self.accepting.lock().expect("the instance worker releases the queue lock") = accepting;
+    }
+}
+
+impl Drop for Primary {
+    fn drop(&mut self) {
+        if let Some((stop, worker)) = self.worker.take() {
+            drop(stop);
+            if worker.join().is_err() {
+                tracing::error!("local launch listener panicked");
+            }
+        }
+    }
+}
+
+/// Elect the player for the current account's home directory.
+pub fn launch(edition: Edition, request: OpenRequest) -> Result<Launch, LaunchError> {
+    let home = unix::account_home().map_err(LaunchError::Setup)?;
+    launch_in(&home, edition, request)
+}
+
+fn launch_in(home: &Path, edition: Edition, request: OpenRequest) -> Result<Launch, LaunchError> {
+    let scope = Scope::open(home).map_err(LaunchError::Setup)?;
+    let frame = Frame::encode(&request).map_err(LaunchError::Setup)?;
+    let deadline = Instant::now() + EXCHANGE_LIMIT;
+    let mut request = Some(request);
+
+    let failure = match elect(&scope, edition, deadline, &mut request)? {
+        Some(primary) => return Ok(Launch::Primary(primary)),
+        None => match forward(&scope, edition, deadline, &frame) {
+            Ok(()) => return Ok(Launch::Forwarded),
+            Err(failure @ (LaunchError::Handoff(_) | LaunchError::Rejected(_))) => failure,
+            Err(failure) => return Err(failure),
+        },
+    };
+
+    match elect(&scope, edition, deadline, &mut request)? {
+        Some(primary) => Ok(Launch::Primary(primary)),
+        None if Instant::now() < deadline => {
+            forward(&scope, edition, deadline, &frame)?;
+            Ok(Launch::Forwarded)
+        }
+        None => Err(failure),
+    }
+}
+
+#[expect(
+    clippy::disallowed_methods,
+    reason = "election starts before app diagnostics, and unwinding the listener closes the request queue"
+)]
+fn elect(
+    scope: &Scope,
+    edition: Edition,
+    deadline: Instant,
+    request: &mut Option<OpenRequest>,
+) -> Result<Option<Primary>, LaunchError> {
+    let _election = scope.election_lock(deadline).map_err(LaunchError::Setup)?;
+    let Some(lifetime) = scope.lifetime_lock().map_err(LaunchError::Setup)? else {
+        return Ok(None);
+    };
+
+    let (sender, requests) = async_channel::bounded(QUEUE_CAPACITY);
+    sender
+        .try_send(request.take().expect("election consumes the request when it wins"))
+        .expect("the new request queue has room for the first launch");
+    let accepting = Arc::new(Mutex::new(true));
+    let (listener, stop) = scope.listen().map_err(LaunchError::Setup)?;
+    let worker = thread::Builder::new()
+        .name("launch-listener".into())
+        .spawn({
+            let accepting = Arc::clone(&accepting);
+            move || serve(listener, edition, &sender, &accepting)
+        })
+        .map_err(LaunchError::Setup)?;
+    Ok(Some(Primary { requests, accepting, worker: Some((stop, worker)), _lifetime: lifetime }))
+}
+
+fn serve(
+    listener: Listener,
+    edition: Edition,
+    sender: &async_channel::Sender<OpenRequest>,
+    accepting: &Mutex<bool>,
+) {
+    loop {
+        let mut stream = match listener.accept() {
+            Ok(Some(stream)) => stream,
+            Ok(None) => return,
+            Err(error) => {
+                tracing::error!(%error, "local launch listener stopped");
+                return;
+            }
+        };
+        let request = protocol::greet(&mut stream, edition)
+            .and_then(|()| Frame::read(&mut stream))
+            .and_then(|frame| frame.decode());
+        let result = match request {
+            Ok(request) => queue_request(sender, accepting, request).write(&mut stream),
+            Err(error) if error.kind() == io::ErrorKind::InvalidData => {
+                tracing::warn!(%error, "invalid local launch request");
+                Reply::Invalid.write(&mut stream)
+            }
+            Err(error) => Err(error),
+        };
+        if let Err(error) = result {
+            if error.kind() != io::ErrorKind::UnexpectedEof {
+                tracing::warn!(%error, "local launch exchange failed");
+            }
+        }
+    }
+}
+
+fn queue_request(
+    sender: &async_channel::Sender<OpenRequest>,
+    accepting: &Mutex<bool>,
+    request: OpenRequest,
+) -> Reply {
+    let accepting = accepting.lock().expect("the app releases the queue lock");
+    if !*accepting {
+        return Reply::Closing;
+    }
+    match sender.try_send(request) {
+        Ok(()) => Reply::Accepted,
+        Err(async_channel::TrySendError::Full(_)) => Reply::Full,
+        Err(async_channel::TrySendError::Closed(_)) => Reply::Closed,
+    }
+}
+
+fn forward(
+    scope: &Scope,
+    edition: Edition,
+    deadline: Instant,
+    frame: &Frame,
+) -> Result<(), LaunchError> {
+    let mut stream = scope.connect(deadline).map_err(LaunchError::Handoff)?;
+    let peer_edition = protocol::read_greeting(&mut stream).map_err(LaunchError::Handoff)?;
+    if peer_edition != edition {
+        return Err(LaunchError::OtherEdition(peer_edition));
+    }
+    frame.write(&mut stream).map_err(LaunchError::Handoff)?;
+    match Reply::read(&mut stream).map_err(LaunchError::Uncertain)? {
+        Reply::Accepted => Ok(()),
+        Reply::Closing => Err(LaunchError::Rejected("the player is closing")),
+        Reply::Full => Err(LaunchError::Rejected("the open request queue is full")),
+        Reply::Closed => Err(LaunchError::Rejected("the open request queue is closed")),
+        Reply::Invalid => Err(LaunchError::Rejected("the open request is invalid")),
+    }
+}
+
+fn remaining(deadline: Instant) -> io::Result<Duration> {
+    let duration = deadline.saturating_duration_since(Instant::now());
+    if duration.is_zero() {
+        return Err(io::Error::new(io::ErrorKind::TimedOut, "local launch exchange timed out"));
+    }
+    Ok(duration)
+}
