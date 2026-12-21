@@ -1359,6 +1359,10 @@ release's total. Each track carries its own credits (or the album's) and the sta
 the person gave it. A release also holds the images bae
 can show, which its gallery shows, and the files no track plays from.
 
+On macOS the album page reserves two equal-width columns for each track group.
+A group of up to eight tracks uses the left column. For a longer group, the
+left column shows the first half rounded up, and the right shows the rest.
+
 **A release's credits.** A release's detail lists who did what on it, every
 role. Its credits are the release's own, each track's own, and for each track
 the credits in a role other than a writing one of the works it performs, as

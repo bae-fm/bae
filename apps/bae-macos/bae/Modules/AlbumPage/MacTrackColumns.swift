@@ -61,7 +61,7 @@ struct MacTrackColumns: View {
                         .padding(.top, groupIndex == 0 ? 0 : ThemeSpace.edge)
                         .padding(.bottom, ThemeSpace.compact)
                 }
-                HStack(alignment: .top, spacing: ThemeSpace.page) {
+                TrackColumnSlots(spacing: ThemeSpace.page) {
                     if let start = group.secondColumnStart {
                         trackColumn(
                             tracks: Array(group.tracks.prefix(start)),
@@ -89,12 +89,6 @@ struct MacTrackColumns: View {
                             ),
                             positionWidth: positionWidth
                         )
-                        // Not a `Spacer`: its default minimum length would
-                        // claim its own width rather than take the share a
-                        // sibling column takes. No height of its own, so it
-                        // never stretches the list when it is given more
-                        // height than the rows need.
-                        Color.clear.frame(maxWidth: .infinity, maxHeight: 0)
                     }
                 }
                 if let duration = group.totalDuration {
@@ -145,6 +139,49 @@ struct MacTrackColumns: View {
         }
         // VoiceOver reads each column in track order before moving to the next.
         .accessibilityElement(children: .contain)
+    }
+}
+
+/// Places each track column in one of two equal-width slots. A side that
+/// fits in the first column leaves the second slot empty.
+private struct TrackColumnSlots: MeasuringLayout {
+    let spacing: CGFloat
+
+    func sizeThatFits(
+        proposal: ProposedViewSize,
+        subviews: Subviews,
+        cache: inout MeasuredSizes
+    ) -> CGSize {
+        let width: CGFloat? = proposal.width.flatMap { $0.isFinite ? $0 : nil }
+        let columnWidth = width.map { max(0, $0 - spacing) / 2 }
+        let sizes = subviews.enumerated()
+            .map { index, column in
+                cache.size(of: column, at: index, width: columnWidth)
+            }
+        return CGSize(
+            width: width ?? (sizes.map(\.width).max() ?? 0) * 2 + spacing,
+            height: sizes.map(\.height).max() ?? 0
+        )
+    }
+
+    func placeSubviews(
+        in bounds: CGRect,
+        proposal _: ProposedViewSize,
+        subviews: Subviews,
+        cache: inout MeasuredSizes
+    ) {
+        let columnWidth = max(0, bounds.width - spacing) / 2
+        for (index, column) in subviews.enumerated() {
+            let size = cache.size(of: column, at: index, width: columnWidth)
+            column.place(
+                at: CGPoint(
+                    x: bounds.minX + CGFloat(index) * (columnWidth + spacing),
+                    y: bounds.minY
+                ),
+                anchor: .topLeading,
+                proposal: ProposedViewSize(size)
+            )
+        }
     }
 }
 
