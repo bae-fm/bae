@@ -363,7 +363,28 @@
             tiles('Musicians', props.musicians), worksSec, rows('Production', props.production), rows('Other', props.other))),
         h('span', { className: 'bae-m-rd-done' }, h(P.Button, null, 'Done')));
     }
-    return { ReleaseDetails: ReleaseDetails, PlaylistHeader: PlaylistHeader, PlaylistPage: PlaylistPage,
+    // Artists and composers: the list on the left, the selected one's page on the right in its card (`LibraryPage`), with no rule beside the list.
+    function BrowseSplit(props) {
+      var list = kids(props.children);
+      return h('div', { className: 'bae-m-split' },
+        h('div', { className: 'bae-m-split-list' }, list[0]),
+        h(P.LibraryPage, { besideList: true }, list.slice(1)));
+    }
+    // A person's or a work's page as the Library shows it: a card (the panel radius) on the window's ground, inset from the window's edges. Beside the Artists or Composers list in `BrowseSplit` (`besideList`), else alone at the Library's full width, where a page opened in place from Details, the album page, search or another page shows, under the heading that holds its Back.
+    function LibraryPage(props) {
+      return h('div', { className: cx('bae-m-libpage', props.besideList && 'bae-m-libpage-beside') }, props.children);
+    }
+    // The tile is one button that opens the album, named by its title and year. `unplayable`: dimmed as `MacAlbumTile` draws it.
+    function ArtistAlbumTile(props) {
+      return h('button', { type: 'button', className: cx('bae-plainbtn bae-m-atile', props.unplayable && 'bae-tile-unplayable') }, h(Artwork, { title: props.title, radius: 'radius-artwork', missing: props.noCover, dimmed: props.unplayable }),
+        h('div', { className: 'bae-m-tile-title' }, props.title), h('div', { className: 'bae-m-atile-year' }, props.year || ' '));
+    }
+    // An artist page's albums, `ArtistAlbumTile`s as children, as many to a row as fit.
+    function ArtistAlbumGrid(props) {
+      return h('div', { className: 'bae-m-artistgrid' }, props.children);
+    }
+    return { BrowseSplit: BrowseSplit, LibraryPage: LibraryPage, ArtistAlbumTile: ArtistAlbumTile, ArtistAlbumGrid: ArtistAlbumGrid,
+      ReleaseDetails: ReleaseDetails, PlaylistHeader: PlaylistHeader, PlaylistPage: PlaylistPage,
       TrackCredits: TrackCredits,
       AlbumSketch: AlbumSketch, SeekBar: SeekBar, IconButton: IconButton, MoreMenu: MoreMenu, PlayPause: PlayPause, Transport: Transport, VolumeSlider: VolumeSlider, NowPlayingBar: NowPlayingBar, SectionTabs: SectionTabs, ActivityButton: ActivityButton, AvatarButton: AvatarButton, TitleBar: TitleBar, MainWindow: MainWindow, LibraryHeading: LibraryHeading, AlbumGrid: AlbumGrid, AlbumTile: AlbumTile, TrackLead: TrackLead, TrackRow: TrackRow, Eyebrow: Eyebrow, CloseButton: CloseButton, ReleasePicker: ReleasePicker, AlbumHeader: AlbumHeader, HelpTag: HelpTag, AlbumPanel: AlbumPanel, TrackColumns: TrackColumns, SortPill: SortPill, SortCriteria: SortCriteria, Checkbox: Checkbox, ArtistGroupHeading: ArtistGroupHeading };
   }
@@ -372,23 +393,5 @@
   var MacPlaylistHeader = MAC.PlaylistHeader, MacPlaylistPage = MAC.PlaylistPage;
   var MacAlbumSketch = MAC.AlbumSketch, MacReleaseDetails = MAC.ReleaseDetails;
   var MacTrackCredits = MAC.TrackCredits;
-  // Artists and composers: the list on the left, the selected one's page on the right in its card (`MacLibraryPage`), with no rule beside the list.
-  function MacBrowseSplit(props) {
-    var list = kids(props.children);
-    return h('div', { className: 'bae-m-split' },
-      h('div', { className: 'bae-m-split-list' }, list[0]),
-      h(MacLibraryPage, { besideList: true }, list.slice(1)));
-  }
-  // A person's or a work's page as the Library shows it: a card (the panel radius) on the window's ground, inset from the window's edges. Beside the Artists or Composers list in `MacBrowseSplit` (`besideList`), else alone at the Library's full width, where a page opened in place from Details, the album page, search or another page shows, under the heading that holds its Back.
-  function MacLibraryPage(props) {
-    return h('div', { className: cx('bae-m-libpage', props.besideList && 'bae-m-libpage-beside') }, props.children);
-  }
-  // The tile is one button that opens the album, named by its title and year. `unplayable`: dimmed as `MacAlbumTile` draws it.
-  function MacArtistAlbumTile(props) {
-    return h('button', { type: 'button', className: cx('bae-plainbtn bae-m-atile', props.unplayable && 'bae-tile-unplayable') }, h(Artwork, { title: props.title, radius: 'radius-artwork', missing: props.noCover, dimmed: props.unplayable }),
-      h('div', { className: 'bae-m-tile-title' }, props.title), h('div', { className: 'bae-m-atile-year' }, props.year || ' '));
-  }
-  // An artist page's albums, `MacArtistAlbumTile`s as children, as many to a row as fit.
-  function MacArtistAlbumGrid(props) {
-    return h('div', { className: 'bae-m-artistgrid' }, props.children);
-  }
+  var MacBrowseSplit = MAC.BrowseSplit, MacLibraryPage = MAC.LibraryPage;
+  var MacArtistAlbumTile = MAC.ArtistAlbumTile, MacArtistAlbumGrid = MAC.ArtistAlbumGrid;

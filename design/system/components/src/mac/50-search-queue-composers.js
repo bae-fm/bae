@@ -127,7 +127,21 @@
         props.chevron ? h(Glyph, { set: P.glyphs, name: 'down', point: 'forward', size: 'small', frame: [11, null], className: 'bae-m-tertiary' }) : null,
         props.remove ? h('button', { type: 'button', className: 'bae-plainbtn bae-muted bae-m-librow-remove', 'aria-label': 'Remove ' + props.title }, h(Glyph, { set: P.glyphs, name: 'close', size: 'badge' })) : null);
     }
-    return { SidePane: SidePane, SidePaneHeader: SidePaneHeader, QueueSection: QueueSection, QueuePlaceholderRow: QueuePlaceholderRow,
+    // ---- Composer and work pages ----
+    // A page's section heading. `count`: how many the section lists, after the title in tertiary text; a page's section headings carry the count and nothing else shows one. `seeAll`: a long section shows two rows of tiles or five rows, and See all at the heading's end opens the whole list.
+    function ListHeading(props) {
+      return h('div', { className: cx('bae-m-sechead', props.seeAll && 'bae-m-sechead-all'), style: { marginTop: Number(props.top || 0), marginBottom: Number(props.bottom || 0) } },
+        // The title alone is the heading; the count is a text of its own after it.
+        h('span', { role: 'heading', 'aria-level': 2 }, props.title), props.count != null ? h('span', { className: 'bae-m-sechead-n' }, props.count) : null,
+        props.seeAll ? h('a', { className: 'bae-m-sechead-all-link', role: 'link' }, 'See all') : null);
+    }
+    // A work's detail: its title, then its sections (ListHeading and LibraryRow) 12pt apart.
+    function WorkDetail(props) {
+      return h('div', { className: 'bae-m-work' }, h('div', { className: 'bae-m-work-title' }, props.title), props.children);
+    }
+
+    return { ListHeading: ListHeading, WorkDetail: WorkDetail,
+      SidePane: SidePane, SidePaneHeader: SidePaneHeader, QueueSection: QueueSection, QueuePlaceholderRow: QueuePlaceholderRow,
       LibraryRow: LibraryRow,
       CastRow: CastRow, CastPopover: CastPopover,
       SearchCard: SearchCard, SearchSection: SearchSection, QueueInsertLine: QueueInsertLine, SidePause: SidePause, ContentUnavailable: ContentUnavailable, Divider: Divider };
@@ -141,15 +155,4 @@
   var MacQueuePanel = MAC.SidePane, MacSidePaneHeader = MAC.SidePaneHeader;
   var MacQueueSection = MAC.QueueSection, MacQueuePlaceholderRow = MAC.QueuePlaceholderRow, MacQueueInsertLine = MAC.QueueInsertLine;
   var MacCastRow = MAC.CastRow, MacCastPopover = MAC.CastPopover;
-  // ---- Composer and work pages (macOS) ----
-  // A page's section heading. `count`: how many the section lists, after the title in tertiary text; a page's section headings carry the count and nothing else shows one. `seeAll`: a long section shows two rows of tiles or five rows, and See all at the heading's end opens the whole list.
-  function MacSectionHeader(props) {
-    return h('div', { className: cx('bae-m-sechead', props.seeAll && 'bae-m-sechead-all'), style: { marginTop: Number(props.top || 0), marginBottom: Number(props.bottom || 0) } },
-      // The title alone is the heading; the count is a text of its own after it.
-      h('span', { role: 'heading', 'aria-level': 2 }, props.title), props.count != null ? h('span', { className: 'bae-m-sechead-n' }, props.count) : null,
-      props.seeAll ? h('a', { className: 'bae-m-sechead-all-link', role: 'link' }, 'See all') : null);
-  }
-  // A work's detail: its title, then its sections (MacSectionHeader and MacLibraryRow) 12pt apart.
-  function MacWorkDetail(props) {
-    return h('div', { className: 'bae-m-work' }, h('div', { className: 'bae-m-work-title' }, props.title), props.children);
-  }
+  var MacSectionHeader = MAC.ListHeading, MacWorkDetail = MAC.WorkDetail;

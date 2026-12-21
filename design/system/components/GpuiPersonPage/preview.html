@@ -1,0 +1,36 @@
+<!-- @dsCard section="Windows and Linux" group="Library" height=700 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiPersonPage</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  var bio = 'Juno Vale is a singer and pianist who writes slow, close songs for voice and piano. She made her first record in a borrowed church hall and has worked with the same producer since. Her songs are recorded live in one room, with the singer and the piano close to the microphones, and she has toured the same small halls every autumn for ten years. Her second record sold out its first pressing in a week, and she still answers every letter she gets. She now writes for other singers as well, and teaches a short course on writing for voice each spring.';
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Albums and a role', h('div', { style: { width: 794, padding: 24, background: 'var(--surface)', borderRadius: 'var(--radius-panel)' } }, h(B.GpuiPersonPage, { name: 'Juno Vale', bio: bio, source: 'Wikipedia', links: 'Wikipedia,Website,Discogs' },
+      h(B.GpuiListHeading, { title: 'Albums', count: 2, top: 24, bottom: 12 }),
+      h(B.GpuiArtistAlbumGrid, null, h(B.GpuiArtistAlbumTile, { title: 'Glass Weather', year: '2003' }), h(B.GpuiArtistAlbumTile, { title: 'Winter Kitchen', year: '1998' })),
+      h(B.GpuiListHeading, { title: 'Piano', count: 1, top: 24, bottom: 12 }),
+      h(B.GpuiArtistAlbumGrid, null, h(B.GpuiArtistAlbumTile, { title: 'Low Tide Hours', year: 'Mara Quill, 1992' }))))),
+    W('Other names', h('div', { style: { width: 794, padding: 24, background: 'var(--surface)', borderRadius: 'var(--radius-panel)' } }, h(B.GpuiPersonPage, { name: 'Juno Vale', aka: 'J. Vale', bio: bio, source: 'Wikipedia', links: 'Wikipedia,Website,Discogs' }))),
+    W('Members', h('div', { style: { width: 794, padding: 24, background: 'var(--surface)', borderRadius: 'var(--radius-panel)' } }, h(B.GpuiPersonPage, { name: 'Juno Vale', bio: bio, source: 'Wikipedia', links: 'Wikipedia,Website,Discogs' },
+      h(B.GpuiListHeading, { title: 'Member of', count: 2, top: 24, bottom: 12 }),
+      h(B.GpuiLibraryRow, { title: 'Northlight String Quartet', subtitle: 'Piano', top: 1, bleed: true }),
+      h(B.GpuiLibraryRow, { title: 'The Low Hours', subtitle: 'Voice and piano', top: 1, bleed: true, missing: true })))),
+    W('No picture', h('div', { style: { width: 794, padding: 24, background: 'var(--surface)', borderRadius: 'var(--radius-panel)' } }, h(B.GpuiPersonPage, { name: 'Juno Vale', bio: bio, source: 'Wikipedia', links: 'Wikipedia,Website,Discogs', noImage: true }))),
+    W('Menu open', h('div', { style: { width: 794, height: 360, padding: 24, background: 'var(--surface)', borderRadius: 'var(--radius-panel)' } }, h(B.GpuiPersonPage, { name: 'Juno Vale', bio: bio, source: 'Wikipedia', links: 'Wikipedia,Website,Discogs', menuOpen: true }))),
+    W('Section heading held', h('div', { style: { width: 794, height: 300, padding: 24, display: 'flex', background: 'var(--surface)', borderRadius: 'var(--radius-panel)' } }, h(B.GpuiPersonPage, { name: 'Juno Vale', bio: bio, source: 'Wikipedia', links: 'Wikipedia,Website,Discogs', scrolled: 320, pinned: 'Works:8' },
+      h(B.GpuiListHeading, { title: 'Works', count: 8, top: 24, bottom: 12 }),
+      h(B.GpuiLibraryRow, { title: 'Glass Weather', subtitle: 'Juno Vale', top: 1, bleed: true }),
+      h(B.GpuiLibraryRow, { title: 'Weather Song', subtitle: 'Juno Vale', top: 1, bleed: true }),
+      h(B.GpuiLibraryRow, { title: 'Winter Song', subtitle: 'Juno Vale', top: 1, bleed: true }),
+      h(B.GpuiLibraryRow, { title: 'Harbor Song', subtitle: 'Juno Vale', top: 1, bleed: true }),
+      h(B.GpuiLibraryRow, { title: 'Lantern Song', subtitle: 'Juno Vale', top: 1, bleed: true }),
+      h(B.GpuiLibraryRow, { title: 'Orchard Song', subtitle: 'Juno Vale', top: 1, bleed: true }),
+      h(B.GpuiLibraryRow, { title: 'River Song', subtitle: 'Juno Vale', top: 1, bleed: true }),
+      h(B.GpuiLibraryRow, { title: 'Window Song', subtitle: 'Juno Vale', top: 1, bleed: true }))))));
+</script>
+</body>
+</html>

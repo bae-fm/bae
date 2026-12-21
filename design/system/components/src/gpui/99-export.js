@@ -15,7 +15,7 @@
     unreadableLibraryRemove: { kind: 'borderless', destructive: true },
     inviteOwnKeyNote: 'To remove them later, make a new key for yourself and enter it on each of your devices.'
   });
-  [desktopControls, desktopCodes, desktopLibrary, desktopPersonPages, desktopPersonPictures, desktopSearchQueue, desktopStorageSync, desktopStorageManager, desktopRestoreCode, desktopWelcomeSync, desktopImport, desktopAlbumActions, desktopRatingsLists].forEach(function (make) { desktopParts(GPUI, make(GPUI)); });
+  [desktopControls, desktopCodes, desktopLibrary, desktopPersonPages, desktopPersonEdit, desktopPersonPictures, desktopSearchQueue, desktopStorageSync, desktopStorageManager, desktopRestoreCode, desktopWelcomeSync, desktopImport, desktopAlbumActions, desktopRatingsLists].forEach(function (make) { desktopParts(GPUI, make(GPUI)); });
   desktopParts(GPUI, desktopLibrarySetup(GPUI));
   var GpuiAlert = GPUI.Alert, GpuiSheet = GPUI.Sheet, GpuiSheetFooter = GPUI.SheetFooter, GpuiModalHeader = GPUI.ModalHeader;
   var GpuiPopover = GPUI.Popover, GpuiPopUpButton = GPUI.PopUpButton, GpuiSavePanelFormat = GPUI.SavePanelFormat;
@@ -45,6 +45,11 @@
   var GpuiWelcomeActions = GPUI.WelcomeActions, GpuiQRScanner = GPUI.QRScanner;
   var GpuiCloudHome = GPUI.CloudHome, GpuiS3Form = GPUI.S3Form, GpuiFolderPicker = GPUI.FolderPicker;
   var GpuiInviteFields = GPUI.InviteFields, GpuiSyncStatus = GPUI.SyncStatus, GpuiStorageUsage = GPUI.StorageUsage, GpuiUsageKey = GPUI.UsageKey;
+  var GpuiBrowseSplit = GPUI.BrowseSplit, GpuiLibraryPage = GPUI.LibraryPage;
+  var GpuiArtistAlbumGrid = GPUI.ArtistAlbumGrid, GpuiArtistAlbumTile = GPUI.ArtistAlbumTile;
+  var GpuiListHeading = GPUI.ListHeading, GpuiWorkDetail = GPUI.WorkDetail, GpuiPersonPage = GPUI.PersonPage;
+  var GpuiEditForm = GPUI.EditForm, GpuiEditSection = GPUI.EditSection, GpuiSourceField = GPUI.SourceField;
+  var GpuiKeptPictures = GPUI.KeptPictures, GpuiOtherNames = GPUI.OtherNames, GpuiLinkedRecords = GPUI.LinkedRecords, GpuiCatalogMatches = GPUI.CatalogMatches;
   window.Bae = Object.assign(window.Bae || {}, {
     GpuiSettingsWindow: GpuiSettingsWindow, GpuiSettingsSidebar: GpuiSettingsSidebar, GpuiPageHeading: GpuiPageHeading,
     GpuiNested: GpuiNested, GpuiFieldRow: GpuiFieldRow, GpuiFileNameField: GpuiFileNameField,
@@ -67,6 +72,11 @@
     GpuiTrackColumns: GpuiTrackColumns, GpuiSortPill: GpuiSortPill, GpuiSortCriteria: GpuiSortCriteria, GpuiCheckbox: GpuiCheckbox, GpuiArtistGroupHeading: GpuiArtistGroupHeading, GpuiSidePause: GpuiSidePause,
     GpuiActivity: GpuiActivity, GpuiTransferLine: GpuiTransferLine, GpuiSearchCard: GpuiSearchCard,
     GpuiLibraryRow: GpuiLibraryRow, GpuiTrackCredits: GpuiTrackCredits,
+    GpuiBrowseSplit: GpuiBrowseSplit, GpuiLibraryPage: GpuiLibraryPage,
+    GpuiArtistAlbumGrid: GpuiArtistAlbumGrid, GpuiArtistAlbumTile: GpuiArtistAlbumTile,
+    GpuiListHeading: GpuiListHeading, GpuiWorkDetail: GpuiWorkDetail, GpuiPersonPage: GpuiPersonPage,
+    GpuiEditForm: GpuiEditForm, GpuiEditSection: GpuiEditSection, GpuiSourceField: GpuiSourceField,
+    GpuiKeptPictures: GpuiKeptPictures, GpuiOtherNames: GpuiOtherNames, GpuiLinkedRecords: GpuiLinkedRecords, GpuiCatalogMatches: GpuiCatalogMatches,
     GpuiPictureSections: GpuiPictureSections, GpuiPictureViewer: GpuiPictureViewer,
     GpuiContentUnavailable: GpuiContentUnavailable, GpuiNotice: GpuiNotice, GpuiSearchField: GpuiSearchField, GpuiPersonTag: GpuiPersonTag,
     GpuiSwitch: GpuiSwitch, GpuiRadio: GpuiRadio, GpuiPictureChoice: GpuiPictureChoice, GpuiStepper: GpuiStepper, GpuiAccentPicker: GpuiAccentPicker,

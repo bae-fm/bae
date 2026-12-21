@@ -1410,13 +1410,15 @@
           },
           {
             "name": "The title bar",
-            "about": "The title bar and its pieces, the app’s window buttons and the welcome window.",
+            "about": "The title bar, the welcome window and the Library’s page layouts.",
             "components": [
               "GpuiTitleBar",
               "GpuiSectionTabs",
               "GpuiActivityButton",
               "GpuiAvatarButton",
-              "GpuiWelcomeWindow"
+              "GpuiWelcomeWindow",
+              "GpuiBrowseSplit",
+              "GpuiLibraryPage"
             ]
           },
           {
@@ -1629,16 +1631,28 @@
           },
           {
             "name": "Artists and composers",
-            "about": "The heading over an artist’s albums and the links to sites that describe the artist or composer.",
+            "about": "The Library shows artist and composer pages with album tiles, work details and links.",
             "components": [
               "GpuiArtistGroupHeading",
+              "GpuiArtistAlbumGrid",
+              "GpuiArtistAlbumTile",
+              "GpuiListHeading",
+              "GpuiWorkDetail",
+              "GpuiPersonPage",
               "GpuiSiteLinks"
             ]
           },
           {
             "name": "Editing a person",
-            "about": "The Pictures sheet shows the pictures you keep and those each source offers.",
+            "about": "The editor shows a person’s fields, pictures, other names and catalog records.",
             "components": [
+              "GpuiEditForm",
+              "GpuiEditSection",
+              "GpuiSourceField",
+              "GpuiKeptPictures",
+              "GpuiOtherNames",
+              "GpuiLinkedRecords",
+              "GpuiCatalogMatches",
               "GpuiPictureSections",
               "GpuiPictureViewer"
             ]
