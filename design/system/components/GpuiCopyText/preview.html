@@ -1,0 +1,26 @@
+<!-- @dsCard section="Windows and Linux" group="Settings sections, boxes and rows" height=200 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiCopyText</title></head>
+<body class="bae-preview">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function row(note, addresses) {
+    return h(B.GpuiBox, null,
+      h('div', { className: 'bae-m-row' },
+        h('div', { className: 'bae-m-row-label' },
+          'Available on',
+          h('div', { className: 'bae-m-row-note' }, note, addresses))));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('One address', row('Apps connect at ', h(B.GpuiCopyText, null, 'http://192.168.1.20:4533'))),
+    W('Hovered', row('Apps connect at ', h(B.GpuiCopyText, { hover: true }, 'http://192.168.1.20:4533'))),
+    W('Several addresses', row('Apps connect at:',
+      h('ul', { className: 'bae-m-row-notelist' },
+        h('li', null, h(B.GpuiCopyText, { after: '(Wi-Fi)' }, 'http://192.168.1.20:4533')),
+        h('li', null, h(B.GpuiCopyText, { after: '(Tailscale)' }, 'http://100.64.0.3:4533')))))));
+</script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+<!-- @dsCard section="Windows and Linux" group="Settings sections, boxes and rows" height=170 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiDisclosure</title></head>
+<body class="bae-preview">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function row(label, value) {
+    return h('div', { className: 'bae-m-row' },
+      h('span', { className: 'bae-m-row-label' }, label),
+      h('span', { className: 'bae-m-row-value' }, value));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Closed', h(B.GpuiDisclosure, { label: 'Advanced' })),
+    W('Open', h(B.GpuiDisclosure, { label: 'Advanced', open: true },
+      row('Bit depth', '16-bit'),
+      row('Keep the pregap', 'Off')))));
+</script>
+</body>
+</html>

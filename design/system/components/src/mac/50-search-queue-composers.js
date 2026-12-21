@@ -19,10 +19,12 @@
         props.description ? h('div', { className: 'bae-m-cu-desc' }, props.description) : null,
         actions.length ? h('div', { className: 'bae-m-cu-actions' }, actions) : null);
     }
-    return { SidePause: SidePause, ContentUnavailable: ContentUnavailable };
+    function Divider() { return h('div', { className: 'bae-m-hairline' }); }
+    return { SidePause: SidePause, ContentUnavailable: ContentUnavailable, Divider: Divider };
   }
   desktopParts(MAC, desktopSearchQueue(MAC));
   var MacSidePause = MAC.SidePause, MacContentUnavailable = MAC.ContentUnavailable;
+  var MacHairline = MAC.Divider;
   // ---- Search ----
   // Search's results, in a card hanging under the field: the children, or with `empty` (the search found nothing) No matches.
   function MacSearchCard(props) {
@@ -140,4 +142,3 @@
   function MacWorkDetail(props) {
     return h('div', { className: 'bae-m-work' }, h('div', { className: 'bae-m-work-title' }, props.title), props.children);
   }
-  function MacHairline() { return h('div', { className: 'bae-m-hairline' }); }

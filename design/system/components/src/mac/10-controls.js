@@ -124,13 +124,45 @@
         h('span', { className: 'bae-m-switch-knob' }));
     }
     var picker = accentPicker('bae-m-accents', true, false, true);
+    function Section(props) {
+      return h('section', { className: 'bae-m-section' },
+        props.title ? h('div', { className: 'bae-m-section-title' }, props.title) : null,
+        props.children);
+    }
+    function Box(props) {
+      var list = kids(props.children);
+      var out = divided(list);
+      if (props.empty && list.length === 0) out.push(h('div', { key: 'e', className: 'bae-m-box-empty' }, props.empty));
+      return h('div', { className: cx('bae-m-box', props.className) }, out);
+    }
+    // Text someone may want to paste elsewhere (an address, an id): selectable, with a copy button after it that shows while the pointer is over the text or the button has focus. `after`: words that follow the text but aren't copied (“(Wi-Fi)”), before the button. `hover` draws that state.
+    function CopyText(props) {
+      return h('span', { className: cx('bae-m-copytext', props.hover && 'bae-m-copytext-hover') },
+        h('span', { className: 'bae-m-copytext-text' }, props.children != null ? props.children : props.text),
+        props.after ? h('span', null, props.after) : null,
+        h('button', { type: 'button', className: 'bae-m-copytext-btn', 'aria-label': props.label || 'Copy' }, h(Glyph, { set: P.glyphs, name: 'copy', size: 'small' })));
+    }
+    // DisclosureGroup in a grouped form: its own box, the chevron leading inside the label row and turning down when open; the rows it shows are indented to the label.
+    function Disclosure(props) {
+      var s = React.useState(!!props.open);
+      var open = s[0];
+      var toggle = h('button', { type: 'button', className: 'bae-m-row bae-m-disclosure-toggle', 'aria-expanded': open, onClick: function () { s[1](!open); } },
+        h('span', { className: 'bae-m-disclosure-lead' }, h(Glyph, { set: P.glyphs, name: 'down', point: 'forward', size: 'small', turn: open ? 90 : 0, className: 'bae-m-disclosure-mark' })),
+        props.label || 'Advanced');
+      return h(P.Box, { className: 'bae-m-disclosure' }, toggle, open ? props.children : null);
+    }
+    function Note(props) {
+      return h('div', { className: 'bae-m-note' }, props.children);
+    }
     return { BackButton: BackButton, Item: Item, Button: Button,
+      Section: Section, Box: Box, CopyText: CopyText, Disclosure: Disclosure, Note: Note,
       Switch: Switch, Radio: Radio, PictureChoice: PictureChoice, SegmentedControl: SegmentedControl, Stepper: Stepper, AccentPicker: picker,
       Spinner: spinner, Progress: Progress('bae-m'), Menu: Menu, MenuItem: MenuItem };
   }
   desktopParts(MAC, desktopControls(MAC));
   var MacBackButton = MAC.BackButton, MacItem = MAC.Item, MacButton = MAC.Button, MacSegmentedControl = MAC.SegmentedControl, MacSpinner = MAC.Spinner, MacProgress = MAC.Progress, MacMenu = MAC.Menu, MacMenuItem = MAC.MenuItem;
   var MacSwitch = MAC.Switch, MacRadio = MAC.Radio, MacPictureChoice = MAC.PictureChoice, MacStepper = MAC.Stepper, MacAccentPicker = MAC.AccentPicker;
+  var MacSection = MAC.Section, MacBox = MAC.Box, MacCopyText = MAC.CopyText, MacDisclosure = MAC.Disclosure, MacNote = MAC.Note;
   var PANES = ['Appearance', 'Library', 'Playback', 'Transfers', 'Storage', 'Import', 'Save as', 'Subsonic', 'Automation', 'About'];
   // The traffic lights at a window's top left: close, minimize, zoom.
   // `inset`: over an inset sidebar, which sits 8pt in from the window's edge, so the lights keep their place on the sidebar's corner.
@@ -220,17 +252,6 @@
         h(MacPageHeading, { title: props.title, back: props.back }),
         props.children));
   }
-  function MacSection(props) {
-    return h('section', { className: 'bae-m-section' },
-      props.title ? h('div', { className: 'bae-m-section-title' }, props.title) : null,
-      props.children);
-  }
-  function MacBox(props) {
-    var list = kids(props.children);
-    var out = divided(list);
-    if (props.empty && list.length === 0) out.push(h('div', { key: 'e', className: 'bae-m-box-empty' }, props.empty));
-    return h('div', { className: cx('bae-m-box', props.className) }, out);
-  }
   // What belongs to the row above it and is more than one setting: a field with its explanation under a switch, say. It joins that row as a nested row does, with no line between them, its text in secondary on the rows' left edge.
   function MacNested(props) {
     return h('div', { className: 'bae-m-nested' }, kids(props.children));
@@ -258,13 +279,6 @@
     return h('div', { className: cx('bae-m-pin', state === 'off' && 'bae-off') },
       h('div', { role: 'textbox', 'aria-label': props.label || 'PIN', 'aria-disabled': state === 'off' ? true : null, className: cx('bae-m-pin-cells', selected && 'bae-m-pin-focused', selected && 'bae-m-pin-selected') }, cells),
       isError && props.error ? h(MacErrorLine, null, props.error) : null);
-  }
-  // Text someone may want to paste elsewhere (an address, an id): selectable, with a copy button after it that shows while the pointer is over the text or the button has focus. `after`: words that follow the text but aren't copied (“(Wi-Fi)”), before the button. `hover` draws that state.
-  function MacCopyText(props) {
-    return h('span', { className: cx('bae-m-copytext', props.hover && 'bae-m-copytext-hover') },
-      h('span', { className: 'bae-m-copytext-text' }, props.children != null ? props.children : props.text),
-      props.after ? h('span', null, props.after) : null,
-      h('button', { type: 'button', className: 'bae-m-copytext-btn', 'aria-label': props.label || 'Copy' }, h(Glyph, { set: 'mac', name: 'copy', size: 'small' })));
   }
   function MacRow(props) {
     var trail = kids(props.children);
@@ -374,15 +388,6 @@
         ? h(Glyph, { set: 'mac', name: 'updown', size: 10 })
         : h('span', { className: 'bae-m-popupbutton-mark', 'aria-hidden': true }, h(Glyph, { set: 'mac', name: 'updown', size: 'badge' })));
   }
-  // DisclosureGroup in a grouped form: its own box, the chevron leading inside the label row and turning down when open; the rows it shows are indented to the label.
-  function MacDisclosure(props) {
-    var s = React.useState(!!props.open);
-    var open = s[0];
-    var toggle = h('button', { type: 'button', className: 'bae-m-row bae-m-disclosure-toggle', 'aria-expanded': open, onClick: function () { s[1](!open); } },
-      h('span', { className: 'bae-m-disclosure-lead' }, h(Glyph, { set: 'mac', name: 'down', point: 'forward', size: 'small', turn: open ? 90 : 0, className: 'bae-m-disclosure-mark' })),
-      props.label || 'Advanced');
-    return h(MacBox, { className: 'bae-m-disclosure' }, toggle, open ? props.children : null);
-  }
   // `overlay` draws the sheet as macOS presents it over its window: centred in the window, the window behind it dimmed as macOS dims it, with no scrim of the app's. Without it, the sheet's face alone, hung under a title bar's height.
   // `height` makes a large sheet, such as an editor or a gallery: a fixed `width` and `height` (kept inside the window), no padding, and the content, which lays itself out, filling the face and clipped to its corners.
   // `nested`, with `overlay`: the sheet hangs from the sheet under it, which has `dimmed`. macOS dims only that sheet: the window keeps the dimming of the sheet under, and its lights stay as that sheet leaves them.
@@ -411,9 +416,6 @@
   function MacFormField(props) {
     var named = kids(props.children).map(function (c) { var p = inner(c); return p && typeof p.type === 'function' ? rewrap(c, React.cloneElement(p, { label: props.label, labelHidden: true })) : c; });
     return h('div', { className: 'bae-m-formfield' }, h('span', { className: 'bae-m-formfield-label' }, props.label), named, props.note ? h('div', { className: 'bae-m-formfield-note' }, props.note) : null);
-  }
-  function MacNote(props) {
-    return h('div', { className: 'bae-m-note' }, props.children);
   }
   // One value of a file name pattern, as macOS's token field draws it: the system's blue, its words in the field's font, small corners, no ×.
   function MacToken(props) { return h('span', { className: 'bae-m-token' }, props.children); }

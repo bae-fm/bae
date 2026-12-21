@@ -1466,13 +1466,26 @@
       },
       {
         "name": "Settings sections, boxes and rows",
-        "about": "The pieces of a row.",
+        "about": "Sections group settings under a heading, and boxes group rows within them.",
         "subgroups": [
           {
-            "name": "What sits in a row",
-            "about": "A row's leading glyph and its text, which a notice draws its glyph and words in.",
+            "name": "Sections and boxes",
+            "about": "A section can show a heading, a box of rows and a note. A disclosure shows more rows when it opens.",
             "components": [
-              "GpuiItem"
+              "GpuiSection",
+              "GpuiBox",
+              "GpuiDisclosure",
+              "GpuiNote",
+              "GpuiDivider"
+            ]
+          },
+          {
+            "name": "What sits in a row",
+            "about": "A row can show text to copy, a leading glyph beside its text or a grid of facts.",
+            "components": [
+              "GpuiCopyText",
+              "GpuiItem",
+              "GpuiFactsGrid"
             ]
           }
         ]

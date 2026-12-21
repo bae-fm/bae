@@ -39,9 +39,20 @@
         h('div', { className: 'bae-errdis-chain' }, details),
         h(Glyph, { set: P.glyphs, name: 'copy', size: 'small', className: 'bae-errdis-copy', button: 'Copy details' }));
     }
-    return { Notice: Notice, PlaceholderLine: placeholderLine, ErrorDetails: ErrorDetails };
+    // Label and value pairs in two columns, the labels in secondary text: a file's facts, a release's fields, an album's credits. `facts` is a list of [label, value] pairs, or text with one "Label: value" a pair, separated by semicolons; a pair with no value is left out. `numeric` names the labels whose values are numbers, drawn in tabular figures (Size).
+    function FactsGrid(props) {
+      var facts = typeof props.facts === 'string'
+        ? props.facts.split(';').map(function (x) { var i = x.indexOf(':'); return [x.slice(0, i).trim(), x.slice(i + 1).trim()]; }).filter(function (f) { return f[0]; })
+        : props.facts || [];
+      var numeric = list(props.numeric);
+      return h('div', { className: cx('bae-m-filedet-grid', props.wide && 'bae-m-filedet-grid-wide') }, facts.filter(function (f) { return f[1]; }).map(function (f) {
+        return [h('span', { key: f[0] + 'l', className: 'bae-muted' }, f[0]), h('span', { key: f[0] + 'v', className: numeric.indexOf(f[0]) >= 0 ? 'bae-num' : null }, f[1])];
+      }));
+    }
+    return { FactsGrid: FactsGrid, Notice: Notice, PlaceholderLine: placeholderLine, ErrorDetails: ErrorDetails };
   }
   desktopParts(MAC, desktopStorageSync(MAC));
+  var MacFactsGrid = MAC.FactsGrid;
   var MacNotice = MAC.Notice, MacPlaceholderLine = MAC.PlaceholderLine, MacErrorDetails = MAC.ErrorDetails;
   // ---- Storage Manager (macOS) ----
   // The Storage Manager's toolbar, as macOS 26 draws a window's toolbar: 52pt tall with no line under it, the traffic lights centred in it, then the window's title in the heading type, All / Local / Cloud at the window's centre (`filter`, All unless given), the Filter field (`search`, the text typed) and the Inspector toggle (`inspector`, on while the inspector shows). `disabled` (no library open): the filter, the search field and the inspector button are off, each drawn by its own off state.
@@ -220,16 +231,6 @@
     return h('div', { role: 'button', 'aria-label': [label, props.name, props.size].filter(Boolean).join(', '), 'aria-selected': props.selected ? 'true' : null, className: cx('bae-m-filerow', props.selected && 'bae-m-filerow-selected') },
       h(MacItem, { lead: mark ? h('span', { 'aria-hidden': true, style: { display: 'contents' } }, mark) : null, trail: h('span', { className: 'bae-muted bae-num' }, props.size) },
         h(StorageFileName, { name: props.name, color: cx(queued && 'bae-muted', (s === 'sending' || download) && 'bae-accent') })));
-  }
-  // Label and value pairs in two columns, the labels in secondary text: a file's facts, a release's fields, an album's credits. `facts` is a list of [label, value] pairs, or text with one "Label: value" a pair, separated by semicolons; a pair with no value is left out. `numeric` names the labels whose values are numbers, drawn in tabular figures (Size).
-  function MacFactsGrid(props) {
-    var facts = typeof props.facts === 'string'
-      ? props.facts.split(';').map(function (x) { var i = x.indexOf(':'); return [x.slice(0, i).trim(), x.slice(i + 1).trim()]; }).filter(function (f) { return f[0]; })
-      : props.facts || [];
-    var numeric = list(props.numeric);
-    return h('div', { className: cx('bae-m-filedet-grid', props.wide && 'bae-m-filedet-grid-wide') }, facts.filter(function (f) { return f[1]; }).map(function (f) {
-      return [h('span', { key: f[0] + 'l', className: 'bae-muted' }, f[0]), h('span', { key: f[0] + 'v', className: numeric.indexOf(f[0]) >= 0 ? 'bae-num' : null }, f[1])];
-    }));
   }
   function MacFileDetails(props) {
     return h('div', { className: 'bae-m-filedet' },

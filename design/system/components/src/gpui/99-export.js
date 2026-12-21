@@ -2,6 +2,8 @@
   // The Windows and Linux app's components: the Mac app's, made for this platform (MAC in mac/10-controls.js says how the two differ). The app has no queue panel yet.
   var GPUI = { glyphs: 'gpui', face: 'bae-g', windowControls: 'buttons', QueuePanel: null };
   [desktopControls, desktopLibrary, desktopSearchQueue, desktopStorageSync, desktopImport, desktopRatingsLists].forEach(function (make) { desktopParts(GPUI, make(GPUI)); });
+  var GpuiSection = GPUI.Section, GpuiBox = GPUI.Box, GpuiNote = GPUI.Note, GpuiDivider = GPUI.Divider;
+  var GpuiCopyText = GPUI.CopyText, GpuiFactsGrid = GPUI.FactsGrid, GpuiDisclosure = GPUI.Disclosure;
   var GpuiBackButton = GPUI.BackButton, GpuiItem = GPUI.Item, GpuiButton = GPUI.Button, GpuiSegmentedControl = GPUI.SegmentedControl, GpuiSpinner = GPUI.Spinner, GpuiMenu = GPUI.Menu;
   var GpuiMenuItem = GPUI.MenuItem, GpuiSeekBar = GPUI.SeekBar, GpuiIconButton = GPUI.IconButton, GpuiMoreMenu = GPUI.MoreMenu, GpuiPlayPause = GPUI.PlayPause, GpuiTransport = GPUI.Transport;
   var GpuiVolumeSlider = GPUI.VolumeSlider, GpuiNowPlayingBar = GPUI.NowPlayingBar, GpuiSectionTabs = GPUI.SectionTabs, GpuiActivityButton = GPUI.ActivityButton, GpuiAvatarButton = GPUI.AvatarButton, GpuiTitleBar = GPUI.TitleBar;
@@ -12,6 +14,8 @@
   var GpuiSwitch = GPUI.Switch, GpuiRadio = GPUI.Radio, GpuiPictureChoice = GPUI.PictureChoice, GpuiStepper = GPUI.Stepper, GpuiAccentPicker = GPUI.AccentPicker;
   var GpuiProgress = GPUI.Progress, GpuiProgressLine = GPUI.ProgressLine, GpuiPlaceholderLine = GPUI.PlaceholderLine, GpuiErrorDetails = GPUI.ErrorDetails;
   window.Bae = Object.assign(window.Bae || {}, {
+    GpuiSection: GpuiSection, GpuiBox: GpuiBox, GpuiNote: GpuiNote, GpuiDivider: GpuiDivider,
+    GpuiCopyText: GpuiCopyText, GpuiFactsGrid: GpuiFactsGrid, GpuiDisclosure: GpuiDisclosure,
     GpuiBackButton: GpuiBackButton, GpuiItem: GpuiItem, GpuiButton: GpuiButton, GpuiSegmentedControl: GpuiSegmentedControl, GpuiSpinner: GpuiSpinner, GpuiMenu: GpuiMenu,
     GpuiMenuItem: GpuiMenuItem, GpuiSeekBar: GpuiSeekBar, GpuiIconButton: GpuiIconButton, GpuiMoreMenu: GpuiMoreMenu, GpuiPlayPause: GpuiPlayPause, GpuiTransport: GpuiTransport,
     GpuiVolumeSlider: GpuiVolumeSlider, GpuiNowPlayingBar: GpuiNowPlayingBar, GpuiSectionTabs: GpuiSectionTabs, GpuiActivityButton: GpuiActivityButton, GpuiAvatarButton: GpuiAvatarButton, GpuiTitleBar: GpuiTitleBar,

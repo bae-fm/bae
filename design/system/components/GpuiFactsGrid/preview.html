@@ -1,0 +1,17 @@
+<!-- @dsCard section="Windows and Linux" group="Settings sections, boxes and rows" height=260 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiFactsGrid</title></head>
+<body class="bae-preview">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('File facts', h(B.GpuiFactsGrid, { facts: 'Folder: Library/Imported files; Kind: Audio; Format: FLAC 16/44.1; Size: 34.1 MB', numeric: 'Size' })),
+    W('Some facts', h(B.GpuiFactsGrid, { facts: 'Kind: Rip log; Size: 6 KB', numeric: 'Size' })),
+    W('Long value', h(B.GpuiFactsGrid, { facts: 'Folder: Library/Albums imported from the external drive and checked against the rip log/Disc 2; Size: 98.4 MB', numeric: 'Size' })),
+    W('Wide', h(B.GpuiFactsGrid, { facts: 'Folder: Library/Imported files; Kind: Audio; Format: FLAC 16/44.1; Size: 34.1 MB', numeric: 'Size', wide: true }))));
+</script>
+</body>
+</html>
