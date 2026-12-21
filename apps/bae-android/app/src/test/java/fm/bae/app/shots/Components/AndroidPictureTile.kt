@@ -8,8 +8,8 @@ import fm.bae.app.ui.library.PictureBadge
 import fm.bae.app.ui.library.PictureTile
 import org.junit.Test
 
-/** The component shots of `PictureTile`, one for each row of its preview: Juno Vale's portrait, 72 across. */
-class PictureTileShots : BaeBoardShot() {
+/** The Android picture tile at the preview's 72 dp size. */
+class AndroidPictureTileShots : BaeBoardShot() {
     @Test
     fun androidComponentPictureTileSquare() = component("android.component.picture-tile.square") { Tile() }
 
@@ -17,14 +17,10 @@ class PictureTileShots : BaeBoardShot() {
     fun androidComponentPictureTileRound() = component("android.component.picture-tile.round") { Tile(round = true) }
 
     @Test
-    fun androidComponentPictureTileAndroidMain() =
-        component("android.component.picture-tile.android-main") { Tile(round = true, main = true) }
+    fun androidComponentPictureTileMain() = component("android.component.picture-tile.main") { Tile(round = true, main = true) }
 
     @Test
-    fun androidComponentPictureTileAndroidKeptChip() =
-        component("android.component.picture-tile.android-kept-chip") {
-            Tile(content = ImageContent.SourcePicture(sourcePicture(6)), badge = PictureBadge.KEPT)
-        }
+    fun androidComponentPictureTileKeptChip() = component("android.component.picture-tile.kept-chip") { Tile(badge = PictureBadge.KEPT) }
 
     @Test
     fun androidComponentPictureTileAnotherPicture() =
