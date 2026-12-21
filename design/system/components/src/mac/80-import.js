@@ -8,10 +8,18 @@
         h(Glyph, { set: P.glyphs, name: 'search', size: kind === 'search' ? 'medium' : 'small', square: true, className: kind === 'filter' ? null : 'bae-m-tertiary' }),
         h('input', { type: 'text', className: 'bae-m-bareinput', defaultValue: props.value || '', placeholder: label, 'aria-label': label, spellCheck: false, disabled: props.off ? true : null }));
     }
-    return { SearchField: SearchField };
+    // A line of progress in the surrounding font: the phase, a bar filling the rest of the line, and an optional count. No `value` is a wait of no known length.
+    function ProgressLine(props) {
+      var value = props.value == null || props.value === '' ? NaN : Number(props.value);
+      return h('div', { className: 'bae-m-pline' },
+        h('span', { className: 'bae-m-pline-label' }, props.label),
+        h(ProgressBar, { value: isNaN(value) ? null : value, className: 'bae-m-pline-bar', label: props.label }),
+        props.detail ? h('span', { className: 'bae-m-pline-detail' }, props.detail) : null);
+    }
+    return { SearchField: SearchField, ProgressLine: ProgressLine };
   }
   desktopParts(MAC, desktopImport(MAC));
-  var MacSearchField = MAC.SearchField;
+  var MacSearchField = MAC.SearchField, MacProgressLine = MAC.ProgressLine;
   // A file's transfer ring in the Storage Manager's inspector, filling clockwise from the top in the accent over a hairline: `value` from 0 to 1, for a file moving to or from storage or one bae is pinning. `label` names the ring for VoiceOver; without one, the row around it names it.
   function MacProgressRing(props) {
     var C = 2 * Math.PI * 6;
@@ -99,14 +107,6 @@
   // A group of folders, a button that folds the group: chevron and the folder's name.
   function MacImportGroupHeader(props) {
     return h('button', { type: 'button', className: 'bae-plainbtn bae-m-igh', 'aria-expanded': !props.closed }, h(Glyph, { set: 'mac', name: 'down', size: 'small', square: true, className: 'bae-m-tertiary', point: props.closed ? 'forward' : null }), h('span', { className: 'bae-ellipsis' }, props.name));
-  }
-  // A line of progress in the surrounding font: the phase, a bar filling the rest of the line, and an optional count. No `value` is a wait of no known length.
-  function MacProgressLine(props) {
-    var value = props.value == null || props.value === '' ? NaN : Number(props.value);
-    return h('div', { className: 'bae-m-pline' },
-      h('span', { className: 'bae-m-pline-label' }, props.label),
-      h(ProgressBar, { value: isNaN(value) ? null : value, className: 'bae-m-pline-bar', label: props.label }),
-      props.detail ? h('span', { className: 'bae-m-pline-detail' }, props.detail) : null);
   }
   // One candidate: cover, title over artist (or the folder's name), then while it imports or uploads the step or the upload with its bar, the trailing badge or wait mark. `error` is a skipped folder's reason, under the title and artist or the folder's name.
   function MacImportRow(props) {

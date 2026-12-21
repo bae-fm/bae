@@ -126,10 +126,10 @@
     var picker = accentPicker('bae-m-accents', true, false, true);
     return { BackButton: BackButton, Item: Item, Button: Button,
       Switch: Switch, Radio: Radio, PictureChoice: PictureChoice, SegmentedControl: SegmentedControl, Stepper: Stepper, AccentPicker: picker,
-      Spinner: spinner, Menu: Menu, MenuItem: MenuItem };
+      Spinner: spinner, Progress: Progress('bae-m'), Menu: Menu, MenuItem: MenuItem };
   }
   desktopParts(MAC, desktopControls(MAC));
-  var MacBackButton = MAC.BackButton, MacItem = MAC.Item, MacButton = MAC.Button, MacSegmentedControl = MAC.SegmentedControl, MacSpinner = MAC.Spinner, MacMenu = MAC.Menu, MacMenuItem = MAC.MenuItem;
+  var MacBackButton = MAC.BackButton, MacItem = MAC.Item, MacButton = MAC.Button, MacSegmentedControl = MAC.SegmentedControl, MacSpinner = MAC.Spinner, MacProgress = MAC.Progress, MacMenu = MAC.Menu, MacMenuItem = MAC.MenuItem;
   var MacSwitch = MAC.Switch, MacRadio = MAC.Radio, MacPictureChoice = MAC.PictureChoice, MacStepper = MAC.Stepper, MacAccentPicker = MAC.AccentPicker;
   var PANES = ['Appearance', 'Library', 'Playback', 'Transfers', 'Storage', 'Import', 'Save as', 'Subsonic', 'Automation', 'About'];
   // The traffic lights at a window's top left: close, minimize, zoom.
@@ -406,7 +406,6 @@
     return h('div', { className: 'bae-m-sheet-footer' },
       h('div', { className: 'bae-m-sheet-footer-lead' }, list.slice(0, lead)), list.slice(lead));
   }
-  var MacProgress = Progress('bae-m');
   // A labelled control in a sheet's form: the label above the control and its note under it, all on the form's one left edge (`label`, `note`; the control is the child).
   // The control takes the field's label as its name, as VoiceOver reads it, and draws no label of its own: a text field's label is hidden, a segmented control names its group.
   function MacFormField(props) {

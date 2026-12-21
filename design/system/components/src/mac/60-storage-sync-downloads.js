@@ -31,11 +31,18 @@
       var glyph = noticeGlyph(tone, props.icon, { quiet: props.quiet, set: P.glyphs });
       return NoticeBox(tone, false, glyph ? h(P.Item, { lead: glyph }, body) : body, { platform: 'bae-m-notice-box', quiet: props.quiet, centered: false });
     }
-    return { Notice: Notice };
+    // An error's causes, one a line, in an inset panel with Copy in its corner.
+    function ErrorDetails(props) {
+      // Keep the last two words of a cause together, as SwiftUI's text wraps them.
+      var details = props.details.replace(/(\S) (?=\S+[ \t]*$)/gm, '$1\u00a0');
+      return h('div', { className: 'bae-errdis-panel bae-errdis-panel-hover' },
+        h('div', { className: 'bae-errdis-chain' }, details),
+        h(Glyph, { set: P.glyphs, name: 'copy', size: 'small', className: 'bae-errdis-copy', button: 'Copy details' }));
+    }
+    return { Notice: Notice, PlaceholderLine: placeholderLine, ErrorDetails: ErrorDetails };
   }
   desktopParts(MAC, desktopStorageSync(MAC));
-  var MacNotice = MAC.Notice;
-  function MacPlaceholderLine(props) { return placeholderLine(props); }
+  var MacNotice = MAC.Notice, MacPlaceholderLine = MAC.PlaceholderLine, MacErrorDetails = MAC.ErrorDetails;
   // ---- Storage Manager (macOS) ----
   // The Storage Manager's toolbar, as macOS 26 draws a window's toolbar: 52pt tall with no line under it, the traffic lights centred in it, then the window's title in the heading type, All / Local / Cloud at the window's centre (`filter`, All unless given), the Filter field (`search`, the text typed) and the Inspector toggle (`inspector`, on while the inspector shows). `disabled` (no library open): the filter, the search field and the inspector button are off, each drawn by its own off state.
   function MacStorageToolbar(props) {
@@ -228,12 +235,6 @@
     return h('div', { className: 'bae-m-filedet' },
       h('div', { className: 'bae-m-filedet-head' }, h('span', { className: 'bae-ellipsis' }, props.name), h(Glyph, { set: 'mac', name: 'xcircle', size: 'medium', className: 'bae-muted', button: 'Close file details' })),
       h(MacFactsGrid, { facts: [['Folder', props.folder], ['Kind', props.kind], ['Format', props.format], ['Size', props.size]], numeric: 'Size' }));
-  }
-  // An error's causes, one a line, in an inset panel with Copy in its corner, in an alert (`MacAlert`'s `details`).
-  function MacErrorDetails(props) {
-    // Keep the last two words of a cause together, as SwiftUI's text wraps them.
-    var details = props.details.replace(/(\S) (?=\S+[ \t]*$)/gm, '$1\u00a0');
-    return h('div', { className: 'bae-errdis-panel bae-errdis-panel-hover' }, h('div', { className: 'bae-errdis-chain' }, details), h(Glyph, { set: 'mac', name: 'copy', size: 'small', className: 'bae-errdis-copy', button: 'Copy details' }));
   }
   // A popover hanging off the control that opened it. Placed with `top`, it hangs below the control, its arrow on its upper edge pointing up; placed with `bottom`, it opens above, its arrow on its lower edge pointing down. `arrow`: the arrow's middle from the right edge (40). `flush`: no padding, for content that pads itself. `center`: it hangs from the middle of the bottom of the control's box (an element the control's own box positions it in), 8pt under it, its arrow in the middle of its upper edge.
   function MacPopover(props) {

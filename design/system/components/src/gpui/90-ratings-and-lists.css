@@ -1,0 +1,3 @@
+/* The error details panel uses the opaque window background inside a raised alert. */
+.bae-g.bae-errdis-panel { background: var(--background); }
+.bae-g .bae-errdis-chain { font-family: var(--font-gpui); }

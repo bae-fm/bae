@@ -1498,10 +1498,20 @@
             ]
           },
           {
+            "name": "Error details",
+            "about": "An error's causes, one a line, as an alert shows them.",
+            "components": [
+              "GpuiErrorDetails"
+            ]
+          },
+          {
             "name": "Waiting and nothing to show",
             "about": "How bae says it is busy, how far along it is, what will appear while it loads, and that there is nothing to show.",
             "components": [
               "GpuiSpinner",
+              "GpuiProgress",
+              "GpuiProgressLine",
+              "GpuiPlaceholderLine",
               "GpuiContentUnavailable"
             ]
           }
