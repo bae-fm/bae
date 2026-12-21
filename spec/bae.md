@@ -8286,7 +8286,7 @@ composition root work.
 | bae-gpui-welcome-screen | app | The welcome screen and its steps and sheets. |
 | bae-gpui-library-screen | app | The library screen that shows the album grid and library pages. |
 | bae-gpui | app | the Windows and Linux app, drawn with GPUI. The program opens the translated launch view in a window titled "bae". |
-| bae-gpui-fake-core | app (test support) | The fake host, library and subscriptions let tests supply bridge answers, control delivery and advance a clock. |
+| bae-gpui-fake-core | app (test support) | The fake host, library and subscriptions let tests supply bridge answers and control when the app receives them. |
 | bae-gpui-shots-harness | app (test support) | The screenshot harness. |
 | bae-gpui-work-budget-table | app (test support) | Work counters and their baseline table. |
 | bae-gpui-work-budgets | app (test support) | Work limits for each tested interaction. |

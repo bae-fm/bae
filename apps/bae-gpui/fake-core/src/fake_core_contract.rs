@@ -6,7 +6,6 @@ use gpui::{AppContext, TestAppContext};
 use std::future::Future;
 use std::sync::Arc;
 use std::task::{Context, Poll, Waker};
-use std::time::Duration;
 
 fn poll<F: Future + Unpin>(future: &mut F) -> Poll<F::Output> {
     std::pin::Pin::new(future).poll(&mut Context::from_waker(Waker::noop()))
@@ -30,8 +29,8 @@ fn open(host: &Arc<FakeBridgeHost>, id: &str) -> Arc<FakeAppHandle> {
 #[test]
 fn orders_reads_then_calls_and_keeps_held_answers_pending() {
     let line = OwedAnswers::default();
-    let first = PullQueue::new(&line, "first", "");
-    let second = PullQueue::new(&line, "second", "");
+    let first = PullQueue::new(&line, "first");
+    let second = PullQueue::new(&line, "second");
     let mut b = Box::pin(second.clone().next());
     let mut a = Box::pin(first.clone().next());
     let mut later = Box::pin(line.call("write", "b", || Ok(3)));
@@ -340,66 +339,12 @@ fn reports_typed_open_and_seed_errors() {
     let result = answer(&host.line, LibrarySessionSeed::read(false, handle.settings()));
     assert_eq!(result.err(), Some(failure));
     handle.close_library(None).unwrap();
-    let bugs = RecordingBugReporter::default();
-    bugs.report("reading settings".into(), "details".into());
-    assert_eq!(bugs.operations(), ["reading settings"]);
-}
-
-#[test]
-fn clock_waits_for_the_deadline_and_forgets_cancelled_sleeps() {
-    let clock = ManualClock::default();
-    let tick = Duration::from_millis(1);
-    let mut begun = Box::pin(clock.until_sleeps(2));
-    let mut first = Box::pin(clock.sleep_until(tick));
-    let mut second = Box::pin(clock.sleep_until(tick * 2));
-    assert!(poll(&mut first).is_pending());
-    assert!(poll(&mut begun).is_pending());
-    assert!(poll(&mut second).is_pending());
-    assert!(poll(&mut begun).is_ready());
-    drop(first);
-    assert_eq!(clock.next_deadline(), Some(tick * 2));
-    clock.advance(tick);
-    assert!(poll(&mut second).is_pending());
-    clock.advance(tick);
-    assert!(poll(&mut second).is_ready());
-    assert_eq!(clock.now(), tick * 2);
-    assert_eq!(clock.next_deadline(), None);
-}
-
-#[test]
-fn fixed_and_selected_reads_share_the_line() {
-    let line = OwedAnswers::default();
-    let fixed = FixedSubscription::new(&line, "fixed", 7);
-    assert_eq!(answer(&line, fixed.clone().next()), Ok(7));
-    let mut waiting = Box::pin(fixed.clone().next());
-    assert!(poll(&mut waiting).is_pending());
-    let selected = SelectedRead::new(&line, "detail", "set_id");
-    selected.set_id("old", Ok(1)).unwrap();
-    let mut first = Box::pin(selected.clone().next());
-    assert!(poll(&mut first).is_pending());
-    assert!(line.hand_on_next());
-    selected.set_id("new", Ok(2)).unwrap();
-    assert!(poll(&mut first).is_pending());
-    assert!(line.hand_on_next());
-    assert_eq!(poll(&mut first), Poll::Ready(Ok(2)));
-    let mut pull = Box::pin(selected.clone().next());
-    assert!(poll(&mut pull).is_pending());
-    selected.changed(&"old", Ok(3));
-    selected.changed(&"new", Ok(2));
-    assert!(!line.hand_on_next());
-    selected.changed(&"new", Ok(4));
-    assert!(line.hand_on_next());
-    assert_eq!(poll(&mut pull), Poll::Ready(Ok(4)));
-    answer(&line, selected.cancel()).unwrap();
-    answer(&line, fixed.cancel()).unwrap();
-    assert_eq!(poll(&mut waiting), Poll::Ready(Err(BridgeError::Cancelled)));
-    assert_eq!(line.snapshot(), FakeSettling::default());
 }
 
 #[test]
 fn dropped_pulls_and_calls_release_their_turn() {
     let line = OwedAnswers::default();
-    let read = PullQueue::new(&line, "read", "");
+    let read = PullQueue::new(&line, "read");
     read.owe(Ok(3));
     let mut pull = Box::pin(read.clone().next());
     assert!(poll(&mut pull).is_pending());

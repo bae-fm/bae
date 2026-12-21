@@ -11,21 +11,6 @@ use crate::{
     fake_alone, fake_config, fake_library, fake_seed, OwedAnswers, PullQueue, RecordedCall,
 };
 
-#[derive(Clone, Default)]
-pub struct RecordingBugReporter(Arc<Mutex<Vec<String>>>);
-
-impl BridgeBugReporter for RecordingBugReporter {
-    fn report(&self, operation: String, _detail: String) {
-        self.0.lock().unwrap().push(operation);
-    }
-}
-
-impl RecordingBugReporter {
-    pub fn operations(&self) -> Vec<String> {
-        self.0.lock().unwrap().clone()
-    }
-}
-
 pub struct FakeBridgeHost {
     pub line: OwedAnswers,
     pub libraries: Vec<Arc<FakeLibrary>>,
@@ -221,7 +206,8 @@ impl LibrarySessionHandle for FakeAppHandle {
     }
 
     fn close_library(&self, closing: Option<Arc<FakeClosing>>) -> Result<(), BridgeError> {
-        self.settings.line.record("close_library", &closing.is_some().to_string())?;
+        let request = RecordedCall::new("close_library", &closing.is_some().to_string());
+        self.settings.line.record(&request)?;
         if let Some(closing) = closing {
             closing.0.send(
                 self.settings
@@ -267,7 +253,7 @@ impl LibrarySettings for FakeSettings {
 
     fn subscribe_members_view(&self) -> Arc<Self::Members> {
         let mut members = self.library.members.lock().unwrap();
-        let read = PullQueue::new(&self.line, "subscribe_members_view", "");
+        let read = PullQueue::new(&self.line, "subscribe_members_view");
         if let Some(answer) = &members.current {
             read.owe(answer.clone());
         }

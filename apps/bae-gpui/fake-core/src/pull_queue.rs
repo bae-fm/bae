@@ -18,8 +18,8 @@ pub struct PullQueue<T> {
 }
 
 impl<T> PullQueue<T> {
-    pub fn new(line: &OwedAnswers, name: &str, arguments: &str) -> Arc<Self> {
-        Self::subscribe(line, RecordedCall::new(name, arguments), true)
+    pub fn new(line: &OwedAnswers, name: &str) -> Arc<Self> {
+        Self::subscribe(line, RecordedCall::new(name, ""), true)
     }
 
     pub(super) fn stream(line: &OwedAnswers, name: &str) -> Arc<Self> {
@@ -60,7 +60,7 @@ impl<T> PullQueue<T> {
                             pending.waiting = true;
                         }
                         Pull::Waiting(waker) if pending.waiting => waker.clone_from(cx.waker()),
-                        Pull::Offered(_) if pending.waiting => {
+                        Pull::Offered if pending.waiting => {
                             let mut buffer = self.buffer.lock().unwrap();
                             let answer = buffer.pop_front().unwrap();
                             read.ready = !buffer.is_empty();
@@ -69,7 +69,7 @@ impl<T> PullQueue<T> {
                             pending.waiting = false;
                             return Poll::Ready(answer);
                         }
-                        Pull::Waiting(_) | Pull::Offered(_) => {
+                        Pull::Waiting(_) | Pull::Offered => {
                             return Poll::Ready(Err(BridgeError::internal(format!(
                                 "Two pulls overlap on {}",
                                 read.subscription
@@ -121,91 +121,5 @@ impl<T: Send + 'static> PulledSubscription for PullQueue<T> {
         self.line
             .call(&format!("{}.cancel", subscription.name), &subscription.arguments, || Ok(()))
             .await
-    }
-}
-
-/// A single answer followed by a pending pull until cancellation.
-pub struct FixedSubscription<T>(Arc<PullQueue<T>>);
-
-impl<T> FixedSubscription<T> {
-    pub fn new(line: &OwedAnswers, name: &str, value: T) -> Arc<Self> {
-        let queue = PullQueue::new(line, name, "");
-        queue.owe(Ok(value));
-        Arc::new(Self(queue))
-    }
-}
-
-impl<T: Send + 'static> PulledSubscription for FixedSubscription<T> {
-    type Value = T;
-
-    async fn next(self: Arc<Self>) -> Result<T, BridgeError> {
-        self.0.clone().next().await
-    }
-
-    async fn cancel(self: Arc<Self>) -> Result<(), BridgeError> {
-        self.0.clone().cancel().await
-    }
-}
-
-/// A detail read follows its selected record. A repeated snapshot after
-/// a change owes no answer, but a retry after an error does.
-pub struct SelectedRead<Id, T> {
-    queue: Arc<PullQueue<T>>,
-    set_id_call: String,
-    selection: Mutex<Option<(Id, Option<T>)>>,
-}
-
-impl<Id: Eq + std::fmt::Display, T: Clone + PartialEq> SelectedRead<Id, T> {
-    pub fn new(line: &OwedAnswers, name: &str, set_id_call: &str) -> Arc<Self> {
-        Arc::new(Self {
-            queue: PullQueue::new(line, name, ""),
-            set_id_call: set_id_call.into(),
-            selection: Mutex::default(),
-        })
-    }
-
-    pub fn set_id(&self, id: Id, answer: Result<T, BridgeError>) -> Result<(), BridgeError> {
-        let arguments = id.to_string();
-        let mut selection = self.selection.lock().unwrap();
-        self.queue.line.record(&self.set_id_call, &arguments)?;
-        self.queue
-            .line
-            .read(self.queue.id, |read| {
-                if let Pull::Offered(waker) = &read.pull {
-                    read.pull = Pull::Waiting(waker.clone());
-                }
-                read.subscription.arguments = arguments;
-                read.first = true;
-                let mut buffer = self.queue.buffer.lock().unwrap();
-                buffer.clear();
-                *selection = Some((id, answer.as_ref().ok().cloned()));
-                buffer.push_back(answer);
-                read.ready = true;
-            })
-            .ok_or(BridgeError::Cancelled)
-    }
-
-    pub fn changed(&self, id: &Id, answer: Result<T, BridgeError>) {
-        let mut selection = self.selection.lock().unwrap();
-        if let Some((current, previous)) = selection.as_mut() {
-            if current != id || answer.as_ref().is_ok_and(|value| Some(value) == previous.as_ref())
-            {
-                return;
-            }
-            *previous = answer.as_ref().ok().cloned();
-            self.queue.owe(answer);
-        }
-    }
-}
-
-impl<Id: Send + 'static, T: Send + 'static> PulledSubscription for SelectedRead<Id, T> {
-    type Value = T;
-
-    async fn next(self: Arc<Self>) -> Result<T, BridgeError> {
-        self.queue.clone().next().await
-    }
-
-    async fn cancel(self: Arc<Self>) -> Result<(), BridgeError> {
-        self.queue.clone().cancel().await
     }
 }

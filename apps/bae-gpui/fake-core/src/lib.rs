@@ -5,8 +5,6 @@ mod fixtures;
 #[cfg(any(test, feature = "test-utils"))]
 mod host;
 #[cfg(any(test, feature = "test-utils"))]
-mod manual_clock;
-#[cfg(any(test, feature = "test-utils"))]
 mod owed_answers;
 #[cfg(any(test, feature = "test-utils"))]
 mod pull_queue;
@@ -15,9 +13,8 @@ mod pull_queue;
 pub use {
     fixtures::*,
     host::*,
-    manual_clock::ManualClock,
     owed_answers::{FakeSettling, OpenFakeRead, OwedAnswers, RecordedCall, SettleStep},
-    pull_queue::{FixedSubscription, PullQueue, SelectedRead},
+    pull_queue::PullQueue,
 };
 
 #[cfg(test)]

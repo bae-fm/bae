@@ -33,7 +33,6 @@ pub struct OpenFakeRead {
 pub struct FakeSettling {
     pub open_reads: Vec<OpenFakeRead>,
     pub pending_calls: Vec<RecordedCall>,
-    pub readers_waiting: usize,
     pub first_answers_awaited: usize,
     pub images_owed: usize,
     pub owed: usize,
@@ -50,7 +49,7 @@ pub enum SettleStep {
 pub(super) enum Pull {
     Idle,
     Waiting(Waker),
-    Offered(Waker),
+    Offered,
     Taken,
 }
 
@@ -68,7 +67,7 @@ impl Read {
     }
 
     fn in_flight(&self) -> bool {
-        matches!(self.pull, Pull::Offered(_) | Pull::Taken)
+        matches!(self.pull, Pull::Offered | Pull::Taken)
     }
 }
 
@@ -118,7 +117,6 @@ impl State {
         for (&id, read) in &self.reads {
             snapshot.open_reads.push(OpenFakeRead { id, subscription: read.subscription.clone() });
             if matches!(read.pull, Pull::Waiting(_)) {
-                snapshot.readers_waiting += 1;
                 snapshot.first_answers_awaited += usize::from(read.first);
             }
             snapshot.owed += usize::from(read.owed());
@@ -145,10 +143,10 @@ impl State {
             return None;
         }
         if let Some(read) = self.reads.values_mut().find(|r| r.owed()) {
-            let Pull::Waiting(waker) = &read.pull else { unreachable!() };
-            let next = waker.clone();
-            read.pull = Pull::Offered(next.clone());
-            return Some(next);
+            let Pull::Waiting(waker) = std::mem::replace(&mut read.pull, Pull::Offered) else {
+                unreachable!()
+            };
+            return Some(waker);
         }
         // BTreeMap visits equal requests in arrival order.
         let (&id, _) = self
@@ -233,8 +231,8 @@ impl OwedAnswers {
         self.state.lock().unwrap().log_request(&RecordedCall::new(name, ""), self.session);
     }
 
-    pub(super) fn record(&self, name: &str, arguments: &str) -> Result<(), BridgeError> {
-        self.state.lock().unwrap().record(&RecordedCall::new(name, arguments), self.session)?;
+    pub(super) fn record(&self, request: &RecordedCall) -> Result<(), BridgeError> {
+        self.state.lock().unwrap().record(request, self.session)?;
         Ok(())
     }
 
