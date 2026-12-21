@@ -7881,6 +7881,302 @@
    "w": 690,
    "x": 3850,
    "y": 4760
+  },
+  "gpui.welcome.libraries.none.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: Welcome: a new computer",
+   "w": 690,
+   "x": 0,
+   "y": 480
+  },
+  "gpui.welcome.create.name.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: Create: your name",
+   "w": 690,
+   "x": 770,
+   "y": 480
+  },
+  "gpui.welcome.libraries.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: Welcome: your libraries",
+   "w": 690,
+   "x": 1540,
+   "y": 480
+  },
+  "gpui.welcome.library-menu.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: Welcome: a library\u2019s menu",
+   "w": 690,
+   "x": 2310,
+   "y": 480
+  },
+  "gpui.welcome.library-details.dc.html": {
+   "h": 724,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: Welcome: a library\u2019s details",
+   "w": 690,
+   "x": 3080,
+   "y": 480
+  },
+  "gpui.welcome.library-details.unsent-changes.dc.html": {
+   "h": 724,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: Welcome: a library\u2019s details, unsent changes",
+   "w": 690,
+   "x": 3850,
+   "y": 480
+  },
+  "gpui.welcome.add-library.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: Welcome: add library",
+   "w": 690,
+   "x": 4620,
+   "y": 480
+  },
+  "gpui.welcome.opening.failed.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: Welcome: a library failed to open",
+   "w": 690,
+   "x": 0,
+   "y": 1560
+  },
+  "gpui.welcome.libraries.unreadable.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: Welcome: a library that cannot be read",
+   "w": 690,
+   "x": 770,
+   "y": 1560
+  },
+  "gpui.welcome.libraries.damaged-join.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: Welcome: an unfinished join that cannot be read",
+   "w": 690,
+   "x": 1540,
+   "y": 1560
+  },
+  "gpui.welcome.libraries.discard-join.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: Welcome: discard an unfinished join that cannot be read",
+   "w": 690,
+   "x": 2310,
+   "y": 1560
+  },
+  "gpui.welcome.remove.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: Remove: confirm",
+   "w": 690,
+   "x": 0,
+   "y": 2640
+  },
+  "gpui.welcome.remove.unsent-changes.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: Remove: confirm, unsent changes",
+   "w": 690,
+   "x": 770,
+   "y": 2640
+  },
+  "gpui.welcome.delete-never-synced.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: Delete: never synced",
+   "w": 690,
+   "x": 1540,
+   "y": 2640
+  },
+  "gpui.welcome.remove.removing.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: Remove: removing",
+   "w": 690,
+   "x": 2310,
+   "y": 2640
+  },
+  "gpui.welcome.remove.failed.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: Remove: failed",
+   "w": 690,
+   "x": 3080,
+   "y": 2640
+  },
+  "gpui.welcome.add-code.entering.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: Enter code",
+   "w": 690,
+   "x": 0,
+   "y": 3720
+  },
+  "gpui.welcome.add-code.half-typed.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: Enter code, half typed",
+   "w": 690,
+   "x": 770,
+   "y": 3720
+  },
+  "gpui.welcome.add-code.s3-key-needed.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: the code read, S3 key needed",
+   "w": 690,
+   "x": 1540,
+   "y": 3720
+  },
+  "gpui.welcome.add-code.scanning.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: scanning a code",
+   "w": 690,
+   "x": 2310,
+   "y": 3720
+  },
+  "gpui.welcome.add-code.adding.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: adding, downloading the library",
+   "w": 690,
+   "x": 3080,
+   "y": 3720
+  },
+  "gpui.welcome.join.name.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: Join: your name",
+   "w": 690,
+   "x": 0,
+   "y": 4800
+  },
+  "gpui.welcome.join.waiting.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: Join: waiting",
+   "w": 690,
+   "x": 770,
+   "y": 4800
+  },
+  "gpui.welcome.join.ended.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: Join: invite ended",
+   "w": 690,
+   "x": 1540,
+   "y": 4800
+  },
+  "gpui.welcome.add-this-device.waiting.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: Add this device: waiting",
+   "w": 690,
+   "x": 2310,
+   "y": 4800
+  },
+  "gpui.welcome.add-this-device.ended.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: Add this device: code ended",
+   "w": 690,
+   "x": 3080,
+   "y": 4800
+  },
+  "gpui.welcome.opening.finding-libraries.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: finding your libraries",
+   "w": 900,
+   "x": 0,
+   "y": 5880
+  },
+  "gpui.welcome.opening.steps.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: opening, updating the library",
+   "w": 900,
+   "x": 980,
+   "y": 5880
+  },
+  "gpui.welcome.opening.uncounted.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: opening: a step without a total",
+   "w": 900,
+   "x": 1960,
+   "y": 5880
+  },
+  "gpui.welcome.opening.library-locked.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: Library locked",
+   "w": 690,
+   "x": 2940,
+   "y": 5880
+  },
+  "gpui.welcome.reset.offered.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: Reset offered",
+   "w": 690,
+   "x": 0,
+   "y": 6960
+  },
+  "gpui.welcome.reset.confirm.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: Reset from cloud: confirm",
+   "w": 690,
+   "x": 770,
+   "y": 6960
+  },
+  "gpui.welcome.opening.resetting.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: resetting",
+   "w": 900,
+   "x": 1540,
+   "y": 6960
+  },
+  "gpui.welcome.reset.failed.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: reset failed",
+   "w": 690,
+   "x": 2520,
+   "y": 6960
+  },
+  "gpui.welcome.reset.unfinished.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: finish resetting",
+   "w": 690,
+   "x": 3290,
+   "y": 6960
+  },
+  "gpui.welcome.reset.unfinished-failed.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: finishing the reset failed",
+   "w": 690,
+   "x": 4060,
+   "y": 6960
+  },
+  "gpui.welcome.reset.unfinished-sign-in-refused.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: finishing the reset needs a sign-in",
+   "w": 690,
+   "x": 4830,
+   "y": 6960
   }
  },
  "createdOnFiles": {
@@ -8099,7 +8395,16 @@
   "row-gpui-sync-key",
   "row-gpui-sync-invite",
   "row-gpui-sync-share",
-  "gpui-sync-share"
+  "gpui-sync-share",
+  "canvas-key-gpui-welcome",
+  "gpui-welcome-window",
+  "row-gpui-welcome-start",
+  "row-gpui-welcome-problems",
+  "row-gpui-welcome-remove",
+  "row-gpui-welcome-codes",
+  "row-gpui-welcome-join",
+  "row-gpui-welcome-open",
+  "row-gpui-welcome-reset"
  ],
  "notes": {
   "canvas-key-settings": {
@@ -9927,6 +10232,87 @@
    "w": 600,
    "x": 4620,
    "y": 4760
+  },
+  "canvas-key-gpui-welcome": {
+   "bold": true,
+   "fill": "purple",
+   "size": 40,
+   "text": "Welcome on Windows and Linux",
+   "w": 720,
+   "x": 0,
+   "y": -520,
+   "page": "gpui-welcome"
+  },
+  "gpui-welcome-window": {
+   "size": 24,
+   "text": "The welcome window needs the library list, code entry and opening steps. The app shows the window background in apps/bae-gpui/src/lib.rs:22.",
+   "w": 530,
+   "x": 860,
+   "y": -520,
+   "page": "gpui-welcome"
+  },
+  "row-gpui-welcome-start": {
+   "kind": "title1",
+   "maxW": 5310,
+   "page": "gpui-welcome",
+   "text": "First launch and new libraries",
+   "w": 240,
+   "x": 0,
+   "y": 240
+  },
+  "row-gpui-welcome-problems": {
+   "kind": "title1",
+   "maxW": 3000,
+   "page": "gpui-welcome",
+   "text": "Libraries that bae cannot open and unfinished joins",
+   "w": 240,
+   "x": 0,
+   "y": 1320
+  },
+  "row-gpui-welcome-remove": {
+   "kind": "title1",
+   "maxW": 3770,
+   "page": "gpui-welcome",
+   "text": "Remove or delete a library",
+   "w": 240,
+   "x": 0,
+   "y": 2400
+  },
+  "row-gpui-welcome-codes": {
+   "kind": "title1",
+   "maxW": 3770,
+   "page": "gpui-welcome",
+   "text": "Enter or scan a code",
+   "w": 240,
+   "x": 0,
+   "y": 3480
+  },
+  "row-gpui-welcome-join": {
+   "kind": "title1",
+   "maxW": 3770,
+   "page": "gpui-welcome",
+   "text": "Join a library or add this device",
+   "w": 240,
+   "x": 0,
+   "y": 4560
+  },
+  "row-gpui-welcome-open": {
+   "kind": "title1",
+   "maxW": 3630,
+   "page": "gpui-welcome",
+   "text": "Open a library",
+   "w": 240,
+   "x": 0,
+   "y": 5640
+  },
+  "row-gpui-welcome-reset": {
+   "kind": "title1",
+   "maxW": 5520,
+   "page": "gpui-welcome",
+   "text": "Reset from the cloud",
+   "w": 240,
+   "x": 0,
+   "y": 6720
   }
  },
  "order": [
@@ -10887,7 +11273,44 @@
   "gpui.settings.invite.code.dc.html",
   "gpui.settings.invite.request.dc.html",
   "gpui.settings.invite.joining.dc.html",
-  "gpui.settings.invite.cancel.dc.html"
+  "gpui.settings.invite.cancel.dc.html",
+  "gpui.welcome.libraries.none.dc.html",
+  "gpui.welcome.create.name.dc.html",
+  "gpui.welcome.libraries.dc.html",
+  "gpui.welcome.library-menu.dc.html",
+  "gpui.welcome.library-details.dc.html",
+  "gpui.welcome.library-details.unsent-changes.dc.html",
+  "gpui.welcome.add-library.dc.html",
+  "gpui.welcome.opening.failed.dc.html",
+  "gpui.welcome.libraries.unreadable.dc.html",
+  "gpui.welcome.libraries.damaged-join.dc.html",
+  "gpui.welcome.libraries.discard-join.dc.html",
+  "gpui.welcome.remove.dc.html",
+  "gpui.welcome.remove.unsent-changes.dc.html",
+  "gpui.welcome.delete-never-synced.dc.html",
+  "gpui.welcome.remove.removing.dc.html",
+  "gpui.welcome.remove.failed.dc.html",
+  "gpui.welcome.add-code.entering.dc.html",
+  "gpui.welcome.add-code.half-typed.dc.html",
+  "gpui.welcome.add-code.s3-key-needed.dc.html",
+  "gpui.welcome.add-code.scanning.dc.html",
+  "gpui.welcome.add-code.adding.dc.html",
+  "gpui.welcome.join.name.dc.html",
+  "gpui.welcome.join.waiting.dc.html",
+  "gpui.welcome.join.ended.dc.html",
+  "gpui.welcome.add-this-device.waiting.dc.html",
+  "gpui.welcome.add-this-device.ended.dc.html",
+  "gpui.welcome.opening.finding-libraries.dc.html",
+  "gpui.welcome.opening.steps.dc.html",
+  "gpui.welcome.opening.uncounted.dc.html",
+  "gpui.welcome.opening.library-locked.dc.html",
+  "gpui.welcome.reset.offered.dc.html",
+  "gpui.welcome.reset.confirm.dc.html",
+  "gpui.welcome.opening.resetting.dc.html",
+  "gpui.welcome.reset.failed.dc.html",
+  "gpui.welcome.reset.unfinished.dc.html",
+  "gpui.welcome.reset.unfinished-failed.dc.html",
+  "gpui.welcome.reset.unfinished-sign-in-refused.dc.html"
  ],
  "pages": [
   {
@@ -10957,6 +11380,10 @@
   {
    "id": "gpui-sync",
    "name": "Windows and Linux: Sync and sharing"
+  },
+  {
+   "id": "gpui-welcome",
+   "name": "Windows and Linux: Welcome"
   }
  ],
  "title": "bae mocks"

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Windows and Linux: the code read, S3 key needed</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/bae/tokens.css">
+<link rel="stylesheet" href="ds/bae/components/bundle.css">
+<script src="ds/bae/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:var(--background)}
+</style>
+</helmet>
+<x-import component-from-global-scope="Bae.GpuiWelcomeWindow">
+  <x-import component-from-global-scope="Bae.GpuiWelcomeHome" empty="{{yes}}"></x-import>
+  <x-import component-from-global-scope="Bae.GpuiSheet" title="S3 key" overlay="{{yes}}" width="440" message="Enter your credentials for your S3 storage.">
+    <x-import component-from-global-scope="Bae.GpuiS3KeyFields"></x-import>
+    <x-import component-from-global-scope="Bae.GpuiSheetFooter"><x-import component-from-global-scope="Bae.GpuiButton">Cancel</x-import><x-import component-from-global-scope="Bae.GpuiButton" kind="primary" off="{{yes}}">Add</x-import></x-import>
+  </x-import>
+</x-import>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":690,"height":600}}'>
+class Component extends DCLogic {
+  renderVals() { return { yes: true }; }
+}
+</script>
+</body>
+</html>

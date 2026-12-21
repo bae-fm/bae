@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Windows and Linux: Remove: confirm, unsent changes</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/bae/tokens.css">
+<link rel="stylesheet" href="ds/bae/components/bundle.css">
+<script src="ds/bae/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:var(--background)}
+</style>
+</helmet>
+<x-import component-from-global-scope="Bae.GpuiWelcomeWindow">
+  <x-import component-from-global-scope="Bae.GpuiWelcomeHome"></x-import>
+  <x-import component-from-global-scope="Bae.GpuiAlert" title="Remove Home music from this computer?" message="You will lose unsent changes. The library will remain in the cloud and on your other devices."><x-import component-from-global-scope="Bae.GpuiButton" kind="primary" size="alert">Remove</x-import><x-import component-from-global-scope="Bae.GpuiButton" size="alert">Cancel</x-import></x-import>
+</x-import>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":690,"height":600}}'>
+class Component extends DCLogic {
+  renderVals() { return { yes: true }; }
+}
+</script>
+</body>
+</html>

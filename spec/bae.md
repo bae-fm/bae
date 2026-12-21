@@ -132,11 +132,13 @@ screens with the same layout, colours and controls, with these differences:
 - Shortcuts use Ctrl where the macOS app's use ⌘.
 - Storage move labels say *This computer* on Windows and Linux and *This Mac*
   on macOS.
-  Settings uses the same terms in running text as *this computer* and *this Mac*.
+  Settings and the welcome screen use *this computer* and *this Mac* in running text.
 - Library settings offers *Open folder* to open the library folder in the
   file manager. Like the Mac, Windows and Linux support local libraries and
-  cloud setup. They omit iCloud (§6.2). Linux offers *Copy code*
-  for invites. Windows also offers *Share…* (§5.6).
+  cloud setup. On Windows and Linux, bae offers S3, Dropbox and OneDrive
+  for sync (§6.2). The app cannot join or restore an iCloud library.
+- The welcome screen lets the person scan, type or paste a code (§5.6).
+  Linux offers *Copy code* for invites. Windows also offers *Share…* (§5.6).
 - The app draws menus, popovers, sheets and alerts inside the window. Sheets
   and alerts use opaque panels in bae's colours.
 
@@ -5307,9 +5309,10 @@ under way, whose code bae kept, offers **Join** there to resume it. On Android t
 code screen calls a restore code's action adding this device: the button is
 **Add**, and a typed restore code waits for it. On iOS, as on a Mac, **Enter
 code** opens a sheet over the first screen with one field and **Continue**,
-and a typed code starts when the person chooses it. A saved code, in iCloud Keychain
-or on an Android phone, and a restore over this device's copy (§6.4), say
-**Restore**. On a Mac the restore over this device's copy reads its code
+and a typed code starts when the person chooses it. The button says
+**Restore** for a code that bae saved in iCloud Keychain on a Mac or iPhone
+or in Block Store on Android, and for a restore over this device's copy (§6.4).
+On a Mac the restore over this device's copy reads its code
 when the person chooses **Restore**, not as it is typed, so a half-typed code
 shows no error; **Restore** is off until the field holds something. A scanned code on Android starts at once, as an invite does, and
 only an S3 code without the key stops first, to ask for it over the access
@@ -5534,12 +5537,14 @@ tablet gets the code one of these ways:
   between them, or the same characters run together. The spaces drop before
   the code decodes.
 
-The first screen lists saved codes after Your libraries. The list is titled
-*Saved in iCloud Keychain* on a Mac and an iPhone and *Saved on this device* on Android,
-and explains what the codes are. Each row offers a menu. The list shows
+On a Mac or iPhone, the first screen lists saved codes after Your libraries
+under *Saved in iCloud Keychain*. Android lists them under *Saved on this device*.
+On Windows and Linux, bae keeps no list of saved restore codes.
+The list explains what the codes are. Each row offers a menu. The list shows
 each library's name as Carol's devices last saw it (§5.1), then its provider
 and account. Dropbox and OneDrive show the account's email; S3 shows the S3 storage's name and
-endpoint; iCloud shows iCloud. Two libraries can share a name, and a rename
+endpoint. On a Mac or iPhone, an iCloud library shows *iCloud*.
+Two libraries can share a name, and a rename
 none of her devices has seen yet leaves the old one, so the location is what
 tells them apart. On a Mac a row has a **Restore** button, and the restore screen for a saved code shows both. On
 a phone a tap restores at once, as a scanned code does; only an S3
