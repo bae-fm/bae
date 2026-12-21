@@ -114,13 +114,15 @@ public struct IosAlbumHeader<Actions: View>: View {
             Text(verbatim: artist)
                 .themeText(.body)
                 .foregroundStyle(Theme.textSecondary)
-                .multilineTextAlignment(.center)
+                .lineLimit(1)
             if let year {
                 Text(verbatim: FactList.separator + year)
                     .themeText(.body)
                     .foregroundStyle(Theme.textSecondary)
+                    .fixedSize()
             }
             ratingMark
+                .fixedSize()
         }
     }
 

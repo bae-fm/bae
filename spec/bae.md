@@ -1393,10 +1393,11 @@ primary text on the album page and in Details.
 
 On Android and iOS the page's head is stacked and centred, so its buttons never
 move with the title's length: a 240-point cover, the title, then the artist and
-the year on one line with the rating after them. When the album holds more
-than one release, the release shown is a button after the year that opens the
-list of the album's releases, a menu on iOS and a sheet on Android; it wraps
-under the line, centred, when the line is long. Play alone spans the page under the head, and the album's menu is in
+the year on one line with the rating after them. On iOS, the header truncates
+the artist with an ellipsis when space runs short and keeps the year and rating
+visible. When the album has more than one release, its release button opens a
+menu on iOS and a sheet on Android. The button follows the byline and moves to a
+centred line below it when space runs short. Play alone spans the page under the head, and the album's menu is in
 the top bar, which never scrolls away. While a pin of the shown release waits,
 runs or has failed, its status shows under Play. A phone has no Details button
 and no Details screen: under the last track the page shows the release's
