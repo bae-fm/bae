@@ -23,10 +23,7 @@ extension ShotScene {
                 .map { number in
                     BridgePersonPicture(
                         pictureId: String(number),
-                        image: BoardArtwork.ref(
-                            number == 1 ? "Juno Vale" : "Glass Weather",
-                            type: number == 1 ? .artist : .cover
-                        ),
+                        image: BoardArtwork.keptPicture(of: "Juno Vale", index: number),
                         isMain: number == main,
                         originUrl: nil
                     )

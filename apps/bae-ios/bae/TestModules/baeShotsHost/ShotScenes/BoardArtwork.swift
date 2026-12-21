@@ -66,6 +66,11 @@ enum BoardArtwork {
         )
     }
 
+    /// A picture tile's variant of the person's portrait.
+    static func pictureVariant(of person: String, variant: Int) -> BridgeImageRef {
+        ref(BoardPictureVariant(person: person, variant: variant).id, type: .personPicture)
+    }
+
     /// A source's picture of `person` at `address`, as the boards draw it.
     static func sourceData(of person: String, at address: String) throws -> Data {
         guard
