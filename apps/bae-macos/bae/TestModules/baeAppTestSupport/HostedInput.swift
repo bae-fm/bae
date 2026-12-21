@@ -291,11 +291,19 @@ extension HostedInput {
         }
     }
 
-    /// A press on the visible part of `row`. In a horizontally scrolling
-    /// table the middle of the full row can lie in the next pane.
+    /// Queue each release before sending its press. NSTableView can wait
+    /// for the release inside mouseDown, before the window returns.
+    static func doubleClick(row: Int, in table: NSTableView) throws {
+        try click(row: row, in: table)
+        try click(row: row, in: table, count: 2)
+    }
+
+    /// A press on the visible part of `row`, with its click count. When the
+    /// table scrolls horizontally the full row's center can lie in the next pane.
     static func click(
         row: Int,
         in table: NSTableView,
+        count: Int = 1,
         modifiers: NSEvent.ModifierFlags = []
     ) throws {
         let window = try #require(table.window)
@@ -304,6 +312,7 @@ extension HostedInput {
         try track(
             at: table.convert(NSPoint(x: rect.midX, y: rect.midY), to: nil),
             movement: nil,
+            count: count,
             modifiers: modifiers,
             in: window
         ) {
@@ -332,6 +341,7 @@ extension HostedInput {
     private static func track(
         at point: NSPoint,
         movement: (draggedTo: NSPoint, releasedAt: NSPoint)?,
+        count: Int = 1,
         modifiers: NSEvent.ModifierFlags,
         in window: NSWindow,
         begin: (NSEvent) -> Void
@@ -342,6 +352,7 @@ extension HostedInput {
                     .leftMouseUp,
                     at: movement?.releasedAt ?? point,
                     in: nil,
+                    count: count,
                     modifiers: modifiers
                 ),
                 atStart: true
@@ -361,6 +372,7 @@ extension HostedInput {
                     .leftMouseDown,
                     at: point,
                     in: window,
+                    count: count,
                     modifiers: modifiers
                 )
             )

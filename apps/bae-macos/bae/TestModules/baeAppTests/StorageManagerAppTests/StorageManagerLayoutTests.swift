@@ -97,7 +97,11 @@ struct StorageManagerLayoutTests {
         in table: StorageTable,
         run: HarnessWindow
     ) async throws {
-        try await click(row, in: table, run: run)
+        try await run.withKeyFocus {
+            try #require(HostedInput.focus(table, in: run.window))
+            try HostedInput.click(row: row, in: table)
+            try await run.settled()
+        }
         let coordinator = try #require(table.delegate as? MacTable.Coordinator)
         try #require(table.selectedRowIndexes == [row])
         try #require(
@@ -106,44 +110,37 @@ struct StorageManagerLayoutTests {
         )
     }
 
-    private func click(
-        _ row: Int,
-        in table: StorageTable,
-        run: HarnessWindow,
-        modifiers: NSEvent.ModifierFlags = []
+    private func withInspectorTable(
+        _ body: (HarnessWindow, StorageTable, NSScrollView) async throws -> Void
     ) async throws {
-        try await run.withKeyFocus {
-            try #require(HostedInput.focus(table, in: run.window))
-            try HostedInput.click(row: row, in: table, modifiers: modifiers)
-            try await run.settled()
+        try await withManager(size: NSSize(width: 940, height: 600)) {
+            run,
+            table,
+            scrollView in
+            try await run.withKeyFocus {
+                try #require(HostedInput.focus(table, in: run.window))
+                try await body(run, table, scrollView)
+            }
         }
-    }
-
-    private func doubleClick(_ table: StorageTable) throws {
-        let action = try #require(table.doubleAction)
-        try #require(NSApp.sendAction(action, to: table.target, from: table))
     }
 }
 
 extension StorageManagerLayoutTests {
     @Test("clearing the selection keeps the inspector open")
     func clearingSelectionKeepsInspectorOpen() async throws {
-        try await withManager(size: NSSize(width: 940, height: 600)) {
+        try await withInspectorTable {
             run,
             tableView,
             tableScrollView in
             let widthClosed = tableScrollView.frame.width
-            tableView.selectRowIndexes(
-                IndexSet(integer: 1),
-                byExtendingSelection: false
-            )
-            try doubleClick(tableView)
+            try HostedInput.doubleClick(row: 1, in: tableView)
             try await run.settled("the inspector to open") {
                 tableScrollView.frame.width < widthClosed - 100
             }
             let widthWithSelection = tableScrollView.frame.width
 
-            try await click(1, in: tableView, run: run, modifiers: .command)
+            try HostedInput.click(row: 1, in: tableView, modifiers: .command)
+            try await run.settled()
             try #require(tableView.selectedRowIndexes.isEmpty)
 
             #expect(abs(tableScrollView.frame.width - widthWithSelection) <= 1)
@@ -152,22 +149,18 @@ extension StorageManagerLayoutTests {
 
     @Test("double-clicking a release toggles the inspector")
     func doubleClickingReleaseTogglesInspector() async throws {
-        try await withManager(size: NSSize(width: 940, height: 600)) {
+        try await withInspectorTable {
             run,
             tableView,
             tableScrollView in
             let widthBeforeOpening = tableScrollView.frame.width
 
-            tableView.selectRowIndexes(
-                IndexSet(integer: 0),
-                byExtendingSelection: false
-            )
-            try doubleClick(tableView)
+            try HostedInput.doubleClick(row: 0, in: tableView)
             try await run.settled("the inspector to open") {
                 tableScrollView.frame.width < widthBeforeOpening - 100
             }
 
-            try doubleClick(tableView)
+            try HostedInput.doubleClick(row: 0, in: tableView)
             try await run.settled("the inspector to close") {
                 abs(tableScrollView.frame.width - widthBeforeOpening) <= 1
             }
@@ -176,20 +169,16 @@ extension StorageManagerLayoutTests {
 
     @Test("a second double-click closes the inspector before core answers")
     func secondDoubleClickClosesInspectorBeforeCoreAnswers() async throws {
-        try await withManager(size: NSSize(width: 940, height: 600)) {
+        try await withInspectorTable {
             run,
             tableView,
             tableScrollView in
             let widthBeforeOpening = tableScrollView.frame.width
 
-            tableView.selectRowIndexes(
-                IndexSet(integer: 0),
-                byExtendingSelection: false
-            )
             // Both double-clicks in one turn of the main actor, before core
             // can answer for the selection the first one made.
-            try doubleClick(tableView)
-            try doubleClick(tableView)
+            try HostedInput.doubleClick(row: 0, in: tableView)
+            try HostedInput.doubleClick(row: 0, in: tableView)
             let coordinator = try #require(
                 tableView.delegate as? MacTable.Coordinator
             )
