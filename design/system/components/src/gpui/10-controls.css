@@ -13,5 +13,7 @@
 .bae-g.bae-m-btn-alert.bae-m-btn-secondary { background: var(--control); color: var(--text-primary); }
 .bae-g.bae-m-btn-alert.bae-m-btn-destructive { background: var(--danger-tint); color: var(--danger); }
 .bae-g.bae-m-popupbutton-native { background: var(--control); color: var(--text-primary); }
+/* The pop-up positions the checked item over the control by counting control-height rows. */
+.bae-g.bae-m-menu-item { box-sizing: border-box; min-height: var(--size-control); }
 .bae-g.bae-m-modalhead, .bae-g.bae-m-popover { text-align: start; }
 .bae-g.bae-m-popover { font-family: var(--font-sans); }
