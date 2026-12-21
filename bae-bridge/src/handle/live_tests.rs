@@ -79,13 +79,24 @@ fn desktop_work_counts_settle_after_a_fixture_library_write() {
         })
         .await
         .expect("the preference change reaches the subscription");
-        tokio::time::timeout(HANG_GUARD, changes.none_left())
-            .await
-            .expect("pending work ends after the subscription closes");
+        // Other live queries can still need to rerun after this subscription closes.
+        tokio::time::timeout(HANG_GUARD, async {
+            while crate::core_work_count(app.clone()) != 0
+                || crate::undelivered_live_query_changes(app.clone()) != 0
+            {
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+        .unwrap_or_else(|_| {
+            panic!(
+                "the library did not settle: {} core operations, {} undelivered live query changes",
+                crate::core_work_count(app.clone()),
+                crate::undelivered_live_query_changes(app.clone()),
+            );
+        });
     });
 
-    assert_eq!(crate::core_work_count(app.clone()), 0);
-    assert_eq!(crate::undelivered_live_query_changes(app.clone()), 0);
     app.close_library(None).unwrap();
 }
 
