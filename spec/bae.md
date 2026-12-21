@@ -6128,9 +6128,9 @@ storage* where the line names the place the library is kept.
     Sync stays stopped until the person scans the code, and the scan restores
     this device as a new device that takes its place (below).
   - Update needed: *Another device uses a newer bae.* / *Update this one to
-    keep syncing with it.*, with *Update…*, which opens bae's updater on the
-    Mac, bae's page in the Play Store on Android, and bae's releases page on
-    GitHub on iOS, where bae's iPhone builds come from.
+    keep syncing with it.*, with *Update…*. Desktop apps use the same update
+    check as About (Appendix C). Android opens bae's page in the Play Store.
+    On iOS, bae opens its releases page on GitHub.
   - Signed out of Dropbox, and of OneDrive with its name: *Your changes stay on
     this Mac until you sign in to Dropbox again.*, with *Sign in to Dropbox…*.
   - Signed out of iCloud, on the Mac and iOS: *Your changes stay on this Mac until
@@ -9849,11 +9849,17 @@ TalkBack says the title of an Android sheet that has one when the sheet opens.
 Settings shows the sync state for Library only for the waits and failures
 in §6.4, and says only *Signed out* for a sign-out. Subsonic says
 *Offline* when the setting is on and the server is not running. About
-shows the version. Android, Windows and Linux label it *Version*.
+shows the version. Android and the desktop apps label it *Version*.
 Desktop apps offer *Check for updates…* in About and disable the button
 in development builds. The logo on About floats on
 each platform, as the welcome screen's does.
 On the Mac and iOS the logo holds still when Reduce Motion is on.
+
+On Windows and Linux, About, the app menu and Sync share one update check.
+Release builds check at launch and on request. When the person requests
+an update for a portable Windows copy or a Linux copy that bae cannot
+replace, bae opens the release page for that platform. Development builds
+skip the launch check and disable the three controls.
 
 On the Mac, a *release build* starts its updater at launch. The app
 ignores `--dev-reset` and starts normally. GitHub's release workflow
