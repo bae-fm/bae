@@ -1,6 +1,6 @@
 @testable import BaeKitServices
+import BaeKitStore
 import SwiftUI
-import Synchronization
 
 @testable import BaeKit
 import IosComponents
@@ -43,17 +43,6 @@ extension ShotScene {
         }
     }
 
-    /// How many sources' pictures a scene's tiles have fetched. A tile turns
-    /// its spinner until its picture's bytes arrive, so a scene of the
-    /// sources' pictures is drawn once each has.
-    final class FetchedPictures: Sendable {
-        private let fetched = Mutex(0)
-
-        var count: Int { fetched.withLock { $0 } }
-
-        func add() { fetched.withLock { $0 += 1 } }
-    }
-
     /// The address of the `index`th picture a source shows.
     static func address(_ source: BridgeFetchedSource, _ index: Int) -> String {
         "file:///shots/\(source.name)/\(index).png"
@@ -70,7 +59,7 @@ extension ShotScene {
         copied: String? = address(.discogs, 3)
     ) -> ShotStage {
         let page = BoardPerson.juno
-        let fetched = FetchedPictures()
+        let fetched = Recorded(Set<String>())
         return personPage(
             page,
             sheet: AnyView(PersonPicturesSheet(personId: page.head.personId, viewed: viewed)),
@@ -85,7 +74,7 @@ extension ShotScene {
             },
             isSheetDrawn: {
                 $0.windowPresentsSheets(viewed == nil ? 1 : 2)
-                    && fetched.count >= shot.sourcePictureCount
+                    && fetched.value.count >= shot.sourcePictureCount
             }
         )
     }
@@ -98,7 +87,7 @@ extension ShotScene {
         copied: String? = address(.discogs, 3)
     ) -> ShotStage {
         let library = ShotLibrary()
-        let fetched = FetchedPictures()
+        let fetched = Recorded(Set<String>())
         answerPictures(shot, in: library, keptCount: keptCount, copied: copied, fetched: fetched)
         let sources = library.personSources
         let answers = AsyncSubscriptionReader<BridgePersonSourcePictures>()
@@ -120,7 +109,7 @@ extension ShotScene {
             .environment(images),
             isReady: {
                 answers.value != nil && unanswered.value == 0 && images.unansweredImages == 0
-                    && fetched.count >= shot.sourcePictureCount
+                    && fetched.value.count >= shot.sourcePictureCount
             }
         )
     }
@@ -144,14 +133,14 @@ extension ShotScene {
 
     /// Sets `library`'s reads to answer the pictures sheet: `keptCount` of
     /// Juno Vale's kept pictures, a copy of the Discogs picture at `copied`
-    /// when there is one, and the sources' pictures as `shot` says, each
-    /// picture's bytes counted in `fetched` as they are handed over.
+    /// when there is one, and the sources' pictures as `shot` says. Records
+    /// each address in `fetched` when the fixture returns its bytes.
     private static func answerPictures(
         _ shot: PicturesShot,
         in library: ShotLibrary,
         keptCount: Int,
         copied: String?,
-        fetched: FetchedPictures
+        fetched: Recorded<Set<String>>
     ) {
         let name = BoardPerson.juno.head.name
         library.personEditorReads = .fixed(
@@ -165,9 +154,9 @@ extension ShotScene {
         let sections = sourceSections(shot, kept: copied ?? "")
         library.personSources = PersonSources(
             pictures: { _ in .fixed(sections, answers: answers) },
-            pictureBytes: {
-                let bytes = try BoardArtwork.sourceData(of: name, at: $0)
-                fetched.add()
+            pictureBytes: { address in
+                let bytes = try BoardArtwork.sourceData(of: name, at: address)
+                fetched.change { $0.insert(address) }
                 return bytes
             }
         )
