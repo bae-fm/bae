@@ -36,14 +36,18 @@ public struct IosStep<Content: View>: View {
                 alignment: isTop ? .leading : .center,
                 spacing: ThemeSpace.related
             ) {
-                title
-                    .themeText(.title)
-                    .foregroundStyle(Theme.textPrimary)
-                    .accessibilityAddTraits(.isHeader)
+                BalancedLines {
+                    title
+                        .themeText(.title)
+                        .foregroundStyle(Theme.textPrimary)
+                        .accessibilityAddTraits(.isHeader)
+                }
                 if let text {
-                    text
-                        .themeText(.body)
-                        .foregroundStyle(Theme.textSecondary)
+                    BalancedLines {
+                        text
+                            .themeText(.body)
+                            .foregroundStyle(Theme.textSecondary)
+                    }
                 }
             }
             .multilineTextAlignment(isTop ? .leading : .center)
