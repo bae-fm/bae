@@ -6,7 +6,7 @@
 <div id="root" style="display: contents"></div>
 <script>
   var B = window.Bae, h = React.createElement;
-  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null, h(B.GpuiImportTable, null, h(B.GpuiEyebrow, null, 'Disc 1'), h(B.GpuiImportTrackRow, { file: '01 Harbor Lights.flac', position: '1', title: 'Harbor Lights', inherited: true, length: '4:32' }))));
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null, h(B.GpuiImportTable, null, h('div', { className: 'bae-preview-slot' }, 'Track rows'))));
 </script>
 </body>
 </html>

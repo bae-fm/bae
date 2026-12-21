@@ -219,14 +219,27 @@
         props.after ? h('span', null, props.after) : null,
         h('button', { type: 'button', className: 'bae-m-copytext-btn', 'aria-label': props.label || 'Copy' }, h(Glyph, { set: P.glyphs, name: 'copy', size: 'small' })));
     }
-    // DisclosureGroup in a grouped form: its own box, the chevron leading inside the label row and turning down when open; the rows it shows are indented to the label.
+    // A leading chevron opens the rows in its box. The embedded form opens content inside a box the caller provides.
     function Disclosure(props) {
-      var s = React.useState(!!props.open);
-      var open = s[0];
-      var toggle = h('button', { type: 'button', className: 'bae-m-row bae-m-disclosure-toggle', 'aria-expanded': open, onClick: function () { s[1](!open); } },
-        h('span', { className: 'bae-m-disclosure-lead' }, h(Glyph, { set: P.glyphs, name: 'down', point: 'forward', size: 'small', turn: open ? 90 : 0, className: 'bae-m-disclosure-mark' })),
-        props.label || 'Advanced');
-      return h(P.Box, { className: 'bae-m-disclosure' }, toggle, open ? props.children : null);
+      var state = React.useState(!!props.open);
+      var embedded = props.embedded;
+      var open = embedded ? !!props.open : state[0];
+      var label = props.label || 'Advanced';
+      var marker = embedded
+        ? h(Glyph, { set: P.glyphs, name: 'down', size: 'badge', square: true, className: 'bae-m-tertiary', point: open ? null : 'forward' })
+        : h('span', { className: 'bae-m-disclosure-lead' }, h(Glyph, { set: P.glyphs, name: 'down', point: 'forward', size: 'small', turn: open ? 90 : 0, className: 'bae-m-disclosure-mark' }));
+      var toggle = h('button', {
+        type: 'button',
+        className: embedded ? cx('bae-plainbtn', 'bae-m-disclosure-embedded', props.dimmed && 'bae-m-disclosure-dimmed') : 'bae-m-row bae-m-disclosure-toggle',
+        'aria-label': embedded ? label : null,
+        'aria-expanded': open,
+        'aria-current': embedded && open ? 'true' : null,
+        onClick: embedded ? props.onClick : function () { state[1](!open); }
+      }, marker, embedded ? h('span', { className: 'bae-m-disclosure-label' }, label) : label,
+      props.trailing ? h('span', { className: 'bae-m-disclosure-trailing' }, props.trailing) : null);
+      return embedded
+        ? h(React.Fragment, null, toggle, open ? props.children : null)
+        : h(P.Box, { className: 'bae-m-disclosure' }, toggle, open ? props.children : null);
     }
     function Note(props) {
       return h('div', { className: 'bae-m-note' }, props.children);

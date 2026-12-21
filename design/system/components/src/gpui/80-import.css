@@ -1,2 +1,5 @@
 /* Reserve the Play glyph's width for a track that the save will add. */
 .bae-g.bae-m-itable-track .bae-m-isrc-noplay { width: calc(var(--icon-chip) * var(--icon-gpui-scale)); }
+
+.bae-g.bae-m-idraft, .bae-g.bae-m-reditor, .bae-g.bae-m-itable-track, .bae-g.bae-m-icue, .bae-g.bae-m-ifile { --font-mono: var(--font-gpui); }
+.bae-g.bae-m-iqueued, .bae-g.bae-m-ifl { font-family: var(--font-sans); }

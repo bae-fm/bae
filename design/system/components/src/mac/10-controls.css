@@ -235,6 +235,10 @@
 .bae-m-disclosure-mark { flex: none; color: var(--text-secondary); transition: transform 0.15s; }
 .bae-m-disclosure > .bae-m-row:not(.bae-m-disclosure-toggle) { padding-left: calc(var(--space-group) + var(--size-lead) + var(--space-related)); }
 .bae-m-disclosure > .bae-divider:not(:nth-child(2)) { margin-left: calc(var(--space-group) + var(--size-lead) + var(--space-related)); }
+.bae-m-disclosure-embedded { height: 32px; width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: var(--space-compact); padding: 0 var(--space-group); text-align: start; }
+.bae-m-disclosure-label { font: var(--type-eyebrow-weight) var(--type-eyebrow-size)/var(--type-eyebrow-line-height) var(--font-sans); color: var(--text-secondary); }
+.bae-m-disclosure-dimmed { opacity: 0.55; }
+.bae-m-disclosure-trailing { margin-left: auto; display: inline-flex; align-items: center; }
 
 .bae-m-scrim { position: absolute; inset: 0; background: var(--scrim); display: flex; justify-content: center; align-items: flex-start; z-index: 10; }
 /* A system sheet (MacSheet) or alert (MacAlert) leaves the dimming to macOS, which lays a grey over the whole window, title bar included, in place of the app's scrim: out = 0.388 × in + 12 per channel in dark, as the welcome sheet's shots measure it, and 0.4 × in + 102 in light, as a window with a sheet on macOS 27 measures it. */

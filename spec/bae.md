@@ -143,6 +143,8 @@ screens with the same layout, colours and controls, with these differences:
   and alerts use opaque panels in bae's colours.
 - The import picker labels the local destination *This computer* on Windows
   and Linux and *This Mac* on macOS.
+- The import pane names the folder button *Show in file manager* on Windows
+  and Linux and *Reveal in Finder* on macOS.
 
 On macOS, when a menu opens in the focused window, the window keeps focus.
 The open menu handles arrow keys, Return and Escape.
@@ -2124,8 +2126,10 @@ folder's name, and why bae cannot import it, such as
 Selecting it opens it the way a Found release opens, read-only: its images,
 then every other file with each damaged one marked and why. On the Mac, VoiceOver reads a
 damaged file's reason and skips the warning icon before it. Where a release's
-Import would be, the pane states the reason. A playable track in it can still
-be auditioned.
+Import would be, the pane states the reason. On Windows and Linux, the pane
+also tells the person how to make the folder importable, such as replacing
+damaged audio files with playable copies. The person can still audition
+tracks that play.
 
 The person can select any number of rows. A change the person makes to the view takes out of the selection the rows it stops showing:
 another tab, filter or search takes out each selected row the new view doesn't
@@ -3512,8 +3516,8 @@ sheet's caption each CUE sheet's tracks on it, however few (a sheet the
 release splits across sides names itself again on the next side). A row shows
 the track's place, which the table never edits, its title and artists, which
 edit in place as every artist field does (§2.3), and the length its audio
-measures. On macOS, the track's artist field shows *Artist* when it has no
-artists to show. A track that takes its album's artists shows *Album artist*
+measures. The artist field stays blank when it has no artists to show.
+A track that takes its album's artists shows *Album artist*
 when the album names at least one artist. A track whose own artist field loses
 its last credit takes its album's artists again.
 Where the release's source lists a length more than three seconds
