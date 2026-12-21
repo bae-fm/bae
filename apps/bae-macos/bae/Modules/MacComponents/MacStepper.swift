@@ -7,8 +7,6 @@ import SwiftUI
 public struct MacStepper: View {
     @CountsBody(MacStepper.self)
     private var countsBody
-    @Environment(\.isEnabled)
-    private var isEnabled
 
     let label: String
     let value: Int
@@ -35,8 +33,18 @@ public struct MacStepper: View {
         .controlSize(.small)
         // The board's stepper box.
         .frame(width: 16, height: 22)
-        .opacity(isEnabled ? 1 : ThemeOpacity.off)
+        .modifier(StepperOpacity())
         .accessibilityLabel(label)
         .countsLayout(countsBody)
+    }
+}
+
+/// Read the enabled state here so dimming the stepper leaves its binding intact.
+private struct StepperOpacity: ViewModifier {
+    @Environment(\.isEnabled)
+    private var isEnabled
+
+    func body(content: Content) -> some View {
+        content.opacity(isEnabled ? 1 : ThemeOpacity.off)
     }
 }
