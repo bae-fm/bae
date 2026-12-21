@@ -60,7 +60,7 @@
     var paragraphs = /\n\s*\n/.test(props.message || '');
     return h('div', { className: cx('bae-m-scrim bae-m-scrim-centred bae-m-scrim-sheet', (props.overSheet || props.undimmed) && 'bae-m-scrim-nested') },
       h('div', { role: 'alertdialog', 'aria-label': 'alert', className: cx('bae-m-face-sheet bae-m-alert', centredState[0] && 'bae-m-alert-centred', paragraphs && 'bae-m-alert-paragraphs') },
-        // AppKit names the alert and its icon "alert", and draws the app icon's art at 52 points within the icon's 64.
+        // AppKit names the alert and its icon "alert". The 66-point image contains 52 points of artwork and its shadow.
         h('div', { role: 'img', 'aria-label': 'alert', className: 'bae-m-alert-icon' }, h('div', { 'aria-hidden': true }, h(AppIcon, { platform: 'macos', size: 52 }))),
         h('div', { ref: text, className: 'bae-m-alert-text' },
           h('div', { className: 'bae-m-alert-title' }, props.title),

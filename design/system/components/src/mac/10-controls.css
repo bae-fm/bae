@@ -38,7 +38,10 @@
   clip-path: inset(0 -0.5px);
   pointer-events: none;
 }
-.bae-m-alert-icon { display: flex; align-items: center; justify-content: center; width: 64px; height: 64px; align-self: flex-start; margin: 0 var(--space-inline) var(--space-edge); }
+.bae-m-alert-icon { display: flex; align-items: center; justify-content: center; width: 66px; height: 66px; align-self: flex-start;
+  margin: calc(-1 * var(--space-hairline)) calc(var(--space-inline) - var(--space-hairline)) calc(var(--space-edge) - var(--space-hairline));
+  filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--shadow) 50%, transparent));
+}
 .bae-m-alert-text { display: flex; flex-direction: column; gap: var(--space-field-inset); margin: 0 var(--space-compact); }
 .bae-m-alert-title { font-size: var(--type-strong-size); font-weight: var(--bae-m-alert-title-weight); line-height: var(--type-strong-line-height); text-wrap: pretty; }
 /* The message keeps its line breaks, as NSAlert's informative text does: an error's fault sits a blank line under core's line. */
