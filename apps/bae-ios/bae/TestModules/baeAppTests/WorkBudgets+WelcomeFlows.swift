@@ -6,11 +6,10 @@ extension WorkBudgets {
         of: .readInvite,
         [
             (
-                "the sheet and its field run as the typed code reads and again as the lookup for a join under way answers, which puts the name step in their place",
+                "The sheet updates as bae reads the invite and checks for a pending join. The answer opens the name step.",
                 [
                     "CodeEntryScreen": [.body: 2],
                     "IosSheet": [.body: 2],
-                    "IosTextField": [.body: 4],
                 ]
             )
         ]
@@ -56,7 +55,6 @@ extension WorkBudgets {
                 [
                     "CodeEntryScreen": [.body: 3],
                     "IosScreen": [.body: 3],
-                    "IosTextField": [.body: 2],
                     "PairingWaitingStep": [.body: 3],
                     "BootstrapStatusLine": [.body: 2],
                     "CodeRunningStep": [.body: 2],
@@ -72,10 +70,9 @@ extension WorkBudgets {
         of: .readRestoreCodeWithoutKey,
         [
             (
-                "the code sheet gives way to the S3 key sheet, whose second field takes the focus after it is made",
+                "The code sheet updates as bae reads the code and again as the S3 key sheet replaces it.",
                 [
-                    "IosSheet": [.body: 3],
-                    "IosTextField": [.body: 4],
+                    "IosSheet": [.body: 3]
                 ]
             )
         ]
@@ -107,7 +104,6 @@ extension WorkBudgets {
                 [
                     "CodeEntryScreen": [.body: 3],
                     "IosScreen": [.body: 3],
-                    "IosTextField": [.body: 2],
                     "BootstrapStatusLine": [.body: 2],
                     "CodeRunningStep": [.body: 3],
                     "InProgressScreen": [.body: 3],

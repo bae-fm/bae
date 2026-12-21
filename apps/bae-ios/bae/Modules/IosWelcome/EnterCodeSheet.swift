@@ -49,10 +49,7 @@ struct EnterCodeSheet: View {
                             IosRow(Text("Library"), value: Text(verbatim: resumedJoin.libraryName))
                         }
                         IosTextField(
-                            text: Binding(
-                                get: { form.codeInput },
-                                set: { form.edit(code: $0) }
-                            ),
+                            text: $form.typedCode,
                             placeholder: Text("Restore code or invite"),
                             kind: .code
                         )
@@ -81,5 +78,13 @@ struct EnterCodeSheet: View {
         return .action(Text("Continue"), off: isEmpty || form.isRunning) {
             form.continueWithTypedCode()
         }
+    }
+}
+
+private extension BootstrapCodeForm {
+    /// A key path keeps the field's binding stable while the sheet reads the code.
+    var typedCode: String {
+        get { codeInput }
+        set { edit(code: newValue) }
     }
 }

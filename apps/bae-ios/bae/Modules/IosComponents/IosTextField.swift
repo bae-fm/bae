@@ -23,13 +23,18 @@ public struct IosTextField: View {
         case code
     }
 
-    @Binding
-    private var text: String
-    private let placeholder: Text
+    /// The native field reads the binding. The row around it needs the
+    /// kind for alignment and the placeholder for VoiceOver.
+    private struct Input {
+        let kind: Kind
+        let text: Binding<String>
+        let placeholder: Text
+    }
+
+    private let input: Input
     private let title: Text?
     private let label: Text?
     private let titleWidth: CGFloat
-    private let kind: Kind
 
     /// The title column's width, as a form row draws it.
     public static let titleColumn: CGFloat = 120
@@ -42,17 +47,15 @@ public struct IosTextField: View {
         titleWidth: CGFloat = IosTextField.titleColumn,
         kind: Kind = .plain
     ) {
-        self._text = text
-        self.placeholder = placeholder
+        input = Input(kind: kind, text: text, placeholder: placeholder)
         self.title = title
         self.label = label
         self.titleWidth = titleWidth
-        self.kind = kind
     }
 
     public var body: some View {
         HStack(
-            alignment: kind == .code ? .firstTextBaseline : .center,
+            alignment: input.kind == .code ? .firstTextBaseline : .center,
             spacing: ThemeSpace.group
         ) {
             if let title {
@@ -89,16 +92,16 @@ public struct IosTextField: View {
 
     @ViewBuilder
     private var field: some View {
-        let prompt = placeholder.foregroundStyle(Theme.textTertiary)
-        switch kind {
+        let prompt = input.placeholder.foregroundStyle(Theme.textTertiary)
+        switch input.kind {
         case .plain:
-            TextField(text: $text, prompt: prompt) { name }
+            TextField(text: input.text, prompt: prompt) { name }
                 .themeText(.body)
         case .secret:
-            SecureField(text: $text, prompt: prompt) { name }
+            SecureField(text: input.text, prompt: prompt) { name }
                 .themeText(.body)
         case .code:
-            TextField(text: $text, prompt: prompt, axis: .vertical) { name }
+            TextField(text: input.text, prompt: prompt, axis: .vertical) { name }
                 // A vertical field's own line is taller than its font's, so
                 // `themeText`, which spaces from the font's line, makes each
                 // line too tall.
@@ -112,6 +115,6 @@ public struct IosTextField: View {
     /// What VoiceOver calls the field: its title or label, or its placeholder
     /// when it has neither.
     private var name: Text {
-        title ?? label ?? placeholder
+        title ?? label ?? input.placeholder
     }
 }
