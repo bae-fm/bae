@@ -69,7 +69,7 @@ private struct IosTrackMenuLayer: View {
     let presenter: IosTrackMenuPresenter
 
     private static let lineHeight: CGFloat = 42
-    private static let dividerHeight: CGFloat = 20
+    private static let dividerHeight: CGFloat = 20 + ThemeSpace.hairline
     private static let minWidth: CGFloat = 250
 
     var body: some View {
