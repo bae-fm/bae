@@ -8286,7 +8286,7 @@ composition root work.
 | bae-gpui-welcome-screen | app | The welcome screen and its steps and sheets. |
 | bae-gpui-library-screen | app | The library screen that shows the album grid and library pages. |
 | bae-gpui | app | the Windows and Linux app, drawn with GPUI. The program opens the translated launch view in a window titled "bae". |
-| bae-gpui-fake-core | app (test support) | The fake core for tests of services and screens. |
+| bae-gpui-fake-core | app (test support) | The fake host, library and subscriptions let tests supply bridge answers, control delivery and advance a clock. |
 | bae-gpui-shots-harness | app (test support) | The screenshot harness. |
 | bae-gpui-work-budget-table | app (test support) | Work counters and their baseline table. |
 | bae-gpui-work-budgets | app (test support) | Work limits for each tested interaction. |
@@ -9255,6 +9255,26 @@ invalidates the request key, drops the task and cancels the subscription.
 A new request gets a new key even for the same library. The session can
 wait for cancellation before closing the library. GPUI finishes the
 cancellation even if the view disappears.
+
+The GPUI fake implements the same traits. A test supplies bridge records
+and errors, and the fake records calls with their arguments. When a test
+omits an answer for a call, the fake fails the test and names the call and
+its arguments. A blocking call returns immediately. The host supplies
+progress streams for opening and closing.
+
+The fixture shares one queue across the host and its libraries. The test
+delivers one answer at a time. A read with a waiting reader and an answer
+goes first, in subscription order. Then the fake answers asynchronous
+calls in order of name, arguments and arrival. A test can hold calls by
+name until it releases them. The app takes a read’s answer when it pulls
+again or ends the read, and a call’s answer when the call returns.
+
+The test can check which reads remain open, which calls wait, how many
+readers await a first answer, how many images the fake owes and whether
+the app still needs to take an answer. An idle reader waiting for a change
+lets the screen settle. Closing a library cancels that session’s work and
+leaves the host available. Closing the fixture cancels the remaining
+waiters. The fake reports requests that arrive after close.
 
 | Mac or BaeKit module | Crate |
 |---|---|

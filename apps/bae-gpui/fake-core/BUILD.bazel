@@ -42,9 +42,15 @@ rust_library(
         "//conditions:default": [],
     }) + MEMBER_RUSTC_FLAGS,
     crate_features = select({
-        "//bazel/config:dev": [],
-        "//bazel/config:dev_baeium": [],
-        "//bazel/config:dev_linux": [],
+        "//bazel/config:dev": [
+            "test-utils",
+        ],
+        "//bazel/config:dev_baeium": [
+            "test-utils",
+        ],
+        "//bazel/config:dev_linux": [
+            "test-utils",
+        ],
         "//bazel/config:app_lint": [],
         "//conditions:default": [],
     }),
@@ -99,15 +105,27 @@ rust_test(
     name = "unit_tests",
     crate = ":bae-gpui-fake-core",
     crate_features = select({
-        "//bazel/config:dev": [],
-        "//bazel/config:dev_baeium": [],
-        "//bazel/config:dev_linux": [],
+        "//bazel/config:dev": [
+            "test-utils",
+        ],
+        "//bazel/config:dev_baeium": [
+            "test-utils",
+        ],
+        "//bazel/config:dev_linux": [
+            "test-utils",
+        ],
         "//conditions:default": [],
     }),
     deps = select({
-        "//bazel/config:dev": [],
-        "//bazel/config:dev_baeium": [],
-        "//bazel/config:dev_linux": [],
+        "//bazel/config:dev": [
+            "@crates//:gpui-0.3.0",
+        ],
+        "//bazel/config:dev_baeium": [
+            "@crates//:gpui-0.3.0",
+        ],
+        "//bazel/config:dev_linux": [
+            "@crates//:gpui-0.3.0",
+        ],
         "//conditions:default": [],
     }),
     proc_macro_deps = select({

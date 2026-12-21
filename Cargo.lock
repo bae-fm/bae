@@ -1959,6 +1959,7 @@ dependencies = [
  "bae-gpui-bae-kit",
  "bae-gpui-bae-kit-services",
  "bae-gpui-bae-kit-store",
+ "gpui",
 ]
 
 [[package]]

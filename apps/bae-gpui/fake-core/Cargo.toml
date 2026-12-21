@@ -11,13 +11,12 @@ bae-gpui-bae-kit = { workspace = true }
 bae-gpui-bae-kit-services = { workspace = true }
 bae-gpui-bae-kit-store = { workspace = true }
 
+[dev-dependencies]
+gpui = { workspace = true, features = ["test-support"] }
+
+[features]
+# The GPUI test and screenshot crates use these fixtures in development builds.
+test-utils = []
+
 [lints]
 workspace = true
-
-# The crate layout declares the Mac module imports before the Rust port uses them.
-[package.metadata.cargo-machete]
-ignored = [
-    "bae-gpui-bae-kit",
-    "bae-gpui-bae-kit-services",
-    "bae-gpui-bae-kit-store",
-]

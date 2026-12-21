@@ -10,12 +10,18 @@ pub use bae_bridge::{
     BridgeLibraryState, BridgeUnfinishedRemoval, FastValueStream, OpenedLibrary,
 };
 pub use bae_bridge_settings::{
-    BridgeConfig, BridgeHistorySharing, BridgeLibraryMember, BridgeMember, BridgeMemberRole,
-    BridgeMembersView, BridgeProfile, BridgeRecordedStorage, BridgeSaving, BridgeSettings,
-    MembersViewSubscription,
+    BridgeAlbumHeadDetail, BridgeConfig, BridgeDiscogsTokenStatus, BridgeHistorySharing,
+    BridgeLibraryMember, BridgeLookupCatalogSetting, BridgeLoudness, BridgeMcpConfig, BridgeMember,
+    BridgeMemberAccess, BridgeMemberRole, BridgeMembersView, BridgeNamePatternError, BridgeProfile,
+    BridgeRecordedStorage, BridgeSaveBitDepth, BridgeSaveCodec, BridgeSaveExtras,
+    BridgeSaveFilenamePattern, BridgeSaveFilenameValue, BridgeSaveFolderPattern,
+    BridgeSaveFolderValue, BridgeSaveNameNote, BridgeSavePreset, BridgeSaving, BridgeSettings,
+    BridgeSourceAvailability, BridgeSubsonicConfig, BridgeSubsonicNetwork, MembersViewSubscription,
 };
 pub use bae_bridge_shared::{
-    BridgeError, BridgeErrorCategory, BridgeOpenError, BridgeOpenProgress, BridgeOpenStep,
+    BridgeCastTranscodeFormat, BridgeError, BridgeErrorCategory, BridgeImportDestination,
+    BridgeLookupCatalog, BridgeMemberRef, BridgeOpenError, BridgeOpenProgress, BridgeOpenStep,
+    BridgeSidePauseCountdown, BridgeStorageLocation,
 };
 
 /// The shared GPUI theme and bundled font.

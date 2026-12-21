@@ -1,0 +1,381 @@
+use std::collections::{BTreeMap, BTreeSet};
+use std::future::poll_fn;
+use std::sync::{Arc, Mutex};
+use std::task::{Poll, Waker};
+
+use bae_gpui_bae_kit::BridgeError;
+
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct RecordedCall {
+    pub name: String,
+    pub arguments: String,
+}
+
+impl RecordedCall {
+    pub fn new(name: &str, arguments: &str) -> Self {
+        Self { name: name.into(), arguments: arguments.into() }
+    }
+}
+
+impl std::fmt::Display for RecordedCall {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}({})", self.name, self.arguments)
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OpenFakeRead {
+    pub id: usize,
+    pub subscription: RecordedCall,
+}
+
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct FakeSettling {
+    pub open_reads: Vec<OpenFakeRead>,
+    pub pending_calls: Vec<RecordedCall>,
+    pub readers_waiting: usize,
+    pub first_answers_awaited: usize,
+    pub images_owed: usize,
+    pub owed: usize,
+    pub in_flight: usize,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum SettleStep {
+    Waiting,
+    Delivered,
+    Settled,
+}
+
+pub(super) enum Pull {
+    Idle,
+    Waiting(Waker),
+    Offered(Waker),
+    Taken,
+}
+
+pub(super) struct Read {
+    pub subscription: RecordedCall,
+    pub first: bool,
+    pub pull: Pull,
+    pub ready: bool,
+    session: Option<usize>,
+}
+
+impl Read {
+    fn owed(&self) -> bool {
+        self.ready && matches!(self.pull, Pull::Waiting(_))
+    }
+
+    fn in_flight(&self) -> bool {
+        matches!(self.pull, Pull::Offered(_) | Pull::Taken)
+    }
+}
+
+struct Call {
+    request: RecordedCall,
+    session: Option<usize>,
+    image: bool,
+    // The test takes the waker when it releases the answer.
+    waiting: Option<Waker>,
+}
+
+#[derive(Default)]
+struct State {
+    log: Vec<RecordedCall>,
+    reads: BTreeMap<usize, Read>,
+    calls: BTreeMap<usize, Call>,
+    held: BTreeSet<String>,
+    sessions: BTreeSet<usize>,
+    closed: bool,
+    failure: Option<String>,
+}
+
+impl State {
+    fn record(
+        &mut self,
+        request: &RecordedCall,
+        session: Option<usize>,
+    ) -> Result<usize, BridgeError> {
+        self.log.push(request.clone());
+        if self.closed || session.is_some_and(|id| !self.sessions.contains(&id)) {
+            self.failure.get_or_insert_with(|| format!("The fake received {request} after close"));
+            return Err(BridgeError::Cancelled);
+        }
+        Ok(self.log.len())
+    }
+
+    fn eligible(&self, call: &Call) -> bool {
+        call.waiting.is_some() && !self.held.contains(&call.request.name)
+    }
+
+    fn snapshot(&self) -> FakeSettling {
+        let mut snapshot = FakeSettling::default();
+        for (&id, read) in &self.reads {
+            snapshot.open_reads.push(OpenFakeRead { id, subscription: read.subscription.clone() });
+            if matches!(read.pull, Pull::Waiting(_)) {
+                snapshot.readers_waiting += 1;
+                snapshot.first_answers_awaited += usize::from(read.first);
+            }
+            snapshot.owed += usize::from(read.owed());
+            snapshot.in_flight += usize::from(read.in_flight());
+        }
+        for call in self.calls.values() {
+            if call.waiting.is_some() {
+                snapshot.pending_calls.push(call.request.clone());
+            } else {
+                snapshot.in_flight += 1;
+            }
+            if self.eligible(call) {
+                snapshot.owed += 1;
+                snapshot.images_owed += usize::from(call.image);
+            }
+        }
+        snapshot
+    }
+
+    fn take_next(&mut self) -> Option<Waker> {
+        if self.reads.values().any(Read::in_flight)
+            || self.calls.values().any(|c| c.waiting.is_none())
+        {
+            return None;
+        }
+        if let Some(read) = self.reads.values_mut().find(|r| r.owed()) {
+            let Pull::Waiting(waker) = &read.pull else { unreachable!() };
+            let next = waker.clone();
+            read.pull = Pull::Offered(next.clone());
+            return Some(next);
+        }
+        // BTreeMap visits equal requests in arrival order.
+        let (&id, _) = self
+            .calls
+            .iter()
+            .filter(|(_, call)| self.eligible(call))
+            .min_by_key(|(_, call)| &call.request)?;
+        self.calls.get_mut(&id)?.waiting.take()
+    }
+}
+
+/// The host and its sessions share one queue and one call log.
+#[derive(Clone, Default)]
+pub struct OwedAnswers {
+    state: Arc<Mutex<State>>,
+    session: Option<usize>,
+}
+
+impl OwedAnswers {
+    pub fn calls(&self) -> Vec<RecordedCall> {
+        self.state.lock().unwrap().log.clone()
+    }
+
+    pub fn snapshot(&self) -> FakeSettling {
+        self.state.lock().unwrap().snapshot()
+    }
+
+    pub fn check_for_failure(&self) -> Result<(), String> {
+        match &self.state.lock().unwrap().failure {
+            Some(message) => Err(message.clone()),
+            None => Ok(()),
+        }
+    }
+
+    pub fn hold(&self, name: &str) {
+        self.state.lock().unwrap().held.insert(name.into());
+    }
+
+    pub fn release(&self, name: &str) {
+        self.state.lock().unwrap().held.remove(name);
+    }
+
+    pub fn hand_on_next(&self) -> bool {
+        let next = self.state.lock().unwrap().take_next();
+        if let Some(waker) = next {
+            waker.wake();
+            true
+        } else {
+            false
+        }
+    }
+
+    /// After draining the window, release one turn when the app's first reads
+    /// and images have reached the fake. Idle subscriptions can stay open.
+    pub fn settle_step(&self, window_busy: bool, unanswered: usize) -> Result<SettleStep, String> {
+        let next = {
+            let mut state = self.state.lock().unwrap();
+            if let Some(failure) = &state.failure {
+                return Err(failure.clone());
+            }
+            let now = state.snapshot();
+            if window_busy
+                || now.in_flight > 0
+                || unanswered > now.first_answers_awaited + now.images_owed
+            {
+                return Ok(SettleStep::Waiting);
+            }
+            state.take_next()
+        };
+        if let Some(waker) = next {
+            waker.wake();
+            Ok(SettleStep::Delivered)
+        } else if unanswered > 0 {
+            Ok(SettleStep::Waiting)
+        } else {
+            Ok(SettleStep::Settled)
+        }
+    }
+
+    pub fn record(&self, name: &str, arguments: &str) -> Result<(), BridgeError> {
+        self.state.lock().unwrap().record(&RecordedCall::new(name, arguments), self.session)?;
+        Ok(())
+    }
+
+    pub(super) fn begin_session(&self, request: &RecordedCall) -> Result<Self, BridgeError> {
+        let mut state = self.state.lock().unwrap();
+        let id = state.record(request, self.session)?;
+        state.sessions.insert(id);
+        Ok(Self { state: self.state.clone(), session: Some(id) })
+    }
+
+    pub(super) fn unexpected(&self, request: RecordedCall) -> ! {
+        let message = format!("The test supplied no answer for {request}");
+        {
+            let mut state = self.state.lock().unwrap();
+            state.log.push(request);
+            state.failure.get_or_insert_with(|| message.clone());
+        }
+        panic!("{message}");
+    }
+
+    pub async fn call<T>(
+        &self,
+        name: &str,
+        arguments: &str,
+        answer: impl FnOnce() -> Result<T, BridgeError>,
+    ) -> Result<T, BridgeError> {
+        self.wait(RecordedCall::new(name, arguments), false, answer).await
+    }
+
+    pub async fn image<T>(
+        &self,
+        name: &str,
+        arguments: &str,
+        answer: impl FnOnce() -> Result<T, BridgeError>,
+    ) -> Result<T, BridgeError> {
+        self.wait(RecordedCall::new(name, arguments), true, answer).await
+    }
+
+    async fn wait<T>(
+        &self,
+        request: RecordedCall,
+        image: bool,
+        answer: impl FnOnce() -> Result<T, BridgeError>,
+    ) -> Result<T, BridgeError> {
+        let mut ticket = None;
+        poll_fn(|cx| {
+            let mut state = self.state.lock().unwrap();
+            if let Some(Ticket { id, .. }) = &ticket {
+                match state.calls.get_mut(id) {
+                    None => return Poll::Ready(Err(BridgeError::Cancelled)),
+                    Some(Call { waiting: None, .. }) => return Poll::Ready(Ok(())),
+                    Some(Call { waiting: Some(waker), .. }) => waker.clone_from(cx.waker()),
+                }
+            } else {
+                let id = state.record(&request, self.session)?;
+                state.calls.insert(
+                    id,
+                    Call {
+                        request: request.clone(),
+                        session: self.session,
+                        image,
+                        waiting: Some(cx.waker().clone()),
+                    },
+                );
+                ticket = Some(Ticket { line: self, id });
+            }
+            Poll::Pending
+        })
+        .await?;
+        answer()
+    }
+
+    pub(super) fn subscribe(&self, request: RecordedCall, first: bool) -> usize {
+        let mut state = self.state.lock().unwrap();
+        let Ok(id) = state.record(&request, self.session) else {
+            return state.log.len();
+        };
+        state.reads.insert(
+            id,
+            Read {
+                subscription: request,
+                session: self.session,
+                first,
+                ready: false,
+                pull: Pull::Idle,
+            },
+        );
+        id
+    }
+
+    pub(super) fn start_pull(&self, id: usize) -> Result<(), BridgeError> {
+        let mut state = self.state.lock().unwrap();
+        let subscription = &state.log[id - 1];
+        let request = RecordedCall::new(&format!("{}.next", subscription.name), "");
+        state.record(&request, self.session)?;
+        Ok(())
+    }
+
+    pub(super) fn read<T>(&self, id: usize, change: impl FnOnce(&mut Read) -> T) -> Option<T> {
+        self.state.lock().unwrap().reads.get_mut(&id).map(change)
+    }
+
+    pub(super) fn end(&self, id: usize) -> Option<RecordedCall> {
+        let read = self.state.lock().unwrap().reads.remove(&id)?;
+        if let Pull::Waiting(waker) = read.pull {
+            waker.wake();
+        }
+        Some(read.subscription)
+    }
+
+    /// Close a handle's work, or the fixture when called on the host's line.
+    pub fn close(&self) {
+        let mut wake = Vec::new();
+        {
+            let mut state = self.state.lock().unwrap();
+            if let Some(id) = self.session {
+                state.sessions.remove(&id);
+            } else {
+                state.closed = true;
+                state.sessions.clear();
+            }
+            for (_, read) in state
+                .reads
+                .extract_if(.., |_, r| self.session.is_none() || self.session == r.session)
+            {
+                if let Pull::Waiting(waker) = read.pull {
+                    wake.push(waker);
+                }
+            }
+            for (_, call) in state
+                .calls
+                .extract_if(.., |_, c| self.session.is_none() || self.session == c.session)
+            {
+                wake.extend(call.waiting);
+            }
+        }
+        for waker in wake {
+            waker.wake();
+        }
+    }
+}
+
+// The call leaves the line on return, including when its future is dropped.
+struct Ticket<'a> {
+    line: &'a OwedAnswers,
+    id: usize,
+}
+
+impl Drop for Ticket<'_> {
+    fn drop(&mut self) {
+        self.line.state.lock().unwrap().calls.remove(&self.id);
+    }
+}
