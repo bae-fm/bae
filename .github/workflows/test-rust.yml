@@ -64,13 +64,17 @@ jobs:
     - name: Install cargo-nextest
       uses: taiki-e/install-action@nextest
 
+    - name: Generate the GPUI theme
+      id: gpui-theme
+      run: ./scripts/cargo.sh run --locked -p bae-theme --bin theme-gen -- emit --target gpui --out-dir apps/bae-gpui/generated
+
     - name: Run the tests (full edition)
       run: cargo nextest run --no-fail-fast --workspace --features "$TEST_FEATURES,${{ inputs.full }}"
 
     - name: Run the tests (baeium)
-      if: ${{ !cancelled() }}
+      if: ${{ !cancelled() && steps.gpui-theme.outcome == 'success' }}
       run: cargo nextest run --no-fail-fast --workspace --features "$TEST_FEATURES,${{ inputs.baeium }}"
 
     - name: Run the documentation tests
-      if: ${{ !cancelled() }}
+      if: ${{ !cancelled() && steps.gpui-theme.outcome == 'success' }}
       run: cargo test --doc --no-fail-fast --workspace --features "$TEST_FEATURES,${{ inputs.full }}"

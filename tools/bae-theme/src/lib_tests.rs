@@ -260,6 +260,7 @@ fn gpui_emits_the_mac_measurements_with_inter_and_material_symbol_scales() {
     let rust = gpui::rust(&theme);
     assert!(rust.contains("TINT: f32 = 0.14;"));
     assert!(rust.contains("CONTROL: Pixels = px(7.0);"));
+    assert!(rust.contains("WINDOW: Pixels = px(8.0);"));
     assert!(rust.contains("EDGE: Pixels = px(16.0);"));
     assert!(rust.contains("HIT_TARGET: Pixels = px(28.0);"));
     assert!(rust.contains("DISPLAY: Self = Self {\n        family: \"Inter\",\n        size: px(46.0),\n        line_height: Some(px(54.0)),\n        tracking: px(-1.1),\n        weight: FontWeight(800.0),"));
@@ -276,6 +277,14 @@ fn gpui_refuses_an_invalid_material_symbol_scale() {
     tokens["icon-gpui"]["tokens"][0]["value"] = "NaN".into();
     let problems = Theme::from_sources(THEME, &tokens.to_string()).unwrap_err();
     assert_eq!(problems, ["tokens.json `icon-gpui-scale` needs a positive scale. Got `NaN`."]);
+}
+
+#[test]
+fn gpui_refuses_an_unknown_material_symbol_scale_name() {
+    let mut tokens: serde_json::Value = serde_json::from_str(TOKENS).unwrap();
+    tokens["icon-gpui"]["tokens"][0]["name"] = "icon-gpui-sacle".into();
+    let problems = Theme::from_sources(THEME, &tokens.to_string()).unwrap_err();
+    assert_eq!(problems, ["tokens.json icon-gpui has an unknown token `icon-gpui-sacle`."]);
 }
 
 #[test]

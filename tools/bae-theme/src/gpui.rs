@@ -2,7 +2,7 @@
 
 use std::fmt::{self, Write};
 
-use crate::{Argb, RawTokens, Roles, Theme};
+use crate::{lengths, Argb, RawTokens, Roles, Theme};
 
 /// The Rust module the GPUI app compiles.
 pub const FILE: &str = "theme.rs";
@@ -10,6 +10,7 @@ pub const FILE: &str = "theme.rs";
 #[derive(Debug, Default)]
 pub(crate) struct Overrides {
     font_family: Option<String>,
+    window_radius: Option<f64>,
     symbol_scale: Option<f32>,
     circle_symbol_scale: Option<f32>,
 }
@@ -24,13 +25,21 @@ impl Overrides {
             }
             Some(family.to_string())
         });
-        let mut overrides = Self { font_family, ..Self::default() };
+        let window_radius = ["radius-gpui-window", "radius-window"]
+            .into_iter()
+            .find_map(|name| raw.radius.tokens.iter().find(|token| token.name == name))
+            .map(|token| lengths::shared_length(token, problems));
+        let mut overrides = Self { font_family, window_radius, ..Self::default() };
         if let Some(icons) = &raw.icon_gpui {
             for token in &icons.tokens {
                 let scale = match token.name.as_str() {
                     "icon-gpui-scale" => &mut overrides.symbol_scale,
                     "icon-gpui-circle-scale" => &mut overrides.circle_symbol_scale,
-                    _ => continue,
+                    name => {
+                        problems
+                            .push(format!("tokens.json icon-gpui has an unknown token `{name}`."));
+                        continue;
+                    }
                 };
                 if scale.is_some() {
                     problems.push(format!("tokens.json repeats `{}`", token.name));
@@ -114,7 +123,11 @@ fn write_rust(out: &mut String, theme: &Theme) -> fmt::Result {
         writeln!(out, "    pub const {}: f32 = {value:?};", constant(role))?;
     }
     out.push_str("}\n");
-    lengths(out, "ThemeRadius", theme.radius.iter().map(|(role, value)| (role, *value)))?;
+    let mut radius = theme.radius.clone();
+    if let Some(window_radius) = theme.gpui.window_radius {
+        radius.insert("window".into(), window_radius);
+    }
+    lengths(out, "ThemeRadius", radius.iter().map(|(role, value)| (role, *value)))?;
     lengths(out, "ThemeSpace", theme.space.iter().map(|(role, value)| (role, *value)))?;
     lengths(out, "ThemeSize", theme.size.iter().map(|(role, size)| (role, size.macos)))?;
 
