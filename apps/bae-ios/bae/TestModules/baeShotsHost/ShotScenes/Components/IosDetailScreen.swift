@@ -11,8 +11,8 @@ import SwiftUI
 extension ShotScene {
     /// `IosDetailScreen` holding the preview's slot, with the boards' track
     /// in the bar: between the status bar and the home indicator, with More
-    /// at the bar's end, with a person in the bar, and on the whole screen with
-    /// the keyboard up.
+    /// at the bar's end, with a person in the bar, scrolled to the end, and
+    /// on the whole screen with the keyboard up.
     static let iosDetailScreenScenes: [ShotScene] = [
         ShotScene(id: "ios.component.detail-screen.default", frame: .component) {
             let images = BoardArtwork.store()
@@ -52,6 +52,14 @@ extension ShotScene {
                 isDrawn: { $0.hasScrolled(to: 100) }
             )
         },
+        ShotScene(id: "ios.component.detail-screen.scrolled", frame: .component) {
+            let images = BoardArtwork.store()
+            return ShotStage(
+                asScreen: detailScreen(menu: false, scrolled: true).environment(images),
+                isReady: { images.unansweredImages == 0 },
+                isDrawn: { $0.pageScrolled(by: .infinity) }
+            )
+        },
         // The whole screen, which the system fits above its keyboard once
         // the field in the slot has the focus.
         ShotScene(id: "ios.component.detail-screen.keyboard") {
@@ -68,7 +76,8 @@ extension ShotScene {
         menu: Bool,
         editable: Bool = false,
         subject: IosBarSubject? = nil,
-        tall: Bool = false
+        tall: Bool = false,
+        scrolled: Bool = false
     ) -> some View {
         IosDetailScreen(back: Text("Albums"), subject: subject) {
             if menu {
@@ -79,6 +88,9 @@ extension ShotScene {
         } content: {
             if editable {
                 PreviewSlot("Content", editable: true).shotFocused()
+            }
+            else if scrolled {
+                PreviewSlot("Content").padding(.top, 520)
             }
             else if tall {
                 // Content that scrolls, for a page whose header scrolls away.

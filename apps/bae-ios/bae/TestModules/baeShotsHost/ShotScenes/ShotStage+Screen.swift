@@ -85,3 +85,29 @@ private struct WindowInsetsReader: UIViewRepresentable {
         }
     }
 }
+
+extension UIView {
+    /// Whether the page's scroll view, once its content is tall enough, has
+    /// scrolled `points` down, or as far as its content and the room it keeps
+    /// above the mini player allow when that is less: a call that finds it
+    /// not there scrolls it and answers no, so the next call draws.
+    func pageScrolled(by points: CGFloat) -> Bool {
+        guard let scroll = tallestScrollView(),
+            scroll.contentSize.height > scroll.bounds.height
+        else { return false }
+        let furthest =
+            scroll.contentSize.height - scroll.bounds.height + scroll.adjustedContentInset.bottom
+        let target = min(points, furthest)
+        guard scroll.contentOffset.y == target else {
+            scroll.setContentOffset(CGPoint(x: 0, y: target), animated: false)
+            return false
+        }
+        return true
+    }
+
+    private func tallestScrollView() -> UIScrollView? {
+        let inner = subviews.compactMap { $0.tallestScrollView() }
+        let all = (self as? UIScrollView).map { [$0] + inner } ?? inner
+        return all.max { $0.contentSize.height < $1.contentSize.height }
+    }
+}
