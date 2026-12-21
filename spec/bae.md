@@ -149,27 +149,30 @@ screens with the same layout, colours and controls, with these differences:
 On macOS, when a menu opens in the focused window, the window keeps focus.
 The open menu handles arrow keys, Return and Escape.
 
-On Windows and Linux, the window opens with no field focused. Tab and Shift-Tab
-move forward and back through visible, enabled controls in visual order and
-show a ring on the focused control. A radio group puts its selected enabled
-option in the Tab order, or its first enabled option when none is selected.
+On Windows and Linux, the opening window starts with the keyboard on the
+window background. Ctrl+W closes the window while its shortcuts are active.
+
+In windows with controls, Tab and Shift-Tab move forward and back through
+visible, enabled controls in visual order. The focused control shows a ring.
+A radio group puts its selected enabled option in the Tab order. If the group
+has no selected enabled option, its first enabled option takes that place.
 Arrow keys move and select within the group, skipping disabled options.
 When a list changes, bae keeps the focused row visible by its identity.
 If the list removes that row, focus moves to the next surviving row, then the
-previous surviving row, then the list itself. Ctrl+W closes the window when
-no menu or sheet has the keyboard.
+previous surviving row, then the list itself.
 
-A menu gets the first chance to handle a key. The focused editor handles its
-editing keys and input method before a sheet, the window and the app handle
-their shortcuts. A sheet keeps Tab within its controls and blocks pointer and
-accessibility actions on the covered controls. Return takes the sheet's safe
-default when that action is enabled. Escape dismisses the top menu or sheet.
-When it closes, bae returns focus to its invoker if that control still exists,
-or to the scope underneath it.
+An open menu gets the first chance to handle a key. The focused editor handles
+editing keys and input method events before a sheet, the window and the app
+handle their shortcuts. A sheet keeps Tab within its controls and blocks
+pointer and accessibility actions on the covered controls. Return invokes the
+sheet's safe default when that action is enabled. Escape dismisses the top
+menu or sheet. When it closes, bae returns focus to the control that opened it
+if that control still exists, or to the scope underneath it.
 
-Outside an editor, slash focuses Library search. Clicking outside a menu
-dismisses it. Clicking outside the search results dismisses them and activates
-the clicked control.
+Outside an editor, slash focuses Library search when the Library has the
+keyboard. An outside click dismisses a menu and stops there. An outside click
+dismisses the search results and reaches the clicked control. Desktop
+shortcuts preserve text selection, AltGr input and system window shortcuts.
 
 The Android app is the full phone app. On iOS, bae-ios contains the phone
 app's start-up and release machinery, the welcome and opening screens and
