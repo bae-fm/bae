@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -39,13 +40,7 @@ class QueueBoardShots : BaeBoardShot() {
     @Test
     fun androidPlaybackQueueTrackMenu() =
         shot("android.playback.queue.track-menu") {
-            QueueOverLibrary(upNext = true) {
-                TrackRowMenu(
-                    top = QUEUE_TRACK_MENU_TOP,
-                    end = ThemeSpace.related,
-                    removal = TrackRemoval(R.string.track_menu_remove_from_queue) {},
-                )
-            }
+            QueueOverLibrary(upNext = true, trackMenuOpen = true)
         }
 }
 
@@ -72,7 +67,7 @@ private val rowMenu = noTrackActions.menu(trackId = "menu-track", title = "Track
 private fun QueueOverLibrary(
     upNext: Boolean,
     tailFailed: Boolean = false,
-    overlay: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit = {},
+    trackMenuOpen: Boolean = false,
 ) = ScreenScene {
     Box(modifier = Modifier.fillMaxSize()) {
         PlayingLibraryScreen()
@@ -99,7 +94,13 @@ private fun QueueOverLibrary(
                                 clearDescription = stringResource(R.string.queue_clear_up_next),
                                 onClear = {},
                             )
-                            AndroidTrackRow(row("Margins", "Northbound", "4:55"), menu = rowMenu)
+                            AndroidTrackRow(
+                                row("Margins", "Northbound", "4:55"),
+                                // The capture draws the open menu below because the popup creates a separate root.
+                                menu = if (trackMenuOpen) null else rowMenu,
+                                menuOpen = rememberUpdatedState(trackMenuOpen),
+                                onMenuOpenChange = {},
+                            )
                             AndroidTrackRow(row("Night Ferry", "Driftwood", "4:36"), menu = rowMenu)
                         }
                         AndroidQueueSection(
@@ -122,6 +123,12 @@ private fun QueueOverLibrary(
                 }
             }
         }
-        Box(modifier = Modifier.fillMaxSize()) { overlay() }
+        if (trackMenuOpen) {
+            TrackRowMenu(
+                top = QUEUE_TRACK_MENU_TOP,
+                end = ThemeSpace.edge,
+                removal = TrackRemoval(R.string.track_menu_remove_from_queue) {},
+            )
+        }
     }
 }
