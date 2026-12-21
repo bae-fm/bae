@@ -55,9 +55,6 @@ serde_json = { workspace = true }
 toml = { workspace = true, optional = true }
 tokio = { workspace = true, features = ["full"] }
 thiserror = { workspace = true }
-# The S3 endpoint a library connects to, parsed for coven's location, and the
-# address of a test's catalog server.
-url = { workspace = true }
 uuid = { workspace = true, features = ["v4", "v5"] }
 time = { workspace = true }
 async-trait = { workspace = true }
@@ -68,9 +65,9 @@ tracing = { workspace = true }
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 getrandom = { workspace = true, features = ["js"] }
 
-# The phones' build on a desktop host (bae-desktop-cfg's `bae_phone`) sends
-# its outbound requests to its tests' server (`Http::for_test`), and copies a
-# device's stores, keychain and in-memory storage (`DeviceCopy`).
+# The phones' build on a desktop host (bae-desktop-cfg's `bae_phone`) refuses
+# outbound HTTP requests (`Http::for_test`) and copies a device's stores,
+# keychain and in-memory storage (`DeviceCopy`).
 [target.'cfg(bae_phone)'.dependencies]
 bae-util = { workspace = true, features = ["test-utils"] }
 coven = { workspace = true, features = ["test-utils"] }

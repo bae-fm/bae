@@ -458,31 +458,6 @@ fn outbound_http(clock: &ClockRef) -> Result<bae_util::http::Http, BootstrapErro
     })
 }
 
-/// In the phone build that runs on a desktop, no request reaches the network:
-/// each goes to the server the host test names, and fails when the test names
-/// none.
-#[cfg(bae_phone)]
-fn phone_test_http(app_dir: &bae_app_dir::AppDir) -> Result<bae_util::http::Http, BootstrapError> {
-    let http = bae_util::http::Http::for_test();
-    Ok(match test_catalog_server(app_dir)? {
-        Some(origin) => http.serve_every_host(origin),
-        None => http,
-    })
-}
-
-/// The catalog server a test names in the app directory, if one does.
-#[cfg(bae_phone)]
-fn test_catalog_server(app_dir: &bae_app_dir::AppDir) -> Result<Option<url::Url>, BootstrapError> {
-    let failed =
-        |cause: String| BootstrapError::Internal(format!("the test's catalog server: {cause}"));
-    let named = app_dir.host_test_catalog_server().map_err(|error| failed(error.to_string()))?;
-    named
-        .map(|origin| {
-            url::Url::parse(&origin).map_err(|error| failed(format!("{origin:?}: {error}")))
-        })
-        .transpose()
-}
-
 /// The library a registered id names; an id that is no library's is not
 /// found.
 fn registered_store(library_id: &str) -> Result<coven::StoreId, BootstrapError> {
@@ -681,7 +656,7 @@ fn open_library(
     #[cfg(not(bae_phone))]
     let http = outbound_http(&clock)?;
     #[cfg(bae_phone)]
-    let http = phone_test_http(app_dir)?;
+    let http = bae_util::http::Http::for_test();
     let providers = bae_catalogs::providers::Providers::new(http.clone());
 
     // The library's store, opened once; each part of the open library is
