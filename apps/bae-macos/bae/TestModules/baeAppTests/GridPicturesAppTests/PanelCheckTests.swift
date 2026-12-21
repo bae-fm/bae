@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import Testing
 
 @testable import MacComponents
@@ -6,7 +7,8 @@ import Testing
 
 /// The checks of a change's pictures (`GridMotionChecks`), on pictures and
 /// samples made by hand: what a picture of the detail's panel may show
-/// beside the samples of the grid.
+/// beside the samples of the grid, and the samples between two recorded
+/// ones that a picture may show.
 @MainActor
 @Suite("The checks of a change's pictures")
 struct PanelCheckTests {
@@ -80,6 +82,29 @@ struct PanelCheckTests {
             samples: [sample(1, 115), sample(2, 0)]
         )
         #expect(found.isEmpty)
+    }
+
+    /// The grid's own spring begins long after the sample before it, as
+    /// when a detail closes a second after it opened, and moves the panel
+    /// fast in its first frames.
+    @Test("Refined samples stand a point apart after an idle wait")
+    func refinedAfterIdleWait() throws {
+        let spring = GridMotionChecks.ChangeSpring(
+            spring: Spring(response: 0.3, dampingRatio: 0.85),
+            begin: 1.5
+        )
+        let samples = [0, 1.52, 1.54, 1.56]
+            .map { time in
+                sample(time, 500 * (1 - spring.share(at: time)))
+            }
+        let heights = GridMotionChecks.refined(samples, spring: spring)
+            .samples.compactMap(\.detail?.height)
+        let apart = try #require(
+            zip(heights, heights.dropFirst()).map { abs($0 - $1) }.max()
+        )
+        // A step lands within an eighth of a step of its share of the way.
+        let most = GridMotionChecks.refinedStep * 9 / 8
+        #expect(apart <= most, "two refined samples stand \(apart) apart")
     }
 
     private func sample(

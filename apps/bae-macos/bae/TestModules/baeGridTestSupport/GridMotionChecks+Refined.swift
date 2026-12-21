@@ -46,6 +46,11 @@ extension GridMotionChecks {
     /// draws in one frame, not a motion.
     static let refinedStepsMost = 400
 
+    /// How many times `refined` halves a sixty-fourth of the time between
+    /// two samples at most: down to about six microseconds of a second and
+    /// a half.
+    static let refinedHalvingsMost = 12
+
     /// The one spring a change's motion runs on, and when it began, on
     /// `CACurrentMediaTime`'s clock.
     struct ChangeSpring {
@@ -172,42 +177,54 @@ extension GridMotionChecks {
             return (1..<count)
                 .map { Step(line: Double($0) / Double(count), bend: 0) }
         }
-        /// The steps on a grid of `fine` moments, and how far the slots
-        /// move over them.
-        func walk(_ fine: Int) -> (steps: [Step], moved: [Double]) {
-            let steps = (0...fine)
-                .map { index in
-                    let line = Double(index) / Double(fine)
-                    return Step(
-                        line: line,
-                        bend: path.bend(
-                            at: from + (to - from) * line,
-                            from: from,
-                            to: to
-                        )
-                    )
-                }
-            let moved = zip(steps, steps.dropFirst())
-                .map { was, step in
-                    distance / Double(fine)
-                        + path.longest * abs(step.bend - was.bend)
-                }
-            return (steps, moved)
+        func step(at line: Double) -> Step {
+            Step(
+                line: line,
+                bend: path.bend(
+                    at: from + (to - from) * line,
+                    from: from,
+                    to: to
+                )
+            )
         }
-        let rough = walk(64).moved.reduce(0, +)
+        /// How far the slots move from moment `a` to moment `b`.
+        func distanceMoved(_ a: Step, _ b: Step) -> Double {
+            distance * (b.line - a.line)
+                + path.longest * abs(b.bend - a.bend)
+        }
+        /// The moments after `a` up to `b`, with each span between two
+        /// halved until it moves the slots at most an eighth of a step, so
+        /// that each step lands within that of its share of the way. A
+        /// spring that begins late in a long interval, as after a wait with
+        /// no motion, moves the slots most of their way in a few hundredths
+        /// of the interval.
+        func moments(_ a: Step, _ b: Step, halvings: Int) -> [Step] {
+            guard halvings < refinedHalvingsMost,
+                distanceMoved(a, b) > refinedStep / 8
+            else { return [b] }
+            let middle = step(at: (a.line + b.line) / 2)
+            return moments(a, middle, halvings: halvings + 1)
+                + moments(middle, b, halvings: halvings + 1)
+        }
+        let coarse = (0...64).map { step(at: Double($0) / 64) }
+        var grid = [coarse[0]]
+        for (a, b) in zip(coarse, coarse.dropFirst()) {
+            grid += moments(a, b, halvings: 0)
+        }
+        let moved = zip(grid, grid.dropFirst()).map { distanceMoved($0, $1) }
+        let total = moved.reduce(0, +)
         let count = min(
-            Int((rough / refinedStep).rounded(.up)),
+            Int((total / refinedStep).rounded(.up)),
             refinedStepsMost
         )
         guard count > 1 else { return [] }
-        let fine = walk(8 * count)
-        let each = fine.moved.reduce(0, +) / Double(count)
+        let each = total / Double(count)
         var steps: [Step] = []
         var come = 0.0
-        for (index, moved) in fine.moved.dropLast().enumerated() {
-            come += moved
+        for (index, span) in moved.dropLast().enumerated() {
+            come += span
             if come >= each * Double(steps.count + 1) {
-                steps.append(fine.steps[index + 1])
+                steps.append(grid[index + 1])
             }
         }
         return steps
