@@ -199,7 +199,7 @@ public struct IosNowPlayingBar: View {
                     .themeText(.body)
                 if let casting {
                     HStack(spacing: ThemeSpace.inline) {
-                        Image(systemName: "airplayaudio")
+                        Image(systemName: "airplayvideo")
                             .themeIcon(.small)
                         Text(verbatim: casting)
                     }
