@@ -63,5 +63,9 @@
       props.menu ? h(AndroidMoreMenu, { label: 'Options for ' + props.name, open: props.menuOpen, items: props.active ? 'Details…,Disconnect' : 'Details…' }) : props.active ? h(AndroidButton, { kind: 'text' }, 'Disconnect') : null);
   }
   function AndroidCheckbox(props) {
-    return h('div', { className: 'bae-a-checkrow', role: 'checkbox', 'aria-checked': !!props.on }, h('span', { className: cx('bae-a-checkbox', props.on && 'bae-a-checkbox-on') }, props.on ? h(Glyph, { name: 'check', size: 'small' }) : null), h('span', null, props.label));
+    // Material's checkbox strokes the check across its 20dp box.
+    var check = props.on ? h('svg', { width: 20, height: 20, viewBox: '0 0 20 20', 'aria-hidden': true },
+      h('path', { d: 'M4 10L8 14L16 6', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'square' })) : null;
+    return h('div', { className: 'bae-a-checkrow', role: 'checkbox', 'aria-checked': !!props.on },
+      h('span', { className: cx('bae-a-checkbox', props.on && 'bae-a-checkbox-on') }, check), h('span', null, props.label));
   }
