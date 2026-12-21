@@ -120,6 +120,7 @@ extension ShotScene {
             macPictureChoiceScenes,
             macPinFieldScenes,
             macPlaceholderLineScenes,
+            macPlaceholderTitleScenes,
             macPlayPauseScenes,
             macPlaylistHeaderScenes,
             macPlaylistPageScenes,

@@ -240,6 +240,7 @@
               "MacProgressLine",
               "MacProgressRing",
               "MacPlaceholderLine",
+              "MacPlaceholderTitle",
               "MacContentUnavailable"
             ]
           },
