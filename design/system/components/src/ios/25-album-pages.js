@@ -1,7 +1,8 @@
   // ---- iOS: the camera ----
-  // The camera screen that scans a restore code or an invite: the camera's picture fills the screen (drawn black), and at its foot the `instructions` on a scrim, when given, over Cancel.
+  // The scanner draws its status bar on black and shows Cancel at the foot, with `instructions` above it when given.
   function IosQRScanner(props) {
     return h('div', { className: 'bae-i-screen bae-i-qrscan', style: { width: Number(props.width || 402), height: Number(props.height || 874) } },
+      iosStatusBar({ onfill: true }),
       h('div', { className: 'bae-i-qrscan-foot' },
         props.instructions ? h('div', { className: 'bae-i-qrscan-words' }, props.instructions) : null,
         h(IosButton, { kind: 'tinted' }, 'Cancel')));
