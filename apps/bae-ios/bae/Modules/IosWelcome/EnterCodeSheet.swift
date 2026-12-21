@@ -81,8 +81,8 @@ struct EnterCodeSheet: View {
     }
 }
 
-private extension BootstrapCodeForm {
-    /// A key path keeps the field's binding stable while the sheet reads the code.
+extension BootstrapCodeForm {
+    /// The code fields keep the same binding while the form reads the code.
     var typedCode: String {
         get { codeInput }
         set { edit(code: newValue) }

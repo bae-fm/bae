@@ -244,10 +244,7 @@ public struct RestoreOverScreen: View {
                         IosSection(flush: true) {
                             IosList {
                                 IosTextField(
-                                    text: Binding(
-                                        get: { form.codeInput },
-                                        set: { form.edit(code: $0) }
-                                    ),
+                                    text: $form.typedCode,
                                     placeholder: Text("Restore code"),
                                     kind: .code
                                 )
