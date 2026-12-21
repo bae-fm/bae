@@ -1,18 +1,27 @@
 //! bae's Windows and Linux app, drawn with GPUI. It opens one window titled
-//! "bae", whose root view draws nothing.
+//! "bae" and draws the background for the window's appearance.
 
-use gpui::{div, App, AppContext, Context, IntoElement, Render, Task, Window, WindowHandle};
+/// The design tokens Bazel generates for the app.
+pub mod theme {
+    include!(concat!(env!("CARGO_MANIFEST_DIR"), "/generated/theme.rs"));
+}
+
+use gpui::{
+    div, App, AppContext, Context, IntoElement, Render, Styled, Task, Window, WindowHandle,
+};
+
+use theme::{SurfaceTone, ThemeSpace};
 
 /// The title of the app's window.
 const WINDOW_TITLE: &str = "bae";
 
-/// The view at the root of the app's window. It draws nothing, so the window
-/// shows its default background.
+/// The background and content area of the app's window.
 pub struct RootView;
 
 impl Render for RootView {
-    fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
-        div()
+    fn render(&mut self, window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
+        let surfaces = SurfaceTone::STANDARD.surfaces(window.appearance());
+        div().size_full().bg(surfaces.background).p(ThemeSpace::EDGE)
     }
 }
 
@@ -23,6 +32,7 @@ pub fn open_window(cx: &mut App) -> Task<gpui::Result<WindowHandle<RootView>>> {
         // The title goes through the window, not the window options: GPUI's
         // test windows record only a title set this way.
         window.set_window_title(WINDOW_TITLE);
+        window.observe_window_appearance(|window, _| window.refresh()).detach();
         cx.new(|_| RootView)
     })
 }

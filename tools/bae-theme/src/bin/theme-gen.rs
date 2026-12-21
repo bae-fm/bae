@@ -1,4 +1,4 @@
-//! `theme-gen emit --target {apple|android|web} --out-dir <dir> [--theme <path>]`
+//! `theme-gen emit --target {apple|android|gpui|web} --out-dir <dir> [--theme <path>]`
 //! writes the platform's generated theme under `<dir>`.
 //!
 //! `--theme` defaults to `design/theme.toml` and `--tokens` to
@@ -10,7 +10,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use bae_theme::{android, apple, web, Theme};
+use bae_theme::{android, apple, gpui, web, Theme};
 
 fn main() -> ExitCode {
     match run() {
@@ -77,8 +77,11 @@ fn emit(theme: &Theme, target: Option<String>, out_dir: Option<PathBuf>) -> Resu
             files.extend(android::resources(theme)?);
             files
         }
+        "gpui" => vec![(gpui::FILE.to_string(), gpui::rust(theme))],
         "web" => vec![(web::FILE.to_string(), web::css(&theme.web))],
-        other => return Err(format!("unknown --target `{other}` (apple|android|web)")),
+        other => {
+            return Err(format!("Choose apple, android, gpui or web for --target. Got `{other}`."))
+        }
     };
     for (relative, contents) in files {
         bae_gen::write_if_changed(&out_dir.join(relative), &contents)

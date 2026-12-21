@@ -311,6 +311,9 @@ TEST_DATA = {
     + [f"//{folder}:files" for name, (folder, _) in sorted(_MANIFESTS.items()) if name != "bae-fragments-build"],
 } | {name: _fixture_data(name) for name in _MANIFESTS if name != "bae-fragments-build" and _fixture_data(name)}
 
+# The Rust modules Bazel generates for each crate's library.
+MEMBER_LIB_GENERATED_SRCS = {"bae-gpui": [":theme_palette"]}
+
 # Targets of a crate's BUILD file that no manifest names.
 EXTRA = {
     # What bazel/bridge generates the shared crate's bindings with.
@@ -330,6 +333,19 @@ exports_files(["uniffi.toml"])
 exports_files(["uniffi.toml"])
 """,
     "bae-gpui": """
+# The GPUI theme, which the app's library compiles as its theme module.
+genrule(
+    name = "theme_palette",
+    srcs = [
+        "//:design/theme.toml",
+        "//:design/system/tokens.json",
+    ],
+    outs = ["generated/theme.rs"],
+    cmd = "$(execpath //tools/bae-theme:theme-gen) emit --target gpui --out-dir $(@D)" +
+          " --theme $(location //:design/theme.toml) --tokens $(location //:design/system/tokens.json)",
+    tools = ["//tools/bae-theme:theme-gen"],
+)
+
 # The program on this Mac (apps/bae-gpui/mac), which the person runs by hand.
 alias(
     name = "run",

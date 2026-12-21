@@ -29,7 +29,7 @@ filegroup(
 rust_library(
     name = "bae-gpui",
     crate_name = "bae_gpui",
-    srcs = glob(["src/**/*.rs"]),
+    srcs = glob(["src/**/*.rs"]) + [":theme_palette"],
     crate_root = "src/lib.rs",
     edition = "2021",
     version = "0.0.0-dev",
@@ -208,6 +208,19 @@ rust_test(
         "//bazel/config:dev_linux": [],
         "//conditions:default": ["@platforms//:incompatible"],
     }),
+)
+
+# The GPUI theme, which the app's library compiles as its theme module.
+genrule(
+    name = "theme_palette",
+    srcs = [
+        "//:design/theme.toml",
+        "//:design/system/tokens.json",
+    ],
+    outs = ["generated/theme.rs"],
+    cmd = "$(execpath //tools/bae-theme:theme-gen) emit --target gpui --out-dir $(@D)" +
+          " --theme $(location //:design/theme.toml) --tokens $(location //:design/system/tokens.json)",
+    tools = ["//tools/bae-theme:theme-gen"],
 )
 
 # The program on this Mac (apps/bae-gpui/mac), which the person runs by hand.

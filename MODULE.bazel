@@ -386,6 +386,7 @@ git_override(
     patches = [
         "//bazel/patches:coven-member-rustc-flags.patch",
         "//bazel/patches:coven-generator-expose-member-builds.patch",
+        "//bazel/patches:coven-member-generated-srcs.patch",
     ],
     remote = "https://github.com/bae-fm/coven",
 )

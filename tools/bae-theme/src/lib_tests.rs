@@ -242,6 +242,43 @@ fn both_platforms_carry_the_standard_choices() {
 }
 
 #[test]
+fn gpui_emits_the_standard_choices_and_colours_in_both_appearances() {
+    let theme = from_toml(THEME).unwrap();
+    let rust = gpui::rust(&theme);
+    assert!(rust.contains("pub const STANDARD: Self = Self::Plum;"));
+    assert!(rust.contains("pub const STANDARD: Self = Self::Pink;"));
+    assert!(rust.contains("(Self::Plum, false) => ToneSurfaces {"));
+    assert!(rust.contains("(Self::Plum, true) => ToneSurfaces {"));
+    assert!(rust.contains("Self::Pink => AccentColors {"));
+    assert!(rust.contains("on_fill: rgba("));
+    assert!(rust.contains("TEXT_TERTIARY: AppearanceColor = AppearanceColor { light: 0x0000_0042, dark: 0x6a6a_7aff }"));
+}
+
+#[test]
+fn gpui_emits_the_mac_measurements_with_inter_and_material_symbol_scales() {
+    let theme = from_toml(THEME).unwrap();
+    let rust = gpui::rust(&theme);
+    assert!(rust.contains("TINT: f32 = 0.14;"));
+    assert!(rust.contains("CONTROL: Pixels = px(7.0);"));
+    assert!(rust.contains("EDGE: Pixels = px(16.0);"));
+    assert!(rust.contains("HIT_TARGET: Pixels = px(28.0);"));
+    assert!(rust.contains("DISPLAY: Self = Self {\n        family: \"Inter\",\n        size: px(46.0),\n        line_height: Some(px(54.0)),\n        tracking: px(-1.1),\n        weight: FontWeight(800.0),"));
+    assert!(rust.contains("MONO: Self = Self {\n        family: \"Inter\","));
+    assert!(rust.contains("SMALL: Self = Self { size: px(11.0), weight: FontWeight(600.0) };"));
+    assert!(rust.contains("const SYMBOL_SCALE: f32 = 1.55;"));
+    assert!(rust.contains("const CIRCLE_SYMBOL_SCALE: f32 = 1.18;"));
+    assert!(!rust.contains("ANDROID_TRANSPORT"));
+}
+
+#[test]
+fn gpui_refuses_an_invalid_material_symbol_scale() {
+    let mut tokens: serde_json::Value = serde_json::from_str(TOKENS).unwrap();
+    tokens["icon-gpui"]["tokens"][0]["value"] = "NaN".into();
+    let problems = Theme::from_sources(THEME, &tokens.to_string()).unwrap_err();
+    assert_eq!(problems, ["tokens.json `icon-gpui-scale` needs a positive scale. Got `NaN`."]);
+}
+
+#[test]
 fn names_must_become_identifiers() {
     let tones = tone("Neutral", &["background", "Back-ground"]);
     let standard = "[standard]\ntone = \"Neutral\"\naccent = \"blue\"\n";

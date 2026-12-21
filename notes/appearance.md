@@ -2,10 +2,11 @@
 
 Every colour and text style the apps draw with is defined once: the tones, the
 accents and the text styles in `design/system/tokens.json`, the design system's
-own file, and the rest in `design/theme.toml`. The `theme-gen` tool (`bae-theme`) turns them into typed
-Swift for BaeKit and Kotlin for Android; `build-macos.sh`, `build-ios.sh` and `build-android.sh` run it, and
-its output is not checked in. Both platforms get the same roles, so change
-values there rather than adding a platform palette.
+own file, and the rest in `design/theme.toml`. The `theme-gen` tool (`bae-theme`)
+writes Swift for BaeKit, Kotlin for Android and Rust for GPUI. Bazel generates
+the app sources outside the source tree. GPUI uses the Mac theme's roles and
+chooses colour values using the window's appearance. It takes the Inter font
+family and the two Material Symbol scale factors from the design tokens.
 
 The website (`website/`) is a theme-gen target too: `theme-gen emit --target
 web` writes `website/src/generated/tokens.css`, which the site's npm scripts

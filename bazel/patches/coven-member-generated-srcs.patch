@@ -1,0 +1,30 @@
+diff --git a/tools/bazel-build-gen/gen.py b/tools/bazel-build-gen/gen.py
+--- a/tools/bazel-build-gen/gen.py
++++ b/tools/bazel-build-gen/gen.py
+@@ -149,6 +149,8 @@
+     # Build dependency name -> labels of what the code it generates includes,
+     # added to the compile data of every crate whose build script uses it.
+     BUILD_DEPENDENCY_COMPILE_DATA: dict = field(default_factory=dict)
++    # Crate name -> labels of generated sources its library compiles.
++    MEMBER_LIB_GENERATED_SRCS: dict = field(default_factory=dict)
+     # Crate name -> Starlark text appended to its BUILD file.
+     EXTRA: dict = field(default_factory=dict)
+     # Crate name -> labels its tests read besides its own and its member
+@@ -1281,12 +1283,16 @@
+         deps = attrs["deps"]
+         if extra_deps:
+             deps = f"{deps} + {starlark_list(extra_deps, 4)}"
++        srcs = self.srcs
++        generated = S.MEMBER_LIB_GENERATED_SRCS.get(self.name)
++        if generated:
++            srcs += " + " + json.dumps(generated)
+         return rule(
+             kind,
+             [
+                 ("name", json.dumps(target)),
+                 ("crate_name", json.dumps(self.lib["name"].replace("-", "_"))),
+-                ("srcs", self.srcs),
++                ("srcs", srcs),
+                 ("crate_root", json.dumps(rel(self.package, self.lib["src_path"]))),
+             ]
+             + self.common(cfg_flags(self.builds, self.name))

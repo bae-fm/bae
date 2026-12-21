@@ -2,11 +2,12 @@
 //! semantics and scales and `design/system/tokens.json` for the tones, the
 //! accents, the text styles, the opacities, the radii, the spacing, the icon
 //! and size roles and, for the website, every colour token, font stack and
-//! web text style, validated, and emitted as the typed Swift and Kotlin each platform
-//! compiles and as the CSS custom properties the website reads.
+//! web text style, validated, and emitted as Swift, Kotlin and Rust for the
+//! apps and as CSS custom properties for the website.
 
 pub mod android;
 pub mod apple;
+pub mod gpui;
 mod lengths;
 pub mod web;
 
@@ -106,6 +107,7 @@ pub struct Theme {
     pub icon: BTreeMap<String, IconRole>,
     /// Recurring element sizes, by role.
     pub size: BTreeMap<String, PlatformLengths>,
+    gpui: gpui::Overrides,
     /// What the website reads: every colour token in each colour theme, the
     /// spacing, radius, opacity and Android glyph and size tokens, the font
     /// stacks and the website's text styles, as CSS.
@@ -283,6 +285,8 @@ struct RawTokens {
     icon: lengths::RawLengthFamily,
     #[serde(rename = "icon-android")]
     icon_android: lengths::RawLengthFamily,
+    #[serde(rename = "icon-gpui")]
+    icon_gpui: Option<lengths::RawLengthFamily>,
     size: lengths::RawLengthFamily,
     #[serde(rename = "size-android")]
     size_android: lengths::RawLengthFamily,
@@ -429,6 +433,7 @@ struct TokenRoles {
     space: BTreeMap<String, f64>,
     icon: BTreeMap<String, IconRole>,
     size: BTreeMap<String, PlatformLengths>,
+    gpui: gpui::Overrides,
     web: web::Web,
 }
 
@@ -446,6 +451,7 @@ fn read_tokens(tokens: &str, problems: &mut Vec<String>) -> TokenRoles {
                 space: BTreeMap::new(),
                 icon: BTreeMap::new(),
                 size: BTreeMap::new(),
+                gpui: gpui::Overrides::default(),
                 web: web::Web::default(),
             };
         }
@@ -461,6 +467,7 @@ fn read_tokens(tokens: &str, problems: &mut Vec<String>) -> TokenRoles {
         space: lengths::read_shared("space", &raw.spacing, lengths::shared_length, problems),
         icon: lengths::read_icons(&raw.icon, &raw.icon_android, problems),
         size: lengths::read_sizes(&raw.size, &raw.size_android, problems),
+        gpui: gpui::Overrides::read(&raw, problems),
         web: web::read(&raw, &colours, problems),
     }
 }
@@ -740,7 +747,7 @@ impl Theme {
             light: roles("semantics.light", &raw.semantics.light),
             dark: roles("semantics.dark", &raw.semantics.dark),
         };
-        let TokenRoles { tones, accents, text, opacity, radius, space, icon, size, web } =
+        let TokenRoles { tones, accents, text, opacity, radius, space, icon, size, gpui, web } =
             read_tokens(tokens, &mut problems);
 
         check_choices("tone", tones.iter().map(|tone| tone.name.as_str()), &mut problems);
@@ -796,6 +803,7 @@ impl Theme {
                 space,
                 icon,
                 size,
+                gpui,
                 web,
             })
         } else {
