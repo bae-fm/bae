@@ -1,6 +1,5 @@
 import AppKit
 import BaeKit
-import MacComponents
 import SwiftUI
 
 /// A grid slot the scroll can keep on top.
