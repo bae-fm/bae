@@ -15,7 +15,7 @@ pages = ["home", "album", "playlists", "loading", "search", "import", "storage"]
 [[canvas]]
 title = "bae boards: Windows and Linux"
 launch = "gpui-library"
-pages = ["gpui-welcome", "gpui-library", "gpui-album", "gpui-search", "gpui-playback", "gpui-storage", "gpui-settings", "gpui-sync-setup", "gpui-sync", "gpui-people"]
+pages = ["gpui-welcome", "gpui-library", "gpui-album", "gpui-search", "gpui-playback", "gpui-import", "gpui-storage", "gpui-settings", "gpui-sync-setup", "gpui-sync", "gpui-people"]
 
 [design_system]
 title = "bae"

@@ -10041,6 +10041,222 @@
    "w": 690,
    "x": 2310,
    "y": 5480
+  },
+  "gpui.import.list.empty.dc.html": {
+   "h": 760,
+   "page": "gpui-import",
+   "title": "Windows and Linux: Import before you add a folder",
+   "w": 1200,
+   "x": 0,
+   "y": 240
+  },
+  "gpui.import.folder.found.dc.html": {
+   "h": 900,
+   "page": "gpui-import",
+   "title": "Windows and Linux: Found before you select a folder",
+   "w": 1400,
+   "x": 1280,
+   "y": 240
+  },
+  "gpui.import.folder.identified.dc.html": {
+   "h": 1100,
+   "page": "gpui-import",
+   "title": "Windows and Linux: A release ready to import",
+   "w": 1400,
+   "x": 2760,
+   "y": 240
+  },
+  "gpui.import.folder.nothing-read.dc.html": {
+   "h": 900,
+   "page": "gpui-import",
+   "title": "Windows and Linux: A folder without metadata",
+   "w": 1400,
+   "x": 4240,
+   "y": 240
+  },
+  "gpui.import.list.failed.dc.html": {
+   "h": 760,
+   "page": "gpui-import",
+   "title": "Windows and Linux: bae could not read the import list",
+   "w": 1200,
+   "x": 5720,
+   "y": 240
+  },
+  "gpui.import.identify.automatic.dc.html": {
+   "h": 900,
+   "page": "gpui-import",
+   "title": "Windows and Linux: Automatic search found three releases",
+   "w": 1400,
+   "x": 0,
+   "y": 1620
+  },
+  "gpui.import.identify.no-discogs-key.dc.html": {
+   "h": 900,
+   "page": "gpui-import",
+   "title": "Windows and Linux: No matches without a Discogs key",
+   "w": 1400,
+   "x": 1480,
+   "y": 1620
+  },
+  "gpui.import.identify.search.dc.html": {
+   "h": 900,
+   "page": "gpui-import",
+   "title": "Windows and Linux: Search by artist and album",
+   "w": 1400,
+   "x": 2960,
+   "y": 1620
+  },
+  "gpui.import.folder.already-in-library.dc.html": {
+   "h": 1100,
+   "page": "gpui-import",
+   "title": "Windows and Linux: A release already in the library",
+   "w": 1400,
+   "x": 4440,
+   "y": 1620
+  },
+  "gpui.import.folder.cue-sheets.dc.html": {
+   "h": 1100,
+   "page": "gpui-import",
+   "title": "Windows and Linux: A CUE sheet needs audio",
+   "w": 1400,
+   "x": 5920,
+   "y": 1620
+  },
+  "gpui.import.several.dc.html": {
+   "h": 900,
+   "page": "gpui-import",
+   "title": "Windows and Linux: Actions for several folders",
+   "w": 1400,
+   "x": 0,
+   "y": 3000
+  },
+  "gpui.import.several.identifying.dc.html": {
+   "h": 900,
+   "page": "gpui-import",
+   "title": "Windows and Linux: bae identifies several folders",
+   "w": 1400,
+   "x": 1480,
+   "y": 3000
+  },
+  "gpui.import.folder.importing.dc.html": {
+   "h": 900,
+   "page": "gpui-import",
+   "title": "Windows and Linux: bae measures loudness",
+   "w": 1400,
+   "x": 2960,
+   "y": 3000
+  },
+  "gpui.import.folder.imported.dc.html": {
+   "h": 1100,
+   "page": "gpui-import",
+   "title": "Windows and Linux: bae uploads a release",
+   "w": 1400,
+   "x": 4440,
+   "y": 3000
+  },
+  "gpui.import.folder.skipped.dc.html": {
+   "h": 900,
+   "page": "gpui-import",
+   "title": "Windows and Linux: A folder with damaged files",
+   "w": 1400,
+   "x": 5920,
+   "y": 3000
+  },
+  "gpui.import.folder.queued.dc.html": {
+   "h": 900,
+   "page": "gpui-import",
+   "title": "Windows and Linux: A release waits to import",
+   "w": 1400,
+   "x": 7400,
+   "y": 3000
+  },
+  "gpui.import.identify.records-differ.dc.html": {
+   "h": 900,
+   "page": "gpui-import",
+   "title": "Windows and Linux: The catalogs disagree",
+   "w": 1400,
+   "x": 0,
+   "y": 4700
+  },
+  "gpui.import.list.folder-not-watched.dc.html": {
+   "h": 1100,
+   "page": "gpui-import",
+   "title": "Windows and Linux: bae cannot watch a folder",
+   "w": 1400,
+   "x": 1496,
+   "y": 4700
+  },
+  "gpui.import.folder.audio-left-out.dc.html": {
+   "h": 1100,
+   "page": "gpui-import",
+   "title": "Windows and Linux: The release leaves out two audio files",
+   "w": 1400,
+   "x": 2976,
+   "y": 4700
+  },
+  "gpui.import.identify.long-catalog.dc.html": {
+   "h": 900,
+   "page": "gpui-import",
+   "title": "Windows and Linux: Thirty more catalog numbers",
+   "w": 1400,
+   "x": 4456,
+   "y": 4700
+  },
+  "gpui.import.identify.searching.dc.html": {
+   "h": 900,
+   "page": "gpui-import",
+   "title": "Windows and Linux: Automatic search in progress",
+   "w": 1400,
+   "x": 6436,
+   "y": 4700
+  },
+  "gpui.import.identify.lookup-failed.dc.html": {
+   "h": 900,
+   "page": "gpui-import",
+   "title": "Windows and Linux: A catalog did not answer",
+   "w": 1400,
+   "x": 7916,
+   "y": 4700
+  },
+  "gpui.import.narrow.folder.dc.html": {
+   "h": 1100,
+   "page": "gpui-import",
+   "title": "Windows and Linux: One folder at 900 points wide",
+   "w": 900,
+   "x": 0,
+   "y": 6240
+  },
+  "gpui.import.narrow.several.dc.html": {
+   "h": 900,
+   "page": "gpui-import",
+   "title": "Windows and Linux: Several folders at 900 points wide",
+   "w": 900,
+   "x": 1000,
+   "y": 6240
+  },
+  "gpui.import.lightbox.dc.html": {
+   "h": 1100,
+   "page": "gpui-import",
+   "title": "Windows and Linux: A folder image in the lightbox",
+   "w": 1400,
+   "x": 2000,
+   "y": 6240
+  },
+  "gpui.import.lightbox.loading.dc.html": {
+   "h": 1100,
+   "page": "gpui-import",
+   "title": "Windows and Linux: bae loads a folder image",
+   "w": 1400,
+   "x": 3480,
+   "y": 6240
+  },
+  "gpui.import.lightbox.failed.dc.html": {
+   "h": 1100,
+   "page": "gpui-import",
+   "title": "Windows and Linux: bae could not load a folder image",
+   "w": 1400,
+   "x": 4960,
+   "y": 6240
   }
  },
  "createdOnFiles": {
@@ -10330,7 +10546,14 @@
   "row-gpui-people-person",
   "row-gpui-people-pair",
   "gpui-pair-share",
-  "row-gpui-people-remove"
+  "row-gpui-people-remove",
+  "canvas-key-gpui-import",
+  "needs-gpui-import",
+  "row-gpui-import-list",
+  "row-gpui-import-identify",
+  "row-gpui-import-states",
+  "row-gpui-import-matches",
+  "row-gpui-import-narrow"
  ],
  "notes": {
   "canvas-key-settings": {
@@ -12801,6 +13024,70 @@
    "w": 240,
    "x": 0,
    "y": 5240
+  },
+  "canvas-key-gpui-import": {
+   "bold": true,
+   "fill": "purple",
+   "page": "gpui-import",
+   "size": 40,
+   "text": "Windows and Linux\nImport",
+   "w": 720,
+   "x": 0,
+   "y": -520
+  },
+  "needs-gpui-import": {
+   "fill": "yellow",
+   "page": "gpui-import",
+   "size": 24,
+   "text": "The app opens an empty window (apps/bae-gpui/src/lib.rs:24). Add the Import tab, folder list and menus, release editor, catalog search, actions for several folders, progress and image lightbox.",
+   "w": 710,
+   "x": 800,
+   "y": -520
+  },
+  "row-gpui-import-list": {
+   "kind": "title1",
+   "maxW": 6920,
+   "page": "gpui-import",
+   "text": "Import list and release details",
+   "w": 240,
+   "x": 0,
+   "y": 0
+  },
+  "row-gpui-import-identify": {
+   "kind": "title1",
+   "maxW": 7320,
+   "page": "gpui-import",
+   "text": "Identify a release",
+   "w": 240,
+   "x": 0,
+   "y": 1380
+  },
+  "row-gpui-import-states": {
+   "kind": "title1",
+   "maxW": 8800,
+   "page": "gpui-import",
+   "text": "Group actions and import progress",
+   "w": 240,
+   "x": 0,
+   "y": 2760
+  },
+  "row-gpui-import-matches": {
+   "kind": "title1",
+   "maxW": 9316,
+   "page": "gpui-import",
+   "text": "Catalog results and folder warnings",
+   "w": 240,
+   "x": 0,
+   "y": 4460
+  },
+  "row-gpui-import-narrow": {
+   "kind": "title1",
+   "maxW": 6360,
+   "page": "gpui-import",
+   "text": "Narrow windows and the image lightbox",
+   "w": 240,
+   "x": 0,
+   "y": 6000
   }
  },
  "order": [
@@ -14031,7 +14318,34 @@
   "gpui.settings.devices.cut-off.dc.html",
   "gpui.settings.devices.cut-off-running.dc.html",
   "gpui.settings.devices.cut-off-not-here.dc.html",
-  "gpui.settings.devices.cut-off-other.dc.html"
+  "gpui.settings.devices.cut-off-other.dc.html",
+  "gpui.import.list.empty.dc.html",
+  "gpui.import.folder.found.dc.html",
+  "gpui.import.folder.identified.dc.html",
+  "gpui.import.folder.nothing-read.dc.html",
+  "gpui.import.list.failed.dc.html",
+  "gpui.import.identify.automatic.dc.html",
+  "gpui.import.identify.no-discogs-key.dc.html",
+  "gpui.import.identify.search.dc.html",
+  "gpui.import.folder.already-in-library.dc.html",
+  "gpui.import.folder.cue-sheets.dc.html",
+  "gpui.import.several.dc.html",
+  "gpui.import.several.identifying.dc.html",
+  "gpui.import.folder.importing.dc.html",
+  "gpui.import.folder.imported.dc.html",
+  "gpui.import.folder.skipped.dc.html",
+  "gpui.import.folder.queued.dc.html",
+  "gpui.import.identify.records-differ.dc.html",
+  "gpui.import.list.folder-not-watched.dc.html",
+  "gpui.import.folder.audio-left-out.dc.html",
+  "gpui.import.identify.long-catalog.dc.html",
+  "gpui.import.identify.searching.dc.html",
+  "gpui.import.identify.lookup-failed.dc.html",
+  "gpui.import.narrow.folder.dc.html",
+  "gpui.import.narrow.several.dc.html",
+  "gpui.import.lightbox.dc.html",
+  "gpui.import.lightbox.loading.dc.html",
+  "gpui.import.lightbox.failed.dc.html"
  ],
  "pages": [
   {
@@ -14125,6 +14439,10 @@
   {
    "id": "gpui-people",
    "name": "Windows and Linux: People and devices"
+  },
+  {
+   "id": "gpui-import",
+   "name": "Windows and Linux: Import"
   }
  ],
  "title": "bae mocks"
