@@ -32,6 +32,24 @@ extension ShotScene {
                     .pressing(.opens {})
             }
         },
+        component("mac.component.row.open-folder", width: 580, height: 70) {
+            ShotBox {
+                MacRow("Albums") {
+                    Button(action: {}) {
+                        Image(systemName: "chevron.forward")
+                            .themeIcon(.small)
+                    }
+                    .buttonStyle(.accentBorderless)
+                }
+                .pressing(.label(showsChevron: false, action: {}))
+                .selected(true)
+                .accessibilityRepresentation {
+                    Button("Albums") {}
+                        .accessibilityAddTraits(.isSelected)
+                        .accessibilityActions { Button("Open folder") {} }
+                }
+            }
+        },
         component("mac.component.row.strong", width: 580, height: 70) {
             ShotBox {
                 MacRow("Sync") {}

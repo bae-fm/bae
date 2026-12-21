@@ -160,10 +160,12 @@
 
   function MacRow(props) {
     var trail = kids(props.children);
-    var chevron = props.chevron;
-    if (chevron && !React.isValidElement(chevron)) {
-      chevron = h(Glyph, { set: 'mac', name: 'down', point: 'forward', size: 'small', frame: [7, null], className: 'bae-m-row-chevron' });
-    }
+    var openFolder = props.chevron === 'open-folder';
+    var chevron = props.chevron ? h(Glyph, {
+      set: 'mac', name: 'down', point: 'forward', size: 'small',
+      frame: openFolder ? null : [7, null],
+      className: openFolder ? null : 'bae-m-row-chevron'
+    }) : null;
     // `copy`: one text, after the note; or a list of {text, after}: with more than one, the note ends in a colon and each is a bullet under it.
     var copies = props.copy == null || props.copy === '' ? [] : Array.isArray(props.copy) ? props.copy : [{ text: props.copy }];
     // A row the person clicks is a button, named by its words: on the whole row, or, when the row ends in controls of its own, on its label alone so a button never holds one.

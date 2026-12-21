@@ -130,15 +130,13 @@
     var names = dropbox ? ['Family', 'Music', 'Photos'] : ['Live', 'Albums', 'Mixes'];
     var picked = state === 'made' ? 'bae' : naming ? null : names[1];
     var folders = state === 'empty' ? [] : state === 'made' ? names.concat(['bae']) : names;
-    // The separate Open folder action uses the glyph's own frame and the row's primary colour.
-    var openFolder = !dropbox && h(Glyph, { set: 'mac', name: 'down', point: 'forward', size: 'small' });
     return h('div', { className: 'bae-m-folderpicker' },
       h('div', { className: 'bae-m-folderpicker-heading' }, dropbox ? 'Choose an empty shared folder for this library.' : 'Choose an empty folder for this library.'),
       dropbox ? null : h('div', { className: 'bae-m-folderpicker-path' },
         h('div', { className: 'bae-m-folderpicker-trail' }, 'OneDrive › ', h('span', { className: 'bae-m-folderpicker-here' }, 'Music')),
         h(MacButton, { kind: 'borderless', neutral: true, off: naming }, 'Up')),
       h(MacBox, { empty: dropbox ? 'No shared folders yet' : 'No folders here yet' },
-        folders.map(function (name) { return h(MacRow, { key: name, label: name, selected: name === picked, chevron: openFolder }); }),
+        folders.map(function (name) { return h(MacRow, { key: name, label: name, selected: name === picked, chevron: dropbox ? false : 'open-folder' }); }),
         naming ? h(MacFieldRow, { alignText: true }, h(MacTextField, { label: 'Folder name', labelHidden: true, value: taken ? 'Music' : 'bae', state: taken ? 'focused' : 'selected' }), h(MacButton, null, 'Create')) : null),
       taken ? h(MacNotice, { quiet: true, tone: 'danger', title: 'That name is taken', subtitle: 'Choose another name.' }) : null,
       state === 'notEmpty' ? h(MacNotice, { quiet: true, tone: 'danger', title: 'This folder is not empty. Choose an empty folder, or make a new one.' }) : null);

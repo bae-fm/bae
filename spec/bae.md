@@ -5807,8 +5807,9 @@ folder is shared so the household can join. The list is flat, and the picker
 creates new folders at the top of the person's Dropbox and shares them.
 On OneDrive, the picker names the current folder, lets the person open
 its subfolders, and creates new folders inside the current one. On the Mac,
-VoiceOver reads each OneDrive folder as a button with the folder's name.
-Pressing it chooses the folder, and *Open folder* opens it. *New folder…*
+clicking the row chooses the folder, and the chevron opens it. VoiceOver reads
+each folder as a button with the folder's name. Pressing the button chooses
+the folder, and the *Open folder* action opens it. *New folder…*
 shows a name field, and *Create* adds the new folder to the list and chooses
 it. When a folder there already has the name, the picker refuses it, leaving the
 list as it was, and shows a notice with no background: *That name is taken*,
