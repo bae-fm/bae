@@ -6,6 +6,7 @@ use super::*;
 
 #[gpui::test]
 async fn desktop_strings_refreshes_the_opening_view_once_on_activation(cx: &mut TestAppContext) {
+    tests::install_test_appearance(cx);
     let preference = Rc::new(Cell::new("en-US"));
     let source = preference.clone();
     let window = cx

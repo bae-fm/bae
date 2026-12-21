@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
         system_locale_preferences, LocalePreferences, LocaleReadError, MessageBugs, Strings,
     },
     text,
-    theme::{install_inter, SurfaceTone, ThemeSpace},
+    theme::{GpuiTheme, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{
     focus::{self, CloseWindow},
@@ -16,15 +16,17 @@ use bae_gpui_bae_kit_views::{
 };
 use gpui::{
     div, App, AppContext, Context, Entity, FocusHandle, InteractiveElement, IntoElement,
-    ParentElement, Render, Styled, Task, Window, WindowHandle,
+    ParentElement, Render, Styled, Subscription, Task, Window, WindowHandle,
 };
 
 const WINDOW_TITLE: &str = "bae";
 
-/// The opening window observes the strings used by the app.
+/// The opening window observes the app's strings and the window's theme.
 pub struct RootView {
     focus: FocusHandle,
     strings: Entity<Strings>,
+    theme: Entity<GpuiWindowTheme>,
+    _theme_observer: Subscription,
 }
 
 impl RootView {
@@ -34,17 +36,20 @@ impl RootView {
 }
 
 impl Render for RootView {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let surfaces = SurfaceTone::STANDARD.surfaces(window.appearance());
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let theme = self.theme.read(cx).theme();
+        let body = GpuiThemeTextStyle::BODY;
         focus::window_root(
             div()
                 .size_full()
-                .bg(surfaces.background)
+                .bg(theme.surfaces().background)
                 .p(ThemeSpace::EDGE)
+                .font(body.font())
+                .text_size(body.size)
                 .flex()
                 .items_center()
                 .justify_center()
-                .child(GpuiSpinner::new(self.opening_line(cx))),
+                .child(GpuiSpinner::new(self.opening_line(cx), theme)),
             &self.focus,
         )
         .on_action(|_: &CloseWindow, window, _| window.remove_window())
@@ -52,9 +57,6 @@ impl Render for RootView {
 }
 
 pub fn open_window(cx: &mut App, bugs: MessageBugs) -> Task<gpui::Result<WindowHandle<RootView>>> {
-    if let Err(error) = install_inter(cx) {
-        return Task::ready(Err(error));
-    }
     open_window_with_locales(cx, system_locale_preferences, bugs)
 }
 
@@ -65,6 +67,25 @@ pub fn open_window_with_locales(
     preferences: impl Fn() -> Result<LocalePreferences, LocaleReadError> + 'static,
     bugs: MessageBugs,
 ) -> Task<gpui::Result<WindowHandle<RootView>>> {
+    open_themed_window(cx, preferences, bugs, GpuiWindowTheme::observe)
+}
+
+/// Opens a window in the theme supplied by a shot or test.
+pub fn open_fixed_window(
+    theme: GpuiTheme,
+    cx: &mut App,
+    preferences: impl Fn() -> Result<LocalePreferences, LocaleReadError> + 'static,
+    bugs: MessageBugs,
+) -> Task<gpui::Result<WindowHandle<RootView>>> {
+    open_themed_window(cx, preferences, bugs, move |_, cx| GpuiWindowTheme::fixed(theme, cx))
+}
+
+fn open_themed_window(
+    cx: &mut App,
+    preferences: impl Fn() -> Result<LocalePreferences, LocaleReadError> + 'static,
+    bugs: MessageBugs,
+    window_theme: impl FnOnce(&mut Window, &mut App) -> Entity<GpuiWindowTheme> + 'static,
+) -> Task<gpui::Result<WindowHandle<RootView>>> {
     let initial = match preferences() {
         Ok(preferences) => preferences.resolve(),
         Err(error) => return Task::ready(Err(error.into())),
@@ -73,7 +94,7 @@ pub fn open_window_with_locales(
     focus::bind_keys(cx);
     cx.open_window(Default::default(), move |window, cx| {
         window.set_window_title(WINDOW_TITLE);
-        window.observe_window_appearance(|window, _| window.refresh()).detach();
+        let theme = window_theme(window, cx);
         cx.new(|cx: &mut Context<RootView>| {
             cx.observe(&strings, |_, _, cx| cx.notify()).detach();
             cx.observe_window_activation(window, move |view, window, cx| {
@@ -89,7 +110,8 @@ pub fn open_window_with_locales(
             .detach();
             let focus = cx.focus_handle();
             window.focus(&focus, cx);
-            RootView { focus, strings }
+            let observer = cx.observe_in(&theme, window, |_, _, window, _| window.refresh());
+            RootView { focus, strings, theme, _theme_observer: observer }
         })
     })
 }
@@ -99,3 +121,7 @@ mod desktop_strings_tests;
 
 #[cfg(test)]
 mod focus_tests;
+
+#[cfg(test)]
+#[path = "lib_tests.rs"]
+mod tests;

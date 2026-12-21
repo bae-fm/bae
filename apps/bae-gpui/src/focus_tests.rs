@@ -47,6 +47,7 @@ fn tab_and_shift_tab_traverse_registered_stops(cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn focus_window_close_uses_the_shared_action(cx: &mut TestAppContext) {
+    super::tests::install_test_appearance(cx);
     let handle = cx
         .update(|cx| {
             super::open_window_with_locales(

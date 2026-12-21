@@ -263,12 +263,44 @@ fn gpui_emits_the_mac_measurements_with_inter_and_material_symbol_scales() {
     assert!(rust.contains("WINDOW: Pixels = px(8.0);"));
     assert!(rust.contains("EDGE: Pixels = px(16.0);"));
     assert!(rust.contains("HIT_TARGET: Pixels = px(28.0);"));
-    assert!(rust.contains("DISPLAY: Self = Self {\n        family: \"Inter\",\n        size: px(46.0),\n        line_height: Some(px(54.0)),\n        tracking: px(-1.1),\n        weight: FontWeight(800.0),"));
-    assert!(rust.contains("MONO: Self = Self {\n        family: \"Inter\","));
+    assert!(rust.contains("DISPLAY: Self = Self {\n        family: \"Inter Variable\",\n        size: px(46.0),\n        line_height: Some(px(54.0)),\n        tracking: px(-1.1),\n        weight: FontWeight(800.0),"));
+    assert!(rust.contains("MONO: Self = Self {\n        family: \"Inter Variable\","));
     assert!(rust.contains("SMALL: Self = Self { size: px(11.0), weight: FontWeight(600.0) };"));
     assert!(rust.contains("const SYMBOL_SCALE: f32 = 1.55;"));
     assert!(rust.contains("const CIRCLE_SYMBOL_SCALE: f32 = 1.18;"));
     assert!(!rust.contains("ANDROID_TRANSPORT"));
+}
+
+#[test]
+fn gpui_emits_each_theme_role() {
+    let theme = from_toml(THEME).unwrap();
+    let rust = gpui::rust(&theme);
+    let constant_count = |group: &str| {
+        let (_, group) = rust.split_once(&format!("impl {group} {{")).unwrap();
+        group
+            .lines()
+            .take_while(|line| *line != "}")
+            .filter(|line| line.starts_with("    pub const "))
+            .count()
+    };
+
+    assert_eq!(constant_count("Theme"), theme.semantics.light.len());
+    assert_eq!(constant_count("ThemeOpacity"), theme.opacity.len());
+    assert_eq!(constant_count("ThemeRadius"), theme.radius.len() + 1);
+    assert_eq!(constant_count("ThemeSpace"), theme.space.len());
+    assert_eq!(constant_count("ThemeSize"), theme.size.len());
+    assert_eq!(
+        constant_count("ThemeText"),
+        theme.text.values().filter(|role| role.apple.is_some()).count()
+    );
+    // The icon implementation starts with size methods. The constants follow those methods.
+    let (_, icons) = rust.split_once("impl ThemeIcon {").unwrap();
+    assert_eq!(
+        icons.matches("    pub const ").count(),
+        theme.icon.values().filter(|role| role.apple.is_some()).count(),
+    );
+    assert_eq!(rust.matches(" => ToneSurfaces {").count(), theme.tones.len() * 2);
+    assert_eq!(rust.matches(" => AccentColors {").count(), theme.accents.len());
 }
 
 #[test]

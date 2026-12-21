@@ -6,7 +6,6 @@ use std::{
 fn main() {
     let output = PathBuf::from(env::var_os("OUT_DIR").expect("Cargo sets OUT_DIR"));
     copy_input("BAE_GPUI_STRINGS", &output.join("strings.rs"));
-    copy_input("BAE_GPUI_INTER", &output.join("InterVariable.ttf"));
 }
 
 #[expect(

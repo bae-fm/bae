@@ -332,12 +332,16 @@ rust_test(
     deps = select({
         "//bazel/config:dev": [
             "@crates//:gpui-0.3.0",
+            "@crates//:tempfile-3.27.0",
         ],
         "//bazel/config:dev_baeium": [
             "@crates//:gpui-0.3.0",
+            "@crates//:tempfile-3.27.0",
         ],
         "//bazel/config:dev_linux": [
             "@crates//:gpui-0.3.0",
+            "@crates//:gpui_renderer_wgpu-0.3.0",
+            "@crates//:tempfile-3.27.0",
         ],
         "//conditions:default": [],
     }),

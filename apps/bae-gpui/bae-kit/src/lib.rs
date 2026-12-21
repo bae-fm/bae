@@ -1,7 +1,11 @@
 //! Bridge types, the theme, display text, logging, crash reports and image loading.
 
+pub mod appearance_preferences;
 pub mod diagnostics;
+pub mod fonts;
 pub mod strings;
+pub mod symbols;
+pub mod theme;
 
 pub use bae_bridge::{
     AppHandle, BridgeAppDir, BridgeBugReporter, BridgeClosingProgress, BridgeClosingStep,
@@ -23,13 +27,3 @@ pub use bae_bridge_shared::{
     BridgeLookupCatalog, BridgeMemberRef, BridgeOpenError, BridgeOpenProgress, BridgeOpenStep,
     BridgeSidePauseCountdown, BridgeStorageLocation,
 };
-
-/// The shared GPUI theme and bundled font.
-pub mod theme {
-    include!(concat!(env!("CARGO_MANIFEST_DIR"), "/generated/theme.rs"));
-
-    pub fn install_inter(cx: &gpui::App) -> gpui::Result<()> {
-        let inter = include_bytes!(concat!(env!("OUT_DIR"), "/InterVariable.ttf"));
-        cx.text_system().add_fonts(vec![std::borrow::Cow::Borrowed(inter)])
-    }
-}

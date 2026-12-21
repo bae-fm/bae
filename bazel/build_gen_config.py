@@ -216,11 +216,9 @@ _LIBVIPS = "$${pwd}/external/+native_dists+libvips_"
 # Android's libvips is built from source (bazel/deps/BUILD.bazel), and
 # rules_rust makes the $(execpath) absolute.
 _ANDROID_LIBVIPS = "$(execpath //bazel/deps:libvips)"
-_GPUI_INTER = "//:design/system/assets/Fonts/InterVariable.ttf"
 BUILD_SCRIPT_ENV = {
     "bae-gpui-bae-kit": json.dumps({
         "BAE_GPUI_STRINGS": "$(execpath :desktop_strings)",
-        "BAE_GPUI_INTER": f"$(execpath {_GPUI_INTER})",
     }),
     "bae-pictures": "select({"
     + '"//bazel/platforms:is_android_arm64": {"LIBVIPS_DIR": "%s"}, ' % _ANDROID_LIBVIPS
@@ -233,7 +231,7 @@ BUILD_SCRIPT_RUSTC_ENV = {
     "bae-gpui-bae-kit": {"RUSTC_BOOTSTRAP": "1"},
 }
 BUILD_SCRIPT_DATA = {
-    "bae-gpui-bae-kit": json.dumps([":desktop_strings", _GPUI_INTER]),
+    "bae-gpui-bae-kit": json.dumps([":desktop_strings"]),
     "bae-pictures": '["//bazel/deps:libvips"]',
 }
 
@@ -320,6 +318,9 @@ TEST_DATA = {
     "bae-fragments-build": ["//:schema_inputs"]
     + [f"//{folder}:files" for name, (folder, _) in sorted(_MANIFESTS.items()) if name != "bae-fragments-build"],
 } | {name: _fixture_data(name) for name in _MANIFESTS if name != "bae-fragments-build" and _fixture_data(name)}
+
+# The files compiled into the GPUI kit.
+MEMBER_COMPILE_DATA = {"bae-gpui-bae-kit": ["//:gpui_theme_assets"]}
 
 # The Rust modules Bazel generates for each crate's library.
 MEMBER_LIB_GENERATED_SRCS = {"bae-gpui-bae-kit": [":theme_palette"]}

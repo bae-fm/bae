@@ -119,12 +119,13 @@ The macOS app is the full desktop app. The Windows and Linux app,
 `apps/bae-gpui`, is a Rust program drawn with GPUI. On Linux it serves both
 Wayland and X11: it opens its window on Wayland when `WAYLAND_DISPLAY` names a
 display, and otherwise on X11 when `DISPLAY` names one. At launch it opens a
-window titled "bae" with the standard tone's background and centres a spinner
-with the translated message “Finding your libraries…”.
+window titled "bae" with the chosen tone's background in light or dark mode.
+The window centres a spinner with the translated message “Finding your libraries…”.
 The Windows and Linux app draws the macOS app's
 screens with the same layout, colours and controls, with these differences:
 
-- The app draws its text in Inter, which it bundles.
+- The app loads Inter Variable before the first layout. It bundles Noto Sans
+  Arabic, Noto Sans Hebrew and Droid Sans Mono as ordered fallbacks.
 - The app draws its glyphs from Material Symbols, because Apple licenses SF
   Symbols for Apple's platforms only.
 - The app draws its own title bar, which ends with the Minimize, Maximize and
@@ -9834,6 +9835,14 @@ between sides · Restores on launch", or says "Off". iOS's About page shows
 the logo at 96 points over the version. Changing the
 app's Accent leaves system controls such as the menu bar and the save
 panel's Format pop-up as they were.
+
+On Windows and Linux, System follows changes to the desktop's light or dark
+mode. Light and Dark keep the chosen mode when the desktop changes. Open
+windows and their in-app overlays use the chosen tone and bae accent. The
+app saves the three choices together in the edition's device preferences.
+If a save fails, the app keeps the prior choices. Native panels use the
+desktop's appearance.
+
 Mac popovers use the theme, tone and accent of the window that opens them.
 On the Mac, VoiceOver reads the accent swatches as a radio group named
 *Accent*, with one radio button for each accent, and reads the chosen one

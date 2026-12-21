@@ -7,6 +7,7 @@ load("@rules_python//python:defs.bzl", "py_test")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//bazel:check_packages.bzl", "PACKAGES")
 load("//bazel:check_srcs.bzl", "check_srcs")
+load("//bazel:gpui_theme_assets.bzl", "gpui_theme_assets")
 load("//bazel:mac.bzl", "mac_sh_binary")
 
 # The Maven lock that Gazelle resolves the Android app's imports against
@@ -32,6 +33,16 @@ exports_files([
     "design/system/assets/Fonts/InterVariable.ttf",
     "design/system/tokens.json",
 ])
+
+# The GPUI kit embeds the fonts and symbol drawings.
+gpui_theme_assets(
+    name = "gpui_theme_assets",
+    assets = glob([
+        "design/system/assets/Fonts/*.ttf",
+        "design/system/assets/Symbols/*.svg",
+    ]),
+    visibility = ["//apps/bae-gpui/bae-kit:__pkg__"],
+)
 
 # The design's logo pieces, which the Android app draws as vector drawables
 # (//bazel/android:logo_drawables).

@@ -178,9 +178,9 @@ fn choice_enum<'a>(
     choices: impl Iterator<Item = &'a str>,
     standard: &str,
 ) -> fmt::Result {
-    let choices: Vec<_> = choices.map(variant).collect();
+    let choices: Vec<_> = choices.map(|key| (variant(key), key)).collect();
     writeln!(out, "\n#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub enum {name} {{")?;
-    for choice in &choices {
+    for (choice, _) in &choices {
         writeln!(out, "    {choice},")?;
     }
     writeln!(
@@ -188,10 +188,16 @@ fn choice_enum<'a>(
         "}}\n\nimpl {name} {{\n    pub const STANDARD: Self = Self::{};\n    pub const CHOICES: &[Self] = &[",
         variant(standard),
     )?;
-    for choice in &choices {
+    for (choice, _) in &choices {
         writeln!(out, "        Self::{choice},")?;
     }
-    out.push_str("    ];\n}\n");
+    out.push_str("    ];\n\n    pub fn key(self) -> &'static str {\n        match self {\n");
+    for (choice, key) in &choices {
+        writeln!(out, "            Self::{choice} => {key:?},")?;
+    }
+    out.push_str(
+        "        }\n    }\n\n    pub fn from_key(key: &str) -> Option<Self> {\n        Self::CHOICES.iter().copied().find(|choice| choice.key() == key)\n    }\n}\n",
+    );
     Ok(())
 }
 
