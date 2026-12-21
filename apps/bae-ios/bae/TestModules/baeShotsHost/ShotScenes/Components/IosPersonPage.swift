@@ -42,7 +42,7 @@ extension ShotScene {
                 albumRow("Weather Song", "Juno Vale")
                 albumRow("Winter Song", "Juno Vale")
             } header: {
-                IosListHeading(Text("Works"), pinned: true, count: 2)
+                IosListHeading(Text("Works"), pinned: true, count: 3)
             }
         },
     ]
@@ -101,7 +101,7 @@ extension ShotScene {
         IosLibraryRow(
             title: title,
             subtitle: subtitle,
-            art: .cover(picture(title.hasPrefix("Low") ? "Low Tide Hours" : "Glass Weather")),
+            art: .cover(picture(title)),
             action: {}
         )
     }
