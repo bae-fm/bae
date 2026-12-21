@@ -1,3 +1,101 @@
+Pass each direct link dependency's output directory with its Cargo metadata.
+The build script executable supplies its runtime files through runfiles.
+
+diff --git a/cargo/private/cargo_build_script.bzl b/cargo/private/cargo_build_script.bzl
+--- a/cargo/private/cargo_build_script.bzl
++++ b/cargo/private/cargo_build_script.bzl
+@@ -8,7 +8,7 @@
+ load("@rules_cc//cc/common:cc_common.bzl", "cc_common")
+ load("//cargo/private:cargo_toolchain.bzl", "cargo_version_mismatch", "find_cargo")
+ load("//rust:defs.bzl", "rust_common")
+-load("//rust:rust_common.bzl", "BuildInfo", "CrateGroupInfo", "DepInfo")
+-
++load("//rust:rust_common.bzl", "BuildInfo")
++
+ # buildifier: disable=bzl-visibility
+ load(
+@@ -668,27 +668,13 @@
+     args.add_all(ctx.files.build_script_env_files, format_each = "--input_dep_env_path=%s")
+-
++
+     for dep in ctx.attr.link_deps:
+-        if rust_common.dep_info in dep and dep[rust_common.dep_info].dep_env:
+-            dep_env_file = dep[rust_common.dep_info].dep_env
+-            args.add(dep_env_file, format = "--input_dep_env_path=%s")
+-            build_script_inputs.append(dep_env_file)
+-            for dep_build_info in dep[rust_common.dep_info].transitive_build_infos.to_list():
+-                build_script_inputs.append(dep_build_info.out_dir)
+-
+-    for dep in ctx.attr.deps:
+-        dep_infos = []
+-        if DepInfo in dep:
+-            dep_infos = [dep[DepInfo]]
+-        else:
+-            dep_infos = [
+-                dep_variant_info.dep_info
+-                for dep_variant_info in dep[CrateGroupInfo].dep_variant_infos.to_list()
+-                if dep_variant_info.dep_info
+-            ]
+-
+-        for dep_info in dep_infos:
+-            for dep_build_info in dep_info.transitive_build_infos.to_list():
+-                build_script_inputs.append(dep_build_info.out_dir)
++        if rust_common.dep_info in dep:
++            dep_info = dep[rust_common.dep_info]
++            if dep_info.dep_env:
++                args.add(dep_info.dep_env, format = "--input_dep_env_path=%s")
++                build_script_inputs.append(dep_info.dep_env)
++                if dep_info.dep_env_out_dir:
++                    build_script_inputs.append(dep_info.dep_env_out_dir)
+-
++
+     experimental_symlink_execroot = ctx.attr._experimental_symlink_execroot[BuildSettingInfo].value or \
+                                     _feature_enabled(ctx, "symlink-exec-root")
+@@ -799,11 +785,6 @@
+             cfg = "target",
+             executable = True,
+         ),
+-        "deps": attr.label_list(
+-            doc = "The Rust build-dependencies of the crate",
+-            providers = [[DepInfo], [CrateGroupInfo]],
+-            cfg = "exec",
+-        ),
+         "emit_warnings": attr.bool(
+             doc = dedent("""\
+                 Whether to forward `cargo::warning=` lines from the build script to stderr.
+diff --git a/cargo/private/cargo_build_script_wrapper.bzl b/cargo/private/cargo_build_script_wrapper.bzl
+--- a/cargo/private/cargo_build_script_wrapper.bzl
++++ b/cargo/private/cargo_build_script_wrapper.bzl
+@@ -258,7 +258,6 @@
+         use_cc_toolchain = sanitized_use_cc_toolchain,
+         use_default_shell_env = sanitized_use_default_shell_env,
+         links = links,
+-        deps = deps,
+         link_deps = link_deps,
+         rundir = rundir,
+         rustc_flags = rustc_flags,
+diff --git a/cargo/private/cargo_dep_env.bzl b/cargo/private/cargo_dep_env.bzl
+--- a/cargo/private/cargo_dep_env.bzl
++++ b/cargo/private/cargo_dep_env.bzl
+@@ -62,6 +62,7 @@
+         # scripts, which is what we're looking to do.
+         DepInfo(
+             dep_env = ctx.file.src,
++            dep_env_out_dir = out_dir,
+             direct_crates = depset(),
+             link_search_path_files = depset(),
+             transitive_build_infos = depset(direct = build_infos),
+diff --git a/rust/private/providers.bzl b/rust/private/providers.bzl
+--- a/rust/private/providers.bzl
++++ b/rust/private/providers.bzl
+@@ -59,6 +59,7 @@
+     doc = "A provider containing information about a Crate's dependencies.",
+     fields = {
+         "dep_env": "File: File with environment variables direct dependencies build scripts rely upon.",
++        "dep_env_out_dir": "Optional[File]: Output directory that the variables in dep_env may reference.",
+         "direct_crates": "depset[AliasableDepInfo]",
+         "link_search_path_files": "depset[File]: All transitive files containing search paths to pass to the linker",
+         "transitive_build_infos": "depset[BuildInfo]",
 diff --git a/rust/private/clippy.bzl b/rust/private/clippy.bzl
 --- a/rust/private/clippy.bzl
 +++ b/rust/private/clippy.bzl
@@ -13,7 +111,15 @@ diff --git a/rust/private/clippy.bzl b/rust/private/clippy.bzl
 diff --git a/rust/private/rustc.bzl b/rust/private/rustc.bzl
 --- a/rust/private/rustc.bzl
 +++ b/rust/private/rustc.bzl
-@@ -748,7 +748,8 @@
+@@ -351,6 +351,7 @@
+                 transitive = transitive_link_search_paths,
+             ),
+             dep_env = build_info.dep_env if build_info else None,
++            dep_env_out_dir = build_info.out_dir if build_info else None,
+         ),
+         build_info,
+         depset(linkstamps),
+@@ -748,7 +749,8 @@
          force_depend_on_objects = False,
          experimental_use_cc_common_link = False,
          include_linker_inputs = False,
@@ -23,7 +129,7 @@ diff --git a/rust/private/rustc.bzl b/rust/private/rustc.bzl
      """Gather's the inputs and required input information for a rustc action
  
      Args:
-@@ -772,6 +773,7 @@
+@@ -772,6 +774,7 @@
              rust binaries.
          include_linker_inputs (bool, optional): Whether to include linker inputs in transitive dependencies.
          include_link_flags (bool, optional): Whether to include flags like `-l` that instruct the linker to search for a library.
@@ -31,7 +137,7 @@ diff --git a/rust/private/rustc.bzl b/rust/private/rustc.bzl
  
      Returns:
          tuple: A tuple: A tuple of the following items:
-@@ -784,6 +786,8 @@
+@@ -784,6 +787,8 @@
              - (dict[String, File]): Ambiguous libs, see `_disambiguate_libs`.
      """
      linker_script = getattr(file, "linker_script", None)
@@ -40,7 +146,7 @@ diff --git a/rust/private/rustc.bzl b/rust/private/rustc.bzl
  
      # TODO: As of writing this comment Bazel used Java CcToolchainInfo.
      # However there is ongoing work to rewrite provider in Starlark.
-@@ -864,8 +868,8 @@
+@@ -864,8 +869,8 @@
              transitive_crate_outputs,
              crate_info.compile_data,
              dep_info.transitive_proc_macro_data,
@@ -51,7 +157,7 @@ diff --git a/rust/private/rustc.bzl b/rust/private/rustc.bzl
              runtime_libs,
              linker_depset,
          ]),
-@@ -917,6 +921,7 @@
+@@ -917,6 +922,7 @@
          is_test = crate_info.is_test,
          include_link_flags = include_link_flags,
          include_transitive_data = not toolchain._incompatible_do_not_include_transitive_data_in_compile_inputs,
@@ -59,7 +165,7 @@ diff --git a/rust/private/rustc.bzl b/rust/private/rustc.bzl
      )
  
      # TODO(parkmycar): Cleanup the handling of lint_files here.
-@@ -2624,7 +2629,8 @@
+@@ -2624,7 +2630,8 @@
          crate_type,
          is_test = False,
          include_link_flags = True,
@@ -69,7 +175,7 @@ diff --git a/rust/private/rustc.bzl b/rust/private/rustc.bzl
      """Gathers the outputs from a target's `cargo_build_script` action.
  
      Args:
-@@ -2634,6 +2640,7 @@
+@@ -2634,6 +2641,7 @@
          is_test (bool): Whether the consumer is a test harness.
          include_link_flags (bool, optional): Whether to include flags like `-l` that instruct the linker to search for a library.
          include_transitive_data (bool, optional): Whether to include transitive data dependencies in compile inputs.
@@ -77,7 +183,7 @@ diff --git a/rust/private/rustc.bzl b/rust/private/rustc.bzl
  
      Returns:
          tuple: A tuple: A tuple of the following items:
-@@ -2677,8 +2684,8 @@
+@@ -2677,8 +2685,8 @@
          transitive_inputs.append(build_info.compile_data)
  
      # We include transitive dep build_infos because cargo build scripts may generate files which get linked into the final binary.

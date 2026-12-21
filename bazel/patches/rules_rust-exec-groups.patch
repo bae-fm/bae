@@ -84,15 +84,6 @@ index 724a7c1..e879945 100644
          use_default_shell_env = use_default_shell_env,
      )
  
-@@ -802,7 +814,7 @@ cargo_build_script = rule(
-         "deps": attr.label_list(
-             doc = "The Rust build-dependencies of the crate",
-             providers = [[DepInfo], [CrateGroupInfo]],
--            cfg = "exec",
-+            cfg = config.exec("run"),
-         ),
-         "emit_warnings": attr.bool(
-             doc = dedent("""\
 @@ -854,13 +866,13 @@ cargo_build_script = rule(
              doc = "The binary script to run, generally a `rust_binary` target.",
              executable = True,

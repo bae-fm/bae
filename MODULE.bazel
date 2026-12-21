@@ -88,6 +88,9 @@ bazel_dep(name = "rules_rust", version = "0.75.0")
 # rules_rust also gives every compile the C toolchain's files and every
 # transitive build script's out dir and compile data, which only a link reads:
 # a compile that does not link gets neither.
+# The build script runner gets each direct link dependency's output folder
+# with its Cargo metadata. The executable supplies runtime files through
+# runfiles.
 #
 # A crate may compile on a platform other than the one that links it and runs
 # its build script. The exec-groups patch gives each its own exec group, and
