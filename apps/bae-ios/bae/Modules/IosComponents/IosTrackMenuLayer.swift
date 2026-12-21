@@ -165,14 +165,13 @@ private struct IosTrackMenuLayer: View {
     }
 }
 
-/// The face iOS gives a context menu: its glass, or on iOS before 26 its
-/// blurred material, with the menu's shadow.
+/// The track menu's glass includes its shadow. On iOS before 26 the menu
+/// draws a shadow around its blurred material.
 private struct IosMenuFace: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 26, *) {
             content
-                .glassEffect(.regular, in: .rect(cornerRadius: ThemeRadius.panel))
-                .shadow(color: Theme.shadow, radius: 16, y: 8)
+                .glassEffect(.regular, in: .rect(cornerRadius: ThemeRadius.iosMenu))
         }
         else {
             content
