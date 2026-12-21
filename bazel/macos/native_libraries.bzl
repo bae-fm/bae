@@ -68,7 +68,9 @@ def _native_libraries_impl(ctx):
             "@" + params.path,
             "-Wl,-rpath,@executable_path/../Frameworks",
         ]),
-        additional_inputs = depset([params], transitive = [search_inputs]),
+        # The params file names each dylib by its copy in the frameworks
+        # folder, so the link reads no build script's output folder.
+        additional_inputs = depset([params, frameworks]),
     )
     return [
         DefaultInfo(files = depset([frameworks])),

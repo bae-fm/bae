@@ -7,8 +7,8 @@ their linker flags files and `-Lnative=DIR` lines in their search path files,
 with `${pwd}` for the folder the action runs in and `${PATH}` for a path of
 the build's outputs. A library of kind `static` is in the static library
 already. A dylib or plain library that a search folder holds as lib<NAME>.dylib
-is linked by path; any other plain library, and each framework, is the
-system's, passed to the linker as it is.
+is linked by its copy in the frameworks folder; any other plain library, and
+each framework, is the system's, passed to the linker as it is.
 
 Each linked dylib is carried under the name it is installed by
 (@rpath/<name>), and so is each @rpath dylib that a carried one loads, from
@@ -104,7 +104,6 @@ def main():
                 params.append(f"-l{name}")
             elif found not in linked:
                 linked.append(found)
-    params += linked
 
     # Each search folder's dylibs by the name they are installed by.
     by_install_name = {}
@@ -116,7 +115,8 @@ def main():
                 by_install_name.setdefault(install_name, path)
 
     os.makedirs(args.frameworks, exist_ok=True)
-    pending = [dylib_commands(path)[0] for path in linked]
+    linked_names = [dylib_commands(path)[0] for path in linked]
+    pending = list(linked_names)
     carried = set()
     while pending:
         install_name = pending.pop()
@@ -133,6 +133,9 @@ def main():
         os.chmod(target, 0o755)
         pending += [name for name in dylib_commands(source)[1] if name.startswith("@rpath/")]
 
+    # The link names each dylib by its copy, so that it reads no build script's
+    # folder: the copy has the install name the binary loads.
+    params += [os.path.join(args.frameworks, name[len("@rpath/") :]) for name in linked_names]
     with open(args.params, "w") as out:
         out.write("".join(f"{param}\n" for param in params))
 
