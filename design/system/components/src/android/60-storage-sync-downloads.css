@@ -21,7 +21,7 @@
 /* A segment's words and check are the primary text wherever the control sits, as the app colours both, so a dialog's secondary text never greys them. */
 .bae-a-seg-btn { position: relative; isolation: isolate; flex: 1; height: 40px; display: flex; align-items: center; justify-content: center; font: var(--type-android-label-weight) var(--type-android-label-size)/var(--type-android-label-line-height) var(--font-android); color: var(--text-primary); fill: currentColor; }
 .bae-a-seg-content { display: flex; align-items: center; gap: var(--space-compact); }
-.bae-a-seg-on .bae-a-seg-content { padding-inline-end: 2px; }
+.bae-a-seg-on .bae-a-seg-content { padding-inline-end: calc(4 * var(--space-android-display-pixel)); }
 /* Each segment draws its whole outline and overlaps the one before it by the outline's 1px, as Material draws them: the segments widen to fill the row, and the two translucent lines make each divider brighter than the outline. */
 .bae-a-seg-btn::before { content: ''; position: absolute; z-index: -1; inset: 0; border: 1px solid var(--hairline-strong); }
 .bae-a-seg-btn + .bae-a-seg-btn { margin-left: calc(-1 * var(--space-hairline)); }
