@@ -90,7 +90,7 @@ extension WorkBudgets {
 
     static let clearReleaseMetadataTurns = TurnException(
         interaction: .releaseEditor(.clearReleaseMetadata),
-        turns: 7,
+        turns: 5,
         reason:
             "The warning closes, the old form disables its fields, and the empty fields and validation notice lay out once the clear answers."
     )

@@ -19,10 +19,8 @@ extension WorkBudgets {
         .releaseEditor(.searchCatalog): 1176,
         .releaseEditor(.identifyReleaseAutomatically): 356,
         .releaseEditor(.leaveReleaseSearch): 1247,
-        // The applied release reaches the form in the turn in which the search
-        // closes or in the next one. In the next one the card first lays out
-        // with the form's old values, which asks 119 questions more: runs
-        // count 1527 or 1646.
+        // The applied values and the facts they change reach the form in one
+        // update, after the search closes; eight runs count 1646.
         .releaseEditor(.pickReleasePressing): 1646,
         // Repeats give this count with and without the editor's view fixes.
         .releaseEditor(.cancelLibraryReleaseEdits): 238,
@@ -60,10 +58,9 @@ extension WorkBudgets {
         .releaseEditor(.resetReleaseToFileMetadata): 153,
         // Repeats give this count with and without the editor's view fixes.
         .releaseEditor(.refuseToResetReleaseFileTags): 263,
-        // The old form and the cleared form lay out in one turn or in two. In
-        // two, the form lays out once between them, which asks 126 questions
-        // more: runs count 687 or 813.
-        .releaseEditor(.clearReleaseMetadata): 813,
+        // The cleared values and the facts they change reach the form in one
+        // update; eight runs count 636.
+        .releaseEditor(.clearReleaseMetadata): 636,
         .releaseEditor(.editReleaseTrackTitle): 0,
         // The count includes an alignment question that the length column of
         // each of the three track rows answers.
