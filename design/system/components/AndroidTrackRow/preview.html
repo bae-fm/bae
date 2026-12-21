@@ -21,7 +21,8 @@
     W('History', h(B.AndroidTrackRow, { title: 'Low Tide Hours', artist: 'Mara Quill', album: 'Northbound', cover: 'Northbound', duration: '5:03', time: '9:41 PM', who: 'Ana' })),
     W('Menu', h('div', { style: { height: 320, padding: '0 16px' } }, h(B.AndroidTrackRow, { position: '4', title: 'Low Tide Hours', duration: '5:03', menu: 'Play,Play next,Add to queue,Add to playlist…,Credits' }))),
     W('Menu, listed', h('div', { style: { height: 440 } }, h(B.AndroidTrackRow, { title: 'Low Tide Hours', artist: 'Mara Quill', album: 'Northbound', cover: 'Northbound', duration: '5:03', menu: 'Play,Play next,Add to queue,Add to playlist…,Credits,Go to album,-,Remove from playlist' }))),
-    W('Menu above', h('div', { style: { height: 420, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' } }, h(B.AndroidTrackRow, { title: 'Low Tide Hours', artist: 'Mara Quill', album: 'Northbound', cover: 'Northbound', duration: '5:03', menu: 'Play,Play next,Add to queue,Add to playlist…,Credits,Go to album,-,Remove from playlist', menuAbove: true })))
+    // The capture crops the open menu at the top of this preview's viewport.
+    W('Menu above', h('div', { style: { height: 420, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', overflow: 'clip' } }, h(B.AndroidTrackRow, { title: 'Low Tide Hours', artist: 'Mara Quill', album: 'Northbound', cover: 'Northbound', duration: '5:03', menu: 'Play,Play next,Add to queue,Add to playlist…,Credits,Go to album,-,Remove from playlist', menuAbove: true })))
   ));
 </script>
 </body>
