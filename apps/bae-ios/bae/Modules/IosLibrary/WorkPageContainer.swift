@@ -51,6 +51,7 @@ public struct WorkPageContainer: View, Equatable {
         } nowPlaying: {
             IosNowPlayingBarContainer()
         }
+        .iosTrackMenuPresentation()
         .readTaskOnAppearance(id: workId) { reader.show(workId) }
         .task {
             await Task.untilCancelled()
@@ -88,7 +89,7 @@ private struct WorkPageContent: View {
                 retry: reader.retry
             )
         case .read(let detail):
-            TrackMenuHost { opener in page(detail, opener: opener) }
+            TrackMenuOpenerHost { opener in page(detail, opener: opener) }
         }
     }
 

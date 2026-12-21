@@ -117,7 +117,7 @@ struct SearchResultsContainer: View {
     }
 
     private func results(_ results: BridgeSearchResults) -> some View {
-        TrackMenuHost { opener in
+        TrackMenuOpenerHost { opener in
             resultRows(results, opener: opener)
         }
     }

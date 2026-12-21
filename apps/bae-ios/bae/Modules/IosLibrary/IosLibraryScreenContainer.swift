@@ -60,6 +60,7 @@ public struct IosLibraryScreenContainer: View {
         } nowPlaying: {
             IosNowPlayingBarContainer()
         }
+        .iosTrackMenuPresentation()
         .countsLayout(countsBody)
     }
 }

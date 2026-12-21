@@ -131,6 +131,7 @@ public struct IosTrackRow: View {
         }
         // A lifted row's shadow draws over the rows after it in the stack.
         .zIndex(isDragging ? 1 : 0)
+        .onDisappear { presenter?.close(row: rowId) }
     }
 
     private var content: some View {

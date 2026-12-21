@@ -84,7 +84,7 @@ private struct PlaylistScreen: View {
         } content: {
             VStack(spacing: 0) {
                 PlaylistDeleteFailureNotice(playlistId: playlistId, options: options)
-                TrackMenuHost { opener in
+                TrackMenuOpenerHost { opener in
                     page(opener)
                 }
             }
@@ -92,6 +92,7 @@ private struct PlaylistScreen: View {
                 IosNowPlayingBarContainer().iosMiniPlayerPlacement()
             }
         }
+        .iosTrackMenuPresentation()
         .environmentSheet(
             readingPresentation: {
                 @Bindable

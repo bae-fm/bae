@@ -55,12 +55,28 @@ private final class TrackMenuSheets {
     func openAddToPlaylist(_ id: String) { sheet = .playlists(id) }
 }
 
-/// A screen that shows tracks: it reads the person's playlists, and over
-/// its content opens the Credits and Add to playlist sheets that a track's
-/// menu asks for. It gives its content the opener that each track row needs,
-/// so a row cannot appear outside a host.
+/// A screen that presents track menus and the sheets they open.
 public struct TrackMenuHost<Content: View>: View {
     @CountsBody(TrackMenuHost.self)
+    private var countsBody
+
+    private let content: (TrackMenuOpener) -> Content
+
+    public init(@ViewBuilder content: @escaping (TrackMenuOpener) -> Content) {
+        self.content = content
+    }
+
+    public var body: some View {
+        TrackMenuOpenerHost(content: content)
+            .iosTrackMenuPresentation()
+            .countsLayout(countsBody)
+    }
+}
+
+/// Gives a list its track menu commands and presents the sheets they open.
+/// The screen presents the menu itself over the list and its surrounding controls.
+public struct TrackMenuOpenerHost<Content: View>: View {
+    @CountsBody(TrackMenuOpenerHost.self)
     private var countsBody
 
     private let content: (TrackMenuOpener) -> Content
@@ -69,9 +85,6 @@ public struct TrackMenuHost<Content: View>: View {
     private var library
     @State
     private var sheets = TrackMenuSheets()
-    /// The menu a long press on one of the content's rows has open.
-    @State
-    private var presenter = IosTrackMenuPresenter()
 
     public init(@ViewBuilder content: @escaping (TrackMenuOpener) -> Content) {
         self.content = content
@@ -86,8 +99,6 @@ public struct TrackMenuHost<Content: View>: View {
                 )
             )
         }
-        .environment(\.trackMenuPresenter, presenter)
-        .overlay { IosTrackMenuLayer(presenter: presenter) }
         .modifier(TrackMenuSheetPresentation(sheets: sheets))
         .countsLayout(countsBody)
     }

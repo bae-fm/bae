@@ -6,9 +6,7 @@ import SwiftUI
 /// pressed it, what it runs, and where the row is on the screen.
 @MainActor
 @Observable
-public final class IosTrackMenuPresenter {
-    public init() {}
-
+final class IosTrackMenuPresenter {
     struct Open {
         let row: UUID
         let actions: IosTrackMenuActions
@@ -38,30 +36,43 @@ extension EnvironmentValues {
     /// The presenter of the screen's track menu; nil where a row can open
     /// none, such as a component preview.
     @Entry
-    public var trackMenuPresenter: IosTrackMenuPresenter?
+    var trackMenuPresenter: IosTrackMenuPresenter?
+}
+
+extension View {
+    /// Presents a track menu over this screen when a row inside it opens one.
+    public func iosTrackMenuPresentation() -> some View {
+        modifier(IosTrackMenuPresentation())
+    }
+}
+
+private struct IosTrackMenuPresentation: ViewModifier {
+    @State
+    private var presenter = IosTrackMenuPresenter()
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.trackMenuPresenter, presenter)
+            .accessibilityHidden(presenter.open != nil)
+            .overlay { IosTrackMenuLayer(presenter: presenter) }
+    }
 }
 
 /// The track menu over its screen while a row's long press holds it open: the
 /// scrim over the whole screen with the pressed row's highlight cut out of
 /// it, and the menu under the row at its trailing edge, or over the row when
 /// the menu would not fit above the screen's foot.
-public struct IosTrackMenuLayer: View {
+private struct IosTrackMenuLayer: View {
     @CountsBody(IosTrackMenuLayer.self)
     private var countsBody
 
     let presenter: IosTrackMenuPresenter
 
-    public init(
-        presenter: IosTrackMenuPresenter
-    ) {
-        self.presenter = presenter
-    }
-
     private static let lineHeight: CGFloat = 42
     private static let dividerHeight: CGFloat = 20
     private static let minWidth: CGFloat = 250
 
-    public var body: some View {
+    var body: some View {
         Group {
             if let open = presenter.open {
                 GeometryReader { screen in
@@ -101,7 +112,7 @@ public struct IosTrackMenuLayer: View {
                             )
                     }
                 }
-                .ignoresSafeArea()
+                .ignoresSafeArea(.container)
                 .accessibilityElement(children: .contain)
                 .accessibilityAddTraits(.isModal)
                 .accessibilityAction(.escape) { presenter.close() }

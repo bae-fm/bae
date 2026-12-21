@@ -54,6 +54,7 @@ public struct IosHistory: View {
                 store.fitViewport(height: height, rowHeight: IosTrackRow.height)
             }
         }
+        .iosTrackMenuPresentation()
         .readTaskOnAppearance(id: ObjectIdentifier(store)) {
             await reading.showSelection(in: store)
         }
@@ -118,7 +119,7 @@ private struct HistoryContents: View {
                         Text(verbatim: HistoryWords.Menu(extra: count.extra).emptyTitle)
                     }
                 ) {
-                    TrackMenuHost { opener in
+                    TrackMenuOpenerHost { opener in
                         HistoryPlays(store: store, epoch: shown.epoch, opener: opener)
                     }
                 }
