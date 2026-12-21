@@ -106,8 +106,11 @@
     var queue = all.filter(function (c) { return isType(c, MacQueuePanel); });
     var pause = all.filter(function (c) { return isType(c, MacSidePause); });
     var content = all.filter(function (c) { return !isType(c, MacQueuePanel) && !isType(c, MacSidePause); });
-    // The side's end card is modal: VoiceOver reads nothing of the window behind it.
-    var behind = function (key, child) { return h('div', { key: key, style: { display: 'contents' }, 'aria-hidden': pause.length ? true : undefined }, child); };
+    // The side-pause card disables the controls behind it and hides them from VoiceOver.
+    var behind = function (key, child) {
+      if (pause.length) return h('fieldset', { key: key, style: { display: 'contents' }, disabled: true, 'aria-hidden': true }, child);
+      return h('div', { key: key, style: { display: 'contents' } }, child);
+    };
     return h('div', { className: 'bae-m-mainwin', style: { width: Number(props.width || 1200), height: Number(props.height || 760), flex: 'none' } }, macLights(false, props.inactive),
       behind('bar', h(MacTitleBar, { section: props.section, search: props.search, searchFocused: props.searchFocused, sync: props.sync, avatar: props.avatar, avatarImage: props.avatarImage })),
       behind('body', h('div', { className: 'bae-m-main-body' }, h('div', { className: 'bae-m-main-content' }, content), queue)),
@@ -388,7 +391,7 @@
 
   // A checkbox and its label, as wide as its content, as AppKit sizes a checkbox. The check lies over the box, as the app overlays it, so a checked box lines up with the row as an empty one does.
   function MacCheckbox(props) {
-    return h('label', { className: cx('bae-m-checkbox', props.alert && 'bae-m-checkbox-alert'), role: 'checkbox', 'aria-checked': !!props.on }, h('span', { className: cx('bae-m-checkbox-box', props.on && 'bae-m-checkbox-on') }, props.on ? h('span', { className: 'bae-m-checkbox-mark' }, h(Glyph, { set: 'mac', name: 'checkmark', size: 'chip' })) : null), props.label);
+    return h('button', { type: 'button', className: cx('bae-plainbtn bae-m-checkbox', props.alert && 'bae-m-checkbox-alert'), role: 'checkbox', 'aria-checked': !!props.on }, h('span', { className: cx('bae-m-checkbox-box', props.on && 'bae-m-checkbox-on') }, props.on ? h('span', { className: 'bae-m-checkbox-mark' }, h(Glyph, { set: 'mac', name: 'checkmark', size: 'chip' })) : null), props.label);
   }
 
   // Heads an artist's albums when the grid is grouped by artist: the artist's picture, as the artist list draws it, beside the name. `noImage`: the artist has no picture.

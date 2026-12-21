@@ -16,6 +16,7 @@
 .bae-m-iconbtn-overlay, .bae-m-iconbtn-overlay:hover { border-radius: 999px; background: var(--scrim); color: var(--on-fill); }
 .bae-m-iconbtn-on { color: var(--accent); background: var(--accent-tint); }
 .bae-m-iconbtn-faint { color: var(--text-tertiary); }
+.bae-m-iconbtn:disabled { opacity: var(--opacity-off); }
 /* The accent's focus ring, as on MacButton, on the glyph buttons and the plain-text controls of the library heading, its sort and the queue heading. */
 .bae-m-iconbtn:focus-visible, .bae-m-libhead-title:focus-visible, .bae-m-sortpill > button:focus-visible, .bae-m-sortadd:focus-visible, .bae-m-queue-clear:focus-visible { outline: none; border-radius: var(--radius-control); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent); }
 .bae-m-main-body { flex: 1; min-height: 0; overflow: hidden; display: flex; }
@@ -35,6 +36,7 @@
 .bae-m-playpause-wait { position: relative; flex: none; display: inline-flex; }
 .bae-m-playpause-wait > .bae-waitarc { z-index: 1; pointer-events: none; }
 .bae-m-playpause { border: 0; padding: 0; font: inherit; position: relative; width: 48px; height: 48px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; background: var(--tile); color: var(--text-primary); fill: currentColor; }
+.bae-m-playpause:disabled > .bae-glyph { opacity: var(--opacity-off); }
 .bae-m-seek { height: 20px; font: var(--type-fine-weight) var(--type-fine-size)/var(--type-fine-line-height) var(--font-sans); }
 .bae-m-seek .bae-seek-time:first-child { width: 56px; text-align: right; }
 .bae-m-seek .bae-seek-time:last-child { width: 52px; }
@@ -145,6 +147,8 @@
 .bae-m-sortpill .bae-muted { display: inline-flex; fill: currentColor; }
 .bae-m-sortadd { width: var(--size-hit-target); height: var(--size-hit-target); display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-control); background: var(--control); color: var(--text-secondary); fill: currentColor; }
 .bae-m-checkbox { display: inline-flex; width: max-content; align-items: center; gap: var(--space-compact); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); white-space: nowrap; }
+/* SwiftUI's plain button style draws a disabled checkbox at half opacity. */
+.bae-plainbtn.bae-m-checkbox:disabled { opacity: 0.5; }
 /* The label in the detail role, on the 15pt line the app's checkbox takes from the role. */
 .bae-m-checkbox-box { position: relative; width: 14px; height: 14px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-bar); background: var(--field); box-shadow: inset 0 0 0 1px var(--hairline-strong); color: var(--on-accent-fill); }
 .bae-m-checkbox-on { background: var(--accent-fill); box-shadow: none; }
