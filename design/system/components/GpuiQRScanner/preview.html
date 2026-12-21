@@ -1,0 +1,19 @@
+<!-- @dsCard section="Windows and Linux" group="Welcome, joining and adding a device" height=1272 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiQRScanner</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function box(w, c) { return h('div', { style: { width: w } }, c); }
+
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Starting', box(360, h(B.GpuiQRScanner, { state: 'starting' }))),
+    W('Camera access off', box(360, h(B.GpuiQRScanner, { state: 'denied' }))),
+    W('No camera', box(360, h(B.GpuiQRScanner, { state: 'unavailable' }))),
+    W('Camera', box(360, h(B.GpuiQRScanner, { state: 'camera' })))));
+</script>
+</body>
+</html>

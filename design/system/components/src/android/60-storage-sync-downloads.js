@@ -75,7 +75,7 @@
       props.helper ? h('div', { className: 'bae-a-seg-helper' }, props.helper) : null);
   }
   var AndroidUsageKey = usageKey('a');
-  function AndroidStorageUsage(props) { return storageUsage(props, 'a'); }
+  function AndroidStorageUsage(props) { return storageUsage(props, 'a', AndroidUsageKey, 'on this phone'); }
   // The Pinning screen's bar: Back, the title, Retry and Pause or Resume.
   function AndroidPinningBar(props) {
     return h('header', { className: 'bae-a-dlbar' }, h(AndroidIconButton, { icon: 'back', label: 'Back' }), h('span', { className: 'bae-a-dlbar-title' }, 'Pinning'),

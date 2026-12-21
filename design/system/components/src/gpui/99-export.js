@@ -2,7 +2,12 @@
   // The Windows and Linux app's components: the Mac app's, made for this platform (MAC in mac/10-controls.js says how the two differ).
   var GPUI = { glyphs: 'gpui', localDevice: 'This computer', addedPicture: 'From this computer', appIcon: 'linux', sheetClass: 'bae-g-scrim-sheet', face: 'bae-g', windowControls: 'buttons', passwordAutoFill: false };
   GPUI.s3KeyRefusalHelp = 'Check the access key ID and secret access key.';
+  Object.assign(GPUI, {
+    deviceName: 'this computer',
+    cameraDenied: 'Camera access is off. Paste the code below instead.'
+  });
   [desktopControls, desktopCodes, desktopLibrary, desktopPersonPages, desktopPersonPictures, desktopSearchQueue, desktopStorageSync, desktopStorageManager, desktopRestoreCode, desktopWelcomeSync, desktopImport, desktopAlbumActions, desktopRatingsLists].forEach(function (make) { desktopParts(GPUI, make(GPUI)); });
+  desktopParts(GPUI, desktopLibrarySetup(GPUI));
   var GpuiAlert = GPUI.Alert, GpuiSheet = GPUI.Sheet, GpuiSheetFooter = GPUI.SheetFooter, GpuiModalHeader = GPUI.ModalHeader;
   var GpuiPopover = GPUI.Popover, GpuiPopUpButton = GPUI.PopUpButton, GpuiSavePanelFormat = GPUI.SavePanelFormat;
   var GpuiSection = GPUI.Section, GpuiBox = GPUI.Box, GpuiNote = GPUI.Note, GpuiDivider = GPUI.Divider;
@@ -24,7 +29,19 @@
   var GpuiStorageFooter = GPUI.StorageFooter, GpuiTransferQueueRate = GPUI.TransferQueueRate;
   var GpuiTransferSummary = GPUI.TransferSummary, GpuiTransferReadout = GPUI.TransferReadout;
   var GpuiFileRow = GPUI.FileRow, GpuiFileDetails = GPUI.FileDetails, GpuiFailedTransferRow = GPUI.FailedTransferRow, GpuiProgressRing = GPUI.ProgressRing;
+  var GpuiSettingsWindow = GPUI.SettingsWindow, GpuiSettingsSidebar = GPUI.SettingsSidebar, GpuiPageHeading = GPUI.PageHeading;
+  var GpuiNested = GPUI.Nested, GpuiFieldRow = GPUI.FieldRow, GpuiFileNameField = GPUI.FileNameField;
+  var GpuiWelcomeWindow = GPUI.WelcomeWindow, GpuiWelcomeHome = GPUI.WelcomeHome, GpuiWelcomeLibraryList = GPUI.WelcomeLibraryList;
+  var GpuiWelcomeActions = GPUI.WelcomeActions, GpuiQRScanner = GPUI.QRScanner;
+  var GpuiCloudHome = GPUI.CloudHome, GpuiS3Form = GPUI.S3Form, GpuiFolderPicker = GPUI.FolderPicker;
+  var GpuiInviteFields = GPUI.InviteFields, GpuiSyncStatus = GPUI.SyncStatus, GpuiStorageUsage = GPUI.StorageUsage, GpuiUsageKey = GPUI.UsageKey;
   window.Bae = Object.assign(window.Bae || {}, {
+    GpuiSettingsWindow: GpuiSettingsWindow, GpuiSettingsSidebar: GpuiSettingsSidebar, GpuiPageHeading: GpuiPageHeading,
+    GpuiNested: GpuiNested, GpuiFieldRow: GpuiFieldRow, GpuiFileNameField: GpuiFileNameField,
+    GpuiWelcomeWindow: GpuiWelcomeWindow, GpuiWelcomeHome: GpuiWelcomeHome, GpuiWelcomeLibraryList: GpuiWelcomeLibraryList,
+    GpuiWelcomeActions: GpuiWelcomeActions, GpuiQRScanner: GpuiQRScanner,
+    GpuiCloudHome: GpuiCloudHome, GpuiS3Form: GpuiS3Form, GpuiFolderPicker: GpuiFolderPicker,
+    GpuiInviteFields: GpuiInviteFields, GpuiSyncStatus: GpuiSyncStatus, GpuiStorageUsage: GpuiStorageUsage, GpuiUsageKey: GpuiUsageKey,
     GpuiAlert: GpuiAlert, GpuiSheet: GpuiSheet, GpuiSheetFooter: GpuiSheetFooter, GpuiModalHeader: GpuiModalHeader,
     GpuiPopover: GpuiPopover, GpuiPopUpButton: GpuiPopUpButton, GpuiSavePanelFormat: GpuiSavePanelFormat,
     GpuiSection: GpuiSection, GpuiBox: GpuiBox, GpuiNote: GpuiNote, GpuiDivider: GpuiDivider,

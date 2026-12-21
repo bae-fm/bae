@@ -1,0 +1,19 @@
+<!-- @dsCard section="Windows and Linux" group="Windows and screens" height=1596 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiSettingsSidebar</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  // The sidebar on the Settings window's background, which shows around its inset panel; flex keeps the panel's margins inside the fill.
+  function onWindow(c) { return h('div', { style: { display: 'flex', background: 'var(--background)' } }, c); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    N('Open pane', onWindow(h(B.GpuiSettingsSidebar, { pane: 'Library' }))),
+    N('With a status', onWindow(h(B.GpuiSettingsSidebar, { pane: 'Library', status: 'Offline', statusPane: 'Library' }))),
+    N('Status on another pane', onWindow(h(B.GpuiSettingsSidebar, { pane: 'Appearance', status: 'Offline', statusPane: 'Library', statusTone: 'warning' }))),
+    N('Status tone danger', onWindow(h(B.GpuiSettingsSidebar, { pane: 'Library', status: 'Offline', statusPane: 'Library', statusTone: 'danger' })))));
+</script>
+</body>
+</html>

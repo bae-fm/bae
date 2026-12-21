@@ -1,0 +1,19 @@
+<!-- @dsCard section="Windows and Linux" group="Windows and screens" height=3110 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiSettingsWindow</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell bae-preview-cell-fit' }, c)); }
+  function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('A pane', h(B.GpuiSettingsWindow, { pane: 'Library', title: 'Library' }, slot())),
+    W('A page in a pane', h(B.GpuiSettingsWindow, { pane: 'Library', title: 'Sync', back: 'Library' }, slot())),
+    W('A pane with a status', h(B.GpuiSettingsWindow, { pane: 'Library', title: 'Library', statusPane: 'Library', status: 'Offline', statusTone: 'warning' }, slot())),
+    W('In front', h(B.GpuiSettingsWindow, { pane: 'Save as', title: 'Save as', front: true }, slot())),
+    W('A pane with a danger status', h(B.GpuiSettingsWindow, { pane: 'Library', title: 'Library', statusPane: 'Library', status: 'Offline', statusTone: 'danger' }, slot()))));
+</script>
+</body>
+</html>

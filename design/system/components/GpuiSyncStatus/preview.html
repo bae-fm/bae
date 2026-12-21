@@ -1,0 +1,20 @@
+<!-- @dsCard section="Windows and Linux" group="Sync and sharing" height=518 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiSyncStatus</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Status', h(B.GpuiSyncStatus, { status: 'Signed out of S3', tone: 'warning' })),
+    W('No tone', h(B.GpuiSyncStatus, { status: 'Signed out of S3' })),
+    W('Cause', h(B.GpuiSyncStatus, { status: 'Signed out of S3', tone: 'warning', cause: 'Your changes stay on this computer.' })),
+    W('Countdown', h(B.GpuiSyncStatus, { status: 'Waiting to sync', tone: 'warning', cause: 'Dropbox asked bae to slow down.', countdown: 'Resuming in 42 seconds.' })),
+    W('Fix', h(B.GpuiSyncStatus, { status: 'Signed out of S3', tone: 'warning', fix: 'Sign in to S3…' })),
+    W('Last synced', h(B.GpuiSyncStatus, { status: 'Signed out of S3', tone: 'warning', lastSynced: '3 days ago' })),
+    W('Tone success', h(B.GpuiSyncStatus, { status: 'Signed out of S3', tone: 'success' }))));
+</script>
+</body>
+</html>

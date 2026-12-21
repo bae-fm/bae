@@ -1,0 +1,18 @@
+<!-- @dsCard section="Windows and Linux" group="Welcome, joining and adding a device" height=1142 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiWelcomeLibraryList</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Open', h(B.GpuiWelcomeLibraryList, null)),
+    W('Removing', h(B.GpuiWelcomeLibraryList, { state: 'removing' })),
+    W('Open failed', h(B.GpuiWelcomeLibraryList, { state: 'open-failed' })),
+    W('Unreadable', h(B.GpuiWelcomeLibraryList, { state: 'unreadable' })),
+    W('Damaged join', h(B.GpuiWelcomeLibraryList, { state: 'damaged-join' }))));
+</script>
+</body>
+</html>

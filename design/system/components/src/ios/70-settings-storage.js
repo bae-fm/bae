@@ -4,7 +4,7 @@
 
   // The Storage settings' head, as AndroidStorageUsage on iOS: the total on this iPhone, a bar of its parts, and a key of each part's size.
   var IosUsageKey = usageKey('i');
-  function IosStorageUsage(props) { return storageUsage(props, 'i'); }
+  function IosStorageUsage(props) { return storageUsage(props, 'i', IosUsageKey, 'on this iPhone'); }
 
   // The Pinning screen: an IosScreen titled Pinning, back to the library (`back`, Albums unless given), with Retry and Pause at the bar's end. Retry works only after a pin `failed`; Pause reads Resume while `paused`, and neither works while nothing pins (`idle`).
   function IosPinningScreen(props) {

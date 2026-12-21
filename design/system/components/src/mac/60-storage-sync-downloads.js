@@ -57,7 +57,8 @@
           h('path', { d: 'M0 8 7 0 14 8' })),
         h('div', { className: 'bae-m-popover-body' }, props.children));
     }
-    return { Popover: Popover, FactsGrid: FactsGrid, Notice: Notice, PlaceholderLine: placeholderLine, ErrorDetails: ErrorDetails };
+    function StorageUsage(props) { return storageUsage(props, 'm', P.UsageKey, 'on ' + P.deviceName); }
+    return { UsageKey: usageKey('m'), StorageUsage: StorageUsage, Popover: Popover, FactsGrid: FactsGrid, Notice: Notice, PlaceholderLine: placeholderLine, ErrorDetails: ErrorDetails };
   }
   desktopParts(MAC, desktopStorageSync(MAC));
   var MacFactsGrid = MAC.FactsGrid;
@@ -301,6 +302,4 @@
     if (!out.length) out.push(h(React.Fragment, { key: 'i' }, sec(null, row('i', h('div', { className: 'bae-m-actline bae-muted' }, 'Everything is up to date.')))));
     return h('div', { className: 'bae-m-actlist' }, out);
   }
-  // ---- Android: sync activity and Downloads ----
-  var MacUsageKey = usageKey('m');
-  function MacStorageUsage(props) { return storageUsage(props, 'm'); }
+  var MacUsageKey = MAC.UsageKey, MacStorageUsage = MAC.StorageUsage;

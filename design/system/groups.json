@@ -1399,7 +1399,7 @@
     "groups": [
       {
         "name": "Windows and screens",
-        "about": "The frame every board of the app sits in: the main window and its title bar.",
+        "about": "The main window, its title bar, the welcome window and the Settings window.",
         "subgroups": [
           {
             "name": "The main window",
@@ -1410,12 +1410,28 @@
           },
           {
             "name": "The title bar",
-            "about": "The title bar and its pieces: the section tabs, the Activity button and the avatar, then the window's own buttons.",
+            "about": "The title bar and its pieces, the app’s window buttons and the welcome window.",
             "components": [
               "GpuiTitleBar",
               "GpuiSectionTabs",
               "GpuiActivityButton",
-              "GpuiAvatarButton"
+              "GpuiAvatarButton",
+              "GpuiWelcomeWindow"
+            ]
+          },
+          {
+            "name": "The Settings window",
+            "about": "The Settings window, with its sidebar of panes and a pane's heading.",
+            "components": [
+              "GpuiSettingsWindow"
+            ]
+          },
+          {
+            "name": "The Settings sidebar and heading",
+            "about": "The Settings window's list of panes, and the heading at the top of a pane.",
+            "components": [
+              "GpuiSettingsSidebar",
+              "GpuiPageHeading"
             ]
           }
         ]
@@ -1472,7 +1488,9 @@
             "components": [
               "GpuiFormField",
               "GpuiToken",
-              "GpuiErrorLine"
+              "GpuiErrorLine",
+              "GpuiFieldRow",
+              "GpuiFileNameField"
             ]
           }
         ]
@@ -1489,7 +1507,8 @@
               "GpuiBox",
               "GpuiDisclosure",
               "GpuiNote",
-              "GpuiDivider"
+              "GpuiDivider",
+              "GpuiNested"
             ]
           },
           {
@@ -1753,8 +1772,23 @@
       },
       {
         "name": "Welcome, joining and adding a device",
-        "about": "The welcome steps let a person or a device join the library.",
+        "about": "The welcome window shows the person’s libraries and the steps to join a library or add a device.",
         "subgroups": [
+          {
+            "name": "The home",
+            "about": "The welcome window's home: the logo, the person's libraries and the actions.",
+            "components": [
+              "GpuiWelcomeHome"
+            ]
+          },
+          {
+            "name": "Libraries and actions",
+            "about": "The welcome window's list of libraries and its actions.",
+            "components": [
+              "GpuiWelcomeLibraryList",
+              "GpuiWelcomeActions"
+            ]
+          },
           {
             "name": "Joining: steps and codes",
             "about": "A step shows what to do, with buttons and a code to scan or match.",
@@ -1764,6 +1798,13 @@
               "GpuiScanCode",
               "GpuiMatchCode"
             ]
+          },
+          {
+            "name": "Joining: scanning a code",
+            "about": "The camera that reads another device's code.",
+            "components": [
+              "GpuiQRScanner"
+            ]
           }
         ]
       },
@@ -1771,6 +1812,34 @@
         "name": "Sync and sharing",
         "about": "Settings shows the library’s restore code and lets the person replace its S3 key.",
         "subgroups": [
+          {
+            "name": "Sync status",
+            "about": "How the library syncs, what stopped it, and when this device last synced.",
+            "components": [
+              "GpuiSyncStatus"
+            ]
+          },
+          {
+            "name": "The cloud home",
+            "about": "Where the library's data is, and what this device uses to reach it.",
+            "components": [
+              "GpuiCloudHome"
+            ]
+          },
+          {
+            "name": "Setting up S3",
+            "about": "The form that sets up an S3 cloud home.",
+            "components": [
+              "GpuiS3Form"
+            ]
+          },
+          {
+            "name": "Choosing a folder",
+            "about": "Choosing the Dropbox or OneDrive folder that holds the library.",
+            "components": [
+              "GpuiFolderPicker"
+            ]
+          },
           {
             "name": "The restore code",
             "about": "The library's restore code, as Settings shows it.",
@@ -1783,6 +1852,13 @@
             "about": "The access key ID and secret access key fields appear when the person replaces a key or joins an S3 library.",
             "components": [
               "GpuiS3KeyFields"
+            ]
+          },
+          {
+            "name": "The invite",
+            "about": "The form that invites someone to the library.",
+            "components": [
+              "GpuiInviteFields"
             ]
           }
         ]
@@ -1809,7 +1885,7 @@
       },
       {
         "name": "Storage and transfers",
-        "about": "The Storage Manager, its release table, its inspector and the transfers it shows.",
+        "about": "Storage usage, the Storage Manager and the transfers it shows.",
         "subgroups": [
           {
             "name": "The Storage Manager",
@@ -1846,6 +1922,14 @@
               "GpuiFileRow",
               "GpuiFileDetails",
               "GpuiFailedTransferRow"
+            ]
+          },
+          {
+            "name": "Usage on this computer",
+            "about": "What the library takes on this computer, by kind.",
+            "components": [
+              "GpuiStorageUsage",
+              "GpuiUsageKey"
             ]
           }
         ]

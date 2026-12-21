@@ -1,0 +1,18 @@
+<!-- @dsCard section="Windows and Linux" group="Fields" height=300 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiFieldRow</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Field', h(B.GpuiBox, null, h(B.GpuiFieldRow, { label: 'Name' }, h(B.GpuiTextField, { value: 'Home music' })))),
+    W('Note', h(B.GpuiBox, null, h(B.GpuiFieldRow, { label: 'Name' }, h(B.GpuiTextField, { value: 'Home music', note: 'People in this library see this name.' })))),
+    W('Control after', h(B.GpuiBox, null, h(B.GpuiFieldRow, { label: 'Name' }, h(B.GpuiTextField, { value: 'Home music' }), h(B.GpuiButton, null, 'Set up')))),
+    W('No label', h(B.GpuiBox, null, h(B.GpuiFieldRow, null, h(B.GpuiTextField, { label: 'Name', labelHidden: true })))),
+    W('Text aligned', h(B.GpuiBox, null, h(B.GpuiRow, { label: 'Home music' }), h(B.GpuiFieldRow, { alignText: true }, h(B.GpuiTextField, { label: 'Name', labelHidden: true, value: 'Home music' }))))));
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+<!-- @dsCard section="Windows and Linux" group="Welcome, joining and adding a device" height=4304 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiWelcomeHome</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell bae-preview-cell-fit' }, c)); }
+  function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Libraries', h(B.GpuiWelcomeWindow, null, h(B.GpuiWelcomeHome))),
+    W('Empty', h(B.GpuiWelcomeWindow, null, h(B.GpuiWelcomeHome, { empty: true }))),
+    W('Children', h(B.GpuiWelcomeWindow, null, h(B.GpuiWelcomeHome, null, slot()))),
+    W('Removing', h(B.GpuiWelcomeWindow, null, h(B.GpuiWelcomeHome, { state: 'removing' }))),
+    W('Open failed', h(B.GpuiWelcomeWindow, null, h(B.GpuiWelcomeHome, { state: 'open-failed' }))),
+    W('Unreadable', h(B.GpuiWelcomeWindow, null, h(B.GpuiWelcomeHome, { state: 'unreadable' }))),
+    W('Damaged join', h(B.GpuiWelcomeWindow, null, h(B.GpuiWelcomeHome, { state: 'damaged-join' })))));
+</script>
+</body>
+</html>

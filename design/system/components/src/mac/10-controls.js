@@ -1,7 +1,7 @@
   // ---- macOS ----
   // The Mac app's components are also the Windows and Linux app's (Gpui…, in gpui/): that app is a port of the Mac app, and draws each component as the Mac app does except where Windows and Linux differ. Each desktop file makes its components once for each platform (desktopControls, desktopLibrary and the rest), and each draws the platform's own components as P.<Name>.
   // What sets the platforms apart: `glyphs`, the Glyph set (SF Symbols on macOS, Material Symbols on Windows and Linux, since Apple licenses SF Symbols for its own platforms only); `appIcon`, the platform whose icon the alert shows; `sheetClass`, the system or in-window sheet style; `face`, the class on each component's root that sets its text face (none on macOS, whose styles draw SF); `windowControls`, the traffic lights at the window's top left (`lights`) or the app's own window buttons at the title bar's right (`buttons`); `passwordAutoFill`, whether the system offers saved passwords under an empty field.
-  var MAC = { glyphs: 'mac', localDevice: 'This Mac', addedPicture: 'From this Mac', appIcon: 'macos', sheetClass: 'bae-m-scrim-sheet', face: null, windowControls: 'lights', passwordAutoFill: true };
+  var MAC = { glyphs: 'mac', localDevice: 'This Mac', addedPicture: 'From this Mac', appIcon: 'macos', sheetClass: 'bae-m-scrim-sheet', face: null, windowControls: 'lights', deviceName: 'this Mac', cameraDenied: 'Camera access is off. Enable it in System Settings, or paste the code below.', passwordAutoFill: true };
   // <el> with the face class on each host element at its root, or at a fragment's: a component's own root, so the face reaches its parts and never a component that another passes in.
   function withFace(el, face) {
     if (!el || typeof el !== 'object') return el;
@@ -356,8 +356,74 @@
     function StepActions(props) {
       return h('div', { className: 'bae-m-step-actions' }, props.children);
     }
+    var PANES = ['Appearance', 'Library', 'Playback', 'Transfers', 'Storage', 'Import', 'Save as', 'Subsonic', 'Automation', 'About'];
+    // The welcome window: the rounded window, 690 by 600 unless given, with its screens stacked inside the window frame.
+    function WelcomeWindow(props) {
+      return h('div', { className: 'bae-m-window bae-m-window-column bae-m-welcomewin', style: { width: Number(props.width || 690), height: Number(props.height || 600) } },
+        P.windowControls === 'lights' ? macLights() : windowButtons(P), props.children);
+    }
+    // The camera's picture in the Scan a code sheet, 300pt tall with a card's corners. `state`: `starting` (the default) while the camera opens, `denied` when camera access is off, `unavailable` with no camera, `camera` once its picture shows. Until the picture shows, the area says why in secondary text on the well.
+    function QRScanner(props) {
+      var state = props.state || 'starting';
+      var words = { starting: 'Starting camera…', denied: P.cameraDenied, unavailable: 'No camera available. Paste the code below instead.' }[state];
+      return h('div', { className: cx('bae-m-qrscan', state === 'camera' && 'bae-m-qrscan-camera'), role: state === 'camera' ? 'img' : null, 'aria-label': state === 'camera' ? 'Camera' : null }, words ? h('span', null, words) : null);
+    }
+    // The Settings window's list of panes, on its inset panel; the window's traffic lights sit over its top. `pane` is the open pane, marked current as the app's sidebar marks its row selected; `status` puts a chip in `statusTone` (warning unless given) on `statusPane`; `statusLabel` names the chip to a screen reader when its own words draw a symbol.
+    function SettingsSidebar(props) {
+      return h('nav', { className: 'bae-m-sidebar', 'aria-label': 'Settings panes' },
+        PANES.map(function (p) {
+          var flagged = props.status && p === props.statusPane;
+          return h('button', { key: p, type: 'button', className: cx('bae-m-pane', p === props.pane && 'bae-m-pane-on'), 'aria-current': p === props.pane ? 'page' : null, 'aria-label': flagged ? p + ', ' + (props.statusLabel || props.status) : null },
+            h('span', null, p),
+            flagged ? h(StatusChip, { tone: props.statusTone || 'warning' }, props.status) : null);
+        }));
+    }
+    // A Settings pane's heading, with the back button before it on a page inside a pane (`back`, where the button goes back to).
+    function PageHeading(props) {
+      return h('div', { className: 'bae-m-heading' },
+        props.back ? h(P.BackButton, { to: props.back }) : null,
+        h('h1', null, props.title));
+    }
+    // The Settings window, 690 by 600 unless given: the panes’ sidebar beside the open pane under its heading (`title`, with `back` on a page inside a pane). `front`: the window stands in front of another window, so it casts the shadow macOS draws under a front window.
+    function SettingsWindow(props) {
+      return h('div', { className: cx('bae-m-window bae-m-settingswin', props.front && 'bae-m-window-front'), style: { width: Number(props.width || 690), height: Number(props.height || 600) } },
+        h(P.SettingsSidebar, { pane: props.pane, status: props.status, statusLabel: props.statusLabel, statusPane: props.statusPane, statusTone: props.statusTone }),
+        P.windowControls === 'lights' ? macLights(true) : windowButtons(P),
+        h('main', { className: 'bae-m-main' },
+          h(P.PageHeading, { title: props.title, back: props.back }),
+          props.children));
+    }
+    // What belongs to the row above it and is more than one setting: a field with its explanation under a switch, say. It joins that row as a nested row does, with no line between them, its text in secondary on the rows' left edge.
+    function Nested(props) {
+      return h('div', { className: 'bae-m-nested' }, kids(props.children));
+    }
+    // A row of a MacBox whose label takes a column labelWidth wide and whose field fills the rest.
+    function FieldRow(props) {
+      var fieldId = React.useId();
+      var children = kids(props.children);
+      var first = children.length ? inner(children[0]) : null;
+      var namesField = props.label != null && first && first.type === P.TextField && !first.props.code && first.props.label == null;
+      if (namesField) children[0] = rewrap(children[0], React.cloneElement(first, { inputId: fieldId }));
+      return h('div', { className: cx('bae-m-row', 'bae-m-fieldrow', props.alignText && 'bae-m-fieldrow-aligned') },
+        props.label == null ? null : h(namesField ? 'label' : 'span', { htmlFor: namesField ? fieldId : null, className: 'bae-m-fieldrow-label', style: { width: Number(props.labelWidth || 90) } }, props.label),
+        h('div', { className: 'bae-m-fieldrow-content' }, children));
+    }
+    // How Save as… names each track's file, one pattern for every format: the pattern's values as macOS's own tokens, with the text typed between them, a preview of a name it makes right under the field, as its help line, and the values it can add. `pattern`: the text, with each value in brackets ("[Artist] - [Album]"); `add`: comma-separated; `preview`: the name it shows; `error`: why the typed text makes no name, in the preview's place.
+    function FileNameField(props) {
+      var split = function (s) { return String(s || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean); };
+      var pieces = String(props.pattern || '').split(/(\[[^\]]*\])/).filter(function (x) { return x !== ''; });
+      // `label` sits above the field, at the row's leading edge where a MacRow's title sits, so the field runs the box's full width.
+      return h('div', { className: 'bae-m-filename' },
+        h('span', { className: 'bae-m-filename-label' }, props.label),
+        h('div', { className: cx('bae-m-tokenfield', props.error && 'bae-m-tokenfield-error'), role: 'textbox', 'aria-label': props.label, 'aria-invalid': props.error ? true : null }, pieces.map(function (t, i) { return t.charAt(0) === '[' ? h(P.Token, { key: i }, t.slice(1, -1)) : h('span', { key: i, className: 'bae-m-tokentext' }, t); })),
+        props.error ? h(P.ErrorLine, null, props.error)
+          : props.preview ? h('div', { className: 'bae-m-filename-preview' }, 'Preview: ', h('span', { className: 'bae-m-filename-name' }, props.preview)) : null,
+        h('div', { className: 'bae-m-filename-add' }, 'Add:', split(props.add).map(function (t) { return h('button', { key: t, type: 'button', className: 'bae-plainbtn bae-m-tokenadd' }, t); })));
+    }
     return { Window: Window, Alert: Alert, Sheet: Sheet, SheetFooter: SheetFooter, PopUpButton: PopUpButton, PopUpFace: PopUpFace,
       InfoTip: InfoTip, Row: Row, Step: Step, StepActions: StepActions,
+      WelcomeWindow: WelcomeWindow, QRScanner: QRScanner, SettingsSidebar: SettingsSidebar, PageHeading: PageHeading,
+      SettingsWindow: SettingsWindow, Nested: Nested, FieldRow: FieldRow, FileNameField: FileNameField,
       BackButton: BackButton, Item: Item, Button: Button,
       TextField: TextField, PortField: PortField, PinField: PinField, FormField: FormField, Token: Token, ErrorLine: ErrorLine,
       Section: Section, Box: Box, CopyText: CopyText, Disclosure: Disclosure, Note: Note,
@@ -370,75 +436,10 @@
   var MacSwitch = MAC.Switch, MacRadio = MAC.Radio, MacPictureChoice = MAC.PictureChoice, MacStepper = MAC.Stepper, MacAccentPicker = MAC.AccentPicker;
   var MacSection = MAC.Section, MacBox = MAC.Box, MacCopyText = MAC.CopyText, MacDisclosure = MAC.Disclosure, MacNote = MAC.Note;
   var MacTextField = MAC.TextField, MacPortField = MAC.PortField, MacPinField = MAC.PinField, MacFormField = MAC.FormField, MacToken = MAC.Token, MacErrorLine = MAC.ErrorLine;
-  var PANES = ['Appearance', 'Library', 'Playback', 'Transfers', 'Storage', 'Import', 'Save as', 'Subsonic', 'Automation', 'About'];
   // The traffic lights at a window's top left: close, minimize, zoom.
   // `inset`: over an inset sidebar, which sits 8pt in from the window's edge, so the lights keep their place on the sidebar's corner.
   // `inactive`: the window is not the key window, so macOS draws all three lights grey.
   function macLights(inset, inactive) { return h('div', { className: cx('bae-m-lights', inset && 'bae-m-lights-inset', inactive && 'bae-m-lights-inactive'), 'aria-hidden': true }, h('span', null), h('span', null), h('span', null)); }
-  // The welcome window: the rounded window, 690 by 600 unless given, its traffic lights at the top left, its screens stacked inside.
-  function MacWelcomeWindow(props) {
-    return h('div', { className: 'bae-m-window bae-m-window-column bae-m-welcomewin', style: { width: Number(props.width || 690), height: Number(props.height || 600) } },
-      macLights(), props.children);
-  }
-  // The camera's picture in the Scan a code sheet, 300pt tall with a card's corners. `state`: `starting` (the default) while the camera opens, `denied` when camera access is off, `unavailable` with no camera, `camera` once its picture shows. Until the picture shows, the area says why in secondary text on the well.
-  function MacQRScanner(props) {
-    var state = props.state || 'starting';
-    var words = { starting: 'Starting camera…', denied: 'Camera access is off. Enable it in System Settings, or paste the code below.', unavailable: 'No camera available. Paste the code below instead.' }[state];
-    return h('div', { className: cx('bae-m-qrscan', state === 'camera' && 'bae-m-qrscan-camera'), role: state === 'camera' ? 'img' : null, 'aria-label': state === 'camera' ? 'Camera' : null }, words ? h('span', null, words) : null);
-  }
-  var MacStep = MAC.Step;
-  var MacStepActions = MAC.StepActions;
-  // The Settings window's list of panes, on its inset panel; the window's traffic lights sit over its top. `pane` is the open pane, marked current as the app's sidebar marks its row selected; `status` puts a chip in `statusTone` (warning unless given) on `statusPane`; `statusLabel` names the chip to a screen reader when its own words draw a symbol.
-  function MacSettingsSidebar(props) {
-    return h('nav', { className: 'bae-m-sidebar', 'aria-label': 'Settings panes' },
-      PANES.map(function (p) {
-        var flagged = props.status && p === props.statusPane;
-        return h('button', { key: p, type: 'button', className: cx('bae-m-pane', p === props.pane && 'bae-m-pane-on'), 'aria-current': p === props.pane ? 'page' : null, 'aria-label': flagged ? p + ', ' + (props.statusLabel || props.status) : null },
-          h('span', null, p),
-          flagged ? h(StatusChip, { tone: props.statusTone || 'warning' }, props.status) : null);
-      }));
-  }
-  // A Settings pane's heading, with the back button before it on a page inside a pane (`back`, where the button goes back to).
-  function MacPageHeading(props) {
-    return h('div', { className: 'bae-m-heading' },
-      props.back ? h(MacBackButton, { to: props.back }) : null,
-      h('h1', null, props.title));
-  }
-  // The Settings window, 690 by 600 unless given: its traffic lights over the panes' sidebar, beside the open pane under its heading (`title`, with `back` on a page inside a pane). `front`: the window stands in front of another window, so it casts the shadow macOS draws under a front window.
-  function MacSettingsWindow(props) {
-    return h('div', { className: cx('bae-m-window', props.front && 'bae-m-window-front'), style: { width: Number(props.width || 690), height: Number(props.height || 600) } },
-      h(MacSettingsSidebar, { pane: props.pane, status: props.status, statusLabel: props.statusLabel, statusPane: props.statusPane, statusTone: props.statusTone }),
-      macLights(true),
-      h('main', { className: 'bae-m-main' },
-        h(MacPageHeading, { title: props.title, back: props.back }),
-        props.children));
-  }
-  // What belongs to the row above it and is more than one setting: a field with its explanation under a switch, say. It joins that row as a nested row does, with no line between them, its text in secondary on the rows' left edge.
-  function MacNested(props) {
-    return h('div', { className: 'bae-m-nested' }, kids(props.children));
-  }
-  var MacInfoTip = MAC.InfoTip;
-  var MacRow = MAC.Row;
-  // A row of a MacBox whose label takes a column labelWidth wide and whose field fills the rest.
-  function MacFieldRow(props) {
-    var fieldId = React.useId();
-    var children = kids(props.children);
-    var first = children.length ? inner(children[0]) : null;
-    var namesField = props.label != null && first && first.type === MacTextField && !first.props.code && first.props.label == null;
-    if (namesField) children[0] = rewrap(children[0], React.cloneElement(first, { inputId: fieldId }));
-    return h('div', { className: cx('bae-m-row', 'bae-m-fieldrow', props.alignText && 'bae-m-fieldrow-aligned') },
-      props.label == null ? null : h(namesField ? 'label' : 'span', { htmlFor: namesField ? fieldId : null, className: 'bae-m-fieldrow-label', style: { width: Number(props.labelWidth || 90) } }, props.label),
-      h('div', { className: 'bae-m-fieldrow-content' }, children));
-  }
-  // How Save as… names each track's file, one pattern for every format: the pattern's values as macOS's own tokens, with the text typed between them, a preview of a name it makes right under the field, as its help line, and the values it can add. `pattern`: the text, with each value in brackets ("[Artist] - [Album]"); `add`: comma-separated; `preview`: the name it shows; `error`: why the typed text makes no name, in the preview's place.
-  function MacFileNameField(props) {
-    var split = function (s) { return String(s || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean); };
-    var pieces = String(props.pattern || '').split(/(\[[^\]]*\])/).filter(function (x) { return x !== ''; });
-    // `label` sits above the field, at the row's leading edge where a MacRow's title sits, so the field runs the box's full width.
-    return h('div', { className: 'bae-m-filename' },
-      h('span', { className: 'bae-m-filename-label' }, props.label),
-      h('div', { className: cx('bae-m-tokenfield', props.error && 'bae-m-tokenfield-error'), role: 'textbox', 'aria-label': props.label, 'aria-invalid': props.error ? true : null }, pieces.map(function (t, i) { return t.charAt(0) === '[' ? h(MacToken, { key: i }, t.slice(1, -1)) : h('span', { key: i, className: 'bae-m-tokentext' }, t); })),
-      props.error ? h(MacErrorLine, null, props.error)
-        : props.preview ? h('div', { className: 'bae-m-filename-preview' }, 'Preview: ', h('span', { className: 'bae-m-filename-name' }, props.preview)) : null,
-      h('div', { className: 'bae-m-filename-add' }, 'Add:', split(props.add).map(function (t) { return h('button', { key: t, type: 'button', className: 'bae-plainbtn bae-m-tokenadd' }, t); })));
-  }
+  var MacWelcomeWindow = MAC.WelcomeWindow, MacQRScanner = MAC.QRScanner, MacStep = MAC.Step, MacStepActions = MAC.StepActions;
+  var MacSettingsSidebar = MAC.SettingsSidebar, MacPageHeading = MAC.PageHeading, MacSettingsWindow = MAC.SettingsWindow;
+  var MacNested = MAC.Nested, MacInfoTip = MAC.InfoTip, MacRow = MAC.Row, MacFieldRow = MAC.FieldRow, MacFileNameField = MAC.FileNameField;
