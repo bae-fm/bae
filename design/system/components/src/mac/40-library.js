@@ -11,7 +11,7 @@
       return h('button', {
         type: 'button',
         disabled: props.off ? true : null,
-        className: cx('bae-m-iconbtn', props.active && 'bae-m-iconbtn-on', props.faint && 'bae-m-iconbtn-faint', props.small && 'bae-m-iconbtn-small',
+        className: cx('bae-m-iconbtn', props.active && 'bae-m-iconbtn-on', props.faint && 'bae-m-iconbtn-faint', props.destructive && 'bae-m-iconbtn-destructive', props.small && 'bae-m-iconbtn-small',
           props.overlay ? 'bae-m-iconbtn-overlay' : props.boxed && 'bae-m-iconbtn-boxed', props.off && 'bae-off'),
         'aria-label': props.label || props.icon,
         'aria-haspopup': props.menu ? 'menu' : null,

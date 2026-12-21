@@ -10,14 +10,13 @@
   function anchor(height, c) { return h('div', { style: { position: 'relative', height: height, display: 'flex', justifyContent: 'center' } }, h('span', { style: { position: 'relative', width: 140, height: 22 } }, c)); }
   function row(title, props = {}) {
     var trail = props.remove
-      ? h(B.GpuiIconButton, { icon: 'close', size: 'badge', label: 'Remove ' + title, faint: true })
+      ? h(B.GpuiIconButton, { icon: 'close', size: 'badge', label: 'Remove ' + title, destructive: true })
       : h(B.GpuiIconButton, { icon: 'forward', size: 'small', label: 'Pick ' + title, faint: true });
     return h('div', { key: title + (props.missing ? '-missing' : ''), style: { padding: 'var(--space-compact) var(--space-related)' } },
       h(B.GpuiItem, { centerLead: true, centerTrail: true,
         lead: h(B.Artwork, { title: title, size: 'size-lead', radius: 'radius-artwork', missing: props.missing }),
         trail: trail },
-        h('div', { style: { display: 'flex', alignItems: 'center', minHeight: 'var(--size-hit-target)', gap: 'var(--space-compact)' } },
-          title, props.chip ? h(B.StatusChip, { tone: 'accent' }, props.chip) : null)));
+        title));
   }
   function loadingRow() {
     return h('div', { key: 'loading', style: { padding: 'var(--space-compact) var(--space-related)' } },
@@ -28,9 +27,9 @@
   }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     W('Picked and search', anchor(330, h(B.GpuiPickList, { picked: [row('Mara Quill', { remove: true })], placeholder: 'Find a thing, or type a new name', fieldLabel: 'Thing' }))),
-    W('Suggested', anchor(480, h(B.GpuiPickList, { picked: [row('Juno Vale', { remove: true, chip: 'New', missing: true })], suggested: [row('Juno Vale'), row('Juno Vale', { missing: true })], placeholder: 'Find a thing, or type a new name', fieldLabel: 'Thing' }))),
-    W('Searching', anchor(560, h(B.GpuiPickList, { picked: [row('Mara Quill', { remove: true })], placeholder: 'Find a thing, or type a new name', fieldLabel: 'Thing', query: 'Mara', found: [row('Mara Quill'), row('Mara Quill Quartet')], add: 'Add \u201cMara\u201d as a new one' }))),
-    W('Loading and a note', anchor(560, h(B.GpuiPickList, { picked: [row('Mara Quill', { remove: true })], placeholder: 'Find a thing, or type a new name', fieldLabel: 'Thing', query: 'Mara', found: [row('Mara Quill'), loadingRow()], note: 'bae cannot reach Discogs.', add: 'Add \u201cMara\u201d as a new one' })))));
+    W('Suggested', anchor(480, h(B.GpuiPickList, { picked: [row('Mara Quill', { remove: true })], suggested: [row('Mara Quill'), row('Mara Quill', { missing: true })], placeholder: 'Find a thing, or type a new name', fieldLabel: 'Thing' }))),
+    W('Searching', anchor(560, h(B.GpuiPickList, { picked: [row('Mara Quill', { remove: true })], placeholder: 'Find a thing, or type a new name', fieldLabel: 'Thing', query: 'Mara', found: [row('Mara Quill'), row('Mara Quill Quartet')], add: 'Add Mara as a new one' }))),
+    W('Loading and a note', anchor(560, h(B.GpuiPickList, { picked: [row('Mara Quill', { remove: true })], placeholder: 'Find a thing, or type a new name', fieldLabel: 'Thing', query: 'Mara', found: [row('Mara Quill'), loadingRow()], note: 'bae cannot reach Discogs.', add: 'Add Mara as a new one' })))));
 </script>
 </body>
 </html>

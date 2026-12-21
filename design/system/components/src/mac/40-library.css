@@ -16,6 +16,7 @@
 .bae-m-iconbtn-overlay, .bae-m-iconbtn-overlay:hover { border-radius: 999px; background: var(--scrim); color: var(--on-fill); }
 .bae-m-iconbtn-on { color: var(--accent); background: var(--accent-tint); }
 .bae-m-iconbtn-faint { color: var(--text-tertiary); }
+.bae-m-iconbtn-destructive, .bae-m-iconbtn-destructive:hover { color: var(--danger); }
 .bae-m-iconbtn:disabled { opacity: var(--opacity-off); }
 /* The accent's focus ring, as on MacButton, on the glyph buttons and the plain-text controls of the library heading, its sort and the queue heading. */
 .bae-m-iconbtn:focus-visible, .bae-m-libhead-title:focus-visible, .bae-m-sortpill > button:focus-visible, .bae-m-sortadd:focus-visible, .bae-m-queue-clear:focus-visible { outline: none; border-radius: var(--radius-control); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent); }
