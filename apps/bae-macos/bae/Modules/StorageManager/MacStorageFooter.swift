@@ -42,48 +42,51 @@ struct MacStorageFooter: View {
     }
 
     var body: some View {
-        HStack(spacing: ThemeSpace.group) {
-            if let summary {
-                summary
-            }
-            Spacer()
-            if let uploads = uploadQueue {
-                MacQueueRate(
-                    queue: .uploads,
-                    paused: uploads.wait == .paused(by: .person),
-                    hold: uploads.wait?.text
-                ) {
-                    StorageUploadRate()
+        VStack(spacing: 0) {
+            MacHairline()
+            HStack(spacing: ThemeSpace.group) {
+                if let summary {
+                    summary
                 }
-            }
-            if let downloads = downloadQueue {
-                MacQueueRate(
-                    queue: .downloads,
-                    paused: downloads.wait == .paused,
-                    hold: downloads.wait?.text
-                ) {
-                    if let active = downloads.active {
-                        StoragePinRate(releaseId: active)
+                Spacer()
+                if let uploads = uploadQueue {
+                    MacQueueRate(
+                        queue: .uploads,
+                        paused: uploads.wait == .paused(by: .person),
+                        hold: uploads.wait?.text
+                    ) {
+                        StorageUploadRate()
+                    }
+                }
+                if let downloads = downloadQueue {
+                    MacQueueRate(
+                        queue: .downloads,
+                        paused: downloads.wait == .paused,
+                        hold: downloads.wait?.text
+                    ) {
+                        if let active = downloads.active {
+                            StoragePinRate(releaseId: active)
+                        }
+                    }
+                }
+                if let outputs = outputQueue {
+                    MacQueueRate(
+                        queue: .outputs,
+                        paused: outputs.wait == .paused,
+                        hold: outputs.wait?.text
+                    ) {
+                        if let active = outputs.active {
+                            StorageOutputPercent(releaseId: active)
+                        }
                     }
                 }
             }
-            if let outputs = outputQueue {
-                MacQueueRate(
-                    queue: .outputs,
-                    paused: outputs.wait == .paused,
-                    hold: outputs.wait?.text
-                ) {
-                    if let active = outputs.active {
-                        StorageOutputPercent(releaseId: active)
-                    }
-                }
-            }
+            .lineLimit(1)
+            .foregroundStyle(Theme.textSecondary)
+            .themeText(.body)
+            .padding(.horizontal)
+            .padding(.vertical, ThemeSpace.related)
         }
-        .lineLimit(1)
-        .foregroundStyle(Theme.textSecondary)
-        .themeText(.body)
-        .padding(.horizontal)
-        .padding(.vertical, ThemeSpace.related)
         .countsLayout(countsBody)
     }
 }

@@ -254,7 +254,6 @@ private struct StorageReleaseList: View {
                                 .accessibilitySortPriority(-1)
                         }
                     }
-                    MacHairline()
                     MacStorageFooterContainer(
                         list: list,
                         store: storageManagerStore

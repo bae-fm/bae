@@ -1,5 +1,4 @@
 import BaeKit
-import BaeKitViews
 import SwiftUI
 
 @testable import Fixtures
@@ -61,15 +60,12 @@ extension ShotScene {
             let footer = ShotStorageList(store: fixture.storageManagerStore) {
                 store,
                 list in
-                VStack(spacing: 0) {
-                    MacHairline()
-                    MacStorageFooter(
-                        list: list,
-                        uploadQueue: store.uploadQueue,
-                        downloadQueue: store.downloadQueue,
-                        outputQueue: store.outputQueue
-                    )
-                }
+                MacStorageFooter(
+                    list: list,
+                    uploadQueue: store.uploadQueue,
+                    downloadQueue: store.downloadQueue,
+                    outputQueue: store.outputQueue
+                )
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .background(Theme.surfaceElevated)
