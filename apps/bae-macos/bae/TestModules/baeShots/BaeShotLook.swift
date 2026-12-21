@@ -29,6 +29,7 @@ private final class BaeShotDressing: ShotDressing {
     private let suite: String
     private let defaults: UserDefaults
     private let modals: ModalWindows
+    private weak var window: NSWindow?
 
     init(_ view: AnyView, framedAs frame: ShotFrame) {
         // One suite for each render in each process, so a capture that runs
@@ -80,6 +81,7 @@ private final class BaeShotDressing: ShotDressing {
     }
 
     func dress(_ window: NSWindow) {
+        self.window = window
         window.appearance = NSAppearance(named: .darkAqua)
         window.holdsSpinnersStill = true
     }
@@ -94,30 +96,34 @@ private final class BaeShotDressing: ShotDressing {
     /// layer it is on.
     var overlays: [ShotOverlay] {
         let layers = modals.panels
-        return layers.map { panel in
-            let covered = layers.contains {
-                modals.parent(of: $0) === panel
-                    && modals.cover(ofLayer: $0) == .presentingView
+        let sheetMenus = (window?.attachedSheet?.childWindows ?? [])
+            .compactMap { $0 as? NSPanel }
+            .filter { ShotMenuWindows.holds($0) && !layers.contains($0) }
+        return (layers + sheetMenus)
+            .map { panel in
+                let covered = layers.contains {
+                    modals.parent(of: $0) === panel
+                        && modals.cover(ofLayer: $0) == .presentingView
+                }
+                let reading: ShotOverlay.Reading =
+                    if covered {
+                        .unlisted
+                    }
+                    else if !ShotMenuWindows.holds(panel) {
+                        .before { tree, root in
+                            Self.playerStart(in: tree, root: root)
+                        }
+                    }
+                    else if let name = ShotMenuWindows.readBefore(panel) {
+                        .before { tree, _ in
+                            tree.nodes.firstIndex { $0.controlName == name }
+                        }
+                    }
+                    else {
+                        .last
+                    }
+                return ShotOverlay(panel: panel, reading: reading)
             }
-            let reading: ShotOverlay.Reading =
-                if covered {
-                    .unlisted
-                }
-                else if !ShotMenuWindows.holds(panel) {
-                    .before { tree, root in
-                        Self.playerStart(in: tree, root: root)
-                    }
-                }
-                else if let name = ShotMenuWindows.readBefore(panel) {
-                    .before { tree, _ in
-                        tree.nodes.firstIndex { $0.controlName == name }
-                    }
-                }
-                else {
-                    .last
-                }
-            return ShotOverlay(panel: panel, reading: reading)
-        }
     }
 
     func undress() {

@@ -252,6 +252,9 @@ extension ShotScene {
         history: [BridgeHistoryPlay] = [],
         historyPeople: [(id: String, name: String)] = [],
         artists: [BridgeArtistSummary] = [],
+        artistSearch: @escaping ArtistSearchOpener = { _ in
+            .fixed([], answers: UnansweredCount())
+        },
         composers: [BridgeComposerSummary] = [],
         personReads: PersonReads = PersonReads(),
         personEditorReads: PersonEditorReads = PersonEditorReads(),
@@ -272,6 +275,7 @@ extension ShotScene {
                 .fixed(artists, answers: UnansweredCount())
             },
             librarySearch: librarySearch,
+            artistSearch: artistSearch,
             historyList: boardHistoryList(history, people: historyPeople),
             playlistReads: PlaylistReads(
                 playlists: { .fixed(boardPlaylistList(playlists)) },

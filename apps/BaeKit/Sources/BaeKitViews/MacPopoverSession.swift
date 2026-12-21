@@ -58,12 +58,7 @@ import BaeKit
         private let anchor: MacMenuAnchor
         private let edge: Edge
         private let model: MacPopoverModel
-        private let panel = MacTransientPanel(
-            contentRect: .zero,
-            styleMask: [.borderless, .nonactivatingPanel],
-            backing: .buffered,
-            defer: false
-        )
+        private let panel: MacTransientPanel
         private let host: MacPopoverHostingView
         private var eventMonitor: Any?
         private var observers: [NSObjectProtocol] = []
@@ -79,6 +74,7 @@ import BaeKit
             anchor: MacMenuAnchor,
             edge: Edge,
             takesKeyboard: Bool,
+            keyboardFocus: ModalWindows.KeyboardFocus,
             onClose: @escaping @MainActor () -> Void
         ) {
             self.parent = parent
@@ -90,6 +86,12 @@ import BaeKit
                 content: content
             )
             self.model = model
+            panel = MacTransientPanel(
+                contentRect: .zero,
+                styleMask: keyboardFocus.panelStyle,
+                backing: .buffered,
+                defer: false
+            )
             host = MacPopoverHostingView(
                 rootView: AnyView(MacPopoverFace(model: model))
             )
@@ -102,10 +104,16 @@ import BaeKit
             panel.hasShadow = false
             panel.animationBehavior = .none
             panel.appearance = parent.effectiveAppearance
+            if keyboardFocus == .renderer {
+                panel.hidesOnDeactivate = false
+            }
             panel.contentView = host
             place()
             host.contentSizeChanged = { [weak self] in self?.place() }
-            panel.show(over: parent, takesKeyboard: takesKeyboard)
+            panel.show(
+                over: parent,
+                takesKeyboard: takesKeyboard && keyboardFocus == .interactive
+            )
             listen()
         }
 

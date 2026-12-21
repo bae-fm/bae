@@ -184,12 +184,18 @@ import BaeKitServices
             case interactive
             /// The screenshot renderer manages focus during a foreground turn.
             case renderer
+
+            var panelStyle: NSWindow.StyleMask {
+                self == .interactive
+                    ? [.borderless, .nonactivatingPanel]
+                    : [.borderless]
+            }
         }
 
         /// Whether layers fade in and out and alerts slide in. A host that
         /// captures a layer or an alert partway through turns this off.
         public let animates: Bool
-        private let keyboardFocus: KeyboardFocus
+        let keyboardFocus: KeyboardFocus
         /// Where the stack reports a presentation it cannot show.
         private let bugReporter: any BridgeBugReporter
 
@@ -270,8 +276,7 @@ import BaeKitServices
         ) -> LayerPanel {
             let panel = LayerPanel(
                 contentRect: frame,
-                styleMask: keyboardFocus == .interactive
-                    ? [.borderless, .nonactivatingPanel] : [.borderless],
+                styleMask: keyboardFocus.panelStyle,
                 backing: .buffered,
                 defer: false
             )

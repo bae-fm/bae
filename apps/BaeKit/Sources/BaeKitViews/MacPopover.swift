@@ -261,7 +261,9 @@ import BaeKit
                 over: window,
                 anchor: presentation.anchor,
                 edge: arrowEdge,
-                takesKeyboard: takesKeyboard
+                takesKeyboard: takesKeyboard,
+                keyboardFocus: hostedEnvironment.modals?.keyboardFocus
+                    ?? .interactive
             ) { [weak presentation] in
                 presentation?.session = nil
                 presented.wrappedValue = false

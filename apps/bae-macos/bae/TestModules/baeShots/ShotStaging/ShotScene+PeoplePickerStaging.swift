@@ -89,6 +89,21 @@ extension ShotScene {
     public static func artistPicker(_ example: ArtistPickerExample)
         -> some View
     {
+        MacPeoplePicker(
+            field: artistPickerField(example),
+            artistSearch: artistPickerSearch,
+            query: example.searches ? artistPickerQuery : "",
+            onChange: { _ in },
+            onClose: {}
+        )
+        .environment(\.debounceClock, artistPickerClock)
+        .environment(artistPickerSources(example))
+    }
+
+    static let artistPickerQuery = "Mara"
+    static var artistPickerClock: DebounceClock { DebounceClock(NoWaitClock()) }
+
+    static var artistPickerSearch: ArtistSearchOpener {
         let found = [
             BridgeArtistSearchResult(
                 artist: person("Mara Quill", id: "board-artist-Mara Quill"),
@@ -109,23 +124,17 @@ extension ShotScene {
                 )
             ),
         ]
+        return { _ in .fixed(found, answers: UnansweredCount()) }
+    }
+
+    static func artistPickerSources(_ example: ArtistPickerExample)
+        -> PersonSources
+    {
         let catalogState = catalogPeople(example)
-        return MacPeoplePicker(
-            field: artistPickerField(example),
-            artistSearch: { _ in .fixed(found, answers: UnansweredCount())
-            },
-            query: example.searches ? "Mara" : "",
-            onChange: { _ in },
-            onClose: {}
-        )
-        .environment(\.debounceClock, DebounceClock(NoWaitClock()))
-        .environment(
-            PersonSources(
-                catalogPeople: { _ in .fixed(catalogState) },
-                // A Discogs thumbnail's address is the board's name for
-                // its picture.
-                pictureBytes: { try BoardArtwork.data(named: $0) }
-            )
+        return PersonSources(
+            catalogPeople: { _ in .fixed(catalogState) },
+            // The board names the picture a Discogs thumbnail serves.
+            pictureBytes: { try BoardArtwork.data(named: $0) }
         )
     }
 

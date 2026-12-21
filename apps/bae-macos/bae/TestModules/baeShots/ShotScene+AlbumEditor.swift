@@ -1,3 +1,4 @@
+import AppKit
 import BaeKit
 import BaeKitServices
 import BaeKitStore
@@ -239,13 +240,23 @@ extension ShotScene {
     ) -> ShotStage {
         let uiStore = UiStore()
         let detailAnswered = AlbumDetailAnswered()
+        let artistPicker: AlbumArtistPickerShot? =
+            if case .artistPicker(let example) = stage {
+                AlbumArtistPickerShot(example)
+            }
+            else {
+                nil
+            }
         let backing = boardLibraryBacking(
             uiStore: uiStore,
             albumCount: 4,
             albums: boardAlbums(first: ("Northbound", 1974)),
             openAlbum: true,
             detailAnswered: detailAnswered,
-            detail: northboundAlbumDetail
+            detail: northboundAlbumDetail,
+            artistSearch: artistPickerSearch,
+            personSources: artistPicker.map { artistPickerSources($0.example) }
+                ?? PersonSources()
         )
         let images = coverGalleryImages(of: "Northbound")
         let session = editorSession(
@@ -268,11 +279,18 @@ extension ShotScene {
             images: images,
             size: size
         )
-        let shown = ShotStage(window, images: images) {
-            (backing.session.albums.list?.positionCount ?? 0) > 0
-                && detailAnswered.answered
-                && (stage != .saving || session.readingLine != nil)
-        }
+        let shown = ShotStage(
+            window.layerEnvironment {
+                $0.environment(\.debounceClock, artistPickerClock)
+            },
+            images: images,
+            isReady: {
+                (backing.session.albums.list?.positionCount ?? 0) > 0
+                    && detailAnswered.answered
+                    && (stage != .saving || session.readingLine != nil)
+            },
+            isDrawn: { host in artistPicker?.isDrawn(in: host) ?? true }
+        )
         return stage == .coverSheet
             ? shown.awaitingSheetOnSheet() : shown.awaitingSheet()
     }
@@ -346,19 +364,6 @@ extension ShotScene {
                 at: CGPoint(x: 116, y: 489),
                 over: editor
             )
-        case .artistPicker(let example):
-            // The dropdown reaches past the sheet's leading edge.
-            // The board's dropdown is centred under the field, its arrow in
-            // the middle of its 360-point top edge.
-            OverWindow.menu(
-                MacPopoverInPlace(arrowSide: .top, arrowOffset: 180) {
-                    artistPicker(example)
-                },
-                at: artistPickerOrigin(example),
-                size: CGSize(width: 440, height: 640),
-                overSheet: editor.environment(\.albumArtistPickerInLayer, true),
-                readBefore: String(localized: "Album year")
-            )
         default:
             editor
         }
@@ -400,19 +405,6 @@ extension ShotScene {
         return release
     }
 
-    /// Where the dropdown's face starts so that it hangs centred under the
-    /// field, as its board draws it: the field's width differs by example.
-    private static func artistPickerOrigin(_ example: ArtistPickerExample)
-        -> CGPoint
-    {
-        switch example {
-        case .open, .searching, .catalogsAnswering, .catalogsUnreachable:
-            CGPoint(x: -17.5, y: 123)
-        case .typedNew: CGPoint(x: 43.25, y: 123)
-        case .suggested: CGPoint(x: 1.25, y: 123)
-        }
-    }
-
     /// The top of the Country menu, as far as the board draws it: no answer,
     /// the Countries heading and fourteen countries.
     private static var countryMenu: some View {
@@ -438,5 +430,75 @@ extension ShotScene {
             highlighted: 0,
             kind: .popUp
         )
+    }
+}
+
+/// Opens the editor's artist field and waits for its search rows to appear.
+@MainActor
+private final class AlbumArtistPickerShot {
+    let example: ShotScene.ArtistPickerExample
+    private let artistName: String
+    private let search = SearchFocus()
+    private var opened = false
+    private var typed = false
+
+    init(_ example: ShotScene.ArtistPickerExample) {
+        self.example = example
+        artistName =
+            bridgeCreditLine(
+                credits: ShotScene.artistPickerField(example).credits
+                    .map(\.credited)
+            )
+            .text
+    }
+
+    func isDrawn(in host: NSView) -> Bool {
+        guard let sheet = host.window?.attachedSheet else { return false }
+        if !opened {
+            guard let nodes = try? AccessibilityTree.layerNodes(in: sheet),
+                let button = nodes.first(where: {
+                    $0.role == NSAccessibility.Role.button.rawValue
+                        && $0.enabled
+                        && $0.controlName?.hasPrefix(artistName) == true
+                })
+            else { return false }
+            do {
+                try HostedInput.click(button, in: sheet)
+            }
+            catch {
+                preconditionFailure("Cannot open the artist picker: \(error)")
+            }
+            opened = true
+            return false
+        }
+        guard let panel = sheet.childWindows?.first(where: { $0 is NSPanel }),
+            let content = panel.contentView,
+            let nodes = try? AccessibilityTree.layerNodes(in: panel),
+            nodes.contains(where: { $0.controlName == "Person" })
+        else { return false }
+        ShotMenuWindows.add(panel, readBefore: String(localized: "Album year"))
+        if example.searches, !typed {
+            typed = search.types(ShotScene.artistPickerQuery, in: content)
+            return false
+        }
+        guard searchRowsAreDrawn(nodes) else { return false }
+        return panel.makeFirstResponder(nil)
+    }
+
+    private func searchRowsAreDrawn(_ nodes: [AccessibilityTree.Node]) -> Bool {
+        switch example {
+        case .open, .typedNew:
+            true
+        case .suggested:
+            nodes.contains { $0.words == "Suggested" }
+        case .searching:
+            nodes.contains { $0.controlName?.hasPrefix("Mara Quinn") == true }
+        case .catalogsAnswering:
+            nodes.contains {
+                $0.controlName?.hasPrefix("Mara Quill Quartet") == true
+            }
+        case .catalogsUnreachable:
+            nodes.contains { $0.words?.contains("cannot reach") == true }
+        }
     }
 }

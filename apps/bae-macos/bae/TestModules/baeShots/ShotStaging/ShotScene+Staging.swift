@@ -402,7 +402,7 @@ enum ShotMenuWindows {
         names.object(forKey: window) as String?
     }
 
-    fileprivate static func add(_ window: NSWindow, readBefore: String?) {
+    static func add(_ window: NSWindow, readBefore: String?) {
         windows.add(window)
         if let readBefore {
             names.setObject(readBefore as NSString, forKey: window)
