@@ -1,3 +1,4 @@
+import AppKit
 import BaeKit
 import BaeKitServices
 import SwiftUI
@@ -27,11 +28,15 @@ extension ShotScene {
         ) {
             coverGallery(lightboxGallery(catalogs: .unlinked))
         },
-        stuckGalleryScene(
+        component(
             "mac.component.cover-gallery.embedded-stuck",
-            scrolled: 400,
-            height: 820
-        ),
+            width: 842,
+            height: 820,
+            images: coverGalleryImages(),
+            isDrawn: alignEmbeddedSection
+        ) {
+            coverGallery(lightboxGallery())
+        },
         stuckGalleryScene(
             "mac.component.cover-gallery.discogs-stuck",
             scrolled: 1_572,
@@ -100,6 +105,38 @@ extension ShotScene {
         ) {
             coverGallery(lightboxGallery(), height: height)
         }
+    }
+
+    /// SwiftUI estimates the height above the viewport while laying out the
+    /// lazy sections. Align the first archive booklet to the position the
+    /// preview shows when the Embedded heading is pinned.
+    private static func alignEmbeddedSection(in host: NSView) -> Bool {
+        guard let window = host.window,
+            let scroll = componentScrollView(in: host),
+            let list = try? ShotElementList.read(
+                board: "mac.component.cover-gallery.embedded-stuck",
+                window: window,
+                overlays: [],
+                size: host.bounds.size,
+                scale: ShotRenderer.scale
+            )
+        else { return false }
+        guard
+            let booklet = list.elements.first(where: {
+                $0.role == "button" && $0.label == "Booklet"
+            })
+        else {
+            _ = scrollPage(in: host, to: 400)
+            return false
+        }
+        let delta = booklet.bounds.y - 415
+        guard abs(delta) >= 0.5 else {
+            return list.elements.contains { $0.label == "Embedded" }
+        }
+        let clip = scroll.contentView
+        clip.scroll(to: NSPoint(x: 0, y: clip.bounds.origin.y + delta))
+        scroll.reflectScrolledClipView(clip)
+        return false
     }
 
     private static func galleryScene(
