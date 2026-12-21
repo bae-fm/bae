@@ -126,15 +126,15 @@ public struct IosSourceField: View {
             }
             .padding(ThemeSpace.compact)
         }
-        .background(
-            Theme.surfaceElevated,
-            in: .rect(cornerRadius: ThemeRadius.card)
-        )
-        .shadow(
-            color: Theme.shadow,
-            radius: Self.menuShadowBlur / 2,
-            y: Self.menuShadowOffset
-        )
+        .background {
+            RoundedRectangle(cornerRadius: ThemeRadius.card)
+                .fill(Theme.surfaceElevated)
+                .shadow(
+                    color: Theme.shadow,
+                    radius: Self.menuShadowBlur / 2,
+                    y: Self.menuShadowOffset
+                )
+        }
     }
 
     @ViewBuilder
