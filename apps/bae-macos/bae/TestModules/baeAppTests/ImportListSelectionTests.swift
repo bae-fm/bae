@@ -87,16 +87,7 @@ enum ImportListHosting {
             candidateKey: key,
             folderName: titles[0]
         )
-        let candidate = FakeImportCandidates.Candidate(
-            head: reads.head,
-            summary: reads.draft.summary,
-            albumArtists: reads.draft.albumArtists,
-            tracks: reads.draft.tracks,
-            files: reads.draft.files,
-            images: reads.draft.images,
-            filedAlbum: reads.draft.filedAlbum,
-            leftOut: reads.draft.leftOut
-        )
+        let candidate = FakeImportCandidates.Candidate(reads)
         let handle = FakeAppHandle(albumRows: [])
         let importing = handle.fakeImport
         importing.list.fixture.change {
@@ -255,7 +246,10 @@ struct AppImportList {
         var candidate = try #require(
             importing.candidates.candidates.value[row.candidateKey]
         )
-        candidate.summary?.metadataDraft.albumTitle = title
+        var summary = try #require(candidate.summary)
+        let request = try #require(slot.current?.request)
+        summary.metadataDraft.albumTitle = title
+        candidate.summary = summary
         importing.candidates.deliver(candidate, for: row.candidateKey)
         let updated = rows.change { items in
             items[position] = ImportListHosting.row(
@@ -264,7 +258,6 @@ struct AppImportList {
             )
             return items
         }
-        let request = try #require(slot.current?.request)
         importing.list.publish(
             ImportListHosting.answer(updated, for: request),
             for: request

@@ -87,19 +87,3 @@ enum ImportPaneFixture {
         )
     }
 }
-
-extension FakeImportCandidates.Candidate {
-    /// The reads of the candidate `reads` describes.
-    init(_ reads: MappingFixtures.CandidateReads) {
-        self.init(
-            head: reads.head,
-            summary: reads.draft.summary,
-            albumArtists: reads.draft.albumArtists,
-            tracks: reads.draft.tracks,
-            files: reads.draft.files,
-            images: reads.draft.images,
-            filedAlbum: reads.draft.filedAlbum,
-            leftOut: reads.draft.leftOut
-        )
-    }
-}
