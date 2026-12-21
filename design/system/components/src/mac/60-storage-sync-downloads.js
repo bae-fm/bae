@@ -69,21 +69,22 @@
     return h('div', { className: 'bae-m-table-head' }, cs.map(function (c, i) { return h('button', { key: i, type: 'button', className: cx('bae-m-table-th', c.right && 'bae-m-table-right') }, c.title, c.sort ? h(Glyph, { set: glyphs, name: 'down', size: 'badge', turn: c.sort === 'up' ? 180 : null, className: 'bae-muted' }) : null); }));
   }
   function tableTemplate(cs) { return cs.map(function (c, i) { return i === 0 ? 'minmax(' + c.w + 'px, 1fr)' : c.w + 'px'; }).join(' '); }
-  // A release's files in its Storage sheet, under the sheet's Files heading: the columns Name, Audio, Size and Kind, the file name in the text colour, its audio format as the app writes it, cut to the column (empty for a file that isn't audio) and size in secondary text, its kind in tertiary. Name, Size and Kind sort the table, Audio doesn't, but every heading is a button, as each header cell of AppKit's table is; `sort` is the column it sorts by and its direction (Name:up unless given), marked in its header. `files` lists them, one "name|audio|size|kind" each, separated by semicolons.
-  function MacReleaseFileTable(props) {
-    var sort = String(props.sort || 'Name:up').split(':');
-    var cs = cols('Name:200,Audio:120,Size:80,Kind:130').map(function (c) { if (c.title === sort[0]) c.sort = sort[1] || 'up'; return c; });
-    var rows = entries(props.files).map(function (f, i) {
-      return h('div', { key: i, className: cx('bae-m-table-tr', i % 2 && 'bae-m-table-alt') },
-        h('div', { className: 'bae-m-table-row' },
-          h('span', { className: 'bae-m-table-td' }, h('span', { className: 'bae-ellipsis' }, f[0])), h('span', { className: 'bae-m-table-td' }, h('span', { className: 'bae-muted bae-ellipsis' }, f[1] || '')),
-          h('span', { className: 'bae-m-table-td' }, h('span', { className: 'bae-muted bae-num' }, f[2])), h('span', { className: 'bae-m-table-td' }, h('span', { className: 'bae-m-tertiary' }, f[3]))));
-    });
-    return h('div', { style: { display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, padding: '0 var(--space-field-inset)' } },
-      h('div', { className: 'bae-m-table', style: { '--bae-cols': tableTemplate(cs) } }, tableHead(cs, MAC.glyphs), h('div', { className: 'bae-m-table-body' }, rows)));
-  }
-  // The Storage Manager uses the same layout and states on the desktop platforms.
+  // The Storage Manager and the Storage sheet use the same layout and states on the desktop platforms.
   function desktopStorageManager(P) {
+    // The Storage sheet's file table shows Name, Audio, Size and Kind. It draws the filename in primary text, audio format and size in secondary text, and kind in tertiary text. The audio column truncates long formats and stays blank for files without audio.
+    // Name, Size and Kind sort the table. `sort` marks the column and direction (Name:up by default). `files` supplies semicolon-separated "name|audio|size|kind" entries in display order.
+    function ReleaseFileTable(props) {
+      var sort = String(props.sort || 'Name:up').split(':');
+      var cs = cols('Name:200,Audio:120,Size:80,Kind:130').map(function (c) { if (c.title === sort[0]) c.sort = sort[1] || 'up'; return c; });
+      var rows = entries(props.files).map(function (f, i) {
+        return h('div', { key: i, className: cx('bae-m-table-tr', i % 2 && 'bae-m-table-alt') },
+          h('div', { className: 'bae-m-table-row' },
+            h('span', { className: 'bae-m-table-td' }, h('span', { className: 'bae-ellipsis' }, f[0])), h('span', { className: 'bae-m-table-td' }, h('span', { className: 'bae-muted bae-ellipsis' }, f[1] || '')),
+            h('span', { className: 'bae-m-table-td' }, h('span', { className: 'bae-muted bae-num' }, f[2])), h('span', { className: 'bae-m-table-td' }, h('span', { className: 'bae-m-tertiary' }, f[3]))));
+      });
+      return h('div', { style: { display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, padding: '0 var(--space-field-inset)' } },
+        h('div', { className: 'bae-m-table', style: { '--bae-cols': tableTemplate(cs) } }, tableHead(cs, P.glyphs), h('div', { className: 'bae-m-table-body' }, rows)));
+    }
     // The title and filters share a toolbar with the platform's window controls.
     function StorageToolbar(props) {
       var search = h(P.SearchField, { kind: 'filter', label: 'Filter', value: props.search, off: props.disabled });
@@ -259,7 +260,7 @@
       StorageWindow: StorageWindow, StorageToolbar: StorageToolbar, Table: Table, ReleaseCell: ReleaseCell,
       StorageCell: StorageCell, StorageChip: StorageChip, StorageFooter: StorageFooter, TransferQueueRate: TransferQueueRate,
       TransferSummary: TransferSummary, TransferReadout: TransferReadout, FileRow: FileRow, FileDetails: FileDetails,
-      FailedTransferRow: FailedTransferRow, ProgressRing: ProgressRing
+      FailedTransferRow: FailedTransferRow, ProgressRing: ProgressRing, ReleaseFileTable: ReleaseFileTable
     };
   }
   desktopParts(MAC, desktopStorageManager(MAC));
@@ -267,7 +268,7 @@
   var MacTransferReadout = MAC.TransferReadout, MacFileDetails = MAC.FileDetails, MacFileRow = MAC.FileRow;
   var MacReleaseCell = MAC.ReleaseCell, MacStorageCell = MAC.StorageCell, MacStorageFooter = MAC.StorageFooter;
   var MacStorageToolbar = MAC.StorageToolbar, MacTransferSummary = MAC.TransferSummary, MacFailedTransferRow = MAC.FailedTransferRow;
-  var MacTable = MAC.Table, MacStorageWindow = MAC.StorageWindow;
+  var MacTable = MAC.Table, MacStorageWindow = MAC.StorageWindow, MacReleaseFileTable = MAC.ReleaseFileTable;
   // A transfer in the Activity panel: what it does (`label`), how far it has got (`count`: done of total, or what holds the queue), then a bar filled to `progress` (none: a moving bar, as syncing draws, which counts nothing). `pausable` ends the line in Pause, or Resume while `paused`; pinning and moving to This Mac are one queue, so both lines' buttons act on it together.
   function MacTransferLine(props) {
     return h('div', { className: 'bae-m-actline bae-m-actline-xfer' },

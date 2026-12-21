@@ -1,0 +1,20 @@
+<!-- @dsCard section="Windows and Linux" group="Album page" height=900 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiCoverTile</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    N('Resting', h(B.GpuiCoverTile, { name: 'front.jpg', image: 'Low Tide Hours' })),
+    N('Selected', h(B.GpuiCoverTile, { name: 'front.jpg', image: 'Low Tide Hours', selected: true })),
+    N('Booklet spread', h(B.GpuiCoverTile, { name: 'front.jpg', image: 'Low Tide Hours booklet', ratio: 2 })),
+    N('Cover chip', h(B.GpuiCoverTile, { name: 'front.jpg', image: 'Low Tide Hours', cover: true })),
+    N('Second line', h(B.GpuiCoverTile, { name: 'front.jpg', image: 'Low Tide Hours', detail: '8 files' })),
+    N('Long name', h(B.GpuiCoverTile, { name: 'cover-front-scan-600dpi.jpg', image: 'Low Tide Hours' })),
+    N('Long name with chip', h(B.GpuiCoverTile, { name: 'cover-front-scan-600dpi.jpg', image: 'Low Tide Hours', cover: true }))));
+</script>
+</body>
+</html>

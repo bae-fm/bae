@@ -1,0 +1,23 @@
+<!-- @dsCard section="Windows and Linux" group="Album page" height=8312 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiCoverGallery</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Resting', h('div', { style: { height: 820 } }, h(B.GpuiCoverGallery, {}))),
+    W('Embedded stuck', h('div', { style: { height: 820 } }, h(B.GpuiCoverGallery, { scrolled: 'Embedded' }))),
+    W('Discogs stuck', h('div', { style: { height: 500 } }, h(B.GpuiCoverGallery, { scrolled: 'Discogs' }))),
+    W('Cover from a catalog', h('div', { style: { height: 820 } }, h(B.GpuiCoverGallery, { cover: 'Discogs:Front' }))),
+    W('Cover no listed picture matches', h('div', { style: { height: 820 } }, h(B.GpuiCoverGallery, { cover: 'orphan' }))),
+    W('No embedded pictures', h('div', { style: { height: 820 } }, h(B.GpuiCoverGallery, { embedded: '' }))),
+    W('Fetching', h('div', { style: { height: 820 } }, h(B.GpuiCoverGallery, { remote: 'fetching' }))),
+    W('Waiting catalog', h('div', { style: { height: 820 } }, h(B.GpuiCoverGallery, { remote: 'fetching', catalogs: 'Discogs:' }))),
+    W('Fetch failed', h('div', { style: { height: 820 } }, h(B.GpuiCoverGallery, { remote: 'failed' }))),
+    W('No linked release', h('div', { style: { height: 820 } }, h(B.GpuiCoverGallery, { remote: 'unlinked' })))));
+</script>
+</body>
+</html>

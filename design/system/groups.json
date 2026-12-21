@@ -1641,7 +1641,7 @@
       },
       {
         "name": "Album page",
-        "about": "An album open in the grid: its panel and header, and its tracks by side or disc.",
+        "about": "The album page shows the open album and its tracks. Related sheets show credits and let the person choose a cover.",
         "subgroups": [
           {
             "name": "The panel",
@@ -1676,10 +1676,26 @@
           },
           {
             "name": "Details, credits and saving",
-            "about": "The Credits popover lists the people who worked on a track. The Save as panel lets you choose a format.",
+            "about": "Details shows release credits. The Credits popover lists the people who worked on a track. Save as lets the person choose a format.",
             "components": [
+              "GpuiReleaseDetails",
               "GpuiTrackCredits",
               "GpuiSavePanelFormat"
+            ]
+          },
+          {
+            "name": "The cover gallery",
+            "about": "The gallery lets the person choose a cover from the release's pictures.",
+            "components": [
+              "GpuiCoverGallery",
+              "GpuiCoverTile"
+            ]
+          },
+          {
+            "name": "The cover preview",
+            "about": "The preview shows the selected picture.",
+            "components": [
+              "GpuiCoverPreview"
             ]
           },
           {
@@ -1921,7 +1937,16 @@
             "components": [
               "GpuiFileRow",
               "GpuiFileDetails",
-              "GpuiFailedTransferRow"
+              "GpuiFailedTransferRow",
+              "GpuiReleaseFileTable"
+            ]
+          },
+          {
+            "name": "A release's storage",
+            "about": "The Storage sheet shows where the release's files are.",
+            "components": [
+              "GpuiStorageBand",
+              "GpuiStorageState"
             ]
           },
           {

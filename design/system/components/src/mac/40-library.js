@@ -319,58 +319,58 @@
           h('div', { className: 'bae-m-trackcred-head' }, h('div', { className: 'bae-m-trackcred-title' }, props.title), h('div', { className: 'bae-muted' }, 'Track ' + props.position)),
           h(CreditSections, Object.assign({}, props, { platform: P.glyphs, narrow: true }))));
     }
-    return { PlaylistHeader: PlaylistHeader, PlaylistPage: PlaylistPage,
+    // The Details sheet's content, for a large sheet 1100pt wide, in two columns. On the left, 300pt wide: the cover, then the links to the catalogs that describe the release (`catalogs`, as SiteLinks takes them). On the right: the album page's own head with no actions (AlbumHeader: the title, the artist and year, and the release's edition, copy and audio lines, which come from `release`), then the credits (`musicians`, `works`, `production`, `other`), then Done in the sheet's top right corner. The release's files are not here. `release`, `musicians`, `works`, `production` and `other` are "a|b|c" entries separated by semicolons, as `detailEntries` reads them (`release` "label|value", the credits "name|role|tracks", the works "title|composers|tracks" with "+" before a part). Every person and work is a link to their page, the album's artist in the head included, and `hover` draws one link underlined, as it is under the pointer. A section with nothing in it is left out.
+    function ReleaseDetails(props) {
+      var fact = {};
+      detailEntries(props.release).forEach(function (e) { fact[e[0]] = e[1]; });
+      var lines = releaseLines(props.release).join(';');
+      // Musicians as tiles packed from the left: the person's round picture, their name, what they played, and the tracks when the credit covers only some.
+      var tiles = function (title, text) {
+        var e = detailEntries(text);
+        if (!e.length) return null;
+        return h('section', { key: title, className: 'bae-m-rd-sec', 'aria-label': title }, h('h3', { className: 'bae-cr-head' }, title),
+          h('div', { className: 'bae-m-rd-tiles' }, e.map(function (x, i) {
+            return h('div', { key: i, className: 'bae-m-rd-tile' }, h(Artwork, { title: x[0], size: 56, round: true }),
+              h('span', { className: 'bae-m-rd-who' }, creditLink(props, x[0]), h('span', { className: 'bae-muted bae-m-rd-instrument' }, x[1]), x[2] ? h('span', { className: 'bae-m-tertiary bae-m-rd-tracks' }, x[2]) : null));
+          })));
+      };
+      // Production and Other as rows on the sheet's shared grid: what the person did, their name, the tracks.
+      var rows = function (title, text) {
+        var e = detailEntries(text);
+        if (!e.length) return null;
+        return h('section', { key: title, className: 'bae-m-rd-sec', 'aria-label': title }, h('h3', { className: 'bae-cr-head' }, title),
+          h('div', { className: 'bae-m-rd-rows' }, e.map(function (x, i) {
+            return h('div', { key: i, className: 'bae-m-rd-row' }, h('span', { className: 'bae-muted' }, x[1]), creditLink(props, x[0], 'bae-cr-people'), h('span', { className: 'bae-m-tertiary' }, x[2] || ''));
+          })));
+      };
+      // Works as rows on the same grid: the work, "by" and its writers, the track. A work's parts are indented under it, each with its track.
+      var works = detailEntries(props.works);
+      var worksSec = works.length ? h('section', { key: 'Works', className: 'bae-m-rd-sec', 'aria-label': 'Works' }, h('h3', { className: 'bae-cr-head' }, 'Works'),
+        h('div', { className: 'bae-m-rd-rows' }, works.map(function (e, i) {
+          var part = e[0].charAt(0) === '+';
+          return h('div', { key: i, className: 'bae-m-rd-row' },
+            h('span', { className: cx(part && 'bae-m-rd-part') }, creditLink(props, part ? e[0].slice(1).trim() : e[0])),
+            h('span', { className: 'bae-muted bae-cr-people' }, e[1] ? linkedSentence('by ', String(e[1]).split(' and ').filter(Boolean), function (n) { return creditLink(props, n); }) : null),
+            h('span', { className: 'bae-m-tertiary' }, e[2] || ''));
+        }))) : null;
+      return h('div', { className: 'bae-m-reldet' },
+        h('div', { className: 'bae-m-rd-body' },
+          h('div', { className: 'bae-m-rd-col' },
+            h(Artwork, { title: props.title, size: 300, radius: 'radius-cover' }),
+            h(P.SiteLinks, { links: props.catalogs })),
+          h('div', { className: 'bae-m-rd-main' },
+            h(P.AlbumHeader, { title: props.title, artist: props.artist, year: fact['Released'], lines: lines, noActions: true, hover: props.hover }),
+            tiles('Musicians', props.musicians), worksSec, rows('Production', props.production), rows('Other', props.other))),
+        h('span', { className: 'bae-m-rd-done' }, h(P.Button, null, 'Done')));
+    }
+    return { ReleaseDetails: ReleaseDetails, PlaylistHeader: PlaylistHeader, PlaylistPage: PlaylistPage,
       TrackCredits: TrackCredits,
       AlbumSketch: AlbumSketch, SeekBar: SeekBar, IconButton: IconButton, MoreMenu: MoreMenu, PlayPause: PlayPause, Transport: Transport, VolumeSlider: VolumeSlider, NowPlayingBar: NowPlayingBar, SectionTabs: SectionTabs, ActivityButton: ActivityButton, AvatarButton: AvatarButton, TitleBar: TitleBar, MainWindow: MainWindow, LibraryHeading: LibraryHeading, AlbumGrid: AlbumGrid, AlbumTile: AlbumTile, TrackLead: TrackLead, TrackRow: TrackRow, Eyebrow: Eyebrow, CloseButton: CloseButton, ReleasePicker: ReleasePicker, AlbumHeader: AlbumHeader, HelpTag: HelpTag, AlbumPanel: AlbumPanel, TrackColumns: TrackColumns, SortPill: SortPill, SortCriteria: SortCriteria, Checkbox: Checkbox, ArtistGroupHeading: ArtistGroupHeading };
   }
   desktopParts(MAC, desktopLibrary(MAC));
   var MacSeekBar = MAC.SeekBar, MacIconButton = MAC.IconButton, MacMoreMenu = MAC.MoreMenu, MacPlayPause = MAC.PlayPause, MacTransport = MAC.Transport, MacVolumeSlider = MAC.VolumeSlider, MacNowPlayingBar = MAC.NowPlayingBar, MacSectionTabs = MAC.SectionTabs, MacActivityButton = MAC.ActivityButton, MacAvatarButton = MAC.AvatarButton, MacTitleBar = MAC.TitleBar, MacMainWindow = MAC.MainWindow, MacLibraryHeading = MAC.LibraryHeading, MacAlbumGrid = MAC.AlbumGrid, MacAlbumTile = MAC.AlbumTile, MacTrackLead = MAC.TrackLead, MacTrackRow = MAC.TrackRow, MacEyebrow = MAC.Eyebrow, MacCloseButton = MAC.CloseButton, MacReleasePicker = MAC.ReleasePicker, MacAlbumHeader = MAC.AlbumHeader, MacHelpTag = MAC.HelpTag, MacAlbumPanel = MAC.AlbumPanel, MacTrackColumns = MAC.TrackColumns, MacSortPill = MAC.SortPill, MacSortCriteria = MAC.SortCriteria, MacCheckbox = MAC.Checkbox, MacArtistGroupHeading = MAC.ArtistGroupHeading;
   var MacPlaylistHeader = MAC.PlaylistHeader, MacPlaylistPage = MAC.PlaylistPage;
-  var MacAlbumSketch = MAC.AlbumSketch;
-  // The Details sheet's content, for a large MacSheet 1100pt wide, in two columns. On the left, 300pt wide: the cover, then the links to the catalogs that describe the release (`catalogs`, as `MacSiteLinks` takes them). On the right: the album page's own head with no actions (`MacAlbumHeader`: the title, the artist and year, and the release's edition, copy and audio lines, which come from `release`), then the credits (`musicians`, `works`, `production`, `other`), then Done in the sheet's top right corner. The release's files are not here. `release`, `musicians`, `works`, `production` and `other` are "a|b|c" entries separated by semicolons, as `detailEntries` reads them (`release` "label|value", the credits "name|role|tracks", the works "title|composers|tracks" with "+" before a part). Every person and work is a link to their page, the album's artist in the head included, and `hover` draws one link underlined, as it is under the pointer. A section with nothing in it is left out.
-  function MacReleaseDetails(props) {
-    var fact = {};
-    detailEntries(props.release).forEach(function (e) { fact[e[0]] = e[1]; });
-    var lines = releaseLines(props.release).join(';');
-    // Musicians as tiles packed from the left: the person's round picture, their name, what they played, and the tracks when the credit covers only some.
-    var tiles = function (title, text) {
-      var e = detailEntries(text);
-      if (!e.length) return null;
-      return h('section', { key: title, className: 'bae-m-rd-sec', 'aria-label': title }, h('h3', { className: 'bae-cr-head' }, title),
-        h('div', { className: 'bae-m-rd-tiles' }, e.map(function (x, i) {
-          return h('div', { key: i, className: 'bae-m-rd-tile' }, h(Artwork, { title: x[0], size: 56, round: true }),
-            h('span', { className: 'bae-m-rd-who' }, creditLink(props, x[0]), h('span', { className: 'bae-muted bae-m-rd-instrument' }, x[1]), x[2] ? h('span', { className: 'bae-m-tertiary bae-m-rd-tracks' }, x[2]) : null));
-        })));
-    };
-    // Production and Other as rows on the sheet's shared grid: what the person did, their name, the tracks.
-    var rows = function (title, text) {
-      var e = detailEntries(text);
-      if (!e.length) return null;
-      return h('section', { key: title, className: 'bae-m-rd-sec', 'aria-label': title }, h('h3', { className: 'bae-cr-head' }, title),
-        h('div', { className: 'bae-m-rd-rows' }, e.map(function (x, i) {
-          return h('div', { key: i, className: 'bae-m-rd-row' }, h('span', { className: 'bae-muted' }, x[1]), creditLink(props, x[0], 'bae-cr-people'), h('span', { className: 'bae-m-tertiary' }, x[2] || ''));
-        })));
-    };
-    // Works as rows on the same grid: the work, "by" and its writers, the track. A work's parts are indented under it, each with its track.
-    var works = detailEntries(props.works);
-    var worksSec = works.length ? h('section', { key: 'Works', className: 'bae-m-rd-sec', 'aria-label': 'Works' }, h('h3', { className: 'bae-cr-head' }, 'Works'),
-      h('div', { className: 'bae-m-rd-rows' }, works.map(function (e, i) {
-        var part = e[0].charAt(0) === '+';
-        return h('div', { key: i, className: 'bae-m-rd-row' },
-          h('span', { className: cx(part && 'bae-m-rd-part') }, creditLink(props, part ? e[0].slice(1).trim() : e[0])),
-          h('span', { className: 'bae-muted bae-cr-people' }, e[1] ? linkedSentence('by ', String(e[1]).split(' and ').filter(Boolean), function (n) { return creditLink(props, n); }) : null),
-          h('span', { className: 'bae-m-tertiary' }, e[2] || ''));
-      }))) : null;
-    return h('div', { className: 'bae-m-reldet' },
-      h('div', { className: 'bae-m-rd-body' },
-        h('div', { className: 'bae-m-rd-col' },
-          h(Artwork, { title: props.title, size: 300, radius: 'radius-cover' }),
-          h(MacSiteLinks, { links: props.catalogs })),
-        h('div', { className: 'bae-m-rd-main' },
-          h(MacAlbumHeader, { title: props.title, artist: props.artist, year: fact['Released'], lines: lines, noActions: true, hover: props.hover }),
-          tiles('Musicians', props.musicians), worksSec, rows('Production', props.production), rows('Other', props.other))),
-      h('span', { className: 'bae-m-rd-done' }, h(MacButton, null, 'Done')));
-  }
+  var MacAlbumSketch = MAC.AlbumSketch, MacReleaseDetails = MAC.ReleaseDetails;
   var MacTrackCredits = MAC.TrackCredits;
   // Artists and composers: the list on the left, the selected one's page on the right in its card (`MacLibraryPage`), with no rule beside the list.
   function MacBrowseSplit(props) {

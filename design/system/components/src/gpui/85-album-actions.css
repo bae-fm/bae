@@ -1,0 +1,3 @@
+.bae-g:is(.bae-m-reldet, .bae-m-cgal, .bae-m-ctile, .bae-m-cpreview, .bae-m-sband, .bae-m-sband-rest) {
+  font-family: var(--font-sans);
+}
