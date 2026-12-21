@@ -3,7 +3,7 @@ import BaeKitViews
 import SwiftUI
 
 /// The mark of the site a person's link goes to, drawn in the secondary text
-/// colour, 18 points across: a template image of the asset catalog's
+/// colour, 18 points across by default: a template image of the asset catalog's
 /// `SiteMarks`, which both apps bundle. A website, MusicBrainz among them,
 /// draws a globe, since MusicBrainz's logo is a music note.
 struct SiteMark: View {
@@ -11,17 +11,16 @@ struct SiteMark: View {
     private var countsBody
 
     private let kind: SiteMarkKind
+    private let size: CGFloat
 
-    /// The side of the mark.
-    private static var side: CGFloat { 18 }
-
-    init(_ site: BridgeLinkSite) {
+    init(_ site: BridgeLinkSite, size: CGFloat = 18) {
         kind = SiteMarkKind(site: site)
+        self.size = size
     }
 
     var body: some View {
         mark
-            .frame(width: Self.side, height: Self.side)
+            .frame(width: size, height: size)
             .foregroundStyle(Theme.textSecondary)
             .accessibilityHidden(true)
             .countsLayout(countsBody)

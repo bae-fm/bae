@@ -25,6 +25,9 @@ extension ShotScene {
     ]
 
     private static func siteMark(_ id: String, _ site: BridgeLinkSite) -> ShotScene {
-        component(id) { SiteMark(site) }
+        component(id) {
+            SiteMark(site, size: 14)
+                .background(Theme.surfaceElevated)
+        }
     }
 }
