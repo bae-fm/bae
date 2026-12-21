@@ -11,10 +11,16 @@ extension ShotScene {
     /// so it and the preview's other rows draw for the design only.
     static let logoScenes: [ShotScene] = [
         component("ios.component.logo.pair") {
-            Logo(size: 120, bob: false, glow: false)
+            logoOnPreviewSurface()
         },
         component("ios.component.logo.no-kind") {
-            Logo(size: 120, bob: false, glow: false)
+            logoOnPreviewSurface()
         },
     ]
+
+    /// The shared logo preview puts both rows on the elevated surface.
+    private static func logoOnPreviewSurface() -> some View {
+        Logo(size: 120, bob: false, glow: false)
+            .background(Theme.surfaceElevated)
+    }
 }
