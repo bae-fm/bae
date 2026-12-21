@@ -291,14 +291,16 @@ extension HostedInput {
         }
     }
 
-    /// A press on `row`, which the window routes to the view it hits.
+    /// A press on the visible part of `row`. In a horizontally scrolling
+    /// table the middle of the full row can lie in the next pane.
     static func click(
         row: Int,
         in table: NSTableView,
         modifiers: NSEvent.ModifierFlags = []
     ) throws {
         let window = try #require(table.window)
-        let rect = table.rect(ofRow: row)
+        let rect = table.rect(ofRow: row).intersection(table.visibleRect)
+        try #require(!rect.isEmpty, "The table does not show row \(row).")
         try track(
             at: table.convert(NSPoint(x: rect.midX, y: rect.midY), to: nil),
             movement: nil,
