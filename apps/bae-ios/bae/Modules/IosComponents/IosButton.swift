@@ -70,6 +70,7 @@ public struct IosButton: View {
         }
         .iosButtonStyle(kind, destructive: isDestructive, large: isLarge)
         .disabled(isOff)
+        .compositingGroup()
         .opacity(isOff ? ThemeOpacity.off : 1)
         .countsLayout(countsBody)
     }
