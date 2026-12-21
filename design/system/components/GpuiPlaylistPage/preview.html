@@ -1,0 +1,24 @@
+<!-- @dsCard section="Windows and Linux" group="Queue, playlists and history" height=1000 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiPlaylistPage</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
+  function playlist(sharing, open) {
+    return h(B.GpuiPlaylistPage, {
+      name: 'Harbor evenings', owner: 'Ana', covers: 'Low Tide Hours, Paper Lanterns, Glass Harbor, Copper Sky', count: '12 tracks', length: '54 min',
+      sharing: sharing, options: sharing ? 'Edit playlist…,Delete playlist…' : null, optionsOpen: open, highlighted: open ? 'Shuffle' : null
+    }, slot('Tracks'));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Only me', playlist('Only me')),
+    W('Everyone', playlist('Everyone')),
+    W('No options', playlist()),
+    W('Options open', playlist('Only me', true))));
+</script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!-- @dsCard section="Windows and Linux" group="Queue, playlists and history" height=6720 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiSidePane</title></head>
+<body class="bae-preview" style="padding: 0;">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
+  function pane(props, ...children) {
+    return h('div', { style: { height: 600, display: 'flex' } }, h(B.GpuiSidePane, props, ...children));
+  }
+  function queue(options) {
+    return pane(Object.assign({ title: 'Low Tide Hours', artist: 'Mara Quill', playing: true, position: 0.35, elapsed: '1:42' }, options),
+      h(B.GpuiQueueSection, { title: 'Up next', clear: 'Clear up next' }),
+      h(B.GpuiTrackRow, { title: 'Margins', artist: 'Mara Quill', album: 'Northbound', cover: 'Northbound', duration: '4:55', remove: 'Remove from queue' }),
+      h(B.GpuiQueueSection, { title: 'Playing from · Low Tide Hours', clear: 'Clear playing from', shuffle: false }),
+      h(B.GpuiTrackRow, { title: 'Tin Roof', artist: 'Mara Quill', album: 'Low Tide Hours', cover: 'Low Tide Hours', duration: '5:41', remove: 'Remove from queue' }));
+  }
+  function playlist(name, note, covers) {
+    return h('div', { style: { display: 'flex', alignItems: 'center', paddingInline: 'var(--space-related)' } },
+      h(B.PlaylistPicture, { covers: covers, size: 'size-row-artwork' }),
+      h(B.GpuiRow, { label: name, note: note, button: true }));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Playing', queue({})),
+    W('Paused', queue({ playing: false })),
+    W('No cover', queue({ noCover: true })),
+    W('No album', queue({ noCover: true, goOff: true })),
+    W('No artist', queue({ artist: null })),
+    W('Empty', pane({ empty: true })),
+    W('Playlists', pane({ tab: 'Playlists' },
+      playlist('Late night', '12 tracks · Everyone', 'Low Tide Hours,Copper Sky,Small Hours,Paper Lanterns'),
+      playlist('Sunday mornings', '1 track · Everyone', 'Copper Sky'))),
+    W('Playlist open', pane({ tab: 'Playlists', back: 'Playlists' }, slot('The open playlist’s page'))),
+    W('History', pane({ tab: 'History', hang: 40 }, h(B.GpuiQueueSection, { title: 'Today', day: true, menu: 'Everyone' }), slot('The day’s plays'))),
+    W('History empty', pane({ tab: 'History', empty: true })),
+    W('History empty for a person', pane({ tab: 'History', empty: true, whose: 'Ben' }))));
+</script>
+</body>
+</html>

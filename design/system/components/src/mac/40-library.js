@@ -109,9 +109,9 @@
     function MainWindow(props) {
       var isType = function (c, t) { var p = inner(c); return p && p.type === t; };
       var all = kids(props.children);
-      var queue = all.filter(function (c) { return P.QueuePanel && isType(c, P.QueuePanel); });
+      var pane = all.filter(function (c) { return isType(c, P.SidePane); });
       var pause = all.filter(function (c) { return isType(c, P.SidePause); });
-      var content = all.filter(function (c) { return !(P.QueuePanel && isType(c, P.QueuePanel)) && !isType(c, P.SidePause); });
+      var content = all.filter(function (c) { return !isType(c, P.SidePane) && !isType(c, P.SidePause); });
       // The side-pause card disables the controls behind it and hides them from VoiceOver.
       var behind = function (key, child) {
         if (pause.length) return h('fieldset', { key: key, style: { display: 'contents' }, disabled: true, 'aria-hidden': true }, child);
@@ -119,7 +119,7 @@
       };
       return h('div', { className: 'bae-m-mainwin', style: { width: Number(props.width || 1200), height: Number(props.height || 760), flex: 'none' } }, P.windowControls === 'lights' ? macLights(false, props.inactive) : null,
         behind('bar', h(P.TitleBar, { inactive: props.inactive, section: props.section, search: props.search, searchFocused: props.searchFocused, sync: props.sync, avatar: props.avatar, avatarImage: props.avatarImage })),
-        behind('body', h('div', { className: 'bae-m-main-body' }, h('div', { className: 'bae-m-main-content' }, content), queue)),
+        behind('body', h('div', { className: 'bae-m-main-body' }, h('div', { className: 'bae-m-main-content' }, content), pane)),
         behind('player', h(P.NowPlayingBar, { title: props.trackTitle, artist: props.trackArtist, album: props.trackAlbum, noCover: props.trackNoCover, playing: props.playing, waiting: props.waiting, held: props.held, elapsed: props.elapsed, duration: props.duration, shuffle: props.shuffle, repeat: props.repeat, casting: props.casting, noVolume: props.noVolume, queueOpen: props.queueOpen })),
         pause);
     }
@@ -284,6 +284,25 @@
         h(Artwork, { title: props.name, size: 'size-row-artwork', radius: 'radius-artwork', missing: props.noImage }),
         h('div', { className: 'bae-m-groupheading-text' }, h('div', { className: 'bae-m-groupheading-name' }, props.name)));
     }
+    // A playlist page's head, laid out as the album page's: the picture beside a column of the name (up to two lines), the owner on a line of their own, the facts line (count and length), then Play and the ⋯ under the text, at its start. The ⋯ menu offers Shuffle to everyone, then the owner's `options`; `optionsOpen` draws it open, `highlighted` the item under the pointer. The picture is as tall as the text column. `sharing`: on the person's own playlist, who sees it, as a lock (Only me) or people (Everyone) glyph at the facts line's end; a playlist someone else shared shows nothing about sharing.
+    function PlaylistHeader(props) {
+      var shared = props.sharing ? h('span', { className: 'bae-m-plpage-sharing', role: 'img', 'aria-label': props.sharing, title: props.sharing }, h(Glyph, { set: P.glyphs, name: props.sharing === 'Everyone' ? 'people' : 'lock', size: 'small' })) : null;
+      return h('div', { className: 'bae-m-plpage-head' },
+        h(PlaylistPicture, { covers: props.covers, size: 103, radius: 'radius-cover' }),
+        h('div', { className: 'bae-m-plpage-text' },
+          h('h1', { className: 'bae-m-plpage-name' }, props.name),
+          h(P.PersonTag, { name: props.owner, strong: true }),
+          h('div', { className: 'bae-m-plpage-facts' }, [props.count, props.length].join(' · '), shared),
+          h('div', { className: 'bae-m-plpage-actions' },
+            h(P.Button, { kind: 'primary', labelTowardStart: true }, 'Play'),
+            h(P.MoreMenu, { boxed: true, label: 'Playlist options', items: ['Shuffle'].concat(list(props.options)).join(','), open: props.optionsOpen, highlighted: props.highlighted }))));
+    }
+    // A playlist's page inside the side pane's Playlists tab, whose head shows the back button to the list (`SidePane`'s `back`): its header (`PlaylistHeader`, which takes the same props), then its tracks as children, `TrackRow`s.
+    function PlaylistPage(props) {
+      return h('section', { className: 'bae-m-plpage' },
+        h(P.PlaylistHeader, { name: props.name, owner: props.owner, covers: props.covers, count: props.count, length: props.length, sharing: props.sharing, options: props.options, optionsOpen: props.optionsOpen, highlighted: props.highlighted }),
+        h('div', { className: 'bae-m-plpage-tracks' }, props.children));
+    }
     // A sketch of the open album's head at the level of detail `level` names (`less` or `more`), for the Detail setting in Appearance: the title and artist as bars, the release's two lines in words for `more`, then Play, Details and ⋯ as plain shapes. It leaves out the cover, so the one difference between the two levels is what the eye finds.
     function AlbumSketch(props) {
       var bar = function (cls, w) { return h('i', { className: 'bae-m-sketch-' + cls, style: { width: w } }); };
@@ -293,30 +312,12 @@
           props.level === 'more' ? h('div', { className: 'bae-m-sketch-lines' }, h('span', null, 'Harbor Records HR-1042 · US'), h('span', null, 'CD · 52 min')) : null,
           h('div', { className: 'bae-m-sketch-actions' }, h('i', { className: 'bae-m-sketch-play' }), h('i', { className: 'bae-m-sketch-btn' }), h('i', { className: 'bae-m-sketch-more' }))));
     }
-    return { AlbumSketch: AlbumSketch, SeekBar: SeekBar, IconButton: IconButton, MoreMenu: MoreMenu, PlayPause: PlayPause, Transport: Transport, VolumeSlider: VolumeSlider, NowPlayingBar: NowPlayingBar, SectionTabs: SectionTabs, ActivityButton: ActivityButton, AvatarButton: AvatarButton, TitleBar: TitleBar, MainWindow: MainWindow, LibraryHeading: LibraryHeading, AlbumGrid: AlbumGrid, AlbumTile: AlbumTile, TrackLead: TrackLead, TrackRow: TrackRow, Eyebrow: Eyebrow, CloseButton: CloseButton, ReleasePicker: ReleasePicker, AlbumHeader: AlbumHeader, HelpTag: HelpTag, AlbumPanel: AlbumPanel, TrackColumns: TrackColumns, SortPill: SortPill, SortCriteria: SortCriteria, Checkbox: Checkbox, ArtistGroupHeading: ArtistGroupHeading };
+    return { PlaylistHeader: PlaylistHeader, PlaylistPage: PlaylistPage,
+      AlbumSketch: AlbumSketch, SeekBar: SeekBar, IconButton: IconButton, MoreMenu: MoreMenu, PlayPause: PlayPause, Transport: Transport, VolumeSlider: VolumeSlider, NowPlayingBar: NowPlayingBar, SectionTabs: SectionTabs, ActivityButton: ActivityButton, AvatarButton: AvatarButton, TitleBar: TitleBar, MainWindow: MainWindow, LibraryHeading: LibraryHeading, AlbumGrid: AlbumGrid, AlbumTile: AlbumTile, TrackLead: TrackLead, TrackRow: TrackRow, Eyebrow: Eyebrow, CloseButton: CloseButton, ReleasePicker: ReleasePicker, AlbumHeader: AlbumHeader, HelpTag: HelpTag, AlbumPanel: AlbumPanel, TrackColumns: TrackColumns, SortPill: SortPill, SortCriteria: SortCriteria, Checkbox: Checkbox, ArtistGroupHeading: ArtistGroupHeading };
   }
   desktopParts(MAC, desktopLibrary(MAC));
   var MacSeekBar = MAC.SeekBar, MacIconButton = MAC.IconButton, MacMoreMenu = MAC.MoreMenu, MacPlayPause = MAC.PlayPause, MacTransport = MAC.Transport, MacVolumeSlider = MAC.VolumeSlider, MacNowPlayingBar = MAC.NowPlayingBar, MacSectionTabs = MAC.SectionTabs, MacActivityButton = MAC.ActivityButton, MacAvatarButton = MAC.AvatarButton, MacTitleBar = MAC.TitleBar, MacMainWindow = MAC.MainWindow, MacLibraryHeading = MAC.LibraryHeading, MacAlbumGrid = MAC.AlbumGrid, MacAlbumTile = MAC.AlbumTile, MacTrackLead = MAC.TrackLead, MacTrackRow = MAC.TrackRow, MacEyebrow = MAC.Eyebrow, MacCloseButton = MAC.CloseButton, MacReleasePicker = MAC.ReleasePicker, MacAlbumHeader = MAC.AlbumHeader, MacHelpTag = MAC.HelpTag, MacAlbumPanel = MAC.AlbumPanel, MacTrackColumns = MAC.TrackColumns, MacSortPill = MAC.SortPill, MacSortCriteria = MAC.SortCriteria, MacCheckbox = MAC.Checkbox, MacArtistGroupHeading = MAC.ArtistGroupHeading;
-  // ---- macOS library, which the Windows and Linux app does not draw yet ----
-  // A playlist page's head, laid out as the album page's: the picture beside a column of the name (up to two lines), the owner on a line of their own, the facts line (count and length), then Play and the ⋯ under the text, at its start. The ⋯ menu offers Shuffle to everyone, then the owner's `options`; `optionsOpen` draws it open, `highlighted` the item under the pointer. The picture is as tall as the text column. `sharing`: on the person's own playlist, who sees it, as a lock (Only me) or people (Everyone) glyph at the facts line's end; a playlist someone else shared shows nothing about sharing.
-  function MacPlaylistHeader(props) {
-    var shared = props.sharing ? h('span', { className: 'bae-m-plpage-sharing', role: 'img', 'aria-label': props.sharing, title: props.sharing }, h(Glyph, { set: 'mac', name: props.sharing === 'Everyone' ? 'people' : 'lock', size: 'small' })) : null;
-    return h('div', { className: 'bae-m-plpage-head' },
-      h(PlaylistPicture, { covers: props.covers, size: 103, radius: 'radius-cover' }),
-      h('div', { className: 'bae-m-plpage-text' },
-        h('h1', { className: 'bae-m-plpage-name' }, props.name),
-        h(MacPersonTag, { name: props.owner, strong: true }),
-        h('div', { className: 'bae-m-plpage-facts' }, [props.count, props.length].join(' · '), shared),
-        h('div', { className: 'bae-m-plpage-actions' },
-          h(MacButton, { kind: 'primary', labelTowardStart: true }, 'Play'),
-          h(MacMoreMenu, { boxed: true, label: 'Playlist options', items: ['Shuffle'].concat(list(props.options)).join(','), open: props.optionsOpen, highlighted: props.highlighted }))));
-  }
-  // A playlist's page inside the side pane's Playlists tab, whose head shows the back button to the list (`MacQueuePanel`'s `back`): its header (`MacPlaylistHeader`, which takes the same props), then its tracks as children, `MacTrackRow`s.
-  function MacPlaylistPage(props) {
-    return h('section', { className: 'bae-m-plpage' },
-      h(MacPlaylistHeader, { name: props.name, owner: props.owner, covers: props.covers, count: props.count, length: props.length, sharing: props.sharing, options: props.options, optionsOpen: props.optionsOpen, highlighted: props.highlighted }),
-      h('div', { className: 'bae-m-plpage-tracks' }, props.children));
-  }
+  var MacPlaylistHeader = MAC.PlaylistHeader, MacPlaylistPage = MAC.PlaylistPage;
   var MacAlbumSketch = MAC.AlbumSketch;
   // The Details sheet's content, for a large MacSheet 1100pt wide, in two columns. On the left, 300pt wide: the cover, then the links to the catalogs that describe the release (`catalogs`, as `MacSiteLinks` takes them). On the right: the album page's own head with no actions (`MacAlbumHeader`: the title, the artist and year, and the release's edition, copy and audio lines, which come from `release`), then the credits (`musicians`, `works`, `production`, `other`), then Done in the sheet's top right corner. The release's files are not here. `release`, `musicians`, `works`, `production` and `other` are "a|b|c" entries separated by semicolons, as `detailEntries` reads them (`release` "label|value", the credits "name|role|tracks", the works "title|composers|tracks" with "+" before a part). Every person and work is a link to their page, the album's artist in the head included, and `hover` draws one link underlined, as it is under the pointer. A section with nothing in it is left out.
   function MacReleaseDetails(props) {

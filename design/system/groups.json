@@ -1657,7 +1657,7 @@
       },
       {
         "name": "Playing",
-        "about": "What plays now: the now playing bar, its controls, the seek bar and the pause between sides.",
+        "about": "The now playing bar controls playback, volume and the choice of receiver.",
         "subgroups": [
           {
             "name": "Now playing",
@@ -1682,17 +1682,44 @@
             "components": [
               "GpuiSidePause"
             ]
+          },
+          {
+            "name": "Play on",
+            "about": "The picker lists receivers and shows which one plays.",
+            "components": [
+              "GpuiCastPopover",
+              "GpuiCastRow"
+            ]
           }
         ]
       },
       {
         "name": "Queue, playlists and history",
-        "about": "The track rows every list draws, and the tag that names a person.",
+        "about": "The side pane shows what plays next, playlists and past plays.",
         "subgroups": [
           {
-            "name": "Playlists",
-            "about": "The tag that names a person.",
+            "name": "The side pane",
+            "about": "Tabs switch between Queue, Playlists and History.",
             "components": [
+              "GpuiSidePane"
+            ]
+          },
+          {
+            "name": "Queue sections",
+            "about": "Headings separate the queue sections. Placeholders mark tracks that bae is loading. A line marks where a track will go when you drop it.",
+            "components": [
+              "GpuiSidePaneHeader",
+              "GpuiQueueSection",
+              "GpuiQueuePlaceholderRow",
+              "GpuiQueueInsertLine"
+            ]
+          },
+          {
+            "name": "Playlists",
+            "about": "The playlist page shows the playlist’s picture, name, owner and tracks.",
+            "components": [
+              "GpuiPlaylistPage",
+              "GpuiPlaylistHeader",
               "GpuiPersonTag"
             ]
           },
@@ -1702,13 +1729,6 @@
             "components": [
               "GpuiTrackRow",
               "GpuiTrackLead"
-            ]
-          },
-          {
-            "name": "Queue sections",
-            "about": "The insertion line shows where a dragged track will go.",
-            "components": [
-              "GpuiQueueInsertLine"
             ]
           }
         ]

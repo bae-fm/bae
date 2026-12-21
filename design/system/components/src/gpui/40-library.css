@@ -4,3 +4,5 @@
 /* The title bar: no traffic lights at the left, so its content starts at the window's edge inset, and the window's own buttons end it at the right. */
 .bae-g.bae-m-titlebar { padding-left: var(--space-edge); }
 .bae-g-window-buttons { flex: none; display: flex; align-items: center; gap: var(--space-inline); margin-left: var(--space-section); }
+/* Centre the Material glyph on the facts line without letting its square box increase the header height. */
+.bae-g.bae-m-plpage-head .bae-m-plpage-sharing { height: var(--type-detail-line-height); align-items: center; }

@@ -1,6 +1,6 @@
   // ---- Windows and Linux ----
-  // The Windows and Linux app's components: the Mac app's, made for this platform (MAC in mac/10-controls.js says how the two differ). The app has no queue panel yet.
-  var GPUI = { glyphs: 'gpui', localDevice: 'This computer', appIcon: 'linux', sheetClass: 'bae-g-scrim-sheet', face: 'bae-g', windowControls: 'buttons', passwordAutoFill: false, QueuePanel: null };
+  // The Windows and Linux app's components: the Mac app's, made for this platform (MAC in mac/10-controls.js says how the two differ).
+  var GPUI = { glyphs: 'gpui', localDevice: 'This computer', appIcon: 'linux', sheetClass: 'bae-g-scrim-sheet', face: 'bae-g', windowControls: 'buttons', passwordAutoFill: false };
   [desktopControls, desktopCodes, desktopLibrary, desktopPersonPages, desktopSearchQueue, desktopStorageSync, desktopStorageManager, desktopRestoreCode, desktopWelcomeSync, desktopImport, desktopAlbumActions, desktopRatingsLists].forEach(function (make) { desktopParts(GPUI, make(GPUI)); });
   var GpuiAlert = GPUI.Alert, GpuiSheet = GPUI.Sheet, GpuiSheetFooter = GPUI.SheetFooter, GpuiModalHeader = GPUI.ModalHeader;
   var GpuiPopover = GPUI.Popover, GpuiPopUpButton = GPUI.PopUpButton, GpuiSavePanelFormat = GPUI.SavePanelFormat;
@@ -28,6 +28,8 @@
     GpuiCopyText: GpuiCopyText, GpuiFactsGrid: GpuiFactsGrid, GpuiDisclosure: GpuiDisclosure,
     GpuiTextField: GpuiTextField, GpuiPortField: GpuiPortField, GpuiPinField: GpuiPinField, GpuiFormField: GpuiFormField, GpuiToken: GpuiToken, GpuiErrorLine: GpuiErrorLine,
     GpuiBackButton: GpuiBackButton, GpuiItem: GpuiItem, GpuiButton: GpuiButton, GpuiSegmentedControl: GpuiSegmentedControl, GpuiSpinner: GpuiSpinner, GpuiMenu: GpuiMenu,
+    GpuiSidePane: GPUI.SidePane, GpuiSidePaneHeader: GPUI.SidePaneHeader, GpuiQueueSection: GPUI.QueueSection, GpuiQueuePlaceholderRow: GPUI.QueuePlaceholderRow,
+    GpuiPlaylistHeader: GPUI.PlaylistHeader, GpuiPlaylistPage: GPUI.PlaylistPage, GpuiCastRow: GPUI.CastRow, GpuiCastPopover: GPUI.CastPopover,
     GpuiMenuItem: GpuiMenuItem, GpuiSeekBar: GpuiSeekBar, GpuiIconButton: GpuiIconButton, GpuiMoreMenu: GpuiMoreMenu, GpuiPlayPause: GpuiPlayPause, GpuiTransport: GpuiTransport,
     GpuiVolumeSlider: GpuiVolumeSlider, GpuiNowPlayingBar: GpuiNowPlayingBar, GpuiSectionTabs: GpuiSectionTabs, GpuiActivityButton: GpuiActivityButton, GpuiAvatarButton: GpuiAvatarButton, GpuiTitleBar: GpuiTitleBar,
     GpuiMainWindow: GpuiMainWindow, GpuiLibraryHeading: GpuiLibraryHeading, GpuiAlbumGrid: GpuiAlbumGrid, GpuiAlbumTile: GpuiAlbumTile, GpuiTrackLead: GpuiTrackLead, GpuiTrackRow: GpuiTrackRow,

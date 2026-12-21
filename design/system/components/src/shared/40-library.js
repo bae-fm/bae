@@ -120,6 +120,7 @@
   // The Windows and Linux app draws the Mac app's glyphs from Material Symbols Rounded, the set Android draws, because Apple licenses SF Symbols for its own platforms only. Each Mac glyph name names the Material Symbol that draws the same thing; `minimize` and `maximize` are the window's own buttons, which only that app draws.
   var GPUI_SYMBOL = { play: 'play_arrow', pause: 'pause', previous: 'skip_previous', next: 'skip_next', shuffle: 'shuffle', repeat: 'repeat', queue: 'list',
     speaker: 'volume_up', speakerWave1: 'volume_down', speakerSlash: 'volume_off', speakerFill: 'volume_mute', cast: 'speaker', castfill: 'speaker_fill',
+    airplay: 'airplay', tv: 'tv', people: 'group_fill', lock: 'lock_fill',
     search: 'search', ellipsis: 'more_horiz', close: 'close', add: 'add', checkmark: 'check', copy: 'content_copy', down: 'keyboard_arrow_down', updown: 'unfold_more', forward: 'chevron_right', backward: 'chevron_left',
     arrowUp: 'arrow_upward', arrowDown: 'arrow_downward', external: 'north_east', network: 'lan', heart: 'favorite_border', heartfill: 'favorite', globe: 'language',
     folder: 'folder', pin: 'keep', sidebar: 'right_panel_open', xcircle: 'cancel', export: 'ios_share',

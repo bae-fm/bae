@@ -1,0 +1,27 @@
+<!-- @dsCard section="Windows and Linux" group="Queue, playlists and history" height=273 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiQueueSection</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function lane(options) {
+    return h(B.GpuiQueueSection, Object.assign({
+      title: 'Playing from · Low Tide Hours', clear: 'Clear playing from', shuffle: false
+    }, options));
+  }
+  function day(options) {
+    return h(B.GpuiQueueSection, Object.assign({ title: 'Playing from · Low Tide Hours', day: true }, options));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Playing from', lane({})),
+    W('Playing from, shuffled', lane({ shuffle: true })),
+    W('Without Clear', lane({ clear: null })),
+    W('Without Shuffle', lane({ shuffle: null })),
+    W('Day', day({})),
+    W('Day, with menu', day({ menu: 'Everyone' }))));
+</script>
+</body>
+</html>
