@@ -11,7 +11,7 @@ public struct Artwork: View {
     @CountsBody(Artwork.self)
     private var countsBody
 
-    public enum Shadow {
+    public enum Shadow: Equatable, Sendable {
         case tile
         case bar
 
@@ -24,7 +24,7 @@ public struct Artwork: View {
     }
 
     let content: ImageContent?
-    var contentMode: ContentMode = .fill
+    let contentMode: ContentMode
     /// The points on a side the image decodes at, and the art's side unless
     /// it fills its width.
     let pointSize: CGFloat
@@ -317,6 +317,20 @@ public struct Artwork: View {
         if laidOutAnswer != answer {
             laidOutAnswer = answer
         }
+    }
+}
+
+extension Artwork: Equatable {
+    /// Compare the slot's inputs. SwiftUI keeps the face and load priority
+    /// in state when a parent supplies the same art again.
+    public nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.content == rhs.content && lhs.contentMode == rhs.contentMode
+            && lhs.pointSize == rhs.pointSize
+            && lhs.fillsWidth == rhs.fillsWidth
+            && lhs.cornerRadius == rhs.cornerRadius && lhs.ring == rhs.ring
+            && lhs.shadow == rhs.shadow && lhs.dimmed == rhs.dimmed
+            && lhs.pulsesWhileLoading == rhs.pulsesWhileLoading
+            && lhs.turn == rhs.turn
     }
 }
 

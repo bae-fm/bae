@@ -209,6 +209,7 @@ struct QueueTabContent: View {
                 cornerRadius: ThemeRadius.artwork,
                 shadow: .bar
             )
+            .equatable()
             .allowsHitTesting(false)
             .accessibilitySortPriority(NowPlayingReadingOrder.cover)
 

@@ -182,6 +182,7 @@ public struct MacTrackRow: View {
                     pointSize: Self.coverSize,
                     cornerRadius: nil
                 )
+                .equatable()
                 .frame(width: Self.coverSize, height: Self.coverSize)
                 .clipShape(RoundedRectangle(cornerRadius: ThemeRadius.artwork))
             }

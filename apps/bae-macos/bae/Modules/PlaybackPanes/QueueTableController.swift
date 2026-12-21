@@ -61,9 +61,11 @@ final class QueueTableController: NSObject {
         let first = self.content == nil
         self.content = content
         self.actions = actions
-        if !surroundings.hosted.installsTheSame(
-            as: self.surroundings?.hosted
-        ) {
+        if surroundings.displayScale != self.surroundings?.displayScale
+            || !surroundings.hosted.installsTheSame(
+                as: self.surroundings?.hosted
+            )
+        {
             hostGeneration += 1
         }
         self.surroundings = surroundings

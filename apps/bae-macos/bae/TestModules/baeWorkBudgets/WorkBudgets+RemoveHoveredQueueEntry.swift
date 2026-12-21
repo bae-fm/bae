@@ -12,10 +12,6 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "The queue updates the covers as it reveals Remove and moves the next entry up.",
-                ["Artwork": [.body: 7]]
-            ),
-            (
                 "The Remove button draws its pressed and released appearances.",
                 ["IconHoverButtonStyle.Hovering": [.body: 2]]
             ),

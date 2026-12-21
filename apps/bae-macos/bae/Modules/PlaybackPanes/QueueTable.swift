@@ -34,6 +34,7 @@ struct QueueTableActions {
 struct QueueTableSurroundings {
     let bugReporter: any BridgeBugReporter
     let hosted: HostedEnvironment
+    let displayScale: CGFloat
     let install: (AnyView) -> AnyView
 }
 
@@ -77,6 +78,9 @@ struct QueueTable: NSViewRepresentable {
 
     func updateNSView(_: QueueScrollView, context: Context) {
         let hosted = context.environment.hostedEnvironment
+        // A detached cell reports 1× until AppKit puts it back in the
+        // window. Its art uses the table's scale throughout reuse.
+        let displayScale = context.environment.displayScale
         let store = playbackStore
         let listed = listedTrackActions
         context.coordinator.update(
@@ -86,11 +90,13 @@ struct QueueTable: NSViewRepresentable {
             inside: QueueTableSurroundings(
                 bugReporter: bugReports,
                 hosted: hosted,
+                displayScale: displayScale,
                 install: { view in
                     hosted.install(
                         on: AnyView(
                             view
                                 .environment(store)
+                                .environment(\.displayScale, displayScale)
                                 .environment(\.listedTrackActions, listed)
                         )
                     )
