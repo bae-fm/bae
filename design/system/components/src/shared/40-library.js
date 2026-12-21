@@ -122,9 +122,10 @@
     speaker: 'volume_up', speakerWave1: 'volume_down', speakerSlash: 'volume_off', speakerFill: 'volume_mute', cast: 'speaker', castfill: 'speaker_fill',
     search: 'search', ellipsis: 'more_horiz', close: 'close', add: 'add', checkmark: 'check', copy: 'content_copy', down: 'keyboard_arrow_down', updown: 'unfold_more', forward: 'chevron_right', backward: 'chevron_left',
     arrowUp: 'arrow_upward', arrowDown: 'arrow_downward', external: 'north_east', network: 'lan', heart: 'favorite_border', heartfill: 'favorite', globe: 'language',
+    folder: 'folder', pin: 'keep', sidebar: 'right_panel_open', xcircle: 'cancel', export: 'ios_share',
     warning: 'error', info: 'info', checkcircle: 'check_circle', minimize: 'remove', maximize: 'crop_square' };
   // The glyphs drawn in a circle, which take icon-gpui-circle-scale.
-  var GPUI_CIRCLED = { warning: true, info: true, checkcircle: true, globe: true };
+  var GPUI_CIRCLED = { warning: true, info: true, checkcircle: true, globe: true, xcircle: true };
   // A Windows and Linux glyph: the Material Symbol for the Mac glyph `name` (`point` turns `down` as on the Mac), in a square box icon-gpui-scale times the Mac glyph's `size` (an icon role or a number of points), or icon-gpui-circle-scale times it for a glyph in a circle, so it looks as large as the Mac's. `button`, `label`, `turn` and `className` work as on the Mac. `weight`, `frame`, `square` and `text` say how SwiftUI lays an SF Symbol out; the app lays each symbol out in its own box, so they change nothing here.
   function gpuiGlyph(props) {
     var mac = props.point != null ? props.point : props.name;

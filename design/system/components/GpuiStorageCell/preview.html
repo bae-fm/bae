@@ -1,0 +1,28 @@
+<!-- @dsCard section="Windows and Linux" group="Storage and transfers" height=542 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiStorageCell</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    N('Text', h(B.GpuiStorageCell, { value: 'Ines Varga Trio' })),
+    N('Number', h('div', { style: { width: 100, display: 'flex' } }, h(B.GpuiStorageCell, { value: '356 MB', numeric: true }))),
+    N('Storage at rest', h(B.GpuiStorageCell, { state: 'pinned' })),
+    N('Storage moving', h(B.GpuiStorageCell, { state: 'uploading', progress: 0.62 })),
+    N('Storage failed', h(B.GpuiStorageCell, { state: 'downloadFailed' })),
+    N('Local', h(B.GpuiStorageCell, { state: 'local' })),
+    N('Cloud', h(B.GpuiStorageCell, { state: 'cloud' })),
+    N('Pinning', h(B.GpuiStorageCell, { state: 'pinning', progress: 0.62 })),
+    N('Detaching', h(B.GpuiStorageCell, { state: 'detaching', progress: 0.62 })),
+    N('Queued', h(B.GpuiStorageCell, { state: 'queued' })),
+    N('Upload queued', h(B.GpuiStorageCell, { state: 'uploadQueued' })),
+    N('Move to this device queued', h(B.GpuiStorageCell, { state: 'moveToThisDeviceQueued' })),
+    N('Upload blocked', h(B.GpuiStorageCell, { state: 'uploadBlocked' })),
+    N('Move failed', h(B.GpuiStorageCell, { state: 'moveFailed' })),
+    N('Move to this device failed', h(B.GpuiStorageCell, { state: 'moveToThisDeviceFailed' }))));
+</script>
+</body>
+</html>

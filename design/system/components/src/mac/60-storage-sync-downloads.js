@@ -62,72 +62,12 @@
   desktopParts(MAC, desktopStorageSync(MAC));
   var MacFactsGrid = MAC.FactsGrid;
   var MacPopover = MAC.Popover, MacNotice = MAC.Notice, MacPlaceholderLine = MAC.PlaceholderLine, MacErrorDetails = MAC.ErrorDetails;
-  // ---- Storage Manager (macOS) ----
-  // The Storage Manager's toolbar, as macOS 26 draws a window's toolbar: 52pt tall with no line under it, the traffic lights centred in it, then the window's title in the heading type, All / Local / Cloud at the window's centre (`filter`, All unless given), the Filter field (`search`, the text typed) and the Inspector toggle (`inspector`, on while the inspector shows). `disabled` (no library open): the filter, the search field and the inspector button are off, each drawn by its own off state.
-  function MacStorageToolbar(props) {
-    return h('header', { className: cx('bae-m-storewin-bar', props.underAlert && 'bae-m-storewin-bar-under') },
-      h('span', { className: 'bae-m-storewin-title' }, 'Storage Manager'),
-      h('span', { className: 'bae-m-storewin-centre' }, h(MacSegmentedControl, { options: 'All, Local, Cloud', selected: props.filter || 'All', off: props.disabled })),
-      h('span', { style: { flex: 1 } }),
-      h(MacSearchField, { kind: 'filter', label: 'Filter', value: props.search, off: props.disabled }),
-      // The Inspector toggle is a native toolbar item: macOS gives it a box 36pt wide and as tall as the bar, 4pt from the window's edge, and VoiceOver reads that box as the button; the 28pt icon button sits at its centre.
-      h('span', { className: 'bae-m-storewin-item', role: 'button', 'aria-label': 'Inspector', 'aria-disabled': props.disabled ? true : null },
-        h('span', { 'aria-hidden': true }, h(MacIconButton, { icon: 'sidebar', size: 'medium', label: 'Inspector', active: props.inspector, off: props.disabled }))));
-  }
-  // The Storage Manager's window, its own frame as in the app: the toolbar, then the release list and, while `inspector` is on, the inspector. The list is the MacTable with the MacStorageFooter under it (or, with no library open, the first child alone); the other children are the inspector's, and a window with none draws no inspector column. `empty`: the filter matches nothing, and the window says No matches over the table.
-  function MacStorageWindow(props) {
-    var isType = function (c, t) { var p = inner(c); return p && p.type === t; };
-    // A sheet or an alert over the window is drawn last, as the window's own child, so its scrim covers the whole window.
-    var isModal = function (c) { var p = inner(c); return p && (p.type === MacAlert || p.type === MacSidePause || (p.type === MacSheet && !!p.props.overlay)); };
-    var all = kids(props.children);
-    var k = all.filter(function (c) { return !isModal(c); });
-    var table = k.filter(function (c) { return isType(c, MacTable); });
-    var list = table.length
-      ? [h('div', { key: 't', className: 'bae-m-storewin-table' }, table, props.empty ? h('div', { className: 'bae-m-storewin-empty' }, h(MacContentUnavailable, { title: 'No matches' })) : null)].concat(k.filter(function (c) { return isType(c, MacStorageFooter); }))
-      : k.slice(0, 1);
-    var rest = table.length ? k.filter(function (c) { return !isType(c, MacTable) && !isType(c, MacStorageFooter); }) : k.slice(1);
-    return h('div', { className: 'bae-m-storewin', style: { width: Number(props.width || 1100), height: Number(props.height || 660) } }, macLights(),
-      h(MacStorageToolbar, { filter: props.filter, search: props.search, inspector: props.inspector, disabled: props.disabled,
-        // AppKit dims the toolbar of a window an alert hangs from, and greys nothing else behind it here.
-        underAlert: all.some(function (c) { var p = inner(c); return p && p.type === MacAlert; }) }),
-      h('div', { className: 'bae-m-storewin-body' },
-        h('div', { className: 'bae-m-storewin-list' }, list),
-        props.inspector && rest.length ? h('div', { className: 'bae-m-storewin-inspector' }, rest) : null),
-      all.filter(isModal));
-  }
   // A table's columns: "Title:width[:right][:up|:down]", the first taking the room the others leave; `up` or `down` marks the column the table sorts by, ascending or descending. Its header's chevron points up for `up` and down for `down`, as AppKit's sort indicators do.
   function cols(s) { return list(s).map(function (c) { var p = c.split(':'); return { title: p[0], w: Number(p[1] || 100), right: p.indexOf('right') > 1, sort: p.indexOf('up') > 1 ? 'up' : p.indexOf('down') > 1 ? 'down' : null }; }); }
-  function tableHead(cs) {
-    return h('div', { className: 'bae-m-table-head' }, cs.map(function (c, i) { return h('button', { key: i, type: 'button', className: cx('bae-m-table-th', c.right && 'bae-m-table-right') }, c.title, c.sort ? h(Glyph, { set: 'mac', name: 'down', size: 'badge', turn: c.sort === 'up' ? 180 : null, className: 'bae-muted' }) : null); }));
+  function tableHead(cs, glyphs) {
+    return h('div', { className: 'bae-m-table-head' }, cs.map(function (c, i) { return h('button', { key: i, type: 'button', className: cx('bae-m-table-th', c.right && 'bae-m-table-right') }, c.title, c.sort ? h(Glyph, { set: glyphs, name: 'down', size: 'badge', turn: c.sort === 'up' ? 180 : null, className: 'bae-muted' }) : null); }));
   }
   function tableTemplate(cs) { return cs.map(function (c, i) { return i === 0 ? 'minmax(' + c.w + 'px, 1fr)' : c.w + 'px'; }).join(' '); }
-  // The Storage Manager's release table, AppKit's NSTableView: the header (`columns`), then one row a release, every other row on the hover fill, the `selected` rows (their numbers, from 1, separated by commas) in the accent's tint. `rows` holds the releases, one entry a row with a field a column in the columns' order: the release's title, its artist, media, storage (a MacStorageChip state, and its progress for a state that moves: "uploading 0.62"), files, size and date added. The Release column draws MacReleaseCell and every other column MacStorageCell. `loading`: that many rows still on their way after the given ones, each a placeholder bar in its Release column.
-  function MacTable(props) {
-    var cs = cols(props.columns);
-    var sel = list(props.selected).map(Number);
-    var cell = function (c, v) {
-      if (c.title === 'Release') return h(MacReleaseCell, { title: v });
-      if (c.title === 'Storage') { var st = String(v || '').split(' '); return h(MacStorageCell, { state: st[0], progress: st[1] }); }
-      return h(MacStorageCell, { value: v, numeric: c.title === 'Files' || c.title === 'Size', date: c.title === 'Date added' });
-    };
-    var rows = entries(props.rows).map(function (r, i) {
-      return h('div', { key: i, className: cx('bae-m-table-tr', i % 2 && 'bae-m-table-alt') },
-        h('div', { className: cx('bae-m-table-row', sel.indexOf(i + 1) >= 0 && 'bae-m-table-selected') }, cs.map(function (c, j) { return h('span', { key: j, className: 'bae-m-table-td' }, cell(c, r[j])); })));
-    });
-    for (var n = 0; n < Number(props.loading || 0); n++) {
-      var k = rows.length;
-      rows.push(h('div', { key: k, className: cx('bae-m-table-tr', k % 2 && 'bae-m-table-alt') },
-        h('div', { className: 'bae-m-table-row' }, h('span', { className: 'bae-m-table-td' }, h(MacPlaceholderLine, { width: 180, height: 14, radius: 'radius-bar' })))));
-    }
-    return h('div', { className: 'bae-m-table', style: { '--bae-cols': tableTemplate(cs), minWidth: cs.reduce(function (n, c) { return n + c.w; }, 0) } }, tableHead(cs), h('div', { className: 'bae-m-table-body' }, rows));
-  }
-  // The Release column's cell: the release's 24pt cover beside its title.
-  function MacReleaseCell(props) { return h('span', { className: 'bae-m-relcell' }, h(Artwork, { title: props.title, size: 24, radius: 'radius-artwork' }), h('span', { className: 'bae-ellipsis' }, props.title)); }
-  // Every other column's cell in the Storage Manager's table: its text (`value`: the artist, the media, the date added), a number at the column's end in tabular figures (`numeric`: files, size), a date in tabular figures at its start (`date`: the date added), or the storage column's MacStorageChip (`state`, with `progress` for a state that moves).
-  function MacStorageCell(props) {
-    if (props.state) return h(MacStorageChip, { state: props.state, progress: props.progress });
-    return h('span', { className: props.numeric ? 'bae-num bae-m-storecell-num' : props.date ? 'bae-num' : null }, props.value);
-  }
   // A release's files in its Storage sheet, under the sheet's Files heading: the columns Name, Audio, Size and Kind, the file name in the text colour, its audio format as the app writes it, cut to the column (empty for a file that isn't audio) and size in secondary text, its kind in tertiary. Name, Size and Kind sort the table, Audio doesn't, but every heading is a button, as each header cell of AppKit's table is; `sort` is the column it sorts by and its direction (Name:up unless given), marked in its header. `files` lists them, one "name|audio|size|kind" each, separated by semicolons.
   function MacReleaseFileTable(props) {
     var sort = String(props.sort || 'Name:up').split(':');
@@ -139,112 +79,194 @@
           h('span', { className: 'bae-m-table-td' }, h('span', { className: 'bae-muted bae-num' }, f[2])), h('span', { className: 'bae-m-table-td' }, h('span', { className: 'bae-m-tertiary' }, f[3]))));
     });
     return h('div', { style: { display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, padding: '0 var(--space-field-inset)' } },
-      h('div', { className: 'bae-m-table', style: { '--bae-cols': tableTemplate(cs) } }, tableHead(cs), h('div', { className: 'bae-m-table-body' }, rows)));
+      h('div', { className: 'bae-m-table', style: { '--bae-cols': tableTemplate(cs) } }, tableHead(cs, MAC.glyphs), h('div', { className: 'bae-m-table-body' }, rows)));
   }
-  // The Storage column, as MacStorageChip draws it: one word, with no icon. Every state that stands still is a plain word: Local, Pinned and Cloud at rest, Queued, and Waiting and Error in their tone's colour. Only the states with progress (Uploading, Pinning, Moving) are filled chips. Moving: Uploading, Pinning and Moving (to This Mac) fill with `progress`. A pin, upload or move to This Mac waiting its turn shows the chip Queued (`queued`, `uploadQueued`, `moveToThisDeviceQueued`). An upload held by a missing original shows the chip Waiting, in warning (`uploadBlocked`). A pin, move or move to This Mac that failed shows the chip Error, in danger (`downloadFailed`, `moveFailed`, `moveToThisDeviceFailed`). The inspector says what is queued or moving, what failed, and what an upload waits for. Nothing says how many wait ahead or what holds the queue back. `long`, for a release's Storage sheet (MacStorageBand), names what a waiting or moving change does, as everywhere but the column: Queued to upload, Queued to pin, Queued to move to This Mac, Moving to This Mac….
-  function MacStorageChip(props) {
-    var s = props.state || 'cloud';
-    // A state that stands still is a word in the row's text; a problem's word takes its tone's colour. Only a state with progress is a filled chip.
-    var word = function (tone, label) { return h('span', { className: cx('bae-m-storeword', tone && 'bae-tone-' + tone + ' bae-m-storeword-tone') }, label); };
-    if (s === 'uploading' || s === 'pinning' || s === 'detaching') {
-      var label = s === 'uploading' ? 'Uploading' : s === 'pinning' ? 'Pinning' : props.long ? 'Moving to This Mac…' : 'Moving';
-      return h('span', { className: 'bae-m-progchip' }, h('span', { className: 'bae-m-progchip-fill', style: { width: (Number(props.progress || 0.4) * 100) + '%' } }), h('span', { className: 'bae-m-progchip-label' }, label));
+  // The Storage Manager uses the same layout and states on the desktop platforms.
+  function desktopStorageManager(P) {
+    // The title and filters share a toolbar with the platform's window controls.
+    function StorageToolbar(props) {
+      var search = h(P.SearchField, { kind: 'filter', label: 'Filter', value: props.search, off: props.disabled });
+      var inspector = h('span', { className: 'bae-m-storewin-item', role: 'button', 'aria-label': 'Inspector', 'aria-disabled': props.disabled ? true : null },
+        h('span', { 'aria-hidden': true }, h(P.IconButton, { icon: 'sidebar', size: 'medium', label: 'Inspector', active: props.inspector, off: props.disabled })));
+      var buttons = P.windowControls === 'buttons';
+      return h('header', { className: cx('bae-m-storewin-bar', props.underAlert && 'bae-m-storewin-bar-under') },
+        h('span', { className: 'bae-m-storewin-title' }, 'Storage Manager'),
+        h('span', { className: 'bae-m-storewin-centre' }, h(P.SegmentedControl, { options: 'All, Local, Cloud', selected: props.filter || 'All', off: props.disabled })),
+        buttons ? h('div', { className: 'bae-g-storewin-controls' }, search, inspector, windowButtons(P)) :
+          h(React.Fragment, null, h('span', { style: { flex: 1 } }), search, inspector));
     }
-    if (s === 'downloadFailed' || s === 'moveFailed' || s === 'moveToThisDeviceFailed') return word('danger', 'Error');
-    if (s === 'queued' || s === 'uploadQueued' || s === 'moveToThisDeviceQueued') return word(null, props.long ? { queued: 'Queued to pin', uploadQueued: 'Queued to upload', moveToThisDeviceQueued: 'Queued to move to This Mac' }[s] : 'Queued');
-    if (s === 'uploadBlocked') return word('warning', 'Waiting');
-    return word(null, { local: 'Local', pinned: 'Pinned', cloud: 'Cloud' }[s]);
-  }
-  // A release's transfer that stopped, at the top of the inspector: the kind's icon, title and detail, the cancel mark; under them what happened (`notice`, with `subtitle`) and its buttons. A pin (`pin`) or a move to This Mac (`moveToThisDevice`) that failed shows the notice Could not pin or Could not move to This Mac, with Details and Retry; a move to the cloud (`upload`) names its file in `subtitle` and gives its own `tone` and `action`.
-  function MacFailedTransferRow(props) {
-    var kind = props.kind || 'pin';
-    var icon = { moveToThisDevice: 'folder', upload: 'arrowUp', pin: 'pin' }[kind];
-    var notice = props.notice || (kind === 'moveToThisDevice' ? 'Could not move to This Mac' : 'Could not pin');
-    return h('div', { className: 'bae-m-dlrow' },
-      h(MacItem, { lead: h(Glyph, { set: 'mac', name: icon, size: 16, weight: 'regular', className: 'bae-muted' }), trail: h(Glyph, { set: 'mac', name: 'xcircle', size: 13, weight: 'regular', frame: [15, 18], className: 'bae-muted', button: 'Cancel' }) },
-        h('div', { className: 'bae-m-dlrow-text' }, h('span', { className: 'bae-ellipsis' }, props.title || 'Glass Harbor'), h('span', { className: 'bae-muted bae-num bae-m-dlrow-detail' }, props.detail || '9 files · 356 MB'))),
-      h(MacNotice, { quiet: true, tone: props.tone || 'danger', title: notice, subtitle: props.subtitle, secondary: props.secondary === undefined ? 'Details' : props.secondary || null, action: props.action || 'Retry', buttons: props.subtitle ? 'below' : null }));
-  }
-  // One transfer queue under the Storage Manager's list (`kind`: uploads, pins or exports), in secondary text: its arrow, an image named for its queue, then its rate (`rate`) or in its place what holds the whole queue back (`wait`: Paused, Waiting for network, Waiting for Wi-Fi, Retrying at 6:40 PM), and the Pause button, or Resume while the person has paused it (`wait` Paused).
-  var QUEUE_PAUSE = { uploads: 'Pause uploads', pins: 'Pause downloads', exports: 'Pause exports' };
-  // The arrow names its queue, as the app's glyph does.
-  var QUEUE_NAME = { uploads: 'Uploads', pins: 'Downloads', exports: 'Exports' };
-  // The widest text each queue's rate can show, whose width the rate keeps so a changing value never moves the row (rules native-views-draw-fast-changing-values).
-  var QUEUE_WIDEST = { uploads: '999.9 MB/s', pins: '999.9 MB/s', exports: '100%' };
-  function MacQueueRate(props) {
-    var kind = props.kind || 'uploads', wait = props.wait, paused = wait === 'Paused', label = QUEUE_PAUSE[kind];
-    return h('span', { className: 'bae-m-storefoot-q' },
-      h(Glyph, { set: 'mac', name: kind === 'exports' ? 'export' : kind === 'uploads' ? 'arrowUp' : 'arrowDown', size: 'small', frame: [11, 11], className: kind === 'exports' ? null : 'bae-accent', label: QUEUE_NAME[kind] }),
-      wait ? h('span', null, wait) : props.rate != null ? h('span', { className: 'bae-num bae-m-storefoot-rate' }, h('span', { 'aria-hidden': true }, QUEUE_WIDEST[kind]), h('span', null, props.rate)) : null,
-      h(Glyph, { set: 'mac', name: paused ? 'play' : 'pause', size: 'chip', weight: 'bold', button: paused ? label.replace('Pause', 'Resume') : label }));
-  }
-  // Under the list: how many releases, the total, then each queue with work (`uploads`, `pins`, `exports`: its rate; `pins` is empty while the queue runs a move to This Mac, which reports no rate, and its place stays) as MacQueueRate, with what holds it back (`uploadsWait`, `pinsWait`, `exportsWait`).
-  function MacStorageFooter(props) {
-    return h('div', { className: 'bae-m-storefoot' },
-      h('span', null, props.releases || '8 releases', props.total ? ' · Total: ' + props.total : ''),
-      h('span', { style: { flex: 1 } }),
-      props.uploads ? h(MacQueueRate, { kind: 'uploads', rate: props.uploads, wait: props.uploadsWait }) : null,
-      props.pins != null ? h(MacQueueRate, { kind: 'pins', rate: props.pins, wait: props.pinsWait }) : null,
-      props.exports ? h(MacQueueRate, { kind: 'exports', rate: props.exports, wait: props.exportsWait }) : null);
-  }
-  // A release's upload, pin or move to This Mac in the inspector: the counts line with Cancel, then bytes, rate and a bar. The first count is strong in the accent when its files are moving, and plain while the transfer only waits (`waiting`); the last of several is muted.
-  function MacTransferSummary(props) {
-    var kind = props.kind || 'upload';
-    var parts = list(props.counts);
-    return h('div', { className: 'bae-m-tsum' },
-      h('div', { className: 'bae-m-tsum-line' },
-        h('span', { className: 'bae-m-tsum-counts' }, parts.map(function (p, i) { return h(React.Fragment, { key: i }, i ? h('span', { className: 'bae-muted' }, ' · ') : null, h('span', { className: i === 0 && !props.waiting ? 'bae-strong bae-accent' : i > 0 && i === parts.length - 1 ? 'bae-muted' : null }, p)); })),
-        h('span', { style: { flex: 1 } }), props.cancel === false ? null : h(MacButton, { size: 'small' }, 'Cancel')),
-      props.bytes ? h(MacTransferReadout, { kind: kind, bytes: props.bytes, rate: props.rate, progress: props.progress }) : null);
-  }
-  // A transfer's bytes and rate over its 4pt bar, AppKit's own view, since both change many times a second: the bytes moved (`bytes`) at the start and the rate (`rate`, or for a move to This Mac the current file's bytes) at the end, in secondary tabular figures, then the bar filled to `progress` in the accent; `kind: 'pin'` names the bar Pinning, `kind: 'moveToThisDevice'` names it Moving to This Mac…, and an upload's is Uploading.
-  function MacTransferReadout(props) {
-    var name = props.kind === 'pin' ? 'Pinning' : props.kind === 'moveToThisDevice' ? 'Moving to This Mac…' : 'Uploading';
-    return h('div', { className: 'bae-m-readout' },
-      h('div', { className: 'bae-m-readout-line' }, h('span', null, props.bytes), h('span', null, props.rate)),
-      h('div', { className: 'bae-m-readout-bar' }, h(ProgressBar, { value: Number(props.progress || 0.3), label: name })));
-  }
-  function StorageFileName(props) {
-    var line = props.name.replace(/\r\n|[\n\r\f\u0085\u2028\u2029]/g, ' ');
-    var row = React.useRef(null), fullName = React.useRef(null);
-    var [shown, setShown] = React.useState(line);
-    React.useLayoutEffect(function () {
-      var measure = function () {
-        var offer = row.current.getBoundingClientRect().width;
-        setShown(cutText(fullName.current).cut(offer).cut ?? line);
+    // The Storage Manager's window, its own frame as in the app: the toolbar, then the release list and, while `inspector` is on, the inspector. The list is the MacTable with the MacStorageFooter under it (or, with no library open, the first child alone); the other children are the inspector's, and a window with none draws no inspector column. `empty`: the filter matches nothing, and the window says No matches over the table.
+    function StorageWindow(props) {
+      var isType = function (c, t) { var p = inner(c); return p && p.type === t; };
+      // A sheet or an alert over the window is drawn last, as the window's own child, so its scrim covers the whole window.
+      var isModal = function (c) { var p = inner(c); return p && (p.type === P.Alert || p.type === P.SidePause || (p.type === P.Sheet && !!p.props.overlay)); };
+      var all = kids(props.children);
+      var k = all.filter(function (c) { return !isModal(c); });
+      var table = k.filter(function (c) { return isType(c, P.Table); });
+      var list = table.length
+        ? [h('div', { key: 't', className: 'bae-m-storewin-table' }, table, props.empty ? h('div', { className: 'bae-m-storewin-empty' }, h(P.ContentUnavailable, { title: 'No matches' })) : null)].concat(k.filter(function (c) { return isType(c, P.StorageFooter); }))
+        : k.slice(0, 1);
+      var rest = table.length ? k.filter(function (c) { return !isType(c, P.Table) && !isType(c, P.StorageFooter); }) : k.slice(1);
+      return h('div', { className: 'bae-m-storewin', style: { width: Number(props.width || 1100), height: Number(props.height || 660) } }, P.windowControls === 'lights' ? macLights() : null,
+        h(P.StorageToolbar, { filter: props.filter, search: props.search, inspector: props.inspector, disabled: props.disabled,
+          // AppKit dims the toolbar of a window an alert hangs from, and greys nothing else behind it here.
+          underAlert: P.windowControls === 'lights' && all.some(function (c) { var p = inner(c); return p && p.type === P.Alert; }) }),
+        h('div', { className: 'bae-m-storewin-body' },
+          h('div', { className: 'bae-m-storewin-list' }, list),
+          props.inspector && rest.length ? h('div', { className: 'bae-m-storewin-inspector' }, rest) : null),
+        all.filter(isModal));
+    }
+    // The Storage Manager's release table, AppKit's NSTableView: the header (`columns`), then one row a release, every other row on the hover fill, the `selected` rows (their numbers, from 1, separated by commas) in the accent's tint. `rows` holds the releases, one entry a row with a field a column in the columns' order: the release's title, its artist, media, storage (a MacStorageChip state, and its progress for a state that moves: "uploading 0.62"), files, size and date added. The Release column draws MacReleaseCell and every other column MacStorageCell. `loading`: that many rows still on their way after the given ones, each a placeholder bar in its Release column.
+    function Table(props) {
+      var cs = cols(props.columns);
+      var sel = list(props.selected).map(Number);
+      var cell = function (c, v) {
+        if (c.title === 'Release') return h(P.ReleaseCell, { title: v });
+        if (c.title === 'Storage') { var st = String(v || '').split(' '); return h(P.StorageCell, { state: st[0], progress: st[1] }); }
+        return h(P.StorageCell, { value: v, numeric: c.title === 'Files' || c.title === 'Size', date: c.title === 'Date added' });
       };
-      measure();
-      // The available width and the font can change independently.
-      var observer = new ResizeObserver(measure);
-      observer.observe(row.current);
-      observer.observe(fullName.current);
-      return function () { observer.disconnect(); };
-    }, [line]);
-    return h('div', { ref: row, className: cx('bae-m-filerow-name', props.color), 'aria-hidden': true },
-      h('span', { ref: fullName, className: 'bae-m-filerow-full-name', 'data-cut': 'middle' }, line),
-      shown);
+      var rows = entries(props.rows).map(function (r, i) {
+        return h('div', { key: i, className: cx('bae-m-table-tr', i % 2 && 'bae-m-table-alt') },
+          h('div', { className: cx('bae-m-table-row', sel.indexOf(i + 1) >= 0 && 'bae-m-table-selected') }, cs.map(function (c, j) { return h('span', { key: j, className: 'bae-m-table-td' }, cell(c, r[j])); })));
+      });
+      for (var n = 0; n < Number(props.loading || 0); n++) {
+        var k = rows.length;
+        rows.push(h('div', { key: k, className: cx('bae-m-table-tr', k % 2 && 'bae-m-table-alt') },
+          h('div', { className: 'bae-m-table-row' }, h('span', { className: 'bae-m-table-td' }, h(P.PlaceholderLine, { width: 180, height: 14, radius: 'radius-bar' })))));
+      }
+      return h('div', { className: 'bae-m-table', style: { '--bae-cols': tableTemplate(cs), minWidth: cs.reduce(function (n, c) { return n + c.w; }, 0) } }, tableHead(cs, P.glyphs), h('div', { className: 'bae-m-table-body' }, rows));
+    }
+    // The Release column's cell: the release's 24pt cover beside its title.
+    function ReleaseCell(props) { return h('span', { className: 'bae-m-relcell' }, h(Artwork, { title: props.title, size: 24, radius: 'radius-artwork' }), h('span', { className: 'bae-ellipsis' }, props.title)); }
+    // Every other column's cell in the Storage Manager's table: its text (`value`: the artist, the media, the date added), a number at the column's end in tabular figures (`numeric`: files, size), a date in tabular figures at its start (`date`: the date added), or the storage column's MacStorageChip (`state`, with `progress` for a state that moves).
+    function StorageCell(props) {
+      if (props.state) return h(P.StorageChip, { state: props.state, progress: props.progress });
+      return h('span', { className: cx('bae-m-storecell-text', props.numeric ? 'bae-num bae-m-storecell-num' : props.date && 'bae-num') }, props.value);
+    }
+    // The Storage column, as MacStorageChip draws it: one word, with no icon. Every state that stands still is a plain word: Local, Pinned and Cloud at rest, Queued, and Waiting and Error in their tone's colour. Only the states with progress (Uploading, Pinning, Moving) are filled chips. Moving: Uploading, Pinning and Moving (to This Mac) fill with `progress`. A pin, upload or move to This Mac waiting its turn shows the chip Queued (`queued`, `uploadQueued`, `moveToThisDeviceQueued`). An upload held by a missing original shows the chip Waiting, in warning (`uploadBlocked`). A pin, move or move to This Mac that failed shows the chip Error, in danger (`downloadFailed`, `moveFailed`, `moveToThisDeviceFailed`). The inspector says what is queued or moving, what failed, and what an upload waits for. Nothing says how many wait ahead or what holds the queue back. `long`, for a release's Storage sheet (MacStorageBand), names what a waiting or moving change does, as everywhere but the column: Queued to upload, Queued to pin, Queued to move to This Mac, Moving to This Mac….
+    function StorageChip(props) {
+      var s = props.state || 'cloud';
+      // A state that stands still is a word in the row's text; a problem's word takes its tone's colour. Only a state with progress is a filled chip.
+      var word = function (tone, label) { return h('span', { className: cx('bae-m-storeword', tone && 'bae-tone-' + tone + ' bae-m-storeword-tone') }, label); };
+      if (s === 'uploading' || s === 'pinning' || s === 'detaching') {
+        var label = s === 'uploading' ? 'Uploading' : s === 'pinning' ? 'Pinning' : props.long ? 'Moving to ' + P.localDevice + '…' : 'Moving';
+        return h('span', { className: 'bae-m-progchip' }, h('span', { className: 'bae-m-progchip-fill', style: { width: (Number(props.progress || 0.4) * 100) + '%' } }), h('span', { className: 'bae-m-progchip-label' }, label));
+      }
+      if (s === 'downloadFailed' || s === 'moveFailed' || s === 'moveToThisDeviceFailed') return word('danger', 'Error');
+      if (s === 'queued' || s === 'uploadQueued' || s === 'moveToThisDeviceQueued') return word(null, props.long ? { queued: 'Queued to pin', uploadQueued: 'Queued to upload', moveToThisDeviceQueued: 'Queued to move to ' + P.localDevice }[s] : 'Queued');
+      if (s === 'uploadBlocked') return word('warning', 'Waiting');
+      return word(null, { local: 'Local', pinned: 'Pinned', cloud: 'Cloud' }[s]);
+    }
+    // A release's transfer that stopped, at the top of the inspector: the kind's icon, title and detail, the cancel mark; under them what happened (`notice`, with `subtitle`) and its buttons. A pin (`pin`) or a move to This Mac (`moveToThisDevice`) that failed shows the notice Could not pin or Could not move to This Mac, with Details and Retry; a move to the cloud (`upload`) names its file in `subtitle` and gives its own `tone` and `action`.
+    function FailedTransferRow(props) {
+      var kind = props.kind || 'pin';
+      var icon = { moveToThisDevice: 'folder', upload: 'arrowUp', pin: 'pin' }[kind];
+      var notice = props.notice || (kind === 'moveToThisDevice' ? 'Could not move to ' + P.localDevice : 'Could not pin');
+      return h('div', { className: 'bae-m-dlrow' },
+        h(P.Item, { lead: h(Glyph, { set: P.glyphs, name: icon, size: 16, weight: 'regular', className: 'bae-muted' }), trail: h(Glyph, { set: P.glyphs, name: 'xcircle', size: 13, weight: 'regular', frame: [15, 18], className: 'bae-muted', button: 'Cancel' }) },
+          h('div', { className: 'bae-m-dlrow-text' }, h('span', { className: 'bae-ellipsis' }, props.title || 'Glass Harbor'), h('span', { className: 'bae-muted bae-num bae-m-dlrow-detail' }, props.detail || '9 files · 356 MB'))),
+        h(P.Notice, { quiet: true, tone: props.tone || 'danger', title: notice, subtitle: props.subtitle, secondary: props.secondary === undefined ? 'Details' : props.secondary || null, action: props.action || 'Retry', buttons: props.subtitle ? 'below' : null }));
+    }
+    // One transfer queue under the Storage Manager's list (`kind`: uploads, pins or exports), in secondary text: its arrow, an image named for its queue, then its rate (`rate`) or in its place what holds the whole queue back (`wait`: Paused, Waiting for network, Waiting for Wi-Fi, Retrying at 6:40 PM), and the Pause button, or Resume while the person has paused it (`wait` Paused).
+    var QUEUE_PAUSE = { uploads: 'Pause uploads', pins: 'Pause downloads', exports: 'Pause exports' };
+    // The arrow names its queue, as the app's glyph does.
+    var QUEUE_NAME = { uploads: 'Uploads', pins: 'Downloads', exports: 'Exports' };
+    // The widest text each queue's rate can show, whose width the rate keeps so a changing value never moves the row (rules native-views-draw-fast-changing-values).
+    var QUEUE_WIDEST = { uploads: '999.9 MB/s', pins: '999.9 MB/s', exports: '100%' };
+    function TransferQueueRate(props) {
+      var kind = props.kind || 'uploads', wait = props.wait, paused = wait === 'Paused', label = QUEUE_PAUSE[kind];
+      return h('span', { className: 'bae-m-storefoot-q' },
+        h(Glyph, { set: P.glyphs, name: kind === 'exports' ? 'export' : kind === 'uploads' ? 'arrowUp' : 'arrowDown', size: 'small', frame: [11, 11], className: kind === 'exports' ? null : 'bae-accent', label: QUEUE_NAME[kind] }),
+        wait ? h('span', null, wait) : props.rate != null ? h('span', { className: 'bae-num bae-m-storefoot-rate' }, h('span', { 'aria-hidden': true }, QUEUE_WIDEST[kind]), h('span', null, props.rate)) : null,
+        h(Glyph, { set: P.glyphs, name: paused ? 'play' : 'pause', size: 'chip', weight: 'bold', button: paused ? label.replace('Pause', 'Resume') : label }));
+    }
+    // Under the list: how many releases, the total, then each queue with work (`uploads`, `pins`, `exports`: its rate; `pins` is empty while the queue runs a move to This Mac, which reports no rate, and its place stays) as P.TransferQueueRate, with what holds it back (`uploadsWait`, `pinsWait`, `exportsWait`).
+    function StorageFooter(props) {
+      return h('div', { className: 'bae-m-storefoot' },
+        h('span', null, props.releases || '8 releases', props.total ? ' · Total: ' + props.total : ''),
+        h('span', { style: { flex: 1 } }),
+        props.uploads ? h(P.TransferQueueRate, { kind: 'uploads', rate: props.uploads, wait: props.uploadsWait }) : null,
+        props.pins != null ? h(P.TransferQueueRate, { kind: 'pins', rate: props.pins, wait: props.pinsWait }) : null,
+        props.exports ? h(P.TransferQueueRate, { kind: 'exports', rate: props.exports, wait: props.exportsWait }) : null);
+    }
+    // A release's upload, pin or move to This Mac in the inspector: the counts line with Cancel, then bytes, rate and a bar. The first count is strong in the accent when its files are moving, and plain while the transfer only waits (`waiting`); the last of several is muted.
+    function TransferSummary(props) {
+      var kind = props.kind || 'upload';
+      var parts = list(props.counts);
+      return h('div', { className: 'bae-m-tsum' },
+        h('div', { className: 'bae-m-tsum-line' },
+          h('span', { className: 'bae-m-tsum-counts' }, parts.map(function (p, i) { return h(React.Fragment, { key: i }, i ? h('span', { className: 'bae-muted' }, ' · ') : null, h('span', { className: i === 0 && !props.waiting ? 'bae-strong bae-accent' : i > 0 && i === parts.length - 1 ? 'bae-muted' : null }, p)); })),
+          h('span', { style: { flex: 1 } }), props.cancel === false ? null : h(P.Button, { size: 'small' }, 'Cancel')),
+        props.bytes ? h(P.TransferReadout, { kind: kind, bytes: props.bytes, rate: props.rate, progress: props.progress }) : null);
+    }
+    // A transfer's bytes and rate over its 4pt bar, AppKit's own view, since both change many times a second: the bytes moved (`bytes`) at the start and the rate (`rate`, or for a move to This Mac the current file's bytes) at the end, in secondary tabular figures, then the bar filled to `progress` in the accent; `kind: 'pin'` names the bar Pinning, `kind: 'moveToThisDevice'` names it Moving to This Mac…, and an upload's is Uploading.
+    function TransferReadout(props) {
+      var name = props.kind === 'pin' ? 'Pinning' : props.kind === 'moveToThisDevice' ? 'Moving to ' + P.localDevice + '…' : 'Uploading';
+      return h('div', { className: 'bae-m-readout' },
+        h('div', { className: 'bae-m-readout-line' }, h('span', null, props.bytes), h('span', null, props.rate)),
+        h('div', { className: 'bae-m-readout-bar' }, h(ProgressBar, { value: Number(props.progress || 0.3), label: name })));
+    }
+    function StorageFileName(props) {
+      var line = props.name.replace(/\r\n|[\n\r\f\u0085\u2028\u2029]/g, ' ');
+      var row = React.useRef(null), fullName = React.useRef(null);
+      var [shown, setShown] = React.useState(line);
+      React.useLayoutEffect(function () {
+        var measure = function () {
+          var offer = row.current.getBoundingClientRect().width;
+          setShown(cutText(fullName.current).cut(offer).cut ?? line);
+        };
+        measure();
+        // The available width and the font can change independently.
+        var observer = new ResizeObserver(measure);
+        observer.observe(row.current);
+        observer.observe(fullName.current);
+        return function () { observer.disconnect(); };
+      }, [line]);
+      return h('div', { ref: row, className: cx('bae-m-filerow-name', props.color), 'aria-hidden': true },
+        h('span', { ref: fullName, className: 'bae-m-filerow-full-name', 'data-cut': 'middle' }, line),
+        shown);
+    }
+    // One file in the inspector: a mark for queued to upload (`queued`), to pin (`pin-queued`) or to move to This Mac (`move-queued`), all dashed, sending, pinning or moving to This Mac (`moving`, a ring filling), or the file a move stopped on (`error`, in danger) or an upload waits for (`waiting`, in warning); its name and size. The mark is the only thing on the row that says where the file stands, so its words lead the row's name. The inspector's list makes each row one button, named by the mark's words, the file's name and its size; `selected` is the chosen row, in the accent's tint.
+    function FileRow(props) {
+      var s = props.state || 'rest';
+      var label = { queued: 'Queued to upload', 'pin-queued': 'Queued to pin', 'move-queued': 'Queued to move to ' + P.localDevice, sending: 'Uploading', pinning: 'Pinning', moving: 'Moving to ' + P.localDevice + '…', error: 'Could not move to the cloud', waiting: 'Waiting for a file' }[s];
+      // A stopped file's mark is the tone's status glyph in the row's body text, regular, as the app draws StatusGlyph with no font of its own, framed in the lead column's square.
+      var bang = function (tone) { return h(StatusGlyph, { tone: tone, set: P.glyphs, size: tokenPoints('type-body-size'), weight: 'regular', frame: [tokenPoints('size-lead'), tokenPoints('size-lead')] }); };
+      var queued = s === 'queued' || s === 'pin-queued' || s === 'move-queued';
+      var download = s === 'pinning' || s === 'moving';
+      var mark = s === 'rest' ? null : s === 'error' ? bang('danger') : s === 'waiting' ? bang('warning') :
+        queued ? h('svg', { width: 16, height: 16, viewBox: '0 0 16 16', role: 'img', 'aria-label': label, className: 'bae-muted' }, h('circle', { cx: 8, cy: 8, r: 6, fill: 'none', stroke: 'currentColor', strokeWidth: 1.75, strokeDasharray: '2 2' })) :
+        h(P.ProgressRing, { value: props.progress ?? 0.4, label: label });
+      // The button takes its name from the mark's words, the file's name and its size, so the mark is no element of its own.
+      return h('div', { role: 'button', 'aria-label': [label, props.name, props.size].filter(Boolean).join(', '), 'aria-selected': props.selected ? 'true' : null, className: cx('bae-m-filerow', props.selected && 'bae-m-filerow-selected') },
+        h(P.Item, { lead: mark ? h('span', { 'aria-hidden': true, style: { display: 'contents' } }, mark) : null, trail: h('span', { className: 'bae-muted bae-num' }, props.size) },
+          h(StorageFileName, { name: props.name, color: cx(queued && 'bae-muted', (s === 'sending' || download) && 'bae-accent') })));
+    }
+    function FileDetails(props) {
+      return h('div', { className: 'bae-m-filedet' },
+        h('div', { className: 'bae-m-filedet-head' }, h('span', { className: 'bae-ellipsis' }, props.name), h(Glyph, { set: P.glyphs, name: 'xcircle', size: 'medium', className: 'bae-muted', button: 'Close file details' })),
+        h(P.FactsGrid, { facts: [['Folder', props.folder], ['Kind', props.kind], ['Format', props.format], ['Size', props.size]], numeric: 'Size' }));
+    }
+    // A file's transfer ring in the Storage Manager's inspector, filling clockwise from the top in the accent over a hairline: `value` from 0 to 1, for a file moving to or from storage or one bae is pinning. `label` names the ring for VoiceOver; without one, the row around it names it.
+    function ProgressRing(props) {
+      var C = 2 * Math.PI * 6;
+      return h('svg', { width: 16, height: 16, viewBox: '0 0 16 16', className: 'bae-accent', role: props.label ? 'img' : null, 'aria-label': props.label || null, 'aria-hidden': props.label ? null : true },
+        h('circle', { cx: 8, cy: 8, r: 6, fill: 'none', stroke: 'var(--hairline)', strokeWidth: 2 }),
+        h('circle', { cx: 8, cy: 8, r: 6, fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeDasharray: (C * Number(props.value)) + ' ' + C, transform: 'rotate(-90 8 8)' }));
+    }
+    return {
+      StorageWindow: StorageWindow, StorageToolbar: StorageToolbar, Table: Table, ReleaseCell: ReleaseCell,
+      StorageCell: StorageCell, StorageChip: StorageChip, StorageFooter: StorageFooter, TransferQueueRate: TransferQueueRate,
+      TransferSummary: TransferSummary, TransferReadout: TransferReadout, FileRow: FileRow, FileDetails: FileDetails,
+      FailedTransferRow: FailedTransferRow, ProgressRing: ProgressRing
+    };
   }
-  // One file in the inspector: a mark for queued to upload (`queued`), to pin (`pin-queued`) or to move to This Mac (`move-queued`), all dashed, sending, pinning or moving to This Mac (`moving`, a ring filling), or the file a move stopped on (`error`, in danger) or an upload waits for (`waiting`, in warning); its name and size. The mark is the only thing on the row that says where the file stands, so its words lead the row's name. The inspector's list makes each row one button, named by the mark's words, the file's name and its size; `selected` is the chosen row, in the accent's tint.
-  function MacFileRow(props) {
-    var s = props.state || 'rest';
-    var label = { queued: 'Queued to upload', 'pin-queued': 'Queued to pin', 'move-queued': 'Queued to move to This Mac', sending: 'Uploading', pinning: 'Pinning', moving: 'Moving to This Mac…', error: 'Could not move to the cloud', waiting: 'Waiting for a file' }[s];
-    // A stopped file's mark is the tone's status glyph in the row's body text, regular, as the app draws StatusGlyph with no font of its own, framed in the lead column's square.
-    var bang = function (tone) { return h(StatusGlyph, { tone: tone, set: 'mac', size: tokenPoints('type-body-size'), weight: 'regular', frame: [tokenPoints('size-lead'), tokenPoints('size-lead')] }); };
-    var queued = s === 'queued' || s === 'pin-queued' || s === 'move-queued';
-    var download = s === 'pinning' || s === 'moving';
-    var mark = s === 'rest' ? null : s === 'error' ? bang('danger') : s === 'waiting' ? bang('warning') :
-      queued ? h('svg', { width: 16, height: 16, viewBox: '0 0 16 16', role: 'img', 'aria-label': label, className: 'bae-muted' }, h('circle', { cx: 8, cy: 8, r: 6, fill: 'none', stroke: 'currentColor', strokeWidth: 1.75, strokeDasharray: '2 2' })) :
-      h(MacProgressRing, { value: props.progress ?? 0.4, label: label });
-    // The button takes its name from the mark's words, the file's name and its size, so the mark is no element of its own.
-    return h('div', { role: 'button', 'aria-label': [label, props.name, props.size].filter(Boolean).join(', '), 'aria-selected': props.selected ? 'true' : null, className: cx('bae-m-filerow', props.selected && 'bae-m-filerow-selected') },
-      h(MacItem, { lead: mark ? h('span', { 'aria-hidden': true, style: { display: 'contents' } }, mark) : null, trail: h('span', { className: 'bae-muted bae-num' }, props.size) },
-        h(StorageFileName, { name: props.name, color: cx(queued && 'bae-muted', (s === 'sending' || download) && 'bae-accent') })));
-  }
-  function MacFileDetails(props) {
-    return h('div', { className: 'bae-m-filedet' },
-      h('div', { className: 'bae-m-filedet-head' }, h('span', { className: 'bae-ellipsis' }, props.name), h(Glyph, { set: 'mac', name: 'xcircle', size: 'medium', className: 'bae-muted', button: 'Close file details' })),
-      h(MacFactsGrid, { facts: [['Folder', props.folder], ['Kind', props.kind], ['Format', props.format], ['Size', props.size]], numeric: 'Size' }));
-  }
+  desktopParts(MAC, desktopStorageManager(MAC));
+  var MacProgressRing = MAC.ProgressRing, MacQueueRate = MAC.TransferQueueRate, MacStorageChip = MAC.StorageChip;
+  var MacTransferReadout = MAC.TransferReadout, MacFileDetails = MAC.FileDetails, MacFileRow = MAC.FileRow;
+  var MacReleaseCell = MAC.ReleaseCell, MacStorageCell = MAC.StorageCell, MacStorageFooter = MAC.StorageFooter;
+  var MacStorageToolbar = MAC.StorageToolbar, MacTransferSummary = MAC.TransferSummary, MacFailedTransferRow = MAC.FailedTransferRow;
+  var MacTable = MAC.Table, MacStorageWindow = MAC.StorageWindow;
   // A transfer in the Activity panel: what it does (`label`), how far it has got (`count`: done of total, or what holds the queue), then a bar filled to `progress` (none: a moving bar, as syncing draws, which counts nothing). `pausable` ends the line in Pause, or Resume while `paused`; pinning and moving to This Mac are one queue, so both lines' buttons act on it together.
   function MacTransferLine(props) {
     return h('div', { className: 'bae-m-actline bae-m-actline-xfer' },

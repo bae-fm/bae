@@ -1568,6 +1568,7 @@
               "GpuiSpinner",
               "GpuiProgress",
               "GpuiProgressLine",
+              "GpuiProgressRing",
               "GpuiPlaceholderLine",
               "GpuiContentUnavailable"
             ]
@@ -1750,6 +1751,49 @@
             "about": "Links open each catalog’s page for the release.",
             "components": [
               "GpuiRecordLinks"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Storage and transfers",
+        "about": "The Storage Manager, its release table, its inspector and the transfers it shows.",
+        "subgroups": [
+          {
+            "name": "The Storage Manager",
+            "about": "The Storage Manager window: every release's files and where they are.",
+            "components": [
+              "GpuiStorageWindow"
+            ]
+          },
+          {
+            "name": "The toolbar and the table",
+            "about": "The Storage Manager's toolbar, its table, and the cells of a release's row.",
+            "components": [
+              "GpuiStorageToolbar",
+              "GpuiTable",
+              "GpuiReleaseCell",
+              "GpuiStorageCell",
+              "GpuiStorageChip"
+            ]
+          },
+          {
+            "name": "What moves",
+            "about": "The footer under the release list with each queue's rate, and a transfer's bytes, rate and bar.",
+            "components": [
+              "GpuiStorageFooter",
+              "GpuiTransferQueueRate",
+              "GpuiTransferReadout",
+              "GpuiTransferSummary"
+            ]
+          },
+          {
+            "name": "The inspector",
+            "about": "A release's files in the inspector: each file, its details, and a transfer that failed.",
+            "components": [
+              "GpuiFileRow",
+              "GpuiFileDetails",
+              "GpuiFailedTransferRow"
             ]
           }
         ]

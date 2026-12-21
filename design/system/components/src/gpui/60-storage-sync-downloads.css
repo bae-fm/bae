@@ -1,0 +1,13 @@
+/* The Storage Manager uses the same window frame as the library. */
+.bae-g.bae-m-storewin { border-radius: var(--radius-gpui-window); corner-shape: round; }
+.bae-g.bae-m-storewin-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  column-gap: var(--space-related);
+  padding-inline: var(--space-edge);
+}
+.bae-g.bae-m-storewin-bar > .bae-m-storewin-centre { position: static; }
+.bae-g-storewin-controls { display: flex; justify-content: flex-end; align-items: center; align-self: stretch; }
+
+/* These components also draw text when shown outside the table or footer. */
+.bae-g.bae-m-relcell, .bae-g.bae-m-storecell-text, .bae-g.bae-m-storefoot-q { font-family: var(--font-sans); }

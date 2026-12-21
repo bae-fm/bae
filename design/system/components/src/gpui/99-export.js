@@ -1,7 +1,7 @@
   // ---- Windows and Linux ----
   // The Windows and Linux app's components: the Mac app's, made for this platform (MAC in mac/10-controls.js says how the two differ). The app has no queue panel yet.
-  var GPUI = { glyphs: 'gpui', appIcon: 'linux', sheetClass: 'bae-g-scrim-sheet', face: 'bae-g', windowControls: 'buttons', passwordAutoFill: false, QueuePanel: null };
-  [desktopControls, desktopCodes, desktopLibrary, desktopPersonPages, desktopSearchQueue, desktopStorageSync, desktopRestoreCode, desktopWelcomeSync, desktopImport, desktopAlbumActions, desktopRatingsLists].forEach(function (make) { desktopParts(GPUI, make(GPUI)); });
+  var GPUI = { glyphs: 'gpui', localDevice: 'This computer', appIcon: 'linux', sheetClass: 'bae-g-scrim-sheet', face: 'bae-g', windowControls: 'buttons', passwordAutoFill: false, QueuePanel: null };
+  [desktopControls, desktopCodes, desktopLibrary, desktopPersonPages, desktopSearchQueue, desktopStorageSync, desktopStorageManager, desktopRestoreCode, desktopWelcomeSync, desktopImport, desktopAlbumActions, desktopRatingsLists].forEach(function (make) { desktopParts(GPUI, make(GPUI)); });
   var GpuiAlert = GPUI.Alert, GpuiSheet = GPUI.Sheet, GpuiSheetFooter = GPUI.SheetFooter, GpuiModalHeader = GPUI.ModalHeader;
   var GpuiPopover = GPUI.Popover, GpuiPopUpButton = GPUI.PopUpButton, GpuiSavePanelFormat = GPUI.SavePanelFormat;
   var GpuiSection = GPUI.Section, GpuiBox = GPUI.Box, GpuiNote = GPUI.Note, GpuiDivider = GPUI.Divider;
@@ -16,6 +16,11 @@
   var GpuiContentUnavailable = GPUI.ContentUnavailable, GpuiNotice = GPUI.Notice, GpuiSearchField = GPUI.SearchField, GpuiPersonTag = GPUI.PersonTag;
   var GpuiSwitch = GPUI.Switch, GpuiRadio = GPUI.Radio, GpuiPictureChoice = GPUI.PictureChoice, GpuiStepper = GPUI.Stepper, GpuiAccentPicker = GPUI.AccentPicker;
   var GpuiProgress = GPUI.Progress, GpuiProgressLine = GPUI.ProgressLine, GpuiPlaceholderLine = GPUI.PlaceholderLine, GpuiErrorDetails = GPUI.ErrorDetails;
+  var GpuiStorageWindow = GPUI.StorageWindow, GpuiStorageToolbar = GPUI.StorageToolbar, GpuiTable = GPUI.Table;
+  var GpuiReleaseCell = GPUI.ReleaseCell, GpuiStorageCell = GPUI.StorageCell, GpuiStorageChip = GPUI.StorageChip;
+  var GpuiStorageFooter = GPUI.StorageFooter, GpuiTransferQueueRate = GPUI.TransferQueueRate;
+  var GpuiTransferSummary = GPUI.TransferSummary, GpuiTransferReadout = GPUI.TransferReadout;
+  var GpuiFileRow = GPUI.FileRow, GpuiFileDetails = GPUI.FileDetails, GpuiFailedTransferRow = GPUI.FailedTransferRow, GpuiProgressRing = GPUI.ProgressRing;
   window.Bae = Object.assign(window.Bae || {}, {
     GpuiAlert: GpuiAlert, GpuiSheet: GpuiSheet, GpuiSheetFooter: GpuiSheetFooter, GpuiModalHeader: GpuiModalHeader,
     GpuiPopover: GpuiPopover, GpuiPopUpButton: GpuiPopUpButton, GpuiSavePanelFormat: GpuiSavePanelFormat,
@@ -34,6 +39,12 @@
     GpuiRecordLinks: GPUI.RecordLinks, GpuiSearchSection: GPUI.SearchSection, GpuiQueueInsertLine: GPUI.QueueInsertLine,
     GpuiAlbumSketch: GPUI.AlbumSketch, GpuiStep: GPUI.Step, GpuiStepActions: GPUI.StepActions,
     GpuiScanCode: GPUI.ScanCode, GpuiMatchCode: GPUI.MatchCode, GpuiRestoreCode: GPUI.RestoreCode,
+    GpuiStorageWindow: GpuiStorageWindow, GpuiStorageToolbar: GpuiStorageToolbar, GpuiTable: GpuiTable,
+    GpuiReleaseCell: GpuiReleaseCell, GpuiStorageCell: GpuiStorageCell, GpuiStorageChip: GpuiStorageChip,
+    GpuiStorageFooter: GpuiStorageFooter, GpuiTransferQueueRate: GpuiTransferQueueRate,
+    GpuiTransferSummary: GpuiTransferSummary, GpuiTransferReadout: GpuiTransferReadout,
+    GpuiFileRow: GpuiFileRow, GpuiFileDetails: GpuiFileDetails, GpuiFailedTransferRow: GpuiFailedTransferRow,
+    GpuiProgressRing: GpuiProgressRing,
     GpuiProgress: GpuiProgress, GpuiProgressLine: GpuiProgressLine, GpuiPlaceholderLine: GpuiPlaceholderLine, GpuiErrorDetails: GpuiErrorDetails
   });
 

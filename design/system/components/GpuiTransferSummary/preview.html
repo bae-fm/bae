@@ -1,0 +1,14 @@
+<!-- @dsCard section="Windows and Linux" group="Storage and transfers" height=228 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiTransferSummary</title></head>
+<body class="bae-preview" style="padding: 0;">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  var progress = 96 / 221.2;
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null, W('Default', h(B.GpuiTransferSummary, { kind: 'upload', counts: '1 uploading,2 queued to upload,4 stored', bytes: '96 MB of 221.2 MB', rate: '6.4 MB/s', progress: progress })), W('Pin', h(B.GpuiTransferSummary, { kind: 'pin', counts: '1 pinning,2 queued to pin,4 pinned', bytes: '96 MB of 221.2 MB', rate: '6.4 MB/s', progress: progress }))));
+</script>
+</body>
+</html>

@@ -121,7 +121,7 @@ Wayland and X11: it opens its window on Wayland when `WAYLAND_DISPLAY` names a
 display, and otherwise on X11 when `DISPLAY` names one. So far it opens one
 empty window titled "bae" with the standard tone's background in the window's
 appearance. The Windows and Linux app draws the macOS app's
-screens with the same layout, colours and controls, with five differences:
+screens with the same layout, colours and controls, with six differences:
 
 - The app draws its text in Inter, which it bundles.
 - The app draws its glyphs from Material Symbols, because Apple licenses SF
@@ -129,6 +129,8 @@ screens with the same layout, colours and controls, with five differences:
 - The app draws its own title bar, which ends with the Minimize, Maximize and
   Close buttons at the top right, and draws no traffic lights.
 - Shortcuts use Ctrl where the macOS app's use ⌘.
+- Storage move labels say *This computer* on Windows and Linux and *This Mac*
+  on macOS.
 - The app draws menus, popovers, sheets and alerts inside the window. Sheets
   and alerts use opaque panels in bae's colours.
 

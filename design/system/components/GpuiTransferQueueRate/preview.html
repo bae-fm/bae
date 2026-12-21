@@ -1,0 +1,19 @@
+<!-- @dsCard section="Windows and Linux" group="Storage and transfers" height=280 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiTransferQueueRate</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    N('Uploads', h(B.GpuiTransferQueueRate, { kind: 'uploads', rate: '6.4 MB/s' })),
+    N('Pins', h(B.GpuiTransferQueueRate, { kind: 'pins', rate: '3.1 MB/s' })),
+    N('Exports', h(B.GpuiTransferQueueRate, { kind: 'exports', rate: '42%' })),
+    N('Waiting', h(B.GpuiTransferQueueRate, { kind: 'uploads', wait: 'Waiting for network' })),
+    N('Retrying', h(B.GpuiTransferQueueRate, { kind: 'uploads', wait: 'Retrying at 6:40\u202fPM' })),
+    N('Paused', h(B.GpuiTransferQueueRate, { kind: 'pins', wait: 'Paused' }))));
+</script>
+</body>
+</html>

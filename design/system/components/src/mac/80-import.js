@@ -26,13 +26,6 @@
   }
   desktopParts(MAC, desktopImport(MAC));
   var MacSearchField = MAC.SearchField, MacProgressLine = MAC.ProgressLine;
-  // A file's transfer ring in the Storage Manager's inspector, filling clockwise from the top in the accent over a hairline: `value` from 0 to 1, for a file moving to or from storage or one bae is pinning. `label` names the ring for VoiceOver; without one, the row around it names it.
-  function MacProgressRing(props) {
-    var C = 2 * Math.PI * 6;
-    return h('svg', { width: 16, height: 16, viewBox: '0 0 16 16', className: 'bae-accent', role: props.label ? 'img' : null, 'aria-label': props.label || null, 'aria-hidden': props.label ? null : true },
-      h('circle', { cx: 8, cy: 8, r: 6, fill: 'none', stroke: 'var(--hairline)', strokeWidth: 2 }),
-      h('circle', { cx: 8, cy: 8, r: 6, fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeDasharray: (C * Number(props.value)) + ' ' + C, transform: 'rotate(-90 8 8)' }));
-  }
   // Found, Imported and Skipped, each a tab named with its count, `tab` the one open (Found unless given).
   function MacImportTabs(props) {
     var tab = props.tab || 'Found';
