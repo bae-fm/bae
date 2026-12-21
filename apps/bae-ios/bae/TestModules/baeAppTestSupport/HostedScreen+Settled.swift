@@ -41,11 +41,13 @@ extension HostedScreen {
                     isTransitioning
                     ? "a view controller is in transition"
                     : Settled.windowWork(shownWindows, pending: pendingWork)
-                        ?? opening?()
+                // A library change can need the next answer to finish.
+                // Check it after giving the fake a chance to answer.
                 let running =
                     handingOnAnswers
                     ? try FakeSettling.unsettled(line: fake, windowWork: windowWork)
                         ?? pendingWork.unfinishedActions
+                        ?? libraryChange?()
                     : FakeSettling.pendingWork(line: fake, windowWork: windowWork)
                 if let running {
                     busy = running
