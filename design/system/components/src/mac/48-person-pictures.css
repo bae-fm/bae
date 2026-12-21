@@ -1,2 +1,3 @@
 .bae-m-cgal-sec.bae-m-pgal-note { display: flex; flex-direction: row; align-items: center; gap: var(--space-related); padding: var(--space-section) 0 0; }
 .bae-m-pgal-acts { display: flex; gap: var(--space-related); margin-top: var(--space-group); }
+.bae-m-pgal-preview { display: flex; border-radius: var(--radius-cover); overflow: hidden; }

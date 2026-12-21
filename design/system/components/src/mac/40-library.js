@@ -223,7 +223,7 @@
         h(MacPersonTag, { name: props.owner, strong: true }),
         h('div', { className: 'bae-m-plpage-facts' }, [props.count, props.length].join(' · '), shared),
         h('div', { className: 'bae-m-plpage-actions' },
-          h(MacButton, { kind: 'primary' }, 'Play'),
+          h(MacButton, { kind: 'primary' }, h('span', { className: 'bae-m-plpage-play-label' }, 'Play')),
           h(MacMoreMenu, { boxed: true, label: 'Playlist options', items: ['Shuffle'].concat(list(props.options)).join(','), open: props.optionsOpen, highlighted: props.highlighted }))));
   }
 

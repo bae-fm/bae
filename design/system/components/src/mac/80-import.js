@@ -415,6 +415,11 @@
       // the browser will draw with the ellipsis in place.
       for (var kept = segments.length - 1; kept >= 0; kept--) {
         var head = middle ? Math.floor(kept / 2) : kept, tail = kept - head;
+        // Spend space next to the ellipsis on the suffix when the prefix ends in a space.
+        while (middle && head > 0 && /^\s$/u.test(segments[head - 1])) {
+          head--;
+          tail++;
+        }
         words = segments.slice(0, head).join('') + '…' + segments.slice(segments.length - tail).join('');
         text.data = words;
         range.selectNodeContents(text);

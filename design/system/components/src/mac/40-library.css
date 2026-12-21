@@ -63,6 +63,8 @@
 .bae-m-tile-menu-off { position: absolute; top: var(--space-compact); left: var(--space-compact); width: calc(100% - 2 * var(--space-compact)); aspect-ratio: 1; opacity: 0; }
 .bae-m-tile-title { font: var(--type-row-title-weight) var(--type-row-title-size)/var(--type-row-title-line-height) var(--font-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bae-m-tile-artist { font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* SwiftUI uses unkerned tracking for these labels. */
+.bae-m-tile > :is(.bae-m-tile-title, .bae-m-tile-artist) { font-kerning: none; }
 .bae-m-tile-year { font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-tertiary); }
 .bae-m-track { height: 40px; box-sizing: border-box; display: flex; align-items: center; gap: var(--space-group); padding: 0 var(--space-related); margin: 0 calc(-1 * var(--space-related)); border-radius: var(--radius-control); }
 .bae-m-track-two { height: 52px; }
@@ -104,6 +106,7 @@
 .bae-m-plpage-facts { display: flex; gap: var(--space-compact); align-items: center; margin-top: var(--space-inline); font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-tertiary); }
 .bae-m-plpage-sharing { display: inline-flex; fill: currentColor; }
 .bae-m-plpage-actions { display: flex; align-items: center; gap: var(--space-related); margin-top: var(--space-line); }
+.bae-m-plpage-play-label { display: inline-block; position: relative; inset-inline-start: -0.25px; }
 .bae-m-plpage-tracks { margin: 0; }
 .bae-m-tertiary { color: var(--text-tertiary); }
 .bae-m-albumpanel { position: relative; display: flex; align-items: flex-start; gap: var(--space-page); padding: var(--space-page); border-radius: var(--radius-panel); background: var(--elevated); box-shadow: inset 0 0 0 1px var(--hairline), 0 18px 28px var(--shadow); }
@@ -140,6 +143,9 @@
 .bae-m-artistgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--space-group); }
 .bae-m-atile { min-width: 0; display: flex; flex-direction: column; gap: var(--space-compact); }
 .bae-m-atile-year { font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-secondary); }
+/* SwiftUI advances the next section to a whole point after a grid with fractional tile sizes. */
+.bae-m-artistgrid .bae-m-atile { container-type: inline-size; }
+.bae-m-artistgrid .bae-m-atile-year { margin-block-end: calc(round(up, 100cqw, var(--space-hairline)) - 100cqw); }
 .bae-m-sortrow { display: flex; align-items: center; gap: var(--space-related); }
 .bae-m-sortpill { display: inline-flex; align-items: center; gap: var(--space-compact); padding: var(--space-compact) var(--space-group); border-radius: var(--radius-control); background: var(--control); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); }
 /* The app's field menu ends 2pt after its chevron, the room the chevron has in its line of text. */

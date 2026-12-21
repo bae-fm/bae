@@ -37,7 +37,7 @@
           props.remote === 'fetching' ? h('div', { className: 'bae-m-cgal-sec bae-muted bae-m-pgal-note' }, h(MacSpinner), 'Fetching pictures from ' + names.join(' and ') + '…') : null,
           props.remote === 'offline' ? h('div', { className: 'bae-m-cgal-sec bae-muted bae-m-pgal-note' }, 'bae cannot reach ' + names.join(' or ') + ' offline, so only kept pictures show.') : null)),
         h('div', { className: 'bae-m-cgal-right' },
-          h(PictureTile, { title: title, variant: variantOf(sel[0], Number(sel[1])), size: 300 }),
+          h('div', { className: 'bae-m-pgal-preview' }, h(PictureTile, { title: title, variant: variantOf(sel[0], Number(sel[1])), size: 300 })),
           h('div', { className: 'bae-strong', style: { fontSize: 'var(--type-heading-size)', lineHeight: 'var(--type-heading-line-height)' } }, title),
           h('div', { className: 'bae-muted bae-m-detail' }, where),
           h('div', { className: 'bae-m-pgal-acts' }, isKeptSel ? [h(MacButton, { key: 'r' }, 'Remove'), h(MacButton, { key: 'm', kind: 'primary', off: isMain }, 'Use as main')] : h(MacButton, { kind: 'primary', off: !!already }, already ? 'Kept' : 'Keep')))));

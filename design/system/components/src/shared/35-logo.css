@@ -15,7 +15,8 @@
     transparent 97%,
     color-mix(in srgb, var(--on-fill) 62%, transparent));
 }
-.bae-app-icon-shadow { filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--shadow) 50%, transparent)); }
+/* AppKit draws the alert's app icon darker than the standalone icon. */
+.bae-app-icon-shadow { filter: brightness(0.975) drop-shadow(0 1px 1px color-mix(in srgb, var(--shadow) 50%, transparent)); }
 
 /* The logo's float and glow, which Logo (35-logo.js) and the website's logo draw with. */
 @keyframes bae-sheep-rise { 0%, 100% { translate: 0 0; } 50% { translate: 0 -4%; } }

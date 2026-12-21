@@ -93,7 +93,8 @@
 .bae-m-idchip-on { --bae-idchip-name: var(--text-tertiary); --bae-idchip-value: color-mix(in srgb, var(--text-primary) 50%, var(--text-secondary)); background: var(--hover); }
 .bae-m-idchip-found { --bae-idchip-name: color-mix(in srgb, var(--text-primary) 75%, transparent); --bae-idchip-value: var(--text-primary); background: color-mix(in srgb, var(--accent) 26%, transparent); }
 /* The title search's fields: each is a value's inset, as wide as its words. Only the last pulls into the chip's end padding, as a value does. */
-.bae-m-idchip-field { border: 0; outline: none; field-sizing: content; min-width: 2ch; margin: calc(-1 * var(--space-line)) 0; }
+.bae-m-idchip-field { border: 0; outline: none; field-sizing: content; min-width: 2ch; margin: calc(-1 * var(--space-line)) 0; padding-block: calc(var(--space-hairline) * 1.5) calc(var(--space-hairline) / 2); }
+.bae-m-idchip:has(.bae-m-idchip-field) > .bae-m-idchip-name { translate: 0 0.5px; }
 .bae-m-idchip-field:last-child { margin-right: calc(var(--space-line) - var(--space-compact)); }
 .bae-m-idchip-dashmark { width: 8px; height: 1.5px; background: var(--hairline-strong); }
 /* What follows a value while a lookup of it is out or has failed: Searching… in the chip type in tertiary text, whatever the look; or the warning glyph and Retry, a compact space apart. The toggle of a chip that offers Retry draws as its parts, in the chip's own row. */
