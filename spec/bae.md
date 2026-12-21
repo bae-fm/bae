@@ -4759,8 +4759,9 @@ it was played and whose it is, under the day they were played, and shows
 everyone's plays or one person's. On a Mac, History is a tab in the pane
 that also holds Queue and Playlists; on Android and iOS it is a screen of its
 own, with Back. Every app shows the selected filter,
-*Everyone* or the person's name. The menu lists *Everyone* first, then this
-device's person and the other people by name. Each play shows its time,
+*Everyone* or the person's name. On iOS, a long filter name ends in an ellipsis
+when it would take space from the back button. The menu lists *Everyone* first,
+then this device's person and the other people by name. Each play shows its time,
 cover, track title, credit line, album, length and listener, as the track row
 of §5.3 draws it. Core gives each play its track as every list that shows
 tracks does (§9.7), beside the play's id, start, day, whether it opens its day,

@@ -45,4 +45,7 @@
 
 /* A pull-down button: its words and the chevron after them in the accent. */
 .bae-i-pulldown { display: inline-flex; align-items: center; gap: var(--space-inline); border: 0; padding: 0; background: none; color: var(--accent); cursor: pointer; font: var(--type-body-ios-weight) var(--type-body-ios-size)/var(--type-body-ios-line-height) var(--font-sans); }
+.bae-i-pulldown:not(.bae-i-pulldown-tinted) { min-width: 0; }
+.bae-i-pulldown:not(.bae-i-pulldown-tinted) > :first-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.bae-i-pulldown:not(.bae-i-pulldown-tinted) > :last-child { flex: none; }
 .bae-i-pulldown-tinted { padding: var(--space-compact) var(--space-group); border-radius: 999px; background: var(--accent-tint); font: var(--type-detail-ios-weight) var(--type-detail-ios-size)/var(--type-detail-ios-line-height) var(--font-sans); }

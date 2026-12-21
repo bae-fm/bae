@@ -130,6 +130,29 @@ final class HistoryScreenTests: HostedTestCase {
     }
 
     @MainActor
+    func testLongHistoryFilterNameLeavesRoomForBack() async throws {
+        let person = FakeHistory.person("Adelina Rosamund Maplewick Theodora Silverbrook")
+        let history = FakeHistory(
+            plays: HistoryFixture.plays,
+            people: HistoryFixture.people + [person]
+        )
+        let (screen, _) = try await self.history(
+            history,
+            showing: .button(containing: "Track 3-02")
+        )
+        let backBefore = try await screen.element(.button("Albums")).frame
+
+        try await screen.tap(.button("Everyone"))
+        try await screen.tap(.button(person.name))
+        try await shows(screen, .text("No plays from \(person.name)"))
+
+        let backAfter = try await screen.element(.button("Albums")).frame
+        let filter = try await screen.element(.button(person.name)).frame
+        XCTAssertEqual(backAfter.width, backBefore.width, accuracy: 0.5)
+        XCTAssertLessThanOrEqual(backAfter.maxX, filter.minX)
+    }
+
+    @MainActor
     func testATapOnAPlayOpensItsAlbum() async throws {
         let (screen, library) = try await history(
             HistoryFixture.withPlays,

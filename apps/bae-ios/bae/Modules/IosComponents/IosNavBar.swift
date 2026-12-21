@@ -89,6 +89,7 @@ struct IosNavBar<Trailing: View>: View {
                         HStack(spacing: ThemeSpace.inline) {
                             Image(systemName: "chevron.backward")
                                 .themeIcon(.large)
+                                .layoutPriority(1)
                             back.themeText(.body)
                                 .lineLimit(1)
                         }
@@ -164,11 +165,13 @@ private struct IosNavBarLayout: Layout {
         let title = subviews[1]
         let trailing = subviews[2]
         let contentWidth = max(0, bounds.width - 2 * inset)
-        let trailingWidth = min(trailing.sizeThatFits(.unspecified).width, contentWidth)
+        let trailingIdeal = trailing.sizeThatFits(.unspecified).width
+        // Each side can use half the bar and the space its opposite leaves free.
         let leadingWidth = min(
             leading.sizeThatFits(.unspecified).width,
-            contentWidth - trailingWidth
+            max(contentWidth / 2, contentWidth - trailingIdeal)
         )
+        let trailingWidth = min(trailingIdeal, contentWidth - leadingWidth)
         let titleRoom = max(0, contentWidth - 2 * (titleGap + max(leadingWidth, trailingWidth)))
         leading.place(
             at: CGPoint(x: bounds.minX + inset, y: bounds.midY),
