@@ -1,0 +1,18 @@
+<!-- @dsCard section="Windows and Linux" group="Buttons and choices" height=326 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiPopUpButton</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    N('Resting', h(B.GpuiPopUpButton, { label: 'Share with', value: 'Only me' })),
+    N('Off', h(B.GpuiPopUpButton, { label: 'Share with', value: 'Only me', off: true })),
+    N('Native', h(B.GpuiPopUpButton, { label: 'Share with', value: 'Only me', native: true })),
+    N('Open', h('div', { style: { padding: '40px 0 50px 40px' } }, h(B.GpuiPopUpButton, { label: 'Share with', value: 'Only me', open: true, items: 'Off,Only me,Everyone' }))),
+    N('Menu inside', h('div', { style: { padding: '40px 0 50px 40px' } }, h(B.GpuiPopUpButton, { label: 'Share with', value: 'Only me', open: true, items: 'Off,Only me,Everyone', menuInside: true })))));
+</script>
+</body>
+</html>

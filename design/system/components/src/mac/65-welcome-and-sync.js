@@ -176,10 +176,15 @@
       props.lastSynced ? h(MacRow, { label: 'Last synced', value: props.lastSynced }) : null);
   }
 
-  // The Save as panel's Format line, centred under the panel's fields: "Format:" and the format pop-up, AppKit's NSPopUpButton (MacPopUpButton's `native` face). `value`, `open`, `items` and `chosen` are MacPopUpButton's.
-  function MacSavePanelFormat(props) {
-    return h('div', { className: 'bae-m-savepanel-format' },
-      h('div', { className: 'bae-m-savepanel-format-line' },
-        h('span', { className: 'bae-m-savepanel-format-label' }, 'Format:'),
-        h(MacPopUpButton, { native: true, label: 'Format', value: props.value, width: 190, open: props.open, items: props.items, chosen: props.chosen })));
+  function desktopWelcomeSync(P) {
+    // The Save as panel centres the format choice under its fields.
+    function SavePanelFormat(props) {
+      return h('div', { className: 'bae-m-savepanel-format' },
+        h('div', { className: 'bae-m-savepanel-format-line' },
+          h('span', { className: 'bae-m-savepanel-format-label' }, 'Format:'),
+          h(P.PopUpButton, { native: true, label: 'Format', value: props.value, width: 190, open: props.open, items: props.items, chosen: props.chosen })));
+    }
+    return { SavePanelFormat: SavePanelFormat };
   }
+  desktopParts(MAC, desktopWelcomeSync(MAC));
+  var MacSavePanelFormat = MAC.SavePanelFormat;

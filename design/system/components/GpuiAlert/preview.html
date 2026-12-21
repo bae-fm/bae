@@ -1,0 +1,26 @@
+<!-- @dsCard section="Windows and Linux" group="Alerts, sheets and popovers" height=3040 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiAlert</title></head>
+<body class="bae-preview" style="padding: 0;">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function over(height, alert) { return h(B.previewWindow, { height: height }, alert); }
+  var title = 'Remove Home music from this computer?', message = 'The library will remain in the cloud and on your other devices.';
+  function remove(words) { return h(B.GpuiButton, { kind: 'primary', size: 'alert' }, words || 'Remove'); }
+  function cancel() { return h(B.GpuiButton, { size: 'alert' }, 'Cancel'); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Two buttons', over(300, h(B.GpuiAlert, { title: title, message: message }, remove(), cancel()))),
+    W('Destructive', over(300, h(B.GpuiAlert, { title: title, message: 'You will lose unsent changes. ' + message }, h(B.GpuiButton, { destructive: true, size: 'alert' }, 'Remove'), cancel()))),
+    W('Centred', over(260, h(B.GpuiAlert, { title: 'Remove Home music?', message: 'The library stays in the cloud.' }, remove(), cancel()))),
+    W('Stacked', over(360, h(B.GpuiAlert, { title: title, message: message }, remove(), h(B.GpuiButton, { size: 'alert' }, 'Details…'), cancel()))),
+    W('Label too wide', over(320, h(B.GpuiAlert, { title: title, message: message }, remove('Remove from this computer'), cancel()))),
+    W('Suppression', over(340, h(B.GpuiAlert, { title: title, message: message, suppress: 'Do not show this again' }, remove(), cancel()))),
+    W('Details', over(380, h(B.GpuiAlert, { title: title, message: message, details: 'SqliteFailure(DatabaseBusy)\ndatabase is locked' }, remove(), cancel()))),
+    W('Over a sheet', h(B.previewWindow, { height: 360 }, h(B.GpuiSheet, { overlay: true, dimmed: true, width: 600, height: 280 }), h(B.GpuiAlert, { title: title, message: message, overSheet: true }, remove(), cancel()))),
+    W('Undimmed', over(300, h(B.GpuiAlert, { title: title, message: message, undimmed: true }, remove(), cancel())))));
+</script>
+</body>
+</html>

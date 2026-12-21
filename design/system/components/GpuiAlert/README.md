@@ -1,0 +1,11 @@
+# GpuiAlert
+
+The app centres an opaque panel over the window. Short titles and messages centre under the Windows and Linux app icon. Longer text, error details and the checkbox align on the left.
+
+List the default action first and Cancel last. Two buttons share a row with the default on the right. Three buttons or a pair with a long label stack with the default first. Use `size="alert"` on the buttons. Use `kind="primary"` for the default or `destructive` for an action that causes loss.
+
+Use `details` to show the causes of an error with a Copy button, or `suppress` to label a checkbox that stops the alert asking again. Set `suppressOn` to check the box.
+
+When a sheet opens an alert, set `dimmed` on the sheet and `overSheet` on the alert. The window keeps its original dimming. Use `undimmed` over Storage Manager to leave its window at full brightness.
+
+**In the code:** Windows and Linux: none yet.

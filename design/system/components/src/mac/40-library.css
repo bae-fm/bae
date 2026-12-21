@@ -157,7 +157,7 @@
 .bae-m-checkbox-on { background: var(--accent-fill); box-shadow: none; }
 /* alert: NSAlert's suppression box, which macOS draws: 16 points, filled in macOS's grey with no edge until it is ticked. */
 .bae-m-checkbox-alert .bae-m-checkbox-box { width: 16px; height: 16px; }
-.bae-m-checkbox-alert .bae-m-checkbox-box:not(.bae-m-checkbox-on) { background: var(--glass-control-box); box-shadow: none; }
+.bae-m-checkbox-alert:not(.bae-g) .bae-m-checkbox-box:not(.bae-m-checkbox-on) { background: var(--glass-control-box); box-shadow: none; }
 .bae-m-checkbox-mark { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
 .bae-m-groupheading { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--space-group); padding: 0 var(--space-compact); margin-bottom: calc(-1 * var(--space-edge)); }
 .bae-m-groupheading-text { min-width: 0; display: flex; flex-direction: column; gap: var(--space-line); }

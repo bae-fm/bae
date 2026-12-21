@@ -1,7 +1,7 @@
   // ---- macOS ----
   // The Mac app's components are also the Windows and Linux app's (Gpui…, in gpui/): that app is a port of the Mac app, and draws each component as the Mac app does except where Windows and Linux differ. Each desktop file makes its components once for each platform (desktopControls, desktopLibrary and the rest), and each draws the platform's own components as P.<Name>.
-  // What sets the platforms apart: `glyphs`, the Glyph set (SF Symbols on macOS, Material Symbols on Windows and Linux, since Apple licenses SF Symbols for its own platforms only); `face`, the class on each component's root that sets its text face (none on macOS, whose styles draw SF); `windowControls`, the traffic lights at the window's top left (`lights`) or the app's own window buttons at the title bar's right (`buttons`); `passwordAutoFill`, whether the system offers saved passwords under an empty field; `QueuePanel`, the side pane's queue, which only the Mac app draws yet.
-  var MAC = { glyphs: 'mac', face: null, windowControls: 'lights', passwordAutoFill: true, QueuePanel: MacQueuePanel };
+  // What sets the platforms apart: `glyphs`, the Glyph set (SF Symbols on macOS, Material Symbols on Windows and Linux, since Apple licenses SF Symbols for its own platforms only); `appIcon`, the platform whose icon the alert shows; `sheetClass`, the system or in-window sheet style; `face`, the class on each component's root that sets its text face (none on macOS, whose styles draw SF); `windowControls`, the traffic lights at the window's top left (`lights`) or the app's own window buttons at the title bar's right (`buttons`); `passwordAutoFill`, whether the system offers saved passwords under an empty field; `QueuePanel`, the side pane's queue, which only the Mac app draws yet.
+  var MAC = { glyphs: 'mac', appIcon: 'macos', sheetClass: 'bae-m-scrim-sheet', face: null, windowControls: 'lights', passwordAutoFill: true, QueuePanel: MacQueuePanel };
   // <el> with the face class on each host element at its root, or at a fragment's: a component's own root, so the face reaches its parts and never a component that another passes in.
   function withFace(el, face) {
     if (!el || typeof el !== 'object') return el;
@@ -226,13 +226,98 @@
     function Note(props) {
       return h('div', { className: 'bae-m-note' }, props.children);
     }
-    return { BackButton: BackButton, Item: Item, Button: Button,
+    // A window without the main app's toolbar, as in sheet and alert previews.
+    function Window(props) {
+      return h('div', { className: 'bae-m-window bae-m-window-column', style: { width: props.width ? Number(props.width) : null, height: Number(props.height || 240) } },
+        P.windowControls === 'lights' ? macLights() : windowButtons(P), props.children);
+    }
+    // NSAlert on the Mac and an in-window alert on Windows and Linux. Both centre the panel and put the default action first in a stack or last in a row.
+    // A sheet below an alert supplies the dimming itself. The Storage Manager can also present an undimmed alert.
+    function Alert(props) {
+      var text = React.useRef(null), row = React.useRef(null), stackState = React.useState(false), centredState = React.useState(false);
+      var extras = !!(props.details || props.suppress);
+      var buttons = kids(props.children), stacked = stackState[0] || buttons.length > 2;
+      // Measured once laid out: a side-by-side button whose words overflow it stacks the pair, and a title and message of one line each centre the alert.
+      React.useLayoutEffect(function () {
+        var el = row.current;
+        // A label wider than its button's room inside the insets stacks the buttons. A button's scrollWidth leaves out most of an overflow that it centres, so the label itself is measured.
+        if (el && !stackState[0] && Array.prototype.some.call(el.querySelectorAll('button'), function (b) {
+          var label = document.createRange(), style = getComputedStyle(b);
+          label.selectNodeContents(b);
+          return label.getBoundingClientRect().width > b.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) + 0.5;
+        })) stackState[1](true);
+        var lines = text.current ? Array.prototype.every.call(text.current.children, function (line) { return line.getBoundingClientRect().height <= parseFloat(getComputedStyle(line).lineHeight) + 0.5; }) : false;
+        var centred = !extras && lines;
+        if (centred !== centredState[0]) centredState[1](centred);
+      });
+      var paragraphs = /\n\s*\n/.test(props.message || '');
+      return h('div', { className: cx('bae-m-scrim bae-m-scrim-centred', P.sheetClass, (props.overSheet || props.undimmed) && 'bae-m-scrim-nested') },
+        h('div', { role: 'alertdialog', 'aria-label': 'alert', className: cx('bae-m-face-sheet bae-m-alert', centredState[0] && 'bae-m-alert-centred', paragraphs && 'bae-m-alert-paragraphs') },
+          // AppKit names the alert and its icon "alert". The 66-point image contains 52 points of artwork and its shadow.
+          h('div', { role: 'img', 'aria-label': 'alert', className: 'bae-m-alert-icon' }, h('div', { 'aria-hidden': true }, h(AppIcon, { platform: P.appIcon, size: 52, shadow: true }))),
+          h('div', { ref: text, className: 'bae-m-alert-text' },
+            h('div', { className: 'bae-m-alert-title' }, props.title),
+            props.message ? h('div', { className: 'bae-m-alert-message' }, breakAfterSlashes(props.message)) : null),
+          props.details ? h('div', { className: 'bae-m-alert-extra bae-m-alert-details' }, h(P.ErrorDetails, { details: props.details })) : null,
+          props.suppress ? h('div', { className: 'bae-m-alert-extra' }, h(P.Checkbox, { label: props.suppress, on: props.suppressOn, alert: true })) : null,
+          // The buttons come default first and read in the order they show: side by side the default is on the right, stacked it is on top.
+          h('div', { ref: row, className: cx('bae-m-alert-buttons', stacked && 'bae-m-alert-buttons-stacked') }, stacked ? buttons : buttons.slice().reverse())));
+    }
+    // The chosen value and the up-and-down chevrons.
+    // `native` gives the save panel a filled button. AppKit supplies it on the Mac.
+    // `open` draws its menu over the control, the chosen item on the button's line with its words over the value's,
+    // `items` the choices in order ("-" for a line between groups), `chosen` the checked one when its words differ from the value, `highlighted` the one under the pointer.
+    // A board whose window would crop the menu moves it as macOS keeps a menu on screen: `menuInside` sets its right edge at the control's, `menuTop` its top against the control's.
+    function PopUpButton(props) {
+      var value = props.children != null ? props.children : props.value;
+      var btn = h(P.PopUpFace, props, value);
+      if (!props.open) return btn;
+      var checked = props.chosen || String(value), items = list(props.items), chosen = items.indexOf(checked), seps = items.slice(0, Math.max(chosen, 0)).filter(function (t) { return t === '-'; }).length;
+      var top = -(6 + (Math.max(chosen, 0) - seps) * 24 + seps * 11);
+      return h('span', { className: cx('bae-m-popupbutton-open', props.native && 'bae-m-popupbutton-open-native') }, btn,
+        h('div', { className: 'bae-m-popupbutton-menu', style: props.menuInside ? { top: props.menuTop != null ? Number(props.menuTop) : top, left: 'auto', right: -6 } : { top: props.menuTop != null ? Number(props.menuTop) : top } }, h(P.Menu, null, items.map(function (t, i) {
+          return t === '-' ? h(P.MenuItem, { key: i, divider: true }) : h(P.MenuItem, { key: i, checked: t === checked, highlighted: t === (props.highlighted || checked) }, t);
+        }))));
+    }
+    // `label` names the pop-up by what it chooses (Import to, Album), as the app's Picker is named by its title, and the value it shows is its value.
+    function PopUpFace(props) {
+      var named = props.label != null ? { role: 'combobox', 'aria-label': props.label, 'aria-expanded': !!props.open } : { 'aria-haspopup': 'menu' };
+      return h('button', Object.assign({ type: 'button', className: cx('bae-m-popupbutton', props.native && 'bae-m-popupbutton-native'), disabled: !!props.off, style: props.width ? { width: Number(props.width), justifyContent: 'space-between' } : null }, named),
+        h('span', { className: 'bae-m-popupbutton-value' }, props.children),
+        props.native
+          ? h(Glyph, { set: P.glyphs, name: 'updown', size: 10 })
+          : h('span', { className: 'bae-m-popupbutton-mark', 'aria-hidden': true }, h(Glyph, { set: P.glyphs, name: 'updown', size: 'badge' })));
+    }
+    // The overlay centres the sheet and dims the window. A nested sheet leaves that dimming in place and the sheet beneath it takes `dimmed`.
+    // A fixed-height sheet gives the content its full face without padding.
+    function Sheet(props) {
+      var large = props.height != null;
+      var panel = large
+        ? h('div', { role: 'dialog', 'aria-label': props.title || null, className: cx('bae-m-face-sheet bae-m-sheet bae-m-sheet-large', props.dimmed && 'bae-m-sheet-dimmed'), style: { width: Number(props.width || 760), height: Number(props.height) } }, props.children)
+        : h('div', { role: 'dialog', 'aria-label': props.title, className: cx('bae-m-face-sheet bae-m-sheet', props.dimmed && 'bae-m-sheet-dimmed'), style: { width: Number(props.width || 460) } },
+          props.title ? h('div', { className: 'bae-m-sheet-title' }, props.title) : null,
+          // `message`: the sheet's line under its title, in secondary text, as an alert's message sits under its title.
+          h('div', { className: 'bae-m-sheet-body' }, props.message ? h('div', { className: 'bae-m-sheet-message' }, props.message) : null, props.children));
+      if (!props.overlay) return panel;
+      return h('div', { className: cx('bae-m-scrim bae-m-scrim-centred', P.sheetClass, props.nested && 'bae-m-scrim-nested') }, panel);
+    }
+    // `split` sets the first child apart on the left, or the first `split` children when it is a number, in their own box so a wrapper around them can't swallow the spacing.
+    function SheetFooter(props) {
+      var list = kids(props.children);
+      var lead = props.split === true || props.split === 'true' ? 1 : Number(props.split) || 0;
+      if (!lead || list.length <= lead) return h('div', { className: 'bae-m-sheet-footer' }, list);
+      return h('div', { className: 'bae-m-sheet-footer' },
+        h('div', { className: 'bae-m-sheet-footer-lead' }, list.slice(0, lead)), list.slice(lead));
+    }
+    return { Window: Window, Alert: Alert, Sheet: Sheet, SheetFooter: SheetFooter, PopUpButton: PopUpButton, PopUpFace: PopUpFace,
+      BackButton: BackButton, Item: Item, Button: Button,
       TextField: TextField, PortField: PortField, PinField: PinField, FormField: FormField, Token: Token, ErrorLine: ErrorLine,
       Section: Section, Box: Box, CopyText: CopyText, Disclosure: Disclosure, Note: Note,
       Switch: Switch, Radio: Radio, PictureChoice: PictureChoice, SegmentedControl: SegmentedControl, Stepper: Stepper, AccentPicker: picker,
       Spinner: spinner, Progress: Progress('bae-m'), Menu: Menu, MenuItem: MenuItem };
   }
   desktopParts(MAC, desktopControls(MAC));
+  var MacWindow = MAC.Window, MacAlert = MAC.Alert, MacSheet = MAC.Sheet, MacSheetFooter = MAC.SheetFooter, MacPopUpButton = MAC.PopUpButton;
   var MacBackButton = MAC.BackButton, MacItem = MAC.Item, MacButton = MAC.Button, MacSegmentedControl = MAC.SegmentedControl, MacSpinner = MAC.Spinner, MacProgress = MAC.Progress, MacMenu = MAC.Menu, MacMenuItem = MAC.MenuItem;
   var MacSwitch = MAC.Switch, MacRadio = MAC.Radio, MacPictureChoice = MAC.PictureChoice, MacStepper = MAC.Stepper, MacAccentPicker = MAC.AccentPicker;
   var MacSection = MAC.Section, MacBox = MAC.Box, MacCopyText = MAC.CopyText, MacDisclosure = MAC.Disclosure, MacNote = MAC.Note;
@@ -242,11 +327,6 @@
   // `inset`: over an inset sidebar, which sits 8pt in from the window's edge, so the lights keep their place on the sidebar's corner.
   // `inactive`: the window is not the key window, so macOS draws all three lights grey.
   function macLights(inset, inactive) { return h('div', { className: cx('bae-m-lights', inset && 'bae-m-lights-inset', inactive && 'bae-m-lights-inactive'), 'aria-hidden': true }, h('span', null), h('span', null), h('span', null)); }
-  // A window as AppKit draws one whose content reaches under its title bar, with no chrome of the app's: the rounded window, the traffic lights where AppKit places them, and the content. As wide as its place unless `width` is given.
-  function MacWindow(props) {
-    return h('div', { className: 'bae-m-window bae-m-window-column', style: { width: props.width ? Number(props.width) : null, height: Number(props.height || 240) } },
-      macLights(), props.children);
-  }
   // The welcome window: the rounded window, 690 by 600 unless given, its traffic lights at the top left, its screens stacked inside.
   function MacWelcomeWindow(props) {
     return h('div', { className: 'bae-m-window bae-m-window-column bae-m-welcomewin', style: { width: Number(props.width || 690), height: Number(props.height || 600) } },
@@ -269,37 +349,6 @@
   // A step's buttons, side by side and centred, the default on the right (list it last).
   function MacStepActions(props) {
     return h('div', { className: 'bae-m-step-actions' }, props.children);
-  }
-  // macOS's own alert (NSAlert as a sheet), as macOS 27 draws it: centred over the window, which macOS dims as it dims the window behind a sheet, with the app icon, the bold title and the message in the body type, then the buttons. Two buttons sit side by side at equal width with the default on the right (list it first); three or more stack, the default on top, and so do two when a label is wider than its half of the row. A title and message that each fit on one line centre the alert's icon and words; a wrapped line, `details` or `suppress` sets them on the left. Each button is `size="alert"`: `kind="primary"` on the default, or `destructive` when it removes something. `details` (an error's causes, one a line) adds a `MacErrorDetails` under the message, where NSAlert holds its accessory view: the Activity panel's problems open such an alert. `suppress` adds NSAlert's checkbox that stops the alert asking again, under the message ("Do not show this again"; `suppressOn` ticks it). `overSheet`: the alert is raised over a sheet and hangs from it, so macOS dims only that sheet: the alert lays no dimming of its own over the window, and a board gives the sheet under `dimmed`. `undimmed`: macOS greys nothing behind an alert on the Storage Manager window, so a board over that window sets it. Its face is macOS's glass (the glass token) over a blur of what is behind it.
-  function MacAlert(props) {
-    var text = React.useRef(null), row = React.useRef(null), stackState = React.useState(false), centredState = React.useState(false);
-    var extras = !!(props.details || props.suppress);
-    var buttons = kids(props.children), stacked = stackState[0] || buttons.length > 2;
-    // Measured once laid out: a side-by-side button whose words overflow it stacks the pair, and a title and message of one line each centre the alert.
-    React.useLayoutEffect(function () {
-      var el = row.current;
-      // A label wider than its button's room inside the insets stacks the buttons. A button's scrollWidth leaves out most of an overflow that it centres, so the label itself is measured.
-      if (el && !stackState[0] && Array.prototype.some.call(el.querySelectorAll('button'), function (b) {
-        var label = document.createRange(), style = getComputedStyle(b);
-        label.selectNodeContents(b);
-        return label.getBoundingClientRect().width > b.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) + 0.5;
-      })) stackState[1](true);
-      var lines = text.current ? Array.prototype.every.call(text.current.children, function (line) { return line.getBoundingClientRect().height <= parseFloat(getComputedStyle(line).lineHeight) + 0.5; }) : false;
-      var centred = !extras && lines;
-      if (centred !== centredState[0]) centredState[1](centred);
-    });
-    var paragraphs = /\n\s*\n/.test(props.message || '');
-    return h('div', { className: cx('bae-m-scrim bae-m-scrim-centred bae-m-scrim-sheet', (props.overSheet || props.undimmed) && 'bae-m-scrim-nested') },
-      h('div', { role: 'alertdialog', 'aria-label': 'alert', className: cx('bae-m-face-sheet bae-m-alert', centredState[0] && 'bae-m-alert-centred', paragraphs && 'bae-m-alert-paragraphs') },
-        // AppKit names the alert and its icon "alert". The 66-point image contains 52 points of artwork and its shadow.
-        h('div', { role: 'img', 'aria-label': 'alert', className: 'bae-m-alert-icon' }, h('div', { 'aria-hidden': true }, h(AppIcon, { platform: 'macos', size: 52, shadow: true }))),
-        h('div', { ref: text, className: 'bae-m-alert-text' },
-          h('div', { className: 'bae-m-alert-title' }, props.title),
-          props.message ? h('div', { className: 'bae-m-alert-message' }, breakAfterSlashes(props.message)) : null),
-        props.details ? h('div', { className: 'bae-m-alert-extra bae-m-alert-details' }, h(MacErrorDetails, { details: props.details })) : null,
-        props.suppress ? h('div', { className: 'bae-m-alert-extra' }, h(MacCheckbox, { label: props.suppress, on: props.suppressOn, alert: true })) : null,
-        // The buttons come default first and read in the order they show: side by side the default is on the right, stacked it is on top.
-        h('div', { ref: row, className: cx('bae-m-alert-buttons', stacked && 'bae-m-alert-buttons-stacked') }, stacked ? buttons : buttons.slice().reverse())));
   }
   // The Settings window's list of panes, on its inset panel; the window's traffic lights sit over its top. `pane` is the open pane, marked current as the app's sidebar marks its row selected; `status` puts a chip in `statusTone` (warning unless given) on `statusPane`; `statusLabel` names the chip to a screen reader when its own words draw a symbol.
   function MacSettingsSidebar(props) {
@@ -375,54 +424,6 @@
     return h('div', { className: cx('bae-m-row', 'bae-m-fieldrow', props.alignText && 'bae-m-fieldrow-aligned') },
       props.label == null ? null : h(namesField ? 'label' : 'span', { htmlFor: namesField ? fieldId : null, className: 'bae-m-fieldrow-label', style: { width: Number(props.labelWidth || 90) } }, props.label),
       h('div', { className: 'bae-m-fieldrow-content' }, children));
-  }
-  // macOS's pop-up (a Picker in the menu style): the chosen value as text, then a round button holding the up-and-down chevron.
-  // `native`: AppKit's own NSPopUpButton, as in the save panel, which draws a filled bezel with the value 12 pt in and the chevrons at its end.
-  // `open` draws its menu as macOS opens it: over the control, the chosen item on the button's line with its words over the value's,
-  // `items` the choices in order ("-" for a line between groups), `chosen` the checked one when its words differ from the value, `highlighted` the one under the pointer.
-  // A board whose window would crop the menu moves it as macOS keeps a menu on screen: `menuInside` sets its right edge at the control's, `menuTop` its top against the control's.
-  function MacPopUpButton(props) {
-    var value = props.children != null ? props.children : props.value;
-    var btn = h(MacPopUpFace, props, value);
-    if (!props.open) return btn;
-    var checked = props.chosen || String(value), items = list(props.items), chosen = items.indexOf(checked), seps = items.slice(0, Math.max(chosen, 0)).filter(function (t) { return t === '-'; }).length;
-    var top = -(6 + (Math.max(chosen, 0) - seps) * 24 + seps * 11);
-    return h('span', { className: cx('bae-m-popupbutton-open', props.native && 'bae-m-popupbutton-open-native') }, btn,
-      h('div', { className: 'bae-m-popupbutton-menu', style: props.menuInside ? { top: props.menuTop != null ? Number(props.menuTop) : top, left: 'auto', right: -6 } : { top: props.menuTop != null ? Number(props.menuTop) : top } }, h(MacMenu, null, items.map(function (t, i) {
-        return t === '-' ? h(MacMenuItem, { key: i, divider: true }) : h(MacMenuItem, { key: i, checked: t === checked, highlighted: t === (props.highlighted || checked) }, t);
-      }))));
-  }
-  // `label` names the pop-up by what it chooses (Import to, Album), as the app's Picker is named by its title, and the value it shows is its value.
-  function MacPopUpFace(props) {
-    var named = props.label != null ? { role: 'combobox', 'aria-label': props.label, 'aria-expanded': !!props.open } : { 'aria-haspopup': 'menu' };
-    return h('button', Object.assign({ type: 'button', className: cx('bae-m-popupbutton', props.native && 'bae-m-popupbutton-native'), disabled: !!props.off, style: props.width ? { width: Number(props.width), justifyContent: 'space-between' } : null }, named),
-      h('span', { className: 'bae-m-popupbutton-value' }, props.children),
-      props.native
-        ? h(Glyph, { set: 'mac', name: 'updown', size: 10 })
-        : h('span', { className: 'bae-m-popupbutton-mark', 'aria-hidden': true }, h(Glyph, { set: 'mac', name: 'updown', size: 'badge' })));
-  }
-  // `overlay` draws the sheet as macOS presents it over its window: centred in the window, the window behind it dimmed as macOS dims it, with no scrim of the app's. Without it, the sheet's face alone, hung under a title bar's height.
-  // `height` makes a large sheet, such as an editor or a gallery: a fixed `width` and `height` (kept inside the window), no padding, and the content, which lays itself out, filling the face and clipped to its corners.
-  // `nested`, with `overlay`: the sheet hangs from the sheet under it, which has `dimmed`. macOS dims only that sheet: the window keeps the dimming of the sheet under, and its lights stay as that sheet leaves them.
-  // `dimmed`: another sheet hangs from this one, and macOS's grey covers its face.
-  function MacSheet(props) {
-    var large = props.height != null;
-    var panel = large
-      ? h('div', { role: 'dialog', 'aria-label': props.title || null, className: cx('bae-m-face-sheet bae-m-sheet bae-m-sheet-large', props.dimmed && 'bae-m-sheet-dimmed'), style: { width: Number(props.width || 760), height: Number(props.height) } }, props.children)
-      : h('div', { role: 'dialog', 'aria-label': props.title, className: cx('bae-m-face-sheet bae-m-sheet', props.dimmed && 'bae-m-sheet-dimmed'), style: { width: Number(props.width || 460) } },
-        props.title ? h('div', { className: 'bae-m-sheet-title' }, props.title) : null,
-        // `message`: the sheet's line under its title, in secondary text, as an alert's message sits under its title.
-        h('div', { className: 'bae-m-sheet-body' }, props.message ? h('div', { className: 'bae-m-sheet-message' }, props.message) : null, props.children));
-    if (!props.overlay) return panel;
-    return h('div', { className: cx('bae-m-scrim bae-m-scrim-centred bae-m-scrim-sheet', props.nested && 'bae-m-scrim-nested') }, panel);
-  }
-  // `split` sets the first child apart on the left, or the first `split` children when it is a number, in their own box so a wrapper around them can't swallow the spacing.
-  function MacSheetFooter(props) {
-    var list = kids(props.children);
-    var lead = props.split === true || props.split === 'true' ? 1 : Number(props.split) || 0;
-    if (!lead || list.length <= lead) return h('div', { className: 'bae-m-sheet-footer' }, list);
-    return h('div', { className: 'bae-m-sheet-footer' },
-      h('div', { className: 'bae-m-sheet-footer-lead' }, list.slice(0, lead)), list.slice(lead));
   }
   // How Save as… names each track's file, one pattern for every format: the pattern's values as macOS's own tokens, with the text typed between them, a preview of a name it makes right under the field, as its help line, and the values it can add. `pattern`: the text, with each value in brackets ("[Artist] - [Album]"); `add`: comma-separated; `preview`: the name it shows; `error`: why the typed text makes no name, in the preview's place.
   function MacFileNameField(props) {

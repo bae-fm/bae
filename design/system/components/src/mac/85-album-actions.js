@@ -1,8 +1,13 @@
   // ---- Album actions (macOS) ----
-  // A modal's header: title, a second line space-line under it, its buttons on the right. The title is heading (title with `large`) and the second line detail, each a line of its token's height, as the app's MacModalHeader draws them.
-  function MacModalHeader(props) {
-    return h('div', { className: 'bae-m-modalhead' }, h('div', { className: 'bae-m-modalhead-text' }, h('div', { className: props.large ? 'bae-m-modalhead-large' : 'bae-m-modalhead-title' }, props.title), props.subtitle ? h('div', { className: 'bae-muted bae-ellipsis bae-m-modalhead-sub' }, props.subtitle) : null), props.children);
+  function desktopAlbumActions(P) {
+    // A modal's header: title, a second line space-line under it, its buttons on the right. The title is heading (title with `large`) and the second line detail, each a line of its token's height, as the app's MacModalHeader draws them.
+    function ModalHeader(props) {
+      return h('div', { className: 'bae-m-modalhead' }, h('div', { className: 'bae-m-modalhead-text' }, h('div', { className: props.large ? 'bae-m-modalhead-large' : 'bae-m-modalhead-title' }, props.title), props.subtitle ? h('div', { className: 'bae-muted bae-ellipsis bae-m-modalhead-sub' }, props.subtitle) : null), props.children);
+    }
+    return { ModalHeader: ModalHeader };
   }
+  desktopParts(MAC, desktopAlbumActions(MAC));
+  var MacModalHeader = MAC.ModalHeader;
   // One picture in the cover gallery: the picture keeps its own shape at a fixed height (`ratio`, its width over its height, 1 unless given; a 2:1 booklet spread is twice as wide as tall), with no frame, over its name and an optional second line (`detail`, secondary text). The section names the source, so the name says only what the picture shows. `cover` puts the Cover chip after the name, on the tile of the saved cover. `image` stands for the picture (the board draws it as artwork seeded by it, the name unless given); `selected` rings the one the preview shows.
   // The tile is one button, named by the image's name; the shown one is the current one, which the Mac reads as selected.
   var COVER_TILE_HEIGHT = 112;

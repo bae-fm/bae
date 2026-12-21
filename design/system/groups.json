@@ -1444,6 +1444,7 @@
               "GpuiPictureChoice",
               "GpuiSegmentedControl",
               "GpuiStepper",
+              "GpuiPopUpButton",
               "GpuiSortCriteria",
               "GpuiSortPill",
               "GpuiAccentPicker"
@@ -1509,6 +1510,29 @@
           "GpuiMenu",
           "GpuiMenuItem",
           "GpuiMoreMenu"
+        ]
+      },
+      {
+        "name": "Alerts, sheets and popovers",
+        "about": "An alert asks for a decision, a sheet presents a task and a popover shows more information.",
+        "subgroups": [
+          {
+            "name": "Alerts and dialogs",
+            "about": "An alert asks the person to decide or reports an error.",
+            "components": [
+              "GpuiAlert"
+            ]
+          },
+          {
+            "name": "Sheets, modals and popovers",
+            "about": "Sheets group fields and actions. Popovers explain a control or show details.",
+            "components": [
+              "GpuiSheet",
+              "GpuiSheetFooter",
+              "GpuiModalHeader",
+              "GpuiPopover"
+            ]
+          }
         ]
       },
       {
@@ -1602,6 +1626,13 @@
             "components": [
               "GpuiTrackColumns",
               "GpuiEyebrow"
+            ]
+          },
+          {
+            "name": "Details, credits and saving",
+            "about": "The Save as panel lets the person choose a format.",
+            "components": [
+              "GpuiSavePanelFormat"
             ]
           }
         ]

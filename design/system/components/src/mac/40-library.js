@@ -1,4 +1,9 @@
   // ---- Library and playback ----
+  function windowButtons(P, inactive) {
+    return h('div', { className: 'bae-g-window-buttons' }, ['Minimize', 'Maximize', 'Close'].map(function (label) {
+      return h(P.IconButton, { key: label, icon: label.toLowerCase(), size: 'medium', label: label, faint: inactive });
+    }));
+  }
   // The library and playback components that the Mac app and its Windows and Linux port draw alike, made for the platform P (desktopParts).
   function desktopLibrary(P) {
     var SeekBar = SeekLine('bae-m');
@@ -92,16 +97,13 @@
     // The main window's title bar: the section tabs in the middle, then the search field, the Activity button (`sync`) and the avatar at the end. Back is never here: the Library's heading draws it (`MacLibraryHeading`'s `back`).
     // On Windows and Linux the app draws the window's own buttons, Minimize, Maximize and Close, after the avatar at the top right, as Windows and most Linux desktops place them; `inactive` draws them in tertiary text, as Windows greys them while the window is not active. macOS draws its traffic lights at the window's top left instead (MainWindow).
     function TitleBar(props) {
-      var windowButtons = P.windowControls === 'buttons' ? h('div', { className: 'bae-g-window-buttons' }, ['Minimize', 'Maximize', 'Close'].map(function (label) {
-        return h(P.IconButton, { key: label, icon: label.toLowerCase(), size: 'medium', label: label, faint: props.inactive });
-      })) : null;
       return h('header', { className: 'bae-m-titlebar' },
         h('div', { className: 'bae-m-titlebar-center' }, h(P.SectionTabs, { section: props.section })),
         h('div', { className: 'bae-m-titlebar-trail' },
           h(P.SearchField, { value: props.search, focused: props.searchFocused }),
           h(P.ActivityButton, { state: props.sync }),
           h(P.AvatarButton, { name: props.avatar, image: props.avatarImage })),
-        windowButtons);
+        P.windowControls === 'buttons' ? windowButtons(P, props.inactive) : null);
     }
     // The main window's frame, its own as in the app (MainWindowChrome): the rounded window with the traffic lights on macOS, the title bar over the library or Import and the side pane, then the now playing bar. `inactive`: the window is not the active one, which greys the window's controls.
     function MainWindow(props) {

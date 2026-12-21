@@ -1,7 +1,9 @@
   // ---- Windows and Linux ----
   // The Windows and Linux app's components: the Mac app's, made for this platform (MAC in mac/10-controls.js says how the two differ). The app has no queue panel yet.
-  var GPUI = { glyphs: 'gpui', face: 'bae-g', windowControls: 'buttons', passwordAutoFill: false, QueuePanel: null };
-  [desktopControls, desktopLibrary, desktopSearchQueue, desktopStorageSync, desktopImport, desktopRatingsLists].forEach(function (make) { desktopParts(GPUI, make(GPUI)); });
+  var GPUI = { glyphs: 'gpui', appIcon: 'linux', sheetClass: 'bae-g-scrim-sheet', face: 'bae-g', windowControls: 'buttons', passwordAutoFill: false, QueuePanel: null };
+  [desktopControls, desktopLibrary, desktopSearchQueue, desktopStorageSync, desktopWelcomeSync, desktopImport, desktopAlbumActions, desktopRatingsLists].forEach(function (make) { desktopParts(GPUI, make(GPUI)); });
+  var GpuiAlert = GPUI.Alert, GpuiSheet = GPUI.Sheet, GpuiSheetFooter = GPUI.SheetFooter, GpuiModalHeader = GPUI.ModalHeader;
+  var GpuiPopover = GPUI.Popover, GpuiPopUpButton = GPUI.PopUpButton, GpuiSavePanelFormat = GPUI.SavePanelFormat;
   var GpuiSection = GPUI.Section, GpuiBox = GPUI.Box, GpuiNote = GPUI.Note, GpuiDivider = GPUI.Divider;
   var GpuiCopyText = GPUI.CopyText, GpuiFactsGrid = GPUI.FactsGrid, GpuiDisclosure = GPUI.Disclosure;
   var GpuiTextField = GPUI.TextField, GpuiPortField = GPUI.PortField, GpuiPinField = GPUI.PinField, GpuiFormField = GPUI.FormField, GpuiToken = GPUI.Token, GpuiErrorLine = GPUI.ErrorLine;
@@ -15,6 +17,8 @@
   var GpuiSwitch = GPUI.Switch, GpuiRadio = GPUI.Radio, GpuiPictureChoice = GPUI.PictureChoice, GpuiStepper = GPUI.Stepper, GpuiAccentPicker = GPUI.AccentPicker;
   var GpuiProgress = GPUI.Progress, GpuiProgressLine = GPUI.ProgressLine, GpuiPlaceholderLine = GPUI.PlaceholderLine, GpuiErrorDetails = GPUI.ErrorDetails;
   window.Bae = Object.assign(window.Bae || {}, {
+    GpuiAlert: GpuiAlert, GpuiSheet: GpuiSheet, GpuiSheetFooter: GpuiSheetFooter, GpuiModalHeader: GpuiModalHeader,
+    GpuiPopover: GpuiPopover, GpuiPopUpButton: GpuiPopUpButton, GpuiSavePanelFormat: GpuiSavePanelFormat,
     GpuiSection: GpuiSection, GpuiBox: GpuiBox, GpuiNote: GpuiNote, GpuiDivider: GpuiDivider,
     GpuiCopyText: GpuiCopyText, GpuiFactsGrid: GpuiFactsGrid, GpuiDisclosure: GpuiDisclosure,
     GpuiTextField: GpuiTextField, GpuiPortField: GpuiPortField, GpuiPinField: GpuiPinField, GpuiFormField: GpuiFormField, GpuiToken: GpuiToken, GpuiErrorLine: GpuiErrorLine,
@@ -28,6 +32,9 @@
     GpuiSwitch: GpuiSwitch, GpuiRadio: GpuiRadio, GpuiPictureChoice: GpuiPictureChoice, GpuiStepper: GpuiStepper, GpuiAccentPicker: GpuiAccentPicker,
     GpuiProgress: GpuiProgress, GpuiProgressLine: GpuiProgressLine, GpuiPlaceholderLine: GpuiPlaceholderLine, GpuiErrorDetails: GpuiErrorDetails
   });
+
+  // The empty frame behind sheets and alerts shows the window buttons without the library toolbar.
+  window.Bae.previewWindow = GPUI.Window;
 
   // Shared desktop previews keep one set of row names. The shot renderer
   // sets the body class when it requests the Windows and Linux form.

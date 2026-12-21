@@ -14,7 +14,8 @@
 /* MacSheet, MacAlert and MacSidePause share a raised face. AppKit adds a window frame to an attached sheet. */
 .bae-m-face-sheet { background: var(--elevated); border-radius: var(--radius-panel); box-shadow: 0 10px 30px var(--shadow); color: var(--text-primary); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); }
 /* macOS's alert, as NSAlert draws it on a sheet: 260 points wide on macOS's own corners, the icon and words 20 points in, the buttons 16, and 16 points between the icon, the words, the box or causes, and the buttons. */
-.bae-m-alert { position: relative; box-sizing: border-box; width: 260px; background: var(--glass); color: var(--on-glass); padding: calc(var(--space-edge) + var(--space-inline)) var(--space-edge) var(--space-edge); display: flex; flex-direction: column; align-items: stretch; text-align: start; border-radius: var(--bae-m-alert-radius);
+.bae-m-alert { position: relative; box-sizing: border-box; width: 260px; padding: calc(var(--space-edge) + var(--space-inline)) var(--space-edge) var(--space-edge); display: flex; flex-direction: column; align-items: stretch; text-align: start; }
+.bae-m-scrim-sheet > .bae-m-alert { background: var(--glass); color: var(--on-glass); border-radius: var(--bae-m-alert-radius);
   /* AppKit rounds the centred alert's top down to a whole point. */
   translate: 0 calc(50% - round(up, 50%, 1px));
   /* The alert glass keeps more of the contrast and colour of the artwork behind it. */
@@ -31,7 +32,7 @@
   box-shadow: inset 0 0 0 var(--space-hairline) color-mix(in srgb, var(--hairline) 24%, transparent), 0 10px 30px color-mix(in srgb, var(--shadow) 36%, transparent);
 }
 /* macOS draws the dark outer edge along the sides of the alert. */
-.bae-m-alert::before {
+.bae-m-scrim-sheet > .bae-m-alert::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -239,8 +240,7 @@
 /* A system sheet (MacSheet) or alert (MacAlert) leaves the dimming to macOS, which lays a grey over the whole window, title bar included, in place of the app's scrim: out = 0.388 × in + 12 per channel in dark, as the welcome sheet's shots measure it, and 0.4 × in + 102 in light, as a window with a sheet on macOS 27 measures it. */
 .bae-m-scrim-sheet { background: var(--sheet-dimming); }
 /* A sheet hung from a sheet: macOS dims only the sheet it hangs from, so its own scrim is clear. The window keeps the dimming of the sheet under, and its lights stay as that sheet leaves them. */
-.bae-m-scrim-nested { z-index: 11; }
-.bae-m-scrim-sheet.bae-m-scrim-nested { background: none; }
+.bae-m-scrim-nested { z-index: 11; background: none; }
 /* MacSheet's `dimmed`: the sheet that another sheet hangs from, with macOS's grey over its face. */
 .bae-m-sheet-dimmed { position: relative; }
 .bae-m-sheet-dimmed::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--sheet-dimming); pointer-events: none; }
@@ -254,7 +254,8 @@
 .bae-m-sheet { margin-top: calc(var(--space-page) + var(--space-inline)); display: flex; flex-direction: column; }
 .bae-m-scrim-centred { align-items: center; }
 .bae-m-sheet-large { overflow: hidden; max-height: calc(100% - 40px); }
-.bae-m-scrim-sheet > .bae-m-sheet { margin-top: 0; box-shadow: 0 0 0 0.5px var(--sheet-edge), 0 16px 36px -4px color-mix(in srgb, var(--shadow) 80%, transparent); }
+.bae-m-scrim-centred > .bae-m-sheet { margin-top: 0; }
+.bae-m-scrim-sheet > .bae-m-sheet { box-shadow: 0 0 0 0.5px var(--sheet-edge), 0 16px 36px -4px color-mix(in srgb, var(--shadow) 80%, transparent); }
 .bae-m-sheet-title { padding: calc(var(--space-edge) + var(--space-line)) var(--space-edge) 0; font: var(--type-strong-weight) var(--type-strong-size)/var(--type-strong-line-height) var(--font-sans); }
 .bae-m-sheet-body { padding: var(--space-group) var(--space-edge) var(--space-edge); display: flex; flex-direction: column; gap: calc(var(--space-related) + var(--space-line)); }
 .bae-m-sheet-message { font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); color: var(--text-secondary); text-wrap: pretty; }

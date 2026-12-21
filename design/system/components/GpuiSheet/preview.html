@@ -1,0 +1,21 @@
+<!-- @dsCard section="Windows and Linux" group="Alerts, sheets and popovers" height=980 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiSheet</title></head>
+<body class="bae-preview" style="padding: 0;">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
+  function footer() { return h(B.GpuiSheetFooter, null, h(B.GpuiButton, null, 'Cancel'), h(B.GpuiButton, { kind: 'primary' }, 'Set up')); }
+  function cloudHomeSheet(props) { return h(B.GpuiSheet, { title: 'Set up a cloud home', ...props }, slot(), footer()); }
+  function largeSheet(dimmed) { return h(B.GpuiSheet, { overlay: true, width: 460, height: 200, dimmed: dimmed }, slot(), footer()); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Default', h(B.previewWindow, { height: 240 }, cloudHomeSheet({ overlay: true }))),
+    W('Large', h(B.previewWindow, { height: 300 }, largeSheet(false))),
+    W('Nested', h(B.previewWindow, { height: 240 }, largeSheet(true), cloudHomeSheet({ overlay: true, nested: true }))),
+    W('Without scrim', cloudHomeSheet())));
+</script>
+</body>
+</html>

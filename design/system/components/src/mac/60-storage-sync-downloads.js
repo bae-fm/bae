@@ -49,11 +49,19 @@
         return [h('span', { key: f[0] + 'l', className: 'bae-muted' }, f[0]), h('span', { key: f[0] + 'v', className: numeric.indexOf(f[0]) >= 0 ? 'bae-num' : null }, f[1])];
       }));
     }
-    return { FactsGrid: FactsGrid, Notice: Notice, PlaceholderLine: placeholderLine, ErrorDetails: ErrorDetails };
+    // A popover hanging off the control that opened it. Placed with `top`, it hangs below the control, its arrow on its upper edge pointing up; placed with `bottom`, it opens above, its arrow on its lower edge pointing down. `arrow`: the arrow's middle from the right edge (40). `flush`: no padding, for content that pads itself. `center`: it hangs from the middle of the bottom of the control's box (an element the control's own box positions it in), 8pt under it, its arrow in the middle of its upper edge.
+    function Popover(props) {
+      var above = props.bottom != null;
+      return h('div', { className: cx('bae-m-popover', props.flush && 'bae-m-popover-flush', props.center && 'bae-m-popover-center'), style: { width: Number(props.width || 360), top: props.top != null ? Number(props.top) : null, bottom: above ? Number(props.bottom) : null, right: props.right != null ? Number(props.right) : null } },
+        h('svg', { className: cx('bae-m-popover-arrow', above && 'bae-m-popover-arrow-below'), viewBox: '0 0 14 8', 'aria-hidden': true, style: props.arrow != null ? { right: Number(props.arrow) - 7 } : null },
+          h('path', { d: 'M0 8 7 0 14 8' })),
+        h('div', { className: 'bae-m-popover-body' }, props.children));
+    }
+    return { Popover: Popover, FactsGrid: FactsGrid, Notice: Notice, PlaceholderLine: placeholderLine, ErrorDetails: ErrorDetails };
   }
   desktopParts(MAC, desktopStorageSync(MAC));
   var MacFactsGrid = MAC.FactsGrid;
-  var MacNotice = MAC.Notice, MacPlaceholderLine = MAC.PlaceholderLine, MacErrorDetails = MAC.ErrorDetails;
+  var MacPopover = MAC.Popover, MacNotice = MAC.Notice, MacPlaceholderLine = MAC.PlaceholderLine, MacErrorDetails = MAC.ErrorDetails;
   // ---- Storage Manager (macOS) ----
   // The Storage Manager's toolbar, as macOS 26 draws a window's toolbar: 52pt tall with no line under it, the traffic lights centred in it, then the window's title in the heading type, All / Local / Cloud at the window's centre (`filter`, All unless given), the Filter field (`search`, the text typed) and the Inspector toggle (`inspector`, on while the inspector shows). `disabled` (no library open): the filter, the search field and the inspector button are off, each drawn by its own off state.
   function MacStorageToolbar(props) {
@@ -236,14 +244,6 @@
     return h('div', { className: 'bae-m-filedet' },
       h('div', { className: 'bae-m-filedet-head' }, h('span', { className: 'bae-ellipsis' }, props.name), h(Glyph, { set: 'mac', name: 'xcircle', size: 'medium', className: 'bae-muted', button: 'Close file details' })),
       h(MacFactsGrid, { facts: [['Folder', props.folder], ['Kind', props.kind], ['Format', props.format], ['Size', props.size]], numeric: 'Size' }));
-  }
-  // A popover hanging off the control that opened it. Placed with `top`, it hangs below the control, its arrow on its upper edge pointing up; placed with `bottom`, it opens above, its arrow on its lower edge pointing down. `arrow`: the arrow's middle from the right edge (40). `flush`: no padding, for content that pads itself. `center`: it hangs from the middle of the bottom of the control's box (an element the control's own box positions it in), 8pt under it, its arrow in the middle of its upper edge.
-  function MacPopover(props) {
-    var above = props.bottom != null;
-    return h('div', { className: cx('bae-m-popover', props.flush && 'bae-m-popover-flush', props.center && 'bae-m-popover-center'), style: { width: Number(props.width || 360), top: props.top != null ? Number(props.top) : null, bottom: above ? Number(props.bottom) : null, right: props.right != null ? Number(props.right) : null } },
-      h('svg', { className: cx('bae-m-popover-arrow', above && 'bae-m-popover-arrow-below'), viewBox: '0 0 14 8', 'aria-hidden': true, style: props.arrow != null ? { right: Number(props.arrow) - 7 } : null },
-        h('path', { d: 'M0 8 7 0 14 8' })),
-      h('div', { className: 'bae-m-popover-body' }, props.children));
   }
   // A transfer in the Activity panel: what it does (`label`), how far it has got (`count`: done of total, or what holds the queue), then a bar filled to `progress` (none: a moving bar, as syncing draws, which counts nothing). `pausable` ends the line in Pause, or Resume while `paused`; pinning and moving to This Mac are one queue, so both lines' buttons act on it together.
   function MacTransferLine(props) {

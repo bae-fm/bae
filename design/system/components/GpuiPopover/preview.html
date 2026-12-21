@@ -1,0 +1,19 @@
+<!-- @dsCard section="Windows and Linux" group="Alerts, sheets and popovers" height=920 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiPopover</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Default', h('div', { style: { position: 'relative', height: 160 } }, h(B.GpuiPopover, { top: 10, right: 0, width: 280 }, slot('Popover content')))),
+    W('Above', h('div', { style: { position: 'relative', height: 160 } }, h(B.GpuiPopover, { bottom: 10, right: 0, width: 280 }, slot('Popover content')))),
+    W('Flush', h('div', { style: { position: 'relative', height: 160 } }, h(B.GpuiPopover, { top: 10, right: 0, width: 280, flush: true }, slot('Popover content')))),
+    W('Centred under its control', h('div', { style: { position: 'relative', height: 160, display: 'flex', justifyContent: 'center' } }, h('span', { style: { position: 'relative', width: 120, height: 22 } }, h(B.GpuiPopover, { center: true, width: 280 }, slot('Popover content'))))),
+    W('Arrow in the middle', h('div', { style: { position: 'relative', height: 160 } }, h(B.GpuiPopover, { top: 10, right: 0, width: 280, arrow: 140 }, slot('Popover content'))))));
+</script>
+</body>
+</html>
