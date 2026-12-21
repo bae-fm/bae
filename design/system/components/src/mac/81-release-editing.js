@@ -249,7 +249,7 @@
         h('span', { ref: source.ref, 'data-stack': true, className: 'bae-m-isrc' }, props.added ? h('span', { className: 'bae-m-isrc-noplay', 'aria-hidden': true }) : h(Glyph, { set: P.glyphs, name: props.playing ? 'stop' : 'play', size: 'chip', weight: 'bold', frame: [10, 16], className: props.playing ? 'bae-accent' : 'bae-muted', button: props.playing ? 'Stop' : 'Play' }), props.start != null ? h('span', { className: 'bae-num bae-muted' }, props.start) : middleName(source, props.file, 'bae-mono')),
         h('span', { className: 'bae-num' }, props.position),
         h('span', { className: 'bae-m-itable-cell' }, h(P.InlineField, { label: 'Title', value: props.title, placeholder: 'Untitled' })),
-        h('span', { className: 'bae-m-itable-cell' }, h(P.AlbumArtistField, { artist: props.artist, chip: props.artistChip, picker: props.artistPicker, inherited: props.inherited, placeholder: mac ? 'Artist' : null, column: true })),
+        h('span', { className: 'bae-m-itable-cell' }, h(P.AlbumArtistField, { artist: props.artist, chip: props.artistChip, picker: props.artistPicker, inherited: props.inherited, placeholder: 'Artist', column: true })),
         h('span', { className: 'bae-num', style: { justifySelf: 'end', textAlign: 'right' } }, props.length, props.listed ? h('span', { className: 'bae-warning', title: 'Listed length' }, ' ' + props.listed) : null));
     }
     function OmittedFileName(props) {

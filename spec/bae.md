@@ -3522,8 +3522,8 @@ sheet's caption each CUE sheet's tracks on it, however few (a sheet the
 release splits across sides names itself again on the next side). A row shows
 the track's place, which the table never edits, its title and artists, which
 edit in place as every artist field does (§2.3), and the length its audio
-measures. When the artist field has no artists to show, it shows *Artist*
-on macOS and stays blank on Windows and Linux.
+measures. On macOS, Windows and Linux, the track's artist field shows
+*Artist* when it has no artists to show.
 A track that takes its album's artists shows *Album artist*
 when the album names at least one artist. A track whose own artist field loses
 its last credit takes its album's artists again.
