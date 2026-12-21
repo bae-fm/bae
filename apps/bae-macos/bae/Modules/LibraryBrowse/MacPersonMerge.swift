@@ -238,7 +238,10 @@ private struct MacMergeResults: ViewModifier {
     let pick: MergePick
 
     func body(content: Content) -> some View {
-        VStack(alignment: .leading, spacing: ThemeSpace.related) {
+        VStack(
+            alignment: .leading,
+            spacing: ThemeSpace.related + ThemeSpace.line
+        ) {
             content
             if let list = search.list {
                 BrowseList(list: list) { index in
