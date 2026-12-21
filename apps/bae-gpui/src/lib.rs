@@ -1,5 +1,5 @@
 //! bae's Windows and Linux app, drawn with GPUI. It opens one window titled
-//! "bae", which shows nothing yet.
+//! "bae", whose root view draws nothing.
 
 use gpui::{div, App, AppContext, Context, IntoElement, Render, Task, Window, WindowHandle};
 
