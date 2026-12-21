@@ -1,0 +1,24 @@
+<!-- @dsCard section="Windows and Linux" group="Fields" height=584 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiTextField</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Resting', h(B.GpuiTextField, { labelWidth: 'auto', label: 'Name', value: 'Home music' })),
+    W('Focused', h(B.GpuiTextField, { labelWidth: 'auto', label: 'Name', state: 'focused', value: 'Home music' })),
+    W('Selected', h(B.GpuiTextField, { labelWidth: 'auto', label: 'Name', state: 'selected', value: 'Home music' })),
+    W('Empty', h(B.GpuiTextField, { labelWidth: 'auto', label: 'Name' })),
+    W('Note', h(B.GpuiTextField, { labelWidth: 'auto', label: 'Name', value: 'Home music', note: 'People in this library see this name.' })),
+    W('Error', h(B.GpuiTextField, { labelWidth: 'auto', label: 'Name', state: 'error', error: 'Enter a name.' })),
+    W('Off', h(B.GpuiTextField, { labelWidth: 'auto', label: 'Name', state: 'off', value: 'Home music' })),
+    W('Secret', h(B.GpuiTextField, { labelWidth: 'auto', label: 'Name', secret: true, value: 'Home music' })),
+    W('Label inside', h(B.GpuiTextField, { labelWidth: 'auto', label: 'Name', labelHidden: true })),
+    W('Code', h(B.GpuiTextField, { labelWidth: 'auto', label: 'Name', code: true, value: 'Home music' })),
+    W('Label column', h(B.GpuiTextField, { label: 'Name', value: 'Home music' }))));
+</script>
+</body>
+</html>

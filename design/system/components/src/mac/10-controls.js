@@ -1,7 +1,7 @@
   // ---- macOS ----
   // The Mac app's components are also the Windows and Linux app's (Gpui…, in gpui/): that app is a port of the Mac app, and draws each component as the Mac app does except where Windows and Linux differ. Each desktop file makes its components once for each platform (desktopControls, desktopLibrary and the rest), and each draws the platform's own components as P.<Name>.
-  // What sets the platforms apart: `glyphs`, the Glyph set (SF Symbols on macOS, Material Symbols on Windows and Linux, since Apple licenses SF Symbols for its own platforms only); `face`, the class on each component's root that sets its text face (none on macOS, whose styles draw SF); `windowControls`, the traffic lights at the window's top left (`lights`) or the app's own window buttons at the title bar's right (`buttons`); `QueuePanel`, the side pane's queue, which only the Mac app draws yet.
-  var MAC = { glyphs: 'mac', face: null, windowControls: 'lights', QueuePanel: MacQueuePanel };
+  // What sets the platforms apart: `glyphs`, the Glyph set (SF Symbols on macOS, Material Symbols on Windows and Linux, since Apple licenses SF Symbols for its own platforms only); `face`, the class on each component's root that sets its text face (none on macOS, whose styles draw SF); `windowControls`, the traffic lights at the window's top left (`lights`) or the app's own window buttons at the title bar's right (`buttons`); `passwordAutoFill`, whether the system offers saved passwords under an empty field; `QueuePanel`, the side pane's queue, which only the Mac app draws yet.
+  var MAC = { glyphs: 'mac', face: null, windowControls: 'lights', passwordAutoFill: true, QueuePanel: MacQueuePanel };
   // <el> with the face class on each host element at its root, or at a fragment's: a component's own root, so the face reaches its parts and never a component that another passes in.
   function withFace(el, face) {
     if (!el || typeof el !== 'object') return el;
@@ -18,6 +18,77 @@
   }
   // The controls that the Mac app and its Windows and Linux port draw alike, made for the platform P (desktopParts).
   function desktopControls(P) {
+    // `code`: a field for a restore code or an invite, typed or pasted: several lines tall, monospaced on the Mac, the code in groups of four as Settings shows it.
+    function TextField(props) {
+      var state = props.state || 'normal';
+      var hidden = !!props.labelHidden;
+      var bare = hidden || props.label == null;
+      // `labelWidth: 'auto'`: a lone field sizes its label to its words, in any language, rather than to a column shared with other fields.
+      var auto = props.labelWidth === 'auto';
+      var lw = auto ? null : props.labelWidth != null ? Number(props.labelWidth) : 90;
+      var isError = state === 'error';
+      var line = isError ? props.error : props.note;
+      // A code field is a textbox drawn by hand: its placeholder is drawing only, named to readers as aria-placeholder, so the field's value is what's typed. Focused with nothing typed, it draws the insertion point before the placeholder.
+      var codeHint = props.placeholder || (hidden ? props.label : null);
+      // `selected`: focused with its whole value selected, as AppKit selects a sheet's first field when the sheet opens, so typing replaces it. An input can't hold a selection that a still picture shows, so the field is a textbox drawn by hand, as a code field is.
+      var selected = state === 'selected' && !props.code;
+      // A typed secret draws as AppKit's secure field draws it: a 6-point dot for each character, 8.11 points apart. A browser's password box draws smaller dots closer together at every size, so the box's own dots are hidden and these are drawn over it, while the box still names the field and holds its value.
+      var dots = props.secret && props.value && !selected && !props.code;
+      var input = selected ? h('div', { role: 'textbox', 'aria-label': props.label, className: 'bae-m-input bae-m-input-focused bae-m-input-selected' },
+        h('span', { className: 'bae-m-selection' }, props.value || '')) : props.code ? h('div', { role: 'textbox', 'aria-multiline': true, 'aria-label': props.label, 'aria-placeholder': codeHint || null,
+        className: cx('bae-m-input', 'bae-m-codetext', state === 'focused' && 'bae-m-input-focused', isError && 'bae-m-input-error') },
+        props.value ? groupCode(props.value) : [state === 'focused' ? h('span', { key: 'caret', className: 'bae-m-caret', 'aria-hidden': true }) : null,
+          h('span', { key: 'hint', className: 'bae-m-codetext-placeholder', 'aria-hidden': true }, codeHint)]) : h('input', {
+        className: cx('bae-m-input', dots && 'bae-m-input-dotted', state === 'focused' && 'bae-m-input-focused', isError && 'bae-m-input-error'),
+        id: props.inputId, type: props.secret ? 'password' : 'text',
+        defaultValue: props.value || '',
+        // A hidden label still names the field to VoiceOver; the placeholder, when given, is what shows.
+        placeholder: props.placeholder || (hidden ? props.label : null),
+        'aria-label': props.label,
+        disabled: state === 'off',
+        spellCheck: false
+      });
+      if (dots) input = h('span', { className: 'bae-m-secret' }, input,
+        h('span', { className: 'bae-m-secret-dots', 'aria-hidden': true }, Array.from(props.value, function (_, i) { return h('span', { key: i, className: 'bae-m-secret-dot' }); })));
+      // A secret field that has focus and holds nothing shows macOS's AutoFill button under it, which opens the Mac's saved passwords. macOS draws the button, so readers skip the drawing.
+      if (P.passwordAutoFill && props.secret && !props.value && state === 'focused' && !props.code) input = h('span', { className: 'bae-m-secret' }, input,
+        h('span', { className: 'bae-m-autofill', 'aria-hidden': true }, 'Passwords\u2026'));
+      return h('div', { className: cx('bae-m-field', auto && !bare && 'bae-m-field-auto', state === 'off' && 'bae-off') },
+        h('div', { className: 'bae-m-field-line' },
+          bare ? null : h('span', { className: 'bae-m-field-label', style: auto ? null : { width: lw } }, props.label),
+          input,
+          props.children),
+        line ? h('div', { className: 'bae-m-field-note', style: auto ? null : { marginLeft: bare ? 0 : lw + 12 } }, isError ? h(P.ErrorLine, null, line) : line) : null);
+    }
+    // A port number: a field five digits wide that takes digits only, its label hidden (the row says Port). `state`: normal, focused, error, off. What's wrong with it goes on the row's second line, not under the field.
+    function PortField(props) {
+      return h('div', { className: 'bae-m-portfield' }, h(P.TextField, { label: props.label || 'Port', labelHidden: true, value: props.value, state: props.state }));
+    }
+    // A code the person reads off a receiver's screen and types: one box per digit (`digits`, which core states). The field rings the box where the next digit goes while the field is `focused`, and shows each digit as the person types it. `state`: normal, focused, error, off. What's wrong goes under the boxes, in red. `selected`, with `error`: the field has the keyboard again with the refused digits selected, so typing replaces them; the red boxes draw neither a ring nor the selection, as the app's hidden editor draws nothing, so only the marks for the shots' check say so.
+    function PinField(props) {
+      var state = props.state || 'normal';
+      var n = props.digits || 4;
+      var value = String(props.value || '');
+      var isError = state === 'error';
+      var selected = isError && !!props.selected;
+      var cells = [];
+      for (var i = 0; i < n; i++) {
+        cells.push(h('span', { key: i, className: cx('bae-m-pin-cell', state === 'focused' && i === Math.min(value.length, n - 1) && 'bae-m-pin-cell-focused', isError && 'bae-m-pin-cell-error') }, value.charAt(i)));
+      }
+      return h('div', { className: cx('bae-m-pin', state === 'off' && 'bae-off') },
+        h('div', { role: 'textbox', 'aria-label': props.label || 'PIN', 'aria-disabled': state === 'off' ? true : null, className: cx('bae-m-pin-cells', selected && 'bae-m-pin-focused', selected && 'bae-m-pin-selected') }, cells),
+        isError && props.error ? h(P.ErrorLine, null, props.error) : null);
+    }
+    // A labelled control in a sheet's form: the label above the control and its note under it, all on the form's one left edge (`label`, `note`; the control is the child).
+    // The control takes the field's label as its name, as VoiceOver reads it, and draws no label of its own: a text field's label is hidden, a segmented control names its group.
+    function FormField(props) {
+      var named = kids(props.children).map(function (c) { var p = inner(c); return p && typeof p.type === 'function' ? rewrap(c, React.cloneElement(p, { label: props.label, labelHidden: true })) : c; });
+      return h('div', { className: 'bae-m-formfield' }, h('span', { className: 'bae-m-formfield-label' }, props.label), named, props.note ? h('div', { className: 'bae-m-formfield-note' }, props.note) : null);
+    }
+    // One value of a file name pattern, as macOS's token field draws it: the accent colour, its words in the field's font, small corners, no ×.
+    function Token(props) { return h('span', { className: 'bae-m-token' }, props.children); }
+    // A red line under a field that says what is wrong with what the person typed, on the field's leading edge.
+    function ErrorLine(props) { return h('div', { className: 'bae-m-errorline' }, props.children); }
     // The round back button before a page's heading, named for where it goes back to (`to`): a Settings page under another, a person's or a work's page in the Library's heading, a playlist open in the side pane.
     function BackButton(props) {
       return h('button', { type: 'button', className: 'bae-m-back', 'aria-label': 'Back to ' + props.to },
@@ -155,6 +226,7 @@
       return h('div', { className: 'bae-m-note' }, props.children);
     }
     return { BackButton: BackButton, Item: Item, Button: Button,
+      TextField: TextField, PortField: PortField, PinField: PinField, FormField: FormField, Token: Token, ErrorLine: ErrorLine,
       Section: Section, Box: Box, CopyText: CopyText, Disclosure: Disclosure, Note: Note,
       Switch: Switch, Radio: Radio, PictureChoice: PictureChoice, SegmentedControl: SegmentedControl, Stepper: Stepper, AccentPicker: picker,
       Spinner: spinner, Progress: Progress('bae-m'), Menu: Menu, MenuItem: MenuItem };
@@ -163,6 +235,7 @@
   var MacBackButton = MAC.BackButton, MacItem = MAC.Item, MacButton = MAC.Button, MacSegmentedControl = MAC.SegmentedControl, MacSpinner = MAC.Spinner, MacProgress = MAC.Progress, MacMenu = MAC.Menu, MacMenuItem = MAC.MenuItem;
   var MacSwitch = MAC.Switch, MacRadio = MAC.Radio, MacPictureChoice = MAC.PictureChoice, MacStepper = MAC.Stepper, MacAccentPicker = MAC.AccentPicker;
   var MacSection = MAC.Section, MacBox = MAC.Box, MacCopyText = MAC.CopyText, MacDisclosure = MAC.Disclosure, MacNote = MAC.Note;
+  var MacTextField = MAC.TextField, MacPortField = MAC.PortField, MacPinField = MAC.PinField, MacFormField = MAC.FormField, MacToken = MAC.Token, MacErrorLine = MAC.ErrorLine;
   var PANES = ['Appearance', 'Library', 'Playback', 'Transfers', 'Storage', 'Import', 'Save as', 'Subsonic', 'Automation', 'About'];
   // The traffic lights at a window's top left: close, minimize, zoom.
   // `inset`: over an inset sidebar, which sits 8pt in from the window's edge, so the lights keep their place on the sidebar's corner.
@@ -261,25 +334,6 @@
     // The app draws info.circle in the row's body text, regular, as a plain button around the symbol.
     return h(Glyph, { set: 'mac', name: 'info', weight: 'regular', size: tokenPoints('type-body-size'), button: props.label || 'More info', className: 'bae-muted' });
   }
-  // A port number: a field five digits wide that takes digits only, its label hidden (the row says Port). `state`: normal, focused, error, off. What's wrong with it goes on the row's second line, not under the field.
-  function MacPortField(props) {
-    return h('div', { className: 'bae-m-portfield' }, h(MacTextField, { label: props.label || 'Port', labelHidden: true, value: props.value, state: props.state }));
-  }
-  // A code the person reads off a receiver's screen and types: one box per digit (`digits`, which core states). The field rings the box where the next digit goes while the field is `focused`, and shows each digit as the person types it. `state`: normal, focused, error, off. What's wrong goes under the boxes, in red. `selected`, with `error`: the field has the keyboard again with the refused digits selected, so typing replaces them; the red boxes draw neither a ring nor the selection, as the app's hidden editor draws nothing, so only the marks for the shots' check say so.
-  function MacPinField(props) {
-    var state = props.state || 'normal';
-    var n = props.digits || 4;
-    var value = String(props.value || '');
-    var isError = state === 'error';
-    var selected = isError && !!props.selected;
-    var cells = [];
-    for (var i = 0; i < n; i++) {
-      cells.push(h('span', { key: i, className: cx('bae-m-pin-cell', state === 'focused' && i === Math.min(value.length, n - 1) && 'bae-m-pin-cell-focused', isError && 'bae-m-pin-cell-error') }, value.charAt(i)));
-    }
-    return h('div', { className: cx('bae-m-pin', state === 'off' && 'bae-off') },
-      h('div', { role: 'textbox', 'aria-label': props.label || 'PIN', 'aria-disabled': state === 'off' ? true : null, className: cx('bae-m-pin-cells', selected && 'bae-m-pin-focused', selected && 'bae-m-pin-selected') }, cells),
-      isError && props.error ? h(MacErrorLine, null, props.error) : null);
-  }
   function MacRow(props) {
     var trail = kids(props.children);
     var openFolder = props.chevron === 'open-folder';
@@ -320,48 +374,6 @@
     return h('div', { className: cx('bae-m-row', 'bae-m-fieldrow', props.alignText && 'bae-m-fieldrow-aligned') },
       props.label == null ? null : h(namesField ? 'label' : 'span', { htmlFor: namesField ? fieldId : null, className: 'bae-m-fieldrow-label', style: { width: Number(props.labelWidth || 90) } }, props.label),
       h('div', { className: 'bae-m-fieldrow-content' }, children));
-  }
-  // `code`: a field for a restore code or an invite, typed or pasted: several lines tall, monospaced, the code in groups of four as Settings shows it.
-  function MacTextField(props) {
-    var state = props.state || 'normal';
-    var hidden = !!props.labelHidden;
-    var bare = hidden || props.label == null;
-    // `labelWidth: 'auto'`: a lone field sizes its label to its words, in any language, rather than to a column shared with other fields.
-    var auto = props.labelWidth === 'auto';
-    var lw = auto ? null : props.labelWidth != null ? Number(props.labelWidth) : 90;
-    var isError = state === 'error';
-    var line = isError ? props.error : props.note;
-    // A code field is a textbox drawn by hand: its placeholder is drawing only, named to readers as aria-placeholder, so the field's value is what's typed. Focused with nothing typed, it draws the insertion point before the placeholder.
-    var codeHint = props.placeholder || (hidden ? props.label : null);
-    // `selected`: focused with its whole value selected, as AppKit selects a sheet's first field when the sheet opens, so typing replaces it. An input can't hold a selection that a still picture shows, so the field is a textbox drawn by hand, as a code field is.
-    var selected = state === 'selected' && !props.code;
-    // A typed secret draws as AppKit's secure field draws it: a 6-point dot for each character, 8.11 points apart. A browser's password box draws smaller dots closer together at every size, so the box's own dots are hidden and these are drawn over it, while the box still names the field and holds its value.
-    var dots = props.secret && props.value && !selected && !props.code;
-    var input = selected ? h('div', { role: 'textbox', 'aria-label': props.label, className: 'bae-m-input bae-m-input-focused bae-m-input-selected' },
-      h('span', { className: 'bae-m-selection' }, props.value || '')) : props.code ? h('div', { role: 'textbox', 'aria-multiline': true, 'aria-label': props.label, 'aria-placeholder': codeHint || null,
-      className: cx('bae-m-input', 'bae-m-codetext', state === 'focused' && 'bae-m-input-focused', isError && 'bae-m-input-error') },
-      props.value ? groupCode(props.value) : [state === 'focused' ? h('span', { key: 'caret', className: 'bae-m-caret', 'aria-hidden': true }) : null,
-        h('span', { key: 'hint', className: 'bae-m-codetext-placeholder', 'aria-hidden': true }, codeHint)]) : h('input', {
-      className: cx('bae-m-input', dots && 'bae-m-input-dotted', state === 'focused' && 'bae-m-input-focused', isError && 'bae-m-input-error'),
-      id: props.inputId, type: props.secret ? 'password' : 'text',
-      defaultValue: props.value || '',
-      // A hidden label still names the field to VoiceOver; the placeholder, when given, is what shows.
-      placeholder: props.placeholder || (hidden ? props.label : null),
-      'aria-label': props.label,
-      disabled: state === 'off',
-      spellCheck: false
-    });
-    if (dots) input = h('span', { className: 'bae-m-secret' }, input,
-      h('span', { className: 'bae-m-secret-dots', 'aria-hidden': true }, Array.from(props.value, function (_, i) { return h('span', { key: i, className: 'bae-m-secret-dot' }); })));
-    // A secret field that has focus and holds nothing shows macOS's AutoFill button under it, which opens the Mac's saved passwords. macOS draws the button, so readers skip the drawing.
-    if (props.secret && !props.value && state === 'focused' && !props.code) input = h('span', { className: 'bae-m-secret' }, input,
-      h('span', { className: 'bae-m-autofill', 'aria-hidden': true }, 'Passwords\u2026'));
-    return h('div', { className: cx('bae-m-field', auto && !bare && 'bae-m-field-auto', state === 'off' && 'bae-off') },
-      h('div', { className: 'bae-m-field-line' },
-        bare ? null : h('span', { className: 'bae-m-field-label', style: auto ? null : { width: lw } }, props.label),
-        input,
-        props.children),
-      line ? h('div', { className: 'bae-m-field-note', style: auto ? null : { marginLeft: bare ? 0 : lw + 12 } }, isError ? h(MacErrorLine, null, line) : line) : null);
   }
   // macOS's pop-up (a Picker in the menu style): the chosen value as text, then a round button holding the up-and-down chevron.
   // `native`: AppKit's own NSPopUpButton, as in the save panel, which draws a filled bezel with the value 12 pt in and the chevrons at its end.
@@ -411,16 +423,6 @@
     return h('div', { className: 'bae-m-sheet-footer' },
       h('div', { className: 'bae-m-sheet-footer-lead' }, list.slice(0, lead)), list.slice(lead));
   }
-  // A labelled control in a sheet's form: the label above the control and its note under it, all on the form's one left edge (`label`, `note`; the control is the child).
-  // The control takes the field's label as its name, as VoiceOver reads it, and draws no label of its own: a text field's label is hidden, a segmented control names its group.
-  function MacFormField(props) {
-    var named = kids(props.children).map(function (c) { var p = inner(c); return p && typeof p.type === 'function' ? rewrap(c, React.cloneElement(p, { label: props.label, labelHidden: true })) : c; });
-    return h('div', { className: 'bae-m-formfield' }, h('span', { className: 'bae-m-formfield-label' }, props.label), named, props.note ? h('div', { className: 'bae-m-formfield-note' }, props.note) : null);
-  }
-  // One value of a file name pattern, as macOS's token field draws it: the system's blue, its words in the field's font, small corners, no ×.
-  function MacToken(props) { return h('span', { className: 'bae-m-token' }, props.children); }
-  // A red line under a field that says what is wrong with what the person typed, on the field's leading edge.
-  function MacErrorLine(props) { return h('div', { className: 'bae-m-errorline' }, props.children); }
   // How Save as… names each track's file, one pattern for every format: the pattern's values as macOS's own tokens, with the text typed between them, a preview of a name it makes right under the field, as its help line, and the values it can add. `pattern`: the text, with each value in brackets ("[Artist] - [Album]"); `add`: comma-separated; `preview`: the name it shows; `error`: why the typed text makes no name, in the preview's place.
   function MacFileNameField(props) {
     var split = function (s) { return String(s || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean); };

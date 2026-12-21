@@ -1,0 +1,20 @@
+<!-- @dsCard section="Windows and Linux" group="Fields" height=420 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiPinField</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    N('Empty', h(B.GpuiPinField, null)),
+    N('Focused', h(B.GpuiPinField, { state: 'focused', value: '48' })),
+    N('Filled', h(B.GpuiPinField, { value: '4821' })),
+    N('Error', h(B.GpuiPinField, { state: 'error', value: '4821', error: 'That PIN did not match.' })),
+    N('Error, selected', h(B.GpuiPinField, { state: 'error', selected: true, value: '4821', error: 'That PIN did not match.' })),
+    N('Off', h(B.GpuiPinField, { state: 'off', value: '4821' })),
+    N('Six digits', h(B.GpuiPinField, { digits: 6, value: '482' }))));
+</script>
+</body>
+</html>

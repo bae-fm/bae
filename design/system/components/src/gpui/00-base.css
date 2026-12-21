@@ -3,3 +3,6 @@
 @font-face { font-family: 'Inter'; font-weight: 100 900; src: url(/* Inter URL */) format('truetype'); }
 /* A Gpui component is the Mac component it ports, drawn in the app's face: the desktop components' styles draw their text in --font-sans, which each Gpui component's root sets to Inter (desktopParts). */
 .bae-g { --font-sans: var(--font-gpui); font-optical-sizing: none; }
+/* Code fields keep the mono style's measures but use Inter since the Mac's mono face depends on the system. */
+.bae-g.bae-m-field { --font-mono: var(--font-gpui); }
+.bae-g.bae-m-field, .bae-g.bae-m-formfield, .bae-g.bae-m-errorline { text-align: start; }

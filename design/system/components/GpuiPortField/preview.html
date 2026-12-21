@@ -1,0 +1,16 @@
+<!-- @dsCard section="Windows and Linux" group="Fields" height=170 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiPortField</title></head>
+<body class="bae-preview bae-g" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Port', h(B.GpuiItem, { centerTrail: true, trail: h(B.GpuiPortField, { value: '4533' }) }, 'Port')),
+    W('Error', h(B.GpuiItem, { centerTrail: true, trail: h(B.GpuiPortField, { value: '4533', state: 'error' }) },
+      'Port', h(B.GpuiErrorLine, null, 'Another app is using this port.')))));
+</script>
+</body>
+</html>

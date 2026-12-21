@@ -1453,13 +1453,25 @@
       },
       {
         "name": "Fields",
-        "about": "Where a person types: the search field.",
+        "about": "Fields show what you type, with labels, notes and errors.",
         "subgroups": [
           {
             "name": "Typing",
-            "about": "The search field in the title bar.",
+            "about": "You can enter text, a search, a port or a receiver’s PIN.",
             "components": [
-              "GpuiSearchField"
+              "GpuiTextField",
+              "GpuiSearchField",
+              "GpuiPortField",
+              "GpuiPinField"
+            ]
+          },
+          {
+            "name": "Labels, patterns and errors",
+            "about": "A form labels a control, a token names a value in a file name pattern and an error explains what to change.",
+            "components": [
+              "GpuiFormField",
+              "GpuiToken",
+              "GpuiErrorLine"
             ]
           }
         ]
