@@ -1,0 +1,31 @@
+<!-- @dsCard section="Windows and Linux" group="Library" height=1200 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiLibraryRow</title></head>
+<body class="bae-preview">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function row(props) { return h(B.GpuiLibraryRow, Object.assign({ title: 'Mara Quill' }, props)); }
+  var album = { title: 'Low Tide Hours', subtitle: 'Mara Quill (1992)' };
+  var work = { title: 'Low Tide Suite', subtitle: 'Ada Lindqvist', art: 'Blue Room Sessions', bleed: true };
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Search: album', row(album)),
+    W('Hover', row({ hover: true })),
+    W('Artist', row()),
+    W('Selected', row({ selected: true })),
+    W('Loading', row({ loading: true })),
+    W('On a page: work', row(work)),
+    W('On a page: part', row(Object.assign({}, work, { title: 'II. Slack Water', part: true }))),
+    W('On a page: hover', row(Object.assign({}, work, { hover: true }))),
+    W('No picture', row({ subtitle: 'Second violin', missing: true })),
+    W('On a page: no picture', row({ subtitle: 'Second violin', missing: true, bleed: true, top: 1 })),
+    W('Credit', row({ subtitle: 'Arranger', credit: true })),
+    W('Chip after the name', row({ chip: 'New', missing: true, remove: true })),
+    W('Ending in a chevron', row({ subtitle: 'Also known as Mara Quil', chevron: true })),
+    W('Ending in a remove button', row({ remove: true })),
+    W('Dropping', row(Object.assign({}, album, { dropping: true })))));
+</script>
+</body>
+</html>

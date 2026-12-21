@@ -1,0 +1,17 @@
+<!-- @dsCard section="Windows and Linux" group="Library" height=1850 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiPictureViewer</title></head>
+<body class="bae-preview">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Source picture picked', h(B.GpuiPictureViewer, { selected: 'Discogs:1', copied: 'Discogs:3' })),
+    W('Kept picture picked', h(B.GpuiPictureViewer, { selected: 'Kept:2', copied: 'Discogs:3' })),
+    W('Main picture picked', h(B.GpuiPictureViewer, { selected: 'Kept:1' })),
+    W('Copy already kept', h(B.GpuiPictureViewer, { selected: 'Discogs:3', copied: 'Discogs:3' }))));
+</script>
+</body>
+</html>

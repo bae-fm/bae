@@ -1,0 +1,19 @@
+<!-- @dsCard section="Windows and Linux" group="Library" height=2050 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiPictureSections</title></head>
+<body class="bae-preview">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function sheet(props) {
+    return h('div', { style: { width: 1100, height: 660 } }, h(B.GpuiPictureSections, props));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Fetching', sheet({ selected: 'Kept:1', remote: 'fetching' })),
+    W('Offline', sheet({ selected: 'Kept:1', remote: 'offline' })),
+    W('Picture added', sheet({ selected: 'Kept:3', kept: 3, added: true }))));
+</script>
+</body>
+</html>

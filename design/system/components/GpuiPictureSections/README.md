@@ -1,0 +1,8 @@
+# GpuiPictureSections
+
+The Pictures sheet shows the pictures you keep, then one section per
+linked source. Pick a picture to see it beside the sections in
+`GpuiPictureViewer`. Add picture… opens the file picker. The new picture
+shows *From this computer*. The sheet takes the props of `MacPictureGallery`.
+
+**In the code:** Windows and Linux: none yet.

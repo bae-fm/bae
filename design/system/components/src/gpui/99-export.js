@@ -1,7 +1,7 @@
   // ---- Windows and Linux ----
   // The Windows and Linux app's components: the Mac app's, made for this platform (MAC in mac/10-controls.js says how the two differ).
-  var GPUI = { glyphs: 'gpui', localDevice: 'This computer', appIcon: 'linux', sheetClass: 'bae-g-scrim-sheet', face: 'bae-g', windowControls: 'buttons', passwordAutoFill: false };
-  [desktopControls, desktopCodes, desktopLibrary, desktopPersonPages, desktopSearchQueue, desktopStorageSync, desktopStorageManager, desktopRestoreCode, desktopWelcomeSync, desktopImport, desktopAlbumActions, desktopRatingsLists].forEach(function (make) { desktopParts(GPUI, make(GPUI)); });
+  var GPUI = { glyphs: 'gpui', localDevice: 'This computer', addedPicture: 'From this computer', appIcon: 'linux', sheetClass: 'bae-g-scrim-sheet', face: 'bae-g', windowControls: 'buttons', passwordAutoFill: false };
+  [desktopControls, desktopCodes, desktopLibrary, desktopPersonPages, desktopPersonPictures, desktopSearchQueue, desktopStorageSync, desktopStorageManager, desktopRestoreCode, desktopWelcomeSync, desktopImport, desktopAlbumActions, desktopRatingsLists].forEach(function (make) { desktopParts(GPUI, make(GPUI)); });
   var GpuiAlert = GPUI.Alert, GpuiSheet = GPUI.Sheet, GpuiSheetFooter = GPUI.SheetFooter, GpuiModalHeader = GPUI.ModalHeader;
   var GpuiPopover = GPUI.Popover, GpuiPopUpButton = GPUI.PopUpButton, GpuiSavePanelFormat = GPUI.SavePanelFormat;
   var GpuiSection = GPUI.Section, GpuiBox = GPUI.Box, GpuiNote = GPUI.Note, GpuiDivider = GPUI.Divider;
@@ -13,6 +13,8 @@
   var GpuiMainWindow = GPUI.MainWindow, GpuiLibraryHeading = GPUI.LibraryHeading, GpuiAlbumGrid = GPUI.AlbumGrid, GpuiAlbumTile = GPUI.AlbumTile, GpuiTrackLead = GPUI.TrackLead, GpuiTrackRow = GPUI.TrackRow;
   var GpuiEyebrow = GPUI.Eyebrow, GpuiCloseButton = GPUI.CloseButton, GpuiReleasePicker = GPUI.ReleasePicker, GpuiAlbumHeader = GPUI.AlbumHeader, GpuiHelpTag = GPUI.HelpTag, GpuiAlbumPanel = GPUI.AlbumPanel;
   var GpuiTrackColumns = GPUI.TrackColumns, GpuiSortPill = GPUI.SortPill, GpuiSortCriteria = GPUI.SortCriteria, GpuiCheckbox = GPUI.Checkbox, GpuiArtistGroupHeading = GPUI.ArtistGroupHeading, GpuiSidePause = GPUI.SidePause;
+  var GpuiLibraryRow = GPUI.LibraryRow, GpuiTrackCredits = GPUI.TrackCredits;
+  var GpuiPictureSections = GPUI.PictureSections, GpuiPictureViewer = GPUI.PictureViewer;
   var GpuiContentUnavailable = GPUI.ContentUnavailable, GpuiNotice = GPUI.Notice, GpuiSearchField = GPUI.SearchField, GpuiPersonTag = GPUI.PersonTag;
   var GpuiSwitch = GPUI.Switch, GpuiRadio = GPUI.Radio, GpuiPictureChoice = GPUI.PictureChoice, GpuiStepper = GPUI.Stepper, GpuiAccentPicker = GPUI.AccentPicker;
   var GpuiProgress = GPUI.Progress, GpuiProgressLine = GPUI.ProgressLine, GpuiPlaceholderLine = GPUI.PlaceholderLine, GpuiErrorDetails = GPUI.ErrorDetails;
@@ -35,6 +37,8 @@
     GpuiMainWindow: GpuiMainWindow, GpuiLibraryHeading: GpuiLibraryHeading, GpuiAlbumGrid: GpuiAlbumGrid, GpuiAlbumTile: GpuiAlbumTile, GpuiTrackLead: GpuiTrackLead, GpuiTrackRow: GpuiTrackRow,
     GpuiEyebrow: GpuiEyebrow, GpuiCloseButton: GpuiCloseButton, GpuiReleasePicker: GpuiReleasePicker, GpuiAlbumHeader: GpuiAlbumHeader, GpuiHelpTag: GpuiHelpTag, GpuiAlbumPanel: GpuiAlbumPanel,
     GpuiTrackColumns: GpuiTrackColumns, GpuiSortPill: GpuiSortPill, GpuiSortCriteria: GpuiSortCriteria, GpuiCheckbox: GpuiCheckbox, GpuiArtistGroupHeading: GpuiArtistGroupHeading, GpuiSidePause: GpuiSidePause,
+    GpuiLibraryRow: GpuiLibraryRow, GpuiTrackCredits: GpuiTrackCredits,
+    GpuiPictureSections: GpuiPictureSections, GpuiPictureViewer: GpuiPictureViewer,
     GpuiContentUnavailable: GpuiContentUnavailable, GpuiNotice: GpuiNotice, GpuiSearchField: GpuiSearchField, GpuiPersonTag: GpuiPersonTag,
     GpuiSwitch: GpuiSwitch, GpuiRadio: GpuiRadio, GpuiPictureChoice: GpuiPictureChoice, GpuiStepper: GpuiStepper, GpuiAccentPicker: GpuiAccentPicker,
     GpuiRow: GPUI.Row, GpuiInfoTip: GPUI.InfoTip, GpuiSiteLinks: GPUI.SiteLinks,

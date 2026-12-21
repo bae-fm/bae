@@ -1,4 +1,4 @@
-  // The sources a phone's pictures screen lists, from `sources`.
+  // The sources the pictures screen lists, from `sources`.
   function pictureSourceList(props) {
     return String(props.sources || 'Wikimedia Commons:3,Discogs:4').split(',').map(function (s) { var q = s.split(':'); return { name: q[0], count: Number(q[1]) }; });
   }
@@ -31,16 +31,27 @@
       props.remote === 'offline' ? h('div', { className: 'bae-pp-pics-note' }, 'bae cannot reach ' + names.join(' or ') + ' offline, so only kept pictures show.') : null);
   }
 
+  // The desktop and phone viewers show the same picture, caption and actions.
+  function selectedPicture(props) {
+    var selected = props.selected || 'Discogs:1';
+    var sel = selected.split(':');
+    var kept = sel[0] === 'Kept';
+    var section = kept ? 0 : 1 + pictureSourceList(props).map(function (s) { return s.name; }).indexOf(sel[0]);
+    return {
+      variant: pictureVariant(section, Number(sel[1])),
+      caption: kept ? 'Kept in your library' : 'From ' + sel[0] + ', not kept',
+      kept: kept, main: kept && Number(sel[1]) === Number(props.main || 1),
+      copied: !kept && selected === props.copied
+    };
+  }
+
   // A picture opened from the pictures screen, over black, filling the screen's width (with square corners on iOS), with where it is from under it (Kept in your library, or From Discogs, not kept) and its actions at the foot: a kept picture offers Remove and Use as main (off on the main picture), a source's picture offers Keep (Kept, off, once the library holds a copy). The parts' `StatusBar`, where a platform gives one, draws the phone's status bar, white, across the top of the black.
   function pictureViewerPhone(p, props) {
-    var sel = String(props.selected || 'Discogs:1').split(':');
-    var kept = sel[0] === 'Kept', copied = props.copied ? String(props.copied).split(':') : null;
-    var already = !kept && copied && copied[0] === sel[0] && copied[1] === sel[1];
-    var isMain = kept && Number(sel[1]) === Number(props.main || 1);
-    return h('div', { className: cx('bae-pp-viewer', 'bae-pp-' + p.platform, kept && 'bae-pp-viewer-kept') },
+    var picture = selectedPicture(props);
+    return h('div', { className: cx('bae-pp-viewer', 'bae-pp-' + p.platform, picture.kept && 'bae-pp-viewer-kept') },
       p.StatusBar ? h('div', { className: 'bae-pp-viewer-status' }, h(p.StatusBar, { onfill: true })) : null,
       h('div', { className: 'bae-pp-viewer-top' }, h(p.Close)),
-      h(PictureTile, { title: props.title || 'Juno Vale', variant: pictureVariant(kept ? 0 : 1 + pictureSourceList(props).map(function (s) { return s.name; }).indexOf(sel[0]), Number(sel[1])), size: Number(p.width), square: p.platform === 'ios' }),
-      h('div', { className: 'bae-pp-viewer-where' }, kept ? 'Kept in your library' : 'From ' + sel[0] + ', not kept'),
-      h('div', { className: 'bae-pp-viewer-acts' }, kept ? [h(p.Action, { key: 'r', destructive: true, alignTo: 'text' }, 'Remove'), h(p.Action, { key: 'm', neutral: true, off: isMain }, 'Use as main')] : h(p.Action, { off: !!already }, already ? 'Kept' : 'Keep')));
+      h(PictureTile, { title: props.title || 'Juno Vale', variant: picture.variant, size: Number(p.width), square: p.platform === 'ios' }),
+      h('div', { className: 'bae-pp-viewer-where' }, picture.caption),
+      h('div', { className: 'bae-pp-viewer-acts' }, picture.kept ? [h(p.Action, { key: 'r', destructive: true, alignTo: 'text' }, 'Remove'), h(p.Action, { key: 'm', neutral: true, off: picture.main }, 'Use as main')] : h(p.Action, { off: picture.copied }, picture.copied ? 'Kept' : 'Keep')));
   }

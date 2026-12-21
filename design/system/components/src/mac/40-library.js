@@ -312,7 +312,15 @@
           props.level === 'more' ? h('div', { className: 'bae-m-sketch-lines' }, h('span', null, 'Harbor Records HR-1042 · US'), h('span', null, 'CD · 52 min')) : null,
           h('div', { className: 'bae-m-sketch-actions' }, h('i', { className: 'bae-m-sketch-play' }), h('i', { className: 'bae-m-sketch-btn' }), h('i', { className: 'bae-m-sketch-more' }))));
     }
+    // A track's credits, a popover from its menu's Credits item (placed as `P.Popover` is, with `top` or `bottom`, `right` and `arrow`): the track's title with its number under it (`position`), then the work the track performs with its composers (`works`), then the Musicians and Production credits that cover it. It has no Other section and no tracks column.
+    function TrackCredits(props) {
+      return h(P.Popover, { width: 420, top: props.top, bottom: props.bottom, right: props.right, arrow: props.arrow },
+        h('div', { className: 'bae-m-trackcred' },
+          h('div', { className: 'bae-m-trackcred-head' }, h('div', { className: 'bae-m-trackcred-title' }, props.title), h('div', { className: 'bae-muted' }, 'Track ' + props.position)),
+          h(CreditSections, Object.assign({}, props, { platform: P.glyphs, narrow: true }))));
+    }
     return { PlaylistHeader: PlaylistHeader, PlaylistPage: PlaylistPage,
+      TrackCredits: TrackCredits,
       AlbumSketch: AlbumSketch, SeekBar: SeekBar, IconButton: IconButton, MoreMenu: MoreMenu, PlayPause: PlayPause, Transport: Transport, VolumeSlider: VolumeSlider, NowPlayingBar: NowPlayingBar, SectionTabs: SectionTabs, ActivityButton: ActivityButton, AvatarButton: AvatarButton, TitleBar: TitleBar, MainWindow: MainWindow, LibraryHeading: LibraryHeading, AlbumGrid: AlbumGrid, AlbumTile: AlbumTile, TrackLead: TrackLead, TrackRow: TrackRow, Eyebrow: Eyebrow, CloseButton: CloseButton, ReleasePicker: ReleasePicker, AlbumHeader: AlbumHeader, HelpTag: HelpTag, AlbumPanel: AlbumPanel, TrackColumns: TrackColumns, SortPill: SortPill, SortCriteria: SortCriteria, Checkbox: Checkbox, ArtistGroupHeading: ArtistGroupHeading };
   }
   desktopParts(MAC, desktopLibrary(MAC));
@@ -363,13 +371,7 @@
           tiles('Musicians', props.musicians), worksSec, rows('Production', props.production), rows('Other', props.other))),
       h('span', { className: 'bae-m-rd-done' }, h(MacButton, null, 'Done')));
   }
-  // A track's credits, a popover from its menu's Credits item (placed as `MacPopover` is, with `top` or `bottom`, `right` and `arrow`): the track's title with its number under it (`position`), then the work the track performs with its composers (`works`), then the Musicians and Production credits that cover it. It has no Other section and no tracks column.
-  function MacTrackCredits(props) {
-    return h(MacPopover, { width: 420, top: props.top, bottom: props.bottom, right: props.right, arrow: props.arrow },
-      h('div', { className: 'bae-m-trackcred' },
-        h('div', { className: 'bae-m-trackcred-head' }, h('div', { className: 'bae-m-trackcred-title' }, props.title), h('div', { className: 'bae-muted' }, 'Track ' + props.position)),
-        h(CreditSections, Object.assign({}, props, { platform: 'mac', narrow: true }))));
-  }
+  var MacTrackCredits = MAC.TrackCredits;
   // Artists and composers: the list on the left, the selected one's page on the right in its card (`MacLibraryPage`), with no rule beside the list.
   function MacBrowseSplit(props) {
     var list = kids(props.children);

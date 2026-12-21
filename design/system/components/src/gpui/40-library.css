@@ -6,3 +6,5 @@
 .bae-g-window-buttons { flex: none; display: flex; align-items: center; gap: var(--space-inline); margin-left: var(--space-section); }
 /* Centre the Material glyph on the facts line without letting its square box increase the header height. */
 .bae-g.bae-m-plpage-head .bae-m-plpage-sharing { height: var(--type-detail-line-height); align-items: center; }
+/* The source notes and picture caption inherit their face from the sheet or the viewer. */
+.bae-g.bae-m-cgal, .bae-g.bae-m-cgal-right { font-family: var(--font-sans); }

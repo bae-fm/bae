@@ -1603,9 +1603,18 @@
             ]
           },
           {
-            "name": "Rows and search",
-            "about": "A heading in search names a kind of result.",
+            "name": "Editing a person",
+            "about": "The Pictures sheet shows the pictures you keep and those each source offers.",
             "components": [
+              "GpuiPictureSections",
+              "GpuiPictureViewer"
+            ]
+          },
+          {
+            "name": "Rows and search",
+            "about": "The library and search share a row. Each heading in search names a kind of result.",
+            "components": [
+              "GpuiLibraryRow",
               "GpuiSearchSection"
             ]
           }
@@ -1648,8 +1657,9 @@
           },
           {
             "name": "Details, credits and saving",
-            "about": "The Save as panel lets the person choose a format.",
+            "about": "The Credits popover lists the people who worked on a track. The Save as panel lets you choose a format.",
             "components": [
+              "GpuiTrackCredits",
               "GpuiSavePanelFormat"
             ]
           }
