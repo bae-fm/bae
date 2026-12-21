@@ -34,7 +34,7 @@ struct CoverSectionFlow: Layout {
                     .place(
                         at: CGPoint(x: x, y: y),
                         anchor: .topLeading,
-                        proposal: ProposedViewSize(size)
+                        proposal: .unspecified
                     )
                 x += size.width + spacing
             }

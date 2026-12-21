@@ -102,11 +102,11 @@ private struct PictureWidthColumn: Layout {
         subviews: Subviews,
         cache: inout ()
     ) -> CGSize {
-        let sizes = sizes(proposal: proposal, subviews: subviews)
+        let parts = measurements(proposal: proposal, subviews: subviews)
         return CGSize(
-            width: sizes.first?.width ?? 0,
-            height: sizes.map(\.height).reduce(0, +)
-                + spacing * CGFloat(max(sizes.count - 1, 0))
+            width: parts.first?.size.width ?? 0,
+            height: parts.map(\.size.height).reduce(0, +)
+                + spacing * CGFloat(max(parts.count - 1, 0))
         )
     }
 
@@ -117,27 +117,26 @@ private struct PictureWidthColumn: Layout {
         cache: inout ()
     ) {
         var y = bounds.minY
-        for (subview, size) in zip(
+        for (subview, part) in zip(
             subviews,
-            sizes(proposal: proposal, subviews: subviews)
+            measurements(proposal: proposal, subviews: subviews)
         ) {
             subview.place(
                 at: CGPoint(x: bounds.minX, y: y),
-                proposal: ProposedViewSize(size)
+                proposal: part.proposal
             )
-            y += size.height + spacing
+            y += part.size.height + spacing
         }
     }
 
-    private func sizes(proposal: ProposedViewSize, subviews: Subviews)
-        -> [CGSize]
+    private func measurements(proposal: ProposedViewSize, subviews: Subviews)
+        -> [(proposal: ProposedViewSize, size: CGSize)]
     {
         guard let picture = subviews.first else { return [] }
-        let first = picture.sizeThatFits(
-            ProposedViewSize(width: proposal.width, height: nil)
-        )
+        let stage = ProposedViewSize(width: proposal.width, height: nil)
+        let first = picture.sizeThatFits(stage)
         let under = ProposedViewSize(width: first.width, height: nil)
-        return [first]
-            + subviews.dropFirst().map { $0.sizeThatFits(under) }
+        return [(stage, first)]
+            + subviews.dropFirst().map { (under, $0.sizeThatFits(under)) }
     }
 }
