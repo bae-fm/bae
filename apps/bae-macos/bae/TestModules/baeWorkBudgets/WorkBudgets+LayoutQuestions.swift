@@ -571,7 +571,10 @@ extension WorkBudgets {
         // The window lays out again as each read of the page answers. 4 of the questions place the strip that covers the
         // gap above the page's section headings.
         .pickComposerInList: 184,
-        .goBackToArtistList: 20,
+        // Back replaces the artist's page with the Artists title. Three
+        // runs counted 7 questions for MacContentUnavailable, 6 for
+        // ArtistDetailPane and 4 each for MacLibraryPage and SlideFillBackground.
+        .goBackToArtistList: 21,
         .openSeeAll: 999,
         // 4 of the questions place the strip that covers the gap above a
         // person page's section headings.
