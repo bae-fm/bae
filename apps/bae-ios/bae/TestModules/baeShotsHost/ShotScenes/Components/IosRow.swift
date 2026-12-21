@@ -64,7 +64,7 @@ extension ShotScene {
             IosList {
                 IosRow(
                     Text("Sync"),
-                    lead: .avatar(initials: "S", picture: (person: "Sync", version: "1")),
+                    lead: .avatar(initials: "S", picture: (person: "Ines Hart", version: "1")),
                     press: .opens {}
                 )
             }
