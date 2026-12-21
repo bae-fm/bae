@@ -2,6 +2,8 @@
 
 /* Storage Manager */
 .bae-m-storewin-bar { flex: none; position: relative; height: 52px; background: var(--background); display: flex; align-items: center; padding: 0 var(--space-inline) 0 108px; }
+.bae-m-storewin-bar-under { isolation: isolate; }
+.bae-m-storewin-bar-under::after { content: ''; position: absolute; inset: 0; z-index: 1; background: var(--sheet-dimming); pointer-events: none; }
 .bae-m-storewin > .bae-m-lights { top: 19px; left: 19px; z-index: 1; }
 .bae-m-storewin-centre { position: absolute; inset: 0; width: fit-content; height: fit-content; margin: auto; }
 .bae-m-storewin-item { width: 36px; align-self: stretch; display: flex; align-items: center; justify-content: center; }
@@ -91,4 +93,3 @@
 .bae-m-filename-name { font: var(--type-mono-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-mono); vertical-align: top; }
 /* The dashed edge is drawn inside the value, as the app strokes an overlay, so it adds nothing to its width. */
 .bae-m-tokenadd { padding: var(--space-hairline) var(--space-compact); border-radius: var(--radius-chip); outline: 1px dashed var(--hairline-strong); outline-offset: -1px; color: var(--text-primary); }
-.bae-m-storewin-bar-under { opacity: var(--opacity-off); }
