@@ -155,6 +155,8 @@ extension ShotScene {
         let end = (page.documentView?.frame.height ?? 0) - clip.bounds.height
         let target = min(offset, max(0, end))
         guard abs(clip.bounds.origin.y - target) >= 0.5 else { return true }
+        // The board shows the page at rest, after the overlay scroller fades.
+        page.hasVerticalScroller = false
         clip.setBoundsOrigin(NSPoint(x: 0, y: target))
         page.reflectScrolledClipView(clip)
         return false
