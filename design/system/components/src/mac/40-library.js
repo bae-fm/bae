@@ -316,7 +316,7 @@
       if (!e.length) return null;
       return h('section', { key: title, className: 'bae-m-rd-sec', 'aria-label': title }, h('h3', { className: 'bae-cr-head' }, title),
         h('div', { className: 'bae-m-rd-rows' }, e.map(function (x, i) {
-          return h('div', { key: i, className: 'bae-m-rd-row' }, h('span', { className: 'bae-muted' }, x[1]), creditLink(props, x[0]), h('span', { className: 'bae-m-tertiary' }, x[2] || ''));
+          return h('div', { key: i, className: 'bae-m-rd-row' }, h('span', { className: 'bae-muted' }, x[1]), creditLink(props, x[0], 'bae-cr-people'), h('span', { className: 'bae-m-tertiary' }, x[2] || ''));
         })));
     };
     // Works as rows on the same grid: the work, "by" and its writers, the track. A work's parts are indented under it, each with its track.
@@ -326,7 +326,7 @@
         var part = e[0].charAt(0) === '+';
         return h('div', { key: i, className: 'bae-m-rd-row' },
           h('span', { className: cx(part && 'bae-m-rd-part') }, creditLink(props, part ? e[0].slice(1).trim() : e[0])),
-          h('span', { className: 'bae-muted' }, e[1] ? linkedSentence('by ', String(e[1]).split(' and ').filter(Boolean), function (n) { return creditLink(props, n); }) : null),
+          h('span', { className: 'bae-muted bae-cr-people' }, e[1] ? linkedSentence('by ', String(e[1]).split(' and ').filter(Boolean), function (n) { return creditLink(props, n); }) : null),
           h('span', { className: 'bae-m-tertiary' }, e[2] || ''));
       }))) : null;
     return h('div', { className: 'bae-m-reldet' },

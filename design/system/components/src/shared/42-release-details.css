@@ -8,6 +8,8 @@
 .bae-cr-link { color: inherit; cursor: pointer; text-decoration: none; }
 .bae-cr-link:hover, .bae-cr-hover { text-decoration: underline; text-underline-offset: 2px; }
 .bae-cr-role .bae-cr-link { color: var(--text-secondary); }
+/* AppKit draws the linked names with explicit tracking, which disables the font's kerning. */
+:is(.bae-cr-mac, .bae-m-reldet) .bae-cr-people { font-kerning: none; }
 /* The Mac's popover: a wider name column. */
 .bae-cr-narrow .bae-cr-row { grid-template-columns: 190px 1fr; }
 .bae-cr-narrow { gap: var(--space-edge); }

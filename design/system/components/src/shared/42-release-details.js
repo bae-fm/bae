@@ -46,14 +46,15 @@
   }
 
   // A name or a work, which opens its page: every person and work in Details is a link. The row's own text colour, underlined under the pointer (`hover` names the link drawn under it).
-  function creditLink(props, text) {
-    return h('a', { className: cx('bae-cr-link', props.hover === text && 'bae-cr-hover'), role: 'link', tabIndex: 0 }, text);
+  function creditLink(props, text, className) {
+    return h('a', { className: cx('bae-cr-link', props.hover === text && 'bae-cr-hover', className), role: 'link', tabIndex: 0 }, text);
   }
 
   // A row of a track's credits: the name over the role. On Android (`extra.roleFirst`) the markup reads the role before the name, as the app lists a row's second line before its name's link; the grid draws the name over it.
   function creditRow(key, name, role, extra) {
-    var nameText = h('span', { key: 'n', className: 'bae-cr-name' }, name), roleText = h('span', { key: 'r', className: 'bae-cr-role' }, role);
-    return h('div', { key: key, className: cx('bae-cr-row', extra && extra.part && 'bae-cr-part') }, extra && extra.roleFirst ? [roleText, nameText] : [nameText, roleText]);
+    var nameText = h('span', { key: 'n', className: cx('bae-cr-name', extra.peopleColumn === 'name' && 'bae-cr-people') }, name);
+    var roleText = h('span', { key: 'r', className: cx('bae-cr-role', extra.peopleColumn === 'role' && 'bae-cr-people') }, role);
+    return h('div', { key: key, className: cx('bae-cr-row', extra.part && 'bae-cr-part') }, extra.roleFirst ? [roleText, nameText] : [nameText, roleText]);
   }
 
   // A section of a track's credits: its heading over its rows. A section with no row is left out.
@@ -65,14 +66,14 @@
   // The credits of one track, in the order the spec gives: the work it performs, then Musicians, then Production. Each of `musicians` and `production` is "name|role" entries separated by semicolons. `works` is "title|composers" entries: composers are names joined by " and ", and an entry that starts with "+" is a part of the work above it.
   function CreditSections(props) {
     var plainRows = function (text) {
-      return detailEntries(text).map(function (e, i) { return creditRow(i, creditLink(props, e[0]), e[1], { roleFirst: props.platform === 'android' }); });
+      return detailEntries(text).map(function (e, i) { return creditRow(i, creditLink(props, e[0]), e[1], { peopleColumn: 'name', roleFirst: props.platform === 'android' }); });
     };
     var works = detailEntries(props.works).map(function (e, i) {
       var part = e[0].charAt(0) === '+';
       var title = part ? e[0].slice(1).trim() : e[0];
       var names = String(e[1] || '').split(' and ').filter(Boolean);
       var composers = linkedSentence('', names, function (n) { return creditLink(props, n); });
-      return creditRow(i, creditLink(props, title), composers, { part: part });
+      return creditRow(i, creditLink(props, title), composers, { peopleColumn: 'role', part: part });
     });
     return h('div', { className: cx('bae-cr', 'bae-cr-' + props.platform, props.narrow && 'bae-cr-narrow') },
       creditSection('Work', works),
