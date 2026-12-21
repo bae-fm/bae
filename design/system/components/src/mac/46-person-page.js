@@ -1,12 +1,15 @@
   // ---- Person pages (macOS) ----
 
   function desktopPersonPages(P) {
-    // A page's links to other sites, as a person page's sidebar and an album's Details list them: one row for each site, its mark (14pt, its left edge on the column's left edge) then its name in the accent, 3pt between rows, with no label, no web address and no arrow. `links`: the site names, comma-separated, in order.
+    // A page's links to other sites, as a person page's sidebar and an album's Details list them: one row for each site, its 14pt mark then its name in the accent, 3pt between rows, with no label, no web address and no arrow. The Mac left-aligns the mark in its column, and GPUI centers it. `links`: the site names, comma-separated, in order.
     function SiteLinks(props) {
       var links = list(props.links);
       if (!links.length) return null;
       return h('div', { className: 'bae-m-sitelinks' },
-        links.map(function (l) { return h(P.Item, { key: l, startLead: true, lead: h(SiteMark, { site: l }) }, h('a', { className: 'bae-m-person-link', role: 'link' }, l)); }));
+        links.map(function (l) {
+          return h(P.Item, { key: l, startLead: P.glyphs === 'mac', lead: h(SiteMark, { site: l, set: P.glyphs }) },
+            h('a', { className: 'bae-m-person-link', role: 'link' }, l));
+        }));
     }
     return { SiteLinks: SiteLinks };
   }

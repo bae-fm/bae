@@ -121,7 +121,7 @@
   var GPUI_SYMBOL = { play: 'play_arrow', pause: 'pause', previous: 'skip_previous', next: 'skip_next', shuffle: 'shuffle', repeat: 'repeat', queue: 'list',
     speaker: 'volume_up', speakerWave1: 'volume_down', speakerSlash: 'volume_off', speakerFill: 'volume_mute', cast: 'speaker', castfill: 'speaker_fill',
     search: 'search', ellipsis: 'more_horiz', close: 'close', add: 'add', checkmark: 'check', copy: 'content_copy', down: 'keyboard_arrow_down', updown: 'unfold_more', forward: 'chevron_right', backward: 'chevron_left',
-    arrowUp: 'arrow_upward', arrowDown: 'arrow_downward', network: 'lan', heart: 'favorite_border', heartfill: 'favorite', globe: 'language',
+    arrowUp: 'arrow_upward', arrowDown: 'arrow_downward', external: 'north_east', network: 'lan', heart: 'favorite_border', heartfill: 'favorite', globe: 'language',
     warning: 'error', info: 'info', checkcircle: 'check_circle', minimize: 'remove', maximize: 'crop_square' };
   // The glyphs drawn in a circle, which take icon-gpui-circle-scale.
   var GPUI_CIRCLED = { warning: true, info: true, checkcircle: true, globe: true };

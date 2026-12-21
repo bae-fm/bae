@@ -7,6 +7,11 @@
 <script>
   var B = window.Bae, h = React.createElement;
   function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function nestedSync(off) {
+    return h(B.GpuiBox, null,
+      h(B.GpuiRow, { label: 'Library' }),
+      h(B.GpuiRow, { label: 'Sync', nested: true, off: off }, h(B.GpuiButton, { off: off }, 'Set up')));
+  }
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     W('Label', h(B.GpuiBox, null, h(B.GpuiRow, { label: 'Sync' }))),
     W('Value', h(B.GpuiBox, null, h(B.GpuiRow, { label: 'Sync', value: 'Synced' }))),
@@ -24,8 +29,8 @@
     W('Note tone danger', h(B.GpuiBox, null, h(B.GpuiRow, { label: 'Sync', note: 'This library is on this computer alone.', noteTone: 'danger' }))),
     W('Tone danger', h(B.GpuiBox, null, h(B.GpuiRow, { label: 'Sync', value: 'Synced', tone: 'danger' }))),
     W('Tone warning', h(B.GpuiBox, null, h(B.GpuiRow, { label: 'Sync', value: 'Synced', tone: 'warning' }))),
-    W('Nested', h(B.GpuiBox, null, h(B.GpuiRow, { label: 'Pause between sides and discs' }, h(B.GpuiSwitch, { on: true, label: 'Pause between sides and discs' })), h(B.GpuiRow, { label: 'Resume automatically', nested: true }, h(B.GpuiButton, { label: 'Resume automatically', menu: true }, 'Never')))),
-    W('Nested, off', h(B.GpuiBox, null, h(B.GpuiRow, { label: 'Pause between sides and discs' }, h(B.GpuiSwitch, { on: false, label: 'Pause between sides and discs' })), h(B.GpuiRow, { label: 'Resume automatically', nested: true, off: true }, h(B.GpuiButton, { label: 'Resume automatically', menu: true, off: true }, 'Never'))))));
+    W('Nested', nestedSync(false)),
+    W('Nested, off', nestedSync(true))));
 </script>
 </body>
 </html>
