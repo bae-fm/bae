@@ -1,0 +1,9 @@
+# GpuiImportTabs
+
+Switch between Found, Imported and Skipped. Each tab shows its folder count.
+
+See `MacImportTabs` for props and preview states.
+
+## App counterpart
+
+The Windows and Linux app has none yet.

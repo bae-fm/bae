@@ -1,0 +1,19 @@
+<!-- @dsCard section="Windows and Linux" group="Import" height=200 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiImportTabs</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function box(w, c) { return h('div', { style: { width: w } }, c); }
+
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Found open', box(420, h(B.GpuiImportTabs, { found: '14', imported: '31', skipped: '2' }))),
+    W('Imported open', box(420, h(B.GpuiImportTabs, { tab: 'Imported', found: '14', imported: '31', skipped: '2' }))),
+    W('Skipped open', box(420, h(B.GpuiImportTabs, { tab: 'Skipped', found: '14', imported: '31', skipped: '2' }))),
+    W('Nothing found', box(420, h(B.GpuiImportTabs, { imported: '31' })))));
+</script>
+</body>
+</html>

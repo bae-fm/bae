@@ -1910,12 +1910,31 @@
       },
       {
         "name": "Import",
-        "about": "The release editor shows a folder’s draft, catalog matches, and how files map to tracks.",
+        "about": "Browse scanned folders, find catalog matches, and map files to tracks.",
         "subgroups": [
           {
-            "name": "The list's rows",
-            "about": "The folder line shows the folder’s name and opens its location in the file manager.",
+            "name": "The window",
+            "about": "The Import window and the actions it shows before the first folder is added.",
             "components": [
+              "GpuiImportWindow",
+              "GpuiImportEmptyState"
+            ]
+          },
+          {
+            "name": "The list's sidebar",
+            "about": "The folder list in the Import window's sidebar.",
+            "components": [
+              "GpuiImportSidebar"
+            ]
+          },
+          {
+            "name": "The list's rows",
+            "about": "The folder list's tabs, filter and rows.",
+            "components": [
+              "GpuiImportTabs",
+              "GpuiImportFilterRow",
+              "GpuiImportGroupHeader",
+              "GpuiImportRow",
               "GpuiImportFolderLine"
             ]
           },
@@ -1998,6 +2017,14 @@
               "GpuiImportImages",
               "GpuiReleaseFiles",
               "GpuiReleaseFileRow"
+            ]
+          },
+          {
+            "name": "Several folders",
+            "about": "Actions for the selected folders.",
+            "components": [
+              "GpuiImportBulk",
+              "GpuiBulkActionRow"
             ]
           }
         ]

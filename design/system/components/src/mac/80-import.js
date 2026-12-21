@@ -8,10 +8,10 @@
         h(Glyph, { set: P.glyphs, name: 'search', size: kind === 'search' ? 'medium' : 'small', square: true, className: kind === 'filter' ? null : 'bae-m-tertiary' }),
         h('input', { type: 'text', className: 'bae-m-bareinput', defaultValue: props.value || '', placeholder: label, 'aria-label': label, spellCheck: false, disabled: props.off ? true : null }));
     }
-    // A line of progress in the surrounding font: the phase, a bar filling the rest of the line, and an optional count. No `value` is a wait of no known length.
+    // A progress line shows the phase, a bar and an optional count. No `value` means the wait has no known length. `inline` uses the surrounding text style.
     function ProgressLine(props) {
       var value = props.value == null || props.value === '' ? NaN : Number(props.value);
-      return h('div', { className: 'bae-m-pline' },
+      return h('div', { className: cx('bae-m-pline', props.inline && 'bae-m-pline-inline') },
         h('span', { className: 'bae-m-pline-label' }, props.label),
         h(ProgressBar, { value: isNaN(value) ? null : value, className: 'bae-m-pline-bar', label: props.label }),
         props.detail ? h('span', { className: 'bae-m-pline-detail' }, props.detail) : null);
@@ -36,81 +36,122 @@
           props.note ? h('div', { className: 'bae-m-picklist-note' }, props.note) : null,
           props.add ? h('button', { type: 'button', className: 'bae-plainbtn bae-accent bae-m-idraft-add bae-m-picklist-add' }, h(Glyph, { set: P.glyphs, name: 'add', size: 'small' }), props.add) : null));
     }
-    return { RecordLinks: RecordLinks, SearchField: SearchField, ProgressLine: ProgressLine, PickList: PickList };
+    // Found, Imported and Skipped, each a tab named with its count, `tab` the one open (Found unless given).
+    function ImportTabs(props) {
+      var tab = props.tab || 'Found';
+      var counts = { Found: props.found || '0', Imported: props.imported || '0', Skipped: props.skipped || '0' };
+      return h('div', { className: 'bae-m-isb-tabs', role: 'tablist' }, ['Found', 'Imported', 'Skipped'].map(function (t) { var on = t === tab; return h('span', { key: t, role: 'tab', 'aria-selected': on, 'aria-label': t + ', ' + counts[t], className: cx('bae-m-isb-tab', on && 'bae-m-isb-tab-on') }, h('span', null, t), h(StatusChip, { tone: on ? 'accent' : 'neutral' }, counts[t])); }));
+    }
+    // The identifying ring: how much of the batch is identified (`value`, 0 to 1) in the accent, with round ends, over a strong hairline.
+    function identifyingRing(value) {
+      var C = 2 * Math.PI * 6;
+      return h('svg', { width: 14, height: 14, viewBox: '0 0 16 16', 'aria-hidden': true },
+        h('circle', { cx: 8, cy: 8, r: 6, fill: 'none', stroke: 'var(--hairline-strong)', strokeWidth: 2 }),
+        h('circle', { cx: 8, cy: 8, r: 6, fill: 'none', stroke: 'var(--accent)', strokeWidth: 2, strokeLinecap: 'round', strokeDasharray: (C * Number(value)) + ' ' + C, transform: 'rotate(-90 8 8)' }));
+    }
+    // The import list's filter row: the Filter field, the narrowed count, then its buttons: the identifying ring (`identifying`, how far it has got), importing and scanning, each opening what it stands for, and the ⋯ menu with its dot while a filter is on (`filtered`).
+    function ImportFilterRow(props) {
+      var ind = function (label, className, child, extra) { return h('button', Object.assign({ type: 'button', className: cx('bae-plainbtn', 'bae-m-isb-ind', className), 'aria-label': label, title: label }, extra), child); };
+      return h('div', { className: 'bae-m-isb-filter' },
+        h(P.SearchField, { kind: 'inline', label: 'Filter', value: props.filter }),
+        props.narrowed ? h('span', { className: 'bae-muted bae-num bae-m-detail' }, props.narrowed) : null,
+        // Once text is typed, ⓧ empties the field.
+        props.filter ? ind('Clear filter', 'bae-m-tertiary', h(Glyph, { set: P.glyphs, name: 'removefill', size: 'medium' })) : null,
+        props.identifying ? ind('Identifying', null, identifyingRing(props.identifying)) : null,
+        props.importing ? ind('Importing…', 'bae-muted', h(Glyph, { set: P.glyphs, name: 'saveAs', size: 'medium' })) : null,
+        // The button's name says what the spinner shows, so the spinner is not read on its own, as the app's button reads.
+        props.scanning ? ind('Scanning folders', null, h('span', { 'aria-hidden': true, style: { display: 'flex' } }, h(P.Spinner, { size: 12 }))) : null,
+        ind('Sorting, filtering and watched folders', 'bae-muted', [h(Glyph, { key: 'g', set: P.glyphs, name: 'ellipsis', size: 'medium' }), props.filtered ? h('span', { key: 'd', className: 'bae-m-isb-dot' }) : null], { 'aria-haspopup': 'menu' }));
+    }
+    // The left column: the tabs, the filter row, then the rows, or `empty`, the line an empty list shows.
+    function ImportSidebar(props) {
+      return h('div', { className: 'bae-m-isb', style: props.narrow ? { width: 410 } : null },
+        h(P.ImportTabs, { tab: props.tab, found: props.found, imported: props.imported, skipped: props.skipped }),
+        h('div', { className: 'bae-divider' }),
+        h(P.ImportFilterRow, { filter: props.filter, narrowed: props.narrowed, identifying: props.identifying, importing: props.importing, scanning: props.scanning, filtered: props.filtered }),
+        h('div', { className: 'bae-divider' }),
+        props.empty ? h(P.ContentUnavailable, { title: props.empty }) : h('div', { className: 'bae-m-isb-list' }, props.children));
+    }
+    // The Import section before any folder is added: the line that says what to do, Import folder…, and Add Discogs key… while bae has no Discogs key it can use (`discogs` hides it).
+    function ImportEmptyState(props) {
+      return h('div', { className: 'bae-m-iempty' },
+        h('div', { className: 'bae-m-iempty-line' }, 'Add a folder to import music from'),
+        h('div', { className: 'bae-m-iempty-actions' }, h(P.Button, null, 'Import folder…'), props.discogs ? null : h(P.Button, null, 'Add Discogs key…')));
+    }
+    // The first child is an ImportSidebar. The pane shows the other children or an empty state when `noSelection` is set.
+    function ImportWindow(props) {
+      var k = kids(props.children);
+      return h('div', { className: 'bae-m-isplit' }, k[0],
+        props.noSelection ? h('div', { className: 'bae-m-ipane-empty' }, h(P.ContentUnavailable, { title: 'Select a folder', description: 'Choose a scanned folder to search for metadata' }))
+          : h('div', { className: 'bae-m-ipane' }, k.slice(1)));
+    }
+    // A group of folders, a button that folds the group: chevron and the folder's name.
+    function ImportGroupHeader(props) {
+      return h('button', { type: 'button', className: 'bae-plainbtn bae-m-igh', 'aria-expanded': !props.closed }, h(Glyph, { set: P.glyphs, name: 'down', size: 'small', square: true, className: 'bae-m-tertiary', point: props.closed ? 'forward' : null }), h('span', { className: 'bae-ellipsis' }, props.name));
+    }
+    // One candidate: cover, title over artist (or the folder's name), then while it imports or uploads the step or the upload with its bar, the trailing badge or wait mark. `error` is a skipped folder's reason, under the title and artist or the folder's name.
+    function ImportRow(props) {
+      var trail = props.badge ? h(StatusChip, { tone: props.badgeTone || 'warning' }, props.badge)
+        : props.state === 'identifyQueued' || props.state === 'importQueued' ? h(Glyph, { set: P.glyphs, name: 'clock', size: 'small', frame: [12, 12], className: 'bae-muted', label: props.state === 'importQueued' ? 'Queued to import' : 'Queued to identify' })
+        : props.state === 'identifying' ? h(P.Spinner, { size: 12 }) : null;
+      var line1 = props.folder ? h('div', { className: 'bae-m-irow-folder' }, h(Glyph, { set: P.glyphs, name: 'folder', size: 'medium', frame: [13, null], className: 'bae-muted' }), h('span', { className: 'bae-mono bae-ellipsis' }, props.folder))
+        : h('div', { className: 'bae-m-irow-t' }, h('span', { className: cx('bae-ellipsis', !props.title && 'bae-muted') }, props.title || 'Album title'), props.record ? h(Glyph, { set: P.glyphs, name: 'external', size: 'medium', frame: [13, 13], className: 'bae-muted', label: 'Identified' }) : h('span', { className: 'bae-m-irow-noarrow' }));
+      var line2 = props.folder ? null : h('div', { className: 'bae-m-irow-sub bae-ellipsis' }, props.artist);
+      var step = props.state === 'importing' ? h('div', { className: 'bae-m-irow-step' }, h(P.ProgressLine, { inline: true, label: props.step || 'Reading files…', value: props.progress == null ? 0.4 : props.progress }))
+        : props.state === 'uploading' ? h('div', { className: 'bae-m-irow-step' }, h(P.ProgressLine, { inline: true, label: 'Uploading', value: props.progress == null ? 0.4 : props.progress }))
+        : null;
+      var line3 = props.error ? h('div', { className: 'bae-m-irow-sub bae-ellipsis' }, props.error) : null;
+      return h('div', { className: cx('bae-m-irow', props.grouped && 'bae-m-irow-grouped', props.selected && 'bae-m-irow-selected') },
+        props.grouped ? h('span', { className: 'bae-m-irow-rail' }) : null,
+        h(Artwork, { title: props.cover || props.title || props.folder, size: 'size-row-artwork', radius: 'radius-artwork', missing: props.noCover }),
+        h('div', { className: 'bae-m-irow-text' }, line1, line2, step, line3), h('span', { style: { flex: 'none', marginLeft: 'auto' } }, trail));
+    }
+    // One bulk action: its name, then how many of the selected folders it applies to (`count`), dimmed when none. `strong` sets the name in the strong type and the count in the accent, for Import and Combine. `to`: where the import goes, Import's destination pop-up, before the count; the row's button then holds only the name, so the pop-up is a control of its own.
+    function BulkActionRow(props) {
+      var n = props.count, off = !n, row = cx('bae-m-bulkrow', off && 'bae-m-bulkrow-off'), type = props.strong ? 'bae-strong' : 'bae-muted';
+      var chip = h(StatusChip, { tone: props.strong ? 'accent' : 'neutral' }, String(n || 0));
+      if (props.to == null) return h('button', { type: 'button', disabled: off || null, className: row }, h('span', { className: type, style: { flex: 1 } }, props.label), chip);
+      return h('div', { className: row },
+        h('button', { type: 'button', disabled: off || null, className: 'bae-plainbtn ' + type, 'aria-label': props.label + ' ' + props.to + ' ' + (n || 0) }, props.label),
+        h('span', { style: { flex: 1 } }), h(P.ImportDestination, { to: props.to, off: off }), chip);
+    }
+    // Several rows selected: the count, then the actions in groups, each with how many it applies to.
+    function ImportBulk(props) {
+      // `to` puts Import's destination on Import's own line, before its count.
+      // `offers`: "action:count" pairs, comma-separated; only these actions draw a row, with the count given, and a group with no row draws nothing, as the app draws what the selection offers. Left out, every action draws, which shows the whole card.
+      var offered = props.offers == null ? null : list(props.offers).map(function (o) { var p = o.split(':'); return { label: p[0], count: Number(p[1]) }; });
+      var row = function (label, n, strong, to) {
+        if (offered) { var o = offered.filter(function (x) { return x.label === label; })[0]; if (!o) return null; n = o.count; }
+        return h(P.BulkActionRow, { key: label, label: label, count: n, strong: strong, to: to });
+      };
+      var grp = function (eyebrow, rows) {
+        rows = rows.filter(Boolean);
+        if (!rows.length) return null;
+        return h('div', { className: 'bae-m-bulkgrp' }, eyebrow ? h('div', { className: 'bae-m-eyebrowtxt', style: { padding: 'var(--space-related) var(--space-group) var(--space-line)' } }, eyebrow) : null, rows);
+      };
+      var n = Number(props.count || 5);
+      return h('div', { className: 'bae-m-bulk' }, h('div', { className: 'bae-m-card', style: { width: 440, boxSizing: 'border-box', padding: 'var(--space-section)', display: 'flex', flexDirection: 'column', gap: 'var(--space-group)' } },
+        h('div', { style: { font: 'var(--type-title-weight) var(--type-title-size)/var(--type-title-line-height) var(--font-sans)', letterSpacing: '-0.3px' } }, n + ' selected'), h('div', { className: 'bae-muted' }, 'Each action applies only to eligible selected folders.'),
+        h('div', { className: 'bae-m-bulklist' },
+          grp('Import', [row('Import', props.ready || 3, true, props.cloud ? props.to : null), row('Cancel import of selected', 0), row('Combine as one release', 0, true), row('Keep as separate releases', 0)]),
+          grp('Metadata', [row('Identify selected', n), row('Stop identifying selected', 0), row('Retry failed identification', 1), row('Reset to file metadata', n), row('Clear metadata', n)]),
+          grp(null, [row('Skip selected', n), row('Restore to pending', 0)]),
+          grp(null, [row(P.revealFolder, n)]))),
+        props.running ? h('div', { style: { width: 440, display: 'flex', gap: 'var(--space-group)', alignItems: 'flex-end' } }, h('div', { style: { flex: 1 } }, h(P.Progress, { label: props.running, value: 0.4 })), h(P.Button, null, 'Cancel')) : null);
+    }
+    return {
+      RecordLinks: RecordLinks, SearchField: SearchField, ProgressLine: ProgressLine, PickList: PickList,
+      ImportTabs: ImportTabs, ImportFilterRow: ImportFilterRow, ImportSidebar: ImportSidebar,
+      ImportEmptyState: ImportEmptyState, ImportWindow: ImportWindow, ImportGroupHeader: ImportGroupHeader,
+      ImportRow: ImportRow, BulkActionRow: BulkActionRow, ImportBulk: ImportBulk
+    };
   }
   desktopParts(MAC, desktopImport(MAC));
   var MacPickList = MAC.PickList, MacRecordLinks = MAC.RecordLinks;
   var MacSearchField = MAC.SearchField, MacProgressLine = MAC.ProgressLine;
-  // Found, Imported and Skipped, each a tab named with its count, `tab` the one open (Found unless given).
-  function MacImportTabs(props) {
-    var tab = props.tab || 'Found';
-    var counts = { Found: props.found || '0', Imported: props.imported || '0', Skipped: props.skipped || '0' };
-    return h('div', { className: 'bae-m-isb-tabs', role: 'tablist' }, ['Found', 'Imported', 'Skipped'].map(function (t) { var on = t === tab; return h('span', { key: t, role: 'tab', 'aria-selected': on, 'aria-label': t + ', ' + counts[t], className: cx('bae-m-isb-tab', on && 'bae-m-isb-tab-on') }, h('span', null, t), h(StatusChip, { tone: on ? 'accent' : 'neutral' }, counts[t])); }));
-  }
-  // The identifying ring: how much of the batch is identified (`value`, 0 to 1) in the accent, with round ends, over a strong hairline.
-  function identifyingRing(value) {
-    var C = 2 * Math.PI * 6;
-    return h('svg', { width: 14, height: 14, viewBox: '0 0 16 16', 'aria-hidden': true },
-      h('circle', { cx: 8, cy: 8, r: 6, fill: 'none', stroke: 'var(--hairline-strong)', strokeWidth: 2 }),
-      h('circle', { cx: 8, cy: 8, r: 6, fill: 'none', stroke: 'var(--accent)', strokeWidth: 2, strokeLinecap: 'round', strokeDasharray: (C * Number(value)) + ' ' + C, transform: 'rotate(-90 8 8)' }));
-  }
-  // The import list's filter row: the Filter field, the narrowed count, then its buttons: the identifying ring (`identifying`, how far it has got), importing and scanning, each opening what it stands for, and the ⋯ menu with its dot while a filter is on (`filtered`).
-  function MacImportFilterRow(props) {
-    var ind = function (label, className, child, extra) { return h('button', Object.assign({ type: 'button', className: cx('bae-plainbtn', 'bae-m-isb-ind', className), 'aria-label': label, title: label }, extra), child); };
-    return h('div', { className: 'bae-m-isb-filter' },
-      h(MacSearchField, { kind: 'inline', label: 'Filter', value: props.filter }),
-      props.narrowed ? h('span', { className: 'bae-muted bae-num bae-m-detail' }, props.narrowed) : null,
-      // Once text is typed, ⓧ empties the field.
-      props.filter ? ind('Clear filter', 'bae-m-tertiary', h(Glyph, { set: 'mac', name: 'removefill', size: 'medium' })) : null,
-      props.identifying ? ind('Identifying', null, identifyingRing(props.identifying)) : null,
-      props.importing ? ind('Importing…', 'bae-muted', h(Glyph, { set: 'mac', name: 'saveAs', size: 'medium' })) : null,
-      // The button's name says what the spinner shows, so the spinner is not read on its own, as the app's button reads.
-      props.scanning ? ind('Scanning folders', null, h('span', { 'aria-hidden': true, style: { display: 'flex' } }, h(MacSpinner, { size: 12 }))) : null,
-      ind('Sorting, filtering and watched folders', 'bae-muted', [h(Glyph, { key: 'g', set: 'mac', name: 'ellipsis', size: 'medium' }), props.filtered ? h('span', { key: 'd', className: 'bae-m-isb-dot' }) : null], { 'aria-haspopup': 'menu' }));
-  }
-  // The left column: the tabs, the filter row, then the rows, or `empty`, the line an empty list shows.
-  function MacImportSidebar(props) {
-    return h('div', { className: 'bae-m-isb', style: props.narrow ? { width: 410 } : null },
-      h(MacImportTabs, { tab: props.tab, found: props.found, imported: props.imported, skipped: props.skipped }),
-      h('div', { className: 'bae-divider' }),
-      h(MacImportFilterRow, { filter: props.filter, narrowed: props.narrowed, identifying: props.identifying, importing: props.importing, scanning: props.scanning, filtered: props.filtered }),
-      h('div', { className: 'bae-divider' }),
-      props.empty ? h(MacContentUnavailable, { title: props.empty }) : h('div', { className: 'bae-m-isb-list' }, props.children));
-  }
-  // The Import section before any folder is added: the line that says what to do, Import folder…, and Add Discogs key… while bae has no Discogs key it can use (`discogs` hides it).
-  function MacImportEmptyState(props) {
-    return h('div', { className: 'bae-m-iempty' },
-      h('div', { className: 'bae-m-iempty-line' }, 'Add a folder to import music from'),
-      h('div', { className: 'bae-m-iempty-actions' }, h(MacButton, null, 'Import folder…'), props.discogs ? null : h(MacButton, null, 'Add Discogs key…')));
-  }
-  // The Import window's content: the list column (the first child, a MacImportSidebar) beside the pane, which holds the other children. `noSelection`: no folder is picked, and the pane says so in place of the children.
-  function MacImportWindow(props) {
-    var k = kids(props.children);
-    return h('div', { className: 'bae-m-isplit' }, k[0],
-      props.noSelection ? h('div', { className: 'bae-m-ipane-empty' }, h(MacContentUnavailable, { title: 'Select a folder', description: 'Choose a scanned folder to search for metadata' }))
-        : h('div', { className: 'bae-m-ipane' }, k.slice(1)));
-  }
-  // A group of folders, a button that folds the group: chevron and the folder's name.
-  function MacImportGroupHeader(props) {
-    return h('button', { type: 'button', className: 'bae-plainbtn bae-m-igh', 'aria-expanded': !props.closed }, h(Glyph, { set: 'mac', name: 'down', size: 'small', square: true, className: 'bae-m-tertiary', point: props.closed ? 'forward' : null }), h('span', { className: 'bae-ellipsis' }, props.name));
-  }
-  // One candidate: cover, title over artist (or the folder's name), then while it imports or uploads the step or the upload with its bar, the trailing badge or wait mark. `error` is a skipped folder's reason, under the title and artist or the folder's name.
-  function MacImportRow(props) {
-    var trail = props.badge ? h(StatusChip, { tone: props.badgeTone || 'warning' }, props.badge)
-      : props.state === 'identifyQueued' || props.state === 'importQueued' ? h(Glyph, { set: 'mac', name: 'clock', size: 'small', frame: [12, 12], className: 'bae-muted', label: props.state === 'importQueued' ? 'Queued to import' : 'Queued to identify' })
-      : props.state === 'identifying' ? h(MacSpinner, { size: 12 }) : null;
-    var line1 = props.folder ? h('div', { className: 'bae-m-irow-folder' }, h(Glyph, { set: 'mac', name: 'folder', size: 'medium', frame: [13, null], className: 'bae-muted' }), h('span', { className: 'bae-mono bae-ellipsis' }, props.folder))
-      : h('div', { className: 'bae-m-irow-t' }, h('span', { className: cx('bae-ellipsis', !props.title && 'bae-muted') }, props.title || 'Album title'), props.record ? h(Glyph, { set: 'mac', name: 'external', size: 'medium', frame: [13, 13], className: 'bae-muted', label: 'Identified' }) : h('span', { className: 'bae-m-irow-noarrow' }));
-    var line2 = props.folder ? null : h('div', { className: 'bae-m-irow-sub bae-ellipsis' }, props.artist);
-    var step = props.state === 'importing' ? h('div', { className: 'bae-m-irow-step' }, h(MacProgressLine, { label: props.step || 'Reading files…', value: props.progress == null ? 0.4 : props.progress }))
-      : props.state === 'uploading' ? h('div', { className: 'bae-m-irow-step' }, h(MacProgressLine, { label: 'Uploading', value: props.progress == null ? 0.4 : props.progress }))
-      : null;
-    var line3 = props.error ? h('div', { className: 'bae-m-irow-sub bae-ellipsis' }, props.error) : null;
-    return h('div', { className: cx('bae-m-irow', props.grouped && 'bae-m-irow-grouped', props.selected && 'bae-m-irow-selected') },
-      props.grouped ? h('span', { className: 'bae-m-irow-rail' }) : null,
-      h(Artwork, { title: props.cover || props.title || props.folder, size: 'size-row-artwork', radius: 'radius-artwork', missing: props.noCover }),
-      h('div', { className: 'bae-m-irow-text' }, line1, line2, step, line3), h('span', { style: { flex: 'none', marginLeft: 'auto' } }, trail));
-  }
+  var MacImportTabs = MAC.ImportTabs, MacImportFilterRow = MAC.ImportFilterRow, MacImportSidebar = MAC.ImportSidebar;
+  var MacImportEmptyState = MAC.ImportEmptyState, MacImportWindow = MAC.ImportWindow, MacImportGroupHeader = MAC.ImportGroupHeader;
+  var MacImportRow = MAC.ImportRow, MacBulkActionRow = MAC.BulkActionRow, MacImportBulk = MAC.ImportBulk;
   // A `data-cut` text as `stackFit` measures it, drawn whole: its width, and how it cuts to an offer. Words in several runs (a sourced value's catalogs) cut at the offer's edge.
   function cutText(el) {
     var range = document.createRange();
@@ -142,37 +183,4 @@
       return { cut: words, width: width };
     };
     return { key: el.getAttribute('data-key'), width: whole, flex: whole, cut: cut };
-  }
-  // One bulk action: its name, then how many of the selected folders it applies to (`count`), dimmed when none. `strong` sets the name in the strong type and the count in the accent, for Import and Combine. `to`: where the import goes, Import's destination pop-up, before the count; the row's button then holds only the name, so the pop-up is a control of its own.
-  function MacBulkActionRow(props) {
-    var n = props.count, off = !n, row = cx('bae-m-bulkrow', off && 'bae-m-bulkrow-off'), type = props.strong ? 'bae-strong' : 'bae-muted';
-    var chip = h(StatusChip, { tone: props.strong ? 'accent' : 'neutral' }, String(n || 0));
-    if (props.to == null) return h('button', { type: 'button', disabled: off || null, className: row }, h('span', { className: type, style: { flex: 1 } }, props.label), chip);
-    return h('div', { className: row },
-      h('button', { type: 'button', disabled: off || null, className: 'bae-plainbtn ' + type, 'aria-label': props.label + ' ' + props.to + ' ' + (n || 0) }, props.label),
-      h('span', { style: { flex: 1 } }), h(MAC.ImportDestination, { to: props.to, off: off }), chip);
-  }
-  // Several rows selected: the count, then the actions in groups, each with how many it applies to.
-  function MacImportBulk(props) {
-    // `to` puts Import's destination on Import's own line, before its count.
-    // `offers`: "action:count" pairs, comma-separated; only these actions draw a row, with the count given, and a group with no row draws nothing, as the app draws what the selection offers. Left out, every action draws, which shows the whole card.
-    var offered = props.offers == null ? null : list(props.offers).map(function (o) { var p = o.split(':'); return { label: p[0], count: Number(p[1]) }; });
-    var row = function (label, n, strong, to) {
-      if (offered) { var o = offered.filter(function (x) { return x.label === label; })[0]; if (!o) return null; n = o.count; }
-      return h(MacBulkActionRow, { key: label, label: label, count: n, strong: strong, to: to });
-    };
-    var grp = function (eyebrow, rows) {
-      rows = rows.filter(Boolean);
-      if (!rows.length) return null;
-      return h('div', { className: 'bae-m-bulkgrp' }, eyebrow ? h('div', { className: 'bae-m-eyebrowtxt', style: { padding: 'var(--space-related) var(--space-group) var(--space-line)' } }, eyebrow) : null, rows);
-    };
-    var n = Number(props.count || 5);
-    return h('div', { className: 'bae-m-bulk' }, h('div', { className: 'bae-m-card', style: { width: 440, boxSizing: 'border-box', padding: 'var(--space-section)', display: 'flex', flexDirection: 'column', gap: 'var(--space-group)' } },
-      h('div', { style: { font: 'var(--type-title-weight) var(--type-title-size)/var(--type-title-line-height) var(--font-sans)', letterSpacing: '-0.3px' } }, n + ' selected'), h('div', { className: 'bae-muted' }, 'Each action applies only to eligible selected folders.'),
-      h('div', { className: 'bae-m-bulklist' },
-        grp('Import', [row('Import', props.ready || 3, true, props.cloud ? props.to : null), row('Cancel import of selected', 0), row('Combine as one release', 0, true), row('Keep as separate releases', 0)]),
-        grp('Metadata', [row('Identify selected', n), row('Stop identifying selected', 0), row('Retry failed identification', 1), row('Reset to file metadata', n), row('Clear metadata', n)]),
-        grp(null, [row('Skip selected', n), row('Restore to pending', 0)]),
-        grp(null, [row('Reveal in Finder', n)]))),
-      props.running ? h('div', { style: { width: 440, display: 'flex', gap: 'var(--space-group)', alignItems: 'flex-end' } }, h('div', { style: { flex: 1 } }, h(MacProgress, { label: props.running, value: 0.4 })), h(MacButton, null, 'Cancel')) : null);
   }

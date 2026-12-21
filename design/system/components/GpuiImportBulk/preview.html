@@ -1,0 +1,22 @@
+<!-- @dsCard section="Windows and Linux" group="Import" height=2778 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiImportBulk</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+
+  // The app's bulk view keeps the import pane's top inset, which GpuiImportWindow's pane gives it on a board.
+  function pane(c) { return h('div', { style: { paddingTop: 'var(--space-section)' } }, c); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Several', pane(h(B.GpuiImportBulk, { count: 5, ready: 2 }))),
+    W('To the cloud', pane(h(B.GpuiImportBulk, { count: 5, ready: 2, cloud: true, to: 'Cloud' }))),
+    W('Running', pane(h(B.GpuiImportBulk, { count: 5, ready: 2, running: 'Identify selected (5)' }))),
+    W('Two folders', pane(h(B.GpuiImportBulk, { count: 2, offers: 'Import:1,Combine as one release:0,Reset to file metadata:2,Clear metadata:2,Skip selected:2,Show in file manager:2' }))),
+    W('Two folders, combinable', pane(h(B.GpuiImportBulk, { count: 2, offers: 'Import:1,Combine as one release:2,Reset to file metadata:2,Clear metadata:2,Skip selected:2,Show in file manager:2' }))),
+    W('Nothing offered', pane(h(B.GpuiImportBulk, { count: 2, offers: '' })))));
+</script>
+</body>
+</html>
