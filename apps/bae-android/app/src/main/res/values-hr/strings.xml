@@ -551,7 +551,7 @@
     <string name="s3_key_message">Unesite ključ koji može koristiti S3 pohranu ove knjižnice.</string>
     <string name="s3_key_checking">Provjera ključa…</string>
     <string name="s3_key_refused_title">Ovaj ključ nije moguće koristiti</string>
-    <string name="s3_key_refused">S3 pohrana ne prihvaća ovaj pristupni ključ.</string>
+    <string name="s3_key_refused">Provjerite ID pristupnog ključa i tajni pristupni ključ.</string>
     <string name="s3_key_saved">Novi S3 ključ je spremljen.</string>
     <string name="s3_key_delete_old">Izbrišite stari ključ %1$s u konzoli svog S3 pružatelja.</string>
     <string name="sync_fix_sign_in_s3">Prijava na S3</string>

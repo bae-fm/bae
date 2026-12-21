@@ -55,7 +55,7 @@
     var focus = props.focus || 'secret';
     var checking = flag(props.checking);
     return h('div', { className: 'bae-i-s3key' },
-      flag(props.refused) ? h('div', { className: 'bae-i-s3key-notice' }, h(IosNotice, { quiet: true, tone: 'danger', title: 'Could not use this key', subtitle: 'S3 storage does not accept this access key.' })) : null,
+      flag(props.refused) ? h('div', { className: 'bae-i-s3key-notice' }, h(IosNotice, { quiet: true, tone: 'danger', title: 'Could not use this key', subtitle: 'Check the access key ID and secret access key.' })) : null,
       h(IosSection, { note: checking ? null : props.note },
         h(IosList, null,
           h(IosTextField, { title: 'Access key ID', titleWidth: 150, value: props.keyId || '', off: checking, focused: !checking && focus === 'id' }),

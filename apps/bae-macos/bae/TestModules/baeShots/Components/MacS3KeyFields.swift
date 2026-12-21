@@ -65,7 +65,7 @@ extension ShotScene {
                             title: String(localized: "Could not use this key"),
                             advice: String(
                                 localized:
-                                    "S3 storage does not accept this access key."
+                                    "Check the access key ID and secret access key."
                             ),
                             error: nil,
                             look: .quiet

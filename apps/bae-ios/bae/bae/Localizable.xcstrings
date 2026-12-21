@@ -45257,175 +45257,175 @@
         }
       }
     },
-    "S3 storage does not accept this access key." : {
-      "comment" : "S3 key sheet: why the new key was not used, when S3 storage refused it.",
+    "Check the access key ID and secret access key." : {
+      "comment" : "What to check when S3 storage refuses the key.",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "لا يقبل تخزين S3 مفتاح الوصول هذا."
+            "value" : "تحقق من معرّف مفتاح الوصول ومفتاح الوصول السري."
           }
         },
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Хранилището S3 не приема този ключ за достъп."
+            "value" : "Проверете ИД на ключа за достъп и тайния ключ за достъп."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Úložiště S3 tento přístupový klíč nepřijímá."
+            "value" : "Zkontrolujte ID přístupového klíče a tajný přístupový klíč."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "S3-lageret accepterer ikke denne adgangsnøgle."
+            "value" : "Tjek adgangsnøgle-ID og hemmelig adgangsnøgle."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der S3-Speicher akzeptiert diesen Zugriffsschlüssel nicht."
+            "value" : "Prüfe die Zugriffsschlüssel-ID und den geheimen Zugriffsschlüssel."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ο αποθηκευτικός χώρος S3 δεν δέχεται αυτό το κλειδί πρόσβασης."
+            "value" : "Ελέγξτε το αναγνωριστικό κλειδιού πρόσβασης και το μυστικό κλειδί πρόσβασης."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "S3 storage does not accept this access key."
+            "value" : "Check the access key ID and secret access key."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El almacenamiento S3 no acepta esta clave de acceso."
+            "value" : "Comprueba el ID de la clave de acceso y la clave de acceso secreta."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "S3-tallennustila ei hyväksy tätä käyttöavainta."
+            "value" : "Tarkista käyttöavaimen tunnus ja salainen käyttöavain."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le stockage S3 n’accepte pas cette clé d’accès."
+            "value" : "Vérifiez l’ID de la clé d’accès et la clé d’accès secrète."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "אחסון S3 לא מקבל את מפתח הגישה הזה."
+            "value" : "בדוק את מזהה מפתח הגישה ואת מפתח הגישה הסודי."
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "S3 pohrana ne prihvaća ovaj pristupni ključ."
+            "value" : "Provjerite ID pristupnog ključa i tajni pristupni ključ."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Az S3-tárhely nem fogadja el ezt a hozzáférési kulcsot."
+            "value" : "Ellenőrizd a hozzáférési kulcs azonosítóját és a titkos hozzáférési kulcsot."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’archiviazione S3 non accetta questa chiave di accesso."
+            "value" : "Controlla l’ID chiave di accesso e la chiave di accesso segreta."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "S3 ストレージはこのアクセスキーを受け付けません。"
+            "value" : "アクセスキー ID とシークレットアクセスキーを確認してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "S3 스토리지에서 이 액세스 키를 받아들이지 않습니다."
+            "value" : "액세스 키 ID와 비밀 액세스 키를 확인하세요."
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "S3-lagringen godtar ikke denne tilgangsnøkkelen."
+            "value" : "Sjekk tilgangsnøkkel-ID-en og den hemmelige tilgangsnøkkelen."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De S3-opslag accepteert deze toegangssleutel niet."
+            "value" : "Controleer de toegangssleutel-ID en de geheime toegangssleutel."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Magazyn S3 nie akceptuje tego klucza dostępu."
+            "value" : "Sprawdź identyfikator klucza dostępu i tajny klucz dostępu."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O armazenamento S3 não aceita esta chave de acesso."
+            "value" : "Verifique o ID da chave de acesso e a chave de acesso secreta."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O armazenamento S3 não aceita esta chave de acesso."
+            "value" : "Verifique o ID da chave de acesso e a chave de acesso secreta."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stocarea S3 nu acceptă această cheie de acces."
+            "value" : "Verifică ID-ul cheii de acces și cheia de acces secretă."
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Úložisko S3 tento prístupový kľúč neprijíma."
+            "value" : "Skontrolujte ID prístupového kľúča a tajný prístupový kľúč."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "S3-lagringen godtar inte den här åtkomstnyckeln."
+            "value" : "Kontrollera åtkomstnyckel-ID och hemlig åtkomstnyckel."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "S3 depolama bu erişim anahtarını kabul etmiyor."
+            "value" : "Erişim anahtarı kimliğini ve gizli erişim anahtarını kontrol et."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сховище S3 не приймає цей ключ доступу."
+            "value" : "Перевірте ідентифікатор ключа доступу та секретний ключ доступу."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "S3 存储不接受此访问密钥。"
+            "value" : "请检查访问密钥 ID 和私密访问密钥。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "S3 儲存空間不接受此存取金鑰。"
+            "value" : "請檢查存取金鑰 ID 和秘密存取金鑰。"
           }
         }
       }

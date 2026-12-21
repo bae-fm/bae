@@ -533,7 +533,7 @@
     <string name="s3_key_message">このライブラリの S3 ストレージを使用できるキーを入力してください。</string>
     <string name="s3_key_checking">キーを確認しています…</string>
     <string name="s3_key_refused_title">このキーを使用できませんでした</string>
-    <string name="s3_key_refused">S3 ストレージはこのアクセスキーを受け付けません。</string>
+    <string name="s3_key_refused">アクセスキー ID とシークレットアクセスキーを確認してください。</string>
     <string name="s3_key_saved">新しい S3 キーを保存しました。</string>
     <string name="s3_key_delete_old">S3 プロバイダのコンソールで古いキー %1$s を削除してください。</string>
     <string name="sync_fix_sign_in_s3">S3 にサインイン</string>

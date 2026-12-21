@@ -70,7 +70,7 @@
   function AndroidS3KeyFields(props) {
     var focus = props.focus || 'secret';
     return h('div', { className: 'bae-a-s3key' },
-      flag(props.refused) ? h(AndroidNotice, { quiet: true, tone: 'danger', title: 'Could not use this key', subtitle: 'S3 storage does not accept this access key.' }) : null,
+      flag(props.refused) ? h(AndroidNotice, { quiet: true, tone: 'danger', title: 'Could not use this key', subtitle: 'Check the access key ID and secret access key.' }) : null,
       h(AndroidTextField, { label: 'Access key ID', value: props.keyId || '', state: focus === 'id' ? 'focused' : 'normal' }),
       h(AndroidTextField, { label: 'Secret access key', value: props.secret ? '•'.repeat(String(props.secret).length) : '', state: focus === 'secret' ? 'focused' : 'normal' }));
   }

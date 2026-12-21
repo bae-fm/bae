@@ -80,12 +80,12 @@ public struct S3KeyReplacementSheet: View {
         !isChecking && !keyId.isEmpty && !secret.isEmpty
     }
 
-    /// Why the last key was not used, said above the fields.
+    /// What to show above the fields when the save fails.
     private var refusal: Text? {
         guard case .fields(let failure?) = replacement.sheet else { return nil }
         switch failure {
         case .refused:
-            return Text("S3 storage does not accept this access key.")
+            return Text("Check the access key ID and secret access key.")
         case .failed(let error):
             return Text(verbatim: error.line)
         }

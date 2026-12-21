@@ -549,7 +549,7 @@
     <string name="s3_key_message">Introdu o cheie care poate folosi stocarea S3 a acestei biblioteci.</string>
     <string name="s3_key_checking">Se verifică cheia…</string>
     <string name="s3_key_refused_title">Cheia nu a putut fi folosită</string>
-    <string name="s3_key_refused">Stocarea S3 nu acceptă această cheie de acces.</string>
+    <string name="s3_key_refused">Verifică ID-ul cheii de acces și cheia de acces secretă.</string>
     <string name="s3_key_saved">Noua cheie S3 a fost salvată.</string>
     <string name="s3_key_delete_old">Șterge cheia veche, %1$s, din consola furnizorului tău S3.</string>
     <string name="sync_fix_sign_in_s3">Conectează-te la S3</string>

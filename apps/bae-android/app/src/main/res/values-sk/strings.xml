@@ -558,7 +558,7 @@
     <string name="s3_key_message">Zadaj kľúč, ktorý môže používať úložisko S3 tejto knižnice.</string>
     <string name="s3_key_checking">Kontroluje sa kľúč…</string>
     <string name="s3_key_refused_title">Tento kľúč sa nepodarilo použiť</string>
-    <string name="s3_key_refused">Úložisko S3 tento prístupový kľúč neprijíma.</string>
+    <string name="s3_key_refused">Skontrolujte ID prístupového kľúča a tajný prístupový kľúč.</string>
     <string name="s3_key_saved">Nový kľúč S3 je uložený.</string>
     <string name="s3_key_delete_old">Starý kľúč %1$s vymaž v konzole svojho poskytovateľa S3.</string>
     <string name="sync_fix_sign_in_s3">Prihlásiť sa do S3</string>

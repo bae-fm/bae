@@ -1,14 +1,13 @@
   // ---- Windows and Linux ----
   // The Windows and Linux app's components: the Mac app's, made for this platform (MAC in mac/10-controls.js says how the two differ).
   var GPUI = { glyphs: 'gpui', localDevice: 'This computer', addedPicture: 'From this computer', appIcon: 'linux', sheetClass: 'bae-g-scrim-sheet', face: 'bae-g', windowControls: 'buttons', passwordAutoFill: false };
-  GPUI.s3KeyRefusalHelp = 'Check the access key ID and secret access key.';
   Object.assign(GPUI, {
     deviceName: 'this computer',
     cameraDenied: 'Camera access is off. Paste the code below instead.',
     cameraStartingSpinner: true,
     selectedPaneChip: 'solid',
     syncSetupNotices: {
-      key: { title: 'Key rejected', subtitle: GPUI.s3KeyRefusalHelp },
+      key: { title: 'Key rejected', subtitle: 'Check the access key ID and secret access key.' },
       denied: { title: 'Access denied', subtitle: 'Give this key read and write access to this S3 storage, or use another key.' },
       notEmpty: { title: 'Folder occupied', subtitle: 'Choose an empty folder or make a new one.' }
     },

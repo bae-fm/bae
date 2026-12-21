@@ -542,7 +542,7 @@
     <string name="s3_key_message">Voer een sleutel in die de S3-opslag van deze bibliotheek kan gebruiken.</string>
     <string name="s3_key_checking">Sleutel controleren…</string>
     <string name="s3_key_refused_title">Deze sleutel kan niet worden gebruikt</string>
-    <string name="s3_key_refused">De S3-opslag accepteert deze toegangssleutel niet.</string>
+    <string name="s3_key_refused">Controleer de toegangssleutel-ID en de geheime toegangssleutel.</string>
     <string name="s3_key_saved">De nieuwe S3-sleutel is opgeslagen.</string>
     <string name="s3_key_delete_old">Verwijder de oude sleutel, %1$s, in de console van je S3-aanbieder.</string>
     <string name="sync_fix_sign_in_s3">Aanmelden bij S3</string>

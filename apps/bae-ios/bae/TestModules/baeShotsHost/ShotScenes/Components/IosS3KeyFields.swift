@@ -15,7 +15,7 @@ extension ShotScene {
             "ios.component.s3-key-fields.refused",
             typed: true,
             focus: .secret,
-            refusal: Text("S3 storage does not accept this access key.")
+            refusal: Text("Check the access key ID and secret access key.")
         ),
         component("ios.component.s3-key-fields.checking") {
             KeyFieldsWithFocus(typed: true, focus: nil, refusal: nil, checking: true)

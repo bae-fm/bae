@@ -628,7 +628,7 @@
     <string name="s3_key_message">Enter a key that can use this library’s S3 storage.</string>
     <string name="s3_key_checking">Checking the key…</string>
     <string name="s3_key_refused_title">Could not use this key</string>
-    <string name="s3_key_refused">S3 storage does not accept this access key.</string>
+    <string name="s3_key_refused">Check the access key ID and secret access key.</string>
     <string name="s3_key_saved">Saved the new S3 key.</string>
     <string name="s3_key_delete_old">Delete the old key, %1$s, in your S3 provider’s console.</string>
     <string name="sync_fix_sign_in_s3">Sign in to S3</string>

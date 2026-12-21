@@ -533,7 +533,7 @@
     <string name="s3_key_message">请输入可以使用此库 S3 存储的密钥。</string>
     <string name="s3_key_checking">正在检查密钥…</string>
     <string name="s3_key_refused_title">无法使用此密钥</string>
-    <string name="s3_key_refused">S3 存储不接受此访问密钥。</string>
+    <string name="s3_key_refused">请检查访问密钥 ID 和私有访问密钥。</string>
     <string name="s3_key_saved">已保存新的 S3 密钥。</string>
     <string name="s3_key_delete_old">请在 S3 提供商的控制台中删除旧密钥 %1$s。</string>
     <string name="sync_fix_sign_in_s3">登录 S3</string>

@@ -549,7 +549,7 @@
     <string name="s3_key_message">Inserisci una chiave che possa usare l’archiviazione S3 di questa libreria.</string>
     <string name="s3_key_checking">Verifica della chiave…</string>
     <string name="s3_key_refused_title">Impossibile usare questa chiave</string>
-    <string name="s3_key_refused">L’archiviazione S3 non accetta questa chiave di accesso.</string>
+    <string name="s3_key_refused">Controlla l’ID chiave di accesso e la chiave di accesso segreta.</string>
     <string name="s3_key_saved">La nuova chiave S3 è stata salvata.</string>
     <string name="s3_key_delete_old">Elimina la vecchia chiave, %1$s, nella console del tuo fornitore S3.</string>
     <string name="sync_fix_sign_in_s3">Accedi a S3</string>

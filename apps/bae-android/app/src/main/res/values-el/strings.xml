@@ -540,7 +540,7 @@
     <string name="s3_key_message">Εισαγάγετε ένα κλειδί που μπορεί να χρησιμοποιήσει τον αποθηκευτικό χώρο S3 αυτής της βιβλιοθήκης.</string>
     <string name="s3_key_checking">Έλεγχος του κλειδιού…</string>
     <string name="s3_key_refused_title">Δεν ήταν δυνατή η χρήση αυτού του κλειδιού</string>
-    <string name="s3_key_refused">Ο αποθηκευτικός χώρος S3 δεν δέχεται αυτό το κλειδί πρόσβασης.</string>
+    <string name="s3_key_refused">Ελέγξτε το αναγνωριστικό κλειδιού πρόσβασης και το μυστικό κλειδί πρόσβασης.</string>
     <string name="s3_key_saved">Το νέο κλειδί S3 αποθηκεύτηκε.</string>
     <string name="s3_key_delete_old">Διαγράψτε το παλιό κλειδί, %1$s, στην κονσόλα του παρόχου S3.</string>
     <string name="sync_fix_sign_in_s3">Σύνδεση στο S3</string>

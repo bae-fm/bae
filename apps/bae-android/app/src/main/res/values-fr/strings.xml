@@ -549,7 +549,7 @@
     <string name="s3_key_message">Saisissez une clé qui peut utiliser le stockage S3 de cette bibliothèque.</string>
     <string name="s3_key_checking">Vérification de la clé…</string>
     <string name="s3_key_refused_title">Impossible d’utiliser cette clé</string>
-    <string name="s3_key_refused">Le stockage S3 n’accepte pas cette clé d’accès.</string>
+    <string name="s3_key_refused">Vérifiez l’ID de clé d’accès et la clé d’accès secrète.</string>
     <string name="s3_key_saved">La nouvelle clé S3 est enregistrée.</string>
     <string name="s3_key_delete_old">Supprimez l’ancienne clé, %1$s, dans la console de votre fournisseur S3.</string>
     <string name="sync_fix_sign_in_s3">Se connecter à S3</string>

@@ -533,7 +533,7 @@
     <string name="s3_key_message">請輸入可使用此資料庫 S3 儲存空間的金鑰。</string>
     <string name="s3_key_checking">正在檢查金鑰…</string>
     <string name="s3_key_refused_title">無法使用此金鑰</string>
-    <string name="s3_key_refused">S3 儲存空間不接受此存取金鑰。</string>
+    <string name="s3_key_refused">請檢查存取金鑰 ID 和私密存取金鑰。</string>
     <string name="s3_key_saved">已儲存新的 S3 金鑰。</string>
     <string name="s3_key_delete_old">請在 S3 供應商的主控台中刪除舊金鑰 %1$s。</string>
     <string name="sync_fix_sign_in_s3">登入 S3</string>

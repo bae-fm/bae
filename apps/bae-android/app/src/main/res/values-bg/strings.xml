@@ -542,7 +542,7 @@
     <string name="s3_key_message">Въведете ключ, който има достъп до хранилището S3 на тази библиотека.</string>
     <string name="s3_key_checking">Ключът се проверява…</string>
     <string name="s3_key_refused_title">Този ключ не може да се използва</string>
-    <string name="s3_key_refused">Хранилището S3 не приема този ключ за достъп.</string>
+    <string name="s3_key_refused">Проверете ИД на ключа за достъп и тайния ключ за достъп.</string>
     <string name="s3_key_saved">Новият ключ за S3 е запазен.</string>
     <string name="s3_key_delete_old">Изтрийте стария ключ %1$s в конзолата на доставчика на S3.</string>
     <string name="sync_fix_sign_in_s3">Влизане в S3</string>

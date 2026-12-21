@@ -540,7 +540,7 @@
     <string name="s3_key_message">Indtast en nøgle, der kan bruge dette biblioteks S3-lager.</string>
     <string name="s3_key_checking">Kontrollerer nøglen…</string>
     <string name="s3_key_refused_title">Nøglen kunne ikke bruges</string>
-    <string name="s3_key_refused">S3-lageret accepterer ikke denne adgangsnøgle.</string>
+    <string name="s3_key_refused">Tjek adgangsnøgle-ID og hemmelig adgangsnøgle.</string>
     <string name="s3_key_saved">Den nye S3-nøgle er gemt.</string>
     <string name="s3_key_delete_old">Slet den gamle nøgle, %1$s, i din S3-udbyders konsol.</string>
     <string name="sync_fix_sign_in_s3">Log ind på S3</string>

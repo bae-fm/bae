@@ -560,7 +560,7 @@
     <string name="s3_key_message">Wpisz klucz, który może korzystać z magazynu S3 tej biblioteki.</string>
     <string name="s3_key_checking">Sprawdzanie klucza…</string>
     <string name="s3_key_refused_title">Nie można użyć tego klucza</string>
-    <string name="s3_key_refused">Magazyn S3 nie akceptuje tego klucza dostępu.</string>
+    <string name="s3_key_refused">Sprawdź identyfikator klucza dostępu i tajny klucz dostępu.</string>
     <string name="s3_key_saved">Zapisano nowy klucz S3.</string>
     <string name="s3_key_delete_old">Usuń stary klucz %1$s w konsoli swojego dostawcy S3.</string>
     <string name="sync_fix_sign_in_s3">Zaloguj się do S3</string>

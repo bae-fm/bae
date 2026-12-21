@@ -542,7 +542,7 @@
     <string name="s3_key_message">Bu kitaplığın S3 depolamasını kullanabilen bir anahtar girin.</string>
     <string name="s3_key_checking">Anahtar denetleniyor…</string>
     <string name="s3_key_refused_title">Bu anahtar kullanılamadı</string>
-    <string name="s3_key_refused">S3 depolama bu erişim anahtarını kabul etmiyor.</string>
+    <string name="s3_key_refused">Erişim anahtarı kimliğini ve gizli erişim anahtarını kontrol et.</string>
     <string name="s3_key_saved">Yeni S3 anahtarı kaydedildi.</string>
     <string name="s3_key_delete_old">Eski anahtarı (%1$s) S3 sağlayıcınızın konsolunda silin.</string>
     <string name="sync_fix_sign_in_s3">S3 hesabında oturum aç</string>

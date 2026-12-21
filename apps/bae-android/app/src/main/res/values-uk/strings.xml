@@ -560,7 +560,7 @@
     <string name="s3_key_message">Введіть ключ, який може використовувати сховище S3 цієї бібліотеки.</string>
     <string name="s3_key_checking">Перевірка ключа…</string>
     <string name="s3_key_refused_title">Не вдалося використати цей ключ</string>
-    <string name="s3_key_refused">Сховище S3 не приймає цей ключ доступу.</string>
+    <string name="s3_key_refused">Перевірте ідентифікатор ключа доступу та секретний ключ доступу.</string>
     <string name="s3_key_saved">Новий ключ S3 збережено.</string>
     <string name="s3_key_delete_old">Видаліть старий ключ %1$s у консолі свого постачальника S3.</string>
     <string name="sync_fix_sign_in_s3">Увійти в S3</string>

@@ -578,7 +578,7 @@
     <string name="s3_key_message">أدخل مفتاحًا يمكنه استخدام تخزين S3 لهذه المكتبة.</string>
     <string name="s3_key_checking">جارٍ التحقق من المفتاح…</string>
     <string name="s3_key_refused_title">تعذّر استخدام هذا المفتاح</string>
-    <string name="s3_key_refused">لا يقبل تخزين S3 مفتاح الوصول هذا.</string>
+    <string name="s3_key_refused">تحقق من معرّف مفتاح الوصول ومفتاح الوصول السري.</string>
     <string name="s3_key_saved">تم حفظ مفتاح S3 الجديد.</string>
     <string name="s3_key_delete_old">احذف المفتاح القديم %1$s من وحدة تحكم مزوّد S3.</string>
     <string name="sync_fix_sign_in_s3">تسجيل الدخول إلى S3</string>

@@ -551,7 +551,7 @@
     <string name="s3_key_message">הזן מפתח שיכול להשתמש באחסון S3 של הספרייה הזו.</string>
     <string name="s3_key_checking">בודק את המפתח…</string>
     <string name="s3_key_refused_title">לא ניתן להשתמש במפתח הזה</string>
-    <string name="s3_key_refused">אחסון S3 לא מקבל את מפתח הגישה הזה.</string>
+    <string name="s3_key_refused">בדוק את מזהה מפתח הגישה ואת מפתח הגישה הסודי.</string>
     <string name="s3_key_saved">מפתח ה-S3 החדש נשמר.</string>
     <string name="s3_key_delete_old">מחק את המפתח הישן, %1$s, במסוף של ספק ה-S3 שלך.</string>
     <string name="sync_fix_sign_in_s3">היכנס ל-S3</string>

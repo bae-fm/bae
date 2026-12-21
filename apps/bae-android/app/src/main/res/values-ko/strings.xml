@@ -533,7 +533,7 @@
     <string name="s3_key_message">이 라이브러리의 S3 스토리지를 사용할 수 있는 키를 입력하세요.</string>
     <string name="s3_key_checking">키 확인 중…</string>
     <string name="s3_key_refused_title">이 키를 사용할 수 없음</string>
-    <string name="s3_key_refused">S3 스토리지에서 이 액세스 키를 받아들이지 않습니다.</string>
+    <string name="s3_key_refused">액세스 키 ID와 보안 액세스 키를 확인하세요.</string>
     <string name="s3_key_saved">새 S3 키를 저장했습니다.</string>
     <string name="s3_key_delete_old">S3 제공업체의 콘솔에서 이전 키 %1$s을(를) 삭제하세요.</string>
     <string name="sync_fix_sign_in_s3">S3에 로그인</string>

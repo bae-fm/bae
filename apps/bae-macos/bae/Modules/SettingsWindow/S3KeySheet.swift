@@ -87,7 +87,7 @@ struct S3KeySheet: View {
             return MacNotice(
                 title: title,
                 advice: String(
-                    localized: "S3 storage does not accept this access key."
+                    localized: "Check the access key ID and secret access key."
                 ),
                 error: nil,
                 look: .quiet

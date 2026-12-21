@@ -540,7 +540,7 @@
     <string name="s3_key_message">Skriv inn en nøkkel som kan bruke S3-lagringen til dette biblioteket.</string>
     <string name="s3_key_checking">Sjekker nøkkelen…</string>
     <string name="s3_key_refused_title">Kunne ikke bruke denne nøkkelen</string>
-    <string name="s3_key_refused">S3-lagringen godtar ikke denne tilgangsnøkkelen.</string>
+    <string name="s3_key_refused">Sjekk tilgangsnøkkel-ID-en og den hemmelige tilgangsnøkkelen.</string>
     <string name="s3_key_saved">Den nye S3-nøkkelen er lagret.</string>
     <string name="s3_key_delete_old">Slett den gamle nøkkelen, %1$s, i konsollen til S3-leverandøren din.</string>
     <string name="sync_fix_sign_in_s3">Logg inn på S3</string>

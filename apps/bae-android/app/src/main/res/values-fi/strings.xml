@@ -540,7 +540,7 @@
     <string name="s3_key_message">Syötä avain, jolla voi käyttää tämän kirjaston S3-tallennustilaa.</string>
     <string name="s3_key_checking">Tarkistetaan avainta…</string>
     <string name="s3_key_refused_title">Tätä avainta ei voitu käyttää</string>
-    <string name="s3_key_refused">S3-tallennustila ei hyväksy tätä käyttöavainta.</string>
+    <string name="s3_key_refused">Tarkista käyttöavaimen tunnus ja salainen käyttöavain.</string>
     <string name="s3_key_saved">Uusi S3-avain on tallennettu.</string>
     <string name="s3_key_delete_old">Poista vanha avain %1$s S3-palveluntarjoajasi konsolissa.</string>
     <string name="sync_fix_sign_in_s3">Kirjaudu palveluun S3</string>

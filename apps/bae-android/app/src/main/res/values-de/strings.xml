@@ -542,7 +542,7 @@
     <string name="s3_key_message">Gib einen Schlüssel ein, der den S3-Speicher dieser Bibliothek nutzen darf.</string>
     <string name="s3_key_checking">Schlüssel wird geprüft…</string>
     <string name="s3_key_refused_title">Dieser Schlüssel kann nicht verwendet werden</string>
-    <string name="s3_key_refused">Der S3-Speicher akzeptiert diesen Zugriffsschlüssel nicht.</string>
+    <string name="s3_key_refused">Prüfe die Zugriffsschlüssel-ID und den geheimen Zugriffsschlüssel.</string>
     <string name="s3_key_saved">Der neue S3-Schlüssel ist gespeichert.</string>
     <string name="s3_key_delete_old">Lösche den alten Schlüssel %1$s in der Konsole deines S3-Anbieters.</string>
     <string name="sync_fix_sign_in_s3">Bei S3 anmelden</string>

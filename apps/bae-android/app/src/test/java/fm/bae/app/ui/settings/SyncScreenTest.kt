@@ -69,7 +69,7 @@ class SyncScreenTest {
         compose.onNodeWithText(KEY_MESSAGE).assertExists()
     }
 
-    /** A refused key shows the fields again as the person typed them, under why bae could not use the key. */
+    /** A refused key keeps what the person typed and asks them to check both fields. */
     @Test
     fun aRefusedKeyKeepsWhatThePersonTyped() {
         var sheet by mutableStateOf<S3KeyReplacement.Sheet>(S3KeyReplacement.Sheet.Fields(null))
@@ -81,7 +81,7 @@ class SyncScreenTest {
         sheet = S3KeyReplacement.Sheet.Fields(S3KeyReplacement.Failure.Refused)
 
         compose.onNodeWithText("Could not use this key").assertExists()
-        compose.onNodeWithText("S3 storage does not accept this access key.").assertExists()
+        compose.onNodeWithText("Check the access key ID and secret access key.").assertExists()
         compose.onNodeWithText("AKIA4EXAMPLENEW").assertExists()
     }
 
