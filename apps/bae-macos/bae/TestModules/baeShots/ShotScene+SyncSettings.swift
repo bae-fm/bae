@@ -227,6 +227,7 @@ extension ShotScene {
             frame: .window(title: "Settings", titleBar: .hidden)
         ) {
             s3SheetPage(.fields(nil), typed: typedKey)
+                .awaitingTypedText()
         },
         ShotScene(
             id: "mac.settings.sync.s3-replace-key-checking",
@@ -241,6 +242,7 @@ extension ShotScene {
             frame: .window(title: "Settings", titleBar: .hidden)
         ) {
             s3SheetPage(.fields(.refused), typed: typedKey)
+                .awaitingTypedText()
         },
         ShotScene(
             id: "mac.settings.sync.signed-out-s3-sign-in",
