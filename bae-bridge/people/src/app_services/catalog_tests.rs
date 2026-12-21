@@ -60,6 +60,7 @@ async fn held_catalogs(
 #[tokio::test]
 async fn a_persons_menus_follow_their_linked_records_until_each_answers() {
     use crate::MenuState;
+    use bae_catalogs::person_sources::FetchedSource;
     use bae_records::PersonSource;
     let (catalogs, release) = held_catalogs().await;
     let (services, artist, _temp_dir) = people_asking(catalogs).await;
@@ -85,6 +86,12 @@ async fn a_persons_menus_follow_their_linked_records_until_each_answers() {
     let listed: Vec<_> = first.name.rows.iter().map(|row| row.source).collect();
     assert_eq!(listed, [PersonSource::MusicBrainz, PersonSource::Wikipedia]);
     assert!(first.name.rows.iter().all(|row| row.state == MenuState::Asking));
+
+    let pictures = services.subscribe_person_source_pictures(&artist).await.unwrap();
+    let mut shown = tokio::time::timeout(HANG_GUARD, pictures.next()).await.unwrap().unwrap();
+    assert_eq!(shown.asking, Some(vec![FetchedSource::Commons]));
+    assert!(shown.sections.is_empty() && shown.unreachable.is_none());
+
     release.send(true).expect("the held requests are waiting");
     let mut last = first;
     while !last.name.rows.is_empty() {
@@ -95,12 +102,11 @@ async fn a_persons_menus_follow_their_linked_records_until_each_answers() {
         Some(vec![PersonSource::MusicBrainz, PersonSource::Wikipedia])
     );
 
-    let pictures = services.subscribe_person_source_pictures(&artist).await.unwrap();
-    let mut shown = tokio::time::timeout(HANG_GUARD, pictures.next()).await.unwrap().unwrap();
-    while !shown.sections.is_empty() {
+    while shown.asking.is_some() {
         shown = tokio::time::timeout(HANG_GUARD, pictures.next()).await.unwrap().unwrap();
     }
-    assert_eq!(shown.unreachable, Some(vec![bae_catalogs::person_sources::FetchedSource::Commons]));
+    assert!(shown.sections.is_empty());
+    assert_eq!(shown.unreachable, Some(vec![FetchedSource::Commons]));
 }
 
 /// A source picture's bytes come from core's cache on every platform, and a
