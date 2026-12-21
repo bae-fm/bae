@@ -26,6 +26,69 @@ fn open_library_reporting(
     opened.open(false).unwrap()
 }
 
+#[cfg(all(debug_assertions, feature = "test-hooks", desktop))]
+#[test]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "test code: the runtime it builds ends with the test"
+)]
+fn desktop_work_counts_settle_after_a_fixture_library_write() {
+    use bae_bridge_shared::BridgeSidePauseCountdown;
+
+    let files = bae_util::test_files::TestFolder::new();
+    let fixture = files.write(
+        "library.json",
+        r#"{"albums": [], "watched_folders": [], "playlists": [], "works": []}"#,
+    );
+    let host = crate::BridgeHost::with_test_keyring(
+        crate::BridgeDiagnostics::noop(),
+        crate::BridgeAppDir::temporary().unwrap(),
+    )
+    .unwrap();
+    let caller = tokio::runtime::Runtime::new().unwrap();
+    let prepared = crate::handle::tests::create_opened_library(&host, &caller, "Fixture Library");
+    let id = prepared.library_id();
+    drop(prepared);
+    let app = crate::init_app_on_fixture(
+        id,
+        false,
+        fixture.into_os_string().into_string().unwrap(),
+        host.clone(),
+        crate::BridgeLibraryOpening::new(host),
+    )
+    .unwrap();
+    let changes = app.library.store().undelivered_changes();
+    let settings = app.settings();
+    let config = settings.subscribe_config();
+
+    caller.block_on(async {
+        tokio::time::timeout(HANG_GUARD, async {
+            let initial = config.clone().next().await.unwrap();
+            assert_eq!(initial.side_pause_countdown, BridgeSidePauseCountdown::Off);
+            // Keep one counted task pending while the write runs so the count
+            // can be checked independently of when the core finishes the write.
+            let work = changes.start();
+            settings.set_side_pause_countdown(BridgeSidePauseCountdown::Seconds5).await.unwrap();
+            assert!(crate::core_work_count(app.clone()) > 0);
+            drop(work);
+
+            let updated = config.clone().next().await.unwrap();
+            assert_eq!(updated.side_pause_countdown, BridgeSidePauseCountdown::Seconds5);
+            assert!(crate::undelivered_live_query_changes(app.clone()) > 0);
+            config.cancel().await.unwrap();
+        })
+        .await
+        .expect("the preference change reaches the subscription");
+        tokio::time::timeout(HANG_GUARD, changes.none_left())
+            .await
+            .expect("pending work ends after the subscription closes");
+    });
+
+    assert_eq!(crate::core_work_count(app.clone()), 0);
+    assert_eq!(crate::undelivered_live_query_changes(app.clone()), 0);
+    app.close_library(None).unwrap();
+}
+
 /// Says it was dropped, so a test knows the delivery holding it ended.
 struct DropSignal(mpsc::Sender<()>);
 

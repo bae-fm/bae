@@ -8712,11 +8712,13 @@ that launch.
 A Mac smoke test waits for the window to finish laying out and animating and
 for the app's reads and calls to receive their answers. The test also waits
 for core to finish pending work and deliver live query changes, including
-changes from playback. Core reports how much work can finish without
-another pull from the app and how much work remains in total. The wait reads
-the library that is open at each check. The app is still busy while it shows
-the loading screen during an open, close or reset, or while the welcome
-creates a library or reads its libraries and restore codes.
+changes from playback. The desktop bridge's debug test hooks report two counts
+for the open library on macOS, Windows and Linux. One counts work core can
+finish without another pull from the app. The other counts pending live query
+changes, including playback changes that have yet to reach the store. The Mac
+test reads both counts from the library open at each check. The app stays busy
+while it shows the loading screen during an open, close or reset, or while the
+welcome creates a library or reads its libraries and restore codes.
 
 A hosted test on the fake core (§11.8) waits for the fake to send its owed
 answers and for the app to take them. The app's pending first reads and

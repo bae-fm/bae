@@ -404,19 +404,18 @@ impl AppHandle {
 }
 
 /// Counts live query changes that have yet to reach the app, including
-/// playback changes that have yet to reach the store. Mac smoke tests wait
-/// for this count to reach zero before checking the screen. The free
-/// function keeps the handle's interface the same in release builds.
-#[cfg(all(feature = "test-hooks", target_os = "macos", desktop))]
-#[uniffi::export]
+/// playback changes that have yet to reach the store. Desktop smoke tests
+/// wait for this count to reach zero before checking the screen.
+#[cfg(all(debug_assertions, feature = "test-hooks", desktop))]
+#[cfg_attr(target_os = "macos", uniffi::export)]
 pub fn undelivered_live_query_changes(handle: std::sync::Arc<AppHandle>) -> u64 {
     handle.library.store().undelivered_live_queries() as u64
 }
 
 /// Counts work that core can finish without another pull from the app.
-/// Mac smoke tests read this count first to report what they are waiting for.
-#[cfg(all(feature = "test-hooks", target_os = "macos", desktop))]
-#[uniffi::export]
+/// Desktop smoke tests use this count to report what they are waiting for.
+#[cfg(all(debug_assertions, feature = "test-hooks", desktop))]
+#[cfg_attr(target_os = "macos", uniffi::export)]
 pub fn core_work_count(handle: std::sync::Arc<AppHandle>) -> u64 {
     handle.library.store().core_works() as u64
 }
