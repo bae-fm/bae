@@ -20,8 +20,7 @@ struct CreateLibrarySmokeTests {
     )
     func theWelcomeCreatesALibraryAndTheAppOpensIt() async throws {
         let first = try await GridHost.core().libraryId
-        try await GridWindow.openSmoke(.landscape, over: AppHost.delegate) {
-            run in
+        try await GridWindow.openSmoke { run in
             do {
                 try await createAndOpen(in: run, first: first)
             }

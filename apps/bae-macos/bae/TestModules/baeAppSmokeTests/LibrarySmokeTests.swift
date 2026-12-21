@@ -19,8 +19,7 @@ struct LibrarySmokeTests {
 
     @Test("The grid shows the albums of the library that core reads")
     func theGridShowsTheLibrarysAlbums() async throws {
-        try await GridWindow.openSmoke(.landscape, over: AppHost.delegate) {
-            run in
+        try await GridWindow.openSmoke { run in
             try await run.settled("the grid to show the albums' cards") {
                 run.recording.card(Self.played) != nil
                     && run.recording.card(Self.rated) != nil
@@ -30,8 +29,7 @@ struct LibrarySmokeTests {
 
     @Test("A rating chosen on an album's page shows there from core's read")
     func aRatingShowsOnThePage() async throws {
-        try await GridWindow.openSmoke(.landscape, over: AppHost.delegate) {
-            run in
+        try await GridWindow.openSmoke { run in
             try await run.openPage(of: Self.rated)
             try await run.withKeyFocus {
                 try run.click(centerOf: try run.pageControl("Album options"))
@@ -46,8 +44,7 @@ struct LibrarySmokeTests {
 
     @Test("Play on an album's page starts it and the bar names its track")
     func playStartsThePlayingTrack() async throws {
-        try await GridWindow.openSmoke(.landscape, over: AppHost.delegate) {
-            run in
+        try await GridWindow.openSmoke { run in
             try await run.openPage(of: Self.played)
             try run.click(centerOf: try run.pageControl("Play"))
             let first = "\(Self.played) Track 1"

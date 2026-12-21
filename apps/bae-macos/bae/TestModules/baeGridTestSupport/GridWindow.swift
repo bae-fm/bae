@@ -337,14 +337,12 @@ extension GridWindow {
 
     /// Opens the primary window over the library the smoke host opened.
     static func openSmoke<Result>(
-        _ size: GridWindowSize,
-        over delegate: AppDelegate,
         _ body: (GridWindow) async throws -> Result
     ) async throws -> Result {
         try await GridHost.alone {
             try await withWindow(
-                size,
-                session: .smoke(delegate),
+                .landscape,
+                session: .smoke(AppHost.delegate),
                 pictures: false,
                 body
             )
