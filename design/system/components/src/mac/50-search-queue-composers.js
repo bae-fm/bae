@@ -1,6 +1,10 @@
   // The queue and page components that the Mac app and its Windows and Linux port draw alike, made for the platform P (desktopParts).
   function desktopSearchQueue(P) {
     // ---- Queue and playback ----
+    // Match the Mac app’s two-line empty state and wide receiver gap. GPUI uses one label and the standard item gap.
+    var emptyQueue = P === MAC
+      ? { title: 'Queue is empty', description: 'Drag tracks here or play an album' }
+      : { title: 'No tracks in the queue' };
     // The side pane: Queue, Playlists or History (`tab`), switched by its tabs. Playlists lists the playlists, each a place to drop tracks, or shows the one open (`PlaylistPage` as its child); History lists plays, newest first, filtered by whose. Only the queue shows what's playing.
     function SidePane(props) {
       var tab = props.tab || 'Queue';
@@ -27,7 +31,7 @@
           h('div', { className: 'bae-m-queue-strip' }, h('div', { className: 'bae-m-queue-strip-bar', role: 'progressbar', 'aria-label': 'Playback position', 'aria-valuenow': Math.round(Number(props.position || 0) * 100) }, h('div', { style: { width: (Number(props.position || 0) * 100) + '%' } })), h('span', null, props.elapsed || '')),
           // A click anywhere else on the card goes to what is playing: a button under the card's content, as wide and tall as the card. `goOff` turns it off while the track has no album to go to, as when the library no longer holds it.
           h('button', { type: 'button', className: 'bae-plainbtn bae-m-queue-np-go', 'aria-label': 'Go to now playing', disabled: !!props.goOff })) : null,
-        props.empty ? h(P.ContentUnavailable, { title: 'Queue is empty', description: 'Drag tracks here or play an album' })
+        props.empty ? h(P.ContentUnavailable, emptyQueue)
           : h('div', { className: 'bae-m-queue-body' }, props.children));
     }
     // The side pane's head: the tabs (Queue, Playlists, History; `tab` is the one shown) centred, close at the end; on Playlists, + at the start makes a new playlist, and while a playlist is open (`back`, where the button goes back to) the back button takes its place.
@@ -62,7 +66,7 @@
       // In a row that is one button, the button's name already says the wait, so VoiceOver reads no spinner of its own, as in the app.
       var spinner = props.waiting ? (tap ? h('span', { key: 's', 'aria-hidden': true, className: 'bae-m-castrow-spin' }, h(P.Spinner)) : h(P.Spinner, { key: 's' })) : null;
       var control = props.menu ? h(P.MoreMenu, { key: 'm' }) : props.active ? h(P.Button, { key: 'd', kind: 'borderless', size: 'small' }, 'Disconnect') : null;
-      return h('div', Object.assign({ className: 'bae-m-castrow' }, tap ? { role: 'button', 'aria-label': props.name + ', ' + (props.waiting || CAST_KIND[props.kind || 'cast']) } : null), h(P.Item, { wide: true, centerLead: true, centerTrail: true, lead: h(Glyph, { set: P.glyphs, name: glyph, size: 'medium', className: props.active ? 'bae-accent' : 'bae-muted' }), trail: [spinner, control] },
+      return h('div', Object.assign({ className: 'bae-m-castrow' }, tap ? { role: 'button', 'aria-label': props.name + ', ' + (props.waiting || CAST_KIND[props.kind || 'cast']) } : null), h(P.Item, { wide: P === MAC, centerLead: true, centerTrail: true, lead: h(Glyph, { set: P.glyphs, name: glyph, size: 'medium', className: props.active ? 'bae-accent' : 'bae-muted' }), trail: [spinner, control] },
         h('span', { className: 'bae-m-castpop-text' }, h('span', { className: 'bae-m-castpop-name' }, props.name), props.waiting ? h('span', { className: 'bae-m-castpop-kind bae-m-castpop-waiting' }, props.waiting) : h('span', { className: props.active ? 'bae-m-castpop-state' : 'bae-m-castpop-kind' }, props.active ? 'Playing' : CAST_KIND[props.kind || 'cast']))));
     }
     // The Play on button's popover: the header Play on, then the receivers (`devices`, "Name:kind" entries, `casting` the one playing), or No receivers found when there are none. While bae connects to one (`connecting`, the receiver's name), that receiver's row says Connecting…, or Accept on <the receiver>… once the receiver holds the connection for its owner (`ownerDeciding`).
