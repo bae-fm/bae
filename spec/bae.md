@@ -5697,11 +5697,10 @@ storage (§4.2).
 ### 6.2 Storage
 
 A library's *storage* is where coven stores it: S3-compatible storage,
-Dropbox, OneDrive, or iCloud on Apple devices. A library can
-also have none and stay on one device, on a Mac. A phone joins a library and
-never makes one, so a phone's library always has a cloud home: a phone never
-shows a library as Not synced and never offers to set sync up. The baeium
-edition offers S3 only.
+Dropbox, OneDrive, or iCloud on Apple devices. On macOS, Windows and Linux,
+a library can stay on one computer without a cloud home. Phones join
+existing libraries in the cloud. They do not create libraries, show
+*Not synced* or offer cloud setup. The baeium edition offers S3 only.
 
 Every kind of storage holds the same thing: encrypted objects under random names
 (§4.5). coven's
@@ -6024,8 +6023,8 @@ Pinning line ends in Pause or Resume too, and opens the Pinning screen. With
 nothing to show it says everything is up to date. The panel doesn't offer *Retry
 now*: the Sync page's fix does.
 
-**The Sync page.** On the Mac and Android, the Library page's *Sync*
-control opens Sync, on the phones too. The Sync page shows
+**The Sync page.** On computers and phones, the Library page's *Sync*
+control opens Sync. The Sync page shows
 *Status*, the state in words, what happened, what to do, and the button
 that does it, in that order. The page leaves out anything the state does
 not have. For states listed below under waits or failures, *Last synced*
@@ -6037,10 +6036,9 @@ and when several hold the first of these shows: Not synced, Removed from the
 library, Device needs reset, New restore code, Update needed, Signed out, No
 access, Folder missing, Clock is wrong, Cloud full,
 Offline · unsent changes, Offline, Sync failed, Syncing…, Waiting to sync,
-Synced. Mac, Android and iOS show the same words and
-the same button for each state, except that a line or button that names the
-device says *this Mac* on the Mac and *this device* on Android and iOS, and a
-state only the Mac has. The lines below are the Mac's.
+Synced. The apps share the Mac wording and buttons below unless a state
+lists a platform difference. Lines and buttons say *this Mac* on macOS,
+*this computer* on Windows and Linux, and *this device* on Android and iOS.
 
 Every line that names the provider names the library's: the lines below use
 Dropbox. OneDrive and, on Apple devices, iCloud use their own names. An S3
@@ -6048,12 +6046,12 @@ library reads *your S3 service* in place of the provider's name and *S3
 storage* where the line names the place the library is kept.
 
 - **Ordinary sync states.**
-  - Not synced, on the Mac only, since a phone joins a library and never
-    makes one: *This library is only on this Mac.* / *Set up a cloud home to
+  - On macOS, Windows and Linux, bae shows *Not synced* for a local library.
+    *This library is only on this Mac.* / *Set up a cloud home to
     invite people and use it from your other devices.*, with *Set up a cloud
     home…*.
-  - While a cloud home setup runs, *Setting up your cloud home…* takes the
-    place of any state that is no problem (§6.2), on the Mac only: *Creating
+  - On macOS, Windows and Linux, *Setting up your cloud home…* replaces
+    the normal status during setup unless sync reports a problem (§6.2). *Creating
     the library in Dropbox.* / *Your music stays on this Mac until you move it
     to the cloud.*
   - Syncing…, only while coven sends or receives changes or files: *Receiving
@@ -6177,8 +6175,9 @@ coven then reports the state Signed out, with no cause
 and the Sync page shows it as it shows any sign-out: the recorded storage's
 rows and the fix that connects that location again, never other storage: a
 new access key for its S3 storage, the provider's sign-in for Dropbox and
-OneDrive, iCloud's own setup for iCloud. On a Mac, a library with no recorded location
-is Not synced, and offers setting up sync instead.
+OneDrive, iCloud's own setup for iCloud. On macOS, Windows and Linux,
+the Sync page shows *Not synced* and offers cloud setup when the library
+has no cloud home.
 
 The Sync page's cause names no file. A release's files upload as trailing
 files, which never reach coven's sync state, so no state a pending record
