@@ -8,10 +8,15 @@ import SwiftUI
 /// The composer/artist browser's master list: virtualized rows over a
 /// `PaginatedList`; each row on screen keeps the list loading that row until
 /// the row leaves the screen.
+///
+/// Two lists are equal when they list the same `PaginatedList` and keep the
+/// same scroll. The row closure stays out of the comparison, as a closure has
+/// none: each row reads the state it shows in its own body, so a caller whose
+/// own body runs again for a selection runs no body of the list.
 public struct BrowseList<
     Row: Identifiable & Sendable & Equatable,
     RowView: View
->: View
+>: View, @MainActor Equatable
 where Row.ID: Sendable {
     @CountsBody(BrowseList.self)
     private var countsBody
@@ -37,6 +42,10 @@ where Row.ID: Sendable {
         self.kept = kept
         self.row = row
         _position = State(initialValue: ScrollPosition(y: kept?.offset ?? 0))
+    }
+
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.list === rhs.list && lhs.kept === rhs.kept
     }
 
     public var body: some View {
