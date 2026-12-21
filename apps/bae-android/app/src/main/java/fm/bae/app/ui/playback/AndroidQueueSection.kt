@@ -1,5 +1,6 @@
 package fm.bae.app.ui.playback
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -44,7 +45,9 @@ fun AndroidQueueSection(
                 .countsLayout("AndroidQueueSection"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AndroidEyebrow(text = title, modifier = Modifier.weight(1f), spaceAbove = 0.dp)
+        Box(modifier = Modifier.weight(1f)) {
+            AndroidEyebrow(text = title, spaceAbove = 0.dp)
+        }
         AndroidButton(
             kind = ButtonKind.TEXT,
             onClick = onClear,
