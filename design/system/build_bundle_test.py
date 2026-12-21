@@ -1,0 +1,45 @@
+import base64
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+
+class BundleTest(unittest.TestCase):
+    def test_android_mono_embeds_font(self):
+        design = Path(__file__).parent
+        with tempfile.TemporaryDirectory(dir=os.environ.get("TEST_TMPDIR")) as directory:
+            bundle = Path(directory)
+            components = bundle / "components"
+            shutil.copytree(design / "components", components)
+            shutil.copytree(design / "assets", bundle / "assets")
+            shutil.copyfile(design / "groups.json", bundle / "groups.json")
+            subprocess.run(
+                [sys.executable, design / "build-bundle.py", components],
+                check=True,
+            )
+            css = (components / "bundle.css").read_text(encoding="utf-8")
+
+        faces = [
+            face
+            for face in re.findall(r"@font-face\s*\{([^}]+)\}", css)
+            if re.search(r"""font-family:\s*['"]Droid Sans Mono['"]\s*;""", face)
+        ]
+        self.assertEqual(len(faces), 1, "Expected one Droid Sans Mono font face")
+        sources = re.findall(
+            r"""\bsrc:\s*url\((['"]?)data:font/ttf;base64,([A-Za-z0-9+/=]+)\1\)"""
+            r"""\s+format\(['"]truetype['"]\)\s*;""",
+            faces[0],
+        )
+        self.assertEqual(len(sources), 1, "Expected one embedded Droid Sans Mono TrueType source")
+        _, encoded_font = sources[0]
+        font = (design / "assets/Fonts/DroidSansMono.ttf").read_bytes()
+        self.assertEqual(base64.b64decode(encoded_font, validate=True), font)
+
+
+if __name__ == "__main__":
+    unittest.main()

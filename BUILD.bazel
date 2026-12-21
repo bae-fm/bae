@@ -3,6 +3,7 @@
 load("@aspect_rules_lint//format:defs.bzl", "format_multirun")
 load("@gazelle//:def.bzl", "gazelle", "gazelle_binary")
 load("@rules_java//java:java_library.bzl", "java_library")
+load("@rules_python//python:defs.bzl", "py_test")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//bazel:check_packages.bzl", "PACKAGES")
 load("//bazel:check_srcs.bzl", "check_srcs")
@@ -244,6 +245,20 @@ format_multirun(
         "-i",
         "-p",
     ],
+)
+
+py_test(
+    name = "build_bundle_test",
+    srcs = ["design/system/build_bundle_test.py"],
+    timeout = "short",
+    data = glob(["design/system/assets/**"]) + [
+        "design/system/build-bundle.py",
+        "design/system/groups.json",
+        "icon-source.svg",
+        "//design/system/components:files",
+    ],
+    legacy_create_init = 0,
+    main = "design/system/build_bundle_test.py",
 )
 
 # What a shots take draws its boards from and compares its shots with: the

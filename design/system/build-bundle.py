@@ -129,10 +129,15 @@ for name in names:
         sys.exit(f'the first line of {name}/preview.html must give section="{section}" group="{group}", its section and group in {groups_file.name}')
 names.sort(key=lambda name: order[name][0])
 header = {"format": 4, "namespace": "Bae", "components": [{"name": name} for name in names]}
-(components / "bundle.js").write_text("/* @ds-bundle: " + json.dumps(header, separators=(",", ":")) + " */\n" + body)
-print(f"bundle.js: {len(sources)} sources, {len(names)} components")
 styles = parts(".css")
 if not styles:
     sys.exit(f"no style sheets in {components / 'src'}")
-(components / "bundle.css").write_text("".join(path.read_text() for path in styles))
+stylesheet = "".join(path.read_text() for path in styles)
+font = components.parent / "assets" / "Fonts" / "DroidSansMono.ttf"
+font_url = "data:font/ttf;base64," + base64.b64encode(font.read_bytes()).decode("ascii")
+stylesheet = fill(stylesheet, "/* Droid Sans Mono URL */", font_url)
+
+(components / "bundle.js").write_text("/* @ds-bundle: " + json.dumps(header, separators=(",", ":")) + " */\n" + body)
+print(f"bundle.js: {len(sources)} sources, {len(names)} components")
+(components / "bundle.css").write_text(stylesheet)
 print(f"bundle.css: {len(styles)} parts")
