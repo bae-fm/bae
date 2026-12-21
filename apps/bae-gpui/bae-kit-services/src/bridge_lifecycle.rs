@@ -35,7 +35,7 @@ fn follow_members(
     session.update(cx, |session, cx| {
         session.read.start(
             source,
-            Some(unanswered),
+            unanswered,
             cx,
             |session, answer| {
                 session.names.push(answer.unwrap().own.unwrap().profile.unwrap().name);
@@ -84,8 +84,8 @@ fn bridge_lifecycle(cx: &mut TestAppContext) {
     let opening = host.clone().opening();
     let steps = LibraryOpening::feed_open_steps(opening.as_ref());
     let handle = host.clone().open_library(id.clone(), false, opening).unwrap();
-    block_on(PulledSubscription::cancel(steps.clone())).unwrap();
-    assert_eq!(block_on(PulledSubscription::next(steps)), Err(BridgeError::Cancelled));
+    FastStream::cancel(steps.as_ref());
+    assert_eq!(block_on(FastStream::next(steps)), Err(BridgeError::Cancelled));
 
     let uploads_paused = block_on(handle.get_uploads_paused()).unwrap();
     let settings = LibrarySessionHandle::settings(handle.as_ref());
@@ -124,7 +124,7 @@ fn bridge_lifecycle(cx: &mut TestAppContext) {
     let end = session.update(cx, |session, cx| {
         session.read.start(
             abandoned.clone(),
-            Some(&unanswered),
+            &unanswered,
             cx,
             |_, _| panic!("the stopped read delivered an answer"),
             |error| panic!("cancelling members failed: {error}"),
@@ -136,22 +136,19 @@ fn bridge_lifecycle(cx: &mut TestAppContext) {
     cx.foreground_executor().block_test(end.wait());
     assert_eq!(block_on(abandoned.next()), Err(BridgeError::Cancelled));
 
-    let closing = host.clone().closing();
-    let steps = LibraryClosing::feed_closing_steps(closing.as_ref());
-    session.update(cx, |session, cx| {
-        session.read.start(
-            steps.clone(),
-            None,
-            cx,
-            |_, _| panic!("the stopped progress stream delivered an answer"),
-            |error| panic!("cancelling progress failed: {error}"),
-        );
-    });
-    LibrarySessionHandle::close_library(handle.as_ref(), Some(closing)).unwrap();
+    let active = LibrarySettings::subscribe_members_view(settings.as_ref());
+    let first = session.next_notification(Duration::ZERO, &observer);
+    follow_members(&session, active.clone(), &unanswered, cx);
+    cx.foreground_executor().block_test(first);
     drop(session);
     cx.update(|_| {});
-    cx.run_until_parked();
-    assert_eq!(block_on(PulledSubscription::next(steps)), Err(BridgeError::Cancelled));
+    assert_eq!(cx.foreground_executor().block_test(active.next()), Err(BridgeError::Cancelled));
+
+    let closing = host.clone().closing();
+    let steps = LibraryClosing::feed_closing_steps(closing.as_ref());
+    LibrarySessionHandle::close_library(handle.as_ref(), Some(closing)).unwrap();
+    FastStream::cancel(steps.as_ref());
+    assert_eq!(block_on(FastStream::next(steps)), Err(BridgeError::Cancelled));
     let reports = bugs.0.lock().unwrap();
     assert!(reports.is_empty(), "{reports:?}");
 }

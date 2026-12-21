@@ -8207,7 +8207,7 @@ composition root work.
 | bae-uniffi-bindgen | build tool | the bindings generator, and the list of the fields screen reads answer, which each bridge build writes beside its bindings. After an app's build compiles it, a check fails the build on a listed field that no app reads, unless `screen-fields.toml` names it |
 | bae-desktop-cfg | build tool | the `desktop` cfg, which each crate with desktop-only code sets from its build script, and the test that says whether a build is a desktop's: a build for a desktop OS is, unless the `bae_phone` cfg makes it the phones' build on that desktop, which the Android app's unit tests load; that build lists the cast receivers a test wrote in the app folder, where the phone's build browses the network |
 | bae-gpui-bae-kit | app | Bridge types, the theme, display text, logging, crash reports and image loading. |
-| bae-gpui-bae-kit-store | app | The subscription trait, the tasks that follow reads, the count of first answers due, fast values and the records the stores read. |
+| bae-gpui-bae-kit-store | app | Separate traits for screen reads and fast streams, the tasks that follow reads, the count of first answers due and the records the stores read. |
 | bae-gpui-bae-kit-services | app | The traits for the host, opening and closing progress, library handles and settings, the session’s initial values and the services and stores that run app actions and read screens. |
 | bae-gpui-bae-kit-views | app | Shared components and views. |
 | bae-gpui-services | app | Navigation, screen stores, actions and values for the lightbox and sort pills. |
@@ -9192,9 +9192,13 @@ The session starts a read on demand and keeps its foreground task. The task
 awaits one answer at a time. For the current request it updates the entity
 through a weak reference, notifies observers and asks again. A recoverable
 error reaches the entity like a value. Cancellation and shutdown end the
-loop silently. The session counts a read that owes an initial answer until
-its first value, error or end. Progress streams wait for changes and owe
-no initial answer.
+loop silently. The session counts a screen read until its first value,
+error or end.
+
+The host reports opening and closing progress through separate streams.
+The view receives changes for its key on the UI thread without notifying
+screen observers.
+Progress streams owe no initial answer. The view cancels them synchronously.
 
 When the session suspends a read, changes its target or closes, it
 invalidates the request key, drops the task and cancels the subscription.

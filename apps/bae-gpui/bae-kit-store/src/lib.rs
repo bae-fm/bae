@@ -30,16 +30,23 @@ impl PulledSubscription for MembersViewSubscription {
     }
 }
 
-impl PulledSubscription for FastValueStream {
-    type Value = Vec<BridgeFastValueChange>;
+/// The view follows its key directly, outside the screen's observed state.
+pub trait FastStream: Send + Sync + 'static {
+    fn next(
+        self: Arc<Self>,
+    ) -> impl Future<Output = Result<Vec<BridgeFastValueChange>, BridgeError>> + Send;
+    fn cancel(&self);
+}
 
-    fn next(self: Arc<Self>) -> impl Future<Output = Result<Self::Value, BridgeError>> + Send {
+impl FastStream for FastValueStream {
+    fn next(
+        self: Arc<Self>,
+    ) -> impl Future<Output = Result<Vec<BridgeFastValueChange>, BridgeError>> + Send {
         FastValueStream::next(self)
     }
 
-    async fn cancel(self: Arc<Self>) -> Result<(), BridgeError> {
-        FastValueStream::cancel(&self);
-        Ok(())
+    fn cancel(&self) {
+        FastValueStream::cancel(self);
     }
 }
 
@@ -58,11 +65,9 @@ impl UnansweredCount {
 struct Request(Cell<Option<UnansweredCount>>);
 
 impl Request {
-    fn new(count: Option<&UnansweredCount>) -> Rc<Self> {
-        if let Some(count) = count {
-            count.0.fetch_add(1, Ordering::Relaxed);
-        }
-        Rc::new(Self(Cell::new(count.cloned())))
+    fn new(count: &UnansweredCount) -> Rc<Self> {
+        count.0.fetch_add(1, Ordering::Relaxed);
+        Rc::new(Self(Cell::new(Some(count.clone()))))
     }
 
     fn answered(&self) {
@@ -92,12 +97,10 @@ pub struct ScreenSubscription {
 }
 
 impl ScreenSubscription {
-    /// Pass the session counter for reads that owe an initial answer and
-    /// None for streams like progress that wait for a change.
     pub fn start<S: PulledSubscription, T: 'static>(
         &mut self,
         source: Arc<S>,
-        unanswered: Option<&UnansweredCount>,
+        unanswered: &UnansweredCount,
         cx: &Context<T>,
         mut apply: impl FnMut(&mut T, Result<S::Value, BridgeError>) + 'static,
         on_cancel_error: impl FnOnce(BridgeError) + 'static,

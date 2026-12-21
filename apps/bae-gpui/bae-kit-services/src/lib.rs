@@ -4,15 +4,15 @@ use std::future::Future;
 use std::sync::Arc;
 
 use bae_bridge::{
-    AppHandle, BridgeFastValueChange, BridgeHost, BridgeLibraryClosing, BridgeLibraryListing,
-    BridgeLibraryOpening, BridgeUnfinishedRemoval, FastValueStream, OpenedLibrary,
+    AppHandle, BridgeHost, BridgeLibraryClosing, BridgeLibraryListing, BridgeLibraryOpening,
+    BridgeUnfinishedRemoval, FastValueStream, OpenedLibrary,
 };
 use bae_bridge_shared::{BridgeError, BridgeOpenError};
 use bae_gpui_bae_kit::{
     BridgeConfig, BridgeMembersView, BridgeRecordedStorage, BridgeSaving, BridgeSettings,
     MembersViewSubscription,
 };
-use bae_gpui_bae_kit_store::PulledSubscription;
+use bae_gpui_bae_kit_store::{FastStream, PulledSubscription};
 
 /// The host makes the progress objects before the opener starts the blocking work.
 pub trait LibraryHost: Send + Sync + 'static {
@@ -38,12 +38,12 @@ pub trait LibraryHost: Send + Sync + 'static {
 }
 
 pub trait LibraryOpening: Send + Sync + 'static {
-    type Steps: PulledSubscription<Value = Vec<BridgeFastValueChange>>;
+    type Steps: FastStream;
     fn feed_open_steps(&self) -> Arc<Self::Steps>;
 }
 
 pub trait LibraryClosing: Send + Sync + 'static {
-    type Steps: PulledSubscription<Value = Vec<BridgeFastValueChange>>;
+    type Steps: FastStream;
     fn feed_closing_steps(&self) -> Arc<Self::Steps>;
 }
 
