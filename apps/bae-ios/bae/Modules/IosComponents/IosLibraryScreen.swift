@@ -98,8 +98,8 @@ public struct IosLibraryScreen<
                 }
             }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            nowPlaying.iosMiniPlayerPlacement()
+        .iosMiniPlayerInset {
+            nowPlaying
         }
         .foregroundStyle(Theme.textPrimary)
         .background(Theme.background)

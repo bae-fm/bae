@@ -23,10 +23,16 @@ extension IosNowPlayingBar {
 }
 
 extension View {
-    /// The mini player placed over the foot of a screen, and gone while the
-    /// keyboard is open, which covers the foot.
-    public func iosMiniPlayerPlacement() -> some View {
-        modifier(IosMiniPlayerPlacement())
+    /// Places the mini player at the foot of the screen, after its content
+    /// in reading order. Hides the mini player while the keyboard is open.
+    public func iosMiniPlayerInset<MiniPlayer: View>(
+        @ViewBuilder miniPlayer: () -> MiniPlayer
+    ) -> some View {
+        safeAreaInset(edge: .bottom, spacing: 0) {
+            miniPlayer()
+                .modifier(IosMiniPlayerPlacement())
+                .accessibilitySortPriority(-1)
+        }
     }
 }
 

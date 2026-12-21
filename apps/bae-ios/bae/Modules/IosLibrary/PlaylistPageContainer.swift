@@ -88,8 +88,8 @@ private struct PlaylistScreen: View {
                     page(opener)
                 }
             }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                IosNowPlayingBarContainer().iosMiniPlayerPlacement()
+            .iosMiniPlayerInset {
+                IosNowPlayingBarContainer()
             }
         }
         .iosTrackMenuPresentation()
