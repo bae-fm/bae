@@ -16,7 +16,7 @@ body{margin:0;background:var(--background)}
 
 </style>
 </helmet>
-<x-import component-from-global-scope="Bae.GpuiMainWindow" width="1400" section="Import" height="1100" track-title="Low Tide Hours" track-artist="Mara Quill" track-album="Low Tide Hours" playing="{{yes}}" held="0.6" elapsed="1:42" duration="5:03">
+<x-import component-from-global-scope="Bae.GpuiMainWindow" width="1400" section="Import" sync="moving" height="1100" track-title="Low Tide Hours" track-artist="Mara Quill" track-album="Low Tide Hours" playing="{{yes}}" held="0.6" elapsed="1:42" duration="5:03">
   <x-import component-from-global-scope="Bae.GpuiImportWindow">
     <x-import component-from-global-scope="Bae.GpuiImportSidebar" tab="Imported" found="10" imported="4" skipped="2">
       <x-import component-from-global-scope="Bae.GpuiImportRow" title="Northbound" artist="Mara Quill" record="{{yes}}" cover="Northbound" state="uploading" progress="0.3" selected="{{yes}}"></x-import>
