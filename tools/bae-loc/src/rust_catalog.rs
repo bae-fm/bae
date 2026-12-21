@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use crate::mf1::{self, Node, PluralCategory, PluralSelector};
-use crate::{check, ArgType, Catalog, Message, SOURCE_LOCALE, TARGET_LOCALES};
+use crate::{check, validate_namespace, ArgType, Catalog, SOURCE_LOCALE, TARGET_LOCALES};
 
 const CORE: &str = "Core";
 
@@ -80,9 +80,11 @@ fn bridge_messages(catalog: &Catalog, path: &Path) -> Result<Table, String> {
     let mut table = BTreeMap::new();
     for (key, message) in &catalog.messages {
         let source = Location { path, table: CORE, key, locale: SOURCE_LOCALE };
+        source.check(validate_namespace(key))?;
         let english = source.check(parse_mf1(&message.value))?;
-        let order = mf1::referenced_args(&english);
-        source.check(check_names(&order, message))?;
+        let order = source.check(
+            check::argument_order(&english, &message.args).map_err(|errors| errors.join("\n  ")),
+        )?;
         let arguments = order
             .iter()
             .map(|name| match message.args[name] {
@@ -90,17 +92,21 @@ fn bridge_messages(catalog: &Catalog, path: &Path) -> Result<Table, String> {
                 ArgType::Int => Argument::Integer,
             })
             .collect::<Vec<_>>();
-        let mut forms = vec![source.check(compile_mf1(&english, &order, &arguments))?];
+        let mut forms = vec![source.check(compile_mf1(&english, &order))?];
         for locale in TARGET_LOCALES {
             let location = Location { locale, ..source };
             let nodes = location.check(parse_mf1(&message.translations[*locale]))?;
-            location.check(check_names(&mf1::referenced_args(&nodes), message))?;
-            forms.push(location.check(compile_mf1(&nodes, &order, &arguments))?);
+            location.check(
+                check::argument_order(&nodes, &message.args).map_err(|errors| errors.join("\n  ")),
+            )?;
+            forms.push(location.check(compile_mf1(&nodes, &order))?);
+        }
+        let errors = check::punctuation_errors(key, message);
+        if !errors.is_empty() {
+            return Err(format!("{} [{CORE}]:\n  {}", path.display(), errors.join("\n  ")));
         }
         table.insert(key.clone(), CompiledMessage { arguments, bridge_order: Some(order), forms });
     }
-    check::validate(catalog)
-        .map_err(|errors| format!("{} [{CORE}]:\n  {}", path.display(), errors.join("\n  ")))?;
     Ok(table)
 }
 
@@ -138,25 +144,11 @@ fn parse_mf1(value: &str) -> Result<Vec<Node>, String> {
     mf1::parse(value)
 }
 
-fn check_names(names: &[String], message: &Message) -> Result<(), String> {
-    for name in names {
-        if !message.args.contains_key(name) {
-            return Err(format!("argument {name:?} is not declared"));
-        }
-    }
-    for name in message.args.keys() {
-        if !names.contains(name) {
-            return Err(format!("message does not use argument {name:?}"));
-        }
-    }
-    Ok(())
-}
-
 fn argument_slot(order: &[String], name: &str) -> usize {
     order.iter().position(|arg| arg == name).expect("argument names were validated")
 }
 
-fn compile_mf1(nodes: &[Node], order: &[String], types: &[Argument]) -> Result<Vec<Part>, String> {
+fn compile_mf1(nodes: &[Node], order: &[String]) -> Result<Vec<Part>, String> {
     let mut has_plural = false;
     nodes
         .iter()
@@ -169,9 +161,6 @@ fn compile_mf1(nodes: &[Node], order: &[String], types: &[Argument]) -> Result<V
             }
             has_plural = true;
             let slot = argument_slot(order, arg);
-            if types[slot] != Argument::Integer {
-                return Err(format!("plural argument {arg:?} must be Int"));
-            }
             let mut compiled = Vec::new();
             for case in cases {
                 let PluralSelector::Category(category) = case.selector else {

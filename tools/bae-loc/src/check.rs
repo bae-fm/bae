@@ -23,7 +23,7 @@
 use std::collections::BTreeMap;
 
 use crate::mf1::{self, Node};
-use crate::{validate_namespace, ArgType, Catalog, TARGET_LOCALES};
+use crate::{validate_namespace, ArgType, Catalog, Message, SOURCE_LOCALE, TARGET_LOCALES};
 
 /// Validate every message. Returns all problems found (not just the first) so a
 /// catalog edit gets the full list in one pass.
@@ -40,55 +40,74 @@ pub fn validate(cat: &Catalog) -> Result<(), Vec<String>> {
                 continue;
             }
         };
-        let referenced = mf1::referenced_args(&nodes);
-        for arg in &referenced {
-            if !msg.args.contains_key(arg) {
-                errs.push(format!("{id}: `{{{arg}}}` is used but not declared in `args`"));
-            }
+        if let Err(problems) = argument_order(&nodes, &msg.args) {
+            errs.extend(problems.into_iter().map(|problem| format!("{id}: {problem}")));
         }
-        for arg in msg.args.keys() {
-            if !referenced.contains(arg) {
-                errs.push(format!("{id}: declared argument `{arg}` is never used"));
-            }
-        }
-        for node in &nodes {
-            if let Node::Plural { arg, .. } = node {
-                if msg.args.get(arg) != Some(&ArgType::Int) {
-                    errs.push(format!("{id}: plural argument `{arg}` must be `Int`"));
-                }
-            }
-        }
-        let texts = std::iter::once(("en", &msg.value))
-            .chain(msg.translations.iter().map(|(locale, text)| (locale.as_str(), text)));
-        for (locale, text) in texts {
-            if let Some(stop) = doubled_sentence_stop(text) {
-                errs.push(format!("{id} [{locale}]: `{stop}` ends one sentence twice"));
-            }
-            // One form for the ellipsis in every locale: the character.
-            if text.contains("...") {
-                errs.push(format!(
-                    "{id} [{locale}]: `...` is an ellipsis written as three full stops; write `…`"
-                ));
-            }
-            // One form for the apostrophe in every locale: the curly one.
-            if text.contains('\'') {
-                errs.push(format!(
-                    "{id} [{locale}]: `'` is an apostrophe written as a straight quote; write `’`"
-                ));
-            }
-        }
-        // A pause is a comma and a new thought a new sentence, never a dash.
-        // Only the English is checked: Ukrainian writes its omitted "is" as a
-        // dash.
-        if msg.value.contains('—') || msg.value.contains(" – ") {
-            errs.push(format!("{id}: the English source breaks a sentence with a dash"));
-        }
+        errs.extend(punctuation_errors(id, msg));
     }
     if errs.is_empty() {
         Ok(())
     } else {
         Err(errs)
     }
+}
+
+/// Check a parsed message against its declaration and return its referenced
+/// arguments in first-mention order.
+pub(crate) fn argument_order(
+    nodes: &[Node],
+    declared: &BTreeMap<String, ArgType>,
+) -> Result<Vec<String>, Vec<String>> {
+    let referenced = mf1::referenced_args(nodes);
+    let mut errors = Vec::new();
+    for arg in &referenced {
+        if !declared.contains_key(arg) {
+            errors.push(format!("`{{{arg}}}` is used but not declared in `args`"));
+        }
+    }
+    for arg in declared.keys() {
+        if !referenced.contains(arg) {
+            errors.push(format!("declared argument `{arg}` is never used"));
+        }
+    }
+    for node in nodes {
+        if let Node::Plural { arg, .. } = node {
+            if declared.get(arg) != Some(&ArgType::Int) {
+                errors.push(format!("plural argument `{arg}` must be `Int`"));
+            }
+        }
+    }
+    if errors.is_empty() {
+        Ok(referenced)
+    } else {
+        Err(errors)
+    }
+}
+
+pub(crate) fn punctuation_errors(id: &str, message: &Message) -> Vec<String> {
+    let mut errors = Vec::new();
+    let texts = std::iter::once((SOURCE_LOCALE, &message.value))
+        .chain(message.translations.iter().map(|(locale, text)| (locale.as_str(), text)));
+    for (locale, text) in texts {
+        if let Some(stop) = doubled_sentence_stop(text) {
+            errors.push(format!("{id} [{locale}]: `{stop}` ends one sentence twice"));
+        }
+        if text.contains("...") {
+            errors.push(format!(
+                "{id} [{locale}]: `...` is an ellipsis written as three full stops; write `…`"
+            ));
+        }
+        if text.contains('\'') {
+            errors.push(format!(
+                "{id} [{locale}]: `'` is an apostrophe written as a straight quote; write `’`"
+            ));
+        }
+    }
+    // Check the source for dashes. Ukrainian uses a dash in place of “is”.
+    if message.value.contains('—') || message.value.contains(" – ") {
+        errors.push(format!("{id}: the English source breaks a sentence with a dash"));
+    }
+    errors
 }
 
 /// The marks that end a sentence, in the scripts bae ships.
