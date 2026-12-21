@@ -1,12 +1,6 @@
 import BaeKitViews
 
 extension WorkBudgets {
-    static let changeSettingsSubsonicPasswordTurns = TurnException(
-        interaction: .changeSettingsSubsonicPassword,
-        turns: 4,
-        reason:
-            "The pane redraws while the password write runs, then the status answer marks the password saved."
-    )
     static let changeSettingsSubsonicPasswordExceptions = exceptions(
         of: .changeSettingsSubsonicPassword,
         [

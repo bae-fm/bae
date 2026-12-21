@@ -1,13 +1,6 @@
 import BaeKitViews
 
 extension WorkBudgets {
-    static let closeEditorDocumentTurns = TurnException(
-        interaction: .releaseEditor(.closeEditorDocument),
-        turns: 3,
-        reason:
-            "The document panel closes and the editor's controls update as focus returns."
-    )
-
     static let closeEditorDocumentExceptions = exceptions(
         of: .releaseEditor(.closeEditorDocument),
         [
@@ -22,7 +15,7 @@ extension WorkBudgets {
 
     static let changeCoverInEditorTurns = TurnException(
         interaction: .releaseEditor(.changeCoverInEditor),
-        turns: 8,
+        turns: 4,
         reason:
             "The cover picker shows the write in progress, closes, and the editor receives and loads the new cover."
     )
@@ -45,20 +38,6 @@ extension WorkBudgets {
         ]
     )
 
-    static let advanceEditorLightboxTurns = TurnException(
-        interaction: .releaseEditor(.advanceEditorLightbox),
-        turns: 6,
-        reason:
-            "The next picture, its caption and the selected thumbnail update as the gallery read and image arrive, in some runs in a turn more."
-    )
-
-    static let closeEditorLightboxTurns = TurnException(
-        interaction: .releaseEditor(.closeEditorLightbox),
-        turns: 3,
-        reason:
-            "The lightbox closes and the cover picker lays out again, which AppKit splits over two or three turns with the same questions."
-    )
-
     static let advanceEditorLightboxExceptions = exceptions(
         of: .releaseEditor(.advanceEditorLightbox),
         [
@@ -69,16 +48,9 @@ extension WorkBudgets {
         ]
     )
 
-    static let readEditorDocumentTurns = TurnException(
-        interaction: .releaseEditor(.readEditorDocument),
-        turns: 3,
-        reason:
-            "The document's panel appears over the release editor after the file read answers."
-    )
-
     static let openEditorCoverPickerTurns = TurnException(
         interaction: .releaseEditor(.openEditorCoverPicker),
-        turns: 11,
+        turns: 3,
         reason:
             "AppKit attaches the cover picker. Its gallery read, refresh and arriving artwork lay out the new sheet."
     )
@@ -103,7 +75,7 @@ extension WorkBudgets {
 
     static let openImageInEditorTurns = TurnException(
         interaction: .releaseEditor(.openImageInEditor),
-        turns: 16,
+        turns: 4,
         reason:
             "AppKit attaches the cover picker and opens its lightbox. The picture, caption and thumbnails lay out as their reads land. Repeats count from 14 to 16 turns."
     )

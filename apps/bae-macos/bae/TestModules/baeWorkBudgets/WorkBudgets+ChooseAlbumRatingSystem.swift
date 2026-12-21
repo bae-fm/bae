@@ -1,13 +1,6 @@
 import BaeKitViews
 
 extension WorkBudgets {
-    static let chooseAlbumRatingSystemTurns = TurnException(
-        interaction: .chooseAlbumRatingSystem,
-        turns: 7,
-        reason:
-            "the menu's panel lays out as it opens, and the window lays out the form in up to two turns for each of the pick, the write's return and the stored system"
-    )
-
     static let chooseAlbumRatingSystemExceptions = exceptions(
         of: .chooseAlbumRatingSystem,
         [

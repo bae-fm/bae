@@ -1,12 +1,6 @@
 import BaeKitViews
 
 extension WorkBudgets {
-    static let toggleSettingsMcpTurns = TurnException(
-        interaction: .toggleSettingsMcp,
-        turns: 8,
-        reason:
-            "The pane lays out for the pending switch, the stored setting and the removal of the server address."
-    )
     static let toggleSettingsMcpExceptions = exceptions(
         of: .toggleSettingsMcp,
         [

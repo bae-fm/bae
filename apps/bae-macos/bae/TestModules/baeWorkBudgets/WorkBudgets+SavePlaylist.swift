@@ -1,12 +1,6 @@
 import BaeKitViews
 
 extension WorkBudgets {
-    static let savePlaylistTurns = TurnException(
-        interaction: .savePlaylist,
-        turns: 4,
-        reason: "the sheet closes and the page's head lays out the new name"
-    )
-
     static let savePlaylistExceptions = exceptions(
         of: .savePlaylist,
         [

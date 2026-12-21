@@ -1,13 +1,6 @@
 import BaeKitViews
 
 extension WorkBudgets {
-    static let movePlaylistEntryTurns = TurnException(
-        interaction: .movePlaylistEntry,
-        turns: 3,
-        reason:
-            "the window lays out again as the entry lifts, as the drop writes and as the read answers"
-    )
-
     static let movePlaylistEntryExceptions = exceptions(
         of: .movePlaylistEntry,
         [

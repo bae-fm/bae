@@ -1,12 +1,6 @@
 import BaeKitViews
 
 extension WorkBudgets {
-    static let playOnSettingsReceiverTurns = TurnException(
-        interaction: .playOnSettingsReceiver,
-        turns: 6,
-        reason:
-            "The receiver row lays out for Connecting, its new Playing label and the end of the pending connection."
-    )
     static let playOnSettingsReceiverExceptions = exceptions(
         of: .playOnSettingsReceiver,
         [

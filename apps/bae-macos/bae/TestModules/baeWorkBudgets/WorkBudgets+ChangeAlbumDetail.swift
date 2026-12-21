@@ -3,7 +3,7 @@ import BaeKitViews
 extension WorkBudgets {
     static let changeAlbumDetailTurns = TurnException(
         interaction: .changeAlbumDetail,
-        turns: 6,
+        turns: 3,
         reason:
             "The form lays out after the pending choice, the stored configuration and the end of the pending write."
     )

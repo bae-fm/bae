@@ -1,12 +1,6 @@
 import BaeKitViews
 
 extension WorkBudgets {
-    static let saveSettingsDiscogsKeyTurns = TurnException(
-        interaction: .saveSettingsDiscogsKey,
-        turns: 6,
-        reason:
-            "The key section lays out when validation starts, when the stored status becomes valid and when the validation spinner leaves."
-    )
     static let saveSettingsDiscogsKeyExceptions = exceptions(
         of: .saveSettingsDiscogsKey,
         [

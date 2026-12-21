@@ -3,7 +3,7 @@ import BaeKitViews
 extension WorkBudgets {
     static let deletePlaylistTurns = TurnException(
         interaction: .deletePlaylist,
-        turns: 9,
+        turns: 3,
         reason:
             "the menu closes, the question opens and closes, and the pane swaps the page for the list as its reads answer; some runs split these steps over more turns"
     )

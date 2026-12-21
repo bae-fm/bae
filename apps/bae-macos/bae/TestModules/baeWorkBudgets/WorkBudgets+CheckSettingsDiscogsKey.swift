@@ -1,12 +1,6 @@
 import BaeKitViews
 
 extension WorkBudgets {
-    static let checkSettingsDiscogsKeyTurns = TurnException(
-        interaction: .checkSettingsDiscogsKey,
-        turns: 6,
-        reason:
-            "The form shows the validation spinner, then replaces its warning when the saved key’s status changes."
-    )
     static let checkSettingsDiscogsKeyExceptions = exceptions(
         of: .checkSettingsDiscogsKey,
         [

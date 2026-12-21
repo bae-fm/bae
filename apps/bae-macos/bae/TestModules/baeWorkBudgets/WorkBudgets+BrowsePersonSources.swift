@@ -3,7 +3,7 @@ import BaeKitViews
 extension WorkBudgets {
     static let browsePersonSourcesTurns = TurnException(
         interaction: .browsePersonSources,
-        turns: 5,
+        turns: 4,
         reason:
             "the window lays out again at each step as the pictures sheet opens over the editor and reads the sources' pictures"
     )

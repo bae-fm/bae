@@ -1,12 +1,6 @@
 import BaeKitViews
 
 extension WorkBudgets {
-    static let confirmDisableSettingsDiscogsTurns = TurnException(
-        interaction: .confirmDisableSettingsDiscogs,
-        turns: 4,
-        reason:
-            "The confirmation returns focus to the form, then the configuration and key check update the key field."
-    )
     static let confirmDisableSettingsDiscogsExceptions = exceptions(
         of: .confirmDisableSettingsDiscogs,
         [

@@ -1,12 +1,6 @@
 import BaeKitViews
 
 extension WorkBudgets {
-    static let openImportSettingsTurns = TurnException(
-        interaction: .openImportSettings,
-        turns: 5,
-        reason:
-            "The new pane shows the key field, then lays out as the key opens for editing and the validation spinner appears and leaves."
-    )
     static let openImportSettingsExceptions = exceptions(
         of: .openImportSettings,
         [

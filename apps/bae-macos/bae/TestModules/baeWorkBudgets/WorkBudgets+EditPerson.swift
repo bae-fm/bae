@@ -3,7 +3,7 @@ import BaeKitViews
 extension WorkBudgets {
     static let editPersonTurns = TurnException(
         interaction: .editPerson,
-        turns: 8,
+        turns: 4,
         reason:
             "the window lays out again at each step as the editor opens over the window and reads the person's text, pictures and records; repeats count 7 or 8 turns"
     )

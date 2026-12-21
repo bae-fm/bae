@@ -1,13 +1,6 @@
 import BaeKitViews
 
 extension WorkBudgets {
-    static let removeHoveredQueueEntryTurns = TurnException(
-        interaction: .removeHoveredQueueEntry,
-        turns: 10,
-        reason:
-            "The row shows Remove under the pointer, the button shows its press, and the table animates the removal before the queue's reads arrive."
-    )
-
     static let removeHoveredQueueEntryExceptions = exceptions(
         of: .removeHoveredQueueEntry,
         [

@@ -1,13 +1,6 @@
 import BaeKitViews
 
 extension WorkBudgets {
-    static let changeReleaseMediumCountTurns = TurnException(
-        interaction: .releaseEditor(.changeReleaseMediumCount),
-        turns: 5,
-        reason:
-            "The displayed count changes beside the stepper and the edited form enables Cancel."
-    )
-
     static let changeReleaseMediumCountExceptions = exceptions(
         of: .releaseEditor(.changeReleaseMediumCount),
         [
@@ -21,13 +14,6 @@ extension WorkBudgets {
                 ]
             )
         ]
-    )
-
-    static let removeReleaseMediumTurns = TurnException(
-        interaction: .releaseEditor(.removeReleaseMedium),
-        turns: 4,
-        reason:
-            "The carrier and its stepper leave the row. The Add medium control widens and offers the carrier again."
     )
 
     static let removeReleaseMediumExceptions = exceptions(
@@ -51,12 +37,6 @@ extension WorkBudgets {
         ]
     )
 
-    static let removeReleaseDiscogsDetailTurns = TurnException(
-        interaction: .releaseEditor(.removeReleaseDiscogsDetail),
-        turns: 3,
-        reason: "The detail and its Remove button leave the pressing grid."
-    )
-
     static let removeReleaseDiscogsDetailExceptions = exceptions(
         of: .releaseEditor(.removeReleaseDiscogsDetail),
         [
@@ -78,13 +58,6 @@ extension WorkBudgets {
         ]
     )
 
-    static let addReleaseLabelTurns = TurnException(
-        interaction: .releaseEditor(.addReleaseLabel),
-        turns: 3,
-        reason:
-            "The new label row and its fields lay out under the existing labels."
-    )
-
     static let addReleaseLabelExceptions = exceptions(
         of: .releaseEditor(.addReleaseLabel),
         [
@@ -95,12 +68,6 @@ extension WorkBudgets {
                 ]
             )
         ]
-    )
-
-    static let removeReleaseLabelTurns = TurnException(
-        interaction: .releaseEditor(.removeReleaseLabel),
-        turns: 3,
-        reason: "Removing the label moves the fields below its row."
     )
 
     static let removeReleaseLabelExceptions = exceptions(
@@ -116,12 +83,6 @@ extension WorkBudgets {
         ]
     )
 
-    static let addReleaseBarcodeTurns = TurnException(
-        interaction: .releaseEditor(.addReleaseBarcode),
-        turns: 3,
-        reason: "The pressing grid lays out the added barcode field."
-    )
-
     static let addReleaseBarcodeExceptions = exceptions(
         of: .releaseEditor(.addReleaseBarcode),
         [
@@ -132,13 +93,6 @@ extension WorkBudgets {
                 ]
             )
         ]
-    )
-
-    static let removeReleaseBarcodeTurns = TurnException(
-        interaction: .releaseEditor(.removeReleaseBarcode),
-        turns: 3,
-        reason:
-            "The barcode row leaves the grid and the Add barcode control replaces it."
     )
 
     static let removeReleaseBarcodeExceptions = exceptions(
@@ -154,13 +108,6 @@ extension WorkBudgets {
         ]
     )
 
-    static let setReleaseCountryTurns = TurnException(
-        interaction: .releaseEditor(.setReleaseCountry),
-        turns: 3,
-        reason:
-            "The menu closes and the header receives the form with the selected release area."
-    )
-
     static let setReleaseCountryExceptions = exceptions(
         of: .releaseEditor(.setReleaseCountry),
         [
@@ -173,13 +120,6 @@ extension WorkBudgets {
         ]
     )
 
-    static let setReleasePackagingTurns = TurnException(
-        interaction: .releaseEditor(.setReleasePackaging),
-        turns: 3,
-        reason:
-            "The menu closes and the header receives the form with the selected packaging."
-    )
-
     static let setReleasePackagingExceptions = exceptions(
         of: .releaseEditor(.setReleasePackaging),
         [
@@ -190,13 +130,6 @@ extension WorkBudgets {
                 ]
             )
         ]
-    )
-
-    static let addReleaseDiscogsDetailTurns = TurnException(
-        interaction: .releaseEditor(.addReleaseDiscogsDetail),
-        turns: 3,
-        reason:
-            "The menu closes and the card lays out the new detail and its Remove button."
     )
 
     static let addReleaseDiscogsDetailExceptions = exceptions(
@@ -255,13 +188,6 @@ extension WorkBudgets {
         ]
     )
 
-    static let setReleaseStatusTurns = TurnException(
-        interaction: .releaseEditor(.setReleaseStatus),
-        turns: 3,
-        reason:
-            "The menu closes and the inline fields receive the form with the selected status."
-    )
-
     static let setReleaseStatusExceptions = exceptions(
         of: .releaseEditor(.setReleaseStatus),
         [
@@ -272,13 +198,6 @@ extension WorkBudgets {
                 ]
             )
         ]
-    )
-
-    static let addReleaseMediumTurns = TurnException(
-        interaction: .releaseEditor(.addReleaseMedium),
-        turns: 4,
-        reason:
-            "The menu closes and the pressing fields lay out with the added carrier and its stepper."
     )
 
     static let addReleaseMediumExceptions = exceptions(

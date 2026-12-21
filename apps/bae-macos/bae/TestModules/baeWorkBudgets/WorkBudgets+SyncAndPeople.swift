@@ -75,41 +75,11 @@ extension WorkBudgets {
 
     static let peoplePageTurnExceptions: [TurnException] = [
         TurnException(
-            interaction: .peoplePage(.openPerson),
-            turns: 4,
-            reason:
-                "the navigation inside the page builds the person's page as it replaces the people"
-        ),
-        TurnException(
             interaction: .peoplePage(.openAddDevice),
             turns: 3,
             reason:
                 "the page draws once more as the sheet attaches, and the sheet's views draw again as the pairing arrives"
-        ),
-        TurnException(
-            interaction: .peoplePage(.saveProfileName),
-            turns: 4,
-            reason:
-                "the sheet closes, the page draws again as the sheet leaves it, and the new name lays out when it arrives; four runs took 3, 4, 4 and 5 turns, as the rename's answers came in one turn or in turns of their own"
-        ),
-        TurnException(
-            interaction: .peoplePage(.changeHistorySharing),
-            turns: 3,
-            reason:
-                "the menu closes on the choice, then the page lays out the chosen sharing and again when the new sharing's answer arrives"
-        ),
-        TurnException(
-            interaction: .peoplePage(.removePerson),
-            turns: 3,
-            reason:
-                "the question closes, the page goes back to the people, and the people lay out again as the removal's answers arrive"
-        ),
-        TurnException(
-            interaction: .peoplePage(.dismissAdminChange),
-            turns: 4,
-            reason:
-                "the change leaves the list, then the section closes once the list reads no change; repeats lay these out in 2, 3 or 4 turns as the fake's answers come in the same turn or in turns of their own"
-        ),
+        )
     ]
 
     /// Why the People page's sections, rows and buttons run their body again

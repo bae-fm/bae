@@ -1,13 +1,6 @@
 import BaeKitViews
 
 extension WorkBudgets {
-    static let nextTrackTurns = TurnException(
-        interaction: .nextTrack,
-        turns: 3,
-        reason:
-            "The transport accepts the press, then the track and its new position arrive in separate reads."
-    )
-
     static let nextTrackExceptions = exceptions(
         of: .nextTrack,
         [

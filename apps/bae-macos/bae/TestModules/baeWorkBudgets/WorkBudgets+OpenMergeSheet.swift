@@ -3,7 +3,7 @@ import BaeKitViews
 extension WorkBudgets {
     static let openMergeSheetTurns = TurnException(
         interaction: .openMergeSheet,
-        turns: 5,
+        turns: 4,
         reason:
             "the menu's panel lays out as it opens, and the window lays out again at each step as the sheet opens over the window and the finder's list and count answer; repeats count from 4 to 5 turns"
     )

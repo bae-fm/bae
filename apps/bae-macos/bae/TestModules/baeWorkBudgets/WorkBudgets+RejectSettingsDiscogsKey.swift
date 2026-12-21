@@ -1,12 +1,6 @@
 import BaeKitViews
 
 extension WorkBudgets {
-    static let rejectSettingsDiscogsKeyTurns = TurnException(
-        interaction: .rejectSettingsDiscogsKey,
-        turns: 4,
-        reason:
-            "The validation spinner appears and leaves as the key section adds the rejection notice."
-    )
     static let rejectSettingsDiscogsKeyExceptions = exceptions(
         of: .rejectSettingsDiscogsKey,
         [

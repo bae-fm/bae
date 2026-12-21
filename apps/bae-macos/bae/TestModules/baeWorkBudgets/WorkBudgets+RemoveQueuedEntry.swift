@@ -1,13 +1,6 @@
 import BaeKitViews
 
 extension WorkBudgets {
-    static let removeQueuedEntryTurns = TurnException(
-        interaction: .removeQueuedEntry,
-        turns: 9,
-        reason:
-            "The menu's panel lays out as it opens, and the window as the menu opens and closes before the queue updates its heading and animates the removed row."
-    )
-
     static let removeQueuedEntryExceptions = exceptions(
         of: .removeQueuedEntry,
         [

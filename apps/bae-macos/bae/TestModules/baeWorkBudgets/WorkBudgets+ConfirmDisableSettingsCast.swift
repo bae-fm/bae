@@ -1,12 +1,6 @@
 import BaeKitViews
 
 extension WorkBudgets {
-    static let confirmDisableSettingsCastTurns = TurnException(
-        interaction: .confirmDisableSettingsCast,
-        turns: 4,
-        reason:
-            "The confirmation closes, then the configuration update removes the receivers and conversion setting."
-    )
     static let confirmDisableSettingsCastExceptions = exceptions(
         of: .confirmDisableSettingsCast,
         [

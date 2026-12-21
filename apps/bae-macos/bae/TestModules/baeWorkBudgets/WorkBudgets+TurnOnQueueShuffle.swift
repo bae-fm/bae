@@ -1,13 +1,6 @@
 import BaeKitViews
 
 extension WorkBudgets {
-    static let turnOnQueueShuffleTurns = TurnException(
-        interaction: .turnOnQueueShuffle,
-        turns: 6,
-        reason:
-            "The shuffle button shows its press and release, then the new count and rows replace the old upcoming order."
-    )
-
     static let turnOnQueueShuffleExceptions = exceptions(
         of: .turnOnQueueShuffle,
         [

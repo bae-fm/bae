@@ -3,7 +3,7 @@ import BaeKitViews
 extension WorkBudgets {
     static let openPlaylistTurns = TurnException(
         interaction: .openPlaylist,
-        turns: 6,
+        turns: 3,
         reason:
             "the pane swaps the list for the page, and the page's head and entries each lay it out again as their reads answer"
     )

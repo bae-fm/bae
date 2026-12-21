@@ -107,40 +107,12 @@ enum ReleaseEditorInteraction: Hashable, Sendable {
 extension WorkBudgets {
     static let releaseEditorTurnExceptions: [TurnException] = [
         openLibraryReleaseEditorTurns,
-        closeEditorDocumentTurns,
-        removeLibraryReleaseArtistTurns,
-        addLibraryReleaseArtistTurns,
-        cancelLibraryReleaseEditsTurns,
-        unlinkReleaseRecordsTurns,
-        pickNewAlbumForReleaseTurns,
-        addReleaseMediumTurns,
         openEditorCoverPickerTurns,
         openImageInEditorTurns,
-        advanceEditorLightboxTurns,
-        closeEditorLightboxTurns,
-        readEditorDocumentTurns,
-        resetReleaseToFileMetadataTurns,
         clearReleaseMetadataTurns,
         changeCoverInEditorTurns,
-        refuseToResetReleaseFileTagsTurns,
-        refuseStaleReleaseSaveTurns,
-        saveLibraryReleaseEditTurns,
-        addReleaseTrackArtistTurns,
-        moveReleaseCueSheetTurns,
         rebindReleaseCueFileTurns,
         ignoreReleaseCueSheetTurns,
-        setReleaseCountryTurns,
-        setReleasePackagingTurns,
-        addReleaseDiscogsDetailTurns,
-        setReleaseStatusTurns,
-        changeReleaseMediumCountTurns,
-        removeReleaseMediumTurns,
-        removeReleaseDiscogsDetailTurns,
-        addReleaseLabelTurns,
-        removeReleaseLabelTurns,
-        addReleaseBarcodeTurns,
-        removeReleaseBarcodeTurns,
-        pickExistingAlbumForReleaseTurns,
         searchCatalogTurns,
         identifyReleaseAutomaticallyTurns,
         pickReleasePressingTurns,
@@ -197,13 +169,6 @@ extension WorkBudgets {
 
 extension WorkBudgets {
 
-    static let moveReleaseCueSheetTurns = TurnException(
-        interaction: .releaseEditor(.moveReleaseCueSheet),
-        turns: 4,
-        reason:
-            "The menu closes and returns focus, the editor disables its controls, and the layout replaces the track rows under Disc 2."
-    )
-
     static let moveReleaseCueSheetExceptions = exceptions(
         of: .releaseEditor(.moveReleaseCueSheet),
         [
@@ -224,7 +189,7 @@ extension WorkBudgets {
 
     static let rebindReleaseCueFileTurns = TurnException(
         interaction: .releaseEditor(.rebindReleaseCueFile),
-        turns: 6,
+        turns: 4,
         reason:
             "The editor disables its controls while the binding changes. The new caption and the old audio's Files row arrive separately."
     )
@@ -248,7 +213,7 @@ extension WorkBudgets {
 
     static let ignoreReleaseCueSheetTurns = TurnException(
         interaction: .releaseEditor(.ignoreReleaseCueSheet),
-        turns: 6,
+        turns: 4,
         reason:
             "The editor disables its controls while the sheet moves to Files and its replacement track appears."
     )
@@ -269,13 +234,6 @@ extension WorkBudgets {
                 ]
             )
         ]
-    )
-
-    static let addReleaseTrackArtistTurns = TurnException(
-        interaction: .releaseEditor(.addReleaseTrackArtist),
-        turns: 3,
-        reason:
-            "The picker closes, Cancel becomes enabled, and the track row lays out its explicit credit."
     )
 
     static let addReleaseTrackArtistExceptions = exceptions(
@@ -404,13 +362,6 @@ extension WorkBudgets {
         ]
     )
 
-    static let pickExistingAlbumForReleaseTurns = TurnException(
-        interaction: .releaseEditor(.pickExistingAlbumForRelease),
-        turns: 4,
-        reason:
-            "The picker closes and the editor disables its controls while the live read reports the chosen album."
-    )
-
     static let pickExistingAlbumForReleaseExceptions = exceptions(
         of: .releaseEditor(.pickExistingAlbumForRelease),
         [
@@ -430,13 +381,6 @@ extension WorkBudgets {
         ]
     )
 
-    static let pickNewAlbumForReleaseTurns = TurnException(
-        interaction: .releaseEditor(.pickNewAlbumForRelease),
-        turns: 4,
-        reason:
-            "The editor disables its controls while the form changes and updates the album pop-up when the filed-album read answers."
-    )
-
     static let pickNewAlbumForReleaseExceptions = exceptions(
         of: .releaseEditor(.pickNewAlbumForRelease),
         [
@@ -454,13 +398,6 @@ extension WorkBudgets {
         ]
     )
 
-    static let addLibraryReleaseArtistTurns = TurnException(
-        interaction: .releaseEditor(.addLibraryReleaseArtist),
-        turns: 3,
-        reason:
-            "The dropdown closes as the new credit reaches the field and the changed form enables Cancel."
-    )
-
     static let addLibraryReleaseArtistExceptions = exceptions(
         of: .releaseEditor(.addLibraryReleaseArtist),
         [
@@ -476,13 +413,6 @@ extension WorkBudgets {
                 ]
             )
         ]
-    )
-
-    static let unlinkReleaseRecordsTurns = TurnException(
-        interaction: .releaseEditor(.unlinkReleaseRecords),
-        turns: 4,
-        reason:
-            "Unlink disables editing while the form changes, removes the records row, and enables editing again."
     )
 
     static let unlinkReleaseRecordsExceptions = exceptions(
@@ -533,13 +463,6 @@ extension WorkBudgets {
                 ]
             )
         ]
-    )
-
-    static let removeLibraryReleaseArtistTurns = TurnException(
-        interaction: .releaseEditor(.removeLibraryReleaseArtist),
-        turns: 5,
-        reason:
-            "The artist field and its popover lay out after the click, the changed credit read and the form's changed state."
     )
 
     static let removeLibraryReleaseArtistExceptions = exceptions(

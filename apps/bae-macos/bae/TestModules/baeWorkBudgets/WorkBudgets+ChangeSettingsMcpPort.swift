@@ -1,12 +1,6 @@
 import BaeKitViews
 
 extension WorkBudgets {
-    static let changeSettingsMcpPortTurns = TurnException(
-        interaction: .changeSettingsMcpPort,
-        turns: 4,
-        reason:
-            "The pane redraws while the settings write runs, then the stored port and the status answer update the form."
-    )
     static let changeSettingsMcpPortExceptions = exceptions(
         of: .changeSettingsMcpPort,
         [

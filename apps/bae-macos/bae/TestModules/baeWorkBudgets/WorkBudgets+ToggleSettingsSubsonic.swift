@@ -1,12 +1,6 @@
 import BaeKitViews
 
 extension WorkBudgets {
-    static let toggleSettingsSubsonicTurns = TurnException(
-        interaction: .toggleSettingsSubsonic,
-        turns: 4,
-        reason:
-            "The preferences read updates the switch, then the server read adds its offline status and the required-field notices."
-    )
     static let toggleSettingsSubsonicExceptions = exceptions(
         of: .toggleSettingsSubsonic,
         [

@@ -1,13 +1,6 @@
 import BaeKitViews
 
 extension WorkBudgets {
-    static let refuseToResetReleaseFileTagsTurns = TurnException(
-        interaction: .releaseEditor(.refuseToResetReleaseFileTags),
-        turns: 3,
-        reason:
-            "The confirmation closes. The editor disables input while the file read runs, then shows the refusal and enables the form."
-    )
-
     static let refuseToResetReleaseFileTagsExceptions = exceptions(
         of: .releaseEditor(.refuseToResetReleaseFileTags),
         [
@@ -23,13 +16,6 @@ extension WorkBudgets {
                 ]
             )
         ]
-    )
-
-    static let refuseStaleReleaseSaveTurns = TurnException(
-        interaction: .releaseEditor(.refuseStaleReleaseSave),
-        turns: 3,
-        reason:
-            "Save leaves the form disabled until the refusal arrives and the error row lays out."
     )
 
     static let refuseStaleReleaseSaveExceptions = exceptions(
@@ -83,13 +69,6 @@ extension WorkBudgets {
         ]
     )
 
-    static let resetReleaseToFileMetadataTurns = TurnException(
-        interaction: .releaseEditor(.resetReleaseToFileMetadata),
-        turns: 4,
-        reason:
-            "The warning closes and the editor disables its fields while the file tags reach the form. The replaced form enables editing again."
-    )
-
     static let resetReleaseToFileMetadataExceptions = exceptions(
         of: .releaseEditor(.resetReleaseToFileMetadata),
         [
@@ -111,7 +90,7 @@ extension WorkBudgets {
 
     static let clearReleaseMetadataTurns = TurnException(
         interaction: .releaseEditor(.clearReleaseMetadata),
-        turns: 10,
+        turns: 7,
         reason:
             "The warning closes, the old form disables its fields, and the empty fields and validation notice lay out once the clear answers."
     )
@@ -140,13 +119,6 @@ extension WorkBudgets {
         ]
     )
 
-    static let cancelLibraryReleaseEditsTurns = TurnException(
-        interaction: .releaseEditor(.cancelLibraryReleaseEdits),
-        turns: 5,
-        reason:
-            "Cancel disables editing while the library opens the saved form. The title and the wider artist field lay out as the form and artist read arrive. The editor then enables editing again."
-    )
-
     static let cancelLibraryReleaseEditsExceptions = exceptions(
         of: .releaseEditor(.cancelLibraryReleaseEdits),
         [
@@ -167,13 +139,6 @@ extension WorkBudgets {
                 ]
             )
         ]
-    )
-
-    static let saveLibraryReleaseEditTurns = TurnException(
-        interaction: .releaseEditor(.saveLibraryReleaseEdit),
-        turns: 3,
-        reason:
-            "Saving disables the form. The album page receives the new credit line, and the closing sheet's views are laid out once more as it detaches."
     )
 
     static let saveLibraryReleaseEditExceptions = exceptions(

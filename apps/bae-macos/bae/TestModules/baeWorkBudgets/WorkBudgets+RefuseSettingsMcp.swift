@@ -1,12 +1,6 @@
 import BaeKitViews
 
 extension WorkBudgets {
-    static let refuseSettingsMcpTurns = TurnException(
-        interaction: .refuseSettingsMcp,
-        turns: 4,
-        reason:
-            "The pane lays out the pending switch, then restores the stored setting and presents the save error."
-    )
     static let refuseSettingsMcpExceptions = exceptions(
         of: .refuseSettingsMcp,
         [

@@ -3,7 +3,7 @@ import BaeKitViews
 extension WorkBudgets {
     static let createPlaylistTurns = TurnException(
         interaction: .createPlaylist,
-        turns: 7,
+        turns: 3,
         reason:
             "the sheet closes, and the pane swaps the list for the new playlist's page, whose head and entries each lay it out again as their reads answer"
     )
