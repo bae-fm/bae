@@ -8513,6 +8513,334 @@
    "w": 690,
    "x": 4830,
    "y": 6960
+  },
+  "gpui.library.view-menu.dc.html": {
+   "h": 760,
+   "page": "gpui-library",
+   "title": "Windows and Linux: The view menu",
+   "w": 1200,
+   "x": 0,
+   "y": 3540
+  },
+  "gpui.album.menu.dc.html": {
+   "h": 1020,
+   "page": "gpui-library",
+   "title": "Windows and Linux: The album menu",
+   "w": 1200,
+   "x": 1280,
+   "y": 3540
+  },
+  "gpui.library.avatar-menu.dc.html": {
+   "h": 760,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Your menu",
+   "w": 1200,
+   "x": 2560,
+   "y": 3540
+  },
+  "gpui.library.avatar-menu.no-cloud-home-asks.dc.html": {
+   "h": 760,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Your menu, with no cloud home",
+   "w": 1200,
+   "x": 3840,
+   "y": 3540
+  },
+  "gpui.library.avatar-menu.no-cloud-home-sheet.dc.html": {
+   "h": 760,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Add a device without a cloud home",
+   "w": 1200,
+   "x": 5120,
+   "y": 3540
+  },
+  "gpui.library.artists.dc.html": {
+   "h": 1140,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Artists",
+   "w": 1200,
+   "x": 0,
+   "y": 5200
+  },
+  "gpui.library.artists.reading.dc.html": {
+   "h": 1140,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Artists, loading the artist\u2019s page",
+   "w": 1200,
+   "x": 1280,
+   "y": 5200
+  },
+  "gpui.library.artists.empty.dc.html": {
+   "h": 760,
+   "page": "gpui-library",
+   "title": "Windows and Linux: No artist credits",
+   "w": 1200,
+   "x": 2560,
+   "y": 5200
+  },
+  "gpui.library.person.band.dc.html": {
+   "h": 1140,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Artists, a band",
+   "w": 1200,
+   "x": 3840,
+   "y": 5200
+  },
+  "gpui.library.person.long.dc.html": {
+   "h": 1170,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Artists, a long career",
+   "w": 1200,
+   "x": 5120,
+   "y": 5200
+  },
+  "gpui.library.person.scrolled.dc.html": {
+   "h": 760,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Artists, scrolled",
+   "w": 1200,
+   "x": 6400,
+   "y": 5200
+  },
+  "gpui.library.composers.dc.html": {
+   "h": 760,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Composers before you choose one",
+   "w": 1200,
+   "x": 0,
+   "y": 7010
+  },
+  "gpui.library.composers.empty.dc.html": {
+   "h": 760,
+   "page": "gpui-library",
+   "title": "Windows and Linux: No composer credits",
+   "w": 1200,
+   "x": 1280,
+   "y": 7010
+  },
+  "gpui.library.person.composer.dc.html": {
+   "h": 1140,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Composer page",
+   "w": 1200,
+   "x": 2560,
+   "y": 7010
+  },
+  "gpui.library.work.dc.html": {
+   "h": 760,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Work page from search",
+   "w": 1200,
+   "x": 3840,
+   "y": 7010
+  },
+  "gpui.library.work.track-menu.dc.html": {
+   "h": 900,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Track menu for a recording",
+   "w": 1200,
+   "x": 5120,
+   "y": 7010
+  },
+  "gpui.library.person.in-place.dc.html": {
+   "h": 900,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Person page from Details",
+   "w": 1200,
+   "x": 0,
+   "y": 8790
+  },
+  "gpui.library.person.menu.dc.html": {
+   "h": 760,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Person menu",
+   "w": 1200,
+   "x": 1280,
+   "y": 8790
+  },
+  "gpui.library.person.link-ask.dc.html": {
+   "h": 1140,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Open a link",
+   "w": 1200,
+   "x": 2560,
+   "y": 8790
+  },
+  "gpui.library.person.link.dc.html": {
+   "h": 1140,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Link a catalog record",
+   "w": 1200,
+   "x": 3840,
+   "y": 8790
+  },
+  "gpui.library.person-edit.dc.html": {
+   "h": 1140,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Edit a person",
+   "w": 1200,
+   "x": 0,
+   "y": 10570
+  },
+  "gpui.library.person-edit.loading.dc.html": {
+   "h": 1140,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Edit while bae checks the sources",
+   "w": 1200,
+   "x": 1280,
+   "y": 10570
+  },
+  "gpui.library.person-edit.sources.dc.html": {
+   "h": 1140,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Edit with values from the sources",
+   "w": 1200,
+   "x": 2560,
+   "y": 10570
+  },
+  "gpui.library.person-edit.offline.dc.html": {
+   "h": 1140,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Edit a person offline",
+   "w": 1200,
+   "x": 3840,
+   "y": 10570
+  },
+  "gpui.library.person-edit.svenska.dc.html": {
+   "h": 1140,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Edit a biography in Swedish",
+   "w": 1200,
+   "x": 5120,
+   "y": 10570
+  },
+  "gpui.library.person-edit.other-names.dc.html": {
+   "h": 1140,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Edit other names",
+   "w": 1200,
+   "x": 6400,
+   "y": 10570
+  },
+  "gpui.library.person-pictures.dc.html": {
+   "h": 1140,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Pictures",
+   "w": 1200,
+   "x": 0,
+   "y": 12350
+  },
+  "gpui.library.person-pictures.kept.dc.html": {
+   "h": 1140,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Pictures in your library",
+   "w": 1200,
+   "x": 1280,
+   "y": 12350
+  },
+  "gpui.library.person-pictures.fetching.dc.html": {
+   "h": 1140,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Fetch pictures",
+   "w": 1200,
+   "x": 2560,
+   "y": 12350
+  },
+  "gpui.library.person-pictures.offline.dc.html": {
+   "h": 1140,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Pictures offline",
+   "w": 1200,
+   "x": 3840,
+   "y": 12350
+  },
+  "gpui.library.person-pictures.added.dc.html": {
+   "h": 1140,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Pictures after you add one",
+   "w": 1200,
+   "x": 5120,
+   "y": 12350
+  },
+  "gpui.library.person.merge.dc.html": {
+   "h": 1140,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Find the other person to merge",
+   "w": 1200,
+   "x": 0,
+   "y": 14130
+  },
+  "gpui.library.person.merge-confirm.dc.html": {
+   "h": 1140,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Choose a name before merging",
+   "w": 1200,
+   "x": 1280,
+   "y": 14130
+  },
+  "gpui.library.person.merged.dc.html": {
+   "h": 1170,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Person page after a merge",
+   "w": 1200,
+   "x": 2560,
+   "y": 14130
+  },
+  "gpui.errors.alert.dc.html": {
+   "h": 760,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Cloud connection error",
+   "w": 1200,
+   "x": 0,
+   "y": 15940
+  },
+  "gpui.errors.alert.play-outcome.dc.html": {
+   "h": 760,
+   "page": "gpui-library",
+   "title": "Windows and Linux: No tracks to play",
+   "w": 1200,
+   "x": 1280,
+   "y": 15940
+  },
+  "gpui.errors.alert.own-titles.dc.html": {
+   "h": 760,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Transfer error on the album page",
+   "w": 1200,
+   "x": 2560,
+   "y": 15940
+  },
+  "gpui.library.view-failed.dc.html": {
+   "h": 760,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Library error",
+   "w": 1200,
+   "x": 3840,
+   "y": 15940
+  },
+  "gpui.search.results.dc.html": {
+   "h": 760,
+   "page": "gpui-search",
+   "title": "Windows and Linux: Search results",
+   "w": 1200,
+   "x": 0,
+   "y": 480
+  },
+  "gpui.search.track-menu.dc.html": {
+   "h": 760,
+   "page": "gpui-search",
+   "title": "Windows and Linux: Track menu in search results",
+   "w": 1200,
+   "x": 1280,
+   "y": 480
+  },
+  "gpui.search.results.none.dc.html": {
+   "h": 760,
+   "page": "gpui-search",
+   "title": "Windows and Linux: No matches",
+   "w": 1200,
+   "x": 2560,
+   "y": 480
   }
  },
  "createdOnFiles": {
@@ -8750,7 +9078,19 @@
   "row-gpui-welcome-codes",
   "row-gpui-welcome-join",
   "row-gpui-welcome-open",
-  "row-gpui-welcome-reset"
+  "row-gpui-welcome-reset",
+  "needs-gpui-library",
+  "row-gpui-library-menus",
+  "row-gpui-artists",
+  "row-gpui-composers",
+  "row-gpui-person",
+  "row-gpui-person-edit",
+  "row-gpui-person-pictures",
+  "row-gpui-person-merge",
+  "row-gpui-errors",
+  "canvas-key-gpui-search",
+  "needs-gpui-search",
+  "row-gpui-search"
  ],
  "notes": {
   "canvas-key-settings": {
@@ -10749,6 +11089,115 @@
    "w": 240,
    "x": 0,
    "y": 6720
+  },
+  "needs-gpui-library": {
+   "fill": "yellow",
+   "page": "gpui-library",
+   "size": 24,
+   "text": "The app opens an empty window (apps/bae-gpui/src/lib.rs:24). Add the library menus, artist and composer lists, person and work pages, editing and picture sheets, and error alerts.",
+   "w": 710,
+   "x": 800,
+   "y": -520
+  },
+  "row-gpui-library-menus": {
+   "kind": "title1",
+   "maxW": 6320,
+   "page": "gpui-library",
+   "text": "Library and album menus",
+   "w": 240,
+   "x": 0,
+   "y": 3300
+  },
+  "row-gpui-artists": {
+   "kind": "title1",
+   "maxW": 7600,
+   "page": "gpui-library",
+   "text": "Artists",
+   "w": 240,
+   "x": 0,
+   "y": 4960
+  },
+  "row-gpui-composers": {
+   "kind": "title1",
+   "maxW": 6320,
+   "page": "gpui-library",
+   "text": "Composers and works",
+   "w": 240,
+   "x": 0,
+   "y": 6770
+  },
+  "row-gpui-person": {
+   "kind": "title1",
+   "maxW": 5040,
+   "page": "gpui-library",
+   "text": "Person page and links",
+   "w": 240,
+   "x": 0,
+   "y": 8550
+  },
+  "row-gpui-person-edit": {
+   "kind": "title1",
+   "maxW": 7600,
+   "page": "gpui-library",
+   "text": "Edit a person",
+   "w": 240,
+   "x": 0,
+   "y": 10330
+  },
+  "row-gpui-person-pictures": {
+   "kind": "title1",
+   "maxW": 6320,
+   "page": "gpui-library",
+   "text": "Pictures",
+   "w": 240,
+   "x": 0,
+   "y": 12110
+  },
+  "row-gpui-person-merge": {
+   "kind": "title1",
+   "maxW": 3760,
+   "page": "gpui-library",
+   "text": "Merge two people",
+   "w": 240,
+   "x": 0,
+   "y": 13890
+  },
+  "row-gpui-errors": {
+   "kind": "title1",
+   "maxW": 5040,
+   "page": "gpui-library",
+   "text": "Errors",
+   "w": 240,
+   "x": 0,
+   "y": 15700
+  },
+  "canvas-key-gpui-search": {
+   "bold": true,
+   "fill": "purple",
+   "page": "gpui-search",
+   "size": 40,
+   "text": "Windows and Linux\nSearch",
+   "w": 720,
+   "x": 0,
+   "y": -520
+  },
+  "needs-gpui-search": {
+   "fill": "yellow",
+   "page": "gpui-search",
+   "size": 24,
+   "text": "The app opens an empty window (apps/bae-gpui/src/lib.rs:24). Add the search field in the title bar, the results below it and the track menu.",
+   "w": 710,
+   "x": 800,
+   "y": -520
+  },
+  "row-gpui-search": {
+   "kind": "title1",
+   "maxW": 3760,
+   "page": "gpui-search",
+   "text": "Search results and track menu",
+   "w": 240,
+   "x": 0,
+   "y": 240
   }
  },
  "order": [
@@ -11788,7 +12237,48 @@
   "gpui.welcome.reset.failed.dc.html",
   "gpui.welcome.reset.unfinished.dc.html",
   "gpui.welcome.reset.unfinished-failed.dc.html",
-  "gpui.welcome.reset.unfinished-sign-in-refused.dc.html"
+  "gpui.welcome.reset.unfinished-sign-in-refused.dc.html",
+  "gpui.library.view-menu.dc.html",
+  "gpui.album.menu.dc.html",
+  "gpui.library.avatar-menu.dc.html",
+  "gpui.library.avatar-menu.no-cloud-home-asks.dc.html",
+  "gpui.library.avatar-menu.no-cloud-home-sheet.dc.html",
+  "gpui.library.artists.dc.html",
+  "gpui.library.artists.reading.dc.html",
+  "gpui.library.artists.empty.dc.html",
+  "gpui.library.person.band.dc.html",
+  "gpui.library.person.long.dc.html",
+  "gpui.library.person.scrolled.dc.html",
+  "gpui.library.composers.dc.html",
+  "gpui.library.composers.empty.dc.html",
+  "gpui.library.person.composer.dc.html",
+  "gpui.library.work.dc.html",
+  "gpui.library.work.track-menu.dc.html",
+  "gpui.library.person.in-place.dc.html",
+  "gpui.library.person.menu.dc.html",
+  "gpui.library.person.link-ask.dc.html",
+  "gpui.library.person.link.dc.html",
+  "gpui.library.person-edit.dc.html",
+  "gpui.library.person-edit.loading.dc.html",
+  "gpui.library.person-edit.sources.dc.html",
+  "gpui.library.person-edit.offline.dc.html",
+  "gpui.library.person-edit.svenska.dc.html",
+  "gpui.library.person-edit.other-names.dc.html",
+  "gpui.library.person-pictures.dc.html",
+  "gpui.library.person-pictures.kept.dc.html",
+  "gpui.library.person-pictures.fetching.dc.html",
+  "gpui.library.person-pictures.offline.dc.html",
+  "gpui.library.person-pictures.added.dc.html",
+  "gpui.library.person.merge.dc.html",
+  "gpui.library.person.merge-confirm.dc.html",
+  "gpui.library.person.merged.dc.html",
+  "gpui.errors.alert.dc.html",
+  "gpui.errors.alert.play-outcome.dc.html",
+  "gpui.errors.alert.own-titles.dc.html",
+  "gpui.library.view-failed.dc.html",
+  "gpui.search.results.dc.html",
+  "gpui.search.track-menu.dc.html",
+  "gpui.search.results.none.dc.html"
  ],
  "pages": [
   {
@@ -11846,6 +12336,10 @@
   {
    "id": "gpui-library",
    "name": "Windows and Linux: Library"
+  },
+  {
+   "id": "gpui-search",
+   "name": "Windows and Linux: Search"
   },
   {
    "id": "gpui-playback",

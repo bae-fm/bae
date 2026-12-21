@@ -12,6 +12,10 @@
 .bae-g.bae-m-titlebar > .bae-m-titlebar-center { position: static; grid-column: 2; }
 .bae-g.bae-m-titlebar > .bae-m-titlebar-trail { margin-left: 0; justify-content: flex-end; }
 .bae-g.bae-m-sfield-search { min-width: 0; anchor-name: --bae-window-search; }
+/* Keep the open menus with their controls as the text and window buttons change their positions. */
+.bae-g.bae-m-albumhead .bae-m-iconbtn-boxed[aria-haspopup="menu"] { anchor-name: --bae-album-options; }
+.bae-g.bae-m-avatarbtn { anchor-name: --bae-window-avatar; }
+.bae-g.bae-m-searchcard { anchor-name: --bae-search-results; }
 .bae-g-window-buttons { flex: none; display: flex; align-items: center; gap: var(--space-inline); margin-left: var(--space-section); }
 .bae-m-titlebar-trail > .bae-g-window-buttons { margin-left: calc(var(--space-section) - var(--space-group)); }
 /* Centre the Material glyph on the facts line without letting its square box increase the header height. */

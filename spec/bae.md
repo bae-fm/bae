@@ -763,7 +763,8 @@ Add device and Invite someone each open a sheet, titled *Add a device* or
 *Invite someone*, that says the cloud home comes first: "To add a device, set
 up a cloud home first. Your library and music stay on this Mac until you do."
 (an invite says "To invite someone, …"), with
-*Cancel* and *Set up a cloud home…*. On a Mac, Playlists and History open
+*Cancel* and *Set up a cloud home…*. On Windows and Linux, these sheets say
+*this computer* in place of *this Mac*. On a Mac, Playlists and History open
 in the pane that switches between *Queue*, *Playlists* and *History*.
 On Android and iOS each opens its own screen with a back control.
 
@@ -8087,9 +8088,9 @@ The rule has these exceptions:
    tracks: Credits, Rate and Save as… act on one track (§2.1).
 6. A track shown as "Removed from library" in the queue or on the now-playing
    surfaces offers only *Remove from queue*: no track remains to act on (§7.1).
-7. *Rate* appears only on macOS and not under the *None* rating system (§5.3);
-   *Save as…* appears only on macOS, since saving is a desktop feature (§4.6);
-   *Add to playlist* appears only while the person can make playlists (§5.3).
+7. On macOS, Windows and Linux, the track menu offers *Rate* under
+   *Stars* (§5.3) and *Save as…* (§4.6). The phone apps omit both.
+   The menu offers *Add to playlist* when the person can make playlists (§5.3).
 8. The queue's playing row has no Remove and does not move: it is playing.
 9. Android Auto, the widget, the notification, the lock screen and the system
    media controls draw the track themselves with transport only, and offer no
