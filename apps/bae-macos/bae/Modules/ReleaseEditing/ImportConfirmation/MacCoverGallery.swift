@@ -54,7 +54,7 @@ struct MacCoverGallery: View {
                     .keyboardShortcut(.cancelAction)
                     .disabled(isSaving)
             }
-            HStack(spacing: 0) {
+            HStack(alignment: .top, spacing: 0) {
                 sections
                 MacHairline(axis: .vertical)
                 preview

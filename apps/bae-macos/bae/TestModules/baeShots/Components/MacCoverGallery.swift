@@ -34,7 +34,7 @@ extension ShotScene {
         ),
         stuckGalleryScene(
             "mac.component.cover-gallery.discogs-stuck",
-            scrolled: 1_581,
+            scrolled: 1_572,
             height: 500
         ),
         galleryScene(
