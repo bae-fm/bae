@@ -42,30 +42,35 @@
   // The code in groups of four, its prefix the first, as Show reveals it.
   function restoreGroups() { return ['CVR1'].concat(RESTORE_CODE.slice(5).match(/.{1,4}/g)); }
 
-  // The library's restore code in Settings: hidden but for its ends until the person shows it, with Print… and Copy beside it, and what the code is for under it. `shown` draws it shown; `s3` adds that an S3 library also needs its key.
-  function MacRestoreCode(props) {
-    var shownState = React.useState(null), copiedState = React.useState(false);
-    var shown = shownState[0] != null ? shownState[0] : flag(props.shown);
-    var copied = copiedState[0];
-    var code = RESTORE_CODE;
-    var groups = restoreGroups();
-    // Masked: the first two groups, each group between as four dots, then the last group, which stays whole when the row cuts the rest short.
-    var masked = groups.map(function (g, i) { return i < 2 || i === groups.length - 1 ? g : '••••'; });
-    return h('div', { className: 'bae-m-restore' },
-      h('div', { className: 'bae-m-restore-code' },
-        shown ? h('span', { className: 'bae-m-restore-text' }, groups.join(' '))
-          : h('span', { role: 'img', 'aria-label': 'Restore code, partly hidden', className: 'bae-m-restore-masked' },
-            h('span', { 'aria-hidden': true, className: 'bae-m-restore-masked-head' }, masked.slice(0, -1).join(' ')),
-            h('span', { 'aria-hidden': true, className: 'bae-m-restore-masked-tail' }, masked[masked.length - 1])),
-        h(MacButton, { onClick: function () { shownState[1](!shown); } }, shown ? 'Hide' : 'Show'),
-        h(MacButton, null, 'Print…'),
-        h(MacButton, { kind: 'icon', icon: copied ? 'check' : 'copy', label: copied ? 'Copied' : 'Copy', onClick: function () {
-          try { navigator.clipboard.writeText(code); } catch (e) {}
-          copiedState[1](true);
-        } })),
-      h(MacNote, null, RESTORE_NOTE),
-      flag(props.s3) ? h(MacNote, null, RESTORE_S3_NOTE) : null);
+  function desktopRestoreCode(P) {
+    // The library's restore code in Settings: hidden but for its ends until the person shows it, with Print… and Copy beside it, and what the code is for under it. `shown` draws it shown; `s3` adds that an S3 library also needs its key.
+    function RestoreCode(props) {
+      var shownState = React.useState(null), copiedState = React.useState(false);
+      var shown = shownState[0] != null ? shownState[0] : flag(props.shown);
+      var copied = copiedState[0];
+      var code = RESTORE_CODE;
+      var groups = restoreGroups();
+      // Masked: the first two groups, each group between as four dots, then the last group, which stays whole when the row cuts the rest short.
+      var masked = groups.map(function (g, i) { return i < 2 || i === groups.length - 1 ? g : '••••'; });
+      return h('div', { className: 'bae-m-restore' },
+        h('div', { className: 'bae-m-restore-code' },
+          shown ? h('span', { className: 'bae-m-restore-text' }, groups.join(' '))
+            : h('span', { role: 'img', 'aria-label': 'Restore code, partly hidden', className: 'bae-m-restore-masked' },
+              h('span', { 'aria-hidden': true, className: 'bae-m-restore-masked-head' }, masked.slice(0, -1).join(' ')),
+              h('span', { 'aria-hidden': true, className: 'bae-m-restore-masked-tail' }, masked[masked.length - 1])),
+          h(P.Button, { onClick: function () { shownState[1](!shown); } }, shown ? 'Hide' : 'Show'),
+          h(P.Button, null, 'Print…'),
+          h(P.Button, { kind: 'icon', icon: copied ? 'check' : 'copy', label: copied ? 'Copied' : 'Copy', onClick: function () {
+            try { navigator.clipboard.writeText(code); } catch (e) {}
+            copiedState[1](true);
+          } })),
+        h(P.Note, null, RESTORE_NOTE),
+        flag(props.s3) ? h(P.Note, null, RESTORE_S3_NOTE) : null);
+    }
+    return { RestoreCode: RestoreCode };
   }
+  desktopParts(MAC, desktopRestoreCode(MAC));
+  var MacRestoreCode = MAC.RestoreCode;
 
   // The rows that say where a library's data is, as coven records it: the provider, then on S3 the endpoint, region and bucket, and on Dropbox or OneDrive the account and the folder when bae knows them (`account`, `folder`). iCloud has the provider alone.
   function cloudRows(props, provider) {

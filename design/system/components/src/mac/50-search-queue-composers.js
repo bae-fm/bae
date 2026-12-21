@@ -20,7 +20,9 @@
         actions.length ? h('div', { className: 'bae-m-cu-actions' }, actions) : null);
     }
     function Divider() { return h('div', { className: 'bae-m-hairline' }); }
-    return { SidePause: SidePause, ContentUnavailable: ContentUnavailable, Divider: Divider };
+    function SearchSection(props) { return h('div', { className: 'bae-m-searchsection' }, props.title); }
+    function QueueInsertLine() { return h('div', { className: 'bae-m-queue-insert' }); }
+    return { SearchSection: SearchSection, QueueInsertLine: QueueInsertLine, SidePause: SidePause, ContentUnavailable: ContentUnavailable, Divider: Divider };
   }
   desktopParts(MAC, desktopSearchQueue(MAC));
   var MacSidePause = MAC.SidePause, MacContentUnavailable = MAC.ContentUnavailable;
@@ -32,7 +34,7 @@
     // No matches fills the card's 240pt alone, with none of the list's inset around it.
     return h('div', { className: cx('bae-m-searchcard', props.empty && 'bae-m-searchcard-empty'), style: style }, props.empty ? h(MacContentUnavailable, { title: 'No matches' }) : props.children);
   }
-  function MacSearchSection(props) { return h('div', { className: 'bae-m-searchsection' }, props.title); }
+  var MacSearchSection = MAC.SearchSection;
   // One row of a library list on the Mac: Search's results, the artist and composer lists, the composer and work pages' rows.
   // A 44pt cover, the title over a second line 2pt below (a row with a cover and no second line centres its title on the cover; a credit's empty second line holds its height), and `chip` (a status after the title, in the accent: New), `chevron` (a › ending, on a row that picks what it names) and `remove` (a ✕ ending that removes the row). `hover` and `selected` fill it;
   // `loading` is the row before it arrives. `credit` is the text-only row of a credit, which opens nothing. `bleed` lets the fill reach 8pt past
@@ -107,7 +109,7 @@
     return h('div', { className: 'bae-m-track bae-m-track-listed' }, h(MacPlaceholderLine, { width: 40, height: 40, radius: 'radius-artwork', fixed: true }),
       h('div', { style: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 'calc(var(--space-inline) + var(--space-hairline))' } }, h(MacPlaceholderLine, { width: 140, height: 12 }), h(MacPlaceholderLine, { width: 90, height: 10 })));
   }
-  function MacQueueInsertLine() { return h('div', { className: 'bae-m-queue-insert' }); }
+  var MacQueueInsertLine = MAC.QueueInsertLine;
   function MacCastRow(props) {
     var glyph = { cast: 'cast', airplay: 'airplay', upnp: 'tv' }[props.kind || 'cast'];
     // A receiver the person clicks to play on is one button, named as macOS names it: its name and its second line (its kind, or the wait) joined with a comma.

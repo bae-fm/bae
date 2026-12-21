@@ -1,7 +1,7 @@
   // ---- Windows and Linux ----
   // The Windows and Linux app's components: the Mac app's, made for this platform (MAC in mac/10-controls.js says how the two differ). The app has no queue panel yet.
   var GPUI = { glyphs: 'gpui', appIcon: 'linux', sheetClass: 'bae-g-scrim-sheet', face: 'bae-g', windowControls: 'buttons', passwordAutoFill: false, QueuePanel: null };
-  [desktopControls, desktopLibrary, desktopSearchQueue, desktopStorageSync, desktopWelcomeSync, desktopImport, desktopAlbumActions, desktopRatingsLists].forEach(function (make) { desktopParts(GPUI, make(GPUI)); });
+  [desktopControls, desktopCodes, desktopLibrary, desktopPersonPages, desktopSearchQueue, desktopStorageSync, desktopRestoreCode, desktopWelcomeSync, desktopImport, desktopAlbumActions, desktopRatingsLists].forEach(function (make) { desktopParts(GPUI, make(GPUI)); });
   var GpuiAlert = GPUI.Alert, GpuiSheet = GPUI.Sheet, GpuiSheetFooter = GPUI.SheetFooter, GpuiModalHeader = GPUI.ModalHeader;
   var GpuiPopover = GPUI.Popover, GpuiPopUpButton = GPUI.PopUpButton, GpuiSavePanelFormat = GPUI.SavePanelFormat;
   var GpuiSection = GPUI.Section, GpuiBox = GPUI.Box, GpuiNote = GPUI.Note, GpuiDivider = GPUI.Divider;
@@ -30,6 +30,10 @@
     GpuiTrackColumns: GpuiTrackColumns, GpuiSortPill: GpuiSortPill, GpuiSortCriteria: GpuiSortCriteria, GpuiCheckbox: GpuiCheckbox, GpuiArtistGroupHeading: GpuiArtistGroupHeading, GpuiSidePause: GpuiSidePause,
     GpuiContentUnavailable: GpuiContentUnavailable, GpuiNotice: GpuiNotice, GpuiSearchField: GpuiSearchField, GpuiPersonTag: GpuiPersonTag,
     GpuiSwitch: GpuiSwitch, GpuiRadio: GpuiRadio, GpuiPictureChoice: GpuiPictureChoice, GpuiStepper: GpuiStepper, GpuiAccentPicker: GpuiAccentPicker,
+    GpuiRow: GPUI.Row, GpuiInfoTip: GPUI.InfoTip, GpuiSiteLinks: GPUI.SiteLinks,
+    GpuiRecordLinks: GPUI.RecordLinks, GpuiSearchSection: GPUI.SearchSection, GpuiQueueInsertLine: GPUI.QueueInsertLine,
+    GpuiAlbumSketch: GPUI.AlbumSketch, GpuiStep: GPUI.Step, GpuiStepActions: GPUI.StepActions,
+    GpuiScanCode: GPUI.ScanCode, GpuiMatchCode: GPUI.MatchCode, GpuiRestoreCode: GPUI.RestoreCode,
     GpuiProgress: GpuiProgress, GpuiProgressLine: GpuiProgressLine, GpuiPlaceholderLine: GpuiPlaceholderLine, GpuiErrorDetails: GpuiErrorDetails
   });
 

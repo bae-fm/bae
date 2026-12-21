@@ -284,7 +284,16 @@
         h(Artwork, { title: props.name, size: 'size-row-artwork', radius: 'radius-artwork', missing: props.noImage }),
         h('div', { className: 'bae-m-groupheading-text' }, h('div', { className: 'bae-m-groupheading-name' }, props.name)));
     }
-    return { SeekBar: SeekBar, IconButton: IconButton, MoreMenu: MoreMenu, PlayPause: PlayPause, Transport: Transport, VolumeSlider: VolumeSlider, NowPlayingBar: NowPlayingBar, SectionTabs: SectionTabs, ActivityButton: ActivityButton, AvatarButton: AvatarButton, TitleBar: TitleBar, MainWindow: MainWindow, LibraryHeading: LibraryHeading, AlbumGrid: AlbumGrid, AlbumTile: AlbumTile, TrackLead: TrackLead, TrackRow: TrackRow, Eyebrow: Eyebrow, CloseButton: CloseButton, ReleasePicker: ReleasePicker, AlbumHeader: AlbumHeader, HelpTag: HelpTag, AlbumPanel: AlbumPanel, TrackColumns: TrackColumns, SortPill: SortPill, SortCriteria: SortCriteria, Checkbox: Checkbox, ArtistGroupHeading: ArtistGroupHeading };
+    // A sketch of the open album's head at the level of detail `level` names (`less` or `more`), for the Detail setting in Appearance: the title and artist as bars, the release's two lines in words for `more`, then Play, Details and ⋯ as plain shapes. It leaves out the cover, so the one difference between the two levels is what the eye finds.
+    function AlbumSketch(props) {
+      var bar = function (cls, w) { return h('i', { className: 'bae-m-sketch-' + cls, style: { width: w } }); };
+      return h('div', { className: 'bae-m-sketch', 'aria-hidden': true },
+        h('div', { className: 'bae-m-sketch-body' },
+          bar('title', 104), bar('sub', 68),
+          props.level === 'more' ? h('div', { className: 'bae-m-sketch-lines' }, h('span', null, 'Harbor Records HR-1042 · US'), h('span', null, 'CD · 52 min')) : null,
+          h('div', { className: 'bae-m-sketch-actions' }, h('i', { className: 'bae-m-sketch-play' }), h('i', { className: 'bae-m-sketch-btn' }), h('i', { className: 'bae-m-sketch-more' }))));
+    }
+    return { AlbumSketch: AlbumSketch, SeekBar: SeekBar, IconButton: IconButton, MoreMenu: MoreMenu, PlayPause: PlayPause, Transport: Transport, VolumeSlider: VolumeSlider, NowPlayingBar: NowPlayingBar, SectionTabs: SectionTabs, ActivityButton: ActivityButton, AvatarButton: AvatarButton, TitleBar: TitleBar, MainWindow: MainWindow, LibraryHeading: LibraryHeading, AlbumGrid: AlbumGrid, AlbumTile: AlbumTile, TrackLead: TrackLead, TrackRow: TrackRow, Eyebrow: Eyebrow, CloseButton: CloseButton, ReleasePicker: ReleasePicker, AlbumHeader: AlbumHeader, HelpTag: HelpTag, AlbumPanel: AlbumPanel, TrackColumns: TrackColumns, SortPill: SortPill, SortCriteria: SortCriteria, Checkbox: Checkbox, ArtistGroupHeading: ArtistGroupHeading };
   }
   desktopParts(MAC, desktopLibrary(MAC));
   var MacSeekBar = MAC.SeekBar, MacIconButton = MAC.IconButton, MacMoreMenu = MAC.MoreMenu, MacPlayPause = MAC.PlayPause, MacTransport = MAC.Transport, MacVolumeSlider = MAC.VolumeSlider, MacNowPlayingBar = MAC.NowPlayingBar, MacSectionTabs = MAC.SectionTabs, MacActivityButton = MAC.ActivityButton, MacAvatarButton = MAC.AvatarButton, MacTitleBar = MAC.TitleBar, MacMainWindow = MAC.MainWindow, MacLibraryHeading = MAC.LibraryHeading, MacAlbumGrid = MAC.AlbumGrid, MacAlbumTile = MAC.AlbumTile, MacTrackLead = MAC.TrackLead, MacTrackRow = MAC.TrackRow, MacEyebrow = MAC.Eyebrow, MacCloseButton = MAC.CloseButton, MacReleasePicker = MAC.ReleasePicker, MacAlbumHeader = MAC.AlbumHeader, MacHelpTag = MAC.HelpTag, MacAlbumPanel = MAC.AlbumPanel, MacTrackColumns = MAC.TrackColumns, MacSortPill = MAC.SortPill, MacSortCriteria = MAC.SortCriteria, MacCheckbox = MAC.Checkbox, MacArtistGroupHeading = MAC.ArtistGroupHeading;
@@ -308,15 +317,7 @@
       h(MacPlaylistHeader, { name: props.name, owner: props.owner, covers: props.covers, count: props.count, length: props.length, sharing: props.sharing, options: props.options, optionsOpen: props.optionsOpen, highlighted: props.highlighted }),
       h('div', { className: 'bae-m-plpage-tracks' }, props.children));
   }
-  // A sketch of the open album's head at the level of detail `level` names (`less` or `more`), for the Detail setting in Appearance: the title and artist as bars, the release's two lines in words for `more`, then Play, Details and ⋯ as plain shapes. It leaves out the cover, so the one difference between the two levels is what the eye finds.
-  function MacAlbumSketch(props) {
-    var bar = function (cls, w) { return h('i', { className: 'bae-m-sketch-' + cls, style: { width: w } }); };
-    return h('div', { className: 'bae-m-sketch', 'aria-hidden': true },
-      h('div', { className: 'bae-m-sketch-body' },
-        bar('title', 104), bar('sub', 68),
-        props.level === 'more' ? h('div', { className: 'bae-m-sketch-lines' }, h('span', null, 'Harbor Records HR-1042 · US'), h('span', null, 'CD · 52 min')) : null,
-        h('div', { className: 'bae-m-sketch-actions' }, h('i', { className: 'bae-m-sketch-play' }), h('i', { className: 'bae-m-sketch-btn' }), h('i', { className: 'bae-m-sketch-more' }))));
-  }
+  var MacAlbumSketch = MAC.AlbumSketch;
   // The Details sheet's content, for a large MacSheet 1100pt wide, in two columns. On the left, 300pt wide: the cover, then the links to the catalogs that describe the release (`catalogs`, as `MacSiteLinks` takes them). On the right: the album page's own head with no actions (`MacAlbumHeader`: the title, the artist and year, and the release's edition, copy and audio lines, which come from `release`), then the credits (`musicians`, `works`, `production`, `other`), then Done in the sheet's top right corner. The release's files are not here. `release`, `musicians`, `works`, `production` and `other` are "a|b|c" entries separated by semicolons, as `detailEntries` reads them (`release` "label|value", the credits "name|role|tracks", the works "title|composers|tracks" with "+" before a part). Every person and work is a link to their page, the album's artist in the head included, and `hover` draws one link underlined, as it is under the pointer. A section with nothing in it is left out.
   function MacReleaseDetails(props) {
     var fact = {};

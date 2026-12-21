@@ -309,7 +309,55 @@
       return h('div', { className: 'bae-m-sheet-footer' },
         h('div', { className: 'bae-m-sheet-footer-lead' }, list.slice(0, lead)), list.slice(lead));
     }
+    // An ⓘ after a row's name, for what the name can't say in a word: what Discogs is, say. Clicking it opens a popover with `text` (a board draws the open popover with MacPopover, since a box crops what spills out of it).
+    function InfoTip(props) {
+      // The app draws info.circle in the row's body text, regular, as a plain button around the symbol.
+      return h(Glyph, { set: P.glyphs, name: 'info', weight: 'regular', size: tokenPoints('type-body-size'), button: props.label || 'More info', className: 'bae-muted' });
+    }
+    function Row(props) {
+      var trail = kids(props.children);
+      var openFolder = props.chevron === 'open-folder';
+      var chevron = props.chevron ? h(Glyph, {
+        set: P.glyphs, name: 'down', point: 'forward', size: 'small',
+        frame: openFolder ? null : [7, null],
+        className: openFolder ? null : 'bae-m-row-chevron'
+      }) : null;
+      // `copy`: one text, after the note; or a list of {text, after}: with more than one, the note ends in a colon and each is a bullet under it.
+      var copies = props.copy == null || props.copy === '' ? [] : Array.isArray(props.copy) ? props.copy : [{ text: props.copy }];
+      // A row the person clicks is a button, named by its words: on the whole row, or, when the row ends in controls of its own, on its label alone so a button never holds one.
+      var tap = !!(props.onClick || props.chevron || props.action || props.destructive || props.button);
+      // macOS names a clickable row from its texts joined with ", " ("Devices, 2 devices"), where a browser joins them with spaces. A string note is one of them; a note of other content is not.
+      var named = function (parts) { return parts.filter(function (x) { return typeof x === 'string' && x !== ''; }).join(', '); };
+      // A chosen row (`selected`) is the current one, which the Mac reads as the row's selected state.
+      var press = tap ? { role: 'button', 'aria-disabled': props.off ? true : null, 'aria-current': props.selected ? 'true' : null } : {};
+      var rowName = tap ? named([props.label, props.tag, props.note, props.value]) : '';
+      var labelName = tap ? named([props.label, props.tag, props.note]) : '';
+      return h('div', { className: cx('bae-m-row', props.nested && 'bae-m-row-nested', props.nested && props.off && 'bae-m-row-nested-off', !props.nested && props.off && 'bae-off', props.selected && 'bae-m-row-selected', props.action && 'bae-m-row-action', props.destructive && 'bae-m-row-destructive'), role: trail.length ? null : press.role, 'aria-label': tap && !trail.length && rowName ? rowName : null, 'aria-disabled': trail.length ? null : press['aria-disabled'], 'aria-current': trail.length ? null : press['aria-current'], onClick: props.onClick },
+        // `avatar`: a person's name, whose picture (`avatarImage`) or initials lead the row.
+        props.avatar != null ? h('span', { className: 'bae-m-row-lead' }, h(Avatar, { name: props.avatar, image: props.avatarImage, size: 28, set: P.glyphs })) : null,
+        props.label == null ? null : h('span', Object.assign({ className: 'bae-m-row-label' }, trail.length ? press : null, trail.length && labelName ? { 'aria-label': labelName } : null),
+          h('span', { className: 'bae-m-row-title' }, h('span', { className: props.strong ? 'bae-m-row-strong' : null }, props.label), props.tag ? h(StatusChip, null, props.tag) : null, props.info ? h(P.InfoTip, { label: props.infoLabel || 'About ' + props.label }) : null),
+          props.note || copies.length ? h('span', { className: cx('bae-m-row-note', props.noteTone && 'bae-tone-' + props.noteTone) },
+            copies.length > 1 ? [props.note ? props.note + ':' : null, h('ul', { key: 'l', className: 'bae-m-row-notelist' }, copies.map(function (c, i) { return h('li', { key: i }, h(P.CopyText, { hover: props.copyHover, after: c.after }, c.text)); }))]
+              : [props.note, copies.length && props.note ? ' ' : null, copies.length ? h(P.CopyText, { key: 'c', hover: props.copyHover, after: copies[0].after }, copies[0].text) : null]) : null),
+        props.value != null && props.value !== '' ? h('span', { className: cx('bae-m-row-value', props.tone && 'bae-tone-' + props.tone) }, props.tone ? h('span', { className: 'bae-dot', 'aria-hidden': true }) : null, props.value) : null,
+        trail.length ? h('span', { className: 'bae-m-row-trail' }, trail) : null,
+        chevron);
+    }
+    // A window that walks through one step of joining or adding a device, centred in the window: a headline, an optional line under it, then the step's own content and its buttons (MacStepActions), a section apart. The buttons follow what they act on rather than sitting at the window's foot. The welcome window has no title bar text, so the headline is the only place that says where you are.
+    function Step(props) {
+      return h('div', { className: 'bae-m-step' },
+        h('div', { className: 'bae-m-step-head' },
+          h('h2', { className: 'bae-m-step-title' }, props.title),
+          props.text ? h('p', { className: 'bae-m-step-text' }, props.text) : null),
+        props.children);
+    }
+    // A step's buttons, side by side and centred, the default on the right (list it last).
+    function StepActions(props) {
+      return h('div', { className: 'bae-m-step-actions' }, props.children);
+    }
     return { Window: Window, Alert: Alert, Sheet: Sheet, SheetFooter: SheetFooter, PopUpButton: PopUpButton, PopUpFace: PopUpFace,
+      InfoTip: InfoTip, Row: Row, Step: Step, StepActions: StepActions,
       BackButton: BackButton, Item: Item, Button: Button,
       TextField: TextField, PortField: PortField, PinField: PinField, FormField: FormField, Token: Token, ErrorLine: ErrorLine,
       Section: Section, Box: Box, CopyText: CopyText, Disclosure: Disclosure, Note: Note,
@@ -338,18 +386,8 @@
     var words = { starting: 'Starting camera…', denied: 'Camera access is off. Enable it in System Settings, or paste the code below.', unavailable: 'No camera available. Paste the code below instead.' }[state];
     return h('div', { className: cx('bae-m-qrscan', state === 'camera' && 'bae-m-qrscan-camera'), role: state === 'camera' ? 'img' : null, 'aria-label': state === 'camera' ? 'Camera' : null }, words ? h('span', null, words) : null);
   }
-  // A window that walks through one step of joining or adding a device, centred in the window: a headline, an optional line under it, then the step's own content and its buttons (MacStepActions), a section apart. The buttons follow what they act on rather than sitting at the window's foot. The welcome window has no title bar text, so the headline is the only place that says where you are.
-  function MacStep(props) {
-    return h('div', { className: 'bae-m-step' },
-      h('div', { className: 'bae-m-step-head' },
-        h('h2', { className: 'bae-m-step-title' }, props.title),
-        props.text ? h('p', { className: 'bae-m-step-text' }, props.text) : null),
-      props.children);
-  }
-  // A step's buttons, side by side and centred, the default on the right (list it last).
-  function MacStepActions(props) {
-    return h('div', { className: 'bae-m-step-actions' }, props.children);
-  }
+  var MacStep = MAC.Step;
+  var MacStepActions = MAC.StepActions;
   // The Settings window's list of panes, on its inset panel; the window's traffic lights sit over its top. `pane` is the open pane, marked current as the app's sidebar marks its row selected; `status` puts a chip in `statusTone` (warning unless given) on `statusPane`; `statusLabel` names the chip to a screen reader when its own words draw a symbol.
   function MacSettingsSidebar(props) {
     return h('nav', { className: 'bae-m-sidebar', 'aria-label': 'Settings panes' },
@@ -379,41 +417,8 @@
   function MacNested(props) {
     return h('div', { className: 'bae-m-nested' }, kids(props.children));
   }
-  // An ⓘ after a row's name, for what the name can't say in a word: what Discogs is, say. Clicking it opens a popover with `text` (a board draws the open popover with MacPopover, since a box crops what spills out of it).
-  function MacInfoTip(props) {
-    // The app draws info.circle in the row's body text, regular, as a plain button around the symbol.
-    return h(Glyph, { set: 'mac', name: 'info', weight: 'regular', size: tokenPoints('type-body-size'), button: props.label || 'More info', className: 'bae-muted' });
-  }
-  function MacRow(props) {
-    var trail = kids(props.children);
-    var openFolder = props.chevron === 'open-folder';
-    var chevron = props.chevron ? h(Glyph, {
-      set: 'mac', name: 'down', point: 'forward', size: 'small',
-      frame: openFolder ? null : [7, null],
-      className: openFolder ? null : 'bae-m-row-chevron'
-    }) : null;
-    // `copy`: one text, after the note; or a list of {text, after}: with more than one, the note ends in a colon and each is a bullet under it.
-    var copies = props.copy == null || props.copy === '' ? [] : Array.isArray(props.copy) ? props.copy : [{ text: props.copy }];
-    // A row the person clicks is a button, named by its words: on the whole row, or, when the row ends in controls of its own, on its label alone so a button never holds one.
-    var tap = !!(props.onClick || props.chevron || props.action || props.destructive || props.button);
-    // macOS names a clickable row from its texts joined with ", " ("Devices, 2 devices"), where a browser joins them with spaces. A string note is one of them; a note of other content is not.
-    var named = function (parts) { return parts.filter(function (x) { return typeof x === 'string' && x !== ''; }).join(', '); };
-    // A chosen row (`selected`) is the current one, which the Mac reads as the row's selected state.
-    var press = tap ? { role: 'button', 'aria-disabled': props.off ? true : null, 'aria-current': props.selected ? 'true' : null } : {};
-    var rowName = tap ? named([props.label, props.tag, props.note, props.value]) : '';
-    var labelName = tap ? named([props.label, props.tag, props.note]) : '';
-    return h('div', { className: cx('bae-m-row', props.nested && 'bae-m-row-nested', props.nested && props.off && 'bae-m-row-nested-off', !props.nested && props.off && 'bae-off', props.selected && 'bae-m-row-selected', props.action && 'bae-m-row-action', props.destructive && 'bae-m-row-destructive'), role: trail.length ? null : press.role, 'aria-label': tap && !trail.length && rowName ? rowName : null, 'aria-disabled': trail.length ? null : press['aria-disabled'], 'aria-current': trail.length ? null : press['aria-current'], onClick: props.onClick },
-      // `avatar`: a person's name, whose picture (`avatarImage`) or initials lead the row.
-      props.avatar != null ? h('span', { className: 'bae-m-row-lead' }, h(Avatar, { name: props.avatar, image: props.avatarImage, size: 28 })) : null,
-      props.label == null ? null : h('span', Object.assign({ className: 'bae-m-row-label' }, trail.length ? press : null, trail.length && labelName ? { 'aria-label': labelName } : null),
-        h('span', { className: 'bae-m-row-title' }, h('span', { className: props.strong ? 'bae-m-row-strong' : null }, props.label), props.tag ? h(StatusChip, null, props.tag) : null, props.info ? h(MacInfoTip, { label: props.infoLabel || 'About ' + props.label }) : null),
-        props.note || copies.length ? h('span', { className: cx('bae-m-row-note', props.noteTone && 'bae-tone-' + props.noteTone) },
-          copies.length > 1 ? [props.note ? props.note + ':' : null, h('ul', { key: 'l', className: 'bae-m-row-notelist' }, copies.map(function (c, i) { return h('li', { key: i }, h(MacCopyText, { hover: props.copyHover, after: c.after }, c.text)); }))]
-            : [props.note, copies.length && props.note ? ' ' : null, copies.length ? h(MacCopyText, { key: 'c', hover: props.copyHover, after: copies[0].after }, copies[0].text) : null]) : null),
-      props.value != null && props.value !== '' ? h('span', { className: cx('bae-m-row-value', props.tone && 'bae-tone-' + props.tone) }, props.tone ? h('span', { className: 'bae-dot', 'aria-hidden': true }) : null, props.value) : null,
-      trail.length ? h('span', { className: 'bae-m-row-trail' }, trail) : null,
-      chevron);
-  }
+  var MacInfoTip = MAC.InfoTip;
+  var MacRow = MAC.Row;
   // A row of a MacBox whose label takes a column labelWidth wide and whose field fills the rest.
   function MacFieldRow(props) {
     var fieldId = React.useId();

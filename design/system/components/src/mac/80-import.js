@@ -16,7 +16,13 @@
         h(ProgressBar, { value: isNaN(value) ? null : value, className: 'bae-m-pline-bar', label: props.label }),
         props.detail ? h('span', { className: 'bae-m-pline-detail' }, props.detail) : null);
     }
-    return { SearchField: SearchField, ProgressLine: ProgressLine };
+    // Every catalog that describes a release, as a wrapped row of links to each catalog's page, in the order core lists them (`records`: catalog names, comma-separated).
+    // `buttons`: each is a button that opens the page, as on a found album's card, rather than a link.
+    // Each link ends in arrow.up.right at the chip text's small image scale, which draws it at 8.3 points, in the 12 point square the app frames it in.
+    function RecordLinks(props) {
+      return h('span', { className: 'bae-m-reclinks' }, list(props.records).map(function (s) { return h(props.buttons ? 'button' : 'a', props.buttons ? { key: s, type: 'button', className: 'bae-m-reclink bae-m-reclink-button' } : { key: s, href: '#', className: 'bae-m-reclink' }, s, h(Glyph, { set: P.glyphs, name: 'external', size: 8.3, frame: [12, 12] })); }));
+    }
+    return { RecordLinks: RecordLinks, SearchField: SearchField, ProgressLine: ProgressLine };
   }
   desktopParts(MAC, desktopImport(MAC));
   var MacSearchField = MAC.SearchField, MacProgressLine = MAC.ProgressLine;
@@ -542,12 +548,7 @@
       props.scanning ? h('span', { key: 'a', className: 'bae-m-idchip-scanning' }, h('span', { className: 'bae-m-idchip-wait' }, 'Reading artwork…')) : null,
       opened ? valuesPopover(opened[1].split(' · ')) : null);
   }
-  // Every catalog that describes a release, as a wrapped row of links to each catalog's page, in the order core lists them (`records`: catalog names, comma-separated).
-  // `buttons`: each is a button that opens the page, as on a found album's card, rather than a link.
-  // Each link ends in arrow.up.right at the chip text's small image scale, which draws it at 8.3 points, in the 12 point square the app frames it in.
-  function MacRecordLinks(props) {
-    return h('span', { className: 'bae-m-reclinks' }, list(props.records).map(function (s) { return h(props.buttons ? 'button' : 'a', props.buttons ? { key: s, type: 'button', className: 'bae-m-reclink bae-m-reclink-button' } : { key: s, href: '#', className: 'bae-m-reclink' }, s, h(Glyph, { set: 'mac', name: 'external', size: 8.3, frame: [12, 12] })); }));
-  }
+  var MacRecordLinks = MAC.RecordLinks;
   // Find online's pressings as one table: each album (MacReleaseGroup, the children) and its pressings, on one grid that every row shares, so each column starts at one x on every row. The columns are the year, the label, the catalog number, the country, the format and the details, then one for each identifier kind the band found (`kinds`, comma-separated in the band's order), then the chevron. The kinds' names head their columns once, above the first album; the other columns have no headings. A title search's or a typed search's results have no identifier columns.
   // Each column but the details is as wide as its widest cell, and never narrower: the year at least 48pt (MacPressingRow's year cell holds 40pt of it, the row's inset the rest), the label at least 200pt (its cell's least width). The details column takes the spare width, at least 150pt, so a table wider than its box runs past the box's edge. The chevron's column is its 11pt frame and a section's space before it.
   var PressingKinds = React.createContext([]);

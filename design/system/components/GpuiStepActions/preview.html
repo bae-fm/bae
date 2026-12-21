@@ -1,0 +1,13 @@
+<!-- @dsCard section="Windows and Linux" group="Welcome, joining and adding a device" height=160 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiStepActions</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null, W('Two buttons', h(B.GpuiStepActions, null, h(B.GpuiButton, null, 'Cancel'), h(B.GpuiButton, { kind: 'primary' }, 'Join')))));
+</script>
+</body>
+</html>

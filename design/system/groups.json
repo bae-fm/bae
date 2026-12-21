@@ -1494,11 +1494,19 @@
           },
           {
             "name": "What sits in a row",
-            "about": "A row can show text to copy, a leading glyph beside its text or a grid of facts.",
+            "about": "A row can show an info tip, text to copy, a leading glyph or a grid of facts.",
             "components": [
               "GpuiCopyText",
               "GpuiItem",
-              "GpuiFactsGrid"
+              "GpuiFactsGrid",
+              "GpuiInfoTip"
+            ]
+          },
+          {
+            "name": "Rows",
+            "about": "A box's rows.",
+            "components": [
+              "GpuiRow"
             ]
           }
         ]
@@ -1587,9 +1595,17 @@
           },
           {
             "name": "Artists and composers",
-            "about": "The heading over an artist's albums when the grid is grouped by artist.",
+            "about": "The heading over an artist’s albums and the links to sites that describe the artist or composer.",
             "components": [
-              "GpuiArtistGroupHeading"
+              "GpuiArtistGroupHeading",
+              "GpuiSiteLinks"
+            ]
+          },
+          {
+            "name": "Rows and search",
+            "about": "A heading in search names a kind of result.",
+            "components": [
+              "GpuiSearchSection"
             ]
           }
         ]
@@ -1600,9 +1616,10 @@
         "subgroups": [
           {
             "name": "The panel",
-            "about": "The open album, as it opens under its tile.",
+            "about": "The album panel and the sketches that show its levels of detail.",
             "components": [
-              "GpuiAlbumPanel"
+              "GpuiAlbumPanel",
+              "GpuiAlbumSketch"
             ]
           },
           {
@@ -1684,6 +1701,55 @@
             "components": [
               "GpuiTrackRow",
               "GpuiTrackLead"
+            ]
+          },
+          {
+            "name": "Queue sections",
+            "about": "The insertion line shows where a dragged track will go.",
+            "components": [
+              "GpuiQueueInsertLine"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Welcome, joining and adding a device",
+        "about": "The welcome steps let a person or a device join the library.",
+        "subgroups": [
+          {
+            "name": "Joining: steps and codes",
+            "about": "A step shows what to do, with buttons and a code to scan or match.",
+            "components": [
+              "GpuiStep",
+              "GpuiStepActions",
+              "GpuiScanCode",
+              "GpuiMatchCode"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Sync and sharing",
+        "about": "Settings shows the library’s restore code.",
+        "subgroups": [
+          {
+            "name": "The restore code",
+            "about": "The library's restore code, as Settings shows it.",
+            "components": [
+              "GpuiRestoreCode"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Import",
+        "about": "Catalog records describe the release a folder contains.",
+        "subgroups": [
+          {
+            "name": "Identifiers and links",
+            "about": "Links open each catalog’s page for the release.",
+            "components": [
+              "GpuiRecordLinks"
             ]
           }
         ]
