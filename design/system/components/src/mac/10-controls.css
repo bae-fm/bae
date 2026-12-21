@@ -14,7 +14,9 @@
 /* MacSheet, MacAlert and MacSidePause share a raised face. AppKit adds a window frame to an attached sheet. */
 .bae-m-face-sheet { background: var(--elevated); border-radius: var(--radius-panel); box-shadow: 0 10px 30px var(--shadow); color: var(--text-primary); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); }
 /* macOS's alert, as NSAlert draws it on a sheet: 260 points wide on macOS's own corners, the icon and words 20 points in, the buttons 16, and 16 points between the icon, the words, the box or causes, and the buttons. */
-.bae-m-alert { box-sizing: border-box; width: 260px; background: var(--glass); backdrop-filter: blur(var(--size-glass-blur)); color: var(--on-glass); padding: calc(var(--space-edge) + var(--space-inline)) var(--space-edge) var(--space-edge); display: flex; flex-direction: column; align-items: stretch; text-align: start; border-radius: var(--bae-m-alert-radius);
+.bae-m-alert { box-sizing: border-box; width: 260px; background: var(--glass); color: var(--on-glass); padding: calc(var(--space-edge) + var(--space-inline)) var(--space-edge) var(--space-edge); display: flex; flex-direction: column; align-items: stretch; text-align: start; border-radius: var(--bae-m-alert-radius);
+  /* The alert glass keeps more of the contrast and colour of the artwork behind it. */
+  backdrop-filter: blur(calc(var(--size-glass-blur) * 0.75)) saturate(1.25);
   /* The glass catches light along its top and bottom edges, with a weaker highlight along the sides. */
   background-image: linear-gradient(
     var(--hairline-strong) 0.5px,
