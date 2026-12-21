@@ -452,9 +452,8 @@ extension WorkBudgets {
         .importPane(.pickPressing): 1241,
         .importPane(.editAlbumTitle): 25,
         // As the picker closes, the window becomes key again and the sheet
-        // ends; in some runs SwiftUI lays the closing sheet out once more
-        // as it updates the window for the two, 59 questions.
-        .importPane(.changeCover): 667,
+        // ends, and SwiftUI updates the window for the two.
+        .importPane(.changeCover): 608,
         .importPane(.startImport): 100,
         .importList(.showAllFound): 457,
         .importList(.showNeedsYouFound): 332,

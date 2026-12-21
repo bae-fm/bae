@@ -137,9 +137,9 @@ extension WorkBudgets {
 
     static let changeImportCoverTurns = TurnException(
         interaction: .importPane(.changeCover),
-        turns: 7,
+        turns: 6,
         reason:
-            "The cover picker shows the write in progress and closes, and the pane receives and loads the new cover. As the picker closes, the window becomes key again and the sheet ends, and SwiftUI updates the window for the two in one turn of the main run loop or in two."
+            "The cover picker shows the write in progress and closes, and the pane receives and loads the new cover. As the picker closes, the window becomes key again and the sheet ends, and SwiftUI updates the window for the two."
     )
 
     static let changeImportCoverExceptions = exceptions(
