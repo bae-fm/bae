@@ -16,7 +16,7 @@
 .bae-m-isb-ind { position: relative; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; }
 .bae-m-isb-dot { position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; border-radius: 999px; background: var(--accent); }
 .bae-m-isb-list { flex: 1; overflow: hidden; }
-.bae-m-igh { display: flex; align-items: center; gap: var(--space-compact); padding: var(--space-related) var(--space-group) var(--space-inline); font: var(--type-strong-weight) var(--type-strong-size)/var(--type-strong-line-height) var(--font-sans); color: var(--text-secondary); }
+.bae-m-igh { display: flex; align-items: center; gap: var(--space-compact); padding: var(--space-related) var(--space-group) var(--space-inline); background: var(--surface); font: var(--type-strong-weight) var(--type-strong-size)/var(--type-strong-line-height) var(--font-sans); color: var(--text-secondary); }
 .bae-m-irow { position: relative; display: flex; align-items: center; gap: var(--space-related); padding: var(--space-compact) var(--space-group); }
 .bae-m-irow-grouped { padding-left: calc(var(--space-section) + var(--space-compact)); }
 .bae-m-irow-rail { position: absolute; left: 16px; top: 0; bottom: 0; width: 1px; background: var(--hairline); }
