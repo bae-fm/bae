@@ -21,33 +21,26 @@ extension ShotScene {
         ),
     ]
 
-    /// The popover hanging from the middle of a 120 by 22 point control, 8
-    /// points under it (the gap below, measured to the view's frame, puts the
-    /// body where the board draws it), its arrow in the middle of its upper edge.
+    /// The popover centred under the preview's 22 point control, with its
+    /// face a related space below the control.
     private static func centredPopover(_ id: String) -> ShotScene {
         let bodyWidth: CGFloat = 280 + 2 * 14
-        let gap: CGFloat = 13
+        let bodyTop = 22 + ThemeSpace.related
         return component(id, width: 842, height: 160) {
-            VStack(spacing: 0) {
-                Color.clear.frame(width: 120, height: 22)
+            ZStack(alignment: .top) {
+                Color.clear
                 MacPopoverInPlace(
                     arrowSide: .top,
                     arrowOffset: bodyWidth / 2
                 ) {
-                    Text("Popover content")
-                        .themeText(.body)
-                        .foregroundStyle(Theme.textSecondary)
-                        .padding(ThemeSpace.group + 1)
-                        .frame(width: 280, alignment: .leading)
-                        .padding(14)
+                    popoverContent(padded: true)
                 }
                 .padding(
                     .top,
-                    gap - MacPopoverMetrics.arrowLength
+                    bodyTop - MacPopoverMetrics.arrowLength
                         - MacPopoverMetrics.shadowRoom
                 )
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
     }
 
@@ -73,12 +66,7 @@ extension ShotScene {
                     arrowSide: arrowSide,
                     arrowOffset: bodyWidth - arrowFromTrailing
                 ) {
-                    Text("Popover content")
-                        .themeText(.body)
-                        .foregroundStyle(Theme.textSecondary)
-                        .padding(ThemeSpace.group + 1)
-                        .frame(width: 280, alignment: .leading)
-                        .padding(padded ? 14 : 0)
+                    popoverContent(padded: padded)
                 }
                 .padding(
                     arrowSide == .top ? .top : .bottom,
@@ -87,5 +75,14 @@ extension ShotScene {
                 .padding(.trailing, -shadowRoom)
             }
         }
+    }
+
+    private static func popoverContent(padded: Bool) -> some View {
+        PreviewSlot("Popover content")
+            .themeText(.body)
+            .frame(width: 280)
+            .padding(.top, padded ? ThemeSpace.inline : 0)
+            .padding(.horizontal, padded ? 14 : 0)
+            .padding(.bottom, padded ? 14 : 0)
     }
 }
