@@ -12,5 +12,10 @@ title = "bae boards: home, import, storage"
 launch = "home"
 pages = ["home", "album", "playlists", "loading", "search", "import", "storage"]
 
+[[canvas]]
+title = "bae boards: Windows and Linux"
+launch = "gpui-library"
+pages = ["gpui-library", "gpui-playback"]
+
 [design_system]
 title = "bae"

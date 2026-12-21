@@ -21,13 +21,15 @@ draws boards with the same one.
 
 Yellow notes beside a row name what the code needs.
 
-A canvas holds at most 512 files, so the boards are published as two
+A canvas holds at most 512 files, so the boards are published as three
 canvases, split by page:
 
 - "bae boards: welcome, settings, library": the Welcome, Settings, Sync
   setup, Sync and devices, People, and Logo and icons pages.
 - "bae boards: home, import, storage": the Library, Album, Playlists,
   Playback, Search, Import and Storage pages.
+- "bae boards: Windows and Linux": the Windows and Linux Library and Playback
+  pages.
 
 `canvases.toml` names each canvas and the design system ("bae") by title, and
 the publish finds each one on whichever claude.ai account Claude Code is

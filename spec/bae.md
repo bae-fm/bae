@@ -115,7 +115,16 @@ releases. A phone browses, downloads and plays them.
 | Export and save files | yes | no |
 
 The macOS app is the full desktop app. The planned Windows and Linux app,
-`apps/bae-gpui`, uses GPUI and calls the bridge crates directly from Rust.
+`apps/bae-gpui`, uses GPUI and calls the bridge crates directly from Rust. The
+Windows and Linux app draws the macOS app's screens with the same layout,
+colours and controls, with four differences:
+
+- The app draws its text in Inter, which it bundles.
+- The app draws its glyphs from Material Symbols, because Apple licenses SF
+  Symbols for Apple's platforms only.
+- The app draws its own title bar, which ends with the Minimize, Maximize and
+  Close buttons at the top right, and draws no traffic lights.
+- Shortcuts use Ctrl where the macOS app's use ⌘.
 
 On macOS, when a menu opens in the focused window, the window keeps focus.
 The open menu handles arrow keys, Return and Escape.

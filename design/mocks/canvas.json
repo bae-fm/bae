@@ -7177,6 +7177,150 @@
    "w": 402,
    "x": 4814,
    "y": 1656
+  },
+  "gpui.library.albums.dc.html": {
+   "h": 760,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Albums",
+   "w": 1200,
+   "x": 0,
+   "y": 480
+  },
+  "gpui.library.albums.scrolled.dc.html": {
+   "h": 760,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Albums, scrolled",
+   "w": 1200,
+   "x": 1280,
+   "y": 480
+  },
+  "gpui.library.albums.empty.dc.html": {
+   "h": 760,
+   "page": "gpui-library",
+   "title": "Windows and Linux: empty library",
+   "w": 1200,
+   "x": 2560,
+   "y": 480
+  },
+  "gpui.library.albums.failed.dc.html": {
+   "h": 760,
+   "page": "gpui-library",
+   "title": "Windows and Linux: the library failed to load",
+   "w": 1200,
+   "x": 3840,
+   "y": 480
+  },
+  "gpui.library.albums.inactive.dc.html": {
+   "h": 760,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Albums, the window inactive",
+   "w": 1200,
+   "x": 5120,
+   "y": 480
+  },
+  "gpui.library.albums.no-covers.dc.html": {
+   "h": 760,
+   "page": "gpui-library",
+   "title": "Windows and Linux: albums without covers",
+   "w": 1200,
+   "x": 6400,
+   "y": 480
+  },
+  "gpui.library.albums.album-open.dc.html": {
+   "h": 1020,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Album, opened in the grid",
+   "w": 1200,
+   "x": 7680,
+   "y": 480
+  },
+  "gpui.library.albums.album-open-more-detail.dc.html": {
+   "h": 1020,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Album, opened in the grid, with More detail",
+   "w": 1200,
+   "x": 8960,
+   "y": 480
+  },
+  "gpui.library.albums.album-two-releases.dc.html": {
+   "h": 1020,
+   "page": "gpui-library",
+   "title": "Windows and Linux: album with two releases, on another Mac",
+   "w": 1200,
+   "x": 10240,
+   "y": 480
+  },
+  "gpui.library.albums.album-not-on-this-device.dc.html": {
+   "h": 1020,
+   "page": "gpui-library",
+   "title": "Windows and Linux: Album not on this device, its help tag showing",
+   "w": 1200,
+   "x": 11520,
+   "y": 480
+  },
+  "gpui.library.albums.grouped.dc.html": {
+   "h": 760,
+   "page": "gpui-library",
+   "title": "Windows and Linux: grouped by artist",
+   "w": 1200,
+   "x": 0,
+   "y": 2140
+  },
+  "gpui.library.albums.grouped-scrolled.dc.html": {
+   "h": 760,
+   "page": "gpui-library",
+   "title": "Windows and Linux: grouped by artist, scrolled",
+   "w": 1200,
+   "x": 1280,
+   "y": 2140
+  },
+  "gpui.library.albums.sorted-two-fields.dc.html": {
+   "h": 760,
+   "page": "gpui-library",
+   "title": "Windows and Linux: sorted by two fields",
+   "w": 1200,
+   "x": 2560,
+   "y": 2140
+  },
+  "gpui.playback.bar.waiting-on-cloud.dc.html": {
+   "h": 760,
+   "page": "gpui-playback",
+   "title": "Windows and Linux: waiting on the cloud",
+   "w": 1200,
+   "x": 0,
+   "y": 480
+  },
+  "gpui.playback.bar.nothing-played.dc.html": {
+   "h": 760,
+   "page": "gpui-playback",
+   "title": "Windows and Linux: nothing played yet",
+   "w": 1200,
+   "x": 1280,
+   "y": 480
+  },
+  "gpui.playback.bar.track-menu.dc.html": {
+   "h": 760,
+   "page": "gpui-playback",
+   "title": "Windows and Linux: the now-playing bar, the track\u2019s menu",
+   "w": 1200,
+   "x": 2560,
+   "y": 480
+  },
+  "gpui.playback.bar.side-ended.dc.html": {
+   "h": 760,
+   "page": "gpui-playback",
+   "title": "Windows and Linux: side ended, with a countdown",
+   "w": 1200,
+   "x": 3840,
+   "y": 480
+  },
+  "gpui.playback.bar.side-ended-no-pause.dc.html": {
+   "h": 760,
+   "page": "gpui-playback",
+   "title": "Windows and Linux: side ended, pausing turned off",
+   "w": 1200,
+   "x": 5120,
+   "y": 480
   }
  },
  "createdOnFiles": {
@@ -7371,7 +7515,12 @@
   "row-ios-album-1",
   "row-ios-playlists-2",
   "row-ios-playlists-1",
-  "row-ios-search-1"
+  "row-ios-search-1",
+  "canvas-key-gpui-library",
+  "canvas-key-gpui-playback",
+  "row-gpui-albums",
+  "row-gpui-lib-head",
+  "row-gpui-np"
  ],
  "notes": {
   "canvas-key-settings": {
@@ -8979,6 +9128,53 @@
    "w": 240,
    "maxW": 2370,
    "page": "search"
+  },
+  "canvas-key-gpui-library": {
+   "bold": true,
+   "fill": "purple",
+   "page": "gpui-library",
+   "size": 40,
+   "text": "Key\nBoards: bae as it should work.\nYellow notes: what the code needs, kept as items in the work queue.",
+   "w": 720,
+   "x": 0,
+   "y": -520
+  },
+  "canvas-key-gpui-playback": {
+   "bold": true,
+   "fill": "purple",
+   "page": "gpui-playback",
+   "size": 40,
+   "text": "Key\nBoards: bae as it should work.\nYellow notes: what the code needs, kept as items in the work queue.",
+   "w": 720,
+   "x": 0,
+   "y": -520
+  },
+  "row-gpui-albums": {
+   "kind": "title1",
+   "maxW": 12720,
+   "page": "gpui-library",
+   "text": "Albums and the open album: Windows and Linux",
+   "w": 240,
+   "x": 0,
+   "y": 240
+  },
+  "row-gpui-lib-head": {
+   "kind": "title1",
+   "maxW": 3760,
+   "page": "gpui-library",
+   "text": "Heading, sort, grouping: Windows and Linux",
+   "w": 240,
+   "x": 0,
+   "y": 1900
+  },
+  "row-gpui-np": {
+   "kind": "title1",
+   "maxW": 6320,
+   "page": "gpui-playback",
+   "text": "Now playing, pause between sides: Windows and Linux",
+   "w": 240,
+   "x": 0,
+   "y": 240
   }
  },
  "order": [
@@ -9851,7 +10047,25 @@
   "android.library.person.merge.dc.html",
   "android.library.person.merge-confirm.dc.html",
   "android.library.person.merged.dc.html",
-  "mac.playback.side-history.track-menu.dc.html"
+  "mac.playback.side-history.track-menu.dc.html",
+  "gpui.library.albums.dc.html",
+  "gpui.library.albums.scrolled.dc.html",
+  "gpui.library.albums.empty.dc.html",
+  "gpui.library.albums.failed.dc.html",
+  "gpui.library.albums.inactive.dc.html",
+  "gpui.library.albums.no-covers.dc.html",
+  "gpui.library.albums.album-open.dc.html",
+  "gpui.library.albums.album-open-more-detail.dc.html",
+  "gpui.library.albums.album-two-releases.dc.html",
+  "gpui.library.albums.album-not-on-this-device.dc.html",
+  "gpui.library.albums.grouped.dc.html",
+  "gpui.library.albums.grouped-scrolled.dc.html",
+  "gpui.library.albums.sorted-two-fields.dc.html",
+  "gpui.playback.bar.waiting-on-cloud.dc.html",
+  "gpui.playback.bar.nothing-played.dc.html",
+  "gpui.playback.bar.track-menu.dc.html",
+  "gpui.playback.bar.side-ended.dc.html",
+  "gpui.playback.bar.side-ended-no-pause.dc.html"
  ],
  "pages": [
   {
@@ -9905,6 +10119,14 @@
   {
    "id": "logo",
    "name": "Logo and icons"
+  },
+  {
+   "id": "gpui-library",
+   "name": "Windows and Linux: Library"
+  },
+  {
+   "id": "gpui-playback",
+   "name": "Windows and Linux: Playback"
   }
  ],
  "title": "bae mocks"
