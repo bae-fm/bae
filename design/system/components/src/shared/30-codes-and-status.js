@@ -248,12 +248,13 @@
   // `look.quiet` draws it with no fill, the screen's text; `look.centered` centres everything in the space it's given (a view that failed whole), its glyph drawn by the caller in the title line (noticeGlyph); `look.stage` is for the lightbox's dark stage: the stage's text colours, and the caller passes `stage` to the notice's buttons; `look.platform` is the app's own class (bae-m-notice-box or bae-a-notice-box). `look.android` leads with Android's ring (`set: 'ring'`) in place of the macOS glyph.
   // The notice's glyph; centred, grey, in front of the title (it says something went wrong and nothing more).
   // A Mac notice sets its SF Symbol semibold at 1.19 times the words beside it, as MacNotice's glyphFont: the body text, or a centred notice's heading, whose glyph MacNotice frames one heading line tall.
+  // At the iPhone notice's icon size the system gives the circular glyph 80 pixels of width at 3x, so the notice text starts after that frame.
   function noticeGlyph(tone, icon, look) {
     if (icon === false || !STATUS_MATERIAL[tone]) return null;
     var muted = !!look.centered;
     return h('span', { className: 'bae-notice-icon' }, look.android
       ? h(StatusGlyph, { tone: tone, set: 'ring', inline: true, muted: muted })
-      : look.ios ? h(StatusGlyph, { tone: tone, set: 'mac', size: tokenPoints('icon-large-ios'), weight: 'semibold', muted: muted })
+      : look.ios ? h(StatusGlyph, { tone: tone, set: 'mac', size: tokenPoints('icon-large-ios'), weight: 'semibold', frame: [80 / 3, null], muted: muted })
       : h(StatusGlyph, { tone: tone, set: 'mac', size: 1.19 * tokenPoints(look.centered ? 'type-heading-size' : 'type-body-size'), weight: 'semibold', frame: look.centered ? [null, tokenPoints('type-heading-line-height')] : null, muted: muted }));
   }
   function NoticeBox(tone, icon, body, look) {
