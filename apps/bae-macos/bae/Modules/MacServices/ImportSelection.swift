@@ -237,22 +237,18 @@ public final class ImportSelection {
         }
         // The read counts as a command until its answer is applied, so a
         // test's settle waits for it.
-        keysRead.replace { [weak self, unanswered] in
-            await UnansweredCommand.run(counting: unanswered) {
-                do {
-                    let found = try await read(operations, request)
-                    try Task.checkCancellation()
-                    guard let self else { return }
-                    self.replace(
-                        adding ? self.keys.union(found) : Set(found)
-                    )
-                }
-                catch is CancellationError {}
-                catch {
-                    self?.onError(error)
-                }
-            }
-        }
+        keysRead.replace(
+            "Selection keys read",
+            starting: { [unanswered] in
+                UnansweredCommand.task(counting: unanswered, $0)
+            },
+            work: { try await read(operations, request) },
+            onSuccess: { [weak self] found in
+                guard let self else { return }
+                replace(adding ? keys.union(found) : Set(found))
+            },
+            onError: { [weak self] in self?.onError($0) }
+        )
     }
 
     private func replace(_ keys: Set<Data>) {
