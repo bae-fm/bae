@@ -47,7 +47,7 @@
       h('div', { className: 'bae-i-searchfield bae-i-searchfield-active' }, iosGlyph('search', 'icon-medium'),
         h('span', { className: cx('bae-i-searchfield-text', search && 'bae-i-searchfield-value'), role: 'textbox', 'aria-label': 'Search', 'aria-placeholder': prompt },
           search ? null : caret,
-          search || h('span', { 'aria-hidden': true }, prompt),
+          search || h('span', { className: 'bae-i-searchfield-prompt', 'aria-hidden': true }, prompt),
           search ? caret : null),
         search ? h('button', { type: 'button', className: 'bae-i-searchfield-clear', 'aria-label': 'Clear' }, iosGlyph('removefill', 'icon-medium')) : null),
       h(IosButton, { kind: 'plain' }, 'Cancel')));
