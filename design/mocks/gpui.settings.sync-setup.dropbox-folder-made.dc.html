@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Windows and Linux: Set up a cloud home, Dropbox, new folder made</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/bae/tokens.css">
+<link rel="stylesheet" href="ds/bae/components/bundle.css">
+<script src="ds/bae/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:var(--elevated)}
+</style>
+</helmet>
+<x-import component-from-global-scope="Bae.GpuiSettingsWindow" pane="Library" title="Library">
+  <x-import component-from-global-scope="Bae.GpuiBox">
+    <x-import component-from-global-scope="Bae.GpuiRow" label="Name" value="Home music">
+      <x-import component-from-global-scope="Bae.GpuiButton">Rename…</x-import>
+    </x-import>
+    <x-import component-from-global-scope="Bae.GpuiRow" label="Library folder">
+      <x-import component-from-global-scope="Bae.GpuiButton">Open folder</x-import>
+    </x-import>
+  </x-import>
+  <x-import component-from-global-scope="Bae.GpuiSection">
+    <x-import component-from-global-scope="Bae.GpuiBox">
+      <x-import component-from-global-scope="Bae.GpuiRow" label="Sync" value="Not synced" chevron="{{yes}}" note="This library is only on this computer.">
+        <x-import component-from-global-scope="Bae.GpuiButton">Set up a cloud home…</x-import>
+      </x-import>
+    </x-import>
+  </x-import>
+  <x-import component-from-global-scope="Bae.GpuiSheet" title="Set up a cloud home: Dropbox" overlay="{{yes}}">
+    <x-import component-from-global-scope="Bae.GpuiFolderPicker" state="made"></x-import>
+    <x-import component-from-global-scope="Bae.GpuiSheetFooter" split="2">
+      <x-import component-from-global-scope="Bae.GpuiButton">New folder…</x-import>
+      <x-import component-from-global-scope="Bae.GpuiButton">Look again</x-import>
+      <x-import component-from-global-scope="Bae.GpuiButton">Cancel</x-import>
+      <x-import component-from-global-scope="Bae.GpuiButton" kind="primary">Set up</x-import>
+    </x-import>
+  </x-import>
+</x-import>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":690,"height":600}}'>
+class Component extends DCLogic {
+  renderVals() { return { yes: true }; }
+}
+</script>
+</body>
+</html>

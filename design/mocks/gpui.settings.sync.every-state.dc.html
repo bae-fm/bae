@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Windows and Linux: Sync status, new restore code</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/bae/tokens.css">
+<link rel="stylesheet" href="ds/bae/components/bundle.css">
+<script src="ds/bae/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:var(--elevated)}
+</style>
+</helmet>
+<div style="width: 484px; box-sizing: border-box; padding: var(--space-related) 0 var(--space-edge); background: var(--elevated);">
+  <x-import component-from-global-scope="Bae.GpuiSyncStatus" status="New restore code" tone="warning" cause="You made the new code on your iPhone. Enter the new restore code to restore the library on this computer. You will lose changes this computer has not sent." fix="Enter restore code…" last-synced="2 hours ago"></x-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":484,"height":240}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

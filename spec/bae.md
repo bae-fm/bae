@@ -121,7 +121,7 @@ Wayland and X11: it opens its window on Wayland when `WAYLAND_DISPLAY` names a
 display, and otherwise on X11 when `DISPLAY` names one. So far it opens one
 empty window titled "bae" with the standard tone's background in the window's
 appearance. The Windows and Linux app draws the macOS app's
-screens with the same layout, colours and controls, with six differences:
+screens with the same layout, colours and controls, with these differences:
 
 - The app draws its text in Inter, which it bundles.
 - The app draws its glyphs from Material Symbols, because Apple licenses SF
@@ -133,6 +133,10 @@ screens with the same layout, colours and controls, with six differences:
 - Storage move labels say *This computer* on Windows and Linux and *This Mac*
   on macOS.
   Settings uses the same terms in running text as *this computer* and *this Mac*.
+- Library settings offers *Open folder* to open the library folder in the
+  file manager. Like the Mac, Windows and Linux support local libraries and
+  cloud setup. They omit iCloud (§6.2). Linux offers *Copy code*
+  for invites. Windows also offers *Share…* (§5.6).
 - The app draws menus, popovers, sheets and alerts inside the window. Sheets
   and alerts use opaque panels in bae's colours.
 
@@ -5429,7 +5433,8 @@ indicates progress without a count. While the sync state says this device
 is offline, the screen says the code shows
 there once this device is online and the provider has shared the library with
 the address; once the library is shared it shows the code to scan or enter on
-Dan's device, with **Copy code** and **Share**, **Cancel invite** beside
+Dan's device, with **Copy code** and, except on Linux, **Share**.
+The sheet offers **Cancel invite** beside
 **Done** (on iOS, the sheet is titled **Invite** with **Done**, and **Cancel
 invite** comes under the code). While the screen shows, this device syncs every 5 seconds instead of
 every 30, as Add device's sheet does. A row shows coven's
@@ -5867,8 +5872,10 @@ nor does Dropbox's App folder, which has no label. A folder renamed at the
 provider shows its new name in Settings as soon as a connection has recorded
 it, on a Mac and on Android.
 
-**iCloud setup** uses the Apple Account the device is signed in to, and keeps
-the library in bae's iCloud container, `iCloud.fm.bae.desktop`.
+**iCloud setup.** On a Mac, bae uses the Apple Account on the device and
+keeps the library in its iCloud container, `iCloud.fm.bae.desktop`.
+On Windows and Linux, bae omits iCloud and selects Dropbox when the
+build offers it.
 
 A device can hold several libraries, each its own coven store, and remembers
 which it last opened. coven keeps each store under `~/.bae/stores/`; bae keeps
@@ -6036,7 +6043,7 @@ device says *this Mac* on the Mac and *this device* on Android and iOS, and a
 state only the Mac has. The lines below are the Mac's.
 
 Every line that names the provider names the library's: the lines below use
-Dropbox, and OneDrive and iCloud read the same with their own names. An S3
+Dropbox. OneDrive and, on Apple devices, iCloud use their own names. An S3
 library reads *your S3 service* in place of the provider's name and *S3
 storage* where the line names the place the library is kept.
 

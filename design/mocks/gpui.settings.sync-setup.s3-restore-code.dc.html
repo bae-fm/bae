@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Windows and Linux: Set up a cloud home, S3-compatible, restore code</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/bae/tokens.css">
+<link rel="stylesheet" href="ds/bae/components/bundle.css">
+<script src="ds/bae/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:var(--background)}
+</style>
+</helmet>
+<x-import component-from-global-scope="Bae.GpuiSettingsWindow" pane="Library" title="Sync" back="Library">
+  <x-import component-from-global-scope="Bae.GpuiBox">
+    <x-import component-from-global-scope="Bae.GpuiRow" label="Status" value="Syncing…"></x-import>
+  </x-import>
+  <x-import component-from-global-scope="Bae.GpuiCloudHome" key-id="a1b2c3d4e5f6"></x-import>
+  <x-import component-from-global-scope="Bae.GpuiSection" title="Restore code">
+    <x-import component-from-global-scope="Bae.GpuiRestoreCode" s3="true"></x-import>
+  </x-import>
+  <x-import component-from-global-scope="Bae.GpuiSheet" title="Set up a cloud home: S3-compatible" overlay="{{yes}}">
+    <x-import component-from-global-scope="Bae.GpuiSection" title="Restore code">
+      <x-import component-from-global-scope="Bae.GpuiRestoreCode" s3="true"></x-import>
+    </x-import>
+    <x-import component-from-global-scope="Bae.GpuiSheetFooter">
+      <x-import component-from-global-scope="Bae.GpuiButton" kind="primary">Done</x-import>
+    </x-import>
+  </x-import>
+</x-import>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":690,"height":600}}'>
+class Component extends DCLogic {
+  renderVals() { return { yes: true }; }
+}
+</script>
+</body>
+</html>

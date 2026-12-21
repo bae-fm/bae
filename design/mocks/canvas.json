@@ -7321,6 +7321,566 @@
    "w": 1200,
    "x": 5120,
    "y": 480
+  },
+  "gpui.settings.sync-setup.choose-cloud.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: Set up a cloud home, choose a cloud home",
+   "w": 690,
+   "x": 0,
+   "y": 480
+  },
+  "gpui.settings.sync-setup.dropbox-choose-home.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: Set up a cloud home, Dropbox chosen",
+   "w": 690,
+   "x": 770,
+   "y": 480
+  },
+  "gpui.settings.sync-setup.onedrive-choose-home.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: Set up a cloud home, OneDrive chosen",
+   "w": 690,
+   "x": 1540,
+   "y": 480
+  },
+  "gpui.settings.sync-setup.s3-choose-home.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: Set up a cloud home, S3-compatible chosen",
+   "w": 690,
+   "x": 2310,
+   "y": 480
+  },
+  "gpui.settings.sync-setup.dropbox-signing-in.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: Set up a cloud home, signing in to Dropbox",
+   "w": 690,
+   "x": 0,
+   "y": 1480
+  },
+  "gpui.settings.sync-setup.dropbox-reading-folders.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: Set up a cloud home, Dropbox, reading folders",
+   "w": 690,
+   "x": 770,
+   "y": 1480
+  },
+  "gpui.settings.sync-setup.dropbox-no-folders.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: Set up a cloud home, no Dropbox shared folders",
+   "w": 690,
+   "x": 1540,
+   "y": 1480
+  },
+  "gpui.settings.sync-setup.dropbox-choose-folder.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: Set up a cloud home, Dropbox folder",
+   "w": 690,
+   "x": 2310,
+   "y": 1480
+  },
+  "gpui.settings.sync-setup.dropbox-checking-folder.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: Set up a cloud home, Dropbox, checking the folder",
+   "w": 690,
+   "x": 3080,
+   "y": 1480
+  },
+  "gpui.settings.sync-setup.dropbox-folder-not-empty.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: Set up a cloud home, Dropbox, folder not empty",
+   "w": 690,
+   "x": 3850,
+   "y": 1480
+  },
+  "gpui.settings.sync-setup.dropbox-naming-folder.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: Set up a cloud home, Dropbox, naming a new folder",
+   "w": 690,
+   "x": 0,
+   "y": 2480
+  },
+  "gpui.settings.sync-setup.dropbox-name-taken.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: Dropbox, folder name taken",
+   "w": 690,
+   "x": 770,
+   "y": 2480
+  },
+  "gpui.settings.sync-setup.dropbox-making-folder.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: Set up a cloud home, Dropbox, making the folder",
+   "w": 690,
+   "x": 1540,
+   "y": 2480
+  },
+  "gpui.settings.sync-setup.dropbox-folder-made.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: Set up a cloud home, Dropbox, new folder made",
+   "w": 690,
+   "x": 2310,
+   "y": 2480
+  },
+  "gpui.settings.sync-setup.dropbox-step-1.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: Set up a cloud home, Dropbox, step 1",
+   "w": 690,
+   "x": 0,
+   "y": 3480
+  },
+  "gpui.settings.sync-setup.dropbox-step-2.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: Set up a cloud home, Dropbox, step 2",
+   "w": 690,
+   "x": 770,
+   "y": 3480
+  },
+  "gpui.settings.sync-setup.dropbox-step-3.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: Set up a cloud home, Dropbox, step 3",
+   "w": 690,
+   "x": 1540,
+   "y": 3480
+  },
+  "gpui.settings.sync-setup.dropbox-restore-code.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: Set up a cloud home, Dropbox, restore code",
+   "w": 690,
+   "x": 2310,
+   "y": 3480
+  },
+  "gpui.settings.sync-setup.dropbox-done.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: Set up a cloud home, Dropbox, done",
+   "w": 690,
+   "x": 3080,
+   "y": 3480
+  },
+  "gpui.settings.sync-setup.onedrive-signing-in.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: Set up a cloud home, signing in to OneDrive",
+   "w": 690,
+   "x": 0,
+   "y": 4480
+  },
+  "gpui.settings.sync-setup.onedrive-reading-folders.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: Set up a cloud home, OneDrive, reading folders",
+   "w": 690,
+   "x": 770,
+   "y": 4480
+  },
+  "gpui.settings.sync-setup.onedrive-no-folders.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: Set up a cloud home, OneDrive, no folders",
+   "w": 690,
+   "x": 1540,
+   "y": 4480
+  },
+  "gpui.settings.sync-setup.onedrive-choose-folder.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: Set up a cloud home, OneDrive, choose a folder",
+   "w": 690,
+   "x": 2310,
+   "y": 4480
+  },
+  "gpui.settings.sync-setup.onedrive-checking-folder.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: Set up a cloud home, OneDrive, checking the folder",
+   "w": 690,
+   "x": 3080,
+   "y": 4480
+  },
+  "gpui.settings.sync-setup.onedrive-folder-not-empty.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: Set up a cloud home, OneDrive, folder not empty",
+   "w": 690,
+   "x": 3850,
+   "y": 4480
+  },
+  "gpui.settings.sync-setup.onedrive-naming-folder.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: Set up a cloud home, OneDrive, naming a new folder",
+   "w": 690,
+   "x": 0,
+   "y": 5480
+  },
+  "gpui.settings.sync-setup.onedrive-making-folder.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: Set up a cloud home, OneDrive, making the folder",
+   "w": 690,
+   "x": 770,
+   "y": 5480
+  },
+  "gpui.settings.sync-setup.onedrive-folder-made.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: Set up a cloud home, OneDrive, new folder made",
+   "w": 690,
+   "x": 1540,
+   "y": 5480
+  },
+  "gpui.settings.sync-setup.onedrive-step-1.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: Set up a cloud home, OneDrive, step 1",
+   "w": 690,
+   "x": 0,
+   "y": 6480
+  },
+  "gpui.settings.sync-setup.onedrive-step-2.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: Set up a cloud home, OneDrive, step 2",
+   "w": 690,
+   "x": 770,
+   "y": 6480
+  },
+  "gpui.settings.sync-setup.onedrive-step-3.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: Set up a cloud home, OneDrive, step 3",
+   "w": 690,
+   "x": 1540,
+   "y": 6480
+  },
+  "gpui.settings.sync-setup.onedrive-restore-code.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: Set up a cloud home, OneDrive, restore code",
+   "w": 690,
+   "x": 2310,
+   "y": 6480
+  },
+  "gpui.settings.sync-setup.onedrive-done.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: Set up a cloud home, OneDrive, done",
+   "w": 690,
+   "x": 3080,
+   "y": 6480
+  },
+  "gpui.settings.sync-setup.s3.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: Set up a cloud home, S3",
+   "w": 690,
+   "x": 0,
+   "y": 7480
+  },
+  "gpui.settings.sync-setup.s3-region-mismatch.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: S3, region mismatch",
+   "w": 690,
+   "x": 770,
+   "y": 7480
+  },
+  "gpui.settings.sync-setup.s3-bucket-not-found.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: S3, missing storage",
+   "w": 690,
+   "x": 1540,
+   "y": 7480
+  },
+  "gpui.settings.sync-setup.s3-bucket-not-empty.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: S3, storage in use",
+   "w": 690,
+   "x": 2310,
+   "y": 7480
+  },
+  "gpui.settings.sync-setup.s3-key-not-accepted.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: S3, key rejected",
+   "w": 690,
+   "x": 3080,
+   "y": 7480
+  },
+  "gpui.settings.sync-setup.s3-access-denied.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: S3, access denied",
+   "w": 690,
+   "x": 3850,
+   "y": 7480
+  },
+  "gpui.settings.sync-setup.s3-step-1.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: Set up a cloud home, S3-compatible, step 1",
+   "w": 690,
+   "x": 0,
+   "y": 8480
+  },
+  "gpui.settings.sync-setup.s3-step-2.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: Set up a cloud home, S3-compatible, step 2",
+   "w": 690,
+   "x": 770,
+   "y": 8480
+  },
+  "gpui.settings.sync-setup.s3-step-3.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: Set up a cloud home, S3-compatible, step 3",
+   "w": 690,
+   "x": 1540,
+   "y": 8480
+  },
+  "gpui.settings.sync-setup.s3-step-4.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: Set up a cloud home, S3-compatible, step 4",
+   "w": 690,
+   "x": 2310,
+   "y": 8480
+  },
+  "gpui.settings.sync-setup.s3-restore-code.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: Set up a cloud home, S3-compatible, restore code",
+   "w": 690,
+   "x": 3080,
+   "y": 8480
+  },
+  "gpui.settings.sync-setup.s3-done.dc.html": {
+   "h": 600,
+   "page": "gpui-sync-setup",
+   "title": "Windows and Linux: Set up a cloud home, S3-compatible, done",
+   "w": 690,
+   "x": 3850,
+   "y": 8480
+  },
+  "gpui.settings.sync.dropbox.dc.html": {
+   "h": 600,
+   "page": "gpui-sync",
+   "title": "Windows and Linux: Sync, Dropbox",
+   "w": 690,
+   "x": 0,
+   "y": 480
+  },
+  "gpui.settings.sync.onedrive.dc.html": {
+   "h": 600,
+   "page": "gpui-sync",
+   "title": "Windows and Linux: Sync, OneDrive",
+   "w": 690,
+   "x": 770,
+   "y": 480
+  },
+  "gpui.settings.sync.s3.dc.html": {
+   "h": 600,
+   "page": "gpui-sync",
+   "title": "Windows and Linux: Sync, S3",
+   "w": 690,
+   "x": 1540,
+   "y": 480
+  },
+  "gpui.settings.sync.code-shown.dc.html": {
+   "h": 600,
+   "page": "gpui-sync",
+   "title": "Windows and Linux: Sync: restore code shown",
+   "w": 690,
+   "x": 2310,
+   "y": 480
+  },
+  "gpui.settings.sync.every-state.dc.html": {
+   "h": 240,
+   "page": "gpui-sync",
+   "title": "Windows and Linux: Sync status, new restore code",
+   "w": 484,
+   "x": 3080,
+   "y": 480
+  },
+  "gpui.settings.sync.pending.dc.html": {
+   "h": 820,
+   "page": "gpui-sync",
+   "title": "Windows and Linux: Sync: waiting to sync",
+   "w": 690,
+   "x": 0,
+   "y": 1480
+  },
+  "gpui.settings.sync.setup-undone.dc.html": {
+   "h": 600,
+   "page": "gpui-sync",
+   "title": "Windows and Linux: Sync: setup undone",
+   "w": 690,
+   "x": 770,
+   "y": 1480
+  },
+  "gpui.settings.sync.signed-out-dropbox.dc.html": {
+   "h": 600,
+   "page": "gpui-sync",
+   "title": "Windows and Linux: Sync, signed out",
+   "w": 690,
+   "x": 1540,
+   "y": 1480
+  },
+  "gpui.settings.sync.signed-out-s3.dc.html": {
+   "h": 660,
+   "page": "gpui-sync",
+   "title": "Windows and Linux: Sync, signed out of S3",
+   "w": 690,
+   "x": 2310,
+   "y": 1480
+  },
+  "gpui.settings.sync.signed-out-s3-sign-in.dc.html": {
+   "h": 660,
+   "page": "gpui-sync",
+   "title": "Windows and Linux: Sync: signed out (S3), sign in",
+   "w": 690,
+   "x": 3080,
+   "y": 1480
+  },
+  "gpui.settings.sync.s3-replace-key-empty.dc.html": {
+   "h": 600,
+   "page": "gpui-sync",
+   "title": "Windows and Linux: Sync: S3, replace key, empty",
+   "w": 690,
+   "x": 0,
+   "y": 2700
+  },
+  "gpui.settings.sync.s3-replace-key-filled.dc.html": {
+   "h": 600,
+   "page": "gpui-sync",
+   "title": "Windows and Linux: Sync: S3, replace key, filled",
+   "w": 690,
+   "x": 770,
+   "y": 2700
+  },
+  "gpui.settings.sync.s3-replace-key-checking.dc.html": {
+   "h": 600,
+   "page": "gpui-sync",
+   "title": "Windows and Linux: Sync: S3, replace key, checking",
+   "w": 690,
+   "x": 1540,
+   "y": 2700
+  },
+  "gpui.settings.sync.s3-replace-key-refused.dc.html": {
+   "h": 600,
+   "page": "gpui-sync",
+   "title": "Windows and Linux: Sync: S3, replace key, refused",
+   "w": 690,
+   "x": 2310,
+   "y": 2700
+  },
+  "gpui.settings.sync.s3-key-replaced.dc.html": {
+   "h": 660,
+   "page": "gpui-sync",
+   "title": "Windows and Linux: Sync: S3, key replaced",
+   "w": 690,
+   "x": 3080,
+   "y": 2700
+  },
+  "gpui.settings.invite.dropbox.dc.html": {
+   "h": 600,
+   "page": "gpui-sync",
+   "title": "Windows and Linux: Invite a person, Dropbox",
+   "w": 690,
+   "x": 0,
+   "y": 3760
+  },
+  "gpui.settings.invite.onedrive.dc.html": {
+   "h": 600,
+   "page": "gpui-sync",
+   "title": "Windows and Linux: Invite a person, OneDrive",
+   "w": 690,
+   "x": 770,
+   "y": 3760
+  },
+  "gpui.settings.invite.s3.dc.html": {
+   "h": 600,
+   "page": "gpui-sync",
+   "title": "Windows and Linux: Invite a person, S3",
+   "w": 690,
+   "x": 1540,
+   "y": 3760
+  },
+  "gpui.settings.invite.s3-own-key.dc.html": {
+   "h": 600,
+   "page": "gpui-sync",
+   "title": "Windows and Linux: Invite a person, S3, your key",
+   "w": 690,
+   "x": 2310,
+   "y": 3760
+  },
+  "gpui.settings.invite.no-code-yet.dc.html": {
+   "h": 600,
+   "page": "gpui-sync",
+   "title": "Windows and Linux: Invite, offline",
+   "w": 690,
+   "x": 0,
+   "y": 4760
+  },
+  "gpui.settings.invite.sharing.dc.html": {
+   "h": 600,
+   "page": "gpui-sync",
+   "title": "Windows and Linux: Invite, sharing",
+   "w": 690,
+   "x": 770,
+   "y": 4760
+  },
+  "gpui.settings.invite.code.dc.html": {
+   "h": 600,
+   "page": "gpui-sync",
+   "title": "Windows and Linux: Invite code",
+   "w": 690,
+   "x": 1540,
+   "y": 4760
+  },
+  "gpui.settings.invite.request.dc.html": {
+   "h": 600,
+   "page": "gpui-sync",
+   "title": "Windows and Linux: Invite: their request",
+   "w": 690,
+   "x": 2310,
+   "y": 4760
+  },
+  "gpui.settings.invite.joining.dc.html": {
+   "h": 600,
+   "page": "gpui-sync",
+   "title": "Windows and Linux: Invite, joining",
+   "w": 690,
+   "x": 3080,
+   "y": 4760
+  },
+  "gpui.settings.invite.cancel.dc.html": {
+   "h": 600,
+   "page": "gpui-sync",
+   "title": "Windows and Linux: Invite, cancel",
+   "w": 690,
+   "x": 3850,
+   "y": 4760
   }
  },
  "createdOnFiles": {
@@ -7520,7 +8080,26 @@
   "canvas-key-gpui-playback",
   "row-gpui-albums",
   "row-gpui-lib-head",
-  "row-gpui-np"
+  "row-gpui-np",
+  "canvas-key-gpui-sync-setup",
+  "needs-gpui-sync-setup",
+  "row-gpui-sync-setup-choose",
+  "row-gpui-sync-setup-dropbox-choose",
+  "row-gpui-sync-setup-dropbox-make",
+  "row-gpui-sync-setup-dropbox-finish",
+  "row-gpui-sync-setup-onedrive-choose",
+  "row-gpui-sync-setup-onedrive-make",
+  "row-gpui-sync-setup-onedrive-finish",
+  "row-gpui-sync-setup-s3-form",
+  "row-gpui-sync-setup-s3-connect",
+  "canvas-key-gpui-sync",
+  "needs-gpui-sync",
+  "row-gpui-sync-home",
+  "row-gpui-sync-status",
+  "row-gpui-sync-key",
+  "row-gpui-sync-invite",
+  "row-gpui-sync-share",
+  "gpui-sync-share"
  ],
  "notes": {
   "canvas-key-settings": {
@@ -9175,6 +9754,179 @@
    "w": 240,
    "x": 0,
    "y": 240
+  },
+  "canvas-key-gpui-sync-setup": {
+   "bold": true,
+   "fill": "purple",
+   "page": "gpui-sync-setup",
+   "size": 40,
+   "text": "Windows and Linux\nSync setup",
+   "w": 720,
+   "x": 0,
+   "y": -520
+  },
+  "needs-gpui-sync-setup": {
+   "fill": "yellow",
+   "page": "gpui-sync-setup",
+   "size": 24,
+   "text": "The app draws an empty window (apps/bae-gpui/src/lib.rs:24). Add the cloud home setup sheets and the Sync page that follows setup.",
+   "w": 710,
+   "x": 800,
+   "y": -520
+  },
+  "row-gpui-sync-setup-choose": {
+   "kind": "title1",
+   "maxW": 3000,
+   "page": "gpui-sync-setup",
+   "text": "Choose a cloud home",
+   "w": 240,
+   "x": 0,
+   "y": 240
+  },
+  "row-gpui-sync-setup-dropbox-choose": {
+   "kind": "title1",
+   "maxW": 4540,
+   "page": "gpui-sync-setup",
+   "text": "Dropbox folders",
+   "w": 240,
+   "x": 0,
+   "y": 1240
+  },
+  "row-gpui-sync-setup-dropbox-make": {
+   "kind": "title1",
+   "maxW": 3000,
+   "page": "gpui-sync-setup",
+   "text": "Create a Dropbox folder",
+   "w": 240,
+   "x": 0,
+   "y": 2240
+  },
+  "row-gpui-sync-setup-dropbox-finish": {
+   "kind": "title1",
+   "maxW": 3770,
+   "page": "gpui-sync-setup",
+   "text": "Connect to Dropbox",
+   "w": 240,
+   "x": 0,
+   "y": 3240
+  },
+  "row-gpui-sync-setup-onedrive-choose": {
+   "kind": "title1",
+   "maxW": 4540,
+   "page": "gpui-sync-setup",
+   "text": "OneDrive folders",
+   "w": 240,
+   "x": 0,
+   "y": 4240
+  },
+  "row-gpui-sync-setup-onedrive-make": {
+   "kind": "title1",
+   "maxW": 2230,
+   "page": "gpui-sync-setup",
+   "text": "Create a OneDrive folder",
+   "w": 240,
+   "x": 0,
+   "y": 5240
+  },
+  "row-gpui-sync-setup-onedrive-finish": {
+   "kind": "title1",
+   "maxW": 3770,
+   "page": "gpui-sync-setup",
+   "text": "Connect to OneDrive",
+   "w": 240,
+   "x": 0,
+   "y": 6240
+  },
+  "row-gpui-sync-setup-s3-form": {
+   "kind": "title1",
+   "maxW": 4540,
+   "page": "gpui-sync-setup",
+   "text": "Enter the S3 location and key",
+   "w": 240,
+   "x": 0,
+   "y": 7240
+  },
+  "row-gpui-sync-setup-s3-connect": {
+   "kind": "title1",
+   "maxW": 4540,
+   "page": "gpui-sync-setup",
+   "text": "Connect to S3",
+   "w": 240,
+   "x": 0,
+   "y": 8240
+  },
+  "canvas-key-gpui-sync": {
+   "bold": true,
+   "fill": "purple",
+   "page": "gpui-sync",
+   "size": 40,
+   "text": "Windows and Linux\nSync and sharing",
+   "w": 720,
+   "x": 0,
+   "y": -520
+  },
+  "needs-gpui-sync": {
+   "fill": "yellow",
+   "page": "gpui-sync",
+   "size": 24,
+   "text": "The app draws an empty window (apps/bae-gpui/src/lib.rs:24). Add the sync status, cloud home, restore code, key replacement and invite controls in Settings.",
+   "w": 710,
+   "x": 800,
+   "y": -520
+  },
+  "row-gpui-sync-home": {
+   "kind": "title1",
+   "maxW": 3564,
+   "page": "gpui-sync",
+   "text": "Sync and restore codes",
+   "w": 240,
+   "x": 0,
+   "y": 240
+  },
+  "row-gpui-sync-status": {
+   "kind": "title1",
+   "maxW": 3770,
+   "page": "gpui-sync",
+   "text": "Sync waits and sign-in",
+   "w": 240,
+   "x": 0,
+   "y": 1240
+  },
+  "row-gpui-sync-key": {
+   "kind": "title1",
+   "maxW": 3770,
+   "page": "gpui-sync",
+   "text": "Replace the S3 key",
+   "w": 240,
+   "x": 0,
+   "y": 2460
+  },
+  "row-gpui-sync-invite": {
+   "kind": "title1",
+   "maxW": 3000,
+   "page": "gpui-sync",
+   "text": "Invite a person",
+   "w": 240,
+   "x": 0,
+   "y": 3520
+  },
+  "row-gpui-sync-share": {
+   "kind": "title1",
+   "maxW": 4540,
+   "page": "gpui-sync",
+   "text": "Share the library and review a request",
+   "w": 240,
+   "x": 0,
+   "y": 4520
+  },
+  "gpui-sync-share": {
+   "fill": "blue",
+   "page": "gpui-sync",
+   "size": 24,
+   "text": "The invite code board shows Linux. Windows also offers Share\u2026 beside Copy code.",
+   "w": 600,
+   "x": 4620,
+   "y": 4760
   }
  },
  "order": [
@@ -10065,7 +10817,77 @@
   "gpui.playback.bar.nothing-played.dc.html",
   "gpui.playback.bar.track-menu.dc.html",
   "gpui.playback.bar.side-ended.dc.html",
-  "gpui.playback.bar.side-ended-no-pause.dc.html"
+  "gpui.playback.bar.side-ended-no-pause.dc.html",
+  "gpui.settings.sync-setup.choose-cloud.dc.html",
+  "gpui.settings.sync-setup.dropbox-choose-home.dc.html",
+  "gpui.settings.sync-setup.onedrive-choose-home.dc.html",
+  "gpui.settings.sync-setup.s3-choose-home.dc.html",
+  "gpui.settings.sync-setup.dropbox-signing-in.dc.html",
+  "gpui.settings.sync-setup.dropbox-reading-folders.dc.html",
+  "gpui.settings.sync-setup.dropbox-no-folders.dc.html",
+  "gpui.settings.sync-setup.dropbox-choose-folder.dc.html",
+  "gpui.settings.sync-setup.dropbox-checking-folder.dc.html",
+  "gpui.settings.sync-setup.dropbox-folder-not-empty.dc.html",
+  "gpui.settings.sync-setup.dropbox-naming-folder.dc.html",
+  "gpui.settings.sync-setup.dropbox-name-taken.dc.html",
+  "gpui.settings.sync-setup.dropbox-making-folder.dc.html",
+  "gpui.settings.sync-setup.dropbox-folder-made.dc.html",
+  "gpui.settings.sync-setup.dropbox-step-1.dc.html",
+  "gpui.settings.sync-setup.dropbox-step-2.dc.html",
+  "gpui.settings.sync-setup.dropbox-step-3.dc.html",
+  "gpui.settings.sync-setup.dropbox-restore-code.dc.html",
+  "gpui.settings.sync-setup.dropbox-done.dc.html",
+  "gpui.settings.sync-setup.onedrive-signing-in.dc.html",
+  "gpui.settings.sync-setup.onedrive-reading-folders.dc.html",
+  "gpui.settings.sync-setup.onedrive-no-folders.dc.html",
+  "gpui.settings.sync-setup.onedrive-choose-folder.dc.html",
+  "gpui.settings.sync-setup.onedrive-checking-folder.dc.html",
+  "gpui.settings.sync-setup.onedrive-folder-not-empty.dc.html",
+  "gpui.settings.sync-setup.onedrive-naming-folder.dc.html",
+  "gpui.settings.sync-setup.onedrive-making-folder.dc.html",
+  "gpui.settings.sync-setup.onedrive-folder-made.dc.html",
+  "gpui.settings.sync-setup.onedrive-step-1.dc.html",
+  "gpui.settings.sync-setup.onedrive-step-2.dc.html",
+  "gpui.settings.sync-setup.onedrive-step-3.dc.html",
+  "gpui.settings.sync-setup.onedrive-restore-code.dc.html",
+  "gpui.settings.sync-setup.onedrive-done.dc.html",
+  "gpui.settings.sync-setup.s3.dc.html",
+  "gpui.settings.sync-setup.s3-region-mismatch.dc.html",
+  "gpui.settings.sync-setup.s3-bucket-not-found.dc.html",
+  "gpui.settings.sync-setup.s3-bucket-not-empty.dc.html",
+  "gpui.settings.sync-setup.s3-key-not-accepted.dc.html",
+  "gpui.settings.sync-setup.s3-access-denied.dc.html",
+  "gpui.settings.sync-setup.s3-step-1.dc.html",
+  "gpui.settings.sync-setup.s3-step-2.dc.html",
+  "gpui.settings.sync-setup.s3-step-3.dc.html",
+  "gpui.settings.sync-setup.s3-step-4.dc.html",
+  "gpui.settings.sync-setup.s3-restore-code.dc.html",
+  "gpui.settings.sync-setup.s3-done.dc.html",
+  "gpui.settings.sync.dropbox.dc.html",
+  "gpui.settings.sync.onedrive.dc.html",
+  "gpui.settings.sync.s3.dc.html",
+  "gpui.settings.sync.code-shown.dc.html",
+  "gpui.settings.sync.every-state.dc.html",
+  "gpui.settings.sync.pending.dc.html",
+  "gpui.settings.sync.setup-undone.dc.html",
+  "gpui.settings.sync.signed-out-dropbox.dc.html",
+  "gpui.settings.sync.signed-out-s3.dc.html",
+  "gpui.settings.sync.signed-out-s3-sign-in.dc.html",
+  "gpui.settings.sync.s3-replace-key-empty.dc.html",
+  "gpui.settings.sync.s3-replace-key-filled.dc.html",
+  "gpui.settings.sync.s3-replace-key-checking.dc.html",
+  "gpui.settings.sync.s3-replace-key-refused.dc.html",
+  "gpui.settings.sync.s3-key-replaced.dc.html",
+  "gpui.settings.invite.dropbox.dc.html",
+  "gpui.settings.invite.onedrive.dc.html",
+  "gpui.settings.invite.s3.dc.html",
+  "gpui.settings.invite.s3-own-key.dc.html",
+  "gpui.settings.invite.no-code-yet.dc.html",
+  "gpui.settings.invite.sharing.dc.html",
+  "gpui.settings.invite.code.dc.html",
+  "gpui.settings.invite.request.dc.html",
+  "gpui.settings.invite.joining.dc.html",
+  "gpui.settings.invite.cancel.dc.html"
  ],
  "pages": [
   {
@@ -10127,6 +10949,14 @@
   {
    "id": "gpui-playback",
    "name": "Windows and Linux: Playback"
+  },
+  {
+   "id": "gpui-sync-setup",
+   "name": "Windows and Linux: Sync setup"
+  },
+  {
+   "id": "gpui-sync",
+   "name": "Windows and Linux: Sync and sharing"
   }
  ],
  "title": "bae mocks"
