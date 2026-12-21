@@ -1,3 +1,9 @@
+  // Apple text can wrap between path segments where the browser keeps the path whole.
+  function breakAfterSlashes(text) {
+    if (typeof text !== 'string') return text;
+    return text.split(/(?<=\/)(?=\p{L})/u).flatMap(function (part, i) { return i ? [h('wbr', { key: i }), part] : [part]; });
+  }
+
   // ---- macOS ----
 
   // A text field drawn as the text it holds, with no box of its own, for a field that sits inside another control's frame (a search capsule, a filter row): `label` names it, `placeholder` shows while it is empty.

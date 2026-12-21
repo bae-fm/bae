@@ -40,11 +40,6 @@
   }
 
   // macOS's own alert (NSAlert as a sheet), as macOS 27 draws it: centred over the window, which macOS dims as it dims the window behind a sheet, with the app icon, the bold title and the message in the body type, then the buttons. Two buttons sit side by side at equal width with the default on the right (list it first); three or more stack, the default on top, and so do two when a label is wider than its half of the row. A title and message that each fit on one line centre the alert's icon and words; a wrapped line, `details` or `suppress` sets them on the left. Each button is `size="alert"`: `kind="primary"` on the default, or `destructive` when it removes something. `details` (an error's causes, one a line) adds a `MacErrorDetails` under the message, where NSAlert holds its accessory view: the Activity panel's problems open such an alert. `suppress` adds NSAlert's checkbox that stops the alert asking again, under the message ("Do not show this again"; `suppressOn` ticks it). `overSheet`: the alert is raised over a sheet and hangs from it, so macOS dims only that sheet: the alert lays no dimming of its own over the window, and a board gives the sheet under `dimmed`. `undimmed`: macOS greys nothing behind an alert on the Storage Manager window, so a board over that window sets it. Its face is macOS's glass (the glass token) over a blur of what is behind it.
-  // AppKit may break a line after a slash that a letter follows, as in an address after "https://", where the browser keeps the address whole: a word break after each such slash lets the board wrap where the app does.
-  function breakAfterSlashes(text) {
-    if (typeof text !== 'string') return text;
-    return text.split(/(?<=\/)(?=\p{L})/u).flatMap(function (part, i) { return i ? [h('wbr', { key: i }), part] : [part]; });
-  }
   function MacAlert(props) {
     var text = React.useRef(null), row = React.useRef(null), stackState = React.useState(false), centredState = React.useState(false);
     var extras = !!(props.details || props.suppress);

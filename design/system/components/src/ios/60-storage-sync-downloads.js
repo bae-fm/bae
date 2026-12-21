@@ -19,7 +19,7 @@
 
   // An error's details, as MacErrorDetails on iOS: the chain of causes in mono on a panel, with Copy at its corner.
   function IosErrorDetails(props) {
-    return h('div', { className: 'bae-errdis-panel bae-errdis-panel-ios' }, h('div', { className: 'bae-errdis-chain' }, props.details),
+    return h('div', { className: 'bae-errdis-panel bae-errdis-panel-ios' }, h('div', { className: 'bae-errdis-chain' }, breakAfterSlashes(props.details)),
       h('span', { className: 'bae-errdis-copy' }, h('button', { type: 'button', className: 'bae-i-barbtn bae-muted', 'aria-label': 'Copy details' }, iosGlyph('copy', 'icon-small'))));
   }
 
