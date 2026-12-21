@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import FakeCore
 import Foundation
 import SwiftUI
 import Testing
@@ -7,6 +8,8 @@ import Testing
 @testable import ImportWindow
 @testable import MacServices
 @testable import ShotsHarness
+@testable import baeAppHost
+@testable import baeAppTestSupport
 @testable import baeTestSupport
 
 /// The person's place in the import list's table: the row on top stays on
@@ -87,20 +90,27 @@ struct ImportCandidateTablePlaceTests {
     @MainActor
     @Test("coming back to a list narrowed anew opens it at its top")
     func remountUnderANewNarrowingOpensAtTheTop() async throws {
-        try await ImportListHosting.withApp { app in
-            let slot = app.slot
-            try await app.hosting(size: Self.size) { table in
+        try await ImportListHosting.withApp { list in
+            let slot = list.slot
+            try await list.hosting(size: Self.size) { table in
                 Self.scroll(table, toRow: 30)
                 try await Wait.until { slot.place?.position == 30 }
             }
 
-            // Each fixture folder matches the new filter.
+            // Finish the filter change while the table is away. The new
+            // table must read the saved place without a scroll notification.
             slot.setFilterText("release")
-            try await app.hosting(size: Self.size) { table in
-                try await Wait.until(notices: [.scroll(of: table)]) {
-                    slot.current?.request.view.filterText == "release"
-                        && Self.topRow(of: table) == 0
-                }
+            try await Wait.untilIdle(
+                before: ContinuousClock.now.advanced(by: .seconds(5)),
+                file: #filePath,
+                line: #line
+            ) {
+                try FakeSettling.unsettled(line: list.app.line, windowWork: nil)
+                    == nil
+                    && slot.current?.request.view.filterText == "release"
+            }
+            try await list.hosting(size: Self.size) { table in
+                #expect(Self.topRow(of: table) == 0)
             }
         }
     }
