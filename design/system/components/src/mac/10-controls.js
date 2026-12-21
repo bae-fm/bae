@@ -226,7 +226,8 @@
     }
     // `label` beside words names a button whose words don't say what it does, such as the ⋯ that opens the Metadata menu.
     if (props.children != null && props.label != null) rest['aria-label'] = props.label;
-    return h('button', rest, props.children != null ? props.children : props.label);
+    var content = props.children != null ? props.children : props.label;
+    return h('button', rest, props.labelTowardStart ? h('span', { className: 'bae-m-btn-label-start' }, content) : content);
   }
 
   // `code`: a field for a restore code or an invite, typed or pasted: several lines tall, monospaced, the code in groups of four as Settings shows it.

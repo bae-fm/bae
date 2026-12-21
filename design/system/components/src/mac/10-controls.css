@@ -148,6 +148,7 @@
 .bae-m-btn-large { --bae-m-btn-height: 28px; padding: 0 calc(var(--space-group) + var(--space-line)); border-radius: 999px; }
 .bae-m-btn-secondary { background: var(--control); color: var(--text-primary); box-shadow: 0 0 0 0.5px var(--control-edge), 0 0.5px 1px var(--control-edge); }
 .bae-m-btn-primary { background: var(--accent-selection); color: var(--on-fill); }
+.bae-m-btn-label-start { display: inline-block; position: relative; inset-inline-start: calc(-0.25 * var(--space-hairline)); }
 .bae-m-btn-borderless { background: none; color: var(--accent); }
 .bae-m-btn.bae-m-btn-neutral { color: var(--text-primary); }
 /* muted: the label in secondary text, for buttons under quiet words (a failed view's centred notice). */
