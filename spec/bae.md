@@ -145,6 +145,10 @@ screens with the same layout, colours and controls, with these differences:
   and Linux and *This Mac* on macOS.
 - The import pane names the folder button *Show in file manager* on Windows
   and Linux and *Reveal in Finder* on macOS.
+- The Skipped pane on Windows and Linux shows repair advice with the reason
+  bae skipped the folder. The Mac pane shows the reason.
+- An empty track artist field shows *Artist* on macOS and stays blank on
+  Windows and Linux.
 
 On macOS, when a menu opens in the focused window, the window keeps focus.
 The open menu handles arrow keys, Return and Escape.
@@ -997,8 +1001,9 @@ type a new name"). While the person searches, the library people it finds
 come next, then the people MusicBrainz and Discogs list under the typed name
 whose record no library person links (the first five of each catalog the
 device asks, Discogs only with a stored Discogs key), and last comes an
-*Add “…” as a new person* row for the typed name. The artist field's dropdown exists only on the Mac: iOS and Android have no
-artist field dropdown. The dropdown has no heading
+*Add “…” as a new person* row for the typed name. Windows and Linux omit
+the quotation marks around the name. The dropdown opens on desktop.
+The dropdown has no heading
 for the field's kind. Every person is a library row: the person's picture,
 their name and a second line that describes them. A library person's says
 "Also known as …" when the search matched one of the person's other
@@ -3517,7 +3522,8 @@ sheet's caption each CUE sheet's tracks on it, however few (a sheet the
 release splits across sides names itself again on the next side). A row shows
 the track's place, which the table never edits, its title and artists, which
 edit in place as every artist field does (§2.3), and the length its audio
-measures. The artist field stays blank when it has no artists to show.
+measures. When the artist field has no artists to show, it shows *Artist*
+on macOS and stays blank on Windows and Linux.
 A track that takes its album's artists shows *Album artist*
 when the album names at least one artist. A track whose own artist field loses
 its last credit takes its album's artists again.

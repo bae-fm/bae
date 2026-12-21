@@ -1,5 +1,6 @@
   // ---- Release editing and identification ----
   function desktopReleaseEditing(P) {
+    var mac = P === MAC;
     // The release a folder holds, as the import pane shows it beside its cover: the title (`placeholder` when the draft has none yet, in secondary text), the artist, then the release lines: the edition line (`edition`), the copy line (`copy`) and the audio line (`audio`, written with plain spaces and hyphens, as VoiceOver speaks it; the component draws it with no-break ones, as the app does, and gives the plain words as the line's aria-label).
     function ImportReleaseSummary(props) {
       return h('div', { className: 'bae-m-isummary' },
@@ -87,7 +88,8 @@
       var people = function (str, mode) { return String(str || '').split(';').map(function (t) { return t.trim(); }).filter(Boolean).map(function (t, i) { return person(t, mode + i, mode); }); };
       var found = people(props.found, 'found').concat(people(props.catalog, 'catalog'), props.catalogs === 'searching' ? [h(P.LibraryRow, { key: 'loading', loading: true })] : []);
       var note = props.catalogs === 'unreachable' ? 'bae cannot reach ' + list(props.unreachable || 'MusicBrainz,Discogs').join(' or ') + '.' : null;
-      return h(P.PickList, { picked: group(props.credits, 'credit'), suggested: group(props.suggested, 'suggested'), placeholder: 'Find a person, or type a new name', query: props.query, fieldLabel: 'Person', found: found, note: note, add: props.query ? 'Add ' + props.query + ' as a new person' : null });
+      var typedName = mac ? '\u201c' + props.query + '\u201d' : props.query;
+      return h(P.PickList, { picked: group(props.credits, 'credit'), suggested: group(props.suggested, 'suggested'), placeholder: 'Find a person, or type a new name', query: props.query, fieldLabel: 'Person', found: found, note: note, add: props.query ? 'Add ' + typedName + ' as a new person' : null });
     }
     // An artist field, a button that opens the artist picker, drawn as its value until the pointer is over it, like MacInlineField: the artists (`artist`) and their chip (`chip`), New for an artist the import adds, or a count of them (1 new), in the accent, and none when every artist is in the library; `placeholder` in the tertiary colour while it names none (Album artist outside track columns unless given). `inherited`: a track that takes the album's artists shows Album artist in the tertiary colour. `secondary` draws the artists in secondary text, as the album identity does; `column` fills its column, as a track row's does.
     // `picker`: the field open, with its `MacPeoplePicker` hanging from the middle of the field's bottom: the people's props as a JSON object ({"credits": "Mara Quill,Juno Vale:New", "suggested": …, "query": …, "found": …, "catalog": …, "catalogs": …}). The field then names the credits, and its chip counts the ones that carry New.
@@ -124,7 +126,7 @@
     function audioLine(audio) { return audio ? h('div', { key: 'audio', className: 'bae-m-tertiary bae-m-idraft-audio' }, audio) : null; }
     // What Discogs says about the pressing that no other field holds: each detail with its remove button, then the menu that adds one more, named Add detail: after a detail it shows + Add in the accent, and with none, alone beside the row's name, + Add detail.
     // ⊗, which removes one entry of a list, named for the entry (`what`), as xmark.circle.fill in the editor. `off`: dimmed and disabled.
-    function removeEntry(what, off) { return h(P.IconButton, { icon: 'removefill', size: 'medium', small: true, destructive: true, label: 'Remove ' + what, off: off }); }
+    function removeEntry(what, off) { return h(P.IconButton, { icon: 'removefill', size: 'medium', small: true, faint: mac, destructive: !mac, label: 'Remove ' + what, off: off }); }
     // + and the words, in the accent: the one control every list of the Release grid adds an entry with. `menu`: it opens a menu of what can be added. `inline`: it follows entries on their line, and says Add; on its own it says what it adds. `off`: dimmed and disabled.
     function addEntry(label, menu, inline, off) {
       return h('button', { type: 'button', disabled: off || null, 'aria-haspopup': menu ? 'menu' : null, 'aria-label': label, title: label, className: 'bae-plainbtn bae-accent bae-m-idraft-add' }, h(Glyph, { set: P.glyphs, name: 'add', size: 'small' }), inline ? 'Add' : label);
@@ -188,7 +190,7 @@
           h(P.IdentifyBar, { actions: props.actions, blank: props.blank, retry: props.retry, cloud: props.cloud, to: props.to, changed: props.changed, reading: props.reading }),
           props.check && props.actions !== 'save' ? h(P.Notice, { tone: 'warning', title: props.check }) : null,
           // `leftOut`: the folder's audio files that no track of the picked release matches, comma-separated, which the import leaves out. A warning notice says so, names each file, and offers Pick another release…, which opens Search.
-          leftOut.length > 0 && props.actions !== 'save' ? h(P.Notice, { tone: 'warning', title: 'Audio left out', subtitle: leftOut.length === 1 ? 'The release has no track that matches this file.' : 'The release has no tracks that match these files.', action: 'Pick another release…' }, leftOut.map(function (f) { return h(OmittedFileName, { key: f, name: f }); })) : null,
+          leftOut.length > 0 && props.actions !== 'save' ? h(P.Notice, { tone: 'warning', title: 'Audio left out', subtitle: omittedAudioAdvice(leftOut.length), action: 'Pick another release…' }, leftOut.map(function (f) { return h(OmittedFileName, { key: f, name: f }); })) : null,
           editable(releaseHeader(props)),
           props.records ? h('div', { className: 'bae-m-idraft-records' }, h(P.RecordLinks, { records: props.records }), h('span', { style: { flex: 1 } }), h('button', { type: 'button', className: 'bae-plainbtn bae-accent', disabled: !!props.reading }, 'Unlink')) : null),
         props.images ? h(P.ImportImages, { images: props.images }) : null,
@@ -247,7 +249,7 @@
         h('span', { ref: source.ref, 'data-stack': true, className: 'bae-m-isrc' }, props.added ? h('span', { className: 'bae-m-isrc-noplay', 'aria-hidden': true }) : h(Glyph, { set: P.glyphs, name: props.playing ? 'stop' : 'play', size: 'chip', weight: 'bold', frame: [10, 16], className: props.playing ? 'bae-accent' : 'bae-muted', button: props.playing ? 'Stop' : 'Play' }), props.start != null ? h('span', { className: 'bae-num bae-muted' }, props.start) : middleName(source, props.file, 'bae-mono')),
         h('span', { className: 'bae-num' }, props.position),
         h('span', { className: 'bae-m-itable-cell' }, h(P.InlineField, { label: 'Title', value: props.title, placeholder: 'Untitled' })),
-        h('span', { className: 'bae-m-itable-cell' }, h(P.AlbumArtistField, { artist: props.artist, chip: props.artistChip, picker: props.artistPicker, inherited: props.inherited, column: true })),
+        h('span', { className: 'bae-m-itable-cell' }, h(P.AlbumArtistField, { artist: props.artist, chip: props.artistChip, picker: props.artistPicker, inherited: props.inherited, placeholder: mac ? 'Artist' : null, column: true })),
         h('span', { className: 'bae-num', style: { justifySelf: 'end', textAlign: 'right' } }, props.length, props.listed ? h('span', { className: 'bae-warning', title: 'Listed length' }, ' ' + props.listed) : null));
     }
     // A row of texts laid out as SwiftUI's HStack lays it out, for a board row whose app cuts its texts. The row (`data-stack`) offers its children the room its gaps leave, in turn, the least flexible first, each an equal share of what is left, and each takes what it needs of its share. A text (`data-cut`: `tail`, or `middle` for a file name) takes its whole width when it fits; otherwise AppKit cuts it to the most characters that fit with an ellipsis, at the end, or in the middle with half from each end and the end taking the odd one, and the text takes the width it then draws. A row inside the row (`data-stack`) takes what its own children take, and any other child keeps its own width.
@@ -318,10 +320,21 @@
       var stack = useStackFit();
       return h('div', { ref: stack.ref, 'data-stack': true, className: 'bae-m-omitted-file' }, middleName(stack, props.name, 'bae-mono'));
     }
+    function omittedAudioAdvice(count) {
+      if (mac) {
+        return count === 1
+          ? 'No track on this release matches this file, so it stays out of your library. To import it, pick another\u00a0release.'
+          : 'No track on this release matches these files, so they stay out of your library. To import them, pick another\u00a0release.';
+      }
+      return count === 1 ? 'The release has no track that matches this file.' : 'The release has no tracks that match these files.';
+    }
     // What the import pane says while its import waits in line: a clock and the words, in secondary text, where a running import draws its step and bar.
     function ImportQueuedLine(props) {
+      var clock = h(Glyph, { set: P.glyphs, name: 'clock', size: 13, frame: [15, 15] });
+      var label = props.label || 'Queued to import';
       return h('div', { className: 'bae-m-iqueued bae-muted' },
-        h(P.Item, { lead: h(Glyph, { set: P.glyphs, name: 'clock', size: 13, frame: [15, 15] }), centerLead: true }, props.label || 'Queued to import'));
+        mac ? clock : null,
+        mac ? label : h(P.Item, { lead: clock, centerLead: true }, label));
     }
     // A CUE sheet's caption: the pop-up of which side or disc the sheet is on (Side A on a record or cassette, Disc 1 elsewhere), CUE, the sheet's name (a button that opens it in the viewer), → and the pop-up of the audio its FILE line is bound to.
     function ImportSheetCaption(props) {
