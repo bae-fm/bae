@@ -251,6 +251,13 @@ extension ShotStage {
 }
 
 extension ShotStage {
+    /// Leaves the window's field at rest for a board that shows it unfocused.
+    @MainActor
+    static func leaveField(in host: NSView) -> Bool {
+        guard let window = host.window else { return false }
+        return window.makeFirstResponder(nil)
+    }
+
     /// Whether a field of `window` has the keyboard, with the caret after its
     /// text. A field that takes the keyboard selects its text, where a person
     /// who just typed it has the caret after it, so this moves the caret

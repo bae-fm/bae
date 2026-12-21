@@ -13,7 +13,8 @@ extension ShotScene {
         component(
             "mac.component.nested.field-and-notice",
             width: 580,
-            height: 220
+            height: 220,
+            isDrawn: ShotStage.leaveField(in:)
         ) {
             ShotBox {
                 SettingToggleRow(

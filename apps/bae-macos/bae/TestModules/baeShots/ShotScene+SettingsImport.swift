@@ -97,7 +97,8 @@ extension ShotScene {
                     .environment(Discogs.stub())
                     .environment(Importer.stub())
                     .environment(UiStore())
-            )
+            ),
+            isDrawn: ShotStage.leaveField(in:)
         )
     }
 
