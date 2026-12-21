@@ -1,0 +1,25 @@
+<!-- @dsCard section="Windows and Linux" group="Import" height=528 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiIdentifierChip</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    N('Off', h(B.GpuiIdentifierChip, { label: 'Barcode', value: '0 41234 56789 2', toggles: true, state: 'off' })),
+    N('On', h(B.GpuiIdentifierChip, { label: 'Barcode', value: '0 41234 56789 2', toggles: true })),
+    N('Found', h(B.GpuiIdentifierChip, { label: 'Barcode', value: '0 41234 56789 2', toggles: true, state: 'found' })),
+    N('Searching', h(B.GpuiIdentifierChip, { label: 'Barcode', value: '0 41234 56789 2', toggles: true, trailing: 'searching' })),
+    N('Reading', h(B.GpuiIdentifierChip, { label: 'Disc ID', trailing: 'reading' })),
+    N('Waiting', h(B.GpuiIdentifierChip, { fields: 'Artist=Mara Quill,Title=Low Tide Hours', trailing: 'waiting' })),
+    N('Failed', h(B.GpuiIdentifierChip, { label: 'Barcode', value: '0 41234 56789 2', toggles: true, trailing: 'failed', reason: 'The metadata provider timed out' })),
+    N('Dash', h(B.GpuiIdentifierChip, { label: 'Barcode', state: 'dash' })),
+    N('Title search', h(B.GpuiIdentifierChip, { fields: 'Artist=Mara Quill,Title=Low Tide Hours' })),
+    N('Several values', h(B.GpuiIdentifierChip, { label: 'Barcode', value: '0 41234 56789 2 · 0 41234 56789 3 · 0 41234 56789 4' })),
+    N('Several values shown', h('div', { style: { paddingBottom: 100 } }, h(B.GpuiIdentifierChip, { label: 'Barcode', value: '0 41234 56789 2 · 0 41234 56789 3 · 0 41234 56789 4', moreShown: true })))));
+</script>
+</body>
+</html>

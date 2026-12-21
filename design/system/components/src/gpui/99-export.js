@@ -1,6 +1,6 @@
   // ---- Windows and Linux ----
   // The Windows and Linux app's components: the Mac app's, made for this platform (MAC in mac/10-controls.js says how the two differ).
-  var GPUI = { glyphs: 'gpui', localDevice: 'This computer', addedPicture: 'From this computer', appIcon: 'linux', sheetClass: 'bae-g-scrim-sheet', face: 'bae-g', windowControls: 'buttons', passwordAutoFill: false };
+  var GPUI = { glyphs: 'gpui', localDevice: 'This computer', revealFolder: 'Show in file manager', addedPicture: 'From this computer', appIcon: 'linux', sheetClass: 'bae-g-scrim-sheet', face: 'bae-g', windowControls: 'buttons', passwordAutoFill: false };
   Object.assign(GPUI, {
     deviceName: 'this computer',
     cameraDenied: 'Camera access is off. Paste the code below instead.',
@@ -16,7 +16,7 @@
     otherNameRemove: { kind: 'borderless', destructive: true },
     inviteOwnKeyNote: 'To remove them later, make a new key for yourself and enter it on each of your devices.'
   });
-  [desktopControls, desktopCodes, desktopLibrary, desktopPersonPages, desktopPersonEdit, desktopPersonPictures, desktopSearchQueue, desktopStorageSync, desktopStorageManager, desktopRestoreCode, desktopWelcomeSync, desktopImport, desktopAlbumActions, desktopRatingsLists].forEach(function (make) { desktopParts(GPUI, make(GPUI)); });
+  [desktopControls, desktopCodes, desktopLibrary, desktopPersonPages, desktopPersonEdit, desktopPersonPictures, desktopSearchQueue, desktopStorageSync, desktopStorageManager, desktopRestoreCode, desktopWelcomeSync, desktopImport, desktopReleaseEditing, desktopAlbumActions, desktopRatingsLists].forEach(function (make) { desktopParts(GPUI, make(GPUI)); });
   desktopParts(GPUI, desktopLibrarySetup(GPUI));
   var GpuiAlert = GPUI.Alert, GpuiSheet = GPUI.Sheet, GpuiSheetFooter = GPUI.SheetFooter, GpuiModalHeader = GPUI.ModalHeader;
   var GpuiPopover = GPUI.Popover, GpuiPopUpButton = GPUI.PopUpButton, GpuiSavePanelFormat = GPUI.SavePanelFormat;
@@ -51,6 +51,17 @@
   var GpuiListHeading = GPUI.ListHeading, GpuiWorkDetail = GPUI.WorkDetail, GpuiPersonPage = GPUI.PersonPage;
   var GpuiEditForm = GPUI.EditForm, GpuiEditSection = GPUI.EditSection, GpuiSourceField = GPUI.SourceField;
   var GpuiKeptPictures = GPUI.KeptPictures, GpuiOtherNames = GPUI.OtherNames, GpuiLinkedRecords = GPUI.LinkedRecords, GpuiCatalogMatches = GPUI.CatalogMatches;
+  var GpuiAlbumArtistField = GPUI.AlbumArtistField, GpuiAlbumPicker = GPUI.AlbumPicker, GpuiAnswerAction = GPUI.AnswerAction;
+  var GpuiFindOnline = GPUI.FindOnline, GpuiFormHeading = GPUI.FormHeading, GpuiIdentifierBand = GPUI.IdentifierBand;
+  var GpuiIdentifierChip = GPUI.IdentifierChip, GpuiIdentifyBar = GPUI.IdentifyBar, GpuiImportDestination = GPUI.ImportDestination;
+  var GpuiImportFolderLine = GPUI.ImportFolderLine, GpuiImportImages = GPUI.ImportImages, GpuiImportQueuedLine = GPUI.ImportQueuedLine;
+  var GpuiImportReleaseSummary = GPUI.ImportReleaseSummary, GpuiImportSheetCaption = GPUI.ImportSheetCaption, GpuiImportTable = GPUI.ImportTable;
+  var GpuiImportTrackRow = GPUI.ImportTrackRow, GpuiInlineField = GPUI.InlineField, GpuiInvalidCandidateCard = GPUI.InvalidCandidateCard;
+  var GpuiNarrowedOut = GPUI.NarrowedOut, GpuiPeoplePicker = GPUI.PeoplePicker, GpuiPressingNote = GPUI.PressingNote;
+  var GpuiPressingRow = GPUI.PressingRow, GpuiPressingTable = GPUI.PressingTable, GpuiReleaseCard = GPUI.ReleaseCard;
+  var GpuiReleaseEditor = GPUI.ReleaseEditor, GpuiReleaseFields = GPUI.ReleaseFields, GpuiReleaseFileRow = GPUI.ReleaseFileRow;
+  var GpuiReleaseFiles = GPUI.ReleaseFiles, GpuiReleaseGroup = GPUI.ReleaseGroup, GpuiReleaseIdentity = GPUI.ReleaseIdentity;
+  var GpuiSearchSourceLine = GPUI.SearchSourceLine, GpuiSourcedValue = GPUI.SourcedValue;
   window.Bae = Object.assign(window.Bae || {}, {
     GpuiSettingsWindow: GpuiSettingsWindow, GpuiSettingsSidebar: GpuiSettingsSidebar, GpuiPageHeading: GpuiPageHeading,
     GpuiNested: GpuiNested, GpuiFieldRow: GpuiFieldRow, GpuiFileNameField: GpuiFileNameField,
@@ -95,6 +106,17 @@
     GpuiStorageFooter: GpuiStorageFooter, GpuiTransferQueueRate: GpuiTransferQueueRate,
     GpuiTransferSummary: GpuiTransferSummary, GpuiTransferReadout: GpuiTransferReadout,
     GpuiFileRow: GpuiFileRow, GpuiFileDetails: GpuiFileDetails, GpuiFailedTransferRow: GpuiFailedTransferRow,
+    GpuiAlbumArtistField: GpuiAlbumArtistField, GpuiAlbumPicker: GpuiAlbumPicker, GpuiAnswerAction: GpuiAnswerAction,
+    GpuiFindOnline: GpuiFindOnline, GpuiFormHeading: GpuiFormHeading, GpuiIdentifierBand: GpuiIdentifierBand,
+    GpuiIdentifierChip: GpuiIdentifierChip, GpuiIdentifyBar: GpuiIdentifyBar, GpuiImportDestination: GpuiImportDestination,
+    GpuiImportFolderLine: GpuiImportFolderLine, GpuiImportImages: GpuiImportImages, GpuiImportQueuedLine: GpuiImportQueuedLine,
+    GpuiImportReleaseSummary: GpuiImportReleaseSummary, GpuiImportSheetCaption: GpuiImportSheetCaption, GpuiImportTable: GpuiImportTable,
+    GpuiImportTrackRow: GpuiImportTrackRow, GpuiInlineField: GpuiInlineField, GpuiInvalidCandidateCard: GpuiInvalidCandidateCard,
+    GpuiNarrowedOut: GpuiNarrowedOut, GpuiPeoplePicker: GpuiPeoplePicker, GpuiPressingNote: GpuiPressingNote,
+    GpuiPressingRow: GpuiPressingRow, GpuiPressingTable: GpuiPressingTable, GpuiReleaseCard: GpuiReleaseCard,
+    GpuiReleaseEditor: GpuiReleaseEditor, GpuiReleaseFields: GpuiReleaseFields, GpuiReleaseFileRow: GpuiReleaseFileRow,
+    GpuiReleaseFiles: GpuiReleaseFiles, GpuiReleaseGroup: GpuiReleaseGroup, GpuiReleaseIdentity: GpuiReleaseIdentity,
+    GpuiSearchSourceLine: GpuiSearchSourceLine, GpuiSourcedValue: GpuiSourcedValue,
     GpuiProgressRing: GpuiProgressRing,
     GpuiProgress: GpuiProgress, GpuiProgressLine: GpuiProgressLine, GpuiPlaceholderLine: GpuiPlaceholderLine, GpuiErrorDetails: GpuiErrorDetails
   });

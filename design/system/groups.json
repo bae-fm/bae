@@ -1910,20 +1910,94 @@
       },
       {
         "name": "Import",
-        "about": "Catalog records describe the release a folder contains. The picker lets the person edit its artists.",
+        "about": "The release editor shows a folder’s draft, catalog matches, and how files map to tracks.",
         "subgroups": [
           {
-            "name": "Identifiers and links",
-            "about": "Links open each catalog’s page for the release.",
+            "name": "The list's rows",
+            "about": "The folder line shows the folder’s name and opens its location in the file manager.",
             "components": [
-              "GpuiRecordLinks"
+              "GpuiImportFolderLine"
+            ]
+          },
+          {
+            "name": "The release editor",
+            "about": "The import pane and the album’s Edit release sheet use the same editor.",
+            "components": [
+              "GpuiReleaseEditor"
+            ]
+          },
+          {
+            "name": "What bae read",
+            "about": "The pane shows what bae read and the controls for identifying and importing the release.",
+            "components": [
+              "GpuiInvalidCandidateCard",
+              "GpuiImportReleaseSummary",
+              "GpuiIdentifyBar",
+              "GpuiImportDestination",
+              "GpuiImportQueuedLine"
             ]
           },
           {
             "name": "The release's cover, title and artist",
-            "about": "The picker lets the person choose an artist or add a new one.",
+            "about": "The draft starts with the cover and the fields for the title, artist and album.",
             "components": [
-              "GpuiPickList"
+              "GpuiReleaseIdentity",
+              "GpuiAlbumArtistField",
+              "GpuiPeoplePicker",
+              "GpuiPickList",
+              "GpuiAlbumPicker",
+              "GpuiInlineField",
+              "GpuiFormHeading"
+            ]
+          },
+          {
+            "name": "The release fields",
+            "about": "The fields describe the pressing’s year, media, label, country, barcode, status, packaging and details.",
+            "components": [
+              "GpuiReleaseFields"
+            ]
+          },
+          {
+            "name": "The search",
+            "about": "Identify shows the search, the catalogs that are still answering, and the choices for the folder.",
+            "components": [
+              "GpuiFindOnline",
+              "GpuiSearchSourceLine",
+              "GpuiAnswerAction"
+            ]
+          },
+          {
+            "name": "Releases and pressings",
+            "about": "The table groups matching pressings by album.",
+            "components": [
+              "GpuiPressingTable",
+              "GpuiReleaseGroup",
+              "GpuiReleaseCard",
+              "GpuiPressingRow",
+              "GpuiNarrowedOut",
+              "GpuiPressingNote"
+            ]
+          },
+          {
+            "name": "Identifiers and links",
+            "about": "The identifiers show what the catalogs found. Links open each catalog’s page.",
+            "components": [
+              "GpuiSourcedValue",
+              "GpuiIdentifierBand",
+              "GpuiIdentifierChip",
+              "GpuiRecordLinks"
+            ]
+          },
+          {
+            "name": "Files and tracks",
+            "about": "The track table shows which audio each track plays. The editor also shows images and other files.",
+            "components": [
+              "GpuiImportTable",
+              "GpuiImportTrackRow",
+              "GpuiImportSheetCaption",
+              "GpuiImportImages",
+              "GpuiReleaseFiles",
+              "GpuiReleaseFileRow"
             ]
           }
         ]

@@ -1,7 +1,7 @@
   // ---- macOS ----
   // The Mac app's components are also the Windows and Linux app's (Gpui…, in gpui/): that app is a port of the Mac app, and draws each component as the Mac app does except where Windows and Linux differ. Each desktop file makes its components once for each platform (desktopControls, desktopLibrary and the rest), and each draws the platform's own components as P.<Name>.
   // What sets the platforms apart: `glyphs`, the Glyph set (SF Symbols on macOS, Material Symbols on Windows and Linux, since Apple licenses SF Symbols for its own platforms only); `appIcon`, the platform whose icon the alert shows; `sheetClass`, the system or in-window sheet style; `face`, the class on each component's root that sets its text face (none on macOS, whose styles draw SF); `windowControls`, the traffic lights at the window's top left (`lights`) or the app's own window buttons at the title bar's right (`buttons`); `passwordAutoFill`, whether the system offers saved passwords under an empty field.
-  var MAC = { glyphs: 'mac', localDevice: 'This Mac', addedPicture: 'From this Mac', appIcon: 'macos', sheetClass: 'bae-m-scrim-sheet', face: null, windowControls: 'lights', passwordAutoFill: true };
+  var MAC = { glyphs: 'mac', localDevice: 'This Mac', revealFolder: 'Reveal in Finder', addedPicture: 'From this Mac', appIcon: 'macos', sheetClass: 'bae-m-scrim-sheet', face: null, windowControls: 'lights', passwordAutoFill: true };
   Object.assign(MAC, {
     deviceName: 'this Mac',
     cameraDenied: 'Camera access is off. Enable it in System Settings, or paste the code below.',

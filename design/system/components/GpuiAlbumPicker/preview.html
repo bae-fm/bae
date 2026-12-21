@@ -1,0 +1,20 @@
+<!-- @dsCard section="Windows and Linux" group="Import" height=500 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiAlbumPicker</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    N('New album', h(B.GpuiAlbumPicker, { album: 'New album' })),
+    N('Library album', h(B.GpuiAlbumPicker, { album: 'Low Tide Hours · Mara Quill', inLibrary: true })),
+    N('Off', h(B.GpuiAlbumPicker, { album: 'New album', off: true })),
+    N('Open on a library album', h('div', { style: { height: 130 } }, h(B.GpuiAlbumPicker, { album: 'Low Tide Hours · Mara Quill', inLibrary: true, open: true }))),
+    N('Open on a new album', h('div', { style: { height: 110 } }, h(B.GpuiAlbumPicker, { album: 'New album', open: true }))),
+    N('Open on a picked album', h('div', { style: { height: 150 } }, h(B.GpuiAlbumPicker, { album: 'Small Hours · Tomas Brell', inLibrary: true, picked: true, open: true })))));
+</script>
+</body>
+</html>

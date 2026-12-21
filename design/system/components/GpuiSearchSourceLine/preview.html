@@ -1,0 +1,14 @@
+<!-- @dsCard section="Windows and Linux" group="Import" height=124 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiSearchSourceLine</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null, W('Searching', h(B.GpuiSearchSourceLine, { catalog: 'Discogs' })), W('Failed', h(B.GpuiSearchSourceLine, { catalog: 'Discogs', failed: true, reason: 'Discogs did not answer in time.' })), W('Another catalog', h(B.GpuiSearchSourceLine, { catalog: 'MusicBrainz' }))));
+</script>
+</body>
+</html>

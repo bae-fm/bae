@@ -1,0 +1,20 @@
+<!-- @dsCard section="Windows and Linux" group="Import" height=560 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiReleaseFiles</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function box(w, c) { return h('div', { style: { width: w } }, c); }
+
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Files', box(520, h(B.GpuiReleaseFiles, { files: 'rip.log|4 KB,notes.txt|2 KB' }))),
+    W('Skipped folder', box(520, h(B.GpuiReleaseFiles, { files: '01 Northbound.flac|33 MB|audio,02 Margins.flac|31.8 MB|damaged:No audio bae can read,rip.log|4 KB,.DS_Store|6 KB|other' }))),
+    W('One file', box(520, h(B.GpuiReleaseFiles, { files: 'rip.log|4 KB' }))),
+    W('Ignored sheet', box(520, h(B.GpuiReleaseFiles, { files: 'Northbound.cue|1 KB|ignored:Northbound.flac,rip.log|4 KB' }))),
+    W('Image bae cannot show', box(520, h(B.GpuiReleaseFiles, { files: 'rip.log|4 KB,scan.bmp|2.4 MB|other' })))));
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+<!-- @dsCard section="Windows and Linux" group="Import" height=90 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiFormHeading</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function box(w, c) { return h('div', { style: { width: w } }, c); }
+
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('Heading', box(480, h(B.GpuiFormHeading, null, 'Release')))));
+</script>
+</body>
+</html>

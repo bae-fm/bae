@@ -141,6 +141,8 @@ screens with the same layout, colours and controls, with these differences:
   Linux offers *Copy code* for invites. Windows also offers *Share…* (§5.6).
 - The app draws menus, popovers, sheets and alerts inside the window. Sheets
   and alerts use opaque panels in bae's colours.
+- The import picker labels the local destination *This computer* on Windows
+  and Linux and *This Mac* on macOS.
 
 On macOS, when a menu opens in the focused window, the window keeps focus.
 The open menu handles arrow keys, Return and Escape.
@@ -2190,6 +2192,9 @@ asks for) shows it on the tab its placement puts it on, with the filters
 cleared and its group opened, the list's other folds kept. The list then
 scrolls to it; a candidate the view no longer shows is scrolled to nowhere.
 
+The folder button in the import pane says *Reveal in Finder* on macOS
+and *Show in file manager* on Windows and Linux.
+
 The pane reads its one candidate's rows by the candidate's
 key, and every read of one candidate's state, draft or preparation finds the
 candidate by its key or its content hash, so how long one takes does not grow
@@ -3327,10 +3332,11 @@ release whose list was deleted opens as one this device never fetched: each
 catalog shows its name with the platform's spinner until its answer arrives.
 
 **Where it goes.** Each import lands on this device or goes to storage, as
-the person last chose (§4.2): This Mac or Cloud, one choice. Either import
-records where its files go in the same transaction as its rows, and an import
-to storage queues their upload in that transaction, so the choice is never
-lost and needs no connection to record it.
+the person last chose (§4.2). The picker labels the local destination *This Mac*
+on macOS and *This computer* on Windows and Linux. Both use *Cloud* for cloud
+storage. Either import records where its files go in the same transaction as
+its rows. A cloud import queues the upload in that transaction, so the choice
+is saved without a connection.
 
 **Automatic identification and import.** By default, each release a scan finds
 for the first time is identified on its own, in the background, behind

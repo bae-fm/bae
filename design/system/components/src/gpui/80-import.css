@@ -1,0 +1,2 @@
+/* Reserve the Play glyph's width for a track that the save will add. */
+.bae-g.bae-m-itable-track .bae-m-isrc-noplay { width: calc(var(--icon-chip) * var(--icon-gpui-scale)); }

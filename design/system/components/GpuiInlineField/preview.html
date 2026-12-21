@@ -1,0 +1,26 @@
+<!-- @dsCard section="Windows and Linux" group="Import" height=576 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>GpuiInlineField</title></head>
+<body class="bae-preview" style="">
+<div id="root" style="display: contents"></div>
+<script>
+  var B = window.Bae, h = React.createElement;
+  function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
+  function box(w, c) { return h('div', { style: { width: w, flex: 'none' } }, c); }
+
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    N('Value', box(260, h(B.GpuiInlineField, { label: 'Label', value: 'Harbor Records', placeholder: '—' }))),
+    N('Empty', box(260, h(B.GpuiInlineField, { label: 'Label', placeholder: '—' }))),
+    N('Long value', box(260, h(B.GpuiInlineField, { label: 'Label', value: 'Harbor Records and the Northern Sound Company', placeholder: '—' }))),
+    N('Large', box(260, h(B.GpuiInlineField, { label: 'Album title', value: 'Low Tide Hours', placeholder: 'Album title', large: true }))),
+    N('Large empty', box(260, h(B.GpuiInlineField, { label: 'Album title', placeholder: 'Album title', large: true }))),
+    N('Quiet', box(260, h(B.GpuiInlineField, { label: 'Album year', value: '1992', placeholder: 'Album year', quiet: true }))),
+    N('Quiet empty', box(260, h(B.GpuiInlineField, { label: 'Album year', placeholder: 'Album year', quiet: true }))),
+    N('Fits its value', box(260, h(B.GpuiInlineField, { label: 'Label', value: 'Harbor Records', placeholder: '—', fit: true }))),
+    N('Fits, long value', box(260, h(B.GpuiInlineField, { label: 'Label', value: 'Harbor Records and the Northern Sound Company', placeholder: '—', fit: true }))),
+    N('Fits, empty', box(260, h(B.GpuiInlineField, { label: 'Label', placeholder: '—', fit: true }))),
+    N('Off', box(260, h(B.GpuiInlineField, { label: 'Label', value: 'Harbor Records', placeholder: '—', off: true })))));
+</script>
+</body>
+</html>
