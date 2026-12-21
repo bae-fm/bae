@@ -10,13 +10,19 @@ extension ShotScene {
     /// picture. The preview's other rows draw for the design only.
     static let artworkScenes: [ShotScene] = [
         pictured("ios.component.artwork.cover") {
-            Artwork(picture("Low Tide Hours")).frame(width: 120, height: 120)
+            Artwork(picture("Low Tide Hours"))
+                .frame(width: 120, height: 120)
+                .background(Theme.surfaceElevated)
         },
         pictured("ios.component.artwork.missing") {
-            Artwork(nil).frame(width: 120, height: 120)
+            Artwork(nil)
+                .frame(width: 120, height: 120)
+                .background(Theme.surfaceElevated)
         },
         pictured("ios.component.artwork.round") {
-            Artwork(picture("Mara Quill"), round: true).frame(width: 48, height: 48)
+            Artwork(picture("Mara Quill"), round: true)
+                .frame(width: 48, height: 48)
+                .background(Theme.surfaceElevated)
         },
     ]
 }
