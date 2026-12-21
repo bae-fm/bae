@@ -13,6 +13,7 @@ extension ShotScene {
         component("ios.component.content-unavailable.actions") {
             IosContentUnavailable(Text("No albums yet")) {
                 PreviewSlot("Actions")
+                    .fixedSize(horizontal: true, vertical: false)
             }
         },
     ]
