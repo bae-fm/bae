@@ -14,6 +14,12 @@ extension ShotScene {
         ShotScene(id: "ios.history.page") {
             historyScreen(plays: boardPlays)
         },
+        ShotScene(
+            id: "ios.history.track-menu",
+            touches: [.hold("9:37\u{202F}PM, Copper Sky, Odile Fen, Copper Sky, Ben, 3:58")]
+        ) {
+            historyScreen(plays: boardPlays)
+        },
         ShotScene(id: "ios.history.page.empty") {
             historyScreen()
         },

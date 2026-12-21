@@ -132,6 +132,16 @@ extension ShotScene {
                 readsFailing: false
             )
         },
+        ShotScene(
+            id: "ios.playback.queue.track-menu",
+            touches: [.hold("Margins, Mara Quill, Northbound, 4:55")]
+        ) {
+            queueSheet(
+                upNext: BoardPlayback.upNext,
+                playingFrom: BoardPlayback.playingFrom,
+                readsFailing: false
+            )
+        },
         // The first two tracks of what's playing from read, then the read
         // fails.
         ShotScene(id: "ios.playback.queue.failed") {

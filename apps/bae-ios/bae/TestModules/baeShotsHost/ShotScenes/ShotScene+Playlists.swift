@@ -27,6 +27,12 @@ extension ShotScene {
         ShotScene(id: "ios.playlists.playlist") {
             lateNight()
         },
+        ShotScene(
+            id: "ios.playlists.track-menu",
+            touches: [.hold("Harbor Lights, Mara Quill, Low Tide Hours, 4:32")]
+        ) {
+            lateNight()
+        },
         // The head half gone, wholly gone, wholly gone under a name too long
         // for the bar, and wholly gone on a playlist with no picture, whose
         // bar shows its name alone.

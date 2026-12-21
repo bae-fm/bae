@@ -180,7 +180,13 @@ android.welcome.saved-code.delete
 ios.album.credits
 ios.album.page.upload-missing-original
 ios.album.page.upload-queued
+ios.album.track-menu
 ios.history.page
+ios.history.track-menu
+ios.library.work.track-menu
+ios.playback.queue.track-menu
+ios.playlists.track-menu
+ios.search.track-menu
 ios.settings.sync.new-restore-code
 mac.activity.panel.moving
 mac.activity.panel.needs-attention

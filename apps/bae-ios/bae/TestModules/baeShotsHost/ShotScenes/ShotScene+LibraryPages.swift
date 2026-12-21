@@ -56,6 +56,14 @@ extension ShotScene {
         ShotScene(id: "ios.library.work") {
             workPage()
         },
+        ShotScene(
+            id: "ios.library.work.track-menu",
+            touches: [
+                .hold("Low Tide Suite: I. Ebb, Northlight String Quartet, Blue Room Sessions, 7:12")
+            ]
+        ) {
+            workPage()
+        },
         // The row half gone, wholly gone, and wholly gone under a title too
         // long for the bar.
         ShotScene(id: "ios.library.work.scrolled-half") {
