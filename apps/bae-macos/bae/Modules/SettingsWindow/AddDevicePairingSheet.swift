@@ -115,16 +115,11 @@ struct AddDeviceSheetContent: View {
         case .adding(let name):
             MacSpinner("Adding \(name)…")
         case .expired, .forgotten:
-            VStack(
-                alignment: .leading,
-                spacing: ThemeSpace.related + ThemeSpace.line
-            ) {
-                Text("This code has ended")
-                    .themeText(.body)
-                Text("Choose Add device again for a new one.")
-                    .themeText(.body)
-                    .foregroundStyle(Theme.textSecondary)
-            }
+            Text("This code has ended")
+                .themeText(.body)
+            Text("Choose Add device again for a new one.")
+                .themeText(.body)
+                .foregroundStyle(Theme.textSecondary)
         case .refused:
             Text(
                 "The new device’s request was refused, so it was not added. Try again with a new code."
