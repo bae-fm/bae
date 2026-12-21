@@ -86,7 +86,7 @@ impl coven::OAuthPresenter for CodePresenter {
         authorization_url: &str,
     ) -> Result<coven::SecretText, coven::OAuthError> {
         self.presented.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-        let url = url::Url::parse(authorization_url).unwrap();
+        let url = reqwest::Url::parse(authorization_url).unwrap();
         let (_, state) = url.query_pairs().find(|(name, _)| name == "state").unwrap();
         Ok(coven::SecretText::new(format!("bae-test:/oauth?code=approved&state={state}")))
     }
