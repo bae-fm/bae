@@ -6730,6 +6730,9 @@ the Mac and on iOS, the now-playing bar keeps showing the artist while the
 prompt is open. Once the prompt closes, the bar says "Side A ended" in
 place of the artist.
 
+On the Mac, the prompt disables the controls in the window behind it.
+Disabled checkboxes and plain buttons dim to 40% opacity.
+
 - **When it pauses.** Only between two tracks of one release, on different
   sides, while playing that release in order. Up next entries and a shuffled
   list never pause: they aren't a record being played.

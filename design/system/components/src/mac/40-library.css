@@ -147,8 +147,6 @@
 .bae-m-sortpill .bae-muted { display: inline-flex; fill: currentColor; }
 .bae-m-sortadd { width: var(--size-hit-target); height: var(--size-hit-target); display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-control); background: var(--control); color: var(--text-secondary); fill: currentColor; }
 .bae-m-checkbox { display: inline-flex; width: max-content; align-items: center; gap: var(--space-compact); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); white-space: nowrap; }
-/* SwiftUI's plain button style draws a disabled checkbox at half opacity. */
-.bae-plainbtn.bae-m-checkbox:disabled { opacity: 0.5; }
 /* The label in the detail role, on the 15pt line the app's checkbox takes from the role. */
 .bae-m-checkbox-box { position: relative; width: 14px; height: 14px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-bar); background: var(--field); box-shadow: inset 0 0 0 1px var(--hairline-strong); color: var(--on-accent-fill); }
 .bae-m-checkbox-on { background: var(--accent-fill); box-shadow: none; }

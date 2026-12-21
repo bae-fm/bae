@@ -33,9 +33,26 @@ struct AccentCheckboxStyleTests {
         #expect(abs(box.blueComponent - wanted.blueComponent) < 0.01)
     }
 
+    @Test("a disabled checkbox dims to the off opacity")
+    func disabledCheckboxDimsToOff() throws {
+        let checkbox = Toggle("Group by artist", isOn: .constant(true))
+            .toggleStyle(.accentCheckbox)
+        let dimmed = try pixel(
+            of: checkbox.disabled(true),
+            accent: .orchid,
+            x: 6
+        )
+        let wanted = try pixel(
+            of: checkbox.opacity(ThemeOpacity.off),
+            accent: .orchid,
+            x: 6
+        )
+        #expect(abs(dimmed.redComponent - wanted.redComponent) < 0.01)
+    }
+
     /// The colour of the pixel `x` points in from the left edge, at the
     /// middle of the height, of `content` drawn dark in `accent` on 4 points
-    /// of padding.
+    /// of padding over black.
     private func pixel<Content: View>(
         of content: Content,
         accent: AccentChoice,
@@ -46,6 +63,7 @@ struct AccentCheckboxStyleTests {
                 content
                 .appearance(mode: .dark, accent: accent, tone: .midnight)
                 .padding(4)
+                .background(Color.black)
         )
         renderer.scale = 2
         let image = try #require(renderer.cgImage)

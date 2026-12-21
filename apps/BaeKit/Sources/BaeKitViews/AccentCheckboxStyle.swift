@@ -51,7 +51,7 @@ import BaeKit
                     }
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PlainButtonLook())
                 .focused($focused)
                 .focusEffectDisabled()
                 .accessibilityRepresentation {
