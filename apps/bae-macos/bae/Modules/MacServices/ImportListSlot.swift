@@ -132,6 +132,8 @@ public final class ImportListSlot {
     /// The changes asked for, which reach core in the order they were made.
     @ObservationIgnored
     private let changes = SerialTasks()
+    @ObservationIgnored
+    private let unanswered: UnansweredCount
     /// Set when a read failed. The reads behind a failed one are finished,
     /// so the next change has to build a new list rather than read under
     /// the list whose reads have ended.
@@ -151,6 +153,7 @@ public final class ImportListSlot {
         importStore: ImportStore,
         uiStore: UiStore,
         selection: ImportSelection,
+        unanswered: UnansweredCount? = nil,
         defaults: UserDefaults = .standard,
         onSelection:
             @escaping @MainActor @Sendable (BridgeSelectionSummary) -> Void = {
@@ -161,6 +164,7 @@ public final class ImportListSlot {
         self.importStore = importStore
         self.uiStore = uiStore
         self.selection = selection
+        self.unanswered = unanswered ?? UnansweredCount()
         self.onSelection = onSelection
         self.makeHandle = makeHandle
         self.defaults = defaults
@@ -353,7 +357,15 @@ extension ImportListSlot {
             return
         }
         guard current != nil else { return }
-        changes.enqueue { [self] in await reconcile() }
+        enqueueReconcile()
+    }
+
+    private func enqueueReconcile() {
+        unanswered.changePendingWork(by: 1)
+        changes.enqueue { [self] in
+            defer { unanswered.changePendingWork(by: -1) }
+            await reconcile()
+        }
     }
 
     /// Show the list under the view and folds asked for now, unless it is
@@ -365,11 +377,17 @@ extension ImportListSlot {
         let handle = current.handle
         do {
             let generation = selection.generation
-            let change = try await handle.viewChange(
-                before: current.request,
-                after: next,
-                selected: selection.keys.inByteOrder
-            )
+            let change = try await UnansweredCommand.run(counting: unanswered) {
+                // The command counts the call. Pending work counts again
+                // before the command ends and the new reads start.
+                unanswered.changePendingWork(by: -1)
+                defer { unanswered.changePendingWork(by: 1) }
+                return try await handle.viewChange(
+                    before: current.request,
+                    after: next,
+                    selected: selection.keys.inByteOrder
+                )
+            }
             if selection.generation == generation {
                 selection.remove(change.left)
             }
@@ -491,7 +509,7 @@ extension ImportListSlot {
         open(at: 0)
         // The list was read under the request asked for when it was built;
         // one asked for since is asked for now.
-        changes.enqueue { [self] in await reconcile() }
+        if requested != asked { enqueueReconcile() }
     }
 
     /// Open the reads that follow what surrounds the list; they end with the
@@ -602,7 +620,7 @@ extension ImportListSlot {
             return
         }
         guard current != nil else { return }
-        changes.enqueue { [self] in await reconcile() }
+        enqueueReconcile()
     }
 }
 

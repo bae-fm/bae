@@ -1,7 +1,8 @@
 #if DEBUG
     /// What the fake core adds to a settle wait: the answers it owes, the
     /// answers it handed on that the app has not taken, and the app's reads,
-    /// images and commands that wait for no answer in the fake.
+    /// images and commands that wait for no answer in the fake, and work
+    /// the app still has to finish.
     ///
     /// A test hands the fake's answers on one at a time, and waits for the
     /// screen to settle before it hands on the next, so an interaction counts
@@ -10,7 +11,8 @@
     /// waits to be taken, the app's reads that wait for a first value and its
     /// images that wait for a picture all wait in the fake, each command the
     /// app sent has ended or waits in the fake for a call's answer, and the
-    /// fake owes nothing.
+    /// fake owes nothing. Unfinished app work can keep the app from settling
+    /// while the fake hands on its next answer.
     public enum FakeSettling {
         /// Hands on the next answer when the window and the fake are ready.
         @MainActor
@@ -21,7 +23,12 @@
             if let pending = pendingWork(line: line, windowWork: windowWork) {
                 return pending
             }
-            return line.handOnNext() ? "the fake handed on an answer" : nil
+            if line.handOnNext() { return "the fake handed on an answer" }
+            let pending = line.unanswered.pendingWork
+            if pending > 0 {
+                return "the app has \(pending) operations to finish"
+            }
+            return nil
         }
 
         /// Work that must finish before the test can hand on the next answer.

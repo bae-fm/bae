@@ -480,6 +480,71 @@ struct ImportListSlotViewChangeTests {
         }
         #expect(uiStore.importCandidatePendingFilter == .all)
     }
+
+    @Test("a view change keeps the import list busy until the new list appears")
+    func countsPendingViewChange() async throws {
+        let line = OwedAnswers()
+        let answered = Recorded(false)
+        let (gate, release) = AsyncStream<Void>.makeStream()
+        defer {
+            release.finish()
+            line.close()
+        }
+        let slot = ImportListSlot(
+            importStore: ImportStore(),
+            uiStore: UiStore(),
+            selection: ImportSelection(),
+            unanswered: line.unanswered,
+            makeHandle: {
+                .stub(
+                    queries: { request in
+                        let items =
+                            request.view.pendingFilter == .all
+                            ? [candidateItem(0), candidateItem(1)]
+                            : [candidateItem(1)]
+                        return
+                            ImportListHandle.fixed(
+                                items: items,
+                                tab: .pending
+                            )
+                            .queries(request)
+                    },
+                    viewChange: { _, _, _ in
+                        let change = try await line.call("viewChange") {
+                            BridgeImportListViewChange(opening: .top, left: [])
+                        }
+                        answered.change { $0 = true }
+                        for await _ in gate { break }
+                        return change
+                    }
+                )
+            }
+        )
+        slot.startLoad()
+        try await Wait.until { slot.list?.count?.rows == 2 }
+        let previous = try #require(slot.list)
+        #expect(try FakeSettling.unsettled(line: line, windowWork: nil) == nil)
+
+        slot.setPendingFilter(.needsYou)
+        #expect(try FakeSettling.unsettled(line: line, windowWork: nil) != nil)
+        try await Wait.until {
+            line.owed == 1 && line.unanswered.commandsRunning == 0
+        }
+        #expect(try FakeSettling.unsettled(line: line, windowWork: nil) != nil)
+        #expect(line.owed == 0)
+        try await Wait.until { answered.value }
+        #expect(line.isSettled)
+        #expect(slot.list === previous)
+        #expect(try FakeSettling.unsettled(line: line, windowWork: nil) != nil)
+
+        release.finish()
+        try await Wait.until {
+            slot.current?.request.view.pendingFilter == .needsYou
+        }
+        #expect(slot.list?.idAt(0) == candidateItem(1).id)
+        #expect(slot.list?.count?.rows == 1)
+        #expect(try FakeSettling.unsettled(line: line, windowWork: nil) == nil)
+    }
 }
 
 final class CandidatePlacementNavigationTests: XCTestCase {
