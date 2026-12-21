@@ -15,10 +15,7 @@ async fn a_panic_on_a_thread_bae_did_not_spawn_is_reported_once() {
     let thread = bae_util::test_spawn::thread(move || test_panic::panics(message));
     assert!(thread.join().is_err(), "the thread panicked");
     let operation = "work outside every catch";
-    assert_eq!(
-        test_panic::report_about(hooked, message).await,
-        test_panic::report(operation, message)
-    );
+    test_panic::assert_report(hooked, operation, message).await;
     assert!(!hooked.holds_about(message), "the panic is reported once");
 }
 
@@ -46,10 +43,7 @@ async fn a_panic_tokio_catches_inside_a_catch_is_reported_once() {
         )
         .expect("spawn the thread");
     thread.join();
-    assert_eq!(
-        test_panic::report_about(hooked, message).await,
-        test_panic::report("bae-uploads", message)
-    );
+    test_panic::assert_report(hooked, "bae-uploads", message).await;
     assert!(!hooked.holds_about(message), "the panic is reported once");
 }
 
@@ -65,12 +59,19 @@ async fn a_caught_panic_is_reported_once() {
         .await
         .expect_err("the work panicked");
     assert_eq!(diagnostics.panicked(failed.clone()), failed);
-    assert_eq!(
-        test_panic::report_about(hooked, message).await,
-        test_panic::report("follow the queue", message)
-    );
+    test_panic::assert_report(hooked, "follow the queue", message).await;
     assert!(!hooked.holds_about(message), "the hook reports the panic once");
     assert!(reports.reports().is_empty(), "the catch's owner doesn't report it again");
+}
+
+#[test]
+fn a_report_stack_keeps_addresses_and_omits_frame_source_paths() {
+    let mut detail = String::from("panic summary");
+    super::append_report_stack(
+        &mut detail,
+        "   0: 0x1234 - example::panics\n             at /build/src/example.rs:5:3\n   1: 0x5678 - <unknown>\n",
+    );
+    assert_eq!(detail, "panic summary\n\n   0: 0x1234 - example::panics\n   1: 0x5678 - <unknown>");
 }
 
 /// A bug code found without a panic passes no hook, so where it lands

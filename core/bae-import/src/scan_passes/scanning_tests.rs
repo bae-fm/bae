@@ -50,10 +50,7 @@ async fn a_walk_its_pass_stopped_waiting_for_has_its_panic_reported() {
     // The pass stops waiting; the walk runs on, and panics.
     drop(walk);
     go.send(()).expect("the walk is waiting");
-    assert_eq!(
-        bae_diagnostics::test_panic::report_about(hooked, message).await,
-        bae_diagnostics::test_panic::report("walk a watched folder", message)
-    );
+    bae_diagnostics::test_panic::assert_report(hooked, "walk a watched folder", message).await;
 }
 
 /// Lists folders as the OS does, except that the first folder under the

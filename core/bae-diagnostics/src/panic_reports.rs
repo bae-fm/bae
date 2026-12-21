@@ -16,7 +16,7 @@
 //!
 //! The report names the operation of the innermost catch on the panicking
 //! thread (`coven::task::catching_operation`), what the work was doing, and
-//! where the panic began.
+//! where the panic began, followed by the stack captured on that thread.
 //!
 //! The hook doesn't call the reporter itself. A panic inside a hook ends the
 //! process, and the platform's reporter is foreign code whose throw reaches
@@ -36,11 +36,11 @@ use super::{BugReporter, Diagnostics};
 /// The operation a report names for a panic outside every catch.
 const OUTSIDE_EVERY_CATCH: &str = "work outside every catch";
 
-/// One panic's crash report: the operation, and the panic's text followed by
-/// where it began.
+/// One panic's crash report, with the backtrace captured before unwinding.
 struct PanicReport {
     operation: &'static str,
     detail: String,
+    backtrace: Backtrace,
 }
 
 thread_local! {
@@ -72,12 +72,13 @@ fn install(bugs: Arc<dyn BugReporter>) -> std::io::Result<()> {
         "bae-panic-reports",
         move || {
             REPORTING.set(true);
-            for report in heard {
-                if let Err(failed) =
-                    caught_sync("report a panic", || bugs.report(report.operation, &report.detail))
-                {
+            for PanicReport { operation, mut detail, backtrace } in heard {
+                if let Err(failed) = caught_sync("report a panic", || {
+                    append_report_stack(&mut detail, &format!("{backtrace:#}"));
+                    bugs.report(operation, &detail);
+                }) {
                     tracing::error!(
-                        operation = report.operation,
+                        operation,
                         "the crash reporter panicked on a panic's report: {failed}"
                     );
                 }
@@ -117,11 +118,21 @@ fn report(panic: &PanicHookInfo<'_>, reports: &mpsc::Sender<PanicReport>) {
     if on_reporting_thread {
         return;
     }
-    if reports.send(PanicReport { operation, detail }).is_err() {
+    if reports.send(PanicReport { operation, detail, backtrace }).is_err() {
         tracing::error!(
             operation,
             "the panic reporting thread has stopped: this panic goes unreported"
         );
+    }
+}
+
+fn append_report_stack(detail: &mut String, stack: &str) {
+    // Full formatting gives addresses for frames without symbols. Omit its
+    // source lines, whose paths can refer to the machine that built the code.
+    detail.push('\n');
+    for line in stack.lines().filter(|line| !line.trim_start().starts_with("at ")) {
+        detail.push('\n');
+        detail.push_str(line);
     }
 }
 

@@ -82,10 +82,7 @@ async fn blocking_work_whose_caller_stopped_waiting_has_its_panic_reported_once(
     // The caller stops waiting; the work runs on, and panics.
     drop(work);
     go.send(()).expect("the work is waiting");
-    assert_eq!(
-        test_panic::report_about(hooked, message).await,
-        test_panic::report("resize the cover", message)
-    );
+    test_panic::assert_report(hooked, "resize the cover", message).await;
     assert!(!hooked.holds_about(message));
     assert!(reports.all_taken(), "the sink only logs a panic");
 }
@@ -97,10 +94,7 @@ async fn blocking_unawaited_work_has_its_panic_reported() {
     let hooked = reported_panics();
     let message = "a body's write came up short";
     Diagnostics::noop().blocking_unawaited("write a body", move || test_panic::panics(message));
-    assert_eq!(
-        test_panic::report_about(hooked, message).await,
-        test_panic::report("write a body", message)
-    );
+    test_panic::assert_report(hooked, "write a body", message).await;
 }
 
 /// A panicking task's owner ends its work, and the panic is reported once, by
@@ -125,10 +119,7 @@ async fn spawn_reported_lets_its_owner_end_the_work_of_a_task_that_panicked() {
     );
     task.ended().await;
     assert_eq!(ended_rx.await.expect("on_panic ran"), test_panic::bug("follow the queue", message));
-    assert_eq!(
-        test_panic::report_about(hooked, message).await,
-        test_panic::report("follow the queue", message)
-    );
+    test_panic::assert_report(hooked, "follow the queue", message).await;
     assert!(!hooked.holds_about(message));
     assert!(reports.reports().is_empty(), "the task's owner doesn't report it again");
 }
@@ -163,14 +154,8 @@ async fn a_panic_in_on_panic_is_reported_and_goes_no_further() {
         move |_| test_panic::panics(second),
     );
     task.ended().await;
-    assert_eq!(
-        test_panic::report_about(hooked, first).await,
-        test_panic::report("fan out progress", first)
-    );
-    assert_eq!(
-        test_panic::report_about(hooked, second).await,
-        test_panic::report("end what the work served", second)
-    );
+    test_panic::assert_report(hooked, "fan out progress", first).await;
+    test_panic::assert_report(hooked, "end what the work served", second).await;
 }
 
 #[tokio::test]
@@ -193,10 +178,7 @@ async fn spawn_thread_reported_calls_on_panic_on_the_thread_that_panicked() {
     let (failed, thread_name) = ended_rx.recv().expect("on_panic ran");
     assert_eq!(failed, test_panic::bug("bae-decoder", message));
     assert_eq!(thread_name.as_deref(), Some("bae-decoder"));
-    assert_eq!(
-        test_panic::report_about(hooked, message).await,
-        test_panic::report("bae-decoder", message)
-    );
+    test_panic::assert_report(hooked, "bae-decoder", message).await;
     assert!(reports.reports().is_empty(), "the thread's owner doesn't report it again");
 }
 
@@ -221,10 +203,7 @@ async fn spawn_ending_hands_a_panic_to_end_and_end_s_value_to_the_joiner() {
         |ended: Result<i32, Bug>| ended,
     );
     assert_eq!(task.outcome().await, Ok(Err(test_panic::bug("fill a buffer", message))));
-    assert_eq!(
-        test_panic::report_about(hooked, message).await,
-        test_panic::report("fill a buffer", message)
-    );
+    test_panic::assert_report(hooked, "fill a buffer", message).await;
     assert!(reports.reports().is_empty(), "the task doesn't report it again");
 }
 
@@ -273,10 +252,7 @@ async fn spawn_ending_hands_a_panic_in_end_to_the_joiner() {
         move |_| -> () { test_panic::panics(message) },
     );
     assert!(matches!(task.outcome().await, Err(Unfinished::Panicked(_))));
-    assert_eq!(
-        test_panic::report_about(hooked, message).await,
-        test_panic::report("end what the work served", message)
-    );
+    test_panic::assert_report(hooked, "end what the work served", message).await;
 }
 
 /// Work on a thread of its own hands its value back, run with the stack it
@@ -307,10 +283,7 @@ async fn run_on_thread_hands_back_a_panic() {
             if *bug == test_panic::bug("open the library", message)),
         "{failed:?}"
     );
-    assert_eq!(
-        test_panic::report_about(hooked, message).await,
-        test_panic::report("open the library", message)
-    );
+    test_panic::assert_report(hooked, "open the library", message).await;
     assert!(reports.reports().is_empty());
 }
 

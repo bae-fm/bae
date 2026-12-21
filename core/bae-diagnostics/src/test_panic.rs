@@ -29,12 +29,21 @@ pub fn bug(operation: &'static str, message: &str) -> Bug {
     }
 }
 
-/// The crash report of `operation`'s panic in [`panics`] with `message`: the
-/// operation, and the bug's text followed by where it began. The panic hook
-/// makes it, naming the innermost catch the panic began in.
-pub fn report(operation: &str, message: &str) -> (String, String) {
+/// Check the exact summary and the original frame in the hook's report of
+/// a panic from [`panics`].
+pub async fn assert_report(reports: &HeardBugReports, operation: &str, message: &str) {
+    let (reported_operation, detail) = report_about(reports, message).await;
+    assert_eq!(reported_operation, operation);
     let at = format!("{}:{PANIC_LINE}:5", file!());
-    (operation.to_string(), format!("{operation} panicked: {message} (at {at})"))
+    let summary = format!("{operation} panicked: {message} (at {at})");
+    let stack =
+        detail.strip_prefix(&summary).and_then(|rest| rest.strip_prefix("\n\n")).unwrap_or_else(
+            || panic!("expected the panic summary followed by the stack, got: {detail}"),
+        );
+    assert!(
+        stack.contains("::test_panic::panics"),
+        "the stack includes the original panic frame: {stack}"
+    );
 }
 
 /// The crash reports the panic hook makes in this test process

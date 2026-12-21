@@ -31,10 +31,7 @@ async fn tracked_work_that_panics_ends_with_its_bug_and_lets_the_owner_close() {
         .expect("an open owner runs the work to its end");
 
     assert_eq!(ended, Err(test_panic::bug("test operation", message)));
-    assert_eq!(
-        test_panic::report_about(hooked, message).await,
-        test_panic::report("test operation", message)
-    );
+    test_panic::assert_report(hooked, "test operation", message).await;
     assert!(reports.reports().is_empty(), "{:?}", reports.reports());
     tasks.close().await;
 }
