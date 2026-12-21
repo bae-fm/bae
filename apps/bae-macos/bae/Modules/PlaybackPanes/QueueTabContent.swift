@@ -210,6 +210,7 @@ struct QueueTabContent: View {
                 shadow: .bar
             )
             .equatable()
+            .fixedSize()
             .allowsHitTesting(false)
             .accessibilitySortPriority(NowPlayingReadingOrder.cover)
 
@@ -224,6 +225,7 @@ struct QueueTabContent: View {
                 look: .card,
                 onToggle: onPlayPause
             )
+            .fixedSize()
             .accessibilitySortPriority(NowPlayingReadingOrder.playPause)
         }
         .accessibilityElement(children: .contain)

@@ -212,7 +212,9 @@ extension WorkBudgets {
         .repeatOff: 0,
         .goToNowPlaying: 0,
         .openPlayOn: 27,
-        .openQueuePane: 135,
+        // The cover and play button take their intrinsic sizes on both
+        // paths into the queue. The text takes the remaining width.
+        .openQueuePane: 118,
         .closeQueuePane: 0,
         // The window returns to the layout it had before the pane opened.
         .closeSidePane: 0,
@@ -242,7 +244,7 @@ extension WorkBudgets {
         .artistsFromViewMenu: 436,
         .shuffleLibraryFromMenu: 14,
         .movePlaylistEntry: 21,
-        .selectQueueTab: 72,
+        .selectQueueTab: 55,
         .resumeFromQueueCard: 0,
         .pauseFromQueueCard: 0,
         .goToNowPlayingFromQueue: 0,
