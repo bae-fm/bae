@@ -27,10 +27,10 @@
   }
 
   // The kept pictures in a phone editor: the round tiles, then Browse sources… and Add picture… under them.
-  function keptPicturesPhone(p, props) {
+  function keptPicturesPhone(p, props, Tile) {
     var pics = list(props.pictures || '1'), main = Number(props.main || 1);
     return h('div', { className: 'bae-pp-kept' },
-      h('div', { className: 'bae-pp-kept-tiles' }, pics.map(function (v, i) { return h(PictureTile, { key: i, title: props.title, variant: v === '1' ? null : v, round: true, size: 64, platform: p.platform, main: i + 1 === main, selected: i + 1 === main }); })),
+      h('div', { className: 'bae-pp-kept-tiles' }, pics.map(function (v, i) { return h(Tile, { key: i, title: props.title, variant: v === '1' ? null : v, round: true, size: 64, main: i + 1 === main }); })),
       h('div', { className: 'bae-pp-kept-buttons' }, h(p.Button, null, 'Browse sources…'), h(p.Button, null, 'Add picture…')));
   }
 
