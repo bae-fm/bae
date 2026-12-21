@@ -61,7 +61,7 @@ struct MacTrackColumns: View {
                         .padding(.top, groupIndex == 0 ? 0 : ThemeSpace.edge)
                         .padding(.bottom, ThemeSpace.compact)
                 }
-                TrackColumnSlots(spacing: ThemeSpace.page) {
+                TrackColumnSlots {
                     if let start = group.secondColumnStart {
                         trackColumn(
                             tracks: Array(group.tracks.prefix(start)),
@@ -145,7 +145,9 @@ struct MacTrackColumns: View {
 /// Places each track column in one of two equal-width slots. A side that
 /// fits in the first column leaves the second slot empty.
 private struct TrackColumnSlots: MeasuringLayout {
-    let spacing: CGFloat
+    private func columnWidth(in width: CGFloat) -> CGFloat {
+        max(0, width - ThemeSpace.page) / 2
+    }
 
     func sizeThatFits(
         proposal: ProposedViewSize,
@@ -153,14 +155,21 @@ private struct TrackColumnSlots: MeasuringLayout {
         cache: inout MeasuredSizes
     ) -> CGSize {
         let width: CGFloat? = proposal.width.flatMap { $0.isFinite ? $0 : nil }
-        let columnWidth = width.map { max(0, $0 - spacing) / 2 }
+        let slotWidth = width.map { columnWidth(in: $0) }
         let sizes = subviews.enumerated()
             .map { index, column in
-                cache.size(of: column, at: index, width: columnWidth)
+                cache.size(of: column, at: index, width: slotWidth)
             }
+        guard var largest = sizes.first else {
+            preconditionFailure("A track group needs a column.")
+        }
+        for size in sizes.dropFirst() {
+            largest.width = max(largest.width, size.width)
+            largest.height = max(largest.height, size.height)
+        }
         return CGSize(
-            width: width ?? (sizes.map(\.width).max() ?? 0) * 2 + spacing,
-            height: sizes.map(\.height).max() ?? 0
+            width: width ?? largest.width * 2 + ThemeSpace.page,
+            height: largest.height
         )
     }
 
@@ -170,12 +179,13 @@ private struct TrackColumnSlots: MeasuringLayout {
         subviews: Subviews,
         cache: inout MeasuredSizes
     ) {
-        let columnWidth = max(0, bounds.width - spacing) / 2
+        let slotWidth = columnWidth(in: bounds.width)
         for (index, column) in subviews.enumerated() {
-            let size = cache.size(of: column, at: index, width: columnWidth)
+            let size = cache.size(of: column, at: index, width: slotWidth)
             column.place(
                 at: CGPoint(
-                    x: bounds.minX + CGFloat(index) * (columnWidth + spacing),
+                    x: bounds.minX + CGFloat(index)
+                        * (slotWidth + ThemeSpace.page),
                     y: bounds.minY
                 ),
                 anchor: .topLeading,
