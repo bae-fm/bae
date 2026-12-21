@@ -228,7 +228,9 @@
   function MacPopover(props) {
     var above = props.bottom != null;
     return h('div', { className: cx('bae-m-popover', props.flush && 'bae-m-popover-flush', props.center && 'bae-m-popover-center'), style: { width: Number(props.width || 360), top: props.top != null ? Number(props.top) : null, bottom: above ? Number(props.bottom) : null, right: props.right != null ? Number(props.right) : null } },
-      h('span', { className: cx('bae-m-popover-arrow', above && 'bae-m-popover-arrow-below'), style: props.arrow != null ? { right: Number(props.arrow) - 7 } : null }), h('div', { className: 'bae-m-popover-body' }, props.children));
+      h('svg', { className: cx('bae-m-popover-arrow', above && 'bae-m-popover-arrow-below'), viewBox: '0 0 14 8', 'aria-hidden': true, style: props.arrow != null ? { right: Number(props.arrow) - 7 } : null },
+        h('path', { d: 'M0 8 7 0 14 8' })),
+      h('div', { className: 'bae-m-popover-body' }, props.children));
   }
   // A transfer in the Activity panel: what it does (`label`), how far it has got (`count`: done of total, or what holds the queue), then a bar filled to `progress` (none: a moving bar, as syncing draws, which counts nothing). `pausable` ends the line in Pause, or Resume while `paused`; pinning and moving to This Mac are one queue, so both lines' buttons act on it together.
   function MacTransferLine(props) {

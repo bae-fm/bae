@@ -64,8 +64,8 @@
 .bae-m-popover { position: absolute; z-index: 9; background: var(--elevated); border-radius: var(--radius-card); box-shadow: 0 0 0 1px var(--hairline), 0 10px 30px var(--shadow); padding: var(--space-inline) calc(var(--space-group) + var(--space-line)) calc(var(--space-group) + var(--space-line)); }
 .bae-m-popover-flush { padding: 0; }
 .bae-m-popover-body { position: relative; max-height: 462px; overflow: hidden; }
-.bae-m-popover-arrow { position: absolute; top: -7px; right: 40px; width: 14px; height: 14px; background: var(--elevated); transform: rotate(45deg); }
-.bae-m-popover-arrow-below { top: auto; bottom: -7px; }
+.bae-m-popover-arrow { position: absolute; top: -7px; right: 33px; width: 14px; height: 8px; overflow: visible; fill: var(--elevated); stroke: var(--hairline); stroke-width: 2; paint-order: stroke fill; pointer-events: none; }
+.bae-m-popover-arrow-below { top: auto; bottom: -7px; transform: scaleY(-1); }
 .bae-m-popover-center { top: calc(100% + var(--space-related)); left: 50%; transform: translateX(-50%); }
 .bae-m-popover-center .bae-m-popover-arrow { right: auto; left: calc(50% - 7px); }
 .bae-m-actlist { display: flex; flex-direction: column; }
