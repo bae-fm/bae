@@ -130,6 +130,7 @@
 .bae-a-dialog-head { display: flex; flex-direction: column; gap: var(--space-related); }
 .bae-a-dialog-message { margin: 0; text-wrap: balance; }
 .bae-a-dialog-actions { margin-top: var(--space-related); display: flex; justify-content: flex-end; gap: var(--space-related); }
+.bae-a-dialog-action { min-inline-size: var(--size-android-hit-target); display: flex; align-items: center; justify-content: center; }
 
 .bae-a-note { padding: var(--space-related) var(--space-page) 0; font: var(--type-android-detail-weight) var(--type-android-detail-size)/var(--type-android-detail-line-height) var(--font-android); color: var(--text-secondary); }
 .bae-a-divider { height: 1px; flex: none; background: var(--hairline); }

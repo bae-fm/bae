@@ -196,7 +196,9 @@
   }
 
   function AndroidDialogActions(props) {
-    return h('div', { className: 'bae-a-dialog-actions' }, props.children);
+    return h('div', { className: 'bae-a-dialog-actions' }, kids(props.children).map(function (action, i) {
+      return h('span', { key: i, className: 'bae-a-dialog-action' }, action);
+    }));
   }
 
   function AndroidNote(props) {
