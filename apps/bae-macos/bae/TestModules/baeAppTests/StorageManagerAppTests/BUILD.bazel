@@ -5,6 +5,7 @@ bae_swift_test_library(
     srcs = [
         "StorageManagerActionTests.swift",
         "StorageManagerFixture.swift",
+        "StorageManagerLayoutTests.swift",
         "StorageManagerListTests.swift",
         "StorageManagerSelectionTests.swift",
     ],
@@ -14,6 +15,7 @@ bae_swift_test_library(
         "//apps/BaeKit/Sources/BaeKit",
         "//apps/bae-macos/bae/Modules/MacServices",
         "//apps/bae-macos/bae/Modules/StorageManager",
+        "//apps/bae-macos/bae/Modules/StorageManager/StorageCells",
         "//apps/bae-macos/bae/TestModules/Fixtures",
         "//apps/bae-macos/bae/TestModules/baeAppHost",
         "//apps/bae-macos/bae/TestModules/baeAppTestSupport",

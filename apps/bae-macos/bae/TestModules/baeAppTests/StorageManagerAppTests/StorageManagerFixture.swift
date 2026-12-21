@@ -52,6 +52,7 @@ enum StorageManagerFixture {
     /// Storage manager window is, and runs `body` once its table shows the
     /// releases.
     static func open(
+        inspectorPresented: Bool = true,
         _ body: (HarnessWindow, StorageTable) async throws -> Void
     ) async throws {
         let handle = FakeAppHandle(
@@ -71,18 +72,16 @@ enum StorageManagerFixture {
             handle: handle,
             bridging: StorageManagerWindowFrame.bridging,
             configureWindow: StorageManagerWindowFrame.configure,
-            screen: storageWindow
-        ) { run in
-            try await run.settled("the table to show the releases") {
-                (try? table(in: run))?.numberOfRows == rows.count
+            screen: {
+                MacStorageWindow(initialInspectorPresented: inspectorPresented)
+            },
+            { run in
+                try await run.settled("the table to show the releases") {
+                    try table(in: run).numberOfRows == rows.count
+                }
+                try await body(run, try table(in: run))
             }
-            try await body(run, try table(in: run))
-        }
-    }
-
-    /// The Storage manager with its inspector shown.
-    private static func storageWindow() -> MacStorageWindow<StorageInspector> {
-        MacStorageWindow(initialInspectorPresented: true)
+        )
     }
 
     static func table(in run: HarnessWindow) throws -> StorageTable {
