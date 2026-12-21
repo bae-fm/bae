@@ -238,10 +238,7 @@ impl Http {
     /// server's scheme, host and port.
     #[cfg(any(test, feature = "test-utils"))]
     pub fn serve(mut self, host: &str, origin: &str) -> Self {
-        let routes = std::sync::Arc::make_mut(
-            self.routes.as_mut().expect("only a test transport routes hosts"),
-        );
-        routes
+        self.test_routes_mut()
             .by_host
             .insert(host.to_string(), reqwest::Url::parse(origin).expect("a test origin parses"));
         self
@@ -250,10 +247,7 @@ impl Http {
     /// This test transport sends hosts without a route to `origin`.
     #[cfg(any(test, feature = "test-utils"))]
     pub fn serve_every_host(mut self, origin: reqwest::Url) -> Self {
-        let routes = std::sync::Arc::make_mut(
-            self.routes.as_mut().expect("only a test transport routes hosts"),
-        );
-        routes.unrouted = Unrouted::To(origin);
+        self.test_routes_mut().unrouted = Unrouted::To(origin);
         self
     }
 
@@ -262,11 +256,13 @@ impl Http {
     /// addresses, or one that needs the system resolver's answer for a host.
     #[cfg(any(test, feature = "test-utils"))]
     pub fn send_unrouted_as_addressed(mut self) -> Self {
-        let routes = std::sync::Arc::make_mut(
-            self.routes.as_mut().expect("only a test transport routes hosts"),
-        );
-        routes.unrouted = Unrouted::AsAddressed;
+        self.test_routes_mut().unrouted = Unrouted::AsAddressed;
         self
+    }
+
+    #[cfg(any(test, feature = "test-utils"))]
+    fn test_routes_mut(&mut self) -> &mut TestRoutes {
+        std::sync::Arc::make_mut(self.routes.as_mut().expect("only a test transport routes hosts"))
     }
 
     pub fn get(&self, url: &str) -> reqwest::RequestBuilder {
