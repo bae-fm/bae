@@ -27,7 +27,6 @@ workspace = true
 # The crate layout declares the Mac module imports before the Rust port uses them.
 [package.metadata.cargo-machete]
 ignored = [
-    "bae-bridge",
     "bae-bridge-albums",
     "bae-bridge-editing",
     "bae-bridge-import",
@@ -35,8 +34,6 @@ ignored = [
     "bae-bridge-playback",
     "bae-bridge-playlists",
     "bae-bridge-search",
-    "bae-bridge-settings",
-    "bae-bridge-shared",
     "bae-bridge-sync",
     "bae-bridge-transfers",
     "gpui",

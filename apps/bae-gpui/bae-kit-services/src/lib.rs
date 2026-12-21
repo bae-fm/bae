@@ -1,1 +1,203 @@
 //! Services and stores for opening libraries, running app actions and reading screens.
+
+use std::future::Future;
+use std::sync::Arc;
+
+use bae_bridge::{
+    AppHandle, BridgeFastValueChange, BridgeHost, BridgeLibraryClosing, BridgeLibraryListing,
+    BridgeLibraryOpening, BridgeUnfinishedRemoval, FastValueStream, OpenedLibrary,
+};
+use bae_bridge_shared::{BridgeError, BridgeOpenError};
+use bae_gpui_bae_kit::{
+    BridgeConfig, BridgeMembersView, BridgeRecordedStorage, BridgeSaving, BridgeSettings,
+    MembersViewSubscription,
+};
+use bae_gpui_bae_kit_store::PulledSubscription;
+
+/// The host makes the progress objects before the opener starts the blocking work.
+pub trait LibraryHost: Send + Sync + 'static {
+    type Handle: LibrarySessionHandle;
+    type Opening: LibraryOpening;
+
+    fn list_libraries(
+        self: Arc<Self>,
+    ) -> impl Future<Output = Result<BridgeLibraryListing, BridgeError>> + Send;
+    fn unfinished_removal(
+        self: Arc<Self>,
+    ) -> impl Future<Output = Result<Option<BridgeUnfinishedRemoval>, BridgeError>> + Send;
+    fn opening(self: Arc<Self>) -> Arc<Self::Opening>;
+    fn closing(self: Arc<Self>) -> Arc<<Self::Handle as LibrarySessionHandle>::Closing>;
+
+    /// Blocks until the library opens or fails.
+    fn open_library(
+        self: Arc<Self>,
+        library_id: String,
+        restore_playback: bool,
+        opening: Arc<Self::Opening>,
+    ) -> Result<Arc<Self::Handle>, BridgeOpenError>;
+}
+
+pub trait LibraryOpening: Send + Sync + 'static {
+    type Steps: PulledSubscription<Value = Vec<BridgeFastValueChange>>;
+    fn feed_open_steps(&self) -> Arc<Self::Steps>;
+}
+
+pub trait LibraryClosing: Send + Sync + 'static {
+    type Steps: PulledSubscription<Value = Vec<BridgeFastValueChange>>;
+    fn feed_closing_steps(&self) -> Arc<Self::Steps>;
+}
+
+/// A create, restore or join has already opened the store.
+pub trait PreparedLibrary: Send + Sync + 'static {
+    type Handle: LibrarySessionHandle;
+
+    /// Blocks while the library starts over the prepared store.
+    fn open(&self, restore_playback: bool) -> Result<Arc<Self::Handle>, BridgeOpenError>;
+}
+
+pub trait LibrarySessionHandle: Send + Sync + 'static {
+    type Settings: LibrarySettings;
+    type Closing: LibraryClosing;
+
+    fn settings(&self) -> Arc<Self::Settings>;
+    fn get_uploads_paused(&self) -> impl Future<Output = Result<bool, BridgeError>> + Send;
+
+    /// Blocks through shutdown. The handle closes even on failure.
+    fn close_library(&self, closing: Option<Arc<Self::Closing>>) -> Result<(), BridgeError>;
+}
+
+pub trait LibrarySettings: Send + Sync + 'static {
+    type Members: PulledSubscription<Value = BridgeMembersView>;
+
+    fn get_saving(
+        self: Arc<Self>,
+    ) -> impl Future<Output = Result<BridgeSaving, BridgeError>> + Send;
+    fn get_recorded_storage(
+        self: Arc<Self>,
+    ) -> impl Future<Output = Result<BridgeRecordedStorage, BridgeError>> + Send;
+    fn get_config(
+        self: Arc<Self>,
+    ) -> impl Future<Output = Result<BridgeConfig, BridgeError>> + Send;
+    fn subscribe_members_view(&self) -> Arc<Self::Members>;
+}
+
+pub struct LibrarySessionSeed {
+    pub uploads_paused: bool,
+    pub saving: BridgeSaving,
+    pub recorded_storage: BridgeRecordedStorage,
+}
+
+impl LibrarySessionSeed {
+    pub async fn read(
+        uploads_paused: bool,
+        settings: Arc<impl LibrarySettings>,
+    ) -> Result<Self, BridgeError> {
+        let saving = settings.clone().get_saving().await?;
+        let recorded_storage = settings.get_recorded_storage().await?;
+        Ok(Self { uploads_paused, saving, recorded_storage })
+    }
+}
+
+impl LibraryHost for BridgeHost {
+    type Handle = AppHandle;
+    type Opening = BridgeLibraryOpening;
+
+    fn list_libraries(
+        self: Arc<Self>,
+    ) -> impl Future<Output = Result<BridgeLibraryListing, BridgeError>> + Send {
+        BridgeHost::list_libraries(self)
+    }
+
+    fn unfinished_removal(
+        self: Arc<Self>,
+    ) -> impl Future<Output = Result<Option<BridgeUnfinishedRemoval>, BridgeError>> + Send {
+        BridgeHost::unfinished_removal(self)
+    }
+
+    fn opening(self: Arc<Self>) -> Arc<Self::Opening> {
+        BridgeLibraryOpening::new(self)
+    }
+
+    fn closing(self: Arc<Self>) -> Arc<BridgeLibraryClosing> {
+        BridgeLibraryClosing::new(self)
+    }
+
+    fn open_library(
+        self: Arc<Self>,
+        library_id: String,
+        restore_playback: bool,
+        opening: Arc<Self::Opening>,
+    ) -> Result<Arc<Self::Handle>, BridgeOpenError> {
+        bae_bridge::init_app(library_id, restore_playback, self, opening)
+    }
+}
+
+impl LibraryOpening for BridgeLibraryOpening {
+    type Steps = FastValueStream;
+
+    fn feed_open_steps(&self) -> Arc<Self::Steps> {
+        BridgeLibraryOpening::feed_open_steps(self)
+    }
+}
+
+impl LibraryClosing for BridgeLibraryClosing {
+    type Steps = FastValueStream;
+
+    fn feed_closing_steps(&self) -> Arc<Self::Steps> {
+        BridgeLibraryClosing::feed_closing_steps(self)
+    }
+}
+
+impl PreparedLibrary for OpenedLibrary {
+    type Handle = AppHandle;
+
+    fn open(&self, restore_playback: bool) -> Result<Arc<Self::Handle>, BridgeOpenError> {
+        OpenedLibrary::open(self, restore_playback)
+    }
+}
+
+impl LibrarySessionHandle for AppHandle {
+    type Settings = BridgeSettings;
+    type Closing = BridgeLibraryClosing;
+
+    fn settings(&self) -> Arc<Self::Settings> {
+        AppHandle::settings(self)
+    }
+
+    fn get_uploads_paused(&self) -> impl Future<Output = Result<bool, BridgeError>> + Send {
+        self.sync().get_uploads_paused()
+    }
+
+    fn close_library(&self, closing: Option<Arc<Self::Closing>>) -> Result<(), BridgeError> {
+        AppHandle::close_library(self, closing)
+    }
+}
+
+impl LibrarySettings for BridgeSettings {
+    type Members = MembersViewSubscription;
+
+    fn get_saving(
+        self: Arc<Self>,
+    ) -> impl Future<Output = Result<BridgeSaving, BridgeError>> + Send {
+        BridgeSettings::get_saving(self)
+    }
+
+    fn get_recorded_storage(
+        self: Arc<Self>,
+    ) -> impl Future<Output = Result<BridgeRecordedStorage, BridgeError>> + Send {
+        BridgeSettings::get_recorded_storage(self)
+    }
+
+    fn get_config(
+        self: Arc<Self>,
+    ) -> impl Future<Output = Result<BridgeConfig, BridgeError>> + Send {
+        BridgeSettings::get_config(self)
+    }
+
+    fn subscribe_members_view(&self) -> Arc<Self::Members> {
+        BridgeSettings::subscribe_members_view(self)
+    }
+}
+
+#[cfg(test)]
+mod bridge_lifecycle;

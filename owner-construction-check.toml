@@ -1353,6 +1353,9 @@ task_types = [
     # store opens or is removed.
     "BridgeHost::close_released",
 ]
+# The GPUI app opens a library through these calls. Each starts the bridge's
+# bootstrap and returns the new session handle to the opener.
+"apps/bae-gpui/bae-kit-services/src/lib.rs" = ["BridgeHost::open_library", "OpenedLibrary::open"]
 # Restoring, joining and resetting a device open the library they leave.
 "bae-bridge/src/host/bootstrap.rs" = [
     "BridgeHost::restore_from_code",

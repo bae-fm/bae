@@ -8207,8 +8207,8 @@ composition root work.
 | bae-uniffi-bindgen | build tool | the bindings generator, and the list of the fields screen reads answer, which each bridge build writes beside its bindings. After an app's build compiles it, a check fails the build on a listed field that no app reads, unless `screen-fields.toml` names it |
 | bae-desktop-cfg | build tool | the `desktop` cfg, which each crate with desktop-only code sets from its build script, and the test that says whether a build is a desktop's: a build for a desktop OS is, unless the `bae_phone` cfg makes it the phones' build on that desktop, which the Android app's unit tests load; that build lists the cast receivers a test wrote in the app folder, where the phone's build browses the network |
 | bae-gpui-bae-kit | app | Bridge types, the theme, display text, logging, crash reports and image loading. |
-| bae-gpui-bae-kit-store | app | Live query subscriptions, fast values and the records the stores read. |
-| bae-gpui-bae-kit-services | app | Services and stores for opening libraries, running app actions and reading screens. |
+| bae-gpui-bae-kit-store | app | The subscription trait, the tasks that follow reads, the count of first answers due, fast values and the records the stores read. |
+| bae-gpui-bae-kit-services | app | The traits for the host, opening and closing progress, library handles and settings, the session’s initial values and the services and stores that run app actions and read screens. |
 | bae-gpui-bae-kit-views | app | Shared components and views. |
 | bae-gpui-services | app | Navigation, screen stores, actions and values for the lightbox and sort pills. |
 | bae-gpui-form-fields | app | The shared borders, backgrounds and labels for form fields. |
@@ -9178,6 +9178,29 @@ The GPUI app uses the Mac and BaeKit module layout. The table gives the
 crate names in dependency order. The Rust program opens the app window.
 GPUI cancels a task when its owner drops it, so the kit services crate
 uses GPUI tasks for the work of BaeKitConcurrency.
+
+The kit exports the bridge’s records and typed errors. The app calls the
+host, library handle, settings and subscriptions through Rust traits so a
+test can supply its own answers. The host makes the progress objects for
+opening and closing. Opening and closing block the calling thread, so
+the opener can run them off the UI thread. The opener accepts a library id
+or a prepared store.
+The session reads whether uploads have paused, how the device saves, the
+storage the library records and the device’s settings.
+
+The session starts a read on demand and keeps its foreground task. The task
+awaits one answer at a time. For the current request it updates the entity
+through a weak reference, notifies observers and asks again. A recoverable
+error reaches the entity like a value. Cancellation and shutdown end the
+loop silently. The session counts a read that owes an initial answer until
+its first value, error or end. Progress streams wait for changes and owe
+no initial answer.
+
+When the session suspends a read, changes its target or closes, it
+invalidates the request key, drops the task and cancels the subscription.
+A new request gets a new key even for the same library. The session can
+wait for cancellation before closing the library. GPUI finishes the
+cancellation even if the view disappears.
 
 | Mac or BaeKit module | Crate |
 |---|---|

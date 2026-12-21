@@ -50,6 +50,7 @@ cargo_build_script(
             "cast",
             "default",
             "memory-storage",
+            "test-keyring",
             "test-utils",
         ],
         "//bazel/config:dev_linux": [
@@ -552,6 +553,7 @@ rust_library(
             "cast",
             "default",
             "memory-storage",
+            "test-keyring",
             "test-utils",
         ],
         "//bazel/config:dev_linux": [
@@ -1303,6 +1305,7 @@ rust_test(
             "cast",
             "default",
             "memory-storage",
+            "test-keyring",
             "test-utils",
         ],
         "//bazel/config:dev_linux": [
@@ -1466,6 +1469,7 @@ rust_test(
             "cast",
             "default",
             "memory-storage",
+            "test-keyring",
             "test-utils",
         ],
         "//bazel/config:dev_linux": [
